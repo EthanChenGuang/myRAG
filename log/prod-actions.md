@@ -525,3 +525,14 @@
   B1 -> B2: retrieval p50 2806 -> 354.5, and search itself 1238 -> 33 (in B1 the search stage time includes work that disappears with
   the fallback off; to confirm in the code). Rows: reports/latency/2026-11-28-voice-b2-rows.jsonl.
 - B4 env: RAG_PIPELINE=v2, RAG_DISABLED_STAGES emptied (not deleted), recheck on. EVAL redeploy requested.
+- B4 (EVAL dpl_GvPzzPRw8fUTSHuXhGSJsnr5KaQf, bf3eae95, dub1; RAG_PIPELINE=v2, no stage disabled, recheck on), n=30 per profile, all 200,
+  no 402/403 from OpenRouter. All stages ok or disabled. Refusal threshold 0.65 (trace refusal.threshold), query_context
+  suggested_threshold 0.35; 12 of 30 refused with below_similarity_floor in both profiles (the same 2 of the 5 questions; this corpus
+  scores about 0.60).
+  Voice p50 / p95 ms: embed 288 / 441; search 70.5 / 350; source_recheck 26.5 / 51.5; retrieval total 383.5 / 842.8; request 641.5 / 1068.
+  Chat p50 / p95 ms: embed 286.5 / 317; search 55 / 70.6; source_recheck 19 / 29; retrieval total 356 / 449.7; request 619 / 754.
+  Against the report-only budgets: chat within (total 1000 / 2000, search 400); voice total 383.5 / 842.8 vs 400 / 800 (p95 just over),
+  voice search p95 350 vs 300. v2 has no keyword fallback stage, so the legacy H1 cost does not apply to PROD (v2).
+  Rows: reports/latency/2026-11-28-voice-b4-rows.jsonl.
+- Restore on myrag-medical-eval: RAG_PIPELINE=v2, RAG_SOURCE_RECHECK=false, RAG_EVAL_ENDPOINT_ENABLED=false; RAG_DISABLED_STAGES stays
+  empty (not deleted). EVAL redeploy requested.
