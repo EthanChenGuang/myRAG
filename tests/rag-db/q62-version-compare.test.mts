@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import type { PGlite } from '@electric-sql/pglite';
 import { buildIngestFixtureDatabase } from '../../eval/harness/ingest-mode.mts';
 import { createFixtureDatabase, type FixtureDatabase } from '../../eval/harness/pglite-supabase.mts';
 
@@ -39,9 +38,8 @@ const RUN_CONFIG = {
   overrides: null,
 };
 
-interface Q62Fixture extends FixtureDatabase {
-  q62Tenant?: { db: PGlite; tenantKey: string };
-}
+/** The build exposes its q62 tenant as FixtureDatabase.q62Tenant. */
+type Q62Fixture = FixtureDatabase;
 
 interface VersionRow {
   id: string;
@@ -52,6 +50,13 @@ interface VersionRow {
   lineage_id: string | null;
   effective_from: string | null;
   effective_to: string | null;
+}
+
+interface ChunkStats {
+  document_id: string;
+  n: number;
+  dated: number;
+  current: number;
 }
 
 interface TraceChunk {
@@ -74,7 +79,7 @@ async function assertTwoVersions(fixture: Q62Fixture, tenantKey: string): Promis
   assert.ok(tenant, 'the build exposes its q62 tenant');
   for (const language of LANGUAGES) {
     const filename = `q62-version-policy.${language}.md`;
-    const rows = await tenant.db.query<VersionRow>(
+    const rows: { rows: VersionRow[] } = await tenant.db.query<VersionRow>(
       `SELECT id::text, version, is_current, status, superseded_by::text, lineage_id::text, effective_from::text, effective_to::text
          FROM documents WHERE filename = $1 AND tenant_key = $2 ORDER BY version`,
       [filename, tenantKey],
@@ -93,7 +98,7 @@ async function assertTwoVersions(fixture: Q62Fixture, tenantKey: string): Promis
       { current: true, status: 'ready', supersededBy: null, from: '2025-01-01', to: null },
       `${filename}: the newer version is current`,
     );
-    const chunks = await tenant.db.query<{ document_id: string; n: number; dated: number; current: number }>(
+    const chunks: { rows: ChunkStats[] } = await tenant.db.query<ChunkStats>(
       `SELECT c.document_id::text, count(*)::int AS n,
               count(*) FILTER (WHERE c.effective_from IS NOT DISTINCT FROM d.effective_from AND c.effective_to IS NOT DISTINCT FROM d.effective_to)::int AS dated,
               count(*) FILTER (WHERE c.is_current)::int AS current
@@ -101,9 +106,9 @@ async function assertTwoVersions(fixture: Q62Fixture, tenantKey: string): Promis
         WHERE d.filename = $1 AND d.tenant_key = $2 GROUP BY c.document_id`,
       [filename, tenantKey],
     );
-    const byDocument = new Map(chunks.rows.map((row) => [row.document_id, row]));
+    const byDocument = new Map<string, ChunkStats>(chunks.rows.map((row: ChunkStats) => [row.document_id, row]));
     for (const row of [older, newer]) {
-      const stats = byDocument.get(row.id);
+      const stats: ChunkStats | undefined = byDocument.get(row.id);
       assert.ok(stats && stats.n > 0, `${filename} v${row.version} has chunks`);
       assert.equal(stats.dated, stats.n, `${filename} v${row.version}: every chunk carries the document's effective dates`);
       assert.equal(stats.current, row.is_current ? stats.n : 0, `${filename} v${row.version}: chunk currency follows the document`);
