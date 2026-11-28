@@ -225,6 +225,7 @@ function syntheticAlert(tenant: string, now: Date): MonitorAlert {
     observed: { count: 1, n: 10, value: 0.1 },
     baseline: null,
     band: {
+      metric: null,
       alert: null,
       budget: null,
       drop: null,
