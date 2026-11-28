@@ -62,6 +62,8 @@ LATENCY_BUDGETS_PATH = REPO_ROOT / "eval" / "config" / "latency-budgets.json"
 LATENCY_PROFILE = "chat"
 RETRIEVAL_TOTAL = "retrieval_total"
 GENERATION_STAGE = "generation"
+# D-61: answer-side stages the eval route times next to generation; never part of the retrieval total
+NON_RETRIEVAL_STAGES = frozenset({GENERATION_STAGE, "prompt_budget", "calc_check"})
 LATENCY_NOTE = (
     f"Report-only: the gate ignores these numbers. Percentiles are nearest-rank over n traces, compared with the "
     f"{LATENCY_PROFILE} budgets in eval/config/latency-budgets.json; {RETRIEVAL_TOTAL} sums every stage except "
@@ -155,7 +157,7 @@ def compute_latency(traces: list[RagTrace]) -> dict[str, StageLatency] | None:
             if not math.isfinite(value) or value < 0:
                 continue
             by_stage.setdefault(stage, []).append(value)
-            if stage != GENERATION_STAGE:
+            if stage not in NON_RETRIEVAL_STAGES:
                 retrieval += value
                 has_retrieval_stage = True
         if has_retrieval_stage:
@@ -506,7 +508,7 @@ def _retrieval_total(trace: RagTrace) -> float | None:
     values = [
         value
         for stage, value in trace.stage_latency_ms.items()
-        if stage != GENERATION_STAGE and math.isfinite(value) and value >= 0
+        if stage not in NON_RETRIEVAL_STAGES and math.isfinite(value) and value >= 0
     ]
     return math.fsum(values) if values else None
 

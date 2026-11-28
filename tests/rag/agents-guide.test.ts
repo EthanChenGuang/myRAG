@@ -337,6 +337,55 @@ describe('AGENTS.md reflects Phase 5.2 (grounded answers and output safety)', ()
   });
 });
 
+describe('AGENTS.md reflects Phase 5.2.1 (calculation tool and prompt budget)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section8 = AGENTS.slice(AGENTS.indexOf('## 8. Voice Integration'), AGENTS.indexOf('## 9. Cloud Connectors (Nango)'));
+  const start = section6.indexOf('### Calculation tool and prompt budget (Phase 5.2.1)');
+  const next = start === -1 ? -1 : section6.indexOf('\n### ', start + 1);
+  const subsection = start === -1 ? '' : section6.slice(start, next === -1 ? undefined : next);
+  const SWITCHES = ['RAG_CALC_TOOL', 'RAG_CALC_CHECK', 'RAG_PROMPT_BUDGET', 'RAG_CONTEXT_OVERFLOW'];
+
+  test('section 6 has the Phase 5.2.1 subsection', () => {
+    expect(start).toBeGreaterThan(-1);
+  });
+
+  test('the defaults line states the four switches with the defaults of src/lib/env.ts', () => {
+    const envSource = fs.readFileSync(path.resolve(__dirname, '../../src/lib/env.ts'), 'utf8');
+    const defaults = subsection.split('\n').find((line) => line.startsWith('- Every Phase 5.2.1 switch')) ?? '';
+    const stated = new Map([...defaults.matchAll(/`(RAG_[A-Z0-9_]+)=([^`]*)`/g)].map(([, name, value]) => [name, value]));
+    for (const name of SWITCHES) {
+      const match = envSource.match(new RegExp(`${name}: process\\.env\\.${name} \\|\\| '([^']*)'`));
+      expect(match, name).not.toBeNull();
+      expect(`${name}=${stated.get(name)}`).toBe(`${name}=${match?.[1]}`);
+    }
+  });
+
+  test.each([
+    'config/rag/calc-limits.json',
+    'config/rag/prompt-budget.json',
+    'eval/config/tokenizer-calibration.json',
+    'python -m rag_eval.calibrate tokenizer',
+    'exact decimal arithmetic',
+    'never rewrites',
+    'history is trimmed before documents',
+    'the question is always last',
+    '`prompt_budget_exceeded`',
+    'Migration 0950',
+    'not folded',
+    '`calc_mismatch`',
+    '`calc_unverified`',
+    'eval/config/phase521-comparison.json',
+  ])('the subsection mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('section 8 names the voice-calc route, VOICE_AGENT_CONTEXT_LENGTH and the joint deploy', () => {
+    expect(section8).toContain('`/api/internal/voice-calc`');
+    expect(section8).toContain('`VOICE_AGENT_CONTEXT_LENGTH`');
+    expect(section8).toMatch(/voice-calc[^\n]*deploy the app and the agent together/);
+  });
+});
+
 describe('AGENTS.md reflects the Phase 4.3 document access groups', () => {
   const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
   const subsection = section6.slice(section6.indexOf('### Document access groups (Phase 4.3)'), section6.indexOf('### Verified citations and groundedness (Phase 5)'));
