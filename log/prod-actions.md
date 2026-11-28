@@ -519,3 +519,9 @@
   0-1; retrieval total 2806 / 3324; request 3085 / 3638. All stages ok. The response carries no stage_counts for the keyword stage, so
   candidatesIn / candidatesOut are not available from the run route. Rows: reports/latency/2026-11-28-voice-b1-rows.jsonl.
 - B2 env: RAG_DISABLED_STAGES=voice_keyword_fallback (new). EVAL redeploy requested.
+- B2 (EVAL dpl_EFnN9uVtDna3brh37BrZ667qEswq, bf3eae95, dub1; legacy, recheck on, RAG_DISABLED_STAGES=voice_keyword_fallback), voice
+  n=30, all 200, p50 / p95 ms: embed 293.5 / 337.5; search 33 / 358; voice_keyword_fallback disabled (30/30); source_recheck 24 / 48.5;
+  retrieval total 354.5 / 752; request 587 / 1742. Recheck checked a median 7 candidates (B1: 11), so the fallback adds candidates.
+  B1 -> B2: retrieval p50 2806 -> 354.5, and search itself 1238 -> 33 (in B1 the search stage time includes work that disappears with
+  the fallback off; to confirm in the code). Rows: reports/latency/2026-11-28-voice-b2-rows.jsonl.
+- B4 env: RAG_PIPELINE=v2, RAG_DISABLED_STAGES emptied (not deleted), recheck on. EVAL redeploy requested.
