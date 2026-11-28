@@ -10,7 +10,7 @@
 
 This phase stands up the legal site and measures retrieval on a real legal corpus. It is live and evaluation work: it adds no product code, no migration and no default. Its committed outputs are record files with counts, hashes and metric tables under `eval/reports/phase-10-live/` and the plan summaries. Everything with corpus or question text stays in git-ignored paths, the session scratchpad and the private `eval-artifacts` bucket of the legal project.
 
-The first five waves (plans 10-01 to 10-07) are planned here. Later waves (fusion and identifier arm, structure configuration arm, domain binding gate, capability arms after Phase 9, the owner's settings decision, go-live checks) are planned after plan 10-07, because their content depends on its results.
+The first four waves (plans 10-01 to 10-07) are planned here. Later waves (fusion and identifier arm, structure configuration arm, domain binding gate, capability arms after Phase 9, the owner's settings decision, go-live checks) are planned after plan 10-07, because their content depends on its results.
 
 </domain>
 

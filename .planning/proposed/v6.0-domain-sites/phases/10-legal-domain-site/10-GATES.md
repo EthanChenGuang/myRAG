@@ -1,4 +1,4 @@
-# Phase 10 gate pre-registration (waves 1 to 5)
+# Phase 10 gate pre-registration (waves 1 to 4)
 
 Registered and pushed with the plans on branch `plan/legal-domain`, before any corpus was downloaded, any question drafted or any experiment run (10-CONTEXT D-13; the pre-registration pattern of Phase 4.2 D-37 and `04.4-24-GATES.md`). Plans run these rules and never edit them after a result exists. A failed rule is recorded as failed; nothing is tuned toward a pass.
 
@@ -38,7 +38,7 @@ Expectation written in advance: with about 120 answerable questions, differences
 |------|-----------|
 | G3-1 source split | Every item's gold documents are in the item's own split (DEV or TEST) in the manifest; no TRAIN group is cited |
 | G3-2 quotes | 100% of `gold_evidence` quotes are found verbatim in the named unit of the corpus Markdown (the manifest's `md_path` file) |
-| G3-3 composition | Between 570 and 630 items; no-answer share between 0.15 and 0.22; in each half at least 30 items of every answerable type and at least 15 of every refusal kind (a type or kind that cannot reach its floor is recorded and reported, not padded with weaker items, and G3-3 is then FAIL) |
+| G3-3 composition | Between 570 and 630 items; no-answer share between 0.15 and 0.22; in each half at least 30 items of every answerable type and at least 15 of every refusal kind (a type or kind that cannot reach its floor is recorded and reported, not padded with weaker items, and G3-3 is then FAIL). The draft carries a 15% surplus per type, kind and half; the surplus is trimmed at freeze by a seeded random choice that reads no retrieval or model result |
 | G3-4 machine spot check | Error rate at most 10% per type on the 60-item sample; a type above it is redrafted once, then reported |
 | G3-5 human review | At least 150 items reviewed by the named reviewer, including every `point_in_time` item and every refusal item of kinds 2 and 3; rejection rate at most 10% per type after fixes, else the type's review is extended to all its items |
 | G3-6 freeze | The file's SHA-256, per-type and per-split counts and the manifest hash are recorded before plan 10-07 starts; spend at most $15.00 |

@@ -1,6 +1,6 @@
 # Phase 10 Plan Index (PROPOSED)
 
-7 plans in 5 waves (10-01 to 10-07). Plans in the same wave share no file in `files_modified`; a file touched by two plans has a dependency path between them. No migration, no product code, no package install.
+7 plans in 4 waves (10-01 to 10-07). Plans in the same wave share no file in `files_modified`; a file touched by two plans has a dependency path between them. No migration, no product code, no package install.
 
 Rules for every plan:
 - Target check first: the Supabase reference a plan acts on equals the legal reference recorded by plan 10-01 and is neither `ppvywaxrycaxrtrrditl` (production) nor `fsgaeysipkukqoocgzbx` (medical). A mismatch stops the plan.
@@ -18,9 +18,8 @@ Rules for every plan:
 |------|-------|-------|
 | 1 | 10-01 | Owner creates the projects and answers the decisions; access check |
 | 2 | 10-02, 10-04 | Corpus licence record, download, conversion, manifest, split, size estimate (no database); schema, grants, tenant, admin, environment and first deployment of the site |
-| 3 | 10-03, 10-06 | In-memory first experiment; golden set v1 |
-| 4 | 10-05 | Baseline ingest |
-| 5 | 10-07 | Baseline evaluation, dense and rerank comparisons, failure report, owner checkpoint |
+| 3 | 10-03, 10-05, 10-06 | In-memory first experiment; baseline ingest; golden set v1 |
+| 4 | 10-07 | Baseline evaluation, dense and rerank comparisons, failure report, owner checkpoint |
 
 ## Plans
 
@@ -30,9 +29,9 @@ Rules for every plan:
 | 10-02 | 2 | 10-01 (owner decisions 3, 4, 6) | yes | SITE-04, SITE-05 | Licence wording saved; seeded selection; polite download; Markdown conversion with side files; personal-data screen; manifest with hashes, tokens and split; measured size estimate |
 | 10-03 | 3 | 10-02 | yes | SITE-06 | 150 TRAIN-split dev questions, 7 retrievers in memory, hard cap $1, rules G1 |
 | 10-04 | 2 | 10-01 | no | SITE-02, SITE-03 | Multi-tenant setup file and ordered migrations through the Management API, re-apply, grants and RLS check, storage buckets, eval organisation, admin, Vercel environment, deployment, owner sign-in check |
-| 10-05 | 4 | 10-02, 10-04 | yes | SITE-07 | Backfill from the manifest with the repository as it is, sample dry run first, one manifest per version rank, cap $3, rules G2; archive backup |
-| 10-06 | 3 | 10-02, 10-04 | no | SITE-08 | Draft from DEV and TEST groups, automatic checks, machine spot check, human review, freeze, rules G3 |
-| 10-07 | 5 | 10-03, 10-05, 10-06 | no | SITE-09 (arms 0 to 2 and 4), SITE-10 | Arm 0 and 1 on exported chunks, exp2 dense candidates, exp3 rerankers, failure report, capability priorities, owner checkpoint |
+| 10-05 | 3 | 10-02, 10-04 | yes | SITE-07 | Backfill from the manifest with the repository as it is, sample dry run first, one manifest per version rank, cap $3, rules G2; archive backup |
+| 10-06 | 3 | 10-02, 10-04 | no | SITE-08 | Draft with a 15% surplus from DEV and TEST groups, automatic checks, machine spot check, human review, seeded trim, freeze, rules G3 |
+| 10-07 | 4 | 10-03, 10-05, 10-06 | no | SITE-09 (arms 0 to 2 and 4), SITE-10 | Arm 0 and 1 on exported chunks, exp2 dense candidates, exp3 rerankers, failure report, capability priorities, owner checkpoint |
 
 File ownership: `eval/reports/phase-10-live/operations.md` is created by 10-01 and appended by 10-04 and 10-05 (both depend on 10-01; 10-05 depends on 10-04). `README.md` is created and written only by 10-01; later plans read it. Every other record file has one owner: `corpus.md` (10-02), `exp1.md` (10-03), `site.md` (10-04), `baseline-ingest.md` (10-05), `golden.md` (10-06), `baseline-eval.md` (10-07).
 

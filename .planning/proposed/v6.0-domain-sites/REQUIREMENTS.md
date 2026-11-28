@@ -55,7 +55,7 @@ Source: `.planning/research/legal/GAP-ANALYSIS.md`, section 4.
 | ENV-01..ENV-07 | Phase 8 | Proposed |
 | CAP-01..CAP-10 | Phase 9 | Proposed |
 | CAP-11, CAP-12 | Phase 9 (optional, deferred) | Proposed |
-| SITE-01..SITE-08, SITE-10 | Phase 10, waves 1 to 5 (plans written) | Proposed |
-| SITE-09 | Phase 10: partial in wave 5 (arms 0 to 2 and 4, plan 10-07); the rest in later waves | Proposed |
+| SITE-01..SITE-08, SITE-10 | Phase 10, waves 1 to 4 (plans written) | Proposed |
+| SITE-09 | Phase 10: partial in wave 4 (arms 0 to 2 and 4, plan 10-07); the rest in later waves | Proposed |
 | SITE-11, SITE-12 | Phase 10, later waves (planned after the baseline) | Proposed |
 | SITE-01..SITE-12 for Finance | Phase 11 | Slot |

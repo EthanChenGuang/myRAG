@@ -13,7 +13,7 @@
 
 Phase 8 comes first in the milestone: it fixes what each environment is and how a domain goes live. Its documents and rules are needed from the start; its one build step, creating `myrag-staging`, happens just in time, when a code-level live check first needs it, and does not block Phase 10's first waves, which run on the legal pre-launch project.
 
-Phase 10 waves 1 to 5 need only trunk and run first, alongside or before Phase 9. Phase 9 is planned in detail (`/gsd-plan-phase 9`) after plan 10-07 delivers the baseline failure report (SITE-10). Phase 10's later waves that use a capability wait for it. Phase 9 sits before Phase 10 in numbering because its capabilities are shared by every domain phase; the dependency is on later waves only.
+Phase 10 waves 1 to 4 need only trunk and run first, alongside or before Phase 9. Phase 9 is planned in detail (`/gsd-plan-phase 9`) after plan 10-07 delivers the baseline failure report (SITE-10). Phase 10's later waves that use a capability wait for it. Phase 9 sits before Phase 10 in numbering because its capabilities are shared by every domain phase; the dependency is on later waves only.
 
 ## Phase Details
 
@@ -60,7 +60,7 @@ Phase 10 waves 1 to 5 need only trunk and run first, alongside or before Phase 9
   6. Every arm was run against gates registered before it; each activation went through the existing embedding, binding or regression gate; the TEST half was read only by registered regressions.
   7. The owner's decision record names the site's settings and the evidence for each; the go-live checklist of Phase 8 is executed for Legal: a clean production project with a fresh ingest, and the pre-launch project kept as legal-staging.
 **Live verification**: The whole phase is live work on the legal eval project. Human steps: project creation and token (plan 10-01), sign-up and admin check (10-04), spend approvals, golden-set review (10-06), decisions (10-07 and later waves).
-**Plans**: 7 plans in 5 waves written (10-01 to 10-07, see `phases/10-legal-domain-site/10-PLAN-INDEX.md`); later waves (arms 3 to 7, binding gate, decision, go-live) are planned after 10-07.
+**Plans**: 7 plans in 4 waves written (10-01 to 10-07, see `phases/10-legal-domain-site/10-PLAN-INDEX.md`); later waves (arms 3 to 7, binding gate, decision, go-live) are planned after 10-07.
 
 Plans:
 **Wave 1**
@@ -70,11 +70,10 @@ Plans:
 - [ ] 10-04-PLAN.md — Schema, grants check, tenant, admin, environment, first deployment (wave 2, human)
 **Wave 3**
 - [ ] 10-03-PLAN.md — In-memory first experiment against the pre-registered rules (wave 3)
+- [ ] 10-05-PLAN.md — Baseline ingest with the repository as it is (wave 3)
 - [ ] 10-06-PLAN.md — Golden set v1: draft, checks, human review, freeze (wave 3, human)
 **Wave 4**
-- [ ] 10-05-PLAN.md — Baseline ingest with the repository as it is (wave 4)
-**Wave 5**
-- [ ] 10-07-PLAN.md — Baseline evaluation, dense and rerank comparisons, failure report, owner checkpoint (wave 5, human)
+- [ ] 10-07-PLAN.md — Baseline evaluation, dense and rerank comparisons, failure report, owner checkpoint (wave 4, human)
 
 ### Phase 11: Finance Domain Site (SLOT)
 **Goal**: to be written when Legal has delivered its decision record. Known constraints: its own Supabase projects (pre-launch, then clean production; the pre-launch one becomes finance-staging) in the Pro organisation "ChenGuang's Org", the same account as `myrag-medical`, and its own Vercel projects; `zh`, `it`, `en` switchable; multilingual embedder; query and document translation on for cross-lingual questions; golden set in three languages with cross-lingual items.
@@ -87,5 +86,5 @@ Plans:
 |-------|----------------|--------|-----------|
 | 8. Environment Topology | 0/0 | Proposed, not planned | - |
 | 9. Structure, Time & Reference Capabilities | 0/0 | Proposed, not planned | - |
-| 10. Legal Domain Site | 0/7 (first five waves) | Proposed, plans written and checked | - |
+| 10. Legal Domain Site | 0/7 (first four waves) | Proposed, plans written and checked | - |
 | 11. Finance Domain Site | 0/0 | Slot | - |

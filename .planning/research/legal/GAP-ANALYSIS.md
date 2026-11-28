@@ -11,7 +11,7 @@
 - Of nine legal needs, **three are already met by existing switches**, **three are partly met**, and **three are not met by any generic capability**:
   - not met: (a) inline numbered units inside a section (the comma and lettera level) as addressable, citable units; (b) point-in-time retrieval ("the text in force on date D") with dates supplied at import; (c) canonical reference keys: resolving a citation in a query or in a text to the unit it names, and following references one hop.
 - These three become a **proposed generic-capabilities phase (Phase 9) placed before the Legal phase (Phase 10)** in the proposed milestone. Finance reuses all three (numbered paragraphs of standards, restated and superseded statements, paragraph references).
-- **Phase 10 does not wait for Phase 9 to start.** Its first five waves (site, corpus, in-memory experiment, baseline ingest, golden set) need only trunk. The baseline failure report of Phase 10 then confirms or reorders the Phase 9 priorities before Phase 9 code is written. This is the order the medical work followed (baseline first, then Phase 3.3).
+- **Phase 10 does not wait for Phase 9 to start.** Its first four waves (site, corpus, in-memory experiment, baseline ingest, golden set) need only trunk. The baseline failure report of Phase 10 then confirms or reorders the Phase 9 priorities before Phase 9 code is written. This is the order the medical work followed (baseline first, then Phase 3.3).
 
 ## 2. Needs and coverage
 
