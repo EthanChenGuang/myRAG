@@ -1,5 +1,5 @@
 {
- "recorded_at_commit": "af42c250148c3e364794da1aced0d0956a57c7db",
+ "recorded_at_commit": "85f5ed3a3b47dfac652d9c3b10c8caecafb6930c",
  "note": "Recorded with every Phase 5.3 switch unset (prechunked, single-tenant, fake citation generator). Ids, scores and answer hashes only; see the 05.3-48 SUMMARY for why this commit and not the pre-phase commit.",
  "switches": {
   "RAG_MONITOR": "unset",
@@ -548,6 +548,244 @@
      "similarity": 0.28222625772446996
     }
    ]
+  },
+  {
+   "item_id": "en-dom-no-answer-001",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-002",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-003",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-004",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-005",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-006",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-007",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-008",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-009",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-010",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-011",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-012",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-013",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-014",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-015",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-016",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-017",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-018",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-019",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-020",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-021",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-022",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-023",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-024",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-025",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-026",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-027",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-028",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-029",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-030",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-031",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-032",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-033",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "en-dom-no-answer-034",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
   },
   {
    "item_id": "en-duplicate-flood-001",
@@ -3360,6 +3598,244 @@
    ]
   },
   {
+   "item_id": "it-dom-no-answer-001",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-002",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-003",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-004",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-005",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-006",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-007",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-008",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-009",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-010",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-011",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-012",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-013",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-014",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-015",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-016",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-017",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-018",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-019",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-020",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-021",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-022",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-023",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-024",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-025",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-026",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-027",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-028",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-029",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-030",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-031",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-032",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-033",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "it-dom-no-answer-034",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
    "item_id": "it-duplicate-flood-001",
    "refused": false,
    "refusal_reason": null,
@@ -5890,6 +6366,20 @@
   },
   {
    "item_id": "xl-dom-en-zh-003",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "xl-dom-en-zh-004",
+   "refused": true,
+   "refusal_reason": "no_relevant_context",
+   "answer_sha256": null,
+   "candidates": []
+  },
+  {
+   "item_id": "xl-dom-en-zh-005",
    "refused": true,
    "refusal_reason": "no_relevant_context",
    "answer_sha256": null,

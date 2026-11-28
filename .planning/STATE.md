@@ -226,6 +226,7 @@ None yet.
 | 261128-r44g | D-32: XLG-01 pins its eval similarity floor to 0.1411; retroactive (Train 44 (PR #145)) | 2026-11-28 | 7af219b8 | [261128-r44g-d32-xlg01-pins-eval-floor](./quick/261128-r44g-d32-xlg01-pins-eval-floor/) |
 | 261128-t47a | Groundedness timeout test waits for the request before the fake timer fires (Train 47 (PR #147)) | 2026-11-28 | a39ac100 | [261128-t47a-groundedness-timeout-test-race](./quick/261128-t47a-groundedness-timeout-test-race/) |
 | 261128-t48a | Merge train 48 conflict resolutions (STATE, agents-guide test, 06.2 planning tails) | 2026-11-28 | train 48 | [261128-t48a-train48-merge-resolutions](./quick/261128-t48a-train48-merge-resolutions/) |
+| 261128-t48b | Re-record the Phase 5.3 defaults reference after the 06.2-46 golden additions (train 48, PR #150) | 2026-11-28 | train 48 | [261128-t48b-phase53-reference-rerecord](./quick/261128-t48b-phase53-reference-rerecord/) |
 
 ### Roadmap Evolution
 
