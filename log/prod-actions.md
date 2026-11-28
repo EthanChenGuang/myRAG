@@ -351,3 +351,9 @@
   search_path="", anon false, authenticated false, service_role true. C5 5 indexes. All as expected.
 - 06.2-19: 50 rag_scope_% / rag_term_% / rag_tenant_doc_types functions, none executable by anon or authenticated;
   rag_scope_centroids (anon) and rag_scope_negative_examples (authenticated) SELECT both false. As expected (same as EVAL).
+
+## 2026-11-28 EVAL item 22 step 1 (owner said "做 22")
+- Read-only on fsgaeysipkukqoocgzbx via token. The queue query (chunk_embeddings where profile_id='bge-m3-1024', grouped by host, model,
+  dims) returned 0 rows. Context: EVAL has 0 rows in chunk_embeddings in total; profile bge-m3-1024 is status available, BAAI/bge-m3, 1024.
+- Step 2 (verify-route bge-m3) not run: it embeds fixed probe texts through DeepInfra and OpenRouter and needs both keys; this session
+  has neither (proxy injects only Cohere and Voyage). Waiting for the owner's choice.
