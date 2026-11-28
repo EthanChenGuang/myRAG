@@ -1,6 +1,6 @@
 # PROPOSED requirements: milestone v6.0 Domain sites
 
-**Status:** PROPOSED (branch `plan/legal-domain`, 2026-11-28). Every entry below is a proposal awaiting owner approval; none is in `.planning/REQUIREMENTS.md`. Ids continue the existing scheme with three new prefixes, ENV, CAP and SITE, which are unused today.
+**Status:** PROPOSED (branch `plan/legal-domain`, 2026-11-28). Every entry below is a proposal awaiting owner approval; none is in `.planning/REQUIREMENTS.md`. Ids continue the existing scheme with four new prefixes, ENV, CAP, SITE and DOM, which are unused today. The DOM block was added on branch `plan/v6-domain-tuning` (owner intent of 2026-11-28, about 21:30Z).
 
 The domain-neutrality rule at the top of `.planning/REQUIREMENTS.md` applies in full. CAP requirements describe generic capabilities; every pattern, name, template and reference style is tenant data stored per tenant, and tests use neutral synthetic text. SITE requirements describe a domain site; they are written once and instantiated per domain phase (Legal is the first instance; where an entry names legal sources it says so).
 
@@ -45,8 +45,22 @@ Source: `.planning/research/legal/GAP-ANALYSIS.md`, section 4.
 - [ ] **SITE-08** (PROPOSED): A golden set in the existing item contract is drafted from DEV and TEST groups only, machine-checked, reviewed by a human with domain training on a stratified sample, and frozen with a hash; it has the question types and the refusal kinds of the design, with at least 30 items per answerable type and 15 per refusal kind in each half and a no-answer share inside the composition gate.
 - [ ] **SITE-09** (PROPOSED): Each arm (lexical, dense candidates, fusion, rerank, structure configuration, domain binding, capability arms) is run against pre-registered gates on DEV items; the TEST half is read once per registered regression and logged in the test-split ledger; an embedding profile or binding is activated only through the existing gates.
 - [ ] **SITE-10** (PROPOSED): The baseline failure report maps failed items to causes (retrieval miss, wrong version, reference not resolved, split unit, refusal error) with counts, and confirms or reorders the CAP priorities before Phase 9 is planned in detail.
-- [ ] **SITE-11** (PROPOSED): The site's settings are decided by the owner from the recorded evidence and written as that deployment's environment values with a decision record; no default in the repository changes because of a domain site.
-- [ ] **SITE-12** (PROPOSED): The domain goes live by the ENV-06 checklist on a clean production project, and these checks pass on it: strict refusal and "knowledge base temporarily unavailable" in the site language, citations that name the unit, the personal-data and licence notes, a notice text where the owner requires one, latency against the budgets, and a red-team run.
+- [ ] **SITE-11** (PROPOSED): The site's settings are decided by the owner from the recorded evidence, which includes the domain scorecard (DOM-01 to DOM-05), and written as that deployment's environment values with a decision record; no default in the repository changes because of a domain site.
+- [ ] **SITE-12** (PROPOSED): The domain goes live by the ENV-06 checklist on a clean production project, only with a scorecard verdict on record (`better`, or `no_gain` with the default configuration), and these checks pass on it: strict refusal and "knowledge base temporarily unavailable" in the site language, citations that name the unit, the personal-data and licence notes, a notice text where the owner requires one, latency against the budgets, and a red-team run.
+
+## Domain scorecard (DOM) — PROPOSED, every domain phase (8.1 Medical, 10 Legal, 11 Finance)
+
+Source: owner intent relayed 2026-11-28 about 21:30Z; rules in `DOMAIN-SCORECARD.md` in this directory. A domain site exists so that customers of that field get measurably better answers than the general system gives on that field's questions.
+
+- [ ] **DOM-01** (PROPOSED): A domain site goes live only with a domain scorecard: the tuned domain configuration against the general default configuration, both scored on that domain's golden set, on the same frozen manifest (same golden hash and filter), with the corpus of each arm built from the same file manifest.
+- [ ] **DOM-02** (PROPOSED): The general default configuration is defined once and recorded with its hash before any run: the repository's shipped defaults (the incumbent that `rag_eval.regression` loads) plus only what the site needs to run at all (language settings, deployment mode, keys). When general production runs other values, they are measured as a second, reported reference; the owner decides in advance whether that reference also gates.
+- [ ] **DOM-03** (PROPOSED): The scorecard covers retrieval (Recall@10, MRR, nDCG@10), answer quality and citations (judge correctness and faithfulness, invalid-citation rate), refusal (false-refusal rate, false-answer rate) and latency against `eval/config/latency-budgets.json`, overall and per gated slice, with paired differences and 95% intervals.
+- [ ] **DOM-04** (PROPOSED): "Better" is decided by rules registered and pushed before the run (the D-37 pattern): one target metric named in advance whose paired 95% interval lies above zero, no gated slice beyond the noise band, read by `rag_eval.ship_check` on gate population `real`; the TEST half is read once per registered arm and every read is logged in the test-split ledger.
+- [ ] **DOM-05** (PROPOSED): No gain means the default ships: a domain where no tuned arm passes DOM-04 goes live with the general default configuration and a recorded `no_gain` verdict. Settings are never adjusted by hand after a result was seen; a new attempt is a new registration on real items no arm has read.
+- [ ] **DOM-06** (PROPOSED): The scorecard population is real: items written or labelled by a reader with training in the domain, through the existing review path, frozen with a hash before any arm reads them, at least the `min_items` of the gate-population contract in the gated split. Machine-drafted items serve for selection on DEV only.
+- [ ] **DOM-07** (PROPOSED): Specialisation lives in per-site configuration, tenant data and evaluation. No domain string enters product code, no repository default changes because of a domain, and a need that configuration cannot express becomes a domain-neutral capability with a switch (Phase 9), never a site-specific code path.
+- [ ] **DOM-08** (PROPOSED): Every arm that sends question or document text to a third party names the party and what is sent; the owner decides per site, before the arm can become the candidate, whether it may serve customer data.
+- [ ] **DOM-09** (PROPOSED): After go-live the scorecard is re-read on the domain's staging before a change of the site's retrieval settings, embedding profile, rule set or prompt reaches production; the record names the scorecard version in force.
 
 ## Traceability (PROPOSED)
 
@@ -59,3 +73,7 @@ Source: `.planning/research/legal/GAP-ANALYSIS.md`, section 4.
 | SITE-09 | Phase 10: partial in wave 4 (arms 0 to 2 and 4, plan 10-07); the rest in later waves | Proposed |
 | SITE-11, SITE-12 | Phase 10, later waves (planned after the baseline) | Proposed |
 | SITE-01..SITE-12 for Finance | Phase 11 | Slot |
+| DOM-01..DOM-09 for Medical | Phase 8.1: DOM-02, DOM-06 (set-up), DOM-07, DOM-08 in plans 08.1-01 to 08.1-07 (written); DOM-01, DOM-03, DOM-04, DOM-05 in the scorecard wave; DOM-09 at go-live | Proposed |
+| SITE-08 (review), SITE-09, SITE-11, SITE-12 for Medical | Phase 8.1 (SITE-01..SITE-07 were met by the medical precedent of 2026-11-26; plan 08.1-01 records what exists) | Proposed |
+| DOM-01..DOM-09 for Legal | Phase 10, later waves (scorecard, decision, go-live) | Proposed |
+| DOM-01..DOM-09 for Finance | Phase 11 | Slot |
