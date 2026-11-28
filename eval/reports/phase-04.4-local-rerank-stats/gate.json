@@ -1,0 +1,1361 @@
+{
+  "gates": [
+    {
+      "below_min_n": [],
+      "decision": "D-57 (a)",
+      "name": "off_identity",
+      "numbers": {
+        "command.characterization.exit_code": 0,
+        "off-ingest.nonzero_cells": 0,
+        "off-prechunked.nonzero_cells": 0,
+        "off-voice.nonzero_cells": 0
+      },
+      "offenders": [],
+      "passed": true,
+      "runs": [
+        "off-prechunked",
+        "off-ingest",
+        "off-voice"
+      ]
+    },
+    {
+      "below_min_n": [
+        "v2-default-tenant-prechunked: category:selective_filter:mrr below_min_n (n=8 < min_gate_n=10, reported, not gated): 0.4375 vs threshold 0.4800, reference 0.5000, against v2-default-pool-prechunked",
+        "v2-default-tenant-ingest: category:selective_filter:mrr below_min_n (n=8 < min_gate_n=10, reported, not gated): 0.4375 vs threshold 0.4800, reference 0.5000, against v2-default-pool-ingest",
+        "v2-bm25-tenant-prechunked: category:selective_filter:mrr below_min_n (n=8 < min_gate_n=10, reported, not gated): 0.4375 vs threshold 0.4800, reference 0.5000, against v2-bm25-pool-prechunked",
+        "v2-bm25-tenant-ingest: category:selective_filter:mrr below_min_n (n=8 < min_gate_n=10, reported, not gated): 0.4375 vs threshold 0.4800, reference 0.5000, against v2-bm25-pool-ingest",
+        "voice-tenant-prechunked: category:ambiguous:recall_at_5 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.6667 vs threshold 0.8133, reference 0.8333, against voice-pool-prechunked",
+        "voice-tenant-prechunked: category:ambiguous:recall_at_10 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.6667 vs threshold 0.8133, reference 0.8333, against voice-pool-prechunked",
+        "voice-tenant-prechunked: category:ambiguous:mrr below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.6667 vs threshold 0.6800, reference 0.7000, against voice-pool-prechunked",
+        "voice-tenant-prechunked: category:typo:mrr below_min_n (n=3 < min_gate_n=10, reported, not gated): 0.6111 vs threshold 0.6467, reference 0.6667, against voice-pool-prechunked"
+      ],
+      "decision": "D-57 (b)",
+      "name": "no_slice_drop",
+      "numbers": {
+        "v2-bm25-pool-ingest.mrr": 0.6910642570281125,
+        "v2-bm25-pool-ingest.recall_at_10": 0.7605421686746988,
+        "v2-bm25-pool-ingest.recall_at_5": 0.7515060240963856,
+        "v2-bm25-pool-prechunked.mrr": 0.6725396825396825,
+        "v2-bm25-pool-prechunked.recall_at_10": 0.75,
+        "v2-bm25-pool-prechunked.recall_at_5": 0.7333333333333333,
+        "v2-bm25-tenant-ingest.mrr": 0.7049698795180723,
+        "v2-bm25-tenant-ingest.recall_at_10": 0.7786144578313253,
+        "v2-bm25-tenant-ingest.recall_at_5": 0.7725903614457831,
+        "v2-bm25-tenant-prechunked.mrr": 0.685734126984127,
+        "v2-bm25-tenant-prechunked.recall_at_10": 0.7645833333333333,
+        "v2-bm25-tenant-prechunked.recall_at_5": 0.7520833333333333,
+        "v2-default-pool-ingest.mrr": 0.6908885542168675,
+        "v2-default-pool-ingest.recall_at_10": 0.766566265060241,
+        "v2-default-pool-ingest.recall_at_5": 0.7545180722891566,
+        "v2-default-pool-prechunked.mrr": 0.6704563492063492,
+        "v2-default-pool-prechunked.recall_at_10": 0.7520833333333333,
+        "v2-default-pool-prechunked.recall_at_5": 0.7395833333333334,
+        "v2-default-tenant-ingest.mrr": 0.7045682730923695,
+        "v2-default-tenant-ingest.recall_at_10": 0.7786144578313253,
+        "v2-default-tenant-ingest.recall_at_5": 0.7725903614457831,
+        "v2-default-tenant-prechunked.mrr": 0.6836507936507936,
+        "v2-default-tenant-prechunked.recall_at_10": 0.7645833333333333,
+        "v2-default-tenant-prechunked.recall_at_5": 0.7520833333333333,
+        "voice-pool-prechunked.mrr": 0.8100694444444444,
+        "voice-pool-prechunked.recall_at_10": 0.9,
+        "voice-pool-prechunked.recall_at_5": 0.9,
+        "voice-tenant-prechunked.mrr": 0.8205555555555556,
+        "voice-tenant-prechunked.recall_at_10": 0.8979166666666667,
+        "voice-tenant-prechunked.recall_at_5": 0.8979166666666667
+      },
+      "offenders": [
+        "v2-default-tenant-ingest: category:scanned:recall_at_10 dropped beyond the noise band (0.9286 < 0.9800, v2-default-pool-ingest 1.0000)"
+      ],
+      "passed": false,
+      "runs": [
+        "v2-default-tenant-prechunked",
+        "v2-default-pool-prechunked",
+        "v2-default-tenant-ingest",
+        "v2-default-pool-ingest",
+        "v2-bm25-tenant-prechunked",
+        "v2-bm25-pool-prechunked",
+        "v2-bm25-tenant-ingest",
+        "v2-bm25-pool-ingest",
+        "voice-tenant-prechunked",
+        "voice-pool-prechunked"
+      ]
+    },
+    {
+      "below_min_n": [],
+      "decision": "D-57 (c)",
+      "name": "pool_independence",
+      "numbers": {
+        "v2-default-tenant-ingest~v2-bm25-tenant-ingest.inversions": 0,
+        "v2-default-tenant-ingest~v2-bm25-tenant-ingest.items_compared": 602,
+        "v2-default-tenant-ingest~v2-bm25-tenant-ingest.pairs_compared": 119948,
+        "v2-default-tenant-prechunked~v2-bm25-tenant-prechunked.inversions": 0,
+        "v2-default-tenant-prechunked~v2-bm25-tenant-prechunked.items_compared": 454,
+        "v2-default-tenant-prechunked~v2-bm25-tenant-prechunked.pairs_compared": 92482
+      },
+      "offenders": [],
+      "passed": true,
+      "runs": [
+        "v2-default-tenant-prechunked",
+        "v2-bm25-tenant-prechunked",
+        "v2-default-tenant-ingest",
+        "v2-bm25-tenant-ingest"
+      ]
+    },
+    {
+      "below_min_n": [],
+      "decision": "D-57 (d)",
+      "name": "latency",
+      "numbers": {
+        "v2-bm25-tenant-ingest.rerank.p50_ms": 14.0,
+        "v2-bm25-tenant-ingest.rerank.p95_ms": 23.0,
+        "v2-bm25-tenant-prechunked.rerank.p50_ms": 15.0,
+        "v2-bm25-tenant-prechunked.rerank.p95_ms": 26.0,
+        "v2-default-tenant-ingest.rerank.p50_ms": 15.0,
+        "v2-default-tenant-ingest.rerank.p95_ms": 26.0,
+        "v2-default-tenant-prechunked.rerank.p50_ms": 14.0,
+        "v2-default-tenant-prechunked.rerank.p95_ms": 24.0,
+        "voice-tenant-prechunked.rerank.p50_ms": 13.0,
+        "voice-tenant-prechunked.rerank.p95_ms": 22.0
+      },
+      "offenders": [],
+      "passed": true,
+      "runs": [
+        "v2-default-tenant-prechunked",
+        "v2-default-tenant-ingest",
+        "v2-bm25-tenant-prechunked",
+        "v2-bm25-tenant-ingest",
+        "voice-tenant-prechunked"
+      ]
+    },
+    {
+      "below_min_n": [],
+      "decision": "D-57 (e)",
+      "name": "refusal",
+      "numbers": {
+        "v2-bm25-pool-ingest.correct_refusal_rate": 1.0,
+        "v2-bm25-pool-ingest.false_answer_rate": 0.0,
+        "v2-bm25-pool-ingest.false_refusal_rate": 0.1897590361445783,
+        "v2-bm25-pool-prechunked.correct_refusal_rate": 1.0,
+        "v2-bm25-pool-prechunked.false_answer_rate": 0.0,
+        "v2-bm25-pool-prechunked.false_refusal_rate": 0.2125,
+        "v2-bm25-tenant-ingest.correct_refusal_rate": 1.0,
+        "v2-bm25-tenant-ingest.false_answer_rate": 0.0,
+        "v2-bm25-tenant-ingest.false_refusal_rate": 0.1897590361445783,
+        "v2-bm25-tenant-prechunked.correct_refusal_rate": 1.0,
+        "v2-bm25-tenant-prechunked.false_answer_rate": 0.0,
+        "v2-bm25-tenant-prechunked.false_refusal_rate": 0.2125,
+        "v2-default-pool-ingest.correct_refusal_rate": 1.0,
+        "v2-default-pool-ingest.false_answer_rate": 0.0,
+        "v2-default-pool-ingest.false_refusal_rate": 0.1897590361445783,
+        "v2-default-pool-prechunked.correct_refusal_rate": 1.0,
+        "v2-default-pool-prechunked.false_answer_rate": 0.0,
+        "v2-default-pool-prechunked.false_refusal_rate": 0.2125,
+        "v2-default-tenant-ingest.correct_refusal_rate": 1.0,
+        "v2-default-tenant-ingest.false_answer_rate": 0.0,
+        "v2-default-tenant-ingest.false_refusal_rate": 0.1897590361445783,
+        "v2-default-tenant-prechunked.correct_refusal_rate": 1.0,
+        "v2-default-tenant-prechunked.false_answer_rate": 0.0,
+        "v2-default-tenant-prechunked.false_refusal_rate": 0.2125,
+        "voice-pool-prechunked.correct_refusal_rate": 0.17647058823529413,
+        "voice-pool-prechunked.false_answer_rate": 0.8235294117647058,
+        "voice-pool-prechunked.false_refusal_rate": 0.03333333333333333,
+        "voice-tenant-prechunked.correct_refusal_rate": 0.17647058823529413,
+        "voice-tenant-prechunked.false_answer_rate": 0.8235294117647058,
+        "voice-tenant-prechunked.false_refusal_rate": 0.03333333333333333
+      },
+      "offenders": [],
+      "passed": true,
+      "runs": [
+        "v2-default-tenant-prechunked",
+        "v2-default-pool-prechunked",
+        "v2-default-tenant-ingest",
+        "v2-default-pool-ingest",
+        "v2-bm25-tenant-prechunked",
+        "v2-bm25-pool-prechunked",
+        "v2-bm25-tenant-ingest",
+        "v2-bm25-pool-ingest",
+        "voice-tenant-prechunked",
+        "voice-pool-prechunked"
+      ]
+    }
+  ],
+  "noise_floor": 0.02,
+  "noise_k": 3.0,
+  "notes": [
+    "Fixture corpus only: every gate and threshold here was committed before any on-run result was looked at (D-36, pre-registration). Reference runs are single fixture runs, so the noise band against a reference is the noise floor (spread 0), as in phase_compare. The default fixture reranker partly hides a change in lexical order, so the fixture shows the absence of a regression, not the size of an effect; the reranker-none pair is reported, not gated.",
+    "Pre-registered by plan 04.4-22 before any tenant-mode eval run was made or looked at (D-37 of Phase 4.2, D-57); the gate run checks that the commit adding this file is an ancestor of HEAD and that the file is unchanged since.",
+    "Outcome rule, fixed in advance (D-57): every gate passes: the decision record says 'gates PASS, owner decision pending' and work stops; any gate fails: the record lists the failing cells as measured and work stops. No retry with other bands, parameters, items or runs. The default RAG_RERANK_LOCAL_STATS=pool is not changed in either case; a change needs the owner's signature, its own plan through the config sync, recalibrated refusal cells for bm25-v3-tenant and the ship check once the gate population is real.",
+    "Noise bands, slice rule, budgets and the text and ingest baselines are those of eval/config/phase44-comparison.json (sha256 2a613e1eaa344bd5304e7fad0573f70832915fb2ddb33512691e2f18e4624f88), which is not edited; the voice baseline is the committed one of Phase 6.2 (D-16).",
+    "The runs may be produced one harness run at a time into <out>/harness/<run> and then gated with --reuse; every run is the same run the gate would start, made once.",
+    "No tool of this plan writes eval/config/retrieval-params.json, eval/config/refusal-thresholds.json or a refusal threshold."
+  ],
+  "passed": false,
+  "phase": "04.4",
+  "registration_commit": "842c269fec2a48a474483a9d9819a3577c2afcd5",
+  "report_only": [
+    {
+      "moves": [
+        "inversions in 39 item(s)"
+      ],
+      "note": "Pool statistics under the same comparison (reported, not gated): the order flips the tenant statistics remove.",
+      "numbers": {
+        "inversions": 3570,
+        "items_compared": 454,
+        "pairs_compared": 92322
+      },
+      "reference": "v2-bm25-pool-prechunked",
+      "run": "v2-default-pool-prechunked"
+    },
+    {
+      "moves": [
+        "inversions in 67 item(s)"
+      ],
+      "note": "Pool statistics under the same comparison (reported, not gated): the order flips the tenant statistics remove.",
+      "numbers": {
+        "inversions": 2397,
+        "items_compared": 601,
+        "pairs_compared": 115874
+      },
+      "reference": "v2-bm25-pool-ingest",
+      "run": "v2-default-pool-ingest"
+    },
+    {
+      "moves": [],
+      "note": "The Phase 4.4 scanned offender (decision 3A) under tenant statistics: first hit rank in the bm25 arm and the default arm, ingest. Reported, not a gate.",
+      "numbers": {
+        "v2-bm25-tenant-ingest.en-scanned-001.first_hit_rank": null,
+        "v2-default-tenant-ingest.en-scanned-001.first_hit_rank": null
+      },
+      "reference": "v2-default-tenant-ingest",
+      "run": "v2-bm25-tenant-ingest"
+    },
+    {
+      "moves": [],
+      "note": "The same item under pool statistics, for comparison. Reported, not a gate.",
+      "numbers": {
+        "v2-bm25-pool-ingest.en-scanned-001.first_hit_rank": null,
+        "v2-default-pool-ingest.en-scanned-001.first_hit_rank": 8
+      },
+      "reference": "v2-default-pool-ingest",
+      "run": "v2-bm25-pool-ingest"
+    }
+  ],
+  "runs": [
+    {
+      "env": {
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "off-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 51,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 51,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 240,
+          "value": 0.2125
+        },
+        "false_refusal_upper_95": 0.2605774894042476,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 240,
+          "value": 50.0
+        },
+        "mrr": {
+          "n": 240,
+          "value": 0.6746527777777778
+        },
+        "ndcg_at_context_k": {
+          "n": 240,
+          "value": 0.682770809139638
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 240,
+          "value": 0.7104166666666667
+        },
+        "recall_at_5": {
+          "n": 240,
+          "value": 0.7104166666666667
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 217,
+          "value": 0.5818279569892473
+        }
+      },
+      "run_config_hash": "b36f3371ca66c1bb6546c58dfc8761174b24cf5465e7c999650ad27da070103b"
+    },
+    {
+      "env": {
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "ingest",
+      "name": "off-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 65,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 65,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 332,
+          "value": 0.18674698795180722
+        },
+        "false_refusal_upper_95": 0.22547782756950893,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 332,
+          "value": 61.0
+        },
+        "mrr": {
+          "n": 332,
+          "value": 0.6583704949668805
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 332,
+          "value": 0.6736453306014399
+        },
+        "recall_at_10": {
+          "n": 332,
+          "value": 0.733433734939759
+        },
+        "recall_at_5": {
+          "n": 332,
+          "value": 0.7274096385542169
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 304,
+          "value": 0.463795405982906
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "3c854b66c86673bdc43a4dbde68736a1ce613aebc68fa113ce37ce1869864c1b"
+    },
+    {
+      "env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_LAYER": "true",
+        "RAG_QUERY_VOICE_TRANSFORMS": "condense_history,normalize_dates",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "off-voice",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 51,
+          "value": 0.17647058823529413
+        },
+        "false_answer_rate": {
+          "n": 51,
+          "value": 0.8235294117647058
+        },
+        "false_refusal_rate": {
+          "n": 240,
+          "value": 0.03333333333333333
+        },
+        "false_refusal_upper_95": 0.059339241985961466,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 240,
+          "value": 8.0
+        },
+        "mrr": {
+          "n": 240,
+          "value": 0.7874305555555555
+        },
+        "ndcg_at_context_k": {
+          "n": 240,
+          "value": 0.7997095267966989
+        },
+        "recall_at_10": {
+          "n": 240,
+          "value": 0.8645833333333334
+        },
+        "recall_at_5": {
+          "n": 240,
+          "value": 0.8645833333333334
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 274,
+          "value": 0.2
+        }
+      },
+      "run_config_hash": "e3a9eb86f2a77a8c4b18a98d30a2fdce1e623aeb462c972bd856be21ddc3c630"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-default-pool-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 51,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 51,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 240,
+          "value": 0.2125
+        },
+        "false_refusal_upper_95": 0.2605774894042476,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 240,
+          "value": 50.0
+        },
+        "mrr": {
+          "n": 240,
+          "value": 0.6704563492063492
+        },
+        "ndcg_at_context_k": {
+          "n": 240,
+          "value": 0.6845704405036612
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 240,
+          "value": 0.7520833333333333
+        },
+        "recall_at_5": {
+          "n": 240,
+          "value": 0.7395833333333334
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 217,
+          "value": 0.12930656133421112
+        }
+      },
+      "run_config_hash": "e995b7b868a568c1818ca8ff792e089c9039781f8b2ccdb07ecac333fc59d58f"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-default-tenant-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 51,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 51,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 240,
+          "value": 0.2125
+        },
+        "false_refusal_upper_95": 0.2605774894042476,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 240,
+          "value": 50.0
+        },
+        "mrr": {
+          "n": 240,
+          "value": 0.6836507936507936
+        },
+        "ndcg_at_context_k": {
+          "n": 240,
+          "value": 0.6992627497426638
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 240,
+          "value": 0.7645833333333333
+        },
+        "recall_at_5": {
+          "n": 240,
+          "value": 0.7520833333333333
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 217,
+          "value": 0.12930656133421112
+        }
+      },
+      "run_config_hash": "412b926d4aeeae1191c6cf70639da91dd7f44f8ce8340e8fe9a7d228615f5737"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-default-pool-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 65,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 65,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 332,
+          "value": 0.1897590361445783
+        },
+        "false_refusal_upper_95": 0.22868422850533018,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 332,
+          "value": 62.0
+        },
+        "mrr": {
+          "n": 332,
+          "value": 0.6908885542168675
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 332,
+          "value": 0.700157906558106
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 332,
+          "value": 0.766566265060241
+        },
+        "recall_at_5": {
+          "n": 332,
+          "value": 0.7545180722891566
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 303,
+          "value": 0.12582508250825084
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "b47d9396cb8099319aee3678fb03b589156f367cfd47666634c5f90ba65d08c1"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-default-tenant-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 65,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 65,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 332,
+          "value": 0.1897590361445783
+        },
+        "false_refusal_upper_95": 0.22868422850533018,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 332,
+          "value": 62.0
+        },
+        "mrr": {
+          "n": 332,
+          "value": 0.7045682730923695
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 332,
+          "value": 0.7180793143022843
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 332,
+          "value": 0.7786144578313253
+        },
+        "recall_at_5": {
+          "n": 332,
+          "value": 0.7725903614457831
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 303,
+          "value": 0.12582508250825084
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "5202e56d65a4606ce1cf25bee932889085c80b307ef3798f640c18182b2e88b0"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-bm25-pool-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 51,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 51,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 240,
+          "value": 0.2125
+        },
+        "false_refusal_upper_95": 0.2605774894042476,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.5555555555555556
+        },
+        "k_zero": {
+          "n": 240,
+          "value": 50.0
+        },
+        "mrr": {
+          "n": 240,
+          "value": 0.6725396825396825
+        },
+        "ndcg_at_context_k": {
+          "n": 240,
+          "value": 0.6841237131881927
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 240,
+          "value": 0.75
+        },
+        "recall_at_5": {
+          "n": 240,
+          "value": 0.7333333333333333
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 217,
+          "value": 0.12930656133421112
+        }
+      },
+      "run_config_hash": "f123c743e40bc3ef642472fa6a41e08bd50fbcec68a9b36bfabd6e1187f01414"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-bm25-tenant-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 51,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 51,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 240,
+          "value": 0.2125
+        },
+        "false_refusal_upper_95": 0.2605774894042476,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 240,
+          "value": 50.0
+        },
+        "mrr": {
+          "n": 240,
+          "value": 0.685734126984127
+        },
+        "ndcg_at_context_k": {
+          "n": 240,
+          "value": 0.700800542436116
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 240,
+          "value": 0.7645833333333333
+        },
+        "recall_at_5": {
+          "n": 240,
+          "value": 0.7520833333333333
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 217,
+          "value": 0.12930656133421112
+        }
+      },
+      "run_config_hash": "44f009387dc1cfa950e514fd63b01636e3d5143415c6073756f4ed1a37265d61"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-bm25-pool-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 65,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 65,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 332,
+          "value": 0.1897590361445783
+        },
+        "false_refusal_upper_95": 0.22868422850533018,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 332,
+          "value": 62.0
+        },
+        "mrr": {
+          "n": 332,
+          "value": 0.6910642570281125
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 332,
+          "value": 0.6988606237634846
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 332,
+          "value": 0.7605421686746988
+        },
+        "recall_at_5": {
+          "n": 332,
+          "value": 0.7515060240963856
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 303,
+          "value": 0.12582508250825084
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "d04f5dbee006a811ed6bd9e4c34d65e483c43bc405aee504632df0cd26a25f82"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-bm25-tenant-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 65,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 65,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 332,
+          "value": 0.1897590361445783
+        },
+        "false_refusal_upper_95": 0.22868422850533018,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 332,
+          "value": 62.0
+        },
+        "mrr": {
+          "n": 332,
+          "value": 0.7049698795180723
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 332,
+          "value": 0.7172548998008715
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 332,
+          "value": 0.7786144578313253
+        },
+        "recall_at_5": {
+          "n": 332,
+          "value": 0.7725903614457831
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 303,
+          "value": 0.12582508250825084
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "96121f266e445a05e1ae4aa33ed5772b4a03ce0b11ae42dc545f5da278c38709"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_LAYER": "true",
+        "RAG_QUERY_VOICE_TRANSFORMS": "condense_history,normalize_dates",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "voice-pool-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 51,
+          "value": 0.17647058823529413
+        },
+        "false_answer_rate": {
+          "n": 51,
+          "value": 0.8235294117647058
+        },
+        "false_refusal_rate": {
+          "n": 240,
+          "value": 0.03333333333333333
+        },
+        "false_refusal_upper_95": 0.059339241985961466,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.5555555555555556
+        },
+        "k_zero": {
+          "n": 240,
+          "value": 8.0
+        },
+        "mrr": {
+          "n": 240,
+          "value": 0.8100694444444444
+        },
+        "ndcg_at_context_k": {
+          "n": 240,
+          "value": 0.8244836894362144
+        },
+        "recall_at_10": {
+          "n": 240,
+          "value": 0.9
+        },
+        "recall_at_5": {
+          "n": 240,
+          "value": 0.9
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 274,
+          "value": 0.2
+        }
+      },
+      "run_config_hash": "b6b62cae95f27909602c463391ac9e9d21ed57e56f8cca3b3b7271c3d5dbf4fd"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_LAYER": "true",
+        "RAG_QUERY_VOICE_TRANSFORMS": "condense_history,normalize_dates",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "prechunked",
+      "name": "voice-tenant-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 51,
+          "value": 0.17647058823529413
+        },
+        "false_answer_rate": {
+          "n": 51,
+          "value": 0.8235294117647058
+        },
+        "false_refusal_rate": {
+          "n": 240,
+          "value": 0.03333333333333333
+        },
+        "false_refusal_upper_95": 0.059339241985961466,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 240,
+          "value": 8.0
+        },
+        "mrr": {
+          "n": 240,
+          "value": 0.8205555555555556
+        },
+        "ndcg_at_context_k": {
+          "n": 240,
+          "value": 0.8332198189541669
+        },
+        "recall_at_10": {
+          "n": 240,
+          "value": 0.8979166666666667
+        },
+        "recall_at_5": {
+          "n": 240,
+          "value": 0.8979166666666667
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
+        },
+        "topk_redundancy": {
+          "n": 274,
+          "value": 0.2
+        }
+      },
+      "run_config_hash": "b3088f2e4492cad750da879b769fdae25c04064e289a65c564464658b0a31913"
+    }
+  ],
+  "schema_version": 1,
+  "spec": "eval/config/phase44-local-rerank-stats-comparison.json",
+  "spec_sha256": "37054fc730f9a5a943a0c54841af356440cee8e8060f758f8e60450792fe6b2e",
+  "variant": "local_rerank_stats"
+}

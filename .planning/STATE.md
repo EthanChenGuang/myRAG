@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-11-27 state sync from origin/main 00afa6d9 and ci/merge-train-39 c6f1b3f7; 704/833 plans have a SUMMARY on main, 42 only on a train branch, 10 only on an exec branch, 77 none; see Blockers/Concerns
-last_updated: "2026-11-27T23:00:00.000Z"
-state_head: b9418d118c6fac25b68cee52fc9392cb9c7af91a
+last_updated: "2026-11-28T12:50:45.916Z"
+state_head: 68f34afddcf5aaf76b7063eb0fbd6f6dbe8e4f41
 progress:
   total_phases: 25
   completed_phases: 12
@@ -17,7 +17,7 @@ package_legitimacy_03_1_04:
   pdfminer_six: 20260107
   ray_data: 2.60.1
 last_activity: 2026-11-27
-current_phase: 06.2
+current_phase: "06.2"
 current_phase_name: Query Layer Additions (4.3, 5.2.1, 6.2, 6.3, 7 still open; see Current Position)
 last_activity_desc: Quick 261127-sync - STATE and ROADMAP synced to SUMMARY locations
 ---
@@ -215,6 +215,7 @@ None yet.
 | 261127-sbh | Sidebar button hide; done, pending merge (train 39 only) | 2026-11-27 | unknown | [261127-sbh-sidebar-button-hide](./quick/261127-sbh-sidebar-button-hide/) |
 | 261127-tfs | RAG panel toast; done, pending merge (train 39 only) | 2026-11-27 | unknown | [261127-tfs-rag-panel-toast](./quick/261127-tfs-rag-panel-toast/) |
 | 261127-sync | Sync STATE.md and ROADMAP.md to SUMMARY locations (docs only) | 2026-11-27 | see `git log` on exec/quick-state-sync | [261127-sync-state-roadmap](./quick/261127-sync-state-roadmap/) |
+| 261128-hnm | Canary drain flake: Qdrant collection create race | 2026-11-28 | 68f34afd | [261128-hnm-canary-drain-flake-qdrant-collection-cre](./quick/261128-hnm-canary-drain-flake-qdrant-collection-cre/) |
 
 ### Roadmap Evolution
 

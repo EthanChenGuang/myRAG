@@ -1,0 +1,13 @@
+{
+  "name": "q62-voice-local-stats-tenant",
+  "entry_profile": "voice",
+  "env": {
+    "RAG_PIPELINE": "v2",
+    "RAG_QUERY_LAYER": "true",
+    "RAG_QUERY_VOICE_TRANSFORMS": "condense_history,normalize_dates",
+    "RAG_RERANKER": "auto",
+    "COHERE_API_KEY": "",
+    "RAG_RERANK_LOCAL_STATS": "tenant"
+  },
+  "overrides": null
+}
