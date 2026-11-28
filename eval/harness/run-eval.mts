@@ -710,11 +710,14 @@ export async function prepareInProcessEval(options: {
   }
 
   const floorModule = await import('../../src/lib/rag/refusal/floor.ts');
-  const { loadFixtureScoreCalibration } = await import('./fixture-floor.mts');
+  const { loadFixtureScoreCalibration, translatedFloorRequested } = await import('./fixture-floor.mts');
   floorModule.setEvalScoreCalibration(
     options.fixtureFloorGolden === null
       ? null
-      : loadFixtureScoreCalibration(fixtureMode === 'ingest' ? 'ingest' : 'prechunked', { goldenSha256: options.fixtureFloorGolden }),
+      : loadFixtureScoreCalibration(fixtureMode === 'ingest' ? 'ingest' : 'prechunked', {
+          goldenSha256: options.fixtureFloorGolden,
+          ...(translatedFloorRequested(envOverrides) ? { translated: true } : {}),
+        }),
   );
 
   return {

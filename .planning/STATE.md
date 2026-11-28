@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-11-27 state sync from origin/main 00afa6d9 and ci/merge-train-39 c6f1b3f7; 704/833 plans have a SUMMARY on main, 42 only on a train branch, 10 only on an exec branch, 77 none; see Blockers/Concerns
-last_updated: "2026-11-28T16:30:00.000Z"
-state_head: 68f34afddcf5aaf76b7063eb0fbd6f6dbe8e4f41
+last_updated: "2026-11-28T19:21:13.692Z"
+state_head: 9f21003e8208c1eb95c04bcb1311ac1964d4b773
 progress:
   total_phases: 25
   completed_phases: 12
@@ -16,10 +16,10 @@ package_legitimacy_03_1_04:
   pdfplumber: 0.11.11
   pdfminer_six: 20260107
   ray_data: 2.60.1
-last_activity: 2026-11-27
+last_activity: 2026-11-28
 current_phase: "06.2"
 current_phase_name: Query Layer Additions (4.3, 5.2.1, 6.2, 6.3, 7 still open; see Current Position)
-last_activity_desc: Quick 261127-sync - STATE and ROADMAP synced to SUMMARY locations
+last_activity_desc: Quick 261128-qph - scoped Next build file tracing (no whole-project trace)
 ---
 
 # Project State
@@ -227,6 +227,9 @@ None yet.
 | 261128-t47a | Groundedness timeout test waits for the request before the fake timer fires (Train 47 (PR #147)) | 2026-11-28 | a39ac100 | [261128-t47a-groundedness-timeout-test-race](./quick/261128-t47a-groundedness-timeout-test-race/) |
 | 261128-t48a | Merge train 48 conflict resolutions (STATE, agents-guide test, 06.2 planning tails) | 2026-11-28 | train 48 | [261128-t48a-train48-merge-resolutions](./quick/261128-t48a-train48-merge-resolutions/) |
 | 261128-t48b | Re-record the Phase 5.3 defaults reference and the q62 scope separation report after the 06.2-46 golden additions (train 48, PR #150) | 2026-11-28 | train 48 | [261128-t48b-phase53-reference-rerecord](./quick/261128-t48b-phase53-reference-rerecord/) |
+| 261128-qph | Scope Next build file tracing (static config reads, no whole-project trace) | 2026-11-28 | 45d1fccd | [261128-qph-scope-next-build-file-tracing-static-con](./quick/261128-qph-scope-next-build-file-tracing-static-con/) |
+| 261128-t49a | Merge train 49 conflict resolutions (STATE, config-ui Reranker label i18n beside the local idf switch, 06.2 CONTEXT) | 2026-11-28 | train 49 | [261128-t49a-train49-merge-resolutions](./quick/261128-t49a-train49-merge-resolutions/) |
+| 261128-qka | zh and it copy for the Phase 4 retrieval switch box (Config UI), with the 04.4-24 IDF keys | 2026-11-28 | 9f21003e | [261128-qka-phase4-switch-i18n](./quick/261128-qka-phase4-switch-i18n/) |
 
 ### Roadmap Evolution
 

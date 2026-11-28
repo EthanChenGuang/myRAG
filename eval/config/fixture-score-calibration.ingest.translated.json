@@ -1,0 +1,21 @@
+{
+  "modes": {
+    "ingest": {
+      "dev": {
+        "answerable_count": 5,
+        "correct_refusal_rate": 0.8809523809523809,
+        "false_refusal_rate": 0.0,
+        "false_refusal_rate_upper_bound": 0.4507197283469412,
+        "no_answer_count": 42
+      },
+      "golden_sha256": "5ef7f3f2ece42bbd3ac39372c589d4dab1fa0571aa28d68e4262d0f6af2d6698",
+      "score_calibration": {
+        "context_threshold_translated": 0.5800336645061894
+      },
+      "status": "calibrated",
+      "target_false_refusal": 0.05
+    }
+  },
+  "schema_version": 2,
+  "source": "fixture"
+}

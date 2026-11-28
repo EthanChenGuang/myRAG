@@ -34,7 +34,7 @@ from rag_sidecar.contracts.query_additions import (
 )
 from rag_sidecar.contracts.report import EvalReport, ItemResult
 
-from rag_eval.metrics import report_gate_items
+from rag_eval.metrics import language_pair_key, report_gate_items
 from rag_eval.paired import _slice_members, item_metrics
 from rag_eval.paths import repo_relative, resolve_cli_path
 from rag_eval.report import QUERY_PARALLEL_STAGES, nearest_rank, query_stage_latency
@@ -51,6 +51,8 @@ DEFAULT_DECISION = "eval/decisions/06.2-query-additions.json"
 DEFAULT_NOISE = "eval/config/noise.json"
 DEFAULT_BUDGETS = "eval/config/latency-budgets.json"
 DEFAULT_CASES = "eval/fixtures/lang-detect/cases.jsonl"
+DEFAULT_GOLDEN = "eval/fixtures/golden.jsonl"
+DEFAULT_TRANSLATED_FLOOR = "eval/config/fixture-score-calibration.translated.json"
 ARM_PREFIX = "q62-"
 WHATSAPP_FILE = "whatsapp-report.json"
 DEFAULTS_ARM = re.compile(r"(^|-)defaults(-ingest)?$")
@@ -102,7 +104,20 @@ LETTER_TESTS: dict[str, tuple[str, ...]] = {
     "h": ("tests/rag/scope/stage.test.ts",),
 }
 
-Rule = Literal["subq", "glossary", "speculative", "routing", "scope_gate", "voice_translate"]
+# 06.2-47 (Phase 6 D-06 revision 1, owner's gate): slice U is selected by golden tags and answerability, never by category.
+FLOOR_TRANSLATED = "RAG_REFUSAL_FLOOR_TRANSLATED"
+FLOOR_ARM = "floor-translated"
+FLOOR_PRECAL_ARM = "floor-translated-precal"
+VOICE_FLOOR_ARM = "voice-translate-floor"
+DOMINANT_TAG = "dominant_language"
+NEAR_TAG = "near_topic"
+FAR_TAG = "far_topic"
+DEV_SPLIT = "dev"
+MIN_GATE_N = 10
+R8_REASON = "R8_LANGUAGE_MISMATCH"
+FIXTURE_MODE = "prechunked"
+
+Rule = Literal["subq", "glossary", "speculative", "routing", "scope_gate", "voice_translate", "floor_translated"]
 SWITCHES: tuple[tuple[str, str, str, Rule], ...] = (
     ("RAG_QUERY_DECOMPOSE", "decompose", "single-pass", "subq"),
     ("RAG_QUERY_DECOMPOSE_COMPLETENESS", "completeness", "decompose", "subq"),
@@ -112,9 +127,10 @@ SWITCHES: tuple[tuple[str, str, str, Rule], ...] = (
     ("RAG_MODEL_ROUTING", "routing", "single-pass", "routing"),
     ("RAG_SCOPE_GATE", "scope-gate", "single-pass", "scope_gate"),
     (VOICE_TRANSLATE, "voice-translate", "voice-no-translate", "voice_translate"),
+    (FLOOR_TRANSLATED, FLOOR_ARM, "single-pass", "floor_translated"),
 )
 SWITCH_NAMES: tuple[str, ...] = tuple(name for name, *_ in SWITCHES)
-KNOWN_ARMS = frozenset(arm for _, arm, reference, _ in SWITCHES for arm in (arm, reference))
+KNOWN_ARMS = frozenset(arm for _, arm, reference, _ in SWITCHES for arm in (arm, reference)) | {FLOOR_PRECAL_ARM, VOICE_FLOOR_ARM}
 
 
 class QueryAdditionsError(RuntimeError):
@@ -126,7 +142,7 @@ class _Model(BaseModel):
 
 
 class InputFile(_Model):
-    kind: Literal["arm", "whatsapp", "tests", "noise", "budgets", "cases"]
+    kind: Literal["arm", "whatsapp", "tests", "noise", "budgets", "cases", "golden", "floor"]
     name: str
     path: str
     sha256: str
@@ -151,6 +167,31 @@ class LanguageSourceSlice(_Model):
     false_refusal_rate: float | None
 
 
+class SliceRate(_Model):
+    """n items and how many missed: a false answer on unanswerable items, a false refusal on answerable ones."""
+
+    n: int = Field(ge=0)
+    misses: int = Field(ge=0)
+    rate: float | None
+
+
+class DominantSlices(_Model):
+    """06.2-47: the gated dominant-language items by golden tags (U = unanswerable), plus report-only U items answered (ids)."""
+
+    unanswerable: SliceRate
+    near_topic: SliceRate
+    far_topic: SliceRate
+    non_dev: SliceRate
+    answerable: SliceRate
+    report_only_answered: list[str] = Field(default_factory=list)
+
+
+class TranslatedFloorInfo(_Model):
+    path: str
+    status: Literal["calibrated", "uncalibrated", "insufficient_data", "missing"]
+    context_threshold_translated: float | None
+
+
 class ArmSummary(_Model):
     name: str
     path: str
@@ -165,6 +206,9 @@ class ArmSummary(_Model):
     slices: dict[str, dict[str, float | None]]
     latency: ArmLatency
     language_source_slices: dict[str, LanguageSourceSlice] = Field(default_factory=dict)
+    slice_n: dict[str, dict[str, int]] = Field(default_factory=dict)
+    dominant: DominantSlices | None = None
+    r8_items_by_pair: dict[str, int] = Field(default_factory=dict)
 
 
 class WhatsAppSummary(_Model):
@@ -207,6 +251,7 @@ class QueryAdditionsReport(_Model):
     d31_checklist: list[D31CheckEntry]
     voice_pairs: dict[str, PairRow]
     notes: list[str]
+    translated_floor: TranslatedFloorInfo | None = None
 
 
 NOTES = [
@@ -311,6 +356,85 @@ def slice_values(items: list[ItemResult], metrics: Iterable[str]) -> dict[str, d
     return out
 
 
+def slice_sizes(items: list[ItemResult], metrics: Iterable[str]) -> dict[str, dict[str, int]]:
+    """Per slice and metric, the number of scored items (no_slice_drop_rule version 2 reads it for min_gate_n)."""
+    wanted = tuple(metrics)
+    out: dict[str, dict[str, int]] = {}
+    for slice_name, members in sorted(_slice_members(items).items()):
+        counts: dict[str, int] = {}
+        for metric in wanted:
+            if metric.startswith("subq_coverage_at_"):
+                n = sum(1 for member in members if member.subq_total)
+            else:
+                n = sum(1 for member in members if item_metrics(member).get(metric) is not None)
+            if n:
+                counts[metric] = n
+        out[slice_name] = counts
+    return out
+
+
+GoldenTags = Mapping[str, frozenset[str]]
+
+
+def load_golden_tags(path: Path) -> dict[str, frozenset[str]]:
+    """Golden id -> tags; ids, tags and answerability only (no question text is read into the report)."""
+    if not path.is_file():
+        return {}
+    out: dict[str, frozenset[str]] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if isinstance(row, dict) and isinstance(row.get("id"), str):
+            tags = row.get("tags") or []
+            out[row["id"]] = frozenset(tag for tag in tags if isinstance(tag, str))
+    return out
+
+
+def _slice_rate(rows: list[ItemResult], missed: Callable[[ItemResult], bool]) -> SliceRate:
+    misses = sum(1 for row in rows if missed(row))
+    return SliceRate(n=len(rows), misses=misses, rate=_round(misses / len(rows)) if rows else None)
+
+
+def dominant_slices(gated: list[ItemResult], everything: list[ItemResult], tags: GoldenTags) -> DominantSlices:
+    def tagged(row: ItemResult, tag: str = DOMINANT_TAG) -> bool:
+        return tag in tags.get(row.item_id, frozenset())
+
+    unanswerable = [row for row in gated if tagged(row) and not row.answerable]
+    answered = lambda row: not row.refused
+    return DominantSlices(
+        unanswerable=_slice_rate(unanswerable, answered),
+        near_topic=_slice_rate([row for row in unanswerable if tagged(row, NEAR_TAG)], answered),
+        far_topic=_slice_rate([row for row in unanswerable if tagged(row, FAR_TAG)], answered),
+        non_dev=_slice_rate([row for row in unanswerable if row.split != DEV_SPLIT], answered),
+        answerable=_slice_rate([row for row in gated if tagged(row) and row.answerable], lambda row: row.refused),
+        report_only_answered=sorted(
+            row.item_id for row in everything if row.report_only_reason is not None and tagged(row) and not row.answerable and not row.refused
+        ),
+    )
+
+
+def r8_items_by_pair(everything: list[ItemResult], traces: list[RagTrace], tags: GoldenTags) -> dict[str, int]:
+    """Items whose trace raised R8, per language pair (06.2-30 rule) or, for U-tagged items, per question language."""
+    by_id = {row.item_id: row for row in everything}
+    seen: set[str] = set()
+    counts: dict[str, int] = {}
+    for trace in traces:
+        row = by_id.get(trace.item_id or "")
+        plan = trace.query_plan
+        if row is None or row.item_id in seen or plan is None or R8_REASON not in plan.gate.reasons:
+            continue
+        seen.add(row.item_id)
+        if row.evidence_language is not None:
+            key = f"{PAIR_PREFIX}{language_pair_key(row.language, row.evidence_language)}"
+        elif DOMINANT_TAG in tags.get(row.item_id, frozenset()) and not row.answerable:
+            key = f"dominant_unanswerable:{row.language}"
+        else:
+            continue
+        counts[key] = counts.get(key, 0) + 1
+    return dict(sorted(counts.items()))
+
+
 def _gate_flags(path: Path) -> tuple[bool | None, bool | None]:
     if not path.is_file():
         return None, None
@@ -338,7 +462,7 @@ def _language_sources(items: list[ItemResult], traces: list[RagTrace]) -> dict[s
     return out
 
 
-def summarize_arm(name: str, directory: Path, noise: NoiseConfig) -> ArmSummary:
+def summarize_arm(name: str, directory: Path, noise: NoiseConfig, tags: GoldenTags | None = None) -> ArmSummary:
     try:
         report = EvalReport.model_validate_json((directory / "report.json").read_text(encoding="utf-8"))
         traces = load_traces(directory / "traces.jsonl") if (directory / "traces.jsonl").is_file() else []
@@ -384,6 +508,9 @@ def summarize_arm(name: str, directory: Path, noise: NoiseConfig) -> ArmSummary:
             scope_gate=_stat([trace.scope_gate.latency_ms for trace in traces if trace.scope_gate is not None]),
         ),
         language_source_slices=_language_sources(items, traces),
+        slice_n=slice_sizes(items, noise.metrics),
+        dominant=dominant_slices(items, report.items, tags or {}),
+        r8_items_by_pair=r8_items_by_pair(report.items, traces, tags or {}),
     )
 
 
@@ -559,6 +686,105 @@ def _decide_switch(
     return xl and within and not drops, improved, drops, note
 
 
+def _rate_text(rate: SliceRate | None) -> str:
+    return "n/a" if rate is None or rate.rate is None else f"{rate.rate:g}"
+
+
+def _rise(candidate: SliceRate, reference: SliceRate) -> float | None:
+    if candidate.rate is None or reference.rate is None:
+        return None
+    return round(candidate.rate - reference.rate, DIGITS)
+
+
+def _gated_drops(candidate: ArmSummary, reference: ArmSummary, noise: NoiseConfig) -> tuple[list[str], list[str]]:
+    """regressions() under no_slice_drop_rule version 2: a slice-metric with fewer than MIN_GATE_N scored items is reported only."""
+    kept: list[str] = []
+    below: list[str] = []
+    for name in regressions(candidate, reference, noise):
+        slice_name, metric = name.rsplit(":", 1)
+        n = min(candidate.slice_n.get(slice_name, {}).get(metric, 0), reference.slice_n.get(slice_name, {}).get(metric, 0))
+        if n >= MIN_GATE_N:
+            kept.append(name)
+        else:
+            below.append(f"{name} below_min_n (n={n})")
+    return kept, below
+
+
+def _floor_note(floor: TranslatedFloorInfo | None) -> str:
+    if floor is None:
+        return "translated floor missing"
+    value = f" {floor.context_threshold_translated:g}" if floor.context_threshold_translated is not None else ""
+    return f"translated floor {floor.status}{value}"
+
+
+def floor_translated_switch(arms: Mapping[str, ArmSummary], noise: NoiseConfig, floor: TranslatedFloorInfo | None) -> SwitchReport:
+    """Phase 6 D-06 revision 1 gate (06.2-47 GATES): U, near, far and non-dev false answers within the noise floor, no other
+    slice beyond the band (no_slice_drop_rule v2), fewer false refusals on answerable dominant items; the recalibrated run decides."""
+    band = _band(noise)
+    calibrated = floor is not None and floor.status == "calibrated"
+    reference = arms.get("single-pass")
+    precal = arms.get(FLOOR_PRECAL_ARM)
+    deciding_name = FLOOR_ARM if calibrated or precal is None else FLOOR_PRECAL_ARM
+    deciding = arms.get(deciding_name)
+    floor_note = _floor_note(floor)
+    if not calibrated:
+        floor_note += f"; decided on the single candidate run {ARM_PREFIX}{deciding_name}"
+
+    def report(eligible: bool, improved: list[str], drops: list[str], notes: str) -> SwitchReport:
+        return SwitchReport(name=FLOOR_TRANSLATED, arm=deciding_name, reference_arm="single-pass", eligible=eligible, improved_slices=improved, regressions=drops, notes=notes[:2000])
+
+    if reference is None or deciding is None or reference.dominant is None or deciding.dominant is None:
+        missing = [f"{ARM_PREFIX}{name}" for name, arm in (("single-pass", reference), (deciding_name, deciding)) if arm is None]
+        return report(False, [], [], f"not_measured: arm {', '.join(missing) or 'summary'} missing; {floor_note}")
+    ref, cand = reference.dominant, deciding.dominant
+    pre = precal.dominant if precal is not None and deciding_name != FLOOR_PRECAL_ARM else None
+    sizes = f"U n={cand.unanswerable.n}, near {cand.near_topic.n}, far {cand.far_topic.n}, non-dev n={cand.non_dev.n}"
+    parts: list[tuple[str, str, SliceRate, SliceRate, SliceRate | None]] = [
+        ("U", "dominant_unanswerable", ref.unanswerable, cand.unanswerable, pre.unanswerable if pre else None),
+        ("near_topic", "dominant_unanswerable:near_topic", ref.near_topic, cand.near_topic, pre.near_topic if pre else None),
+        ("far_topic", "dominant_unanswerable:far_topic", ref.far_topic, cand.far_topic, pre.far_topic if pre else None),
+        ("non-dev", "dominant_unanswerable:non_dev", ref.non_dev, cand.non_dev, pre.non_dev if pre else None),
+    ]
+    rate_notes = [
+        f"{label} false answer {_rate_text(r)} -> {_rate_text(c)}" + (f" (precal {_rate_text(p)})" if p is not None else "")
+        for label, _, r, c, p in parts
+    ]
+    ans_note = (
+        f"answerable dominant false refusal {_rate_text(ref.answerable)} -> {_rate_text(cand.answerable)} (n {cand.answerable.n})"
+        + (f" (precal {_rate_text(pre.answerable)})" if pre is not None else "")
+    )
+    unmeasured: list[str] = []
+    if cand.unanswerable.n < MIN_GATE_N or ref.unanswerable.n < MIN_GATE_N:
+        unmeasured.append(f"U n={min(cand.unanswerable.n, ref.unanswerable.n)} < min_gate_n {MIN_GATE_N}")
+    for label, rows in (("near_topic", (ref.near_topic, cand.near_topic)), ("far_topic", (ref.far_topic, cand.far_topic))):
+        n = min(rows[0].n, rows[1].n)
+        if n < MIN_GATE_N:
+            unmeasured.append(f"{label} n={n} < min_gate_n {MIN_GATE_N}")
+    drops: list[str] = []
+    for label, slice_name, r, c, _ in parts:
+        rise = _rise(c, r)
+        if label == "non-dev" and min(r.n, c.n) < MIN_GATE_N:
+            continue
+        if rise is not None and rise > band:
+            drops.append(f"{slice_name}:false_answer_rate")
+    gated, below = _gated_drops(deciding, reference, noise)
+    drops += gated
+    ref_cr = reference.slices.get("overall", {}).get("correct_refusal_rate")
+    cand_cr = deciding.slices.get("overall", {}).get("correct_refusal_rate")
+    if ref_cr is not None and cand_cr is not None and round(ref_cr - cand_cr, DIGITS) > band:
+        drops.append("overall:false_answer_rate")
+    gain = cand.answerable.n > 0 and ref.answerable.rate is not None and cand.answerable.rate is not None and cand.answerable.rate < ref.answerable.rate
+    improved = ["dominant_answerable:false_refusal_rate"] if gain else []
+    head = f"not_measured: {'; '.join(unmeasured)}; " if unmeasured else ""
+    verdict = [] if gain else ["no gain on the answerable dominant-language false refusals"]
+    if drops:
+        verdict.append(f"beyond the noise floor {band:g}: {', '.join(drops)}")
+    tail = [f"reported, not gated: {', '.join(below)}"] if below else []
+    notes = "; ".join([sizes, *rate_notes, ans_note, f"decided on {ARM_PREFIX}{deciding_name}", floor_note, *verdict, *tail])
+    eligible = not unmeasured and not drops and gain
+    return report(eligible, improved, sorted(set(drops), key=drops.index), head + notes)
+
+
 def _defaults_check(arms: Mapping[str, ArmSummary]) -> tuple[bool, str]:
     defaults = [arm for name, arm in sorted(arms.items()) if DEFAULTS_ARM.search(name)]
     if not defaults:
@@ -575,10 +801,14 @@ def decide(
     noise: NoiseConfig,
     budgets: Mapping[str, float],
     cases: tuple[int, str] | None,
+    translated_floor: TranslatedFloorInfo | None = None,
 ) -> tuple[list[SwitchReport], list[D31CheckEntry]]:
     off_equal = _defaults_check(arms)
     switches: list[SwitchReport] = []
     for name, arm, reference_arm, rule in SWITCHES:
+        if rule == "floor_translated":
+            switches.append(floor_translated_switch(arms, noise, translated_floor))
+            continue
         candidate, reference = arms.get(arm), arms.get(reference_arm)
         if candidate is None or reference is None:
             missing = [f"{ARM_PREFIX}{a}" for a, s in ((arm, candidate), (reference_arm, reference)) if s is None]
@@ -660,6 +890,25 @@ def _budgets(path: Path) -> dict[str, float]:
     }
 
 
+def read_translated_floor(path: Path) -> TranslatedFloorInfo:
+    """Status and value of the prechunked translated floor the switch-on arms ran with (the q62 arms run prechunked)."""
+    missing = TranslatedFloorInfo(path=repo_relative(path), status="missing", context_threshold_translated=None)
+    if not path.is_file():
+        return missing
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return missing
+    entry = payload.get("modes", {}).get(FIXTURE_MODE) if isinstance(payload, dict) and isinstance(payload.get("modes"), dict) else None
+    if not isinstance(entry, dict) or entry.get("status") not in ("calibrated", "uncalibrated", "insufficient_data"):
+        return missing
+    score = entry.get("score_calibration") if isinstance(entry.get("score_calibration"), dict) else {}
+    value = score.get("context_threshold_translated")
+    valid = isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value) and 0 < value < 1
+    status = entry["status"] if valid or entry["status"] != "calibrated" else "uncalibrated"
+    return TranslatedFloorInfo(path=repo_relative(path), status=status, context_threshold_translated=float(value) if valid else None)
+
+
 def _cases(path: Path) -> tuple[int, str] | None:
     if not path.is_file():
         return None
@@ -675,6 +924,8 @@ def build_report(
     cases_path: Path,
     whatsapp_path: Path | None,
     source: Literal["fixture", "live"] | None,
+    golden_path: Path | None = None,
+    translated_floor_path: Path | None = None,
 ) -> QueryAdditionsReport:
     try:
         noise = NoiseConfig.model_validate_json(noise_path.read_text(encoding="utf-8"))
@@ -685,6 +936,12 @@ def build_report(
         InputFile(kind="noise", name="noise", path=repo_relative(noise_path), sha256=_sha256(noise_path)),
         InputFile(kind="budgets", name="latency-budgets", path=repo_relative(budgets_path), sha256=_sha256(budgets_path)),
     ]
+    tags = load_golden_tags(golden_path) if golden_path is not None else {}
+    if golden_path is not None and golden_path.is_file():
+        inputs.append(InputFile(kind="golden", name="golden", path=repo_relative(golden_path), sha256=_sha256(golden_path)))
+    floor_info = read_translated_floor(translated_floor_path) if translated_floor_path is not None else None
+    if translated_floor_path is not None and translated_floor_path.is_file():
+        inputs.append(InputFile(kind="floor", name="translated-floor", path=repo_relative(translated_floor_path), sha256=_sha256(translated_floor_path)))
     arms: dict[str, ArmSummary] = {}
     ignored: list[str] = []
     for directory in sorted(runs, key=lambda p: p.name):
@@ -697,7 +954,7 @@ def build_report(
             continue
         if name in arms:
             raise QueryAdditionsError(f"arm {name} given twice")
-        arms[name] = summarize_arm(name, directory, noise)
+        arms[name] = summarize_arm(name, directory, noise, tags)
         for file_name in ("report.json", "gate.json", "traces.jsonl"):
             path = directory / file_name
             if path.is_file():
@@ -711,7 +968,7 @@ def build_report(
     if case_info is not None:
         inputs.append(InputFile(kind="cases", name="lang-detect", path=repo_relative(cases_path), sha256=case_info[1]))
     test_results = _test_results(tests)
-    switches, checks = decide(arms, whatsapp, test_results, noise, budgets, case_info)
+    switches, checks = decide(arms, whatsapp, test_results, noise, budgets, case_info, floor_info)
     resolved_source = source or ("live" if any(arm.tier == "live" for arm in arms.values()) else "fixture")
     return QueryAdditionsReport(
         source=resolved_source,
@@ -727,6 +984,7 @@ def build_report(
         d31_checklist=checks,
         voice_pairs=_voice_pairs(arms),
         notes=NOTES,
+        translated_floor=floor_info,
     )
 
 
@@ -744,7 +1002,7 @@ def _redecide(report: QueryAdditionsReport, noise_path: Path, cases_path: Path) 
     noise = report_noise(report, noise_path)
     case_input = next((entry for entry in report.inputs if entry.kind == "cases"), None)
     cases = _cases(cases_path) if case_input is not None else None
-    switches, checks = decide(report.arms, report.whatsapp, report.tests, noise, report.budgets, cases)
+    switches, checks = decide(report.arms, report.whatsapp, report.tests, noise, report.budgets, cases, report.translated_floor)
     return report.model_copy(update={"switches": switches, "d31_checklist": checks, "voice_pairs": _voice_pairs(report.arms)})
 
 
@@ -786,6 +1044,25 @@ def render_markdown(report: QueryAdditionsReport) -> str:
     if sources:
         lines += ["", "## Language resolved by the LANG-08 chain (P-21, report-only)", "", "| Arm | Slice | Items | Recall@5 | False refusal |", "|---|---|---|---|---|"]
         lines += [f"| {name} | {key} | {v.items} | {_fmt(v.recall_at_5)} | {_fmt(v.false_refusal_rate)} |" for name, key, v in sources]
+    dominant_arms = [(name, arm) for name, arm in sorted(report.arms.items()) if arm.dominant is not None and (arm.dominant.unanswerable.n or arm.dominant.report_only_answered)]
+    if dominant_arms:
+        lines += [
+            "",
+            "## Dominant-language slices (06.2-47, RAG_REFUSAL_FLOOR_TRANSLATED)",
+            "",
+            f"{_floor_note(report.translated_floor)}. U = gated items tagged dominant_language with answerable false; false answer = not refused.",
+            "",
+            "| Arm | U false answer (n) | near_topic (n) | far_topic (n) | non-dev (n) | Answerable false refusal (n) | Report-only U answered |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for name, arm in dominant_arms:
+            d = arm.dominant
+            cells = " | ".join(f"{_rate_text(r)} ({r.n})" for r in (d.unanswerable, d.near_topic, d.far_topic, d.non_dev, d.answerable))
+            lines.append(f"| {name} | {cells} | {len(d.report_only_answered)} |")
+    r8_arms = [(name, arm) for name, arm in sorted(report.arms.items()) if arm.r8_items_by_pair]
+    if r8_arms:
+        lines += ["", "## Items whose trace raised R8_LANGUAGE_MISMATCH", "", "| Arm | Counts per pair |", "|---|---|"]
+        lines += [f"| {name} | {', '.join(f'{k} {v}' for k, v in arm.r8_items_by_pair.items())} |" for name, arm in r8_arms]
     if report.ignored_runs:
         lines += ["", f"Ignored run directories: {', '.join(report.ignored_runs)}"]
     lines += ["", "## Notes", "", *[f"- {note}" for note in report.notes], ""]
@@ -872,6 +1149,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--noise", default=DEFAULT_NOISE)
     parser.add_argument("--budgets", default=DEFAULT_BUDGETS)
     parser.add_argument("--cases", default=DEFAULT_CASES, help="language detection case file (06.2-10)")
+    parser.add_argument("--golden", default=DEFAULT_GOLDEN, help="golden set whose tags select the dominant-language slices (06.2-47)")
+    parser.add_argument("--translated-floor", default=DEFAULT_TRANSLATED_FLOOR, help="translated floor file the switch-on arms ran with (06.2-47)")
     parser.add_argument("--source", choices=("fixture", "live"))
     parser.add_argument("--recorded-at", help="ISO timestamp; default: kept from an equal previous record, else now")
     parser.add_argument("--check", metavar="DECISION", help="re-derive the record from the committed report; exit 1 when stale")
@@ -892,6 +1171,8 @@ def main(argv: list[str] | None = None) -> int:
             _resolve(args.cases),
             _resolve(args.whatsapp) if args.whatsapp else None,
             args.source,
+            _resolve(args.golden),
+            _resolve(args.translated_floor),
         )
         record = _write(report, out, _resolve(args.decision), args.recorded_at)
     except (QueryAdditionsError, OSError, ValueError) as exc:
