@@ -11,9 +11,9 @@
       "approved"
     ]
   },
-  "golden_manifest_sha256": "0e23f5a9213fd0a5f082e02b1671469bbe72fd87b4747adb9b9c6601626b2766",
-  "golden_set_version": 10,
-  "golden_sha256": "6b9e270761c7b8071fd6d7ff3c0e480ce6163ad6376a454e54cd693d63c5d337",
+  "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4",
+  "golden_set_version": 11,
+  "golden_sha256": "04a242609f896eb8b901503391519bdd1fdc36f95ad920cdba86c71eaf0b5341",
   "items": {
     "en-ambiguous-001": {
       "correct_refusal_rate": [
@@ -12537,25 +12537,25 @@
     "stage_timeouts_ms": null,
     "user_id": null
   },
-  "run_config_hash": "8878c3199ae1dae382cb3fbdaff4114b9b2ebcca2136131bd50b0008c7666c62",
+  "run_config_hash": "e9a49b67efe8424af3449a601bbf359ccc2beab41e5b606f0a98ae610cbfbdcf",
   "runs": [
     {
-      "created_at": "2026-11-28T09:09:45Z",
-      "git_sha": "16e5e5fd05ddd06f5e9efa5b8266a79c2a24b7a5",
-      "run_config_hash": "8878c3199ae1dae382cb3fbdaff4114b9b2ebcca2136131bd50b0008c7666c62",
-      "run_id": "3563d9c0-4f8a-402b-a0d4-b8fed7db130f"
+      "created_at": "2026-11-28T11:52:32Z",
+      "git_sha": "28fcc67f567f9590a46dff206563151f7a858c0b",
+      "run_config_hash": "e9a49b67efe8424af3449a601bbf359ccc2beab41e5b606f0a98ae610cbfbdcf",
+      "run_id": "9f9709ab-c849-4b2c-a667-f869cc69a338"
     },
     {
-      "created_at": "2026-11-28T09:10:47Z",
-      "git_sha": "16e5e5fd05ddd06f5e9efa5b8266a79c2a24b7a5",
-      "run_config_hash": "8878c3199ae1dae382cb3fbdaff4114b9b2ebcca2136131bd50b0008c7666c62",
-      "run_id": "2f348a6e-a94f-4878-90c8-ee2f10131bce"
+      "created_at": "2026-11-28T11:53:36Z",
+      "git_sha": "28fcc67f567f9590a46dff206563151f7a858c0b",
+      "run_config_hash": "e9a49b67efe8424af3449a601bbf359ccc2beab41e5b606f0a98ae610cbfbdcf",
+      "run_id": "107f184a-857b-4e98-89be-75c723c71d6b"
     },
     {
-      "created_at": "2026-11-28T09:11:51Z",
-      "git_sha": "16e5e5fd05ddd06f5e9efa5b8266a79c2a24b7a5",
-      "run_config_hash": "8878c3199ae1dae382cb3fbdaff4114b9b2ebcca2136131bd50b0008c7666c62",
-      "run_id": "d4a4dcac-1f8b-408c-942d-b9beea359ff0"
+      "created_at": "2026-11-28T11:54:39Z",
+      "git_sha": "28fcc67f567f9590a46dff206563151f7a858c0b",
+      "run_config_hash": "e9a49b67efe8424af3449a601bbf359ccc2beab41e5b606f0a98ae610cbfbdcf",
+      "run_id": "168525b0-465c-481f-9346-6087f859c837"
     }
   ],
   "schema_version": 1,
