@@ -28,3 +28,15 @@
 - Golden v1 is machine-drafted. Gate population `real` does not count it.
 - General production: the ledger entry of 2026-11-26 22:25Z records `RAG_PIPELINE=v2`, `RAG_LEXICAL_SEARCH=true`, `RAG_RERANKER=voyage` set on the general production deployment. The planner did not read production. If that is still so, the general system customers use today is not the shipped default configuration (owner decision X3).
 - The medical deployment `myrag-medical-eval`: the owner states it runs the general defaults. Plan 08.1-01 records its switch values.
+
+## Live probe of 2026-11-28 about 23:25Z (orchestrator, medical pre-launch deployment)
+
+Relayed by the orchestrator; rows are on `ops/owner-actions` at `reports/latency/2026-11-28-voice-b4-rows.jsonl`. This is the first reading through the application.
+
+| Item | Value |
+|---|---|
+| Setup | `myrag-medical-eval` on v2 with the lexical leg and reranker as set on that deployment; the medical organisation; 5 fixed Italian questions; 30 requests per profile (chat and voice) |
+| Refusal threshold in the trace | 0.65, the legacy similarity floor, because the active embedding profile has no calibration; the trace's suggested threshold reads 0.35 |
+| Refusals | 12 of 30 requests in each profile were refused as below the similarity floor: the same 2 of the 5 questions, both answerable, scoring about 0.60 |
+
+Reading: on the medical corpus the uncalibrated floor refuses answerable questions. Five questions are too few to estimate a rate; this is the motive for the refusal-calibration arm, not its result. No threshold was changed; calibration goes through `rag_eval.calibrate refusal` under gates registered first.
