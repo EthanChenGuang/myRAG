@@ -313,3 +313,13 @@
 - DROPs: CHECK constraint drop/re-add in 0747 (audit hash), 1012 (4 provider checks) and 1013 (alert rule/kind, log recheck), same
   transaction; 0906 overload drop and 0410 rag_fail_ingestion_job drop are no-ops on PROD (functions absent). No data deleted.
   Train 44 on PROD is complete. Item 30 PROD delete stays gated on the train-44 app deploy (orchestrator, with owner consent).
+
+## 2026-11-28 EVAL train 47 rehearsal (owner said "开始 t47")
+- Project: fsgaeysipkukqoocgzbx via token. Applied as eval_train47_0748_vector_sync_access_readiness, verbatim from
+  ops/sql/train47-live.sql (efc09361d). One section only (0748).
+- Precheck: function absent (no same-name overload); eval_train44 = 8; 0705 read functions and rag_validate_chunks_for_groups present.
+- md5 match: 0748 29b8218211e66eda656ccc0e73d1aaab.
+- Verify: 1 function row, security_definer false, search_path="", service_role true, anon and authenticated false;
+  as service_role rag_vector_sync_access_readiness() returns ready true, reasons {}, objects {}.
+- DROPs: none (header says none; the file has no DROP). No row written.
+- PROD precheck (read-only, connector): function absent, train44 = 8, train47 = 0, dependencies present.
