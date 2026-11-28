@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bm25Scores, bm25ScoresWithStats, createLocalBm25Reranker } from '@/lib/rag/rerank/local-bm25';
 import { createTenantLocalStatsProvider } from '@/lib/rag/rerank/local-stats';
 import type { LocalStatsGroup } from '@/lib/rag/rerank/types';
-import type { RpcClient, RpcResponse } from '@/lib/rag/backend/supabase-rpc';
+import type { RpcClient, RpcRequest, RpcResponse } from '@/lib/rag/backend/supabase-rpc';
 import * as explain from '../eval/harness/local-rerank-explain.mts';
 import {
   CAUSE_CODES,
@@ -215,7 +215,8 @@ function fakeClient(rows: Array<Record<string, unknown>>): RpcClient {
     fn === 'rag_lexstats_status' ? { data: { state: 'ready', chunk_count: 100 }, error: null } : { data: rows, error: null };
   return {
     rpc(fn) {
-      const request = { abortSignal: () => request, then: (resolve: (value: RpcResponse) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(answer(fn)).then(resolve, reject) };
+      const promise = Promise.resolve(answer(fn));
+      const request: RpcRequest = { abortSignal: () => request, then: (resolve, reject) => promise.then(resolve, reject) };
       return request;
     },
   };
@@ -271,7 +272,7 @@ describe('output and CLI (04.4-23)', () => {
       chunkIds: docs.map((doc) => doc.chunk_id),
       input,
       groups: statsRows.map((row) => ({ profile: row.chunking_profile_id, language: row.language, chunkCount: row.chunk_count, ownGroup: true })),
-      traced: decompose(input).docs.map((doc, index) => ({ index, score: doc.raw })),
+      traced: normalized(decompose(input).docs.map((doc) => doc.raw)).map((score, index) => ({ index, score })),
       boundary: 1,
       goldIndices: [1],
     });
