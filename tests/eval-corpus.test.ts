@@ -134,7 +134,10 @@ describe('full fixture set through the in-process harness', () => {
     });
     expect(hits.length, `${language} answerable items with a gold document in kept ranks 1-10`).toBeGreaterThan(0);
 
-    const outOfDomain = inLanguage.filter((item) => item.category === 'no_answer' && /-no-answer-00[34]$/.test(item.id));
+    // 06.2-46: the dominant-language tenant's <lang>-dom-no-answer-NNN items are not the main corpus's out-of-domain pair.
+    const outOfDomain = inLanguage.filter(
+      (item) => item.category === 'no_answer' && /^[a-z]{2}-no-answer-00[34]$/.test(item.id),
+    );
     expect(outOfDomain).toHaveLength(2);
     const refused = outOfDomain.filter((item) => byId.get(item.id)?.refused === true);
     expect(refused.length, `${language} refused out-of-domain items`).toBeGreaterThan(0);

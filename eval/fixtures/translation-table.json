@@ -360,6 +360,24 @@
           "text": "维斯玛站的备用电池容量是多少？"
         }
       ]
+    },
+    {
+      "question": "What is the mesh size of the filter on the rain gauge funnel at Vessmar station?",
+      "translations": [
+        {
+          "language": "zh",
+          "text": "维斯玛站雨量计漏斗上的滤网孔径是多少？"
+        }
+      ]
+    },
+    {
+      "question": "How many times does Vessmar station retry a failed data upload?",
+      "translations": [
+        {
+          "language": "zh",
+          "text": "维斯玛站上传失败时自动重试几次？"
+        }
+      ]
     }
   ]
 }

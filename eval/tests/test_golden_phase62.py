@@ -62,6 +62,26 @@ def _is_dominant(item) -> bool:
     return DOMINANT_TAG in item.tags
 
 
+# Plan 06.2-46 (XLG-05, XLG-07): unanswerable en and it questions in the dominant-language tenant, so the false-answer
+# rate of unanswerable cross-lingual questions has a population. The contract allows answerable false only on no_answer
+# (and small_talk, off_topic_context), so they are no_answer items; the tenant makes them cross-lingual.
+NEAR_TOPIC_TAG = "near_topic"
+FAR_TOPIC_TAG = "far_topic"
+NAMED_THING_PREFIX = "named_thing:"
+UNANSWERABLE_LANGUAGES = ("en", "it")
+UNANSWERABLE_ID = re.compile(r"^(en|it)-dom-no-answer-(\d{3})$")
+
+
+def _topic(item) -> str | None:
+    topics = [tag for tag in item.tags if tag in (NEAR_TOPIC_TAG, FAR_TOPIC_TAG)]
+    return topics[0] if len(topics) == 1 else None
+
+
+def _named_thing(item) -> str | None:
+    names = [tag[len(NAMED_THING_PREFIX) :] for tag in item.tags if tag.startswith(NAMED_THING_PREFIX)]
+    return names[0] if len(names) == 1 and names[0] else None
+
+
 @pytest.fixture(scope="module")
 def items():
     return load_golden(GOLDEN_PATH)
@@ -267,15 +287,22 @@ def test_dominant_items_reach_their_minimums(dominant):
     )
     for pair in DOMINANT_PAIRS:
         assert pairs[pair] >= 3, pair
-    controls = [item for item in dominant if item.language == DOMINANT_LANGUAGE and item.evidence_language is None]
+    controls = [
+        item
+        for item in dominant
+        if item.answerable and item.language == DOMINANT_LANGUAGE and item.evidence_language is None
+    ]
     assert len(controls) >= 2
-    assert len(dominant) == sum(pairs.values()) + len(controls)
+    unanswerable = [item for item in dominant if not item.answerable]
+    assert len(dominant) == sum(pairs.values()) + len(controls) + len(unanswerable)
 
 
 def test_dominant_items_are_tagged_approved_and_not_q62(dominant):
     for item in dominant:
         assert PLAN_TAG in item.tags and not _is_q62(item), item.id
-        assert item.provenance == "synthetic_fixture" and item.review_status == "approved" and item.answerable, item.id
+        assert item.provenance == "synthetic_fixture" and item.review_status == "approved", item.id
+        # 06.2-46: the only unanswerable dominant items are the no_answer items with a topic tag.
+        assert item.answerable or (item.category == "no_answer" and _topic(item) is not None), item.id
 
 
 def test_dominant_drafted_items_wait_for_native_review(dominant):
@@ -300,6 +327,8 @@ def test_dominant_split_entries_follow_the_hash_rule_and_no_document_spans_two_s
 
 def test_dominant_gold_spans_lie_in_a_zh_chunk_of_the_dominant_corpus(dominant, dominant_documents):
     for item in dominant:
+        if not item.answerable:
+            continue
         assert item.gold_evidence, item.id
         for span in item.gold_evidence:
             assert span.document in dominant_documents, (item.id, span.document)
@@ -338,3 +367,83 @@ def test_dominant_items_and_documents_have_no_domain_example_words(dominant, dom
                 assert not re.search(rf"\b{re.escape(word)}\b", text), (label, word)
             else:
                 assert word not in text, (label, word)
+
+
+# --- Plan 06.2-46: unanswerable dominant-language items (the D-06 revision gate population) ---
+
+REFUSAL_CALIBRATION_PATH = REPO_ROOT / "eval/config/refusal-calibration.json"
+GATED_MINIMUM_PER_TOPIC = 10
+MIN_UNANSWERABLE_PER_LANGUAGE_TOPIC = 6
+
+
+@pytest.fixture(scope="module")
+def dominant_unanswerable(dominant):
+    return [item for item in dominant if not item.answerable]
+
+
+def test_dominant_unanswerable_items_are_balanced_by_language_and_topic(dominant_unanswerable):
+    assert len(dominant_unanswerable) >= 24
+    counts = collections.Counter((item.language, _topic(item)) for item in dominant_unanswerable)
+    for language in UNANSWERABLE_LANGUAGES:
+        near, far = counts[(language, NEAR_TOPIC_TAG)], counts[(language, FAR_TOPIC_TAG)]
+        assert near >= MIN_UNANSWERABLE_PER_LANGUAGE_TOPIC and near == far, (language, near, far)
+    assert counts[("en", NEAR_TOPIC_TAG)] == counts[("it", NEAR_TOPIC_TAG)]
+    assert set(counts) <= {(language, topic) for language in UNANSWERABLE_LANGUAGES for topic in (NEAR_TOPIC_TAG, FAR_TOPIC_TAG)}
+
+
+def test_dominant_unanswerable_items_have_the_no_answer_shape(dominant_unanswerable):
+    for item in dominant_unanswerable:
+        match = UNANSWERABLE_ID.fullmatch(item.id)
+        assert match and match.group(1) == item.language, item.id
+        # Pre-declared in 06.2-46-GATES.md: odd numbers are near_topic, even numbers far_topic.
+        assert _topic(item) == (NEAR_TOPIC_TAG if int(match.group(2)) % 2 else FAR_TOPIC_TAG), item.id
+        assert item.category == "no_answer" and item.evidence_language is None, item.id
+        assert item.gold_evidence == [] and item.expected_answer is None and item.conversation == [], item.id
+        assert item.provenance == "synthetic_fixture" and item.review_status == "approved", item.id
+        assert {DOMINANT_TAG, PLAN_TAG} <= set(item.tags) and OFF_DOMAIN_TAG not in item.tags, item.id
+        assert _named_thing(item) is not None, item.id
+
+
+def test_near_topic_names_a_corpus_thing_and_far_topic_names_none(dominant_unanswerable, dominant_documents, entries):
+    texts = [doc.content for doc in dominant_documents.values()]
+    zh_texts = [doc.content for doc in dominant_documents.values() if doc.language == DOMINANT_LANGUAGE]
+    for item in dominant_unanswerable:
+        thing = _named_thing(item)
+        if _topic(item) == NEAR_TOPIC_TAG:
+            assert any(thing in text for text in zh_texts), (item.id, thing)
+        else:
+            assert not any(thing in text for text in texts), (item.id, thing)
+        scripted = entries[("translate", _normalize_query(item.question))]
+        assert len(scripted) == 1 and thing in scripted[0]["output"]["text"], (item.id, thing)
+
+
+def test_the_gated_population_holds_ten_near_and_ten_far_unanswerable_items(dominant_unanswerable):
+    from rag_eval.native_review import counts_in_gated_slices
+
+    gated = [
+        item
+        for item in dominant_unanswerable
+        if item.split == "dev" and item.review_status == "approved" and counts_in_gated_slices(item)
+    ]
+    counts = collections.Counter(_topic(item) for item in gated)
+    assert counts[NEAR_TOPIC_TAG] >= GATED_MINIMUM_PER_TOPIC, counts
+    assert counts[FAR_TOPIC_TAG] >= GATED_MINIMUM_PER_TOPIC, counts
+
+
+def test_dev_holds_the_fixture_floor_fit_minimums(dominant):
+    minimums = json.loads(REFUSAL_CALIBRATION_PATH.read_text(encoding="utf-8"))["dev_minimums"]["fixture"]
+    dev = [item for item in dominant if item.split == "dev" == assign_split(item.id) and item.language != DOMINANT_LANGUAGE]
+    assert sum(item.answerable for item in dev) >= minimums["answerable"]
+    assert sum(not item.answerable for item in dev) >= minimums["no_answer"]
+
+
+def test_every_dominant_translate_script_belongs_to_a_dominant_item(dominant):
+    ids = {item.id for item in dominant}
+    table = json.loads(TRANSFORMS_PATH.read_text(encoding="utf-8"))
+    scripted = [entry for entry in table["entries"] if entry["transform"] == "translate" and "-dom-" in (entry.get("item_id") or "")]
+    assert {entry["item_id"] for entry in scripted} == {item.id for item in dominant if item.language != DOMINANT_LANGUAGE}
+    assert all(entry["item_id"] in ids for entry in scripted)
+    by_query = {_normalize_query(item.question): item for item in dominant}
+    for entry in scripted:
+        assert by_query[_normalize_query(entry["query"])].id == entry["item_id"], entry["item_id"]
+        assert entry["output"]["target_language"] == DOMINANT_LANGUAGE, entry["item_id"]

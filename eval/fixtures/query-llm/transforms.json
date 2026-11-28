@@ -1538,6 +1538,706 @@
         "text": "维斯玛站的备用电池容量是多少？",
         "source_language": null
       }
+    },
+    {
+      "transform": "translate",
+      "item_id": "xl-dom-en-zh-004",
+      "query": "What is the mesh size of the filter on the rain gauge funnel at Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站雨量计漏斗上的滤网孔径是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "xl-dom-en-zh-005",
+      "query": "How many times does Vessmar station retry a failed data upload?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站上传失败时自动重试几次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-001",
+      "query": "What does the anemometer at Vessmar station weigh?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的风速仪有多重？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-002",
+      "query": "How often is the seismometer at Vessmar station recalibrated?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的地震仪多久重新校准一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-003",
+      "query": "How tall is the observation mast at Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的观测桅杆有多高？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-004",
+      "query": "At what interval does the sunshine recorder at Vessmar station take a reading?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的日照计多久记录一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-005",
+      "query": "What is the diameter of the rain gauge funnel at Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站雨量计漏斗的直径是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-006",
+      "query": "How often is the barometer at Vessmar station compared with a reference instrument?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的气压计多久与参考仪器比对一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-007",
+      "query": "What is the rated power of the solar panels at Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站太阳能板的额定功率是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-008",
+      "query": "How high above the ground is the snow depth sensor at Vessmar station mounted?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的积雪深度传感器安装在离地多高的位置？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-009",
+      "query": "How long does the reserve battery at Vessmar station take to charge fully?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的备用电池充满电需要多长时间？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-010",
+      "query": "What is the detection range of the lightning detector at Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的闪电探测器探测范围是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-011",
+      "query": "What measuring range does the humidity sensor at Vessmar station cover?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的湿度传感器测量范围是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-012",
+      "query": "How often is the thermometer screen at Vessmar station repainted?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的温度计百叶箱多久粉刷一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-013",
+      "query": "In which file format does the data logger at Vessmar station save its readings?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的数据记录器用什么文件格式保存读数？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-014",
+      "query": "How often is the wind vane at Vessmar station aligned to north?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的风向标多久校正一次北向？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-015",
+      "query": "How many guy wires hold the observation mast at Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的观测桅杆有几根拉线？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-016",
+      "query": "How often is the evaporation pan at Vessmar station refilled?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的蒸发皿多久加一次水？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-017",
+      "query": "Which network carries the daily data upload from Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站每天上传数据使用哪个网络？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-018",
+      "query": "What is the measuring range of the visibility sensor at Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的能见度仪测量范围是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-019",
+      "query": "What material is the rain gauge funnel at Vessmar station made of?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站雨量计的漏斗是什么材料做的？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-020",
+      "query": "How often is the window of the ceilometer at Vessmar station cleaned?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的云高仪窗口多久清洁一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-021",
+      "query": "At what wind speed does the anemometer at Vessmar station stop recording?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的风速仪在风速多大时停止记录？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-022",
+      "query": "How many hours can the diesel generator at Vessmar station run on a full tank?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的柴油发电机加满油可以运行多少小时？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-023",
+      "query": "What is the operating temperature range of the data logger at Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站数据记录器的工作温度范围是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-024",
+      "query": "What is the diameter of the satellite dish at Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的卫星天线直径是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-025",
+      "query": "How much does a spare filter cover for the humidity sensor at Vessmar station cost?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站湿度传感器的备用滤罩多少钱？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-026",
+      "query": "How often are the fire extinguishers at Vessmar station inspected?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的灭火器多久检查一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-027",
+      "query": "What voltage does the reserve battery at Vessmar station supply?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的备用电池电压是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-028",
+      "query": "What is the capacity of the water tank at Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的水箱容量是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-029",
+      "query": "How many solar panels are installed at Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站安装了多少块太阳能板？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-030",
+      "query": "How long is the access road to Vessmar station?",
+      "output": {
+        "target_language": "zh",
+        "text": "通往维斯玛站的道路有多长？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-031",
+      "query": "To what torque are the bolts of the mast base at Vessmar station tightened?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站桅杆底座的螺栓要拧到多大扭矩？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-032",
+      "query": "On which frequency does the emergency radio at Vessmar station transmit?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的应急电台使用哪个频率发射？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-033",
+      "query": "How long are the uploaded data files of Vessmar station kept on the server?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站上传的数据文件在服务器上保存多久？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "en-dom-no-answer-034",
+      "query": "How often does the weather radar at Vessmar station complete a scan?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的天气雷达多久完成一次扫描？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-001",
+      "query": "Quanto pesa l'anemometro della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的风速仪有多重？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-002",
+      "query": "Ogni quanto si ricalibra il sismometro della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的地震仪多久重新校准一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-003",
+      "query": "Quanto è alto il palo di osservazione della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的观测桅杆有多高？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-004",
+      "query": "Con quale intervallo registra l'eliofanografo della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的日照计多久记录一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-005",
+      "query": "Qual è il diametro dell'imbuto del pluviometro della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站雨量计漏斗的直径是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-006",
+      "query": "Ogni quanto si confronta il barometro della stazione Vessmar con uno strumento di riferimento?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的气压计多久与参考仪器比对一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-007",
+      "query": "Qual è la potenza nominale dei pannelli solari della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站太阳能板的额定功率是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-008",
+      "query": "A che altezza dal suolo è montato il sensore di altezza della neve della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的积雪深度传感器安装在离地多高的位置？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-009",
+      "query": "Quanto tempo serve per ricaricare completamente la batteria di riserva della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的备用电池充满电需要多长时间？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-010",
+      "query": "Qual è il raggio di rilevamento del rilevatore di fulmini della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的闪电探测器探测范围是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-011",
+      "query": "Quale intervallo di misura copre il sensore di umidità della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的湿度传感器测量范围是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-012",
+      "query": "Ogni quanto si ridipinge la capannina del termometro della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的温度计百叶箱多久粉刷一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-013",
+      "query": "In quale formato di file salva le letture il registratore di dati della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的数据记录器用什么文件格式保存读数？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-014",
+      "query": "Ogni quanto si allinea a nord la banderuola della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的风向标多久校正一次北向？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-015",
+      "query": "Quanti tiranti sostengono il palo di osservazione della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的观测桅杆有几根拉线？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-016",
+      "query": "Ogni quanto si riempie la vasca di evaporazione della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的蒸发皿多久加一次水？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-017",
+      "query": "Quale rete trasporta il caricamento giornaliero dei dati della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站每天上传数据使用哪个网络？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-018",
+      "query": "Qual è il campo di misura del sensore di visibilità della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的能见度仪测量范围是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-019",
+      "query": "Di quale materiale è fatto l'imbuto del pluviometro della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站雨量计的漏斗是什么材料做的？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-020",
+      "query": "Ogni quanto si pulisce la finestra del ceilometro della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的云高仪窗口多久清洁一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-021",
+      "query": "A quale velocità del vento l'anemometro della stazione Vessmar smette di registrare?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的风速仪在风速多大时停止记录？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-022",
+      "query": "Per quante ore può funzionare il generatore diesel della stazione Vessmar con il serbatoio pieno?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的柴油发电机加满油可以运行多少小时？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-023",
+      "query": "Qual è l'intervallo di temperatura di esercizio del registratore di dati della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站数据记录器的工作温度范围是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-024",
+      "query": "Qual è il diametro dell'antenna satellitare della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的卫星天线直径是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-025",
+      "query": "Quanto costa un filtro di ricambio per il sensore di umidità della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站湿度传感器的备用滤罩多少钱？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-026",
+      "query": "Ogni quanto si controllano gli estintori della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的灭火器多久检查一次？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-027",
+      "query": "Quale tensione fornisce la batteria di riserva della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的备用电池电压是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-028",
+      "query": "Qual è la capacità del serbatoio d'acqua della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的水箱容量是多少？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-029",
+      "query": "Quanti pannelli solari sono installati nella stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站安装了多少块太阳能板？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-030",
+      "query": "Quanto è lunga la strada di accesso alla stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "通往维斯玛站的道路有多长？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-031",
+      "query": "A quale coppia si serrano i bulloni della base del palo della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站桅杆底座的螺栓要拧到多大扭矩？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-032",
+      "query": "Su quale frequenza trasmette la radio di emergenza della stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的应急电台使用哪个频率发射？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-033",
+      "query": "Per quanto tempo restano sul server i file di dati caricati dalla stazione Vessmar?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站上传的数据文件在服务器上保存多久？",
+        "source_language": null
+      }
+    },
+    {
+      "transform": "translate",
+      "item_id": "it-dom-no-answer-034",
+      "query": "Ogni quanto il radar meteorologico della stazione Vessmar completa una scansione?",
+      "output": {
+        "target_language": "zh",
+        "text": "维斯玛站的天气雷达多久完成一次扫描？",
+        "source_language": null
+      }
     }
   ],
   "scenarios": {
