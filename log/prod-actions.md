@@ -357,3 +357,15 @@
   dims) returned 0 rows. Context: EVAL has 0 rows in chunk_embeddings in total; profile bge-m3-1024 is status available, BAAI/bge-m3, 1024.
 - Step 2 (verify-route bge-m3) not run: it embeds fixed probe texts through DeepInfra and OpenRouter and needs both keys; this session
   has neither (proxy injects only Cohere and Voyage). Waiting for the owner's choice.
+
+## 2026-11-28 EVAL item 20 (06.3-27), database side only (owner said "先放着，做 20"; item 22 step 2 deferred by the owner)
+- Read-only on fsgaeysipkukqoocgzbx via token, each call under SET TRANSACTION READ ONLY. EVAL corpus: 832 documents (827 in one o:
+  tenant, 789 current and ready; 5 in a u: tenant, none ready), 166372 chunks, 0 retrieval log rows. A first sampling query with ORDER BY
+  hit the statement timeout and was cancelled (read-only, nothing changed); rerun without the sort.
+- rag_source_recheck(tenant, ids) on the o: tenant: 200 current ready chunks sent, 200 kept; 20 chunks of non-current or non-ready
+  versions sent, 0 kept; 5 random uuids sent, 0 kept. No chunks exist in the other tenant to test the cross-tenant case.
+- Time: one call with 200 candidates (including the sampling subquery) 81 ms execution, 3 ms planning. Report-only p95 lines: 150 ms
+  chat/embed, 80 ms voice (voice sends fewer candidates).
+- Not done (needs others): the app-level check on legacy chat, voice, media and overview needs RAG_SOURCE_RECHECK=true and
+  RAG_PIPELINE=legacy on the EVAL Vercel project plus a redeploy (orchestrator, owner consent), a real embedding key there (OPENAI_API_KEY
+  is a placeholder), and a direct document delete on EVAL (owner present).
