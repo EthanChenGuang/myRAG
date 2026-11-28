@@ -489,4 +489,11 @@ describe('defaults equal Phase 3: every write path with all Phase 3.1 switches a
     assert.equal(rag.loadRagConfig({}).v2.rerankLocalStats, 'pool');
     assert.equal(rag.loadRagConfig({ RAG_PIPELINE: 'v2' }).v2.rerankLocalStats, 'pool');
   });
+
+  test('with default settings the local reranker uses the classic idf (04.4-24, D-60)', () => {
+    assert.equal(process.env.RAG_RERANK_LOCAL_IDF, undefined, 'the run leaves RAG_RERANK_LOCAL_IDF unset');
+    assert.equal(rag.loadRagConfig({}).v2.rerankLocalIdf, 'classic');
+    assert.equal(rag.loadRagConfig({ RAG_PIPELINE: 'v2' }).v2.rerankLocalIdf, 'classic');
+    assert.equal(rag.loadRagConfig({ RAG_PIPELINE: 'v2', RAG_RERANK_LOCAL_IDF: 'classic' }).v2.rerankLocalIdf, 'classic');
+  });
 });
