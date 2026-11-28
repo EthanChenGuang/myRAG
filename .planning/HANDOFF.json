@@ -1,14 +1,64 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-25T00:25:00Z",
-  "phase": "03.1",
-  "phase_name": "Tiered Parsing, Incremental Queue & Bulk Backfill",
-  "phase_dir": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill",
+  "timestamp": "2026-11-28T23:52:30.625Z",
+  "phase": "05.3",
+  "phase_name": "Evaluation Gates & Online Monitoring",
+  "phase_dir": ".planning/phases/05.3-evaluation-gates-and-online-monitoring",
+  "plan": 53,
+  "task": 0,
+  "total_tasks": 6,
   "status": "paused",
-  "trunk": "claude/ecstatic-hamilton-86gtwv",
-  "trunk_base_sha": "21f611b",
-  "merge_train": {"branch": "ci/merge-train", "pr": 23, "chain_base_sha": "045ae01", "remote_head_at_pause": "3f3ed77", "remaining_prs": [13, 18, 21, 17, 16, 20, 19, 22], "ci_job_failing": "ts (tsx DB tests)"},
-  "patches_dir": ".planning/paused/patches/handoff-2026-11-24",
-  "planning_branch": {"name": "planning/recall-layer", "tip": "30c1d55", "pushed": false, "patch_dir": "planning-recall-layer", "base": "bbad74e"},
-  "resume": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill/.continue-here.md"
+  "completed_tasks": [
+    {
+      "id": 0,
+      "name": "Branch plan/05.3-gate-carry-forward from main + merge quick/release-gate-manual-only (--no-ff)",
+      "status": "done",
+      "commit": "deb6f499"
+    }
+  ],
+  "remaining_tasks": [
+    {
+      "id": 1,
+      "name": "CONTEXT addendum (D-61+)",
+      "status": "not_started"
+    },
+    {
+      "id": 2,
+      "name": "gsd-phase-researcher (fable)",
+      "status": "not_started"
+    },
+    {
+      "id": 3,
+      "name": "gsd-pattern-mapper",
+      "status": "not_started"
+    },
+    {
+      "id": 4,
+      "name": "gsd-planner (fable): 05.3-53-PLAN.md",
+      "status": "not_started"
+    },
+    {
+      "id": 5,
+      "name": "gsd-plan-checker (opus) until pass",
+      "status": "not_started"
+    },
+    {
+      "id": 6,
+      "name": "SUMMARY at tip, push, report to orchestrator",
+      "status": "not_started"
+    }
+  ],
+  "blockers": [],
+  "async_jobs": [],
+  "human_actions_pending": [],
+  "decisions": [
+    {
+      "decision": "Release gate carry-forward on manual dispatch when no RAG-affecting file changed since the last success",
+      "rationale": "owner decision 2026-11-29 (relayed)",
+      "phase": "05.3"
+    }
+  ],
+  "uncommitted_files": [],
+  "next_action": "/gsd-plan-phase 05.3 on plan/05.3-gate-carry-forward: append D-61+ to 05.3-CONTEXT.md, then spawn gsd-phase-researcher",
+  "context_notes": "Paused on orchestrator order (owner resource limits, account handoff) at plan-phase step 4; no agent spawned, no planning doc written. See phase .continue-here.md."
 }
