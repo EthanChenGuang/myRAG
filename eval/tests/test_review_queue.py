@@ -2,6 +2,7 @@ import base64
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -591,6 +592,7 @@ def _golden_line(n: int, *, question: str | None = None, document_id: str = DOC_
             }
             for span in label["evidence"]
         ],
+        "source": None,
     }
 
 
@@ -816,6 +818,54 @@ def test_promote_db_refuses_a_line_of_another_tenant(private_root, monkeypatch):
     _install(monkeypatch, _App([other]))
     assert _promote_db() == 4
     assert not (_domain_dir(private_root) / "golden.jsonl").exists()
+
+
+@pytest.mark.parametrize("extra", [["calc_mismatch"], ["calc_unverified"], ["claim_unsupported"], ["output_guard"], ["version_conflict"]])
+def test_promote_db_promotes_lines_with_calc_and_check_reasons_unchanged_otherwise(private_root, monkeypatch, extra):
+    from rag_eval import review_queue
+
+    flagged = _golden_line(1)
+    flagged["reasons"] = ["feedback_negative", *extra]
+    (parsed,) = review_queue._parse_golden_lines([json.dumps(flagged)], DB_TENANT)
+    assert list(parsed.reasons) == ["feedback_negative", *extra]
+    (plain,) = review_queue._parse_golden_lines([json.dumps(_golden_line(1))], DB_TENANT)
+    assert parsed.model_dump(exclude={"reasons"}) == plain.model_dump(exclude={"reasons"})
+
+    _install(monkeypatch, _App([flagged]))
+    assert _promote_db() == 0
+    domain = _domain_dir(private_root)
+    flagged_raw = (domain / "golden.jsonl").read_bytes()
+    flagged_manifest = (domain / "split-manifest.json").read_text(encoding="utf-8")
+
+    shutil.rmtree(domain)
+    _install(monkeypatch, _App([_golden_line(1)]))
+    assert _promote_db() == 0
+    assert (domain / "golden.jsonl").read_bytes() == flagged_raw
+    assert json.loads((domain / "split-manifest.json").read_text(encoding="utf-8"))["assignments"] == json.loads(flagged_manifest)["assignments"]
+
+
+def test_promote_db_rejects_an_unknown_or_repeated_reason_with_the_contract_error(private_root, monkeypatch, capsys):
+    from rag_eval import review_queue
+
+    for reasons in (["not_a_reason"], ["calc_mismatch", "calc_mismatch"]):
+        bad = _golden_line(1)
+        bad["reasons"] = reasons
+        with pytest.raises(review_queue._ExportError, match="fails the golden export contract") as caught:
+            review_queue._parse_golden_lines([json.dumps(bad)], DB_TENANT)
+        assert "synthetic feature" not in str(caught.value) and "not_a_reason" not in str(caught.value)
+        _install(monkeypatch, _App([bad]))
+        assert _promote_db() == 4
+    assert not (_domain_dir(private_root) / "golden.jsonl").exists()
+
+
+def test_promote_db_rejects_a_line_without_reasons_evidence_or_source(private_root, monkeypatch):
+    from rag_eval import review_queue
+
+    for field in ("reasons", "evidence", "source"):
+        bad = _golden_line(1)
+        del bad[field]
+        with pytest.raises(review_queue._ExportError, match="fails the golden export contract"):
+            review_queue._parse_golden_lines([json.dumps(bad)], DB_TENANT)
 
 
 def test_promote_db_rejects_an_invalid_tenant_key(private_root, monkeypatch, capsys):

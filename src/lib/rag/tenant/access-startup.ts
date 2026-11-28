@@ -2,6 +2,7 @@ import type { RpcClient, RpcResponse } from '../backend/supabase-rpc';
 import type { BackendCapabilities } from '../backend/types';
 import { loadRagConfig, type RagEnvInput } from '../config';
 import { getRagDeps } from '../deps';
+import { parseVectorSyncAccessReadiness, VECTOR_SYNC_ACCESS_READINESS_RPC } from '../sync/access-readiness';
 
 export type AccessStartupStatus = 'not_checked' | 'off' | 'ready' | 'not_ready';
 
@@ -20,6 +21,8 @@ export interface AccessStartupDeps {
   /** The capabilities of the selected retrieval backend (D-14). */
   backendCapabilities: () => BackendCapabilities | undefined | Promise<BackendCapabilities | undefined>;
   now: () => number;
+  /** Whether a retrieval backend other than pgvector is effective (RAG_PIPELINE=v2 and a non-pgvector backend for chat, embed or voice). */
+  externalBackendEffective?: () => boolean;
   /** Per call; a call that takes longer counts as failed, so startup never hangs. */
   timeoutMs?: number;
 }
@@ -89,6 +92,7 @@ function resolveDeps(deps?: Partial<AccessStartupDeps>): AccessStartupDeps {
     adminClient: deps?.adminClient ?? (() => base.adminClient() as unknown as RpcClient | null),
     backendCapabilities: deps?.backendCapabilities ?? defaultBackendCapabilities,
     now: deps?.now ?? base.now,
+    ...(deps?.externalBackendEffective ? { externalBackendEffective: deps.externalBackendEffective } : {}),
     ...(deps?.timeoutMs !== undefined ? { timeoutMs: deps.timeoutMs } : {}),
   };
 }
@@ -105,6 +109,34 @@ async function logDrift(admin: RpcClient, timeoutMs: number): Promise<void> {
     if (typeof row?.store === 'string' && /^[a-z0-9_]{1,63}$/.test(row.store) && Number.isFinite(count) && count > 0) stores[row.store] = count;
   }
   if (Object.keys(stores).length > 0) logOnce('drift', 'warn', 'drift', { stores });
+}
+
+function externalBackendFromConfig(deps: AccessStartupDeps): boolean {
+  const config = loadRagConfig(deps.ragEnv());
+  return config.pipeline === 'v2' && (config.backend.default !== 'pgvector' || config.backend.voice !== 'pgvector');
+}
+
+/**
+ * IW-2 (0748): an external backend whose sync lost the 0742 access_groups effect serves stale group filters, so it blocks retrieval;
+ * with pgvector the only effective backend it is a warning. A missing or failed check on an external backend fails closed; on pgvector it is ignored.
+ */
+async function checkVectorSyncAccess(admin: RpcClient, deps: AccessStartupDeps, timeoutMs: number, reasons: string[], objects: string[]): Promise<void> {
+  const external = (deps.externalBackendEffective ?? (() => externalBackendFromConfig(deps)))();
+  const answer = parseVectorSyncAccessReadiness(await call(admin, VECTOR_SYNC_ACCESS_READINESS_RPC, {}, timeoutMs));
+  if (answer === null || answer.state === 'unavailable') {
+    if (external) reasons.push('vector_sync_readiness_unavailable');
+    return;
+  }
+  if (answer.state === 'ready') return;
+  if (external) {
+    reasons.push('vector_sync_access_not_ready', ...answer.reasons);
+    objects.push(...answer.objects);
+    return;
+  }
+  logOnce(`vector_sync_access_not_ready:${answer.reasons.join(',')}`, 'warn', 'vector_sync_access_not_ready', {
+    reasons: answer.reasons,
+    objects: answer.objects,
+  });
 }
 
 async function runChecks(deps: AccessStartupDeps): Promise<AccessStartupVerdict> {
@@ -146,6 +178,8 @@ async function runChecks(deps: AccessStartupDeps): Promise<AccessStartupVerdict>
     reasons.push('readiness_not_ready', ...codes((row as { reasons?: unknown }).reasons));
     objects.push(...codes((row as { objects?: unknown }).objects));
   }
+
+  await checkVectorSyncAccess(admin, deps, timeoutMs, reasons, objects);
 
   const capabilities = await deps.backendCapabilities();
   if (capabilities?.accessFilter !== true) reasons.push('backend_without_access_filter');

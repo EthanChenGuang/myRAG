@@ -1441,7 +1441,15 @@ SWITCH_NAME = re.compile(r"^(NEXT_PUBLIC_)?RAG_[A-Z0-9_]+$")
 SECRET_PART = re.compile(r"(KEY|SECRET|TOKEN|PASSWORD|CREDENTIAL)S?(_|$)")
 HarnessFlag = Literal["--citations", "--groundedness"]
 BuiltinCheck = Literal["paired_all_zero", "retrieval_unchanged", "no_slice_drop", "citation_validity", "gate", "report_only"]
-BUILTIN_CHECKS: tuple[str, ...] = ("paired_all_zero", "retrieval_unchanged", "no_slice_drop", "citation_validity", "gate", "report_only")
+BUILTIN_CHECKS: tuple[str, ...] = (
+    "paired_all_zero",
+    "retrieval_unchanged",
+    "no_slice_drop",
+    "citation_validity",
+    "gate",
+    "negative_control",
+    "report_only",
+)
 REPORT_PATH_TOKEN = re.compile(r'(?:^|\.)([A-Za-z_][A-Za-z0-9_]*)|\["([^"\]]+)"\]')
 CATEGORY_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 COMMAND_NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
@@ -1598,6 +1606,18 @@ class SliceHoldSpec(_Model):
         return f"slice_hold:{self.reference}"
 
 
+class RefusalsUnchangedSpec(_Model):
+    """D-62 e: item by item, the run refuses exactly the items an earlier item run refused, with the same refusal reason and the
+    same answer text (so the same length): the strict refusal is neither cut nor rewritten by the switches under test."""
+
+    kind: Literal["refusals_unchanged"]
+    reference: str
+
+    @property
+    def name(self) -> str:
+        return f"refusals_unchanged:{self.reference}"
+
+
 class CacheLatencySpec(_Model):
     """D-42 e: on a cache-pair run, hit p95 retrieval latency is at most max_ratio of miss p95."""
 
@@ -1621,7 +1641,16 @@ class NearMissZeroSpec(_Model):
         return "near_miss_zero"
 
 
-ITEM_RUN_SPECS = (AbsoluteZeroSpec, BelowLimitSpec, CategoryNoiseSpec, RetrievalUnchangedSpec, EqualRunsSpec, SliceHoldSpec, LatencyBudgetSpec)
+ITEM_RUN_SPECS = (
+    AbsoluteZeroSpec,
+    BelowLimitSpec,
+    CategoryNoiseSpec,
+    RetrievalUnchangedSpec,
+    EqualRunsSpec,
+    SliceHoldSpec,
+    LatencyBudgetSpec,
+    RefusalsUnchangedSpec,
+)
 CACHE_PAIR_SPECS = (CacheLatencySpec, NearMissZeroSpec)
 AnyCheckSpec = (
     AbsoluteZeroSpec
@@ -1631,6 +1660,7 @@ AnyCheckSpec = (
     | LatencyBudgetSpec
     | EqualRunsSpec
     | SliceHoldSpec
+    | RefusalsUnchangedSpec
     | CacheLatencySpec
     | NearMissZeroSpec
 )
@@ -1708,6 +1738,7 @@ class SwitchComparisonSpec(_Model):
     fixture_note: str | None = None
     notes: list[str] = Field(default_factory=list)
     verdicts: list[VerdictSpec] = Field(default_factory=list)
+    summary: bool = False
 
     @model_validator(mode="after")
     def _references(self) -> SwitchComparisonSpec:
@@ -1729,7 +1760,7 @@ class SwitchComparisonSpec(_Model):
         earlier: dict[str, SwitchRun] = {}
         for run in self.runs:
             for check in run.checks:
-                if isinstance(check, (EqualRunsSpec, SliceHoldSpec)):
+                if isinstance(check, (EqualRunsSpec, SliceHoldSpec, RefusalsUnchangedSpec)):
                     reference = earlier.get(check.reference)
                     if reference is None:
                         raise ValueError(f"run {run.name}: {check.name} must name an earlier run")
@@ -1790,6 +1821,28 @@ class VerdictResult(_Model):
     failed: list[str]
 
 
+class AllOffSummary(_Model):
+    """Every paired_all_zero check of the comparison passed (False when there is none)."""
+
+    paired_all_zero: bool
+    runs: list[str]
+
+
+class GatedSummary(_Model):
+    """Every gate and negative_control check of the comparison passed (False when there is none)."""
+
+    all_passed: bool
+    runs: list[str]
+    negative_controls: list[str]
+
+
+class NoiseBandSummary(_Model):
+    """Noise-band offenders of the gate and negative_control checks, plus failed category_noise checks."""
+
+    violations: int = Field(ge=0)
+    runs: list[str]
+
+
 class SwitchComparison(_Model):
     schema_version: Literal[2] = 2
     phase: str
@@ -1799,6 +1852,9 @@ class SwitchComparison(_Model):
     runs: list[SwitchRunResult]
     notes: list[str]
     verdicts: list[VerdictResult] = Field(default_factory=list)
+    all_off: AllOffSummary | None = None
+    gated: GatedSummary | None = None
+    noise_band: NoiseBandSummary | None = None
 
 
 def _paired_cells(gate: GateResult, metrics: tuple[str, ...] | None = None) -> list[str]:
@@ -1989,6 +2045,88 @@ def gate_check(output: RunOutput, baseline: Baseline, noise: NoiseConfig) -> Che
         for o in gate.offenders
     ]
     return CheckResult(name="gate", passed=gate.passed, detail=detail)
+
+
+NEGATIVE_CONTROL_FAILED = "negative_control_failed"
+
+
+def noise_band_offenders(output: RunOutput, baseline: Baseline, noise: NoiseConfig) -> int:
+    return sum(1 for o in evaluate_gate(output.report, baseline, noise).offenders if o.kind == "noise_band")
+
+
+def negative_control_check(output: RunOutput, baseline: Baseline, noise: NoiseConfig) -> CheckResult:
+    """D-62 b: a negative-control run fails its gate as designed. Passes only when the gate fails on the same data, every offender
+    is negative_control_failed and there is at least one; a noise-band or any other offender, or negative_control_passed, fails it."""
+    gate = evaluate_gate(output.report, baseline, noise)
+    expected = [o for o in gate.offenders if o.reason == NEGATIVE_CONTROL_FAILED]
+    problems = [*gate.mismatches] + [
+        f"{o.slice}:{o.metric} {o.observed:.4f} vs threshold {o.threshold:.4f} ({o.kind}{', ' + o.reason if o.reason else ''}) is not a negative-control failure"
+        for o in gate.offenders
+        if o.reason != NEGATIVE_CONTROL_FAILED
+    ]
+    if gate.passed:
+        problems.append("the gate passed; a negative control must fail")
+    if not expected:
+        problems.append(f"the gate raised no {NEGATIVE_CONTROL_FAILED} offender")
+    detail = problems or [f"failed as designed: {o.slice}:{o.metric} {o.observed:.4f} vs {o.threshold:.4f}" for o in expected]
+    return CheckResult(
+        name="negative_control", passed=not problems, detail=detail, measures={NEGATIVE_CONTROL_FAILED: float(len(expected))}
+    )
+
+
+def refusals_unchanged_check(output: RunOutput, reference_output: RunOutput, *, reference: str) -> CheckResult:
+    """D-62 e: the refused items, their refusal reasons and their answer texts equal the reference run's, item by item."""
+    name = f"refusals_unchanged:{reference}"
+    detail = [
+        f"{field} differs from {reference}" for field in EQUAL_DATA_FIELDS if getattr(output.report, field) != getattr(reference_output.report, field)
+    ]
+    if detail:
+        return CheckResult(name=name, passed=False, detail=detail)
+    ours, repeated = _traces_by_item(output.traces)
+    theirs, repeated_ref = _traces_by_item(reference_output.traces)
+    if repeated or repeated_ref:
+        return CheckResult(name=name, passed=False, detail=[f"item(s) with more than one trace: {', '.join(repeated or repeated_ref)}"])
+    refused_ours = {item_id for item_id, trace in ours.items() if trace.refused}
+    refused_theirs = {item_id for item_id, trace in theirs.items() if trace.refused}
+    if not refused_theirs:
+        detail.append(f"{reference} refused no item")
+    if refused_ours - refused_theirs:
+        detail.append(f"refused only in this run: {', '.join(sorted(refused_ours - refused_theirs))}")
+    if refused_theirs - refused_ours:
+        detail.append(f"refused only in {reference}: {', '.join(sorted(refused_theirs - refused_ours))}")
+    chars = 0
+    for item_id in sorted(refused_ours & refused_theirs):
+        mine, other = ours[item_id], theirs[item_id]
+        if mine.refusal_reason != other.refusal_reason:
+            detail.append(f"{item_id}: refusal reason {mine.refusal_reason} vs {other.refusal_reason}")
+        if mine.answer != other.answer:
+            detail.append(f"{item_id}: refusal text differs ({len(mine.answer or '')} vs {len(other.answer or '')} characters)")
+        chars += len(mine.answer or "")
+    return CheckResult(
+        name=name,
+        passed=not detail,
+        detail=detail,
+        measures={"refused_items": float(len(refused_ours & refused_theirs)), "refusal_text_chars": float(chars)},
+    )
+
+
+def switch_summary(spec: SwitchComparisonSpec, results: list[SwitchRunResult], noise_counts: Mapping[str, int]) -> dict[str, Any]:
+    """The opt-in summary block: all-off paired zero, gated runs and noise-band violations over the whole comparison."""
+    paired = [(r.name, c) for r in results for c in r.checks if c.name == "paired_all_zero"]
+    gated = [(r.name, c) for r in results for c in r.checks if c.name in ("gate", "negative_control")]
+    category = [c for r in results for c in r.checks if c.name == "category_noise"]
+    return {
+        "all_off": AllOffSummary(paired_all_zero=bool(paired) and all(c.passed for _, c in paired), runs=[n for n, _ in paired]),
+        "gated": GatedSummary(
+            all_passed=bool(gated) and all(c.passed for _, c in gated),
+            runs=[n for n, _ in gated],
+            negative_controls=[n for n, c in gated if c.name == "negative_control"],
+        ),
+        "noise_band": NoiseBandSummary(
+            violations=sum(noise_counts.values()) + sum(len(c.detail) or 1 for c in category if not c.passed),
+            runs=sorted(noise_counts),
+        ),
+    }
 
 
 # ---------- Phase 6 (D-42): run equality, slice holds, cache latency and near-miss hits
@@ -2224,6 +2362,7 @@ def run_switch_comparison(
     command_cache: dict[tuple[str, tuple[tuple[str, str], ...]], int] = {}
     results: list[SwitchRunResult] = []
     item_outputs: dict[str, RunOutput] = {}
+    noise_counts: dict[str, int] = {}
 
     def command_check(run: SwitchRun, check: str) -> CheckResult:
         argv = list(spec.commands[check])
@@ -2300,8 +2439,12 @@ def run_switch_comparison(
                 budgets = _read_model(LatencyBudgets, check.budgets, "latency budgets")
                 reference = item_outputs[check.against] if check.against is not None else None
                 checks.append(latency_budget_check(output, budgets, check, reference))
+            elif isinstance(check, RefusalsUnchangedSpec):
+                checks.append(refusals_unchanged_check(output, item_outputs[check.reference], reference=check.reference))
             elif check == "gate":
                 checks.append(gate_check(output, baseline, noise))
+            elif check == "negative_control":
+                checks.append(negative_control_check(output, baseline, noise))
             elif check == "report_only":
                 checks.append(CheckResult(name="report_only", passed=True, detail=["reported, not gated"]))
             elif check == "paired_all_zero":
@@ -2314,6 +2457,8 @@ def run_switch_comparison(
                 checks.append(citation_validity_check(output))
             elif isinstance(check, str):
                 checks.append(command_check(run, check))
+        if spec.summary and any(check_name(c) in ("gate", "negative_control") for c in run.checks):
+            noise_counts[run.name] = noise_band_offenders(output, baseline, noise)
         report = output.report
         results.append(
             SwitchRunResult(
@@ -2350,10 +2495,14 @@ def run_switch_comparison(
         runs=results,
         notes=[spec.fixture_note or SWITCH_FIXTURE_NOTE, SWITCH_DEFAULTS_NOTE, *spec.notes],
         verdicts=verdicts,
+        **(switch_summary(spec, results, noise_counts) if spec.summary else {}),
     )
     payload = comparison.model_dump(mode="json")
     if not payload["verdicts"]:
         payload.pop("verdicts")
+    for optional in ("all_off", "gated", "noise_band"):
+        if payload.get(optional) is None:
+            payload.pop(optional, None)
     for run_payload in payload["runs"]:
         for optional in ("run_config_env", "injection", "overall", "cache_pairs"):
             if run_payload.get(optional) is None:
@@ -2421,6 +2570,21 @@ def _verdict_lines(verdicts: list[VerdictResult]) -> list[str]:
     return [*lines, ""]
 
 
+def _summary_lines(c: SwitchComparison) -> list[str]:
+    if c.all_off is None or c.gated is None or c.noise_band is None:
+        return []
+    return [
+        "## Summary",
+        "",
+        "| Check | Result | Runs |",
+        "|---|---|---|",
+        f"| Every switch off: paired differences all zero | {_verdict(c.all_off.paired_all_zero)} | {', '.join(c.all_off.runs) or '-'} |",
+        f"| Gated runs pass (negative controls fail as designed) | {_verdict(c.gated.all_passed)} | {', '.join(c.gated.runs) or '-'} |",
+        f"| Noise-band violations: {c.noise_band.violations} | {_verdict(c.noise_band.violations == 0)} | {', '.join(c.noise_band.runs) or '-'} |",
+        "",
+    ]
+
+
 def render_switch_markdown(c: SwitchComparison) -> str:
     lines = [
         f"# Phase {c.phase} comparison",
@@ -2437,6 +2601,7 @@ def render_switch_markdown(c: SwitchComparison) -> str:
         *[f"- {note}" for note in c.notes],
         "",
         *_verdict_lines(c.verdicts),
+        *_summary_lines(c),
         "## Runs",
     ]
     for r in c.runs:

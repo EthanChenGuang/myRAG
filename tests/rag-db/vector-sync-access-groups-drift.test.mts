@@ -22,23 +22,17 @@ const TRIGGER_FUNCTIONS = ['rag_vector_sync_chunks_update', 'rag_vector_sync_doc
 const READ_FUNCTIONS = ['rag_vector_sync_chunk_row', 'rag_vector_sync_document_rows'];
 
 async function vectorSyncAccessGroupsDrift(db: PGlite): Promise<string[]> {
-  const rows = await db.query<{ name: string; issue: string }>(
-    `WITH expected(name, kind) AS (
-       SELECT unnest($1::text[]), 'trigger' UNION ALL SELECT unnest($2::text[]), 'read'
-       UNION ALL SELECT 'rag_validate_chunks_for_groups', 'validate'
-     )
-     SELECT e.name,
-            CASE
-              WHEN p.oid IS NULL THEN 'missing'
-              WHEN e.kind = 'trigger' AND pg_catalog.strpos(p.prosrc, 'o.access_groups') = 0 THEN 'trigger_ignores_access_groups'
-              WHEN e.kind = 'read' AND NOT ('access_groups' = ANY (coalesce(p.proargnames, '{}'::text[]))) THEN 'read_omits_access_groups'
-            END AS issue
-       FROM expected e
-       LEFT JOIN pg_catalog.pg_proc p ON p.proname = e.name AND p.pronamespace = 'public'::regnamespace
-      ORDER BY e.name`,
-    [TRIGGER_FUNCTIONS, READ_FUNCTIONS],
-  );
-  return rows.rows.filter((row) => row.issue !== null).map((row) => `${row.name}: ${row.issue}`);
+  // The predicates live in rag_vector_sync_access_readiness() (0748), so CI and a deployed database ask the same question.
+  await db.exec('SET ROLE service_role');
+  try {
+    const answer = (await db.query<{ reasons: string[]; objects: string[] }>('SELECT reasons, objects FROM public.rag_vector_sync_access_readiness()'))
+      .rows[0]!;
+    return answer.objects
+      .map((name, i) => `${name}: ${answer.reasons[i]}`)
+      .sort((a, b) => a.localeCompare(b));
+  } finally {
+    await db.exec('RESET ROLE');
+  }
 }
 
 function migration(prefix: string): string {
@@ -80,6 +74,7 @@ for (const mode of MODES) {
     test('a database built from the setup file alone lacks the 0742 effect', async () => {
       const bare = (await createEmptyFixtureDatabase({ deploymentMode: mode, migrations: false, setupSqlPath: path.relative(REPO_ROOT, SETUP[mode]) })).db;
       try {
+        await bare.exec(migration('0748'));
         const drift = await vectorSyncAccessGroupsDrift(bare);
         assert.ok(drift.length > 0, 'the setup file folds 0701-0707 without 0742 (once 0742 is folded, this test expects drift [] instead)');
         assert.ok(drift.includes('rag_vector_sync_documents_update: trigger_ignores_access_groups'), drift.join('\n'));

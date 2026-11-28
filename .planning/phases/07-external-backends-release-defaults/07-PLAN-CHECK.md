@@ -94,3 +94,19 @@ VERDICT: PASS (0 blockers, 0 warnings, 1 info)
 - New env vars RAG_ROLLOUTS and RAG_LANG_CONFIDENCE are synced in every location, the manifest and the eval pin (07-45).
 - Task sizes 2-3 per plan. Every automated task has a <fails_when>. 07-50 is a human checkpoint marked autonomous: false.
 INFO-1: 07-50 has no automated commands (by design, it is a human checkpoint). No action needed.
+
+## Revision 6: 07-54, 07-55, 07-56 (2026-11-28, branch `exec/plan-deferred-six`)
+
+Checker: gsd-plan-checker (opus), read-only, on 9cb0fa929. **Pass 1: 07-54 PASS (2 warnings, 1 note), 07-55 BLOCK (1 blocker, 1 warning, 1 note), 07-56 PASS (1 note). All fixed; checked by script, not by a second checker pass.**
+
+| # | Severity | Plan | Finding | Fix |
+|---|----------|------|---------|-----|
+| 7 | WARNING | 54 | Task 2 edits `vector-sync-access-groups-drift.test.mts`, which was not in the file list. | Added. |
+| 8 | WARNING | 54 | "External backend configured" would block retrieval under `legacy`, where external backends do not act. | The condition is the effective backend (v2 and non-pgvector); legacy with a named external backend is a warning only, with a test. |
+| 9 | NOTE | 54 | The grants claim pointed at a test outside the file list. | The plan's own test asserts the refusal. |
+| 10 | BLOCKER | 55 | `check-frontend-design-summary.mjs` was called without its phase directory and always exits 1. | The phase directory is passed (also in 04.4-24). |
+| 11 | WARNING | 55 | `LanguageDropAlert` is in `contracts/language_monitor.py`. | Path fixed. |
+| 12 | NOTE | 55 | 05.3-UI-SPEC section 12.4 is the `MONITOR_LABELS` copy section. | Wording. |
+| 13 | NOTE | 56 | The plan appends to the live log; an applied-migration list may not exist. | Log file listed; a catalog probe is allowed. |
+
+Confirmed by the checker: 0748 is free and its sort position before 0921/0933 is harmless; the sentinel will pick the function up and EXEMPT is the right class; the drift test's predicates work in PGlite; `MONITOR_RULE_KEYS` lacks exactly `language_drop` and `offline_online_gap`; 07-56 matches the 07-50 checkpoint format. After the fixes: both validators valid, `bash -n` clean.

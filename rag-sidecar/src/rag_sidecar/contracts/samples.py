@@ -146,6 +146,8 @@ from rag_sidecar.contracts.feedback_loop import (
     FeedbackLoopStats,
     FeedbackMiningConfig,
     GatePopulationConfig,
+    GoldenExportEvidence,
+    GoldenExportLine,
     LayerCounts,
     MiningReasonCounts,
     MiningRunResult,
@@ -2092,6 +2094,39 @@ def _fl_span() -> ExpertEvidenceSpan:
     )
 
 
+def _fl_golden_evidence() -> GoldenExportEvidence:
+    return GoldenExportEvidence(
+        chunk_id="chunk-0001",
+        document_id=_FL_DOC_A,
+        document_name="Synthetic widget guide",
+        section="Packaging",
+        quote="The blue widget ships in a red box.",
+        chunk_text="Packaging. The blue widget ships in a red box.",
+        quote_verified=True,
+    )
+
+
+def _fl_golden_line() -> GoldenExportLine:
+    return GoldenExportLine(
+        id=_FL_ITEM,
+        tenant_key="s:default",
+        query_masked="Which box does the blue widget ship in?",
+        query_language="en",
+        channel="chat",
+        outcome="answered",
+        reasons=["calc_mismatch", "feedback_negative"],
+        occurrences=2,
+        labelled_at="2026-11-21T10:00:00Z",
+        split="dev",
+        split_group="g-0001",
+        mining_window="2026-11-16/2026-11-23",
+        mined_at="2026-11-23T03:00:00Z",
+        label=_fl_label(),
+        evidence=[_fl_golden_evidence()],
+        source=None,
+    )
+
+
 def _fl_term() -> DictionaryTerm:
     return DictionaryTerm(observed_term="wdgt", canonical_term="widget", relation="abbreviation")
 
@@ -2215,6 +2250,8 @@ def _feedback_loop_models() -> dict[str, Any]:
         "ReviewItem": _fl_review_item(),
         "ReviewItemListResponse": ReviewItemListResponse(items=[_fl_review_item()], next_cursor="cursor-0001"),
         "ExpertLabel": _fl_label(),
+        "GoldenExportLine": _fl_golden_line(),
+        "GoldenExportEvidence": _fl_golden_evidence(),
         "ExpertEvidenceSpan": _fl_span(),
         "DictionaryTerm": DictionaryTerm(
             observed_term="widget azzurro", canonical_term="blue widget", relation="translation", canonical_language="en"

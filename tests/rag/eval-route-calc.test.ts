@@ -277,6 +277,8 @@ describe('eval route calculation: offer, block, check and observation (05.2.1-17
     expect(trace.notices).toEqual([notice]);
     expect(trace.review_reasons).toEqual(['calc_mismatch']);
     expect(trace.calc_observed).toEqual({ stated: '138', steps_listed: true, tool_used: true, origin: 'tool' });
+    // 05.2.1-24 (D-61): the check's report-only latency
+    expect(trace.stage_latency_ms.calc_check).toBeGreaterThanOrEqual(0);
   });
 
   it('RAG_CALC_CHECK off with the same answer: calc_observed only, no check, no notice', async () => {
@@ -287,6 +289,7 @@ describe('eval route calculation: offer, block, check and observation (05.2.1-17
     expect(trace).not.toHaveProperty('calc');
     expect(trace).not.toHaveProperty('review_reasons');
     expect(trace.answer).toBe('each lot capped: 105.\ncounted total: 138 pell.');
+    expect(trace.stage_latency_ms).not.toHaveProperty('calc_check');
     expect(trace.calc_observed).toEqual({ stated: '138', steps_listed: true, tool_used: true, origin: 'tool' });
   });
 
