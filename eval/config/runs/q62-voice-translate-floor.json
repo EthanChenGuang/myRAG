@@ -1,0 +1,11 @@
+{
+  "name": "q62-voice-translate-floor",
+  "entry_profile": "voice",
+  "env": {
+    "RAG_PIPELINE": "v2",
+    "RAG_QUERY_LAYER": "true",
+    "RAG_QUERY_VOICE_TRANSFORMS": "condense_history,normalize_dates,translate",
+    "RAG_REFUSAL_FLOOR_TRANSLATED": "true"
+  },
+  "overrides": null
+}
