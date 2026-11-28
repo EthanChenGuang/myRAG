@@ -288,3 +288,15 @@
   readiness ready.
 - DROPs: only the 0742 drop/re-create of rag_vector_sync_document_rows and rag_vector_sync_chunk_row (same transaction, grants re-applied).
   No data deleted. Train 43 on PROD is complete.
+
+## 2026-11-28 EVAL train 44 rehearsal (owner said "跑", then "开始t44")
+- Project: fsgaeysipkukqoocgzbx via token. Applied as eval_train44_*, verbatim from ops/sql/train44-live.sql (d8287cc10), in the file's order.
+- A first run was stopped by the owner mid-way; schema_migrations then showed sections 1-5 applied and matching, so 6-8 were applied next.
+- md5 match (all 8): 0747 91eaee9c64ca0712db3b67b66aad97cf; 0747mt 121a702d12ba391b28521f4cbb7b1215; 1015 f97ec1dc771c658ca3376b74c0a216a9;
+  1012 3d7ab5c52eae6247cb52bed6771fac8e; 1013 a3b965b90372469071f2e8a4627feb9b; 1014 829bc14b3b01b8e77b0d62d4582997aa;
+  0906 30fbd23c318db1cfa157a3bdb6d850b2; 0410 97d142c128a9c4c7adb4612012841b2d.
+- Verify: all 18 object checks true; 20 function rows, search_path="", service_role only; SECURITY DEFINER exactly the 8 the file expects;
+  1014 guard refuses a malformed key; 0 purge records with hashes, 0 new-kind alerts, 0 log rows with recheck counts; readiness ready.
+- Note for PROD: the header says no function is dropped, but 0906 drops every rag_lexical_rerank_stats overload before creating it, and the
+  0410 re-run drops rag_fail_ingestion_job(uuid,text,text,boolean) when present. Neither function exists on EVAL or PROD (checked), so
+  both drops do nothing there.
