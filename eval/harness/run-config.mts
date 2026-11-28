@@ -92,8 +92,8 @@ const PHASE6_SWITCH_VALUES: Readonly<Record<string, readonly string[] | null>> =
 };
 
 /**
- * The twelve Phase 6.2 query-addition switches (D-28). RAG_QUERY_VOICE_TRANSFORMS, which the voice arms set (D-16), is already a
- * Phase 6 name. The two routing model ids are validated by the app.
+ * The twelve Phase 6.2 query-addition switches (D-28) and the Phase 6 D-06 revision 1 floor switch. RAG_QUERY_VOICE_TRANSFORMS,
+ * which the voice arms set (D-16), is already a Phase 6 name. The two routing model ids are validated by the app.
  */
 const PHASE62_SWITCH_VALUES: Readonly<Record<string, readonly string[] | null>> = {
   RAG_QUERY_DECOMPOSE_COMPLETENESS: BOOLEAN_VALUES,
@@ -108,6 +108,7 @@ const PHASE62_SWITCH_VALUES: Readonly<Record<string, readonly string[] | null>> 
   RAG_QUERY_HISTORY_FALLBACK: BOOLEAN_VALUES,
   RAG_WHATSAPP_HISTORY: BOOLEAN_VALUES,
   RAG_SCOPE_GATE: BOOLEAN_VALUES,
+  RAG_REFUSAL_FLOOR_TRANSLATED: BOOLEAN_VALUES,
 };
 
 /**
@@ -173,7 +174,8 @@ export const RUN_CONFIG_CONSTRAINED_VALUES: Readonly<Record<string, readonly str
 
 /**
  * RAG_PIPELINE, the Phase 4 D-23 switch names, the Phase 4.1 refusal floor, the eight Phase 4.2 tuning switches, the value-constrained vendor settings, the five
- * Phase 5.1 SEC switches, the 16 Phase 6 query-layer and semantic-cache names and the 12 Phase 6.2 query-addition names. Every other variable stays out of reach.
+ * Phase 5.1 SEC switches, the 16 Phase 6 query-layer and semantic-cache names, the 12 Phase 6.2 query-addition names and the D-06 revision 1 floor switch.
+ * Every other variable stays out of reach.
  */
 export const RUN_CONFIG_ENV_ALLOWLIST: readonly string[] = [
   'RAG_PIPELINE',

@@ -2588,6 +2588,22 @@
       "help": "Fallback used when no calibrated refusal threshold applies to a request"
     },
     {
+      "name": "RAG_REFUSAL_FLOOR_TRANSLATED",
+      "status": "managed",
+      "knownGaps": [],
+      "description": "Lets the strict-mode refusal floor accept a match found by a translated variant of the question; inert unless RAG_PIPELINE=v2, RAG_QUERY_LAYER=true and translate is on for a profile",
+      "ragAffecting": true,
+      "group": "ranking",
+      "label": "Translated refusal floor",
+      "type": "bool",
+      "requires": [
+        "RAG_PIPELINE=v2",
+        "RAG_QUERY_LAYER=true"
+      ],
+      "default": "false",
+      "help": "Off by default. Under the query layer, the refusal floor may also accept a match found by the translated question (needs RAG_QUERY_TRANSLATE=true or translate in RAG_QUERY_VOICE_TRANSFORMS)."
+    },
+    {
       "name": "RAG_REFUSAL_THRESHOLD",
       "status": "managed",
       "knownGaps": [],

@@ -259,6 +259,8 @@ export interface V2Config {
   voyageModelByLang: Record<string, string>;
   refusalThreshold: boolean;
   refusalFloor: RefusalFloorPolicy;
+  /** Phase 6 D-06 revision 1: effective only with RAG_PIPELINE=v2, the query layer on and a translate transform in some profile. */
+  refusalFloorTranslated: boolean;
   edgeOrder: boolean;
   compression: boolean;
   tokenBudget: number;
@@ -389,6 +391,7 @@ export interface RagEnvInput {
   COHERE_BASE_URL?: string;
   RAG_REFUSAL_THRESHOLD?: string;
   RAG_REFUSAL_FLOOR?: string;
+  RAG_REFUSAL_FLOOR_TRANSLATED?: string;
   RAG_CONTEXT_EDGE_ORDER?: string;
   RAG_CONTEXT_COMPRESSION?: string;
   RAG_CONTEXT_TOKEN_BUDGET?: string;
@@ -1188,6 +1191,22 @@ function parseSemanticCache(env: RagEnvInput, pipeline: 'legacy' | 'v2', warning
 }
 
 /** Off layer: every query-layer stage is disabled. On: only the stages whose sub-switch is off. The cache stage follows its backend. */
+/** Phase 6 D-06 revision 1: an unmet need resolves to false with one warning that names the need, never a query. */
+function parseRefusalFloorTranslated(env: RagEnvInput, queryLayer: QueryLayerConfig, warnings: string[]): boolean {
+  if (!parseNamedFlag('RAG_REFUSAL_FLOOR_TRANSLATED', env.RAG_REFUSAL_FLOOR_TRANSLATED, warnings)) return false;
+  let need: 'query_layer' | 'translate' | null = null;
+  if (!queryLayer.enabled) need = 'query_layer';
+  else if (!queryLayer.transforms.translate && !queryLayer.voiceTransforms.includes('translate')) need = 'translate';
+  if (need === null) return true;
+  problem(
+    warnings,
+    `refusal-floor-translated:${need}`,
+    'RAG_REFUSAL_FLOOR_TRANSLATED needs RAG_PIPELINE=v2, RAG_QUERY_LAYER=true and RAG_QUERY_TRANSLATE=true or translate in RAG_QUERY_VOICE_TRANSFORMS, using false',
+    { need },
+  );
+  return false;
+}
+
 function applyQueryLayerDisabledStages(queryLayer: QueryLayerConfig, cache: SemanticCacheConfig, disabled: Set<StageName>): void {
   if (cache.backend === 'off') disabled.add('semantic_cache');
   if (!queryLayer.enabled) {
@@ -1352,6 +1371,7 @@ function memoKey(env: RagEnvInput): string {
     env.COHERE_BASE_URL ?? '',
     env.RAG_REFUSAL_THRESHOLD ?? '',
     env.RAG_REFUSAL_FLOOR ?? '',
+    env.RAG_REFUSAL_FLOOR_TRANSLATED ?? '',
     env.RAG_CONTEXT_EDGE_ORDER ?? '',
     env.RAG_CONTEXT_COMPRESSION ?? '',
     env.RAG_CONTEXT_TOKEN_BUDGET ?? '',
@@ -1495,6 +1515,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     voyageModelByLang: parseVoyageModelByLang(env.RAG_RERANK_VOYAGE_MODEL_BY_LANG, warnings),
     refusalThreshold: parseBooleanSwitch(env.RAG_REFUSAL_THRESHOLD, false, 'refusal-threshold', warnings),
     refusalFloor: parseNamedChoice('RAG_REFUSAL_FLOOR', env.RAG_REFUSAL_FLOOR, REFUSAL_FLOOR_POLICIES, 'similarity', warnings),
+    refusalFloorTranslated: parseRefusalFloorTranslated(env, queryLayer, warnings),
     edgeOrder: parseBooleanSwitch(env.RAG_CONTEXT_EDGE_ORDER, false, 'edge-order', warnings),
     compression: parseBooleanSwitch(env.RAG_CONTEXT_COMPRESSION, false, 'compression', warnings),
     tokenBudget: parseNonNegativeInt(env.RAG_CONTEXT_TOKEN_BUDGET, 6000, 1_000_000, 'token-budget', warnings),
@@ -1586,6 +1607,11 @@ export function warnInjectionCheckDisabled(config: RagConfig, injectionCheck: st
     mode: injectionCheck,
   });
   return true;
+}
+
+/** Phase 6 D-06 revision 1: the retrieval-config hash entry, present only while the translated floor is effective, so the off hash keeps its value. */
+export function translatedFloorHashSwitch(config: Pick<RagConfig, 'v2'>): { translatedFloor?: true } {
+  return config.v2.refusalFloorTranslated ? { translatedFloor: true } : {};
 }
 
 /** D-18, D-19: the dense terminology variant never runs in voice and needs the stage switch. */

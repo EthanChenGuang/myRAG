@@ -718,6 +718,10 @@
       "side": "query"
     },
     {
+      "name": "RAG_REFUSAL_FLOOR_TRANSLATED",
+      "side": "query"
+    },
+    {
       "name": "RAG_REFUSAL_THRESHOLD",
       "side": "query"
     },

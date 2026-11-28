@@ -33,6 +33,8 @@ export interface RetrievalConfigHashSwitches {
   monolingual?: true;
   /** D-19: present only while RAG_SOURCE_RECHECK is on, so the hash with the switch off is unchanged. */
   sourceRecheck?: true;
+  /** Phase 6 D-06 revision 1: present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective (translatedFloorHashSwitch). */
+  translatedFloor?: true;
 }
 
 /** The prompt-injection defense configuration a result was built under (D-18). */
