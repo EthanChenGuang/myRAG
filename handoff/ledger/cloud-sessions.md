@@ -1260,3 +1260,8 @@ Signatures were NOT covered by this; they are asked for separately.
 - Owner decisions: D-39 (floor refit 3 voice ids) 15:39Z; D-40 lang-confidence calibration ~17:00Z; D-39 extended to all arms for the 3 ids ~18:36Z; skip EVAL delete step; sidebar button may disappear.
 - Running: t48 builder session_01X342siCk3t3ZGPhAS5Heu3; 06.2-47 session_01X342smJMUG8jGn8AKraZ4R; quick trace-scope session_01X342sjEM4WSgpCeRSP3Akk; quick language-drop-metric session_01X342smUpmXNKome4R2rrSC; debug voice-recheck-latency session_01X342sj4TVd1YZY6TVX5dZf; quick phase4-switch-i18n (new).
 - Legal/finance: ON HOLD until live+verified, then report and wait (owner 15:33Z).
+
+## 19:34Z owner decision: 06.2-47 refusal-thresholds.json
+- Owner accepted (on the orchestrator's recommendation) the tool-written eval/config/refusal-thresholds.json schema 2 (24 cells; en|same and it|same failed_holdout) for train 49. Runtime uses only calibrated+live+non-stale cells (src/lib/rag/refusal/status.ts:122); failed_holdout cells take the no-cell path; not read at RAG_RERANKER=none.
+- Conditions: (1) train-49 Opus review checks the tests/rag/refusal/gate.test.ts rewrite and the switch-count change for loosened assertions; (2) RAG_REFUSAL_FLOOR_TRANSLATED stays off for voice until 06.2-48 resolves the voice arm failing the relative gate (false-answer 0.143).
+- 06.2-47 session archived; 06.2-31 dispatched as session_01X342sknvAs6JbuKWR4mkWj on exec/06.2-47 + main 8433fdfb.
