@@ -415,3 +415,12 @@
 - Owner said "先部署生产应用" in this session; relayed to the orchestrator as consent to deploy the myrag project from current main
   (with hotfix #149). Prod DB read-only check: train36-44 and train47 rows present; no train45/46 rows and no train45/46 live SQL.
   Asked the orchestrator to confirm no migration is pending before deploying.
+
+## 2026-11-28 PROD app deploy smoke (dpl_JBH95YWD7BaaSt9JwaubR6hg38H4, main 1e18d2a6, live ~19:08Z; deployed by the orchestrator)
+- Read-only. DB: rag_access_readiness ready (no reasons); rag_vector_sync_access_readiness (as service_role) ready; schema_migrations
+  unchanged (240 rows, newest train47_0748; train36-44 and train47 counts as before the deploy).
+- Postgres logs 18:38-19:3x: 0 ERROR/FATAL/PANIC; the only WARNING is the pre-existing collation version mismatch (197 before 19:08,
+  118 after). Edge logs: 0 5xx; all 4xx are 404 on /rest/v1/pg_extension (3 before, 22 after: same probe, more traffic).
+- HTTP smoke A1-A6 (no secrets), new build identical to the train 37 baseline taken before the deploy: A1 200; A2 /config-ui 500,
+  /config-ui/index.html 308, /config not-found body; A3 503 Nango not enabled; A4 500; A5 401/401/405; A6 embed disabled.
+- Manual checks M1-M11 need a signed-in session (owner or orchestrator).
