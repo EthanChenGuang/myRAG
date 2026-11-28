@@ -19,6 +19,18 @@ Medical, legal and finance are future production sites, not test environments. T
 
 All domain projects, pre-launch and production, are in the Pro organisation "ChenGuang's Org", the same account and organisation as `myrag-medical`. Only `myrag-staging` is in the production account's Free organisation.
 
+### Domain map (owner, 2026-11-28 about 22:05Z)
+
+| Domain | Subdomain | Points to now | Points to after go-live |
+|---|---|---|---|
+| Medical | `rag-med.laoxiang.app` | `myrag-medical-eval` (already attached, answers 200) | the medical production deployment |
+| Legal | `rag-leg.laoxiang.app` | `myrag-legal-eval`, once it exists | the legal production deployment |
+| Finance | `rag-fin.laoxiang.app` | the finance pre-launch deployment, once it exists | the finance production deployment |
+
+The subdomain is re-pointed by the owner as a step of the go-live checklist (section 3, step 5). After the re-point the pre-launch deployment keeps its `*.vercel.app` address and serves as the domain's staging.
+
+Medical, pending step: `NEXT_PUBLIC_SITE_URL` of `myrag-medical-eval` and the Supabase Auth Site URL and Redirect URLs of `myrag-medical` move to `https://rag-med.laoxiang.app` once the remaining v5.0 live checks on that deployment are finished (they use the current address). `NEXT_PUBLIC_SITE_URL` is also the host the link allow-list trusts, so the change is recorded with the deployment's switch values.
+
 ## 2. Lifecycle of a domain
 
 1. **Pre-launch.** The domain's project is created when its phase starts. Corpus, golden set, arms and settings decisions happen here. Test data is allowed here.
@@ -33,7 +45,7 @@ Why a clean build and not a promotion of the pre-launch project: the pre-launch 
 2. **Migration history equal to the main trains.** The list of applied files equals the trunk list at that commit; no `eval_*` or ad hoc migration.
 3. **No test data.** Nothing is copied from pre-launch. Users are created by sign-up; tenant data is imported from its files; the corpus is ingested from the manifest. A final query shows zero test users, zero red-team rows, zero experiment tables.
 4. **Fresh ingest with a cap.** Sample dry run, cost projection, owner approves the cap, backfill, completeness and isolation checks (the G2 rules of Phase 10 reused).
-5. **Environment sync.** The production Vercel project gets the variable names of the decision record with production values; keys with their own spend limits; production branch and deployment protection set; no variable copied blindly from pre-launch.
+5. **Environment sync and re-point.** The domain's subdomain (domain map, section 1) is attached to the production Vercel project and removed from the pre-launch one; `NEXT_PUBLIC_SITE_URL` and the production Supabase project's Auth Site URL and Redirect URLs use the subdomain. The production Vercel project gets the variable names of the decision record with production values; keys with their own spend limits; production branch and deployment protection set; no variable copied blindly from pre-launch.
 6. **Smoke.** Sign-in, a question with an answer and a citation, a refusal, "knowledge base temporarily unavailable" when the search is made to fail, latency against the budgets, and the red-team run on staging, not on production.
 7. **Backups.** Daily backups are on (Pro: 7 days); the owner decides on point-in-time recovery ($100 per month per 7 days of retention) per domain.
 8. **Rollback.** Before the switch: the previous deployment stays promotable. After: a failed go-live is rolled back by pointing the domain to the previous deployment; the database is new, so there is nothing to restore. A later release rolls back by redeploying the previous commit; a migration is rolled back only by a forward fix verified on staging first.

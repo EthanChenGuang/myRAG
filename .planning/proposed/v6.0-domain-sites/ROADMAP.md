@@ -25,7 +25,7 @@ Phase 10 waves 1 to 4 need only trunk and run first, alongside or before Phase 9
 ### Phase 8: Environment Topology (PROPOSED)
 **Goal**: Every environment has one stated role, code-level live checks run on a shared staging that holds no domain data, each domain goes from a pre-launch project to a clean production project plus a domain staging by one written checklist, and no executor session can reach general production
 **Depends on**: owner approval of the topology (`ENVIRONMENT-TOPOLOGY.md`); the owner creates `myrag-staging` (Supabase, the production account's Free organisation, eu-west-1) and its Vercel project when first needed
-**Requirements**: ENV-01, ENV-02, ENV-03, ENV-04, ENV-05, ENV-06, ENV-07
+**Requirements**: ENV-01, ENV-02, ENV-03, ENV-04, ENV-05, ENV-06, ENV-07, ENV-08
 **Success Criteria** (what must be TRUE):
   1. The topology is recorded in the project documents: the role, organisation, region and contents of general production, `myrag-staging`, each domain's pre-launch project, each domain's future production and staging; the runbook and standing rules no longer call the medical project the test deployment for all checks; the transition note for the v5.0 live checks is in the runbook.
   2. `myrag-staging` exists, created by the owner in the production account's Free organisation in eu-west-1, built from the setup file and the ordered migrations of a named trunk commit, with the catalog checks passed, no domain corpus and no real user data; the account's two-active-free-projects limit was checked before creation.

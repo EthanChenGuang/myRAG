@@ -14,6 +14,7 @@ Source: `ENVIRONMENT-TOPOLOGY.md` in this directory (owner decisions of 2026-11-
 - [ ] **ENV-04** (PROPOSED): Every operation on any non-production project asserts the target reference against the recorded reference of that environment and refuses the production reference; every operation is logged.
 - [ ] **ENV-05** (PROPOSED): A release reaches production only after its migrations, deployment smoke and applicable live checks have run on `myrag-staging`, with a record.
 - [ ] **ENV-06** (PROPOSED): A domain goes live by the checklist: clean project from the setup file and ordered migrations of one trunk commit; applied migration list equal to trunk; no row copied from pre-launch; fresh corpus ingest after a cost projection and an approved cap; environment values from the decision record; smoke; backups decided; rollback path stated; go-live record.
+- [ ] **ENV-08** (PROPOSED): Domain map. Each domain site has one public subdomain: `rag-med.laoxiang.app` (medical), `rag-leg.laoxiang.app` (legal), `rag-fin.laoxiang.app` (finance). It points to the domain's pre-launch deployment now and is re-pointed to the clean production deployment as a step of the go-live checklist; the site URL and the Supabase Auth Site URL and Redirect URLs of the deployment that holds the subdomain follow it.
 - [ ] **ENV-07** (PROPOSED): The documents say what is true: the runbook and standing rules name the medical project as medical's pre-launch environment, carry the transition note for the v5.0 live checks, and hold the cost model with cited prices.
 
 ## Generic structure, time and reference capabilities (CAP) — PROPOSED, Phase 9
@@ -50,30 +51,35 @@ Source: `.planning/research/legal/GAP-ANALYSIS.md`, section 4.
 
 ## Domain scorecard (DOM) — PROPOSED, every domain phase (8.1 Medical, 10 Legal, 11 Finance)
 
-Source: owner intent relayed 2026-11-28 about 21:30Z; rules in `DOMAIN-SCORECARD.md` in this directory. A domain site exists so that customers of that field get measurably better answers than the general system gives on that field's questions.
+Source: owner intent relayed 2026-11-28 about 21:30Z and its correction of about 21:40Z (`briefs/DOMAIN-BRIEFS.md`, shared principles); rules in `DOMAIN-SCORECARD.md` in this directory. A domain site exists so that customers of that field get measurably better answers than the general system gives on that field's questions, and it is optimised with that field's authoritative resources: its dictionaries and terminologies, its standard documents, its public benchmark test sets and its domain models, used to build, train, score and select.
 
 - [ ] **DOM-01** (PROPOSED): A domain site goes live only with a domain scorecard: the tuned domain configuration against the general default configuration, both scored on that domain's golden set, on the same frozen manifest (same golden hash and filter), with the corpus of each arm built from the same file manifest.
 - [ ] **DOM-02** (PROPOSED): The general default configuration is defined once and recorded with its hash before any run: the repository's shipped defaults (the incumbent that `rag_eval.regression` loads) plus only what the site needs to run at all (language settings, deployment mode, keys). When general production runs other values, they are measured as a second, reported reference; the owner decides in advance whether that reference also gates.
 - [ ] **DOM-03** (PROPOSED): The scorecard covers retrieval (Recall@10, MRR, nDCG@10), answer quality and citations (judge correctness and faithfulness, invalid-citation rate), refusal (false-refusal rate, false-answer rate) and latency against `eval/config/latency-budgets.json`, overall and per gated slice, with paired differences and 95% intervals.
 - [ ] **DOM-04** (PROPOSED): "Better" is decided by rules registered and pushed before the run (the D-37 pattern): one target metric named in advance whose paired 95% interval lies above zero, no gated slice beyond the noise band, read by `rag_eval.ship_check` on gate population `real`; the TEST half is read once per registered arm and every read is logged in the test-split ledger.
 - [ ] **DOM-05** (PROPOSED): No gain means the default ships: a domain where no tuned arm passes DOM-04 goes live with the general default configuration and a recorded `no_gain` verdict. Settings are never adjusted by hand after a result was seen; a new attempt is a new registration on real items no arm has read.
-- [ ] **DOM-06** (PROPOSED): The scorecard population is real: items written or labelled by a reader with training in the domain, through the existing review path, frozen with a hash before any arm reads them, at least the `min_items` of the gate-population contract in the gated split. Machine-drafted items serve for selection on DEV only.
+- [ ] **DOM-06** (PROPOSED): Each domain has a human reviewer with training in that field, named by the owner. The scorecard population is real: items written or labelled by a reader with training in the domain, through the existing review path, frozen with a hash before any arm reads them, at least the `min_items` of the gate-population contract in the gated split. Machine-drafted items serve for selection on DEV only.
 - [ ] **DOM-07** (PROPOSED): Specialisation lives in per-site configuration, tenant data and evaluation. No domain string enters product code, no repository default changes because of a domain, and a need that configuration cannot express becomes a domain-neutral capability with a switch (Phase 9), never a site-specific code path.
-- [ ] **DOM-08** (PROPOSED): Every arm that sends question or document text to a third party names the party and what is sent; the owner decides per site, before the arm can become the candidate, whether it may serve customer data.
+- [ ] **DOM-08** (PROPOSED): Data-egress register. Every arm that sends question or document text to a third party (hosted embedding, hosted reranking, an LLM used to draft, judge or answer) has one row: the party, what is sent, the retention terms read on the party's own page with the date, and the alternative without that party. The owner decides per site, before the arm can become the candidate, whether it may serve customer data.
+- [ ] **DOM-10** (PROPOSED): Licence register. Every authoritative resource a domain uses (terminology, classification, corpus source, public benchmark, model weights) has one row before it is downloaded or used: the authority and its official page, the licence wording read on that primary page and saved with the date, language coverage, size, how it is obtained and its cost, and what the licence allows (retrieval corpus, query expansion, evaluation, training, redistribution). A secondary source does not count; a resource whose licence is unclear, or does not allow the intended use, is not used.
+- [ ] **DOM-11** (PROPOSED): Authoritative resources as evaluated arms. Each of the four classes (terminologies and classifications; standard documents as corpus; public benchmarks; domain models: embedders, encoders, rerankers, fine-tuned models) is researched per domain, and each candidate enters as an arm with gates registered first, against the general default on the same frozen manifest. A resource is adopted because its arm passed, never on reputation.
+- [ ] **DOM-12** (PROPOSED): The scorecard reads three kinds of items and reports each: the part of authoritative public benchmarks that fits retrieval question answering in the site's languages (or the recorded reason none fits), the domain's own golden set split by document group into train, dev and test and reviewed by a person, and questions the site must refuse. No kind may fall beyond the noise band for the verdict `better`.
+- [ ] **DOM-13** (PROPOSED): Training uses the train split only. Fine-tuning, dictionary mining and any fitted parameter read train-split documents and items only; dev and test are frozen and every test read is in the ledger; the test part of a public benchmark is never trained on, and a benchmark whose items may already be in a model's training data is marked as such in the scorecard.
+- [ ] **DOM-14** (PROPOSED): Every experiment has a spend cap approved by the owner before it runs, and a small in-memory experiment comes before a full run.
 - [ ] **DOM-09** (PROPOSED): After go-live the scorecard is re-read on the domain's staging before a change of the site's retrieval settings, embedding profile, rule set or prompt reaches production; the record names the scorecard version in force.
 
 ## Traceability (PROPOSED)
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ENV-01..ENV-07 | Phase 8 | Proposed |
+| ENV-01..ENV-08 | Phase 8 | Proposed |
 | CAP-01..CAP-10 | Phase 9 | Proposed |
 | CAP-11, CAP-12 | Phase 9 (optional, deferred) | Proposed |
 | SITE-01..SITE-08, SITE-10 | Phase 10, waves 1 to 4 (plans written) | Proposed |
 | SITE-09 | Phase 10: partial in wave 4 (arms 0 to 2 and 4, plan 10-07); the rest in later waves | Proposed |
 | SITE-11, SITE-12 | Phase 10, later waves (planned after the baseline) | Proposed |
 | SITE-01..SITE-12 for Finance | Phase 11 | Slot |
-| DOM-01..DOM-09 for Medical | Phase 8.1: DOM-02, DOM-06 (set-up), DOM-07, DOM-08 in plans 08.1-01 to 08.1-07 (written); DOM-01, DOM-03, DOM-04, DOM-05 in the scorecard wave; DOM-09 at go-live | Proposed |
+| DOM-01..DOM-14 for Medical | Phase 8.1 (plan mapping in its plan index after `/gsd-plan-phase 8.1`) | Proposed |
 | SITE-08 (review), SITE-09, SITE-11, SITE-12 for Medical | Phase 8.1 (SITE-01..SITE-07 were met by the medical precedent of 2026-11-26; plan 08.1-01 records what exists) | Proposed |
-| DOM-01..DOM-09 for Legal | Phase 10, later waves (scorecard, decision, go-live) | Proposed |
-| DOM-01..DOM-09 for Finance | Phase 11 | Slot |
+| DOM-01..DOM-14 for Legal | Phase 10, later waves (scorecard, decision, go-live) | Proposed |
+| DOM-01..DOM-14 for Finance | Phase 11 | Slot |
