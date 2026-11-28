@@ -1,10 +1,22 @@
 # PROPOSED requirements: milestone v6.0 Domain sites
 
-**Status:** PROPOSED (branch `plan/legal-domain`, 2026-11-28). Every entry below is a proposal awaiting owner approval; none is in `.planning/REQUIREMENTS.md`. Ids continue the existing scheme with two new prefixes, CAP and SITE, which are unused today.
+**Status:** PROPOSED (branch `plan/legal-domain`, 2026-11-28). Every entry below is a proposal awaiting owner approval; none is in `.planning/REQUIREMENTS.md`. Ids continue the existing scheme with three new prefixes, ENV, CAP and SITE, which are unused today.
 
 The domain-neutrality rule at the top of `.planning/REQUIREMENTS.md` applies in full. CAP requirements describe generic capabilities; every pattern, name, template and reference style is tenant data stored per tenant, and tests use neutral synthetic text. SITE requirements describe a domain site; they are written once and instantiated per domain phase (Legal is the first instance; where an entry names legal sources it says so).
 
-## Generic structure, time and reference capabilities (CAP) — PROPOSED, Phase 8
+## Environment topology (ENV) — PROPOSED, Phase 8
+
+Source: `ENVIRONMENT-TOPOLOGY.md` in this directory (owner decisions of 2026-11-28, about 19:50Z to 19:55Z).
+
+- [ ] **ENV-01** (PROPOSED): Each environment has one recorded role: general production; `myrag-staging` for code-level live checks (deployment smoke, owner live checks, red-team runs, migrations ahead of production) with no domain corpus and no real user data; one pre-launch project per domain; at go-live one clean production project per domain, the pre-launch project then serving as that domain's staging. Domain projects are in the Pro organisation "ChenGuang's Org"; `myrag-staging` is in the production account's Free organisation; all in eu-west-1.
+- [ ] **ENV-02** (PROPOSED): Projects are created by the owner, just in time, from written steps; no session creates, pauses, transfers or deletes a project. The Free-plan limits that apply to staging (two active projects per account, 500 MB, pause after one week of inactivity, no backups) are checked and recorded before it is created.
+- [ ] **ENV-03** (PROPOSED): Credential isolation: no executor session holds an account-level token or uses the connector of the account that owns general production; staging work uses staging-only credentials saved by the owner through the credential form (service-role key bound to the staging host; a token scoped to the staging project, in a cloud environment used only for staging); a recorded test shows they are refused for the production reference; general production is reachable only through the owner desk.
+- [ ] **ENV-04** (PROPOSED): Every operation on any non-production project asserts the target reference against the recorded reference of that environment and refuses the production reference; every operation is logged.
+- [ ] **ENV-05** (PROPOSED): A release reaches production only after its migrations, deployment smoke and applicable live checks have run on `myrag-staging`, with a record.
+- [ ] **ENV-06** (PROPOSED): A domain goes live by the checklist: clean project from the setup file and ordered migrations of one trunk commit; applied migration list equal to trunk; no row copied from pre-launch; fresh corpus ingest after a cost projection and an approved cap; environment values from the decision record; smoke; backups decided; rollback path stated; go-live record.
+- [ ] **ENV-07** (PROPOSED): The documents say what is true: the runbook and standing rules name the medical project as medical's pre-launch environment, carry the transition note for the v5.0 live checks, and hold the cost model with cited prices.
+
+## Generic structure, time and reference capabilities (CAP) — PROPOSED, Phase 9
 
 Source: `.planning/research/legal/GAP-ANALYSIS.md`, section 4.
 
@@ -21,27 +33,29 @@ Source: `.planning/research/legal/GAP-ANALYSIS.md`, section 4.
 - [ ] **CAP-11** (PROPOSED, optional, deferred by default): Structured markup input: an in-process parser for XML and HTML driven by a tenant element map (heading levels, body, skipped), with external entities and DTD loading disabled and size and depth caps, producing the Markdown the chunkers read.
 - [ ] **CAP-12** (PROPOSED, optional, owner decision): History vectors: lineages marked "history kept" keep dense vectors for superseded versions, so point-in-time retrieval is not lexical-only; storage cost reported before it is turned on.
 
-## Domain site (SITE) — PROPOSED, Phase 9 (Legal); reused by Phase 10 (Finance)
+## Domain site (SITE) — PROPOSED, Phase 10 (Legal); reused by Phase 11 (Finance)
 
-- [ ] **SITE-01** (PROPOSED): The domain has its own Supabase project in the owner's Pro organisation and its own Vercel project, created by the owner from written steps; no session creates either. The project references are recorded in the ledger; production and other domains' projects are never read or written by this domain's work.
-- [ ] **SITE-02** (PROPOSED): The domain database is built from the multi-tenant setup file plus the ordered migrations on trunk, re-applied once without error; every `rag_*` function has an empty `search_path` and no client-role EXECUTE beyond the two known RLS helpers; every new table has RLS on; an eval organisation and an admin account exist. Every operation is logged in the ledger.
+- [ ] **SITE-01** (PROPOSED): The domain has its own pre-launch Supabase project in the owner's Pro organisation and its own Vercel project, created by the owner from written steps; no session creates either. It is the domain's pre-launch environment and becomes the domain's staging at go-live (ENV-01). The project references are recorded in the ledger; production and other domains' projects are never read or written by this domain's work.
+- [ ] **SITE-02** (PROPOSED): The domain database is built from the multi-tenant setup file plus the ordered migrations on trunk, re-applied once without error; every `rag_*` function has an empty `search_path`, and the functions client roles may execute are exactly the allow-list of the repository's own grant tests; every new table has RLS on; an eval organisation and an admin account exist. Every operation is logged in the ledger.
 - [ ] **SITE-03** (PROPOSED): The site runs with the domain's language settings (Legal: `RAG_SUPPORTED_LANGUAGES=it`, `RAG_PRIMARY_LANGUAGE=it`, translation and cross-lingual switches off) and answers a signed-in question end to end before any corpus is ingested (strict mode answers "information not available" in the site language).
-- [ ] **SITE-04** (PROPOSED): The corpus comes only from sources whose reuse terms were read and saved with a date; its selection is reproducible (seed, script, manifest with SHA-256 per file); it is downloaded politely and resumably; it is screened for personal data; it is never committed. Legal: Italian state legislation with validity dates, EU acts in Italian, constitutional case law.
+- [ ] **SITE-04** (PROPOSED): The corpus comes only from sources whose reuse terms were read and saved with a date; its selection is reproducible (seed, script, manifest with licence and SHA-256 per file); it is downloaded politely and resumably; it is screened for personal data; it is never committed. Legal: Italian state legislation with validity dates, EU acts in Italian, constitutional case law.
 - [ ] **SITE-05** (PROPOSED): Document groups are assigned to TRAIN, DEV and TEST before any question exists; no group is in two splits; related groups named by the corpus design share a split.
 - [ ] **SITE-06** (PROPOSED): A first comparison of retrievers runs in memory on TRAIN-split questions, with no database write and inside a hard spend cap, against rules written and pushed before the run.
 - [ ] **SITE-07** (PROPOSED): The baseline ingest uses the repository as it is (no rule set, no cleaning, default profile for the forced doc type, the active default embedding profile), inside its spend cap, after the backfill's own sample dry run; counts, sizes, failures and conformance are recorded.
-- [ ] **SITE-08** (PROPOSED): A golden set in the existing item contract is drafted from DEV and TEST groups only, machine-checked, reviewed by a human with domain training on a stratified sample, and frozen with a hash; it has the question types and the refusal kinds of the design, with at least 30 items per type in each half and a no-answer share inside the composition gate.
+- [ ] **SITE-08** (PROPOSED): A golden set in the existing item contract is drafted from DEV and TEST groups only, machine-checked, reviewed by a human with domain training on a stratified sample, and frozen with a hash; it has the question types and the refusal kinds of the design, with at least 30 items per answerable type and 15 per refusal kind in each half and a no-answer share inside the composition gate.
 - [ ] **SITE-09** (PROPOSED): Each arm (lexical, dense candidates, fusion, rerank, structure configuration, domain binding, capability arms) is run against pre-registered gates on DEV items; the TEST half is read once per registered regression and logged in the test-split ledger; an embedding profile or binding is activated only through the existing gates.
-- [ ] **SITE-10** (PROPOSED): The baseline failure report maps failed items to causes (retrieval miss, wrong version, reference not resolved, split unit, refusal error) with counts, and confirms or reorders the CAP priorities before Phase 8 is planned in detail.
+- [ ] **SITE-10** (PROPOSED): The baseline failure report maps failed items to causes (retrieval miss, wrong version, reference not resolved, split unit, refusal error) with counts, and confirms or reorders the CAP priorities before Phase 9 is planned in detail.
 - [ ] **SITE-11** (PROPOSED): The site's settings are decided by the owner from the recorded evidence and written as that deployment's environment values with a decision record; no default in the repository changes because of a domain site.
-- [ ] **SITE-12** (PROPOSED): Go-live checks pass on the site: strict refusal and "knowledge base temporarily unavailable" in the site language, citations that name the unit, the personal-data and licence notes, a notice text where the owner requires one, latency against the budgets, and a red-team run.
+- [ ] **SITE-12** (PROPOSED): The domain goes live by the ENV-06 checklist on a clean production project, and these checks pass on it: strict refusal and "knowledge base temporarily unavailable" in the site language, citations that name the unit, the personal-data and licence notes, a notice text where the owner requires one, latency against the budgets, and a red-team run.
 
 ## Traceability (PROPOSED)
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CAP-01..CAP-10 | Phase 8 | Proposed |
-| CAP-11, CAP-12 | Phase 8 (optional, deferred) | Proposed |
-| SITE-01..SITE-08, SITE-10 | Phase 9, waves 1 to 4 (plans written) | Proposed |
-| SITE-09, SITE-11, SITE-12 | Phase 9, later waves (planned after the baseline) | Proposed |
-| SITE-01..SITE-12 for Finance | Phase 10 | Slot |
+| ENV-01..ENV-07 | Phase 8 | Proposed |
+| CAP-01..CAP-10 | Phase 9 | Proposed |
+| CAP-11, CAP-12 | Phase 9 (optional, deferred) | Proposed |
+| SITE-01..SITE-08, SITE-10 | Phase 10, waves 1 to 5 (plans written) | Proposed |
+| SITE-09 | Phase 10: partial in wave 5 (arms 0 to 2 and 4, plan 10-07); the rest in later waves | Proposed |
+| SITE-11, SITE-12 | Phase 10, later waves (planned after the baseline) | Proposed |
+| SITE-01..SITE-12 for Finance | Phase 11 | Slot |

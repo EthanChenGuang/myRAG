@@ -10,8 +10,8 @@
 - **The first baseline ingest needs none of the missing capabilities.** As with medical, the corpus can be ingested with the repository as it is (unified pipeline, forced doc type, default chunker), provided the corpus build converts the sources to Markdown outside the repository (section 3, item 1).
 - Of nine legal needs, **three are already met by existing switches**, **three are partly met**, and **three are not met by any generic capability**:
   - not met: (a) inline numbered units inside a section (the comma and lettera level) as addressable, citable units; (b) point-in-time retrieval ("the text in force on date D") with dates supplied at import; (c) canonical reference keys: resolving a citation in a query or in a text to the unit it names, and following references one hop.
-- These three become a **proposed generic-capabilities phase (Phase 8) placed before the Legal phase (Phase 9)** in the proposed milestone. Finance reuses all three (numbered paragraphs of standards, restated and superseded statements, paragraph references).
-- **Phase 9 does not wait for Phase 8 to start.** Its first four waves (site, corpus, in-memory experiment, baseline ingest, golden set) need only trunk. The baseline failure report of Phase 9 then confirms or reorders the Phase 8 priorities before Phase 8 code is written. This is the order the medical work followed (baseline first, then Phase 3.3).
+- These three become a **proposed generic-capabilities phase (Phase 9) placed before the Legal phase (Phase 10)** in the proposed milestone. Finance reuses all three (numbered paragraphs of standards, restated and superseded statements, paragraph references).
+- **Phase 10 does not wait for Phase 9 to start.** Its first five waves (site, corpus, in-memory experiment, baseline ingest, golden set) need only trunk. The baseline failure report of Phase 10 then confirms or reorders the Phase 9 priorities before Phase 9 code is written. This is the order the medical work followed (baseline first, then Phase 3.3).
 
 ## 2. Needs and coverage
 
@@ -51,7 +51,7 @@ Both need the dates from the import manifest (capability B1). Neither gives a po
 
 **Items 6 and 7 (references).** The identifier index answers "which chunks contain this string". The legal need is "which unit does this string name". The missing piece is a canonical key: a tenant-supplied pattern with named groups and a key template turns each spelling of a reference into one key; each unit gets its own key from its document's attributes and its unit locator (capability A); retrieval then has an exact leg from a cited key to the unit. Following references from a retrieved unit to the units it cites is the same lookup applied to the outbound keys stored on the chunk.
 
-## 4. Proposed generic capabilities (Phase 8, PROPOSED)
+## 4. Proposed generic capabilities (Phase 9, PROPOSED)
 
 Names and descriptions are domain-neutral. Sizes: S (one to three plans), M (four to eight), L (more than eight). Each is behind its own switch, off by default, and off reproduces today's behaviour byte for byte.
 
@@ -86,17 +86,17 @@ Names and descriptions are domain-neutral. Sizes: S (one to three plans), M (fou
 
 ### Suggested order
 
-A, then B1, then C1 to C3, then B2, then C4. D and B3 only on a later decision. The Phase 9 baseline failure report (plan 09-07) is the evidence that confirms or changes this order before Phase 8 is planned in detail.
+A, then B1, then C1 to C3, then B2, then C4. D and B3 only on a later decision. The Phase 10 baseline failure report (plan 10-07) is the evidence that confirms or changes this order before Phase 9 is planned in detail.
 
 ## 5. Baseline and research configurations
 
 - **Baseline (no new capability):** Markdown produced by the corpus build, `doc_type` forced to `contract_legal` per manifest row, `RAG_INGEST_PIPELINE=unified`, `RAG_PIPELINE=v2`, default `legal_clauses` chunker, `openai-3-small-1536`, no rule set, no attributes, no cleaning. Act-as-document modelling, current versions plus the selected historical versions as lineage versions.
 - **Configuration arm (tenant data only, no code):** a tenant section rule set (article level and container levels, case-insensitive), document attributes with the attribute header, tenant identifier patterns for the common reference spellings, a terminology file for abbreviations, Italian stemming, BM25 scoring, a reranker. Everything in this arm is an import file kept outside the repository.
-- **Capability arms (after Phase 8):** A, B and C each as its own arm against the configuration arm.
+- **Capability arms (after Phase 9):** A, B and C each as its own arm against the configuration arm.
 
 ## 6. Not verified
 
-- Whether real converted texts satisfy a rule set's conformance check at a useful rate (measured in plan 09-05 on a sample).
+- Whether real converted texts satisfy a rule set's conformance check at a useful rate (measured in plan 10-05 on a sample).
 - The share of real questions that cite a norm or ask for a past version. The golden set design fixes a share by construction; production shares are unknown until a site has users.
-- Chunk counts and database size (CORPUS.md gives estimates; plan 09-02 measures them).
-- Whether the `legal_clauses` chunker's 768-token budget fits the article length distribution of the codes (plan 09-02 reports the distribution).
+- Chunk counts and database size (CORPUS.md gives estimates; plan 10-02 measures them).
+- Whether the `legal_clauses` chunker's 768-token budget fits the article length distribution of the codes (plan 10-02 reports the distribution).

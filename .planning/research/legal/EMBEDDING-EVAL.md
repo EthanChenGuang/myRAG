@@ -29,7 +29,7 @@ Each arm changes one thing against the arm before it. Dev questions only until t
 | 4 | Rerankers on the arm 3 pool: Voyage `rerank-3`, `rerank-3-lite`, Cohere, `local_bm25` | trunk |
 | 5 | Structure configuration: tenant section rule set, attributes and attribute header, parent-child with article parents | trunk (Phase 3.3 switches); tenant files |
 | 6 | Domain binding: `voyage-law-2` (or the arm 2 winner if it is a scoped profile) as an additive leg for the bound doc type, through the Phase 3.1.1 binding gate | trunk; real-item evidence |
-| 7 | Capability arms A, B, C of GAP-ANALYSIS.md | proposed Phase 8 |
+| 7 | Capability arms A, B, C of GAP-ANALYSIS.md | proposed Phase 9 |
 | 8 | Gated: fine-tune (Phase 6.1 pipeline) only if arm 4 leaves Recall@50 high and answer accuracy low | consent, owner decision |
 
 Candidate facts:
@@ -73,11 +73,11 @@ Mirrors medical exp1, with the lessons from it (it cost $2.58 against a $1 targe
 - **Arms:** BM25 with Italian stemming (in-process), `text-embedding-3-small`, `bge-m3`, `voyage-law-2`, `voyage-4-large`, `Qwen3-Embedding-8B@1024`, and `distil-ita-legal-bert` on CPU; RRF of BM25 with each dense arm.
 - **Cost:** 2.1 M tokens × ($0.02 + $0.01 + $0.12 + $0.12 + $0.01) = $0.59, plus $0.20 for questions: **$0.79 expected, hard cap $1.00** enforced by the script (it counts tokens before each call and refuses the call that would cross the cap). Voyage's free allowance (50 M tokens for `voyage-law-2`, 200 M for `voyage-4-large`, **V**) likely makes the Voyage part free on a new key.
 - **Output:** `RESULTS.md` with doc@1, doc@10, unit@10, Recall@10, Recall@50, AUROC per arm, paired intervals against `text-embedding-3-small`; raw files in the scratchpad and the private bucket. No database write, no repository file with text.
-- **Pre-registered reading (written before the run, plan 09-03):** an arm "wins" only when the lower bound of its paired Recall@10 difference against `text-embedding-3-small` is above zero; with 120 answerable questions a difference under about 8 points will not be significant, and the result then reads "no difference shown", which is a valid outcome. `distil-ita-legal-bert` gets a profile and an index only if it wins by this rule; otherwise it is dropped. `voyage-law-2` goes on to arm 6 whatever exp1 shows, because the binding gate, not exp1, decides a binding.
+- **Pre-registered reading (written before the run, plan 10-03):** an arm "wins" only when the lower bound of its paired Recall@10 difference against `text-embedding-3-small` is above zero; with 120 answerable questions a difference under about 8 points will not be significant, and the result then reads "no difference shown", which is a valid outcome. `distil-ita-legal-bert` gets a profile and an index only if it wins by this rule; otherwise it is dropped. `voyage-law-2` goes on to arm 6 whatever exp1 shows, because the binding gate, not exp1, decides a binding.
 
 ## 5. Second and third experiments (after the golden set is frozen)
 
-- **exp2:** arm 2 on the full corpus index and golden v1 (440 answerable items, half of them DEV), in memory from exported chunk text, cap $3. Reading rule as above, on the DEV half of the golden set; the TEST half is read once, in the final regression.
+- **exp2:** arm 2 on the full corpus index and golden v1 (480 answerable items, half of them DEV), in memory from exported chunk text, cap $3. Reading rule as above, on the DEV half of the golden set; the TEST half is read once, in the final regression.
 - **exp3:** arm 4 rerankers on the RRF pools at K = 25 and 50, cap $10.
 - Then the harness runs on the legal site for arms 0, 4 and 5, and the binding comparison (`eval/harness/run-binding-compare.mts`) for arm 6, whose evidence is the only thing the binding gate accepts (at least 30 real items of the doc type; fixture evidence is refused).
 

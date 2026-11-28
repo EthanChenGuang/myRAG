@@ -20,7 +20,7 @@ Leave out of v1: **Corte di Cassazione (SentenzeWeb / Italgiure)** and **Giustiz
 
 | | |
 |---|---|
-| Licence | Site notice: "La riproduzione dei testi forniti nel formato elettronico è consentita purchè venga menzionata la fonte, il carattere non autentico e gratuito." **V** (https://www.normattiva.it/staticPage/legal). CC BY 4.0 for the open data from 1 January 2026 is reported by a secondary source only, **V2** (https://ondata.substack.com/p/associazione-ondata-newsletter-37); the portal's own licence page (https://dati.normattiva.it/Dati-disponibili) is a script-rendered page that could not be read and must be confirmed in a browser (plan 09-02, task 1) |
+| Licence | Site notice: "La riproduzione dei testi forniti nel formato elettronico è consentita purchè venga menzionata la fonte, il carattere non autentico e gratuito." **V** (https://www.normattiva.it/staticPage/legal). CC BY 4.0 for the open data from 1 January 2026 is reported by a secondary source only, **V2** (https://ondata.substack.com/p/associazione-ondata-newsletter-37); the portal's own licence page (https://dati.normattiva.it/Dati-disponibili) is a script-rendered page that could not be read and must be confirmed in a browser (plan 10-02, task 1) |
 | Redistribution | Allowed under either reading, with attribution: the source, and that the text is not authentic and is free |
 | Access | Open data portal launched 24 February 2026, **V** (https://www.ipzs.it/news/comunicati-stampa/normattiva-al-via-il-portale-open-data). API base `https://api.normattiva.it/t/normattiva.api`, endpoints under `/bff-opendata/v1/api/v1/`, **V** (specification PDF linked from the portal). Act by URN: `POST /atto/dettaglio-atto-urn` with `urn:nir:…`; per-article validity fields `articoloDataInizioVigenza` and `articoloDataFineVigenza`. Asynchronous bulk export (`/ricerca-asincrona/nuova-ricerca`) returns a ZIP in Akoma Ntoso, HTML, JSON or XML with a `dataVigenza` parameter |
 | Key, limits | The specification describes no API key and no rate limit; whether production enforces either is **U**. `robots.txt` of the main site disallows `/ricerca/` only, **V**. A plain request to the open-data host's `robots.txt` was refused by a web application firewall (HTTP 409), **V**: expect the firewall to matter for a script |
@@ -78,7 +78,7 @@ Document group = one act (all its versions and all its articles), or one court d
 | D | Constitutional Court decisions 2015–2025 (judgments and orders) | random, stratified by year and type; personal-data screen applied | 300 | 1.8 M |
 | **Total** | | | **677 groups, about 740 files** | **about 14.8 M** |
 
-The estimates are from typical lengths and are ±40% until plan 09-02 measures them (the medical estimate and its measurement differed by under 1%, but that corpus was sampled before estimating). The plan stops and reports if the measured total exceeds 20 M tokens.
+The estimates are from typical lengths and are ±40% until plan 10-02 measures them (the medical estimate and its measurement differed by under 1%, but that corpus was sampled before estimating). The plan stops and reports if the measured total exceeds 20 M tokens.
 
 ## 4. Size against Supabase Pro
 
@@ -116,13 +116,13 @@ Everything is written under the session scratchpad or `eval/golden/private/legal
 | Step | Paid calls | Cap |
 |---|---|---|
 | Download, conversion, token count, size estimate | none | $0 |
-| Baseline ingest (plan 09-05): 14.8 M tokens on `text-embedding-3-small` at $0.02 per M; parsing is in-process Markdown, no parser cost | embeddings only | $0.30 expected, **cap $3** |
+| Baseline ingest (plan 10-05): 14.8 M tokens on `text-embedding-3-small` at $0.02 per M; parsing is in-process Markdown, no parser cost | embeddings only | $0.30 expected, **cap $3** |
 | Backfill sample dry run (1 to 5% of files, always runs first) | embeddings of the sample | inside the $3 |
 
-The download itself is free. No step before plan 09-05 writes to any database.
+The download itself is free. No step before plan 10-05 writes to any database.
 
 ## 7. Open points
 
-- Normattiva open-data licence wording and whether the API needs registration (plan 09-02 task 1).
+- Normattiva open-data licence wording and whether the API needs registration (plan 10-02 task 1).
 - Exact file sizes of the Constitutional Court dumps.
 - Whether historical versions can be exported at an arbitrary `dataVigenza` for every selected act, or only at the dates of its amendments.
