@@ -27,36 +27,36 @@ Runs: v2-default-tenant-prechunked, v2-default-pool-prechunked, v2-default-tenan
 
 | Number | Value |
 | --- | --- |
-| v2-bm25-pool-ingest.mrr | 0.6396 |
-| v2-bm25-pool-ingest.recall_at_10 | 0.7063 |
-| v2-bm25-pool-ingest.recall_at_5 | 0.6973 |
-| v2-bm25-pool-prechunked.mrr | 0.6475 |
-| v2-bm25-pool-prechunked.recall_at_10 | 0.7250 |
-| v2-bm25-pool-prechunked.recall_at_5 | 0.7083 |
-| v2-bm25-tenant-ingest.mrr | 0.6588 |
-| v2-bm25-tenant-ingest.recall_at_10 | 0.7274 |
-| v2-bm25-tenant-ingest.recall_at_5 | 0.7199 |
-| v2-bm25-tenant-prechunked.mrr | 0.6607 |
-| v2-bm25-tenant-prechunked.recall_at_10 | 0.7396 |
-| v2-bm25-tenant-prechunked.recall_at_5 | 0.7271 |
-| v2-default-pool-ingest.mrr | 0.6357 |
-| v2-default-pool-ingest.recall_at_10 | 0.7063 |
-| v2-default-pool-ingest.recall_at_5 | 0.6943 |
-| v2-default-pool-prechunked.mrr | 0.6455 |
-| v2-default-pool-prechunked.recall_at_10 | 0.7271 |
-| v2-default-pool-prechunked.recall_at_5 | 0.7146 |
-| v2-default-tenant-ingest.mrr | 0.6584 |
-| v2-default-tenant-ingest.recall_at_10 | 0.7274 |
-| v2-default-tenant-ingest.recall_at_5 | 0.7199 |
-| v2-default-tenant-prechunked.mrr | 0.6587 |
-| v2-default-tenant-prechunked.recall_at_10 | 0.7396 |
-| v2-default-tenant-prechunked.recall_at_5 | 0.7271 |
-| voice-pool-prechunked.mrr | 0.8219 |
-| voice-pool-prechunked.recall_at_10 | 0.9146 |
-| voice-pool-prechunked.recall_at_5 | 0.9146 |
-| voice-tenant-prechunked.mrr | 0.8351 |
-| voice-tenant-prechunked.recall_at_10 | 0.9125 |
-| voice-tenant-prechunked.recall_at_5 | 0.9125 |
+| v2-bm25-pool-ingest.mrr | 0.6911 |
+| v2-bm25-pool-ingest.recall_at_10 | 0.7605 |
+| v2-bm25-pool-ingest.recall_at_5 | 0.7515 |
+| v2-bm25-pool-prechunked.mrr | 0.6725 |
+| v2-bm25-pool-prechunked.recall_at_10 | 0.7500 |
+| v2-bm25-pool-prechunked.recall_at_5 | 0.7333 |
+| v2-bm25-tenant-ingest.mrr | 0.7050 |
+| v2-bm25-tenant-ingest.recall_at_10 | 0.7786 |
+| v2-bm25-tenant-ingest.recall_at_5 | 0.7726 |
+| v2-bm25-tenant-prechunked.mrr | 0.6857 |
+| v2-bm25-tenant-prechunked.recall_at_10 | 0.7646 |
+| v2-bm25-tenant-prechunked.recall_at_5 | 0.7521 |
+| v2-default-pool-ingest.mrr | 0.6909 |
+| v2-default-pool-ingest.recall_at_10 | 0.7666 |
+| v2-default-pool-ingest.recall_at_5 | 0.7545 |
+| v2-default-pool-prechunked.mrr | 0.6705 |
+| v2-default-pool-prechunked.recall_at_10 | 0.7521 |
+| v2-default-pool-prechunked.recall_at_5 | 0.7396 |
+| v2-default-tenant-ingest.mrr | 0.7046 |
+| v2-default-tenant-ingest.recall_at_10 | 0.7786 |
+| v2-default-tenant-ingest.recall_at_5 | 0.7726 |
+| v2-default-tenant-prechunked.mrr | 0.6837 |
+| v2-default-tenant-prechunked.recall_at_10 | 0.7646 |
+| v2-default-tenant-prechunked.recall_at_5 | 0.7521 |
+| voice-pool-prechunked.mrr | 0.8101 |
+| voice-pool-prechunked.recall_at_10 | 0.9000 |
+| voice-pool-prechunked.recall_at_5 | 0.9000 |
+| voice-tenant-prechunked.mrr | 0.8206 |
+| voice-tenant-prechunked.recall_at_10 | 0.8979 |
+| voice-tenant-prechunked.recall_at_5 | 0.8979 |
 
 Offenders:
 - v2-default-tenant-ingest: category:scanned:recall_at_10 dropped beyond the noise band (0.9286 < 0.9800, v2-default-pool-ingest 1.0000)
@@ -66,9 +66,9 @@ Below min_gate_n (reported, not gated):
 - v2-default-tenant-ingest: category:selective_filter:mrr below_min_n (n=8 < min_gate_n=10, reported, not gated): 0.4375 vs threshold 0.4800, reference 0.5000, against v2-default-pool-ingest
 - v2-bm25-tenant-prechunked: category:selective_filter:mrr below_min_n (n=8 < min_gate_n=10, reported, not gated): 0.4375 vs threshold 0.4800, reference 0.5000, against v2-bm25-pool-prechunked
 - v2-bm25-tenant-ingest: category:selective_filter:mrr below_min_n (n=8 < min_gate_n=10, reported, not gated): 0.4375 vs threshold 0.4800, reference 0.5000, against v2-bm25-pool-ingest
-- voice-tenant-prechunked: category:ambiguous:recall_at_5 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.8333 vs threshold 0.9800, reference 1.0000, against voice-pool-prechunked
-- voice-tenant-prechunked: category:ambiguous:recall_at_10 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.8333 vs threshold 0.9800, reference 1.0000, against voice-pool-prechunked
-- voice-tenant-prechunked: category:ambiguous:mrr below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.7500 vs threshold 0.7633, reference 0.7833, against voice-pool-prechunked
+- voice-tenant-prechunked: category:ambiguous:recall_at_5 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.6667 vs threshold 0.8133, reference 0.8333, against voice-pool-prechunked
+- voice-tenant-prechunked: category:ambiguous:recall_at_10 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.6667 vs threshold 0.8133, reference 0.8333, against voice-pool-prechunked
+- voice-tenant-prechunked: category:ambiguous:mrr below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.6667 vs threshold 0.6800, reference 0.7000, against voice-pool-prechunked
 - voice-tenant-prechunked: category:typo:mrr below_min_n (n=3 < min_gate_n=10, reported, not gated): 0.6111 vs threshold 0.6467, reference 0.6667, against voice-pool-prechunked
 
 ## pool_independence (D-57 (c))
@@ -79,10 +79,10 @@ Runs: v2-default-tenant-prechunked, v2-bm25-tenant-prechunked, v2-default-tenant
 | --- | --- |
 | v2-default-tenant-ingest~v2-bm25-tenant-ingest.inversions | 0 |
 | v2-default-tenant-ingest~v2-bm25-tenant-ingest.items_compared | 602 |
-| v2-default-tenant-ingest~v2-bm25-tenant-ingest.pairs_compared | 154016 |
+| v2-default-tenant-ingest~v2-bm25-tenant-ingest.pairs_compared | 119948 |
 | v2-default-tenant-prechunked~v2-bm25-tenant-prechunked.inversions | 0 |
 | v2-default-tenant-prechunked~v2-bm25-tenant-prechunked.items_compared | 454 |
-| v2-default-tenant-prechunked~v2-bm25-tenant-prechunked.pairs_compared | 111915 |
+| v2-default-tenant-prechunked~v2-bm25-tenant-prechunked.pairs_compared | 92482 |
 
 ## latency (D-57 (d))
 
@@ -90,16 +90,16 @@ Runs: v2-default-tenant-prechunked, v2-default-tenant-ingest, v2-bm25-tenant-pre
 
 | Number | Value |
 | --- | --- |
-| v2-bm25-tenant-ingest.rerank.p50_ms | 11.0000 |
-| v2-bm25-tenant-ingest.rerank.p95_ms | 19.0000 |
-| v2-bm25-tenant-prechunked.rerank.p50_ms | 10.0000 |
-| v2-bm25-tenant-prechunked.rerank.p95_ms | 17.0000 |
-| v2-default-tenant-ingest.rerank.p50_ms | 11.0000 |
-| v2-default-tenant-ingest.rerank.p95_ms | 19.0000 |
-| v2-default-tenant-prechunked.rerank.p50_ms | 11.0000 |
-| v2-default-tenant-prechunked.rerank.p95_ms | 19.0000 |
-| voice-tenant-prechunked.rerank.p50_ms | 10.0000 |
-| voice-tenant-prechunked.rerank.p95_ms | 17.0000 |
+| v2-bm25-tenant-ingest.rerank.p50_ms | 14.0000 |
+| v2-bm25-tenant-ingest.rerank.p95_ms | 23.0000 |
+| v2-bm25-tenant-prechunked.rerank.p50_ms | 15.0000 |
+| v2-bm25-tenant-prechunked.rerank.p95_ms | 26.0000 |
+| v2-default-tenant-ingest.rerank.p50_ms | 15.0000 |
+| v2-default-tenant-ingest.rerank.p95_ms | 26.0000 |
+| v2-default-tenant-prechunked.rerank.p50_ms | 14.0000 |
+| v2-default-tenant-prechunked.rerank.p95_ms | 24.0000 |
+| voice-tenant-prechunked.rerank.p50_ms | 13.0000 |
+| voice-tenant-prechunked.rerank.p95_ms | 22.0000 |
 
 ## refusal (D-57 (e))
 
@@ -109,34 +109,34 @@ Runs: v2-default-tenant-prechunked, v2-default-pool-prechunked, v2-default-tenan
 | --- | --- |
 | v2-bm25-pool-ingest.correct_refusal_rate | 1.0000 |
 | v2-bm25-pool-ingest.false_answer_rate | 0.0000 |
-| v2-bm25-pool-ingest.false_refusal_rate | 0.2410 |
+| v2-bm25-pool-ingest.false_refusal_rate | 0.1898 |
 | v2-bm25-pool-prechunked.correct_refusal_rate | 1.0000 |
 | v2-bm25-pool-prechunked.false_answer_rate | 0.0000 |
-| v2-bm25-pool-prechunked.false_refusal_rate | 0.2375 |
+| v2-bm25-pool-prechunked.false_refusal_rate | 0.2125 |
 | v2-bm25-tenant-ingest.correct_refusal_rate | 1.0000 |
 | v2-bm25-tenant-ingest.false_answer_rate | 0.0000 |
-| v2-bm25-tenant-ingest.false_refusal_rate | 0.2410 |
+| v2-bm25-tenant-ingest.false_refusal_rate | 0.1898 |
 | v2-bm25-tenant-prechunked.correct_refusal_rate | 1.0000 |
 | v2-bm25-tenant-prechunked.false_answer_rate | 0.0000 |
-| v2-bm25-tenant-prechunked.false_refusal_rate | 0.2375 |
+| v2-bm25-tenant-prechunked.false_refusal_rate | 0.2125 |
 | v2-default-pool-ingest.correct_refusal_rate | 1.0000 |
 | v2-default-pool-ingest.false_answer_rate | 0.0000 |
-| v2-default-pool-ingest.false_refusal_rate | 0.2410 |
+| v2-default-pool-ingest.false_refusal_rate | 0.1898 |
 | v2-default-pool-prechunked.correct_refusal_rate | 1.0000 |
 | v2-default-pool-prechunked.false_answer_rate | 0.0000 |
-| v2-default-pool-prechunked.false_refusal_rate | 0.2375 |
+| v2-default-pool-prechunked.false_refusal_rate | 0.2125 |
 | v2-default-tenant-ingest.correct_refusal_rate | 1.0000 |
 | v2-default-tenant-ingest.false_answer_rate | 0.0000 |
-| v2-default-tenant-ingest.false_refusal_rate | 0.2410 |
+| v2-default-tenant-ingest.false_refusal_rate | 0.1898 |
 | v2-default-tenant-prechunked.correct_refusal_rate | 1.0000 |
 | v2-default-tenant-prechunked.false_answer_rate | 0.0000 |
-| v2-default-tenant-prechunked.false_refusal_rate | 0.2375 |
-| voice-pool-prechunked.correct_refusal_rate | 0.1569 |
-| voice-pool-prechunked.false_answer_rate | 0.8431 |
-| voice-pool-prechunked.false_refusal_rate | 0.0083 |
-| voice-tenant-prechunked.correct_refusal_rate | 0.1569 |
-| voice-tenant-prechunked.false_answer_rate | 0.8431 |
-| voice-tenant-prechunked.false_refusal_rate | 0.0083 |
+| v2-default-tenant-prechunked.false_refusal_rate | 0.2125 |
+| voice-pool-prechunked.correct_refusal_rate | 0.1765 |
+| voice-pool-prechunked.false_answer_rate | 0.8235 |
+| voice-pool-prechunked.false_refusal_rate | 0.0333 |
+| voice-tenant-prechunked.correct_refusal_rate | 0.1765 |
+| voice-tenant-prechunked.false_answer_rate | 0.8235 |
+| voice-tenant-prechunked.false_refusal_rate | 0.0333 |
 
 ## Report-only (not gated)
 
@@ -146,12 +146,12 @@ Pool statistics under the same comparison (reported, not gated): the order flips
 
 | Number | Value |
 | --- | --- |
-| inversions | 6115 |
+| inversions | 3570 |
 | items_compared | 454 |
-| pairs_compared | 111786 |
+| pairs_compared | 92322 |
 
 Moves:
-- inversions in 41 item(s)
+- inversions in 39 item(s)
 
 ### `v2-default-pool-ingest` against `v2-bm25-pool-ingest`
 
@@ -159,12 +159,12 @@ Pool statistics under the same comparison (reported, not gated): the order flips
 
 | Number | Value |
 | --- | --- |
-| inversions | 5102 |
+| inversions | 2397 |
 | items_compared | 601 |
-| pairs_compared | 149622 |
+| pairs_compared | 115874 |
 
 Moves:
-- inversions in 72 item(s)
+- inversions in 67 item(s)
 
 ### `v2-bm25-tenant-ingest` against `v2-default-tenant-ingest`
 
@@ -188,19 +188,19 @@ The same item under pool statistics, for comparison. Reported, not a gate.
 
 | Run | Mode | Recall@10 | MRR | Run config hash |
 | --- | --- | --- | --- | --- |
-| off-prechunked | prechunked | 0.6854 | 0.6497 | `faed322404ed` |
-| off-ingest | ingest | 0.7259 | 0.6523 | `9355c5a40833` |
-| off-voice | prechunked | 0.8812 | 0.7919 | `36d5b9644b08` |
-| v2-default-pool-prechunked | prechunked | 0.7271 | 0.6455 | `409304557761` |
-| v2-default-tenant-prechunked | prechunked | 0.7396 | 0.6587 | `8f6d3e39edcf` |
-| v2-default-pool-ingest | ingest | 0.7063 | 0.6357 | `b8449402a559` |
-| v2-default-tenant-ingest | ingest | 0.7274 | 0.6584 | `d42659f95126` |
-| v2-bm25-pool-prechunked | prechunked | 0.7250 | 0.6475 | `79ff2642f86f` |
-| v2-bm25-tenant-prechunked | prechunked | 0.7396 | 0.6607 | `6c62f728156d` |
-| v2-bm25-pool-ingest | ingest | 0.7063 | 0.6396 | `8b3d2d0cf6b6` |
-| v2-bm25-tenant-ingest | ingest | 0.7274 | 0.6588 | `11c0131cc0b0` |
-| voice-pool-prechunked | prechunked | 0.9146 | 0.8219 | `6543333a856d` |
-| voice-tenant-prechunked | prechunked | 0.9125 | 0.8351 | `349f11eae295` |
+| off-prechunked | prechunked | 0.7104 | 0.6747 | `b36f3371ca66` |
+| off-ingest | ingest | 0.7334 | 0.6584 | `3c854b66c866` |
+| off-voice | prechunked | 0.8646 | 0.7874 | `e3a9eb86f2a7` |
+| v2-default-pool-prechunked | prechunked | 0.7521 | 0.6705 | `e995b7b868a5` |
+| v2-default-tenant-prechunked | prechunked | 0.7646 | 0.6837 | `412b926d4aee` |
+| v2-default-pool-ingest | ingest | 0.7666 | 0.6909 | `b47d9396cb80` |
+| v2-default-tenant-ingest | ingest | 0.7786 | 0.7046 | `5202e56d65a4` |
+| v2-bm25-pool-prechunked | prechunked | 0.7500 | 0.6725 | `f123c743e40b` |
+| v2-bm25-tenant-prechunked | prechunked | 0.7646 | 0.6857 | `44f009387dc1` |
+| v2-bm25-pool-ingest | ingest | 0.7605 | 0.6911 | `d04f5dbee006` |
+| v2-bm25-tenant-ingest | ingest | 0.7786 | 0.7050 | `96121f266e44` |
+| voice-pool-prechunked | prechunked | 0.9000 | 0.8101 | `b6b62cae95f2` |
+| voice-tenant-prechunked | prechunked | 0.8979 | 0.8206 | `b3088f2e4492` |
 
 > Spec eval/config/phase44-local-rerank-stats-comparison.json sha256 37054fc730f9a5a943a0c54841af356440cee8e8060f758f8e60450792fe6b2e, registered in commit 842c269fec2a48a474483a9d9819a3577c2afcd5.
 > Fixture corpus only: every gate and threshold here was committed before any on-run result was looked at (D-36, pre-registration). Reference runs are single fixture runs, so the noise band against a reference is the noise floor (spread 0), as in phase_compare. The default fixture reranker partly hides a change in lexical order, so the fixture shows the absence of a regression, not the size of an effect; the reranker-none pair is reported, not gated.

@@ -24,44 +24,44 @@
         "v2-default-tenant-ingest: category:selective_filter:mrr below_min_n (n=8 < min_gate_n=10, reported, not gated): 0.4375 vs threshold 0.4800, reference 0.5000, against v2-default-pool-ingest",
         "v2-bm25-tenant-prechunked: category:selective_filter:mrr below_min_n (n=8 < min_gate_n=10, reported, not gated): 0.4375 vs threshold 0.4800, reference 0.5000, against v2-bm25-pool-prechunked",
         "v2-bm25-tenant-ingest: category:selective_filter:mrr below_min_n (n=8 < min_gate_n=10, reported, not gated): 0.4375 vs threshold 0.4800, reference 0.5000, against v2-bm25-pool-ingest",
-        "voice-tenant-prechunked: category:ambiguous:recall_at_5 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.8333 vs threshold 0.9800, reference 1.0000, against voice-pool-prechunked",
-        "voice-tenant-prechunked: category:ambiguous:recall_at_10 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.8333 vs threshold 0.9800, reference 1.0000, against voice-pool-prechunked",
-        "voice-tenant-prechunked: category:ambiguous:mrr below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.7500 vs threshold 0.7633, reference 0.7833, against voice-pool-prechunked",
+        "voice-tenant-prechunked: category:ambiguous:recall_at_5 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.6667 vs threshold 0.8133, reference 0.8333, against voice-pool-prechunked",
+        "voice-tenant-prechunked: category:ambiguous:recall_at_10 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.6667 vs threshold 0.8133, reference 0.8333, against voice-pool-prechunked",
+        "voice-tenant-prechunked: category:ambiguous:mrr below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.6667 vs threshold 0.6800, reference 0.7000, against voice-pool-prechunked",
         "voice-tenant-prechunked: category:typo:mrr below_min_n (n=3 < min_gate_n=10, reported, not gated): 0.6111 vs threshold 0.6467, reference 0.6667, against voice-pool-prechunked"
       ],
       "decision": "D-57 (b)",
       "name": "no_slice_drop",
       "numbers": {
-        "v2-bm25-pool-ingest.mrr": 0.6396084337349397,
-        "v2-bm25-pool-ingest.recall_at_10": 0.7063253012048193,
-        "v2-bm25-pool-ingest.recall_at_5": 0.697289156626506,
-        "v2-bm25-pool-prechunked.mrr": 0.6475396825396825,
-        "v2-bm25-pool-prechunked.recall_at_10": 0.725,
-        "v2-bm25-pool-prechunked.recall_at_5": 0.7083333333333334,
-        "v2-bm25-tenant-ingest.mrr": 0.658785140562249,
-        "v2-bm25-tenant-ingest.recall_at_10": 0.7274096385542169,
-        "v2-bm25-tenant-ingest.recall_at_5": 0.7198795180722891,
-        "v2-bm25-tenant-prechunked.mrr": 0.660734126984127,
-        "v2-bm25-tenant-prechunked.recall_at_10": 0.7395833333333334,
-        "v2-bm25-tenant-prechunked.recall_at_5": 0.7270833333333333,
-        "v2-default-pool-ingest.mrr": 0.6356676706827309,
-        "v2-default-pool-ingest.recall_at_10": 0.7063253012048193,
-        "v2-default-pool-ingest.recall_at_5": 0.6942771084337349,
-        "v2-default-pool-prechunked.mrr": 0.6454563492063492,
-        "v2-default-pool-prechunked.recall_at_10": 0.7270833333333333,
-        "v2-default-pool-prechunked.recall_at_5": 0.7145833333333333,
-        "v2-default-tenant-ingest.mrr": 0.6583835341365463,
-        "v2-default-tenant-ingest.recall_at_10": 0.7274096385542169,
-        "v2-default-tenant-ingest.recall_at_5": 0.7198795180722891,
-        "v2-default-tenant-prechunked.mrr": 0.6586507936507936,
-        "v2-default-tenant-prechunked.recall_at_10": 0.7395833333333334,
-        "v2-default-tenant-prechunked.recall_at_5": 0.7270833333333333,
-        "voice-pool-prechunked.mrr": 0.821875,
-        "voice-pool-prechunked.recall_at_10": 0.9145833333333333,
-        "voice-pool-prechunked.recall_at_5": 0.9145833333333333,
-        "voice-tenant-prechunked.mrr": 0.8351388888888889,
-        "voice-tenant-prechunked.recall_at_10": 0.9125,
-        "voice-tenant-prechunked.recall_at_5": 0.9125
+        "v2-bm25-pool-ingest.mrr": 0.6910642570281125,
+        "v2-bm25-pool-ingest.recall_at_10": 0.7605421686746988,
+        "v2-bm25-pool-ingest.recall_at_5": 0.7515060240963856,
+        "v2-bm25-pool-prechunked.mrr": 0.6725396825396825,
+        "v2-bm25-pool-prechunked.recall_at_10": 0.75,
+        "v2-bm25-pool-prechunked.recall_at_5": 0.7333333333333333,
+        "v2-bm25-tenant-ingest.mrr": 0.7049698795180723,
+        "v2-bm25-tenant-ingest.recall_at_10": 0.7786144578313253,
+        "v2-bm25-tenant-ingest.recall_at_5": 0.7725903614457831,
+        "v2-bm25-tenant-prechunked.mrr": 0.685734126984127,
+        "v2-bm25-tenant-prechunked.recall_at_10": 0.7645833333333333,
+        "v2-bm25-tenant-prechunked.recall_at_5": 0.7520833333333333,
+        "v2-default-pool-ingest.mrr": 0.6908885542168675,
+        "v2-default-pool-ingest.recall_at_10": 0.766566265060241,
+        "v2-default-pool-ingest.recall_at_5": 0.7545180722891566,
+        "v2-default-pool-prechunked.mrr": 0.6704563492063492,
+        "v2-default-pool-prechunked.recall_at_10": 0.7520833333333333,
+        "v2-default-pool-prechunked.recall_at_5": 0.7395833333333334,
+        "v2-default-tenant-ingest.mrr": 0.7045682730923695,
+        "v2-default-tenant-ingest.recall_at_10": 0.7786144578313253,
+        "v2-default-tenant-ingest.recall_at_5": 0.7725903614457831,
+        "v2-default-tenant-prechunked.mrr": 0.6836507936507936,
+        "v2-default-tenant-prechunked.recall_at_10": 0.7645833333333333,
+        "v2-default-tenant-prechunked.recall_at_5": 0.7520833333333333,
+        "voice-pool-prechunked.mrr": 0.8100694444444444,
+        "voice-pool-prechunked.recall_at_10": 0.9,
+        "voice-pool-prechunked.recall_at_5": 0.9,
+        "voice-tenant-prechunked.mrr": 0.8205555555555556,
+        "voice-tenant-prechunked.recall_at_10": 0.8979166666666667,
+        "voice-tenant-prechunked.recall_at_5": 0.8979166666666667
       },
       "offenders": [
         "v2-default-tenant-ingest: category:scanned:recall_at_10 dropped beyond the noise band (0.9286 < 0.9800, v2-default-pool-ingest 1.0000)"
@@ -87,10 +87,10 @@
       "numbers": {
         "v2-default-tenant-ingest~v2-bm25-tenant-ingest.inversions": 0,
         "v2-default-tenant-ingest~v2-bm25-tenant-ingest.items_compared": 602,
-        "v2-default-tenant-ingest~v2-bm25-tenant-ingest.pairs_compared": 154016,
+        "v2-default-tenant-ingest~v2-bm25-tenant-ingest.pairs_compared": 119948,
         "v2-default-tenant-prechunked~v2-bm25-tenant-prechunked.inversions": 0,
         "v2-default-tenant-prechunked~v2-bm25-tenant-prechunked.items_compared": 454,
-        "v2-default-tenant-prechunked~v2-bm25-tenant-prechunked.pairs_compared": 111915
+        "v2-default-tenant-prechunked~v2-bm25-tenant-prechunked.pairs_compared": 92482
       },
       "offenders": [],
       "passed": true,
@@ -106,16 +106,16 @@
       "decision": "D-57 (d)",
       "name": "latency",
       "numbers": {
-        "v2-bm25-tenant-ingest.rerank.p50_ms": 11.0,
-        "v2-bm25-tenant-ingest.rerank.p95_ms": 19.0,
-        "v2-bm25-tenant-prechunked.rerank.p50_ms": 10.0,
-        "v2-bm25-tenant-prechunked.rerank.p95_ms": 17.0,
-        "v2-default-tenant-ingest.rerank.p50_ms": 11.0,
-        "v2-default-tenant-ingest.rerank.p95_ms": 19.0,
-        "v2-default-tenant-prechunked.rerank.p50_ms": 11.0,
-        "v2-default-tenant-prechunked.rerank.p95_ms": 19.0,
-        "voice-tenant-prechunked.rerank.p50_ms": 10.0,
-        "voice-tenant-prechunked.rerank.p95_ms": 17.0
+        "v2-bm25-tenant-ingest.rerank.p50_ms": 14.0,
+        "v2-bm25-tenant-ingest.rerank.p95_ms": 23.0,
+        "v2-bm25-tenant-prechunked.rerank.p50_ms": 15.0,
+        "v2-bm25-tenant-prechunked.rerank.p95_ms": 26.0,
+        "v2-default-tenant-ingest.rerank.p50_ms": 15.0,
+        "v2-default-tenant-ingest.rerank.p95_ms": 26.0,
+        "v2-default-tenant-prechunked.rerank.p50_ms": 14.0,
+        "v2-default-tenant-prechunked.rerank.p95_ms": 24.0,
+        "voice-tenant-prechunked.rerank.p50_ms": 13.0,
+        "voice-tenant-prechunked.rerank.p95_ms": 22.0
       },
       "offenders": [],
       "passed": true,
@@ -134,34 +134,34 @@
       "numbers": {
         "v2-bm25-pool-ingest.correct_refusal_rate": 1.0,
         "v2-bm25-pool-ingest.false_answer_rate": 0.0,
-        "v2-bm25-pool-ingest.false_refusal_rate": 0.24096385542168675,
+        "v2-bm25-pool-ingest.false_refusal_rate": 0.1897590361445783,
         "v2-bm25-pool-prechunked.correct_refusal_rate": 1.0,
         "v2-bm25-pool-prechunked.false_answer_rate": 0.0,
-        "v2-bm25-pool-prechunked.false_refusal_rate": 0.2375,
+        "v2-bm25-pool-prechunked.false_refusal_rate": 0.2125,
         "v2-bm25-tenant-ingest.correct_refusal_rate": 1.0,
         "v2-bm25-tenant-ingest.false_answer_rate": 0.0,
-        "v2-bm25-tenant-ingest.false_refusal_rate": 0.24096385542168675,
+        "v2-bm25-tenant-ingest.false_refusal_rate": 0.1897590361445783,
         "v2-bm25-tenant-prechunked.correct_refusal_rate": 1.0,
         "v2-bm25-tenant-prechunked.false_answer_rate": 0.0,
-        "v2-bm25-tenant-prechunked.false_refusal_rate": 0.2375,
+        "v2-bm25-tenant-prechunked.false_refusal_rate": 0.2125,
         "v2-default-pool-ingest.correct_refusal_rate": 1.0,
         "v2-default-pool-ingest.false_answer_rate": 0.0,
-        "v2-default-pool-ingest.false_refusal_rate": 0.24096385542168675,
+        "v2-default-pool-ingest.false_refusal_rate": 0.1897590361445783,
         "v2-default-pool-prechunked.correct_refusal_rate": 1.0,
         "v2-default-pool-prechunked.false_answer_rate": 0.0,
-        "v2-default-pool-prechunked.false_refusal_rate": 0.2375,
+        "v2-default-pool-prechunked.false_refusal_rate": 0.2125,
         "v2-default-tenant-ingest.correct_refusal_rate": 1.0,
         "v2-default-tenant-ingest.false_answer_rate": 0.0,
-        "v2-default-tenant-ingest.false_refusal_rate": 0.24096385542168675,
+        "v2-default-tenant-ingest.false_refusal_rate": 0.1897590361445783,
         "v2-default-tenant-prechunked.correct_refusal_rate": 1.0,
         "v2-default-tenant-prechunked.false_answer_rate": 0.0,
-        "v2-default-tenant-prechunked.false_refusal_rate": 0.2375,
-        "voice-pool-prechunked.correct_refusal_rate": 0.1568627450980392,
-        "voice-pool-prechunked.false_answer_rate": 0.8431372549019608,
-        "voice-pool-prechunked.false_refusal_rate": 0.008333333333333333,
-        "voice-tenant-prechunked.correct_refusal_rate": 0.1568627450980392,
-        "voice-tenant-prechunked.false_answer_rate": 0.8431372549019608,
-        "voice-tenant-prechunked.false_refusal_rate": 0.008333333333333333
+        "v2-default-tenant-prechunked.false_refusal_rate": 0.2125,
+        "voice-pool-prechunked.correct_refusal_rate": 0.17647058823529413,
+        "voice-pool-prechunked.false_answer_rate": 0.8235294117647058,
+        "voice-pool-prechunked.false_refusal_rate": 0.03333333333333333,
+        "voice-tenant-prechunked.correct_refusal_rate": 0.17647058823529413,
+        "voice-tenant-prechunked.false_answer_rate": 0.8235294117647058,
+        "voice-tenant-prechunked.false_refusal_rate": 0.03333333333333333
       },
       "offenders": [],
       "passed": true,
@@ -195,26 +195,26 @@
   "report_only": [
     {
       "moves": [
-        "inversions in 41 item(s)"
+        "inversions in 39 item(s)"
       ],
       "note": "Pool statistics under the same comparison (reported, not gated): the order flips the tenant statistics remove.",
       "numbers": {
-        "inversions": 6115,
+        "inversions": 3570,
         "items_compared": 454,
-        "pairs_compared": 111786
+        "pairs_compared": 92322
       },
       "reference": "v2-bm25-pool-prechunked",
       "run": "v2-default-pool-prechunked"
     },
     {
       "moves": [
-        "inversions in 72 item(s)"
+        "inversions in 67 item(s)"
       ],
       "note": "Pool statistics under the same comparison (reported, not gated): the order flips the tenant statistics remove.",
       "numbers": {
-        "inversions": 5102,
+        "inversions": 2397,
         "items_compared": 601,
-        "pairs_compared": 149622
+        "pairs_compared": 115874
       },
       "reference": "v2-bm25-pool-ingest",
       "run": "v2-default-pool-ingest"
@@ -270,9 +270,9 @@
         },
         "false_refusal_rate": {
           "n": 240,
-          "value": 0.2375
+          "value": 0.2125
         },
-        "false_refusal_upper_95": 0.28707067737130093,
+        "false_refusal_upper_95": 0.2605774894042476,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -283,15 +283,15 @@
         },
         "k_zero": {
           "n": 240,
-          "value": 56.0
+          "value": 50.0
         },
         "mrr": {
           "n": 240,
-          "value": 0.6496527777777777
+          "value": 0.6746527777777778
         },
         "ndcg_at_context_k": {
           "n": 240,
-          "value": 0.6577708091396379
+          "value": 0.682770809139638
         },
         "near_miss_leakage": {
           "n": 1,
@@ -299,11 +299,11 @@
         },
         "recall_at_10": {
           "n": 240,
-          "value": 0.6854166666666667
+          "value": 0.7104166666666667
         },
         "recall_at_5": {
           "n": 240,
-          "value": 0.6854166666666667
+          "value": 0.7104166666666667
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -314,11 +314,11 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 211,
-          "value": 0.5786255924170616
+          "n": 217,
+          "value": 0.5818279569892473
         }
       },
-      "run_config_hash": "faed322404ed6e74b53505b2c2eea8552814289c6e68b6434b79cf62b8064775"
+      "run_config_hash": "b36f3371ca66c1bb6546c58dfc8761174b24cf5465e7c999650ad27da070103b"
     },
     {
       "env": {
@@ -349,20 +349,20 @@
         },
         "false_refusal_rate": {
           "n": 332,
-          "value": 0.1927710843373494
+          "value": 0.18674698795180722
         },
-        "false_refusal_upper_95": 0.23188729271683578,
+        "false_refusal_upper_95": 0.22547782756950893,
         "intent_coverage": {
           "n": 9,
           "value": 0.4444444444444444
         },
         "k_zero": {
           "n": 332,
-          "value": 63.0
+          "value": 61.0
         },
         "mrr": {
           "n": 332,
-          "value": 0.6523463985813384
+          "value": 0.6583704949668805
         },
         "named_document_recall": {
           "n": 18,
@@ -370,15 +370,15 @@
         },
         "ndcg_at_context_k": {
           "n": 332,
-          "value": 0.6676212342158977
+          "value": 0.6736453306014399
         },
         "recall_at_10": {
           "n": 332,
-          "value": 0.7259036144578314
+          "value": 0.733433734939759
         },
         "recall_at_5": {
           "n": 332,
-          "value": 0.7198795180722891
+          "value": 0.7274096385542169
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -389,8 +389,8 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 302,
-          "value": 0.468585801615603
+          "n": 304,
+          "value": 0.463795405982906
         },
         "variant_accuracy": {
           "n": 13,
@@ -401,7 +401,7 @@
           "value": 0.0
         }
       },
-      "run_config_hash": "9355c5a408333249cb33d144336d768ae7b94b678da78697efeb56f51511f405"
+      "run_config_hash": "3c854b66c86673bdc43a4dbde68736a1ce613aebc68fa113ce37ce1869864c1b"
     },
     {
       "env": {
@@ -427,40 +427,40 @@
         },
         "correct_refusal_rate": {
           "n": 51,
-          "value": 0.1568627450980392
+          "value": 0.17647058823529413
         },
         "false_answer_rate": {
           "n": 51,
-          "value": 0.8431372549019608
+          "value": 0.8235294117647058
         },
         "false_refusal_rate": {
           "n": 240,
-          "value": 0.008333333333333333
+          "value": 0.03333333333333333
         },
-        "false_refusal_upper_95": 0.025998688087035596,
+        "false_refusal_upper_95": 0.059339241985961466,
         "intent_coverage": {
           "n": 9,
           "value": 0.4444444444444444
         },
         "k_zero": {
           "n": 240,
-          "value": 2.0
+          "value": 8.0
         },
         "mrr": {
           "n": 240,
-          "value": 0.7919444444444445
+          "value": 0.7874305555555555
         },
         "ndcg_at_context_k": {
           "n": 240,
-          "value": 0.8076016415372951
+          "value": 0.7997095267966989
         },
         "recall_at_10": {
           "n": 240,
-          "value": 0.88125
+          "value": 0.8645833333333334
         },
         "recall_at_5": {
           "n": 240,
-          "value": 0.88125
+          "value": 0.8645833333333334
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -471,11 +471,11 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 281,
+          "n": 274,
           "value": 0.2
         }
       },
-      "run_config_hash": "36d5b9644b081c887a1ecad02561201dd4dcdc5f237ca35a3c263f4dcb2ce86f"
+      "run_config_hash": "e3a9eb86f2a77a8c4b18a98d30a2fdce1e623aeb462c972bd856be21ddc3c630"
     },
     {
       "env": {
@@ -512,9 +512,9 @@
         },
         "false_refusal_rate": {
           "n": 240,
-          "value": 0.2375
+          "value": 0.2125
         },
-        "false_refusal_upper_95": 0.28707067737130093,
+        "false_refusal_upper_95": 0.2605774894042476,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -525,15 +525,15 @@
         },
         "k_zero": {
           "n": 240,
-          "value": 56.0
+          "value": 50.0
         },
         "mrr": {
           "n": 240,
-          "value": 0.6454563492063492
+          "value": 0.6704563492063492
         },
         "ndcg_at_context_k": {
           "n": 240,
-          "value": 0.6595704405036612
+          "value": 0.6845704405036612
         },
         "near_miss_leakage": {
           "n": 1,
@@ -541,11 +541,11 @@
         },
         "recall_at_10": {
           "n": 240,
-          "value": 0.7270833333333333
+          "value": 0.7520833333333333
         },
         "recall_at_5": {
           "n": 240,
-          "value": 0.7145833333333333
+          "value": 0.7395833333333334
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -556,11 +556,11 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 211,
-          "value": 0.12777025502143985
+          "n": 217,
+          "value": 0.12930656133421112
         }
       },
-      "run_config_hash": "40930455776134d67bfd12cc6769d21897e63e92ad28608cf83807272ccb55f3"
+      "run_config_hash": "e995b7b868a568c1818ca8ff792e089c9039781f8b2ccdb07ecac333fc59d58f"
     },
     {
       "env": {
@@ -597,9 +597,9 @@
         },
         "false_refusal_rate": {
           "n": 240,
-          "value": 0.2375
+          "value": 0.2125
         },
-        "false_refusal_upper_95": 0.28707067737130093,
+        "false_refusal_upper_95": 0.2605774894042476,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -610,15 +610,15 @@
         },
         "k_zero": {
           "n": 240,
-          "value": 56.0
+          "value": 50.0
         },
         "mrr": {
           "n": 240,
-          "value": 0.6586507936507936
+          "value": 0.6836507936507936
         },
         "ndcg_at_context_k": {
           "n": 240,
-          "value": 0.6742627497426638
+          "value": 0.6992627497426638
         },
         "near_miss_leakage": {
           "n": 1,
@@ -626,11 +626,11 @@
         },
         "recall_at_10": {
           "n": 240,
-          "value": 0.7395833333333334
+          "value": 0.7645833333333333
         },
         "recall_at_5": {
           "n": 240,
-          "value": 0.7270833333333333
+          "value": 0.7520833333333333
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -641,11 +641,11 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 211,
-          "value": 0.12777025502143985
+          "n": 217,
+          "value": 0.12930656133421112
         }
       },
-      "run_config_hash": "8f6d3e39edcf5f1557b36d82de0c3191dd09a17d70faa1a61c80dc45ab5b2876"
+      "run_config_hash": "412b926d4aeeae1191c6cf70639da91dd7f44f8ce8340e8fe9a7d228615f5737"
     },
     {
       "env": {
@@ -682,24 +682,20 @@
         },
         "false_refusal_rate": {
           "n": 332,
-          "value": 0.24096385542168675
+          "value": 0.1897590361445783
         },
-        "false_refusal_upper_95": 0.28272441370305285,
-        "identifier_precision": {
-          "n": 1,
-          "value": 0.0
-        },
+        "false_refusal_upper_95": 0.22868422850533018,
         "intent_coverage": {
           "n": 9,
           "value": 0.4444444444444444
         },
         "k_zero": {
           "n": 332,
-          "value": 79.0
+          "value": 62.0
         },
         "mrr": {
           "n": 332,
-          "value": 0.6356676706827309
+          "value": 0.6908885542168675
         },
         "named_document_recall": {
           "n": 18,
@@ -707,11 +703,7 @@
         },
         "ndcg_at_context_k": {
           "n": 332,
-          "value": 0.6438278720023024
-        },
-        "near_miss_leakage": {
-          "n": 1,
-          "value": 0.0
+          "value": 0.700157906558106
         },
         "quantity_match_rate": {
           "n": 16,
@@ -719,11 +711,11 @@
         },
         "recall_at_10": {
           "n": 332,
-          "value": 0.7063253012048193
+          "value": 0.766566265060241
         },
         "recall_at_5": {
           "n": 332,
-          "value": 0.6942771084337349
+          "value": 0.7545180722891566
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -734,8 +726,8 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 282,
-          "value": 0.12588652482269502
+          "n": 303,
+          "value": 0.12582508250825084
         },
         "variant_accuracy": {
           "n": 13,
@@ -746,7 +738,7 @@
           "value": 0.0
         }
       },
-      "run_config_hash": "b8449402a559a05c05f4b09400628abd151c263abf5af5418c11f120f2328cb0"
+      "run_config_hash": "b47d9396cb8099319aee3678fb03b589156f367cfd47666634c5f90ba65d08c1"
     },
     {
       "env": {
@@ -783,24 +775,20 @@
         },
         "false_refusal_rate": {
           "n": 332,
-          "value": 0.24096385542168675
+          "value": 0.1897590361445783
         },
-        "false_refusal_upper_95": 0.28272441370305285,
-        "identifier_precision": {
-          "n": 1,
-          "value": 0.0
-        },
+        "false_refusal_upper_95": 0.22868422850533018,
         "intent_coverage": {
           "n": 9,
           "value": 0.6666666666666666
         },
         "k_zero": {
           "n": 332,
-          "value": 79.0
+          "value": 62.0
         },
         "mrr": {
           "n": 332,
-          "value": 0.6583835341365463
+          "value": 0.7045682730923695
         },
         "named_document_recall": {
           "n": 18,
@@ -808,11 +796,7 @@
         },
         "ndcg_at_context_k": {
           "n": 332,
-          "value": 0.6699082253637147
-        },
-        "near_miss_leakage": {
-          "n": 1,
-          "value": 0.0
+          "value": 0.7180793143022843
         },
         "quantity_match_rate": {
           "n": 16,
@@ -820,11 +804,11 @@
         },
         "recall_at_10": {
           "n": 332,
-          "value": 0.7274096385542169
+          "value": 0.7786144578313253
         },
         "recall_at_5": {
           "n": 332,
-          "value": 0.7198795180722891
+          "value": 0.7725903614457831
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -835,8 +819,8 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 282,
-          "value": 0.12588652482269502
+          "n": 303,
+          "value": 0.12582508250825084
         },
         "variant_accuracy": {
           "n": 13,
@@ -847,7 +831,7 @@
           "value": 0.0
         }
       },
-      "run_config_hash": "d42659f95126e999d0d0b58f7ae5f5869abb7ba524bd35a33468c519d8b75771"
+      "run_config_hash": "5202e56d65a4606ce1cf25bee932889085c80b307ef3798f640c18182b2e88b0"
     },
     {
       "env": {
@@ -887,9 +871,9 @@
         },
         "false_refusal_rate": {
           "n": 240,
-          "value": 0.2375
+          "value": 0.2125
         },
-        "false_refusal_upper_95": 0.28707067737130093,
+        "false_refusal_upper_95": 0.2605774894042476,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -900,15 +884,15 @@
         },
         "k_zero": {
           "n": 240,
-          "value": 56.0
+          "value": 50.0
         },
         "mrr": {
           "n": 240,
-          "value": 0.6475396825396825
+          "value": 0.6725396825396825
         },
         "ndcg_at_context_k": {
           "n": 240,
-          "value": 0.6591237131881926
+          "value": 0.6841237131881927
         },
         "near_miss_leakage": {
           "n": 1,
@@ -916,11 +900,11 @@
         },
         "recall_at_10": {
           "n": 240,
-          "value": 0.725
+          "value": 0.75
         },
         "recall_at_5": {
           "n": 240,
-          "value": 0.7083333333333334
+          "value": 0.7333333333333333
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -931,11 +915,11 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 211,
-          "value": 0.12777025502143985
+          "n": 217,
+          "value": 0.12930656133421112
         }
       },
-      "run_config_hash": "79ff2642f86f1a3ba5673ffe5961959cb7ec8bd4f91d5971174cc3f992662a66"
+      "run_config_hash": "f123c743e40bc3ef642472fa6a41e08bd50fbcec68a9b36bfabd6e1187f01414"
     },
     {
       "env": {
@@ -975,9 +959,9 @@
         },
         "false_refusal_rate": {
           "n": 240,
-          "value": 0.2375
+          "value": 0.2125
         },
-        "false_refusal_upper_95": 0.28707067737130093,
+        "false_refusal_upper_95": 0.2605774894042476,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -988,15 +972,15 @@
         },
         "k_zero": {
           "n": 240,
-          "value": 56.0
+          "value": 50.0
         },
         "mrr": {
           "n": 240,
-          "value": 0.660734126984127
+          "value": 0.685734126984127
         },
         "ndcg_at_context_k": {
           "n": 240,
-          "value": 0.675800542436116
+          "value": 0.700800542436116
         },
         "near_miss_leakage": {
           "n": 1,
@@ -1004,11 +988,11 @@
         },
         "recall_at_10": {
           "n": 240,
-          "value": 0.7395833333333334
+          "value": 0.7645833333333333
         },
         "recall_at_5": {
           "n": 240,
-          "value": 0.7270833333333333
+          "value": 0.7520833333333333
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -1019,11 +1003,11 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 211,
-          "value": 0.12777025502143985
+          "n": 217,
+          "value": 0.12930656133421112
         }
       },
-      "run_config_hash": "6c62f728156dc8155ae00bb9cd4139796c72a72114f4ce81e4cf6ff7855ee0e3"
+      "run_config_hash": "44f009387dc1cfa950e514fd63b01636e3d5143415c6073756f4ed1a37265d61"
     },
     {
       "env": {
@@ -1063,24 +1047,20 @@
         },
         "false_refusal_rate": {
           "n": 332,
-          "value": 0.24096385542168675
+          "value": 0.1897590361445783
         },
-        "false_refusal_upper_95": 0.28272441370305285,
-        "identifier_precision": {
-          "n": 1,
-          "value": 0.0
-        },
+        "false_refusal_upper_95": 0.22868422850533018,
         "intent_coverage": {
           "n": 9,
           "value": 0.4444444444444444
         },
         "k_zero": {
           "n": 332,
-          "value": 79.0
+          "value": 62.0
         },
         "mrr": {
           "n": 332,
-          "value": 0.6396084337349397
+          "value": 0.6910642570281125
         },
         "named_document_recall": {
           "n": 18,
@@ -1088,11 +1068,7 @@
         },
         "ndcg_at_context_k": {
           "n": 332,
-          "value": 0.64647002256133
-        },
-        "near_miss_leakage": {
-          "n": 1,
-          "value": 0.0
+          "value": 0.6988606237634846
         },
         "quantity_match_rate": {
           "n": 16,
@@ -1100,11 +1076,11 @@
         },
         "recall_at_10": {
           "n": 332,
-          "value": 0.7063253012048193
+          "value": 0.7605421686746988
         },
         "recall_at_5": {
           "n": 332,
-          "value": 0.697289156626506
+          "value": 0.7515060240963856
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -1115,8 +1091,8 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 282,
-          "value": 0.12588652482269502
+          "n": 303,
+          "value": 0.12582508250825084
         },
         "variant_accuracy": {
           "n": 13,
@@ -1127,7 +1103,7 @@
           "value": 0.0
         }
       },
-      "run_config_hash": "8b3d2d0cf6b61a906bb7a8454963d3469b76f887685e41b3ea294de597f94b14"
+      "run_config_hash": "d04f5dbee006a811ed6bd9e4c34d65e483c43bc405aee504632df0cd26a25f82"
     },
     {
       "env": {
@@ -1167,24 +1143,20 @@
         },
         "false_refusal_rate": {
           "n": 332,
-          "value": 0.24096385542168675
+          "value": 0.1897590361445783
         },
-        "false_refusal_upper_95": 0.28272441370305285,
-        "identifier_precision": {
-          "n": 1,
-          "value": 0.0
-        },
+        "false_refusal_upper_95": 0.22868422850533018,
         "intent_coverage": {
           "n": 9,
           "value": 0.6666666666666666
         },
         "k_zero": {
           "n": 332,
-          "value": 79.0
+          "value": 62.0
         },
         "mrr": {
           "n": 332,
-          "value": 0.658785140562249
+          "value": 0.7049698795180723
         },
         "named_document_recall": {
           "n": 18,
@@ -1192,11 +1164,7 @@
         },
         "ndcg_at_context_k": {
           "n": 332,
-          "value": 0.669083810862302
-        },
-        "near_miss_leakage": {
-          "n": 1,
-          "value": 0.0
+          "value": 0.7172548998008715
         },
         "quantity_match_rate": {
           "n": 16,
@@ -1204,11 +1172,11 @@
         },
         "recall_at_10": {
           "n": 332,
-          "value": 0.7274096385542169
+          "value": 0.7786144578313253
         },
         "recall_at_5": {
           "n": 332,
-          "value": 0.7198795180722891
+          "value": 0.7725903614457831
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -1219,8 +1187,8 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 282,
-          "value": 0.12588652482269502
+          "n": 303,
+          "value": 0.12582508250825084
         },
         "variant_accuracy": {
           "n": 13,
@@ -1231,7 +1199,7 @@
           "value": 0.0
         }
       },
-      "run_config_hash": "11c0131cc0b076ac4ec8a7d22ab877fd95e3899477a375e9b1a2e95844e6b904"
+      "run_config_hash": "96121f266e445a05e1ae4aa33ed5772b4a03ce0b11ae42dc545f5da278c38709"
     },
     {
       "env": {
@@ -1259,40 +1227,40 @@
         },
         "correct_refusal_rate": {
           "n": 51,
-          "value": 0.1568627450980392
+          "value": 0.17647058823529413
         },
         "false_answer_rate": {
           "n": 51,
-          "value": 0.8431372549019608
+          "value": 0.8235294117647058
         },
         "false_refusal_rate": {
           "n": 240,
-          "value": 0.008333333333333333
+          "value": 0.03333333333333333
         },
-        "false_refusal_upper_95": 0.025998688087035596,
+        "false_refusal_upper_95": 0.059339241985961466,
         "intent_coverage": {
           "n": 9,
           "value": 0.5555555555555556
         },
         "k_zero": {
           "n": 240,
-          "value": 2.0
+          "value": 8.0
         },
         "mrr": {
           "n": 240,
-          "value": 0.821875
+          "value": 0.8100694444444444
         },
         "ndcg_at_context_k": {
           "n": 240,
-          "value": 0.8359173433792849
+          "value": 0.8244836894362144
         },
         "recall_at_10": {
           "n": 240,
-          "value": 0.9145833333333333
+          "value": 0.9
         },
         "recall_at_5": {
           "n": 240,
-          "value": 0.9145833333333333
+          "value": 0.9
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -1303,11 +1271,11 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 281,
+          "n": 274,
           "value": 0.2
         }
       },
-      "run_config_hash": "6543333a856da63887f56ed22e2773595db8cee69c9fbdd468ecb722819eab0b"
+      "run_config_hash": "b6b62cae95f27909602c463391ac9e9d21ed57e56f8cca3b3b7271c3d5dbf4fd"
     },
     {
       "env": {
@@ -1335,40 +1303,40 @@
         },
         "correct_refusal_rate": {
           "n": 51,
-          "value": 0.1568627450980392
+          "value": 0.17647058823529413
         },
         "false_answer_rate": {
           "n": 51,
-          "value": 0.8431372549019608
+          "value": 0.8235294117647058
         },
         "false_refusal_rate": {
           "n": 240,
-          "value": 0.008333333333333333
+          "value": 0.03333333333333333
         },
-        "false_refusal_upper_95": 0.025998688087035596,
+        "false_refusal_upper_95": 0.059339241985961466,
         "intent_coverage": {
           "n": 9,
           "value": 0.6666666666666666
         },
         "k_zero": {
           "n": 240,
-          "value": 2.0
+          "value": 8.0
         },
         "mrr": {
           "n": 240,
-          "value": 0.8351388888888889
+          "value": 0.8205555555555556
         },
         "ndcg_at_context_k": {
           "n": 240,
-          "value": 0.8467368062305707
+          "value": 0.8332198189541669
         },
         "recall_at_10": {
           "n": 240,
-          "value": 0.9125
+          "value": 0.8979166666666667
         },
         "recall_at_5": {
           "n": 240,
-          "value": 0.9125
+          "value": 0.8979166666666667
         },
         "subq_coverage_at_10": {
           "n": 4,
@@ -1379,11 +1347,11 @@
           "value": 1.0
         },
         "topk_redundancy": {
-          "n": 281,
+          "n": 274,
           "value": 0.2
         }
       },
-      "run_config_hash": "349f11eae295a5b5b98aaefad6d2c0c7b3bfe0536389b92aa3d9429d08a82684"
+      "run_config_hash": "b3088f2e4492cad750da879b769fdae25c04064e289a65c564464658b0a31913"
     }
   ],
   "schema_version": 1,

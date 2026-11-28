@@ -2,10 +2,10 @@
   "schema_version": 1,
   "stale_refusal_cells": 0,
   "counts": {
-    "runs": 172,
-    "local_bm25": 50,
-    "not_affected": 122,
-    "groups": 24
+    "runs": 183,
+    "local_bm25": 51,
+    "not_affected": 132,
+    "groups": 25
   },
   "runs": [
     {
@@ -56,6 +56,36 @@
     {
       "source": "eval/config/runs/calc-block-follow.json",
       "name": "calc-block-follow",
+      "classification": "not_affected",
+      "reasons": [
+        "legacy_pipeline: no v2 rerank stage"
+      ],
+      "providers": {
+        "eval": "legacy_pipeline",
+        "chat": "legacy_pipeline",
+        "embed": "legacy_pipeline",
+        "voice": "legacy_pipeline"
+      },
+      "entry_profile": "eval"
+    },
+    {
+      "source": "eval/config/runs/calc-live-tool-off.json",
+      "name": "calc-live-tool-off",
+      "classification": "not_affected",
+      "reasons": [
+        "legacy_pipeline: no v2 rerank stage"
+      ],
+      "providers": {
+        "eval": "legacy_pipeline",
+        "chat": "legacy_pipeline",
+        "embed": "legacy_pipeline",
+        "voice": "legacy_pipeline"
+      },
+      "entry_profile": "eval"
+    },
+    {
+      "source": "eval/config/runs/calc-live-tool-on.json",
+      "name": "calc-live-tool-on",
       "classification": "not_affected",
       "reasons": [
         "legacy_pipeline: no v2 rerank stage"
@@ -324,6 +354,81 @@
       "entry_profile": "eval"
     },
     {
+      "source": "eval/config/runs/q62-completeness.json",
+      "name": "q62-completeness",
+      "classification": "not_affected",
+      "reasons": [
+        "reranker none for every profile"
+      ],
+      "providers": {
+        "eval": "none",
+        "chat": "none",
+        "embed": "none",
+        "voice": "none"
+      },
+      "entry_profile": "eval"
+    },
+    {
+      "source": "eval/config/runs/q62-decompose.json",
+      "name": "q62-decompose",
+      "classification": "not_affected",
+      "reasons": [
+        "reranker none for every profile"
+      ],
+      "providers": {
+        "eval": "none",
+        "chat": "none",
+        "embed": "none",
+        "voice": "none"
+      },
+      "entry_profile": "eval"
+    },
+    {
+      "source": "eval/config/runs/q62-glossary.json",
+      "name": "q62-glossary",
+      "classification": "not_affected",
+      "reasons": [
+        "reranker none for every profile"
+      ],
+      "providers": {
+        "eval": "none",
+        "chat": "none",
+        "embed": "none",
+        "voice": "none"
+      },
+      "entry_profile": "eval"
+    },
+    {
+      "source": "eval/config/runs/q62-routing.json",
+      "name": "q62-routing",
+      "classification": "not_affected",
+      "reasons": [
+        "reranker none for every profile"
+      ],
+      "providers": {
+        "eval": "none",
+        "chat": "none",
+        "embed": "none",
+        "voice": "none"
+      },
+      "entry_profile": "eval"
+    },
+    {
+      "source": "eval/config/runs/q62-scope-gate.json",
+      "name": "q62-scope-gate",
+      "classification": "not_affected",
+      "reasons": [
+        "reranker none for every profile"
+      ],
+      "providers": {
+        "eval": "none",
+        "chat": "none",
+        "embed": "none",
+        "voice": "none"
+      },
+      "entry_profile": "eval"
+    },
+    {
       "source": "eval/config/runs/q62-scope-score.json",
       "name": "q62-scope-score",
       "classification": "not_affected",
@@ -337,6 +442,67 @@
         "voice": "none"
       },
       "entry_profile": "eval"
+    },
+    {
+      "source": "eval/config/runs/q62-single-pass.json",
+      "name": "q62-single-pass",
+      "classification": "not_affected",
+      "reasons": [
+        "reranker none for every profile"
+      ],
+      "providers": {
+        "eval": "none",
+        "chat": "none",
+        "embed": "none",
+        "voice": "none"
+      },
+      "entry_profile": "eval"
+    },
+    {
+      "source": "eval/config/runs/q62-speculative.json",
+      "name": "q62-speculative",
+      "classification": "not_affected",
+      "reasons": [
+        "reranker none for every profile"
+      ],
+      "providers": {
+        "eval": "none",
+        "chat": "none",
+        "embed": "none",
+        "voice": "none"
+      },
+      "entry_profile": "eval"
+    },
+    {
+      "source": "eval/config/runs/q62-subq-filters.json",
+      "name": "q62-subq-filters",
+      "classification": "not_affected",
+      "reasons": [
+        "reranker none for every profile"
+      ],
+      "providers": {
+        "eval": "none",
+        "chat": "none",
+        "embed": "none",
+        "voice": "none"
+      },
+      "entry_profile": "eval"
+    },
+    {
+      "source": "eval/config/runs/q62-voice-local-stats-tenant.json",
+      "name": "q62-voice-local-stats-tenant",
+      "classification": "local_bm25",
+      "reasons": [
+        "auto_without_key: RAG_RERANKER=auto with an empty COHERE_API_KEY",
+        "voice entry run"
+      ],
+      "providers": {
+        "eval": "local_bm25",
+        "chat": "local_bm25",
+        "embed": "local_bm25",
+        "voice": "local_bm25"
+      },
+      "entry_profile": "voice"
     },
     {
       "source": "eval/config/runs/q62-voice-no-translate.json",
@@ -2594,6 +2760,15 @@
   "groups": [
     {
       "group": 0,
+      "representative": "eval/config/runs/q62-voice-local-stats-tenant.json",
+      "sources": [
+        "eval/config/runs/q62-voice-local-stats-tenant.json"
+      ],
+      "status": "is_tenant_arm",
+      "note": "the tenant arm of the gate itself (phase44-local-rerank-stats-comparison.json)"
+    },
+    {
+      "group": 1,
       "representative": "eval/config/runs/v2-default-hosted-fake-no-cells.json",
       "sources": [
         "eval/config/runs/v2-default-hosted-fake-no-cells.json"
@@ -2602,7 +2777,7 @@
       "note": "eval profile reranker cohere; only the voice profile resolves to local_bm25, measured by the gate's voice arm"
     },
     {
-      "group": 1,
+      "group": 2,
       "representative": "eval/config/runs/v2-default-hosted-fake.json",
       "sources": [
         "eval/config/runs/v2-default-hosted-fake.json"
@@ -2611,7 +2786,7 @@
       "note": "eval profile reranker cohere; only the voice profile resolves to local_bm25, measured by the gate's voice arm"
     },
     {
-      "group": 2,
+      "group": 3,
       "representative": "eval/config/runs/v2-default-local-stats-tenant.json",
       "sources": [
         "eval/config/runs/v2-default-local-stats-tenant.json"
@@ -2620,7 +2795,7 @@
       "note": "the tenant arm of the gate itself (phase44-local-rerank-stats-comparison.json)"
     },
     {
-      "group": 3,
+      "group": 4,
       "representative": "eval/config/runs/v2-default-no-cells.json",
       "sources": [
         "eval/config/runs/v2-default-no-cells.json"
@@ -2633,18 +2808,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7145833333333333,
-              "tenant": 0.7270833333333333
+              "pool": 0.7395833333333334,
+              "tenant": 0.7520833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7270833333333333,
-              "tenant": 0.7395833333333334
+              "pool": 0.7520833333333333,
+              "tenant": 0.7645833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.6454563492063492,
-              "tenant": 0.6586507936507936
+              "pool": 0.6704563492063492,
+              "tenant": 0.6836507936507936
             },
             {
               "metric": "correct_refusal_rate",
@@ -2653,20 +2828,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 19,
           "slices_beyond_band": [],
-          "top_context_changed": 129,
+          "top_context_changed": 136,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -2674,18 +2849,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.6942771084337349,
-              "tenant": 0.7198795180722891
+              "pool": 0.7545180722891566,
+              "tenant": 0.7725903614457831
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7063253012048193,
-              "tenant": 0.7274096385542169
+              "pool": 0.766566265060241,
+              "tenant": 0.7786144578313253
             },
             {
               "metric": "mrr",
-              "pool": 0.6356676706827309,
-              "tenant": 0.6583835341365463
+              "pool": 0.6908885542168675,
+              "tenant": 0.7045682730923695
             },
             {
               "metric": "correct_refusal_rate",
@@ -2694,27 +2869,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
           "slices_changed": 26,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 219,
+          "top_context_changed": 233,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 4,
+      "group": 5,
       "representative": "eval/config/runs/v2-default-similarity-floor-hosted-fake-no-cells.json",
       "sources": [
         "eval/config/runs/v2-default-similarity-floor-hosted-fake-no-cells.json"
@@ -2723,7 +2898,7 @@
       "note": "eval profile reranker cohere; only the voice profile resolves to local_bm25, measured by the gate's voice arm"
     },
     {
-      "group": 5,
+      "group": 6,
       "representative": "eval/config/runs/v2-default-similarity-floor-hosted-fake.json",
       "sources": [
         "eval/config/runs/v2-default-similarity-floor-hosted-fake.json"
@@ -2732,7 +2907,7 @@
       "note": "eval profile reranker cohere; only the voice profile resolves to local_bm25, measured by the gate's voice arm"
     },
     {
-      "group": 6,
+      "group": 7,
       "representative": "eval/config/runs/v2-default-similarity-floor-no-cells.json",
       "sources": [
         "eval/config/runs/v2-default-similarity-floor-no-cells.json"
@@ -2745,18 +2920,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.8729166666666667,
-              "tenant": 0.9041666666666667
+              "pool": 0.8770833333333333,
+              "tenant": 0.8895833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.8854166666666666,
-              "tenant": 0.9166666666666666
+              "pool": 0.8895833333333333,
+              "tenant": 0.9020833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.7775396825396825,
-              "tenant": 0.8150396825396825
+              "pool": 0.7869146825396826,
+              "tenant": 0.8004563492063492
             },
             {
               "metric": "correct_refusal_rate",
@@ -2765,20 +2940,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.020833333333333332,
-              "tenant": 0.020833333333333332
+              "pool": 0.04583333333333333,
+              "tenant": 0.04583333333333333
             }
           ],
           "slices_changed": 21,
           "slices_beyond_band": [],
-          "top_context_changed": 167,
+          "top_context_changed": 164,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -2786,18 +2961,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7966867469879518,
-              "tenant": 0.8313253012048193
+              "pool": 0.802710843373494,
+              "tenant": 0.8237951807228916
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.8253012048192772,
-              "tenant": 0.8629518072289156
+              "pool": 0.8298192771084337,
+              "tenant": 0.8539156626506024
             },
             {
               "metric": "mrr",
-              "pool": 0.7229740390131957,
-              "tenant": 0.7539192484222604
+              "pool": 0.7332365174985657,
+              "tenant": 0.7495517785427425
             },
             {
               "metric": "correct_refusal_rate",
@@ -2806,27 +2981,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.030120481927710843,
-              "tenant": 0.030120481927710843
+              "pool": 0.05120481927710843,
+              "tenant": 0.05120481927710843
             }
           ],
           "slices_changed": 27,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 268,
+          "top_context_changed": 264,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 7,
+      "group": 8,
       "representative": "eval/config/runs/v2-default-similarity-floor.json",
       "sources": [
         "eval/config/runs/v2-default-similarity-floor.json"
@@ -2839,18 +3014,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.8729166666666667,
-              "tenant": 0.9041666666666667
+              "pool": 0.8770833333333333,
+              "tenant": 0.8895833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.8854166666666666,
-              "tenant": 0.9166666666666666
+              "pool": 0.8895833333333333,
+              "tenant": 0.9020833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.7775396825396825,
-              "tenant": 0.8150396825396825
+              "pool": 0.7869146825396826,
+              "tenant": 0.8004563492063492
             },
             {
               "metric": "correct_refusal_rate",
@@ -2859,20 +3034,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.020833333333333332,
-              "tenant": 0.020833333333333332
+              "pool": 0.04583333333333333,
+              "tenant": 0.04583333333333333
             }
           ],
           "slices_changed": 21,
           "slices_beyond_band": [],
-          "top_context_changed": 167,
+          "top_context_changed": 164,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -2880,18 +3055,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7966867469879518,
-              "tenant": 0.8313253012048193
+              "pool": 0.802710843373494,
+              "tenant": 0.8237951807228916
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.8253012048192772,
-              "tenant": 0.8629518072289156
+              "pool": 0.8298192771084337,
+              "tenant": 0.8539156626506024
             },
             {
               "metric": "mrr",
-              "pool": 0.7229740390131957,
-              "tenant": 0.7539192484222604
+              "pool": 0.7332365174985657,
+              "tenant": 0.7495517785427425
             },
             {
               "metric": "correct_refusal_rate",
@@ -2900,27 +3075,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.030120481927710843,
-              "tenant": 0.030120481927710843
+              "pool": 0.05120481927710843,
+              "tenant": 0.05120481927710843
             }
           ],
           "slices_changed": 27,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 268,
+          "top_context_changed": 264,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 8,
+      "group": 9,
       "representative": "eval/config/runs/v2-default.json",
       "sources": [
         "eval/config/runs/v2-default.json",
@@ -2942,18 +3117,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7145833333333333,
-              "tenant": 0.7270833333333333
+              "pool": 0.7395833333333334,
+              "tenant": 0.7520833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7270833333333333,
-              "tenant": 0.7395833333333334
+              "pool": 0.7520833333333333,
+              "tenant": 0.7645833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.6454563492063492,
-              "tenant": 0.6586507936507936
+              "pool": 0.6704563492063492,
+              "tenant": 0.6836507936507936
             },
             {
               "metric": "correct_refusal_rate",
@@ -2962,20 +3137,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 19,
           "slices_beyond_band": [],
-          "top_context_changed": 129,
+          "top_context_changed": 136,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -2983,18 +3158,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.6942771084337349,
-              "tenant": 0.7198795180722891
+              "pool": 0.7545180722891566,
+              "tenant": 0.7725903614457831
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7063253012048193,
-              "tenant": 0.7274096385542169
+              "pool": 0.766566265060241,
+              "tenant": 0.7786144578313253
             },
             {
               "metric": "mrr",
-              "pool": 0.6356676706827309,
-              "tenant": 0.6583835341365463
+              "pool": 0.6908885542168675,
+              "tenant": 0.7045682730923695
             },
             {
               "metric": "correct_refusal_rate",
@@ -3003,27 +3178,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
           "slices_changed": 26,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 219,
+          "top_context_changed": 233,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 9,
+      "group": 10,
       "representative": "eval/config/runs/v2-diversity-collapse.json",
       "sources": [
         "eval/config/runs/v2-diversity-collapse.json",
@@ -3037,18 +3212,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7145833333333333,
-              "tenant": 0.7270833333333333
+              "pool": 0.7395833333333334,
+              "tenant": 0.7520833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7270833333333333,
-              "tenant": 0.7395833333333334
+              "pool": 0.7520833333333333,
+              "tenant": 0.7645833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.6454563492063492,
-              "tenant": 0.6586507936507936
+              "pool": 0.6704563492063492,
+              "tenant": 0.6836507936507936
             },
             {
               "metric": "correct_refusal_rate",
@@ -3057,20 +3232,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 19,
           "slices_beyond_band": [],
-          "top_context_changed": 124,
+          "top_context_changed": 131,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -3078,18 +3253,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.6957831325301205,
-              "tenant": 0.7198795180722891
+              "pool": 0.7560240963855421,
+              "tenant": 0.7725903614457831
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7078313253012049,
-              "tenant": 0.7274096385542169
+              "pool": 0.7680722891566265,
+              "tenant": 0.7786144578313253
             },
             {
               "metric": "mrr",
-              "pool": 0.6356676706827309,
-              "tenant": 0.6583835341365463
+              "pool": 0.6908885542168675,
+              "tenant": 0.7045682730923695
             },
             {
               "metric": "correct_refusal_rate",
@@ -3098,27 +3273,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
-          "slices_changed": 26,
+          "slices_changed": 25,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 219,
+          "top_context_changed": 233,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 10,
+      "group": 11,
       "representative": "eval/config/runs/v2-diversity-mmr.json",
       "sources": [
         "eval/config/runs/v2-diversity-mmr.json",
@@ -3132,18 +3307,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.71875,
-              "tenant": 0.7354166666666667
+              "pool": 0.74375,
+              "tenant": 0.7604166666666666
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7270833333333333,
-              "tenant": 0.7395833333333334
+              "pool": 0.7520833333333333,
+              "tenant": 0.7645833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.6441319444444444,
-              "tenant": 0.6585813492063491
+              "pool": 0.6691319444444445,
+              "tenant": 0.6835813492063492
             },
             {
               "metric": "correct_refusal_rate",
@@ -3152,20 +3327,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 22,
           "slices_beyond_band": [],
-          "top_context_changed": 146,
+          "top_context_changed": 154,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -3173,18 +3348,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.6942771084337349,
-              "tenant": 0.7123493975903614
+              "pool": 0.7560240963855421,
+              "tenant": 0.7650602409638554
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7078313253012049,
-              "tenant": 0.7259036144578314
+              "pool": 0.7695783132530121,
+              "tenant": 0.7771084337349398
             },
             {
               "metric": "mrr",
-              "pool": 0.6352194492254734,
-              "tenant": 0.658311818703385
+              "pool": 0.6904403327596099,
+              "tenant": 0.7044965576592083
             },
             {
               "metric": "correct_refusal_rate",
@@ -3193,27 +3368,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
           "slices_changed": 27,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 234,
+          "top_context_changed": 247,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 11,
+      "group": 12,
       "representative": "eval/config/runs/v2-identifier-on.json",
       "sources": [
         "eval/config/runs/v2-identifier-on.json",
@@ -3227,18 +3402,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7895833333333333,
-              "tenant": 0.8020833333333334
+              "pool": 0.8145833333333333,
+              "tenant": 0.8270833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7979166666666667,
-              "tenant": 0.8104166666666667
+              "pool": 0.8229166666666666,
+              "tenant": 0.8354166666666667
             },
             {
               "metric": "mrr",
-              "pool": 0.7019444444444445,
-              "tenant": 0.6973313492063492
+              "pool": 0.7269444444444445,
+              "tenant": 0.7223313492063492
             },
             {
               "metric": "correct_refusal_rate",
@@ -3247,22 +3422,22 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.16666666666666666,
-              "tenant": 0.16666666666666666
+              "pool": 0.14166666666666666,
+              "tenant": 0.14166666666666666
             }
           ],
           "slices_changed": 22,
           "slices_beyond_band": [
             "category:multi_turn:mrr 0.5313 -> 0.4896 (n 16)"
           ],
-          "top_context_changed": 76,
+          "top_context_changed": 83,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 48,
             "tenant": 29,
             "items": 444
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -3270,18 +3445,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.4864457831325301,
-              "tenant": 0.5120481927710844
-            },
-            {
-              "metric": "recall_at_10",
-              "pool": 0.4954819277108434,
+              "pool": 0.5015060240963856,
               "tenant": 0.5195783132530121
             },
             {
+              "metric": "recall_at_10",
+              "pool": 0.5105421686746988,
+              "tenant": 0.5256024096385542
+            },
+            {
               "metric": "mrr",
-              "pool": 0.45261044176706833,
-              "tenant": 0.471636546184739
+              "pool": 0.4676706827309237,
+              "tenant": 0.4776606425702812
             },
             {
               "metric": "correct_refusal_rate",
@@ -3290,25 +3465,25 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.4578313253012048,
-              "tenant": 0.4578313253012048
+              "pool": 0.45180722891566266,
+              "tenant": 0.45180722891566266
             }
           ],
           "slices_changed": 23,
           "slices_beyond_band": [],
-          "top_context_changed": 145,
+          "top_context_changed": 148,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 441
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 12,
+      "group": 13,
       "representative": "eval/config/runs/v2-lexical-bm25-cluster-df-on.json",
       "sources": [
         "eval/config/runs/v2-lexical-bm25-cluster-df-on.json",
@@ -3323,18 +3498,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7104166666666667,
-              "tenant": 0.7270833333333333
+              "pool": 0.7354166666666667,
+              "tenant": 0.7520833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7270833333333333,
-              "tenant": 0.7395833333333334
+              "pool": 0.7520833333333333,
+              "tenant": 0.7645833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.6475396825396825,
-              "tenant": 0.660734126984127
+              "pool": 0.6725396825396825,
+              "tenant": 0.685734126984127
             },
             {
               "metric": "correct_refusal_rate",
@@ -3343,20 +3518,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 20,
           "slices_beyond_band": [],
-          "top_context_changed": 123,
+          "top_context_changed": 128,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -3364,18 +3539,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.6987951807228916,
-              "tenant": 0.7198795180722891
+              "pool": 0.7530120481927711,
+              "tenant": 0.7725903614457831
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7078313253012049,
-              "tenant": 0.7274096385542169
+              "pool": 0.7620481927710844,
+              "tenant": 0.7786144578313253
             },
             {
               "metric": "mrr",
-              "pool": 0.6388554216867469,
-              "tenant": 0.658785140562249
+              "pool": 0.6903112449799197,
+              "tenant": 0.7049698795180723
             },
             {
               "metric": "correct_refusal_rate",
@@ -3384,25 +3559,25 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
           "slices_changed": 24,
           "slices_beyond_band": [],
-          "top_context_changed": 211,
+          "top_context_changed": 224,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 13,
+      "group": 14,
       "representative": "eval/config/runs/v2-lexical-bm25-on-local-stats-tenant.json",
       "sources": [
         "eval/config/runs/v2-lexical-bm25-on-local-stats-tenant.json"
@@ -3411,7 +3586,7 @@
       "note": "the tenant arm of the gate itself (phase44-local-rerank-stats-comparison.json)"
     },
     {
-      "group": 14,
+      "group": 15,
       "representative": "eval/config/runs/v2-lexical-bm25-on.json",
       "sources": [
         "eval/config/runs/v2-lexical-bm25-on.json",
@@ -3430,18 +3605,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7083333333333334,
-              "tenant": 0.7270833333333333
+              "pool": 0.7333333333333333,
+              "tenant": 0.7520833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.725,
-              "tenant": 0.7395833333333334
+              "pool": 0.75,
+              "tenant": 0.7645833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.6475396825396825,
-              "tenant": 0.660734126984127
+              "pool": 0.6725396825396825,
+              "tenant": 0.685734126984127
             },
             {
               "metric": "correct_refusal_rate",
@@ -3450,20 +3625,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 21,
           "slices_beyond_band": [],
-          "top_context_changed": 125,
+          "top_context_changed": 130,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -3471,18 +3646,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.697289156626506,
-              "tenant": 0.7198795180722891
+              "pool": 0.7515060240963856,
+              "tenant": 0.7725903614457831
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7063253012048193,
-              "tenant": 0.7274096385542169
+              "pool": 0.7605421686746988,
+              "tenant": 0.7786144578313253
             },
             {
               "metric": "mrr",
-              "pool": 0.6396084337349397,
-              "tenant": 0.658785140562249
+              "pool": 0.6910642570281125,
+              "tenant": 0.7049698795180723
             },
             {
               "metric": "correct_refusal_rate",
@@ -3491,25 +3666,25 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
           "slices_changed": 24,
           "slices_beyond_band": [],
-          "top_context_changed": 211,
+          "top_context_changed": 224,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 15,
+      "group": 16,
       "representative": "eval/config/runs/v2-lexical-dict-on.json",
       "sources": [
         "eval/config/runs/v2-lexical-dict-on.json",
@@ -3523,18 +3698,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7145833333333333,
-              "tenant": 0.7270833333333333
+              "pool": 0.7395833333333334,
+              "tenant": 0.7520833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7270833333333333,
-              "tenant": 0.7395833333333334
+              "pool": 0.7520833333333333,
+              "tenant": 0.7645833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.6477480158730159,
-              "tenant": 0.6609424603174604
+              "pool": 0.6727480158730158,
+              "tenant": 0.6859424603174603
             },
             {
               "metric": "correct_refusal_rate",
@@ -3543,20 +3718,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 19,
           "slices_beyond_band": [],
-          "top_context_changed": 129,
+          "top_context_changed": 136,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -3564,18 +3739,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.6942771084337349,
-              "tenant": 0.7198795180722891
+              "pool": 0.7545180722891566,
+              "tenant": 0.7725903614457831
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7063253012048193,
-              "tenant": 0.7274096385542169
+              "pool": 0.766566265060241,
+              "tenant": 0.7786144578313253
             },
             {
               "metric": "mrr",
-              "pool": 0.6356676706827309,
-              "tenant": 0.6583835341365463
+              "pool": 0.6908885542168675,
+              "tenant": 0.7045682730923695
             },
             {
               "metric": "correct_refusal_rate",
@@ -3584,27 +3759,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
           "slices_changed": 26,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 219,
+          "top_context_changed": 233,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 16,
+      "group": 17,
       "representative": "eval/config/runs/v2-lexical-stem-it-on.json",
       "sources": [
         "eval/config/runs/v2-lexical-stem-it-on.json",
@@ -3618,18 +3793,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7125,
-              "tenant": 0.7270833333333333
+              "pool": 0.7375,
+              "tenant": 0.7520833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.725,
-              "tenant": 0.7395833333333334
+              "pool": 0.75,
+              "tenant": 0.7645833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.6475396825396825,
-              "tenant": 0.6610813492063492
+              "pool": 0.6725396825396825,
+              "tenant": 0.6860813492063492
             },
             {
               "metric": "correct_refusal_rate",
@@ -3638,20 +3813,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 22,
           "slices_beyond_band": [],
-          "top_context_changed": 130,
+          "top_context_changed": 136,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -3659,18 +3834,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.6942771084337349,
-              "tenant": 0.7198795180722891
+              "pool": 0.7545180722891566,
+              "tenant": 0.7725903614457831
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7063253012048193,
-              "tenant": 0.7274096385542169
+              "pool": 0.766566265060241,
+              "tenant": 0.7786144578313253
             },
             {
               "metric": "mrr",
-              "pool": 0.6356676706827309,
-              "tenant": 0.6583835341365463
+              "pool": 0.6908885542168675,
+              "tenant": 0.7045682730923695
             },
             {
               "metric": "correct_refusal_rate",
@@ -3679,27 +3854,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
           "slices_changed": 26,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 219,
+          "top_context_changed": 233,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 17,
+      "group": 18,
       "representative": "eval/config/runs/v2-table-lookup-on.json",
       "sources": [
         "eval/config/runs/v2-table-lookup-on.json",
@@ -3713,18 +3888,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7145833333333333,
-              "tenant": 0.7270833333333333
+              "pool": 0.7395833333333334,
+              "tenant": 0.7520833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7270833333333333,
-              "tenant": 0.7395833333333334
+              "pool": 0.7520833333333333,
+              "tenant": 0.7645833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.6454563492063492,
-              "tenant": 0.6586507936507936
+              "pool": 0.6704563492063492,
+              "tenant": 0.6836507936507936
             },
             {
               "metric": "correct_refusal_rate",
@@ -3733,20 +3908,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 19,
           "slices_beyond_band": [],
-          "top_context_changed": 129,
+          "top_context_changed": 136,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -3754,18 +3929,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.6942771084337349,
-              "tenant": 0.7198795180722891
+              "pool": 0.7545180722891566,
+              "tenant": 0.7725903614457831
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7063253012048193,
-              "tenant": 0.7274096385542169
+              "pool": 0.766566265060241,
+              "tenant": 0.7786144578313253
             },
             {
               "metric": "mrr",
-              "pool": 0.6356676706827309,
-              "tenant": 0.6583835341365463
+              "pool": 0.6908885542168675,
+              "tenant": 0.7045682730923695
             },
             {
               "metric": "correct_refusal_rate",
@@ -3774,27 +3949,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
           "slices_changed": 26,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 219,
+          "top_context_changed": 233,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 18,
+      "group": 19,
       "representative": "eval/config/runs/v2-terminology-on.json",
       "sources": [
         "eval/config/runs/v2-terminology-on.json"
@@ -3807,18 +3982,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7145833333333333,
-              "tenant": 0.7270833333333333
+              "pool": 0.7395833333333334,
+              "tenant": 0.7520833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7270833333333333,
-              "tenant": 0.7395833333333334
+              "pool": 0.7520833333333333,
+              "tenant": 0.7645833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.6475396825396825,
-              "tenant": 0.660734126984127
+              "pool": 0.6725396825396825,
+              "tenant": 0.685734126984127
             },
             {
               "metric": "correct_refusal_rate",
@@ -3827,20 +4002,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 19,
           "slices_beyond_band": [],
-          "top_context_changed": 129,
+          "top_context_changed": 136,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -3848,18 +4023,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.6942771084337349,
-              "tenant": 0.7198795180722891
+              "pool": 0.7545180722891566,
+              "tenant": 0.7725903614457831
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7063253012048193,
-              "tenant": 0.7274096385542169
+              "pool": 0.766566265060241,
+              "tenant": 0.7786144578313253
             },
             {
               "metric": "mrr",
-              "pool": 0.6371736947791165,
-              "tenant": 0.6598895582329317
+              "pool": 0.692394578313253,
+              "tenant": 0.706074297188755
             },
             {
               "metric": "correct_refusal_rate",
@@ -3868,27 +4043,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
           "slices_changed": 26,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 218,
+          "top_context_changed": 232,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 19,
+      "group": 20,
       "representative": "eval/config/runs/v2-version-scope-on.json",
       "sources": [
         "eval/config/runs/v2-version-scope-on.json",
@@ -3902,18 +4077,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7208333333333333,
-              "tenant": 0.7333333333333333
+              "pool": 0.7458333333333333,
+              "tenant": 0.7583333333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7333333333333333,
-              "tenant": 0.7458333333333333
+              "pool": 0.7583333333333333,
+              "tenant": 0.7708333333333334
             },
             {
               "metric": "mrr",
-              "pool": 0.6454563492063492,
-              "tenant": 0.6586507936507936
+              "pool": 0.6704563492063492,
+              "tenant": 0.6836507936507936
             },
             {
               "metric": "correct_refusal_rate",
@@ -3922,20 +4097,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 19,
           "slices_beyond_band": [],
-          "top_context_changed": 129,
+          "top_context_changed": 136,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -3943,18 +4118,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.6987951807228916,
-              "tenant": 0.7243975903614458
+              "pool": 0.7590361445783133,
+              "tenant": 0.7771084337349398
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7108433734939759,
-              "tenant": 0.7319277108433735
+              "pool": 0.7710843373493976,
+              "tenant": 0.7831325301204819
             },
             {
               "metric": "mrr",
-              "pool": 0.6356676706827309,
-              "tenant": 0.6583835341365463
+              "pool": 0.6908885542168675,
+              "tenant": 0.7045682730923695
             },
             {
               "metric": "correct_refusal_rate",
@@ -3963,27 +4138,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
           "slices_changed": 26,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 219,
+          "top_context_changed": 233,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 20,
+      "group": 21,
       "representative": "eval/config/phase4-comparison.json#local-bm25",
       "sources": [
         "eval/config/phase4-comparison.json#local-bm25"
@@ -3996,18 +4171,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.8729166666666667,
-              "tenant": 0.9041666666666667
+              "pool": 0.8770833333333333,
+              "tenant": 0.8895833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.8854166666666666,
-              "tenant": 0.9166666666666666
+              "pool": 0.8895833333333333,
+              "tenant": 0.9020833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.7775396825396825,
-              "tenant": 0.8150396825396825
+              "pool": 0.7869146825396826,
+              "tenant": 0.8004563492063492
             },
             {
               "metric": "correct_refusal_rate",
@@ -4016,20 +4191,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.020833333333333332,
-              "tenant": 0.020833333333333332
+              "pool": 0.04583333333333333,
+              "tenant": 0.04583333333333333
             }
           ],
           "slices_changed": 21,
           "slices_beyond_band": [],
-          "top_context_changed": 167,
+          "top_context_changed": 164,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -4037,18 +4212,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7966867469879518,
-              "tenant": 0.8313253012048193
+              "pool": 0.802710843373494,
+              "tenant": 0.8237951807228916
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.8253012048192772,
-              "tenant": 0.8629518072289156
+              "pool": 0.8298192771084337,
+              "tenant": 0.8539156626506024
             },
             {
               "metric": "mrr",
-              "pool": 0.7229740390131957,
-              "tenant": 0.7539192484222604
+              "pool": 0.7332365174985657,
+              "tenant": 0.7495517785427425
             },
             {
               "metric": "correct_refusal_rate",
@@ -4057,27 +4232,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.030120481927710843,
-              "tenant": 0.030120481927710843
+              "pool": 0.05120481927710843,
+              "tenant": 0.05120481927710843
             }
           ],
           "slices_changed": 27,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 268,
+          "top_context_changed": 264,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 21,
+      "group": 22,
       "representative": "eval/config/phase4-comparison.json#translation-on",
       "sources": [
         "eval/config/phase4-comparison.json#translation-on"
@@ -4090,18 +4265,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.9104166666666667,
-              "tenant": 0.9416666666666667
+              "pool": 0.9145833333333333,
+              "tenant": 0.9270833333333334
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.9270833333333334,
-              "tenant": 0.9583333333333334
+              "pool": 0.93125,
+              "tenant": 0.94375
             },
             {
               "metric": "mrr",
-              "pool": 0.811468253968254,
-              "tenant": 0.8500099206349206
+              "pool": 0.820843253968254,
+              "tenant": 0.8354265873015873
             },
             {
               "metric": "correct_refusal_rate",
@@ -4110,20 +4285,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.016666666666666666,
-              "tenant": 0.016666666666666666
+              "pool": 0.0375,
+              "tenant": 0.0375
             }
           ],
           "slices_changed": 22,
           "slices_beyond_band": [],
-          "top_context_changed": 174,
+          "top_context_changed": 172,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 18,
             "tenant": 17,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -4131,18 +4306,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.8207831325301205,
-              "tenant": 0.858433734939759
+              "pool": 0.8268072289156626,
+              "tenant": 0.8509036144578314
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.8554216867469879,
-              "tenant": 0.8930722891566265
+              "pool": 0.8599397590361446,
+              "tenant": 0.8840361445783133
             },
             {
               "metric": "mrr",
-              "pool": 0.7495804647160069,
-              "tenant": 0.7792706540447505
+              "pool": 0.7598429432013769,
+              "tenant": 0.7749031841652324
             },
             {
               "metric": "correct_refusal_rate",
@@ -4151,27 +4326,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.024096385542168676,
-              "tenant": 0.024096385542168676
+              "pool": 0.04216867469879518,
+              "tenant": 0.04216867469879518
             }
           ],
           "slices_changed": 29,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 272,
+          "top_context_changed": 269,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 24,
+            "pool": 23,
             "tenant": 35,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 22,
+      "group": 23,
       "representative": "eval/config/phase44-cluster-df-comparison.json#v2-default-prechunked",
       "sources": [
         "eval/config/phase44-cluster-df-comparison.json#v2-default-prechunked",
@@ -4185,18 +4360,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.7145833333333333,
-              "tenant": 0.7270833333333333
+              "pool": 0.7395833333333334,
+              "tenant": 0.7520833333333333
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7270833333333333,
-              "tenant": 0.7395833333333334
+              "pool": 0.7520833333333333,
+              "tenant": 0.7645833333333333
             },
             {
               "metric": "mrr",
-              "pool": 0.6454563492063492,
-              "tenant": 0.6586507936507936
+              "pool": 0.6704563492063492,
+              "tenant": 0.6836507936507936
             },
             {
               "metric": "correct_refusal_rate",
@@ -4205,20 +4380,20 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.2375,
-              "tenant": 0.2375
+              "pool": 0.2125,
+              "tenant": 0.2125
             }
           ],
           "slices_changed": 19,
           "slices_beyond_band": [],
-          "top_context_changed": 129,
+          "top_context_changed": 136,
           "refusal_changed": 0,
           "all_zero_rerank": {
             "pool": 22,
             "tenant": 23,
             "items": 454
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         },
         {
           "fixture_mode": "ingest",
@@ -4226,18 +4401,18 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.6942771084337349,
-              "tenant": 0.7198795180722891
+              "pool": 0.7545180722891566,
+              "tenant": 0.7725903614457831
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.7063253012048193,
-              "tenant": 0.7274096385542169
+              "pool": 0.766566265060241,
+              "tenant": 0.7786144578313253
             },
             {
               "metric": "mrr",
-              "pool": 0.6356676706827309,
-              "tenant": 0.6583835341365463
+              "pool": 0.6908885542168675,
+              "tenant": 0.7045682730923695
             },
             {
               "metric": "correct_refusal_rate",
@@ -4246,27 +4421,27 @@
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.24096385542168675,
-              "tenant": 0.24096385542168675
+              "pool": 0.1897590361445783,
+              "tenant": 0.1897590361445783
             }
           ],
           "slices_changed": 26,
           "slices_beyond_band": [
             "category:scanned:recall_at_10 1.0000 -> 0.9286 (n 14)"
           ],
-          "top_context_changed": 219,
+          "top_context_changed": 233,
           "refusal_changed": 0,
           "all_zero_rerank": {
-            "pool": 28,
+            "pool": 27,
             "tenant": 41,
             "items": 602
           },
-          "golden_manifest_sha256": "ee414c493caf28de3b3034543d9d2de95f648712e7196ea999b8eeb49edc6148"
+          "golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
         }
       ]
     },
     {
-      "group": 23,
+      "group": 24,
       "representative": "eval/config/phase44-local-rerank-stats-comparison.json#voice-pool-prechunked",
       "sources": [
         "eval/config/phase44-local-rerank-stats-comparison.json#voice-pool-prechunked",
@@ -4280,31 +4455,31 @@
           "overall": [
             {
               "metric": "recall_at_5",
-              "pool": 0.9145833333333333,
-              "tenant": 0.9125
+              "pool": 0.9,
+              "tenant": 0.8979166666666667
             },
             {
               "metric": "recall_at_10",
-              "pool": 0.9145833333333333,
-              "tenant": 0.9125
+              "pool": 0.9,
+              "tenant": 0.8979166666666667
             },
             {
               "metric": "mrr",
-              "pool": 0.821875,
-              "tenant": 0.8351388888888889
+              "pool": 0.8100694444444444,
+              "tenant": 0.8205555555555556
             },
             {
               "metric": "correct_refusal_rate",
-              "pool": 0.1568627450980392,
-              "tenant": 0.1568627450980392
+              "pool": 0.17647058823529413,
+              "tenant": 0.17647058823529413
             },
             {
               "metric": "false_refusal_rate",
-              "pool": 0.008333333333333333,
-              "tenant": 0.008333333333333333
+              "pool": 0.03333333333333333,
+              "tenant": 0.03333333333333333
             }
           ],
-          "slices_changed": 22,
+          "slices_changed": 21,
           "slices_beyond_band": [],
           "top_context_changed": 112,
           "refusal_changed": 0,
@@ -4313,7 +4488,7 @@
             "tenant": 0,
             "items": 0
           },
-          "golden_manifest_sha256": "6bda35270c3be23dcdfd52e7dbf8caed9697a7abe2da954fc1d79c2651faf646"
+          "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
         }
       ]
     }
