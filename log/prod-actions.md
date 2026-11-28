@@ -494,3 +494,12 @@
   (710 blocks read from disk, 1400 hit); threshold 0.5 -> 7.9 ms (0 read, 2110 hit). Same 15 rows. The low voice threshold makes the
   RPC about 50x slower; the 0.15 run was also the first to touch disk, so part of the gap may be cache. Both H1 (keyword fallback) and
   H2 (threshold) are visible.
+
+## 2026-11-28 PROD read-only smoke for dpl_6ViikhxhtAr4ognYUm1wdWifvjem (main c5308abc, dub1) and Italian checks (owner said "跑")
+- Connector, read-only. rag_access_readiness ready; rag_vector_sync_access_readiness (service_role) ready; schema_migrations unchanged
+  (240 rows, newest train47_0748; train counts as before). Postgres logs 21:55-now: 0 ERROR/FATAL/PANIC, only the old collation
+  mismatch WARNING (186 before 22:25, 164 after). Edge logs: 0 5xx; only 404 on /rest/v1/pg_extension (16 before, 4 after).
+- Italian (branch quick/prod-add-italian 4515a0fd): active embedding profile openai-3-small-1536 (text-embedding-3-small, 1536); 0745
+  rag_language_add_candidates present. Selection computed in SQL with the 0745 predicate and the selectLanguageAdd grouping (the npm
+  command needs the PROD service-role env, which this desk does not hold): 1 current ready document; und 0, scanned 0; it has no
+  ingest_fingerprint, so it cannot be stale. Total 0 -> no rebuild needed. RAG_SUPPORTED_LANGUAGES not changed (orchestrator's deploy).
