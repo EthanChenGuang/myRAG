@@ -255,3 +255,15 @@
 - First call of 0728 timed out (the connector's confirmation got no answer); schema_migrations showed nothing applied, re-sent once.
 - Applied, md5 match: train42_0728_purge_foreign_stores 7ed6baf19df4f36fc58e76fe11bc5f59; train42_0729_source_purge_daily_cap 20582200c59c65f127b422e1b212032d.
 - Paused before 0905 (owner decision on how to send the two largest sections, 0905 58 KB and 0936 60 KB). Each section is its own transaction, so the database is consistent at this point.
+- Continued after the owner said "继续" and chose the token for the remaining parts. The token answered 403 on PROD (no access to that
+  org), so no token call reached PROD; the remaining parts went through the connector as before. The token stays EVAL-only.
+- Applied, md5 match (all 10): 0728 7ed6baf19df4f36fc58e76fe11bc5f59; 0729 20582200c59c65f127b422e1b212032d;
+  0905 2f8b9597c269623f496bdccd8fb88f48; 0935 c7612a6a5b5387d810efaa1c7941da4c; 0932 fb19f86eec4c55e957f02fde5dd2dd8f;
+  0936 398f766e187dfa6bf68f08e0e63d3e5b; 0938 145593b9e49dae4d1e1b22f9401e3143; 0992 5093b736b99eb09a69acbf578c8a7bb0;
+  0746 164d7e2d608b441f9a900c36adcbc3e8; r24 915c10020916c6fd90a9e1b4623f88a7.
+- Verify (same as EVAL): all objects present; 3 new tables RLS on, 0 policies; one overload each of the 4 search functions; p_df_mode
+  last with DEFAULT 'raw'; 26 functions service_role only with search_path=""; identifier fragment in 4; defaults unchanged
+  (0 cluster tenants, 0 paused runs); 2 fine-tune and 4 lexical CHECK constraints present; readiness ready; inventory 5 lexical
+  purge_step + state exempt; purge_lineage folds lexical stats, purge_verify reports them.
+- DROPs: only the catalog-lookup function drops (0932, 0936, 0938), trigger drops (0905), and CHECK constraint drop/re-add (0905, 0992),
+  each re-created in the same transaction. No data deleted. Train 42 on PROD is complete.
