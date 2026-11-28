@@ -36,6 +36,8 @@ COMPOSITION_FAILURES = frozenset(
     {"no_answer_share_below_min", "required_no_answer_kind_missing"}
 )
 NIGHTLY_ROLE = "nightly"
+REPORT_ONLY = "report_only"
+ABSOLUTE_MODES = frozenset({"enforce", "report"})
 
 Runner = Callable[..., subprocess.CompletedProcess]
 
@@ -46,6 +48,7 @@ class NightlyOutcome:
     report_paths: dict[str, Path] = field(default_factory=dict)
     counts: dict[str, int] = field(default_factory=dict)
     failed_checks: tuple[str, ...] = ()
+    report_only_checks: tuple[str, ...] = ()
     effective_config_hash: str | None = None
 
     def part(self, name: str) -> ReleaseGatePart:
@@ -109,11 +112,14 @@ def _item_count(report_json: Path) -> int | None:
 
 
 def _absolute_parts(
-    code: int, absolute_json: Path
-) -> tuple[tuple[ReleaseGatePart, ...], tuple[str, ...]]:
+    code: int, absolute_json: Path, mode: str = "enforce"
+) -> tuple[tuple[ReleaseGatePart, ...], tuple[str, ...], tuple[str, ...]]:
+    """(parts, enforced failures, report-only codes). In report mode the absolute codes are recorded, never gating."""
     data = _read_json(absolute_json)
     if code not in (0, EXIT_ABSOLUTE, EXIT_COMPOSITION) or not isinstance(data, dict):
-        return _both("failed", INTERNAL_ERROR), (INTERNAL_ERROR,)
+        return _both("failed", INTERNAL_ERROR), (INTERNAL_ERROR,), ()
+    if data.get("mode", "enforce") != mode or (mode == "report" and code != 0):
+        return _both("failed", INTERNAL_ERROR), (INTERNAL_ERROR,), ()
     failed = [
         str(entry) for entry in data.get("failed") or [] if isinstance(entry, str)
     ]
@@ -131,21 +137,27 @@ def _absolute_parts(
         else:
             absolute_codes.append(entry)
     if code != 0 and not absolute_codes and not floor_failed:
-        return _both("failed", INTERNAL_ERROR), (INTERNAL_ERROR,)
-    absolute = (
-        _part("nightly_absolute", "failed", _join(absolute_codes))
-        if absolute_codes
-        else _part("nightly_absolute", "passed")
-    )
+        return _both("failed", INTERNAL_ERROR), (INTERNAL_ERROR,), ()
+    report_only = mode == "report"
+    if report_only:
+        absolute = _part(
+            "nightly_absolute", "passed", _join([REPORT_ONLY, *absolute_codes])
+        )
+    elif absolute_codes:
+        absolute = _part("nightly_absolute", "failed", _join(absolute_codes))
+    else:
+        absolute = _part("nightly_absolute", "passed")
     floors = (
         _part("judge_floors", "failed", FLOOR_NOT_MET)
         if floor_failed
         else _part("judge_floors", "passed")
     )
+    enforced = [] if report_only else absolute_codes
     names = tuple(
-        dict.fromkeys([*absolute_codes, *([FLOOR_NOT_MET] if floor_failed else [])])
+        dict.fromkeys([*enforced, *([FLOOR_NOT_MET] if floor_failed else [])])
     )
-    return (absolute, floors), names
+    recorded = tuple(dict.fromkeys(absolute_codes)) if report_only else ()
+    return (absolute, floors), names, recorded
 
 
 def run_nightly_tier(
@@ -159,8 +171,11 @@ def run_nightly_tier(
     exclude_env: Iterable[str] = (),
     fingerprint: Callable[[], str | None] = running_fingerprint,
     python: str = sys.executable,
+    absolute_mode: str = "enforce",
 ) -> NightlyOutcome:
     """Runs the nightly tier on one golden set; never raises on a child failure (D-33)."""
+    if absolute_mode not in ABSOLUTE_MODES:
+        raise ValueError(f"absolute_mode must be one of {sorted(ABSOLUTE_MODES)}")
     golden_path = Path(golden).resolve()
     out = Path(out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -181,7 +196,9 @@ def run_nightly_tier(
         return int(completed.returncode)
 
     def finish(
-        parts: tuple[ReleaseGatePart, ...], failed: tuple[str, ...] = ()
+        parts: tuple[ReleaseGatePart, ...],
+        failed: tuple[str, ...] = (),
+        report_only: tuple[str, ...] = (),
     ) -> NightlyOutcome:
         counts: dict[str, int] = {}
         items = _item_count(paths["report"])
@@ -194,6 +211,7 @@ def run_nightly_tier(
             report_paths=present,
             counts=counts,
             failed_checks=failed,
+            report_only_checks=report_only,
             effective_config_hash=_effective_hash(paths["run"]),
         )
 
@@ -250,7 +268,7 @@ def run_nightly_tier(
     absolute = [
         python, "-m", "rag_eval.absolute_gate", "check",
         "--report", str(paths["report"]), "--gates", str(QUALITY_GATES), "--tier", "nightly",
-        "--calibration", str(JUDGE_CALIBRATION), "--mode", "enforce", "--out", str(out),
+        "--calibration", str(JUDGE_CALIBRATION), "--mode", absolute_mode, "--out", str(out),
     ]  # fmt: skip
     if judge_code == 0 and paths["judge"].exists():
         absolute += ["--judge-report", str(paths["judge"])]
@@ -258,8 +276,10 @@ def run_nightly_tier(
     if running:
         absolute += ["--judge-fingerprint", running]
     paths["absolute"].unlink(missing_ok=True)
-    parts, failed = _absolute_parts(call(absolute), paths["absolute"])
+    parts, failed, report_only = _absolute_parts(
+        call(absolute), paths["absolute"], absolute_mode
+    )
     if judge_code != 0:
         parts = (parts[0], _part("judge_floors", "failed", JUDGE_FAILED))
         failed = tuple(dict.fromkeys([*failed, JUDGE_FAILED]))
-    return finish(parts, failed)
+    return finish(parts, failed, report_only)
