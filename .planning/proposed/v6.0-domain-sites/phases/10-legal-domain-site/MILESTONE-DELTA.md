@@ -1,15 +1,15 @@
 # Phase 10 v2: delta for the milestone files (PROPOSED)
 
 **For:** the orchestrator, to merge into `REQUIREMENTS.md`, `ROADMAP.md` and the Phase 9 input of milestone v6.0. This file changes none of them.
-**Written:** 2026-11-28 by the Phase 10 planning run on branch `plan/legal-phase10-v2`, from `10-CONTEXT.md` (D-22 to D-63), `10-RESEARCH.md` (sections R1 to R6) and the v2 plans 10-08 to 10-21.
+**Written:** 2026-11-28 by the Phase 10 planning run on branch `plan/legal-phase10-v2`, from `10-CONTEXT.md` (D-22 to D-63), `10-RESEARCH.md` (sections R1 to R6) and the v2 plans 10-08 to 10-23 (revision 1 of the same day split 10-09 into 10-09 and 10-22, and 10-21 into 10-21 and 10-23; no content of this delta changed with it).
 **Rule kept:** everything proposed for product code is domain-neutral (DOM-07, D-52). No domain string is proposed for the repository.
 
 ## (a) Legal-specific requirements, provisional ids SITE-13 to SITE-16
 
 The milestone session owns the final numbers. Each is instantiated by Phase 10 only; a later domain may reuse the text with its own resources.
 
-- [ ] **SITE-13** (PROPOSED, Legal: terminology import): The site's dictionary is tenant data built from terminology resources admitted in the licence register (Legal: EuroVoc and the IATE download file) and from an abbreviation table written and fully reviewed by the domain reviewer. Entries are equivalences inside the site language only (preferred and non-preferred terms, synonyms, abbreviation and expansion); broader, narrower and related terms and translation pairs are never imported. The selection rules are registered before the build and fitted on TRAIN-split documents only; no golden item, DEV or TEST document or result is read. The dictionary is written only through the existing admin import path (dry run first, versioned, audited), into the tenant layer of one organisation; a second organisation without a dictionary shows no match. Each source is measured as an arm on DEV against the same site without the switch (query-time expansion, its dense variant, the lexical dictionary after a relex), and a source that adds nothing is left out. Plans 10-09, 10-17.
-- [ ] **SITE-14** (PROPOSED, Legal: public benchmark scoring): Suitability rules for public sets are registered before any benchmark file is opened (site language; terms that allow evaluation, read on the primary page; queries with relevance judgements or an answer key with searchable support; not only classification or tagging). A suitable set enters the public kind of the scorecard; an unsuitable one may only feed a derived probe, registered before it is built, labelled derived in every record, measuring the retriever stack only. Each used set is divided once into a public-dev part for arms and a public-test part read only by the scorecard, once per registered arm, each read in the test-split ledger. A corpus document that is in a public part is never TRAIN. An arm built from a resource is not read on a probe built from the same resource. The record states in plain words what the public kind covers and what it does not. Plans 10-08, 10-11, 10-21.
+- [ ] **SITE-13** (PROPOSED, Legal: terminology import): The site's dictionary is tenant data built from terminology resources admitted in the licence register (Legal: EuroVoc and the IATE download file) and from an abbreviation table written and fully reviewed by the domain reviewer. Entries are equivalences inside the site language only (preferred and non-preferred terms, synonyms, abbreviation and expansion); broader, narrower and related terms and translation pairs are never imported. The selection rules are registered before the build and fitted on TRAIN-split documents only; no golden item, DEV or TEST document or result is read. The dictionary is written only through the existing admin import path (dry run first, versioned, audited), into the tenant layer of one organisation; a second organisation without a dictionary shows no match. Each source is measured as an arm on DEV against the same site without the switch (query-time expansion, its dense variant, the lexical dictionary after a relex), and a source that adds nothing is left out. Plans 10-09, 10-22, 10-17.
+- [ ] **SITE-14** (PROPOSED, Legal: public benchmark scoring): Suitability rules for public sets are registered before any benchmark file is opened (site language; terms that allow evaluation, read on the primary page; queries with relevance judgements or an answer key with searchable support; not only classification or tagging). A suitable set enters the public kind of the scorecard; an unsuitable one may only feed a derived probe, registered before it is built, labelled derived in every record, measuring the retriever stack only. Each used set is divided once into a public-dev part for arms and a public-test part read only by the scorecard, once per registered arm, each read in the test-split ledger. A corpus document that is in a public part is never TRAIN. An arm built from a resource is not read on a probe built from the same resource. The record states in plain words what the public kind covers and what it does not. Plans 10-08, 10-11, 10-21, 10-23.
 - [ ] **SITE-15** (PROPOSED, Legal: model arms): The frozen embedding and reranker candidates of the research are arms chosen by result, never by name. The fine-tune arm uses the Phase 6.1 pipeline as it is on trunk, on TRAIN-split document groups only: a derived TRAIN-only bundle with per-chunk assertions before query generation, excluding DEV and TEST groups, golden evidence, every public benchmark document and share-alike text; staged (pilot, then a sample, then the full set only on a registered rule and a second approval); the tenant's consent recorded first; the model scored in memory against its own frozen base and the DEV reference; no slot bound and no profile or binding activated except later through the existing activation path with real-item evidence. Training and serving costs are new resources with their own approved caps. Plans 10-07, 10-11, 10-15, 10-18.
 - [ ] **SITE-16** (PROPOSED, Legal: system prompt): The site's system prompt is deployment configuration with the `{{context}}` placeholder kept exactly once and its text outside the repository; it carries the notice the owner requires (Legal: that the site gives no legal opinion); the domain reviewer reads the prompt and the notice wording before it is measured; it is an arm on DEV against the general prompt on answer-level metrics, with retrieval and the strict refusal proven identical between the two runs and the prompt that ran proven by its hash in the traces. Plan 10-16.
 
@@ -90,9 +90,9 @@ Already proposed as CAP-01 to CAP-10 and unchanged: unit locators, import-suppli
 7. The legal scorecard record exists: the three kinds of items reported, two verdict reads on gate population `real`, every read of a sealed set in the test-split ledger, and the verdict `better` or `no_gain`; the owner's settings decision follows from it.
 8. Go-live (the Phase 8 checklist, executed for Legal) builds a clean production project with the configuration the record names, re-points `rag-leg.laoxiang.app`, and keeps the pre-launch project as legal-staging.
 
-**Live verification:** The whole phase is live work on the legal pre-launch project. Human steps: project creation and token (10-01); sign-up, public address and admin check (10-04); the lawyer's golden review (10-06), abbreviation table and samples (10-09), real set (10-13) and prompt reading (10-16); the IATE export (10-09); storage acceptance (10-14); the GPU host and go (10-18); Reference B values, candidate acceptance and vendor decisions (10-20); the go for the sealed read and the settings decision (10-21).
+**Live verification:** The whole phase is live work on the legal pre-launch project. Human steps: project creation and token (10-01); sign-up, public address and admin check (10-04); the lawyer's golden review (10-06), abbreviation table and samples (10-22), real set (10-13) and prompt reading (10-16); the IATE export (10-09); storage acceptance (10-14); the GPU host and go (10-18); Reference B values, candidate acceptance and vendor decisions (10-20); the go for the sealed read (10-21) and the settings decision (10-23).
 
-**Plans:** 21 plans in 9 waves (10-01 to 10-21, see `phases/10-legal-domain-site/10-PLAN-INDEX.md`). Still later: the Phase 9 capability arms, the fine-tune full run and any activation, a second scorecard attempt, and the go-live itself.
+**Plans:** 23 plans in 10 waves (10-01 to 10-23, see `phases/10-legal-domain-site/10-PLAN-INDEX.md`). Still later: the Phase 9 capability arms, the fine-tune full run and any activation, a second scorecard attempt, and the go-live itself.
 
 Plans:
 **Wave 1**
@@ -105,13 +105,14 @@ Plans:
 - [ ] 10-03-PLAN.md — In-memory first experiment against the pre-registered rules
 - [ ] 10-05-PLAN.md — Baseline ingest into the reference organisation with the repository as it is
 - [ ] 10-06-PLAN.md — Golden set v1: draft, checks, lawyer review, ids the tools keep, freeze (human)
-- [ ] 10-09-PLAN.md — Terminology build, the lawyer's abbreviation table and sample review, dry-run imports (human)
+- [ ] 10-09-PLAN.md — Terminology sources and build by the registered rules (human: the IATE export)
 - [ ] 10-10-PLAN.md — Identifier, attribute and structure tenant files; Phase 9 tenant files
 **Wave 4**
 - [ ] 10-07-PLAN.md — Baseline evaluation, dense and rerank comparisons, failure report, owner checkpoint (human)
 - [ ] 10-11-PLAN.md — Public-dev probes in memory, pilot first
 - [ ] 10-12-PLAN.md — Site route tracer, Reference A probe, query-side ladder on the reference organisation
 - [ ] 10-13-PLAN.md — The real set written and labelled by the lawyer, sealed (human)
+- [ ] 10-22-PLAN.md — The lawyer's abbreviation table and sample review, dry-run imports (human)
 **Wave 5**
 - [ ] 10-14-PLAN.md — Second index organisation, tenant data, identifier index and filter arms (human)
 - [ ] 10-15-PLAN.md — Fine-tune data from TRAIN only: consent, bundle, pilot, stage 1, kit
@@ -124,8 +125,10 @@ Plans:
 **Wave 8**
 - [ ] 10-20-PLAN.md — Configuration record, both references, owner acceptance, scorecard registration (human)
 **Wave 9**
-- [ ] 10-21-PLAN.md — The legal scorecard: verdict `better` or `no_gain`, owner's settings decision (human)
+- [ ] 10-21-PLAN.md — The legal scorecard, run part: the owner's go, the registered reads, the site restored (human)
+**Wave 10**
+- [ ] 10-23-PLAN.md — The legal scorecard, verdict part: verdict `better` or `no_gain`, owner's settings decision (human)
 
-**Order note for the roadmap:** Phase 9 is still planned in detail after plan 10-07 delivers the baseline failure report. Plans 10-08 to 10-21 need only trunk. The capability arms and a second scorecard attempt wait for Phase 9 and for real items no arm has read.
+**Order note for the roadmap:** Phase 9 is still planned in detail after plan 10-07 delivers the baseline failure report. Plans 10-08 to 10-23 need only trunk. The capability arms and a second scorecard attempt wait for Phase 9 and for real items no arm has read.
 
-**Traceability note for `REQUIREMENTS.md`:** note 3 ("Legal, DOM-01 to DOM-14 ... later waves") can now point to the coverage table of `10-PLAN-INDEX.md`. SITE-09 is no longer partial in wave 4 only; SITE-11 maps to plans 10-20 and 10-21; SITE-12 and DOM-09 are partial in plan 10-21 and completed by the go-live and by the first settings change after it.
+**Traceability note for `REQUIREMENTS.md`:** note 3 ("Legal, DOM-01 to DOM-14 ... later waves") can now point to the coverage table of `10-PLAN-INDEX.md`. SITE-09 is no longer partial in wave 4 only; SITE-11 maps to plans 10-20 and 10-23; SITE-12 and DOM-09 are partial in plan 10-23 and completed by the go-live and by the first settings change after it.

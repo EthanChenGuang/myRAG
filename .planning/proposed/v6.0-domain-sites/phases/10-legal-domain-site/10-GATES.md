@@ -1,10 +1,11 @@
-# Phase 10 gate pre-registration (plans 10-01 to 10-21)
+# Phase 10 gate pre-registration (plans 10-01 to 10-23)
 
 Registered and pushed with the plans on branch `plan/legal-domain`, before any corpus was downloaded, any question drafted or any experiment run (10-CONTEXT D-13; the pre-registration pattern of Phase 4.2 D-37 and `04.4-24-GATES.md`). Plans run these rules and never edit them after a result exists. A failed rule is recorded as failed; nothing is tuned toward a pass.
 
 **What was registered when.**
 - v1, 2026-11-28, branch `plan/legal-domain`: the common definitions and groups G1 to G4 (plans 10-03, 10-05, 10-06, 10-07).
 - v2, 2026-11-28, branch `plan/legal-phase10-v2`, after the owner approved the domain briefs and before any corpus file, benchmark file, terminology file, training pair, tenant file or run existed: the section "Vocabulary and registered objects (v2)", groups G5 to G16 (plans 10-08 to 10-21 and the amended steps of 10-02, 10-03 and 10-06) and the reading rules G17 of the Phase 9 capability arms. G1 to G4 are unchanged except one added row, G3-7, marked in place with its reason; no run governed by G3 existed when it was added.
+- Revision 1, 2026-11-28, same branch, before any run existed: plan numbers only. Plans 10-09 and 10-21 were split to keep each plan within three tasks, so group G6 is now run by plans 10-09 (build), 10-22 (review and dry runs) and 10-10, and group G16 by plans 10-21 (the reads, rules G16-1, G16-3, G16-4, G16-8, the run part of G16-7 and G16-11) and 10-23 (the verdict, rules G16-2, G16-5 to G16-7, G16-9 to G16-11). No rule, value, cap or id changed.
 - The ids continue one scheme, G5, G6 and so on. The research notes' `GP-*` rules are in G5 and G7, the terminology selection rules 1 to 12 and `GI` in G6 and G9, `G-site` in G8 to G11, `G-FT-*` in G12, `G-PR` in G13, `GR` in G14, `GS` in G16.
 - A rule that turns out wrong is changed by a new commit made before the affected run, with the reason; never after a result.
 
@@ -108,7 +109,7 @@ Everything below was registered before any governed file was taken or any govern
 | G5-11 a later set (D-63) | If the JuriFindIT authors' written permission is recorded, its parts and probe rules are registered by a new commit of this file before any of its files is opened. Until then no rule here carries a JuriFindIT part |
 | G5-12 spend | Plan 10-08 makes no paid call |
 
-## G6. Terminology selection and tenant files (plans 10-09, 10-10)
+## G6. Terminology selection and tenant files (plans 10-09, 10-22, 10-10)
 
 Registered before the build (D-27). Thresholds are starting values; they are not changed after any DEV arm has run.
 
@@ -123,10 +124,10 @@ Registered before the build (D-27). Thresholds are starting values; they are not
 | G6-7 abbreviation track (D-31) | No abbreviation is taken by rule alone: every row is approved or written by the reviewer. Canonical side: the full form as the official citation rules write it. An abbreviation with two expansions in legal use is left out unless the reviewer names one as dominant; one equal to a common word after normalisation is left out. A row whose abbreviation has only single-letter parts is flagged `workaround`, written with the abbreviation as the canonical side of an `equivalent` entry, used in the `RAG_TERMINOLOGY` arm only and left out of the dense build (D-62) |
 | G6-8 reviewer reading | Samples, seed 20261128: every abbreviation row; 150 EuroVoc sets stratified by microthesaurus; 100 IATE sets of reliability 4; 150 of reliability 3; 50 Deprecated variants when they are included. A rejected entry is removed. A stratum with more than 10% rejected is not imported as built: the fixed next step is reliability 4 only for IATE and domain 12 only for EuroVoc, and that stratum is sampled once more. Decisions come only from the reviewer's own input. Without a reviewer: "G6-8: not met: no reviewer" and no dictionary is imported |
 | G6-9 no leakage (D-27) | The build opens TRAIN-split documents only and asserts it per file; it reads no golden item, no DEV or TEST document and no result. Record lines `documents outside TRAIN read: 0` and `golden or result files read: 0` |
-| G6-10 dry run (D-25) | Each file validates on the admin import route with `dry_run` true and zero issues, inside the limits (1 MB and 5,000 rows per file, 16 variants and 64 characters per term). Plan 10-09 applies nothing. The preview route confirms or refutes the single-letter reading; refuted means the `workaround` rows are removed |
+| G6-10 dry run (D-25) | Each file validates on the admin import route with `dry_run` true and zero issues, inside the limits (1 MB and 5,000 rows per file, 16 variants and 64 characters per term). Plans 10-09 and 10-22 apply nothing. The preview route confirms or refutes the single-letter reading; refuted means the `workaround` rows are removed |
 | G6-11 identifier and structure files (D-30) | Document key: URN:NIR, CELEX (ELI as alias) or ECLI, exactly as the source gives it. Attribute schema: the 11 definitions of `TERMINOLOGY.md` 6.3. Identifier patterns: the six candidates of 6.4, each accepted by the application's pattern test on TRAIN text, a refused one rewritten once or dropped. Rule set and header template written from TRAIN documents; the rule set's dry-run import ends with exit 2 and zero invalid entries. Plan 10-10 saves nothing to a tenant |
 | G6-12 Phase 9 files | Unit addresses in both spellings, per-unit validity dates and the alias seed are prepared and hashed. Nothing reads them in this phase |
-| G6-13 spend | Plans 10-09 and 10-10 make no paid call |
+| G6-13 spend | Plans 10-09, 10-22 and 10-10 make no paid call |
 
 ## G7. Public-dev probes (plan 10-11)
 
@@ -275,7 +276,7 @@ Without a reviewer who can deliver the set: G14 is recorded "not met: no real se
 | G15-8 band | 0.02 unless V-5's exception was registered |
 | G15-9 no candidate | With no selected candidate the scorecard still scores the references and records `no_gain` |
 
-## G16. The legal scorecard (plan 10-21)
+## G16. The legal scorecard (plans 10-21 and 10-23)
 
 Instantiates `DOMAIN-SCORECARD.md` for Legal, with the route of D-53.
 
