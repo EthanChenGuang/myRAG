@@ -278,3 +278,13 @@
 - Note for PROD: the file header says "DROP sections: none", but 0742 drops rag_vector_sync_document_rows and rag_vector_sync_chunk_row
   (DROP FUNCTION IF EXISTS) and re-creates them in the same transaction with access_groups added to the result, grants re-applied.
 - PROD precheck (read-only, connector): no train43 rows; train42 = 10; both 0705 read functions present; 0 enabled targets; readiness ready.
+
+## 2026-11-28 PROD train 43 (owner said "跑", after accepting the 0742 DROP note)
+- list_projects confirmed ppvywaxrycaxrtrrditl. Applied through the connector, verbatim from ops/sql/train43-live.sql (3958941ee).
+- md5 match (all 4): 0742 fa4f97e210a4e1b002e0ff25c4a58a73; 0743 2388253579fca64a2c2665f0a6b9d45b; 0744 fef64752a7eee1d14152d2236eea35f6;
+  0745 90a33f66e631a605a65972f08c1440e6.
+- Verify (same as EVAL): all 9 objects present; rag_rollouts and rag_rollout_tenants RLS on, 0 policies, no client SELECT; 18 functions
+  search_path="", service_role only; SECURITY DEFINER only the two 0702 trigger functions; 0 rollouts, 0 re-sync rows, 0 enabled targets;
+  readiness ready.
+- DROPs: only the 0742 drop/re-create of rag_vector_sync_document_rows and rag_vector_sync_chunk_row (same transaction, grants re-applied).
+  No data deleted. Train 43 on PROD is complete.
