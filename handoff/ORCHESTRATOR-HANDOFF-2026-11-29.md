@@ -126,3 +126,29 @@ Full detail is in the ledger.
 - The release gate measures the shipped defaults, not PROD; plan pending in 05.3. The refusal metric misreads prose declines; plan pending.
 - PROD knowledge base holds only 1 document.
 - Owed: `/gsd-verify-work` for phases 06.2 and 04.4 when they close; `/gsd-audit-milestone` before closing v5.0. Its 16 live checks stay pending.
+
+## 10. Final pause replies (received ~23:52–23:55Z; these supersede §5 where they differ)
+- **06.2-31**: COMPLETE. SUMMARY at ff23071b; branch tip 6d0934fb adds only `.continue-here.md`.
+  - Final parity: text and ingest paired.all_zero, absolute gate PASS; voice paired.all_zero (absolute gate report-only, as known).
+  - RAG_REFUSAL_FLOOR_TRANSLATED is eligible (translated floor 0.580034).
+  - Next: put it in the train, then dispatch 06.2-48.
+- **Medical 8.1** (plan/v6-domain-tuning @ 9a9d41aa): 20 plans in 15 waves. Plan-check iteration 2 found 0 blockers, 3 warnings and 3 info (see 08.1-PLAN-CHECK.md). The revision was not started.
+  - Handoff: `.planning/proposed/v6.0-domain-sites/phases/08.1-medical-site-tuning/.continue-here.md`. It was written by hand, because gsd-pause-work would write the v5.0 STATE.md.
+- **Legal Phase 10 v2** (plan/legal-phase10-v2 @ f534917f): 23 plans in 10 waves, gates G5–G17, OWNER-STEPS decisions 19–42, MILESTONE-DELTA.md. Iteration 1 found 0 blockers and 3 warnings, fixed in e20b2be4. Iteration 2 (Opus) was stopped with no result. Next: re-run the check on HEAD.
+- **05.3 nightly PROD-matching config** (plan/05.3-nightly-prod-config @ b599abae): D-61..D-67 and plans 05.3-53..59 at d30d8be5. The check found 0 blockers, 2 warnings and 4 info. The commit just before HEAD is an UNVALIDATED WIP revision. Next: review that diff, finish the revision, then a full re-check.
+  - Execution blockers: ship_check needs population `real`; PROD settings checkpoint H-11; VOYAGE_API_KEY CI secret H-12.
+  - Numbering: carry-forward also plans to use D-61+ and 05.3-53+. Renumber one of the two at merge.
+- **05.3 gate carry-forward** (plan/05.3-gate-carry-forward @ acee6adc): main and #156 merged in. The run stopped before any agent; nothing is written yet. Next: CONTEXT D-numbers (coordinate with the line above), then the researcher.
+  - Note: it overwrote `.planning/HANDOFF.json` on its branch. Do not take that file into a train.
+- **Phase 5.4 injection layer 2** (plan/injection-defense-layer2 @ cca1ef78): CONTEXT, RESEARCH, PATTERNS and VALIDATION done. Plans 05.4-01..13 are UNCHECKED WIP; about 18 plans and the index remain. Next: re-spawn the planner, then the checker.
+- **Keyword-fallback quick** (quick/voice-keyword-fallback-speed @ 3db967fd, code at ff3ef6c0):
+  - F2: one RPC.
+  - F3: migration **1016** with trigram indexes and the RPC.
+  - stage_counts: candidates_in/out added.
+  - Passed: tsc, typecheck:new, parity 24/24, vitest 343/343, voice 236.
+  - NOT run yet: the rag-db catalog batch (search-path-empty, schema-migrations, quarantine-retrieval, access-catalog-sentinel, purge-store-coverage). Run it before the train.
+  - Handoff and EVAL apply note: `.planning/quick/261128-woi-voice-keyword-fallback-speed/`.
+- **Owner desk**: paused. Log ops/owner-actions @ 4ec586e0c. Nothing half-done.
+  - Open items: desk item 22 step 2 (needs DeepInfra and OpenRouter keys; deferred), item 24 WhatsApp, item 27 connectors.
+  - EVAL keeps the red-team workspace, RAG_EVAL_SECRET, and the switches at their default values (not deleted).
+- **Shared-file caution**: several branches carry their own `.planning/HANDOFF.json`. A train builder must not take a side branch's HANDOFF.json or STATE.md over main's; keep main's.
