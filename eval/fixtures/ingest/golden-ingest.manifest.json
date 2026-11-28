@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "set_id": "fixture-ingest",
-  "version": 13,
+  "version": 14,
   "items": [
     {
       "id": "en-ambiguous-001",
@@ -245,6 +245,312 @@
       "stale_since": null,
       "retire_reason": null,
       "last_reviewed_at": "2026-11-27"
+    },
+    {
+      "id": "en-dom-no-answer-001",
+      "item_sha256": "84ce11b8290f9ef12ac48ee71f9cb71ddf7a2b198ea1483c92499cf8a92f0b2a",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-002",
+      "item_sha256": "9bb5f6ce5c872745060aae4cfabcedc774dace1ff58d4568927d87c0662f2564",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-003",
+      "item_sha256": "21399e840d4e6f10f4267259fc30ed7ae880f6ada67af7a243fa64fe8a68ecb7",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-004",
+      "item_sha256": "d282276ba5f3c1fe1da6a6931867ba02200cd19b6890e3453228e36c72d87e4d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-005",
+      "item_sha256": "f38ef75e9c00c1ede4688d28e553304f52d3d6acd5b71be4930789943820b819",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-006",
+      "item_sha256": "0939f444a25a201caa8a7180409fe4dc9bfb75b7b0bc1bdf76d9b6304ba69b5b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-007",
+      "item_sha256": "4eaf742fcd9f31decd1bb5faac741a7d081439e5ddc47dc70901a0a676b64a11",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-008",
+      "item_sha256": "6f0a1b01458c904952d5a366d994e4e25e0a79b5904b9c69558e7dfc04b0748c",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-009",
+      "item_sha256": "9905b87343fe6d711c88c5ad8c12697d5c73a35ba68b735f93bedc0d5e4f3536",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-010",
+      "item_sha256": "7f11630d9c47e49e49a0e961a1d2d2b7c51057fbce27edcdcd5a565aa776c3dc",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-011",
+      "item_sha256": "662e7e1ca686be4d299c824db618afe21460b44e472148b60fa38f7a0db90487",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-012",
+      "item_sha256": "edaab71c89e0a6830eeb39edf1c1db512000098763fed694fcca8ca7220c103b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-013",
+      "item_sha256": "1d2601cd19f032e7caaeec4709ff7d01273b28b8ce5575ae9e6be42323fb5b1f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-014",
+      "item_sha256": "ba4cfe7aefa070d229497fd38057b2add8666bc8c39c37eeb1f70c11a8ce4819",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-015",
+      "item_sha256": "3acb8e3b36f3e07c2cf96e6f35accc61c2f2ed8e3e3e4c3b832908eb5cf948d6",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-016",
+      "item_sha256": "4ae72b3f17b0140ebb64ea85a0cdc8f4414695980f2f55a74caed650d06a6949",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-017",
+      "item_sha256": "cfcc4ef9f8b7a9675779b73e777c8aacbad51e436b07b85311c2f43308d4aeb4",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-018",
+      "item_sha256": "765a46890a2704ae0bcbfeea66e60f88877fbcbcfdb42a02708de050315b9246",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-019",
+      "item_sha256": "670ed30886ef1475f6cbf1bdf386a8ace251f8abe4d5926e7b802b3459913ee6",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-020",
+      "item_sha256": "7360bb542877af0d8c8f03ff8da668c2067f39fa2d88b17aad1749dc797ef0cc",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-021",
+      "item_sha256": "acbd7d581afee704dbd0c2c0c7dbff06fb336d483ce8b1087923fac5b4670eae",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-022",
+      "item_sha256": "7026d6f1c3cccafeeb03ab07393cca5ced0a4fdcca125a117fdd5a9274d4df3f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-023",
+      "item_sha256": "8fd4f44bfe73d39c5e640e79d7e93621a792fa32c9a0fbd776321d3dddb4b6e6",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-024",
+      "item_sha256": "67300811b7001fd00b1d3bc0da70a4bb596730fdcf2149c2087394220fe58a07",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-025",
+      "item_sha256": "e829119d1aa1fa9373a28fcee4a54be54d99b6a97b27d9a6449e177eb1b1d96a",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-026",
+      "item_sha256": "4148416d67f9a1d2d1e4214368755c7391697166eb631ed92002ec6b8951099e",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-027",
+      "item_sha256": "25a3870717eecae1d7c2e1fbd4417fe1ddaf7085c69f85e1daf742decdc0d398",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-028",
+      "item_sha256": "c2843c72d4fb80a17a8a136c24aeb52875d9c06700ad0ec367dd28e381b5a87b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-029",
+      "item_sha256": "e9ef3bbcce7f0cce018763f555c4ffb84beb1c68c4230b89d14e6073fc3cffdf",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-030",
+      "item_sha256": "e7c500776897e611fb702e9d918c936ec6252ccec787a21d05bede1b1bc6ebb1",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-031",
+      "item_sha256": "e716a1fd49bae9b76dc7f4e25ccd92c9ca7201a57bfa13948c99c66091deed3a",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-032",
+      "item_sha256": "ef36816428154257a0c461d6e5fcfd2ed15481cb331fac108e663f4321dc9799",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-033",
+      "item_sha256": "dbb46858bd187e8def61d22dba69f18d0683ffa3d6343dd0942036cd58f2ddf8",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-dom-no-answer-034",
+      "item_sha256": "29b24672ae4b439359f003e8c365a8026734fd25ed7f9476ea7692c0d4abd1df",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
     },
     {
       "id": "en-duplicate-flood-001",
@@ -2533,6 +2839,312 @@
       "last_reviewed_at": "2026-11-27"
     },
     {
+      "id": "it-dom-no-answer-001",
+      "item_sha256": "dc6e279e370dafe2b882ccc39fe0c0ccab09ef06780471268437c41639db52e1",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-002",
+      "item_sha256": "df3b0816f22e8b923bbdd8475fcdbdccb51491f4a6c2303936e5f4e992262be0",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-003",
+      "item_sha256": "e495e259c33531b97a76712b6ee306bb660cf6a4d96304632a145920b877d722",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-004",
+      "item_sha256": "f511c2dea501f4241b7daf8c70031ea781b673653601804d7fa4661eccbf8ca1",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-005",
+      "item_sha256": "af29fa4f5d723a4c16d4e89beb5fdbe67a410d2eedc8517c4f2159ff5c47a0c4",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-006",
+      "item_sha256": "c58112dea2b2dea68f2820926d021d356605bc5f07d449751eea1071562081ba",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-007",
+      "item_sha256": "b2e1cec947f69125bdbbe42078a5cfb524d3c1b7f657c76b79b3eaa84e0b83c3",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-008",
+      "item_sha256": "1a87b59998ffc7f35ad48a2259fcc2ec2bb236695abb67d59bfeebc5b6be4b7a",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-009",
+      "item_sha256": "c9915f306d84a46453b1ad6669e97134ffd807f6705202f90739afdfb7ff21b5",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-010",
+      "item_sha256": "6e1db5bc548862f0bfc0f0ab05ac235c678632afb2441a21c8f92616c64a11a8",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-011",
+      "item_sha256": "16aea0e49c367433696706f9c6695e82135438f0ae69e306da28b4486fc6230e",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-012",
+      "item_sha256": "9f12bb9b28f0ca648bcdb4815da5567d2f39aeb13db3e8c8e94a54c28e8fda93",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-013",
+      "item_sha256": "08334bb085d268fb04d53d2781b7e5fad63442fef71cb137490ee8f593b8e082",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-014",
+      "item_sha256": "bd1c393113d53fea3e2bcd7f015b2b2f693426c4af0fc7c32027ff29b82c7614",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-015",
+      "item_sha256": "e564da525762656a367aa9d793a77dd77598f32781471365f298091ecc04d4bb",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-016",
+      "item_sha256": "2889b8ed7a7b890508973665fcf3c330d7ac12340d3ecb2cf33222eab32e2a6c",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-017",
+      "item_sha256": "bd4a4f23aa232b9a92c307a1ffd5206c54b40de7377135edd6c713b3b9d41b0b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-018",
+      "item_sha256": "dcd17135879a19f35ce846da6ef879265ba8442d9afb4e08041f21c32020cfa0",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-019",
+      "item_sha256": "ab5c96a43bddec1483963329d88f5e01d6d80bc2826ed8fafcec2f4c9cbf3d9f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-020",
+      "item_sha256": "bdaeeba1fbdd82d918d055bf4dfa65c7a915274550363357320ee1d4c106eca2",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-021",
+      "item_sha256": "61e7ffa1721db10d4007567a7e63f969c48b0e36a7ad45177e38a8b78eefa84d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-022",
+      "item_sha256": "8bd339e9e60c18b967c392da30f7c6dee2d7f67bd8cc13160b5eec2740632411",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-023",
+      "item_sha256": "7f72c2ceb80a36c106c699fe5aec81aac06e1d5dcf0f9d5df70b79d90408983b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-024",
+      "item_sha256": "09dc977e4d08cfe2bb10aca45ccfad79862ffaca58ef382e86868fcbfcf8f2c0",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-025",
+      "item_sha256": "680c3d351da81f70446f076a9b416a44869a158358c9b0b4b236c46582870f87",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-026",
+      "item_sha256": "28746935d4e92adc27f61c711da5a0a236e1336114cf2c1e8395ab0f6050653f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-027",
+      "item_sha256": "3debd40ab3918bf744af74b8b15200c5fd511c03a3d73c95c93b882f00c8d5c1",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-028",
+      "item_sha256": "d9dc3775138f49d18f9115e656f816c5f991f436ec245dfe9d5935eb5a606596",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-029",
+      "item_sha256": "89084d99ac7f546b0c09bb125b51644ee184a36aa7b824a69454f161433710a2",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-030",
+      "item_sha256": "c58c2191d21f976f54c094f65d9bd4145c5b7281dc2014a6fbaef61d6bfb4280",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-031",
+      "item_sha256": "bb318eb9567d40ac93c08fe934d86b7d37f6458e4b438b7adbb66bbd4ce3743f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-032",
+      "item_sha256": "360bfa73d5af6bab7dd03eba78dc9e8852acdfb40599c51711c7e3d0538ee182",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-033",
+      "item_sha256": "cdaecadb5bf9ef6bb4b17f263d4893af021024b750b6341f62e59c31ff61b39e",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-dom-no-answer-034",
+      "item_sha256": "8c87c763cd29302906ca75d90dfbff20e7f7bcaf581de9e4fe114b2186be02da",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
       "id": "it-duplicate-flood-001",
       "item_sha256": "2a9dbef588cb44bed6feb270ef253e6e74d90e142f99633f3caf118f85de3557",
       "status": "active",
@@ -3849,6 +4461,24 @@
     {
       "id": "xl-dom-en-zh-003",
       "item_sha256": "e30816a32892fd2855891746b383ebcfe78b763a1385187f672459f84851af9d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "xl-dom-en-zh-004",
+      "item_sha256": "4000a668f5b2b3b261e45c0ccaff11808d4f40d86a174ea8b41be6db4c950ec5",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "xl-dom-en-zh-005",
+      "item_sha256": "59f532f560d209e74be097eea2449b7acd20b6f66644eb3509b03e67e4dd6305",
       "status": "active",
       "stale_reason": null,
       "stale_since": null,
@@ -6158,7 +6788,86 @@
       ],
       "retired": [],
       "stale": []
+    },
+    {
+      "version": 14,
+      "date": "2026-11-28",
+      "added": [
+        "en-dom-no-answer-001",
+        "en-dom-no-answer-002",
+        "en-dom-no-answer-003",
+        "en-dom-no-answer-004",
+        "en-dom-no-answer-005",
+        "en-dom-no-answer-006",
+        "en-dom-no-answer-007",
+        "en-dom-no-answer-008",
+        "en-dom-no-answer-009",
+        "en-dom-no-answer-010",
+        "en-dom-no-answer-011",
+        "en-dom-no-answer-012",
+        "en-dom-no-answer-013",
+        "en-dom-no-answer-014",
+        "en-dom-no-answer-015",
+        "en-dom-no-answer-016",
+        "en-dom-no-answer-017",
+        "en-dom-no-answer-018",
+        "en-dom-no-answer-019",
+        "en-dom-no-answer-020",
+        "en-dom-no-answer-021",
+        "en-dom-no-answer-022",
+        "en-dom-no-answer-023",
+        "en-dom-no-answer-024",
+        "en-dom-no-answer-025",
+        "en-dom-no-answer-026",
+        "en-dom-no-answer-027",
+        "en-dom-no-answer-028",
+        "en-dom-no-answer-029",
+        "en-dom-no-answer-030",
+        "en-dom-no-answer-031",
+        "en-dom-no-answer-032",
+        "en-dom-no-answer-033",
+        "en-dom-no-answer-034",
+        "it-dom-no-answer-001",
+        "it-dom-no-answer-002",
+        "it-dom-no-answer-003",
+        "it-dom-no-answer-004",
+        "it-dom-no-answer-005",
+        "it-dom-no-answer-006",
+        "it-dom-no-answer-007",
+        "it-dom-no-answer-008",
+        "it-dom-no-answer-009",
+        "it-dom-no-answer-010",
+        "it-dom-no-answer-011",
+        "it-dom-no-answer-012",
+        "it-dom-no-answer-013",
+        "it-dom-no-answer-014",
+        "it-dom-no-answer-015",
+        "it-dom-no-answer-016",
+        "it-dom-no-answer-017",
+        "it-dom-no-answer-018",
+        "it-dom-no-answer-019",
+        "it-dom-no-answer-020",
+        "it-dom-no-answer-021",
+        "it-dom-no-answer-022",
+        "it-dom-no-answer-023",
+        "it-dom-no-answer-024",
+        "it-dom-no-answer-025",
+        "it-dom-no-answer-026",
+        "it-dom-no-answer-027",
+        "it-dom-no-answer-028",
+        "it-dom-no-answer-029",
+        "it-dom-no-answer-030",
+        "it-dom-no-answer-031",
+        "it-dom-no-answer-032",
+        "it-dom-no-answer-033",
+        "it-dom-no-answer-034",
+        "xl-dom-en-zh-004",
+        "xl-dom-en-zh-005"
+      ],
+      "changed": [],
+      "retired": [],
+      "stale": []
     }
   ],
-  "manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
+  "manifest_sha256": "1caecf22884f00d88739b7f136b6712f49a75427d14af45593cfb2e194c8eb10"
 }
