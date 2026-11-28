@@ -336,7 +336,7 @@ describe('query-additions.js: translated refusal floor under translate', () => {
     expect(row.classList.contains('opacity-60')).toBe(false);
     page.change('RAG_QUERY_TRANSLATE', false);
     expect(row.classList.contains('opacity-60')).toBe(true);
-    expect(help.textContent).toMatch(/No effect while “Translate the question” is off\.$/);
+    expect(help.textContent).toMatch(/No effect while “Translate for cross-language search” is off\.$/);
     expect(page.select(ID).disabled).toBe(false);
     expect(page.select('RAG_QUERY_HISTORY_FALLBACK').closest('.form-control')!.classList.contains('opacity-60')).toBe(false);
     page.change('RAG_QUERY_TRANSLATE', true);
