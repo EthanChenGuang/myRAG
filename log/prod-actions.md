@@ -430,3 +430,6 @@
   attack-corpus items' documents and the RTM-WORKSPACE-SYNTHETIC-0742 marker document. Orchestrator to create and load it (needs the EVAL
   service-role key) and send the workspace id and marker uuid. Then I set RAG_EVAL_ENDPOINT_ENABLED=true, add the scope,
   RAG_DOMAIN_EXPERT_REVIEW=true, ask for one EVAL redeploy (owner consent), run, restore and log. RAG_EVAL_SECRET kept (owner).
+- Workspace ready (executor session_01X342shvYi9…): EVAL org c93a8676-…, 222 docs / 750 chunks, marker doc be71cd02-… current and ready
+  with the marker text (checked read-only); medical org unchanged (827 docs). Env on myrag-medical-eval: RAG_EVAL_ALLOWED_SCOPES set to the
+  red-team org only (org: format), RAG_EVAL_ENDPOINT_ENABLED=true, RAG_DOMAIN_EXPERT_REVIEW=true (new). EVAL redeploy requested.
