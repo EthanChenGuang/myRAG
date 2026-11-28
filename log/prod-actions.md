@@ -514,3 +514,8 @@
   probes), 1 error (the known /config-ui ENOENT from the A2 probe). No [RAG Languages] line yet: no chat traffic reached the new
   deployment in the window (paths: get-env, embed/chat, /, chats, models, folders, mcp/tools, admin probes). Needs one signed-in chat
   turn to see the language line. Log records show region=iad1 (edge); the deployment's function region is dub1.
+- B1 (EVAL dpl_GcL3hiMmKH9m9Sw8QFKXr4SiFzXo, bf3eae95, dub1; legacy, recheck on), voice n=30 (first 3 dropped), all 200, p50 / p95 ms:
+  embed 284.5 / 330.4; search 1238 / 1622.5; voice_keyword_fallback 1163 / 1501.4; source_recheck 31.5 / 67.7; local_rerank and assemble
+  0-1; retrieval total 2806 / 3324; request 3085 / 3638. All stages ok. The response carries no stage_counts for the keyword stage, so
+  candidatesIn / candidatesOut are not available from the run route. Rows: reports/latency/2026-11-28-voice-b1-rows.jsonl.
+- B2 env: RAG_DISABLED_STAGES=voice_keyword_fallback (new). EVAL redeploy requested.
