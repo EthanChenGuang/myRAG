@@ -689,6 +689,9 @@ RAG_REFUSAL_THRESHOLD=false
 # Fallback refusal floor when no calibrated rerank cell applies: similarity | legacy_rule
 # Refusal floor
 RAG_REFUSAL_FLOOR=similarity
+# Let the refusal floor accept a match found by the translated question (query layer only)
+# Translated refusal floor
+RAG_REFUSAL_FLOOR_TRANSLATED=false
 # Context edge order
 RAG_CONTEXT_EDGE_ORDER=false
 # Context compression
