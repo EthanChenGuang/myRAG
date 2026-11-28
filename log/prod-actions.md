@@ -342,7 +342,7 @@
   read-only session setting; no DDL or DML. get_project_url confirmed ppvywaxrycaxrtrrditl. Ran through the connector in 3 calls, each
   starting with SET TRANSACTION READ ONLY (queries unchanged, results wrapped in json_build_object). Nothing written.
 - P0: train29 = 19 rows (0940-0943, 0960-0968, 0970, 0971, 0654, 0965, 0967, 1007, 1008, 0410 r13); train31 = 8 (0944, 0972-0975,
-  0977, 1009, 0410 r15); train33 = 7 (0706, 0900, 0901, 0902, 0904, 0945, 0976, 0410 r16 -> 8 names incl. r16); train34 = 7 (0708, 0709,
+  0977, 1009, 0410 r15); train33 = 8 (0706, 0900, 0901, 0902, 0904, 0945, 0976, 0410 r16); train34 = 6 (0708, 0709,
   0740, 0920 + multi-tenant, 0410 r17); train35 = 5 (0921, 0922, 0930, 0932, 0410 r18). Every expected migration present.
 - 04.3-53: rag_access_groups, rag_access_audit, rag_security_events present; hybrid_search_chunks 1 overload; document_chunks.access_groups
   ARRAY / NOT NULL / '{all}'::text[]; rag_access_enforced() false; rag_access_readiness() ready true, no reasons. All as expected.
