@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config as loadDotenv } from 'dotenv';
 import { normalizeLanguageSettings, parseLanguageList } from '../../../../config/rag/validate-language-settings.cjs';
-import { readEnvFileValues, writeLanguageVariables } from '../../../../scripts/rag/language-settings-context.js';
+import { readEnvFileValues, writeLanguageVariables } from '../../../../config/rag/language-settings-context.cjs';
 import type { StartRebuildResult } from '../ingest/rebuild/run';
 import {
   appLanguageChangeContext,
@@ -120,7 +120,7 @@ export interface LanguagesCliDeps {
   /** The saved set, read from .env.local by default. */
   readSaved?: () => SavedLanguages;
   context?: () => Promise<LanguageChangeContext>;
-  /** The Phase 3.2 writer (scripts/rag/language-settings-context.js, temp file then rename) by default. */
+  /** The Phase 3.2 writer (config/rag/language-settings-context.cjs, temp file then rename) by default. */
   save?: (normalized: { languages: string[]; primary: string }) => void;
   /** Starts the Phase 3.2 rebuild with the language_add selection under the saved values. */
   startRebuild?: (saved: { languages: string[]; primary: string }) => Promise<StartRebuildResult>;

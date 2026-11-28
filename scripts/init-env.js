@@ -1182,7 +1182,7 @@ const SUGGESTION_TIMEOUT_MS = 3000;
 const SUGGESTION_ROW_LIMIT = 10000;
 
 function languageContext() {
-  return require('./rag/language-settings-context');
+  return require('../config/rag/language-settings-context.cjs');
 }
 
 function isSetValue(value) {
