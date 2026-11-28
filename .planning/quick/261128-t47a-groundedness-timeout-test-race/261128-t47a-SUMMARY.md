@@ -1,6 +1,7 @@
 ---
 quick_id: 261128-t47a
 status: complete
+commits: [a39ac100]
 date: 2026-11-28
 ---
 # Quick 261128-t47a: groundedness timeout test waits for the request before the timer fires
