@@ -63,7 +63,44 @@ Every name above is a candidate until the phase research has verified, on the au
 
 **Open questions for the phase research** (not facts): how a public-benchmark item enters the existing item contract and is reported as its own kind with no change under `eval/src/`; how the existing corpus split by document group, the harness's item split and the review path's split become one train, dev and test record (findings 1 and 2 and the unverified point of `08.1-PLAN-CHECK.md`); which candidate models the existing embedding profiles and fine-tune slots can serve.
 **Live verification**: The whole phase is live work on the medical pre-launch project (never general production, never the legal project). Human steps: the owner's decisions (resources by licence row, data egress, the reviewer, spend caps, M1 to M8, X1 to X3), the reviewer's review and real-set writing, the settings decision and the go-live.
-**Plans**: to be produced by `/gsd-plan-phase 8.1` (the seven free-form plans in the phase directory are input). Their check record `08.1-PLAN-CHECK.md` (3 blockers, 7 warnings) lists what that run must fix. The resource research and the licence register come before any plan that downloads or uses a resource.
+**Plans**: 20 plans in 15 waves written by `/gsd-plan-phase 8.1` (08.1-01 to 08.1-20, see `phases/08.1-medical-site-tuning/08.1-PLAN-INDEX.md`); they replace the seven free-form plans, and the index says where each finding of `08.1-PLAN-CHECK.md` is resolved. Gates: `08.1-GATES.md` with the registered files under `configs/`. Later waves (a served embedder, serving a fine-tuned model, the lexical dictionary arm, corpus additions, the go-live itself by the Phase 8 checklist) are declared in the index with the result each waits for.
+
+Plans:
+**Wave 1**
+- [ ] 08.1-01-PLAN.md — Owner decisions; licence register and data-egress register decided row by row (human)
+**Wave 2**
+- [ ] 08.1-02-PLAN.md — Read-only inventory; both reference configurations fixed and hashed; registration record
+**Wave 3**
+- [ ] 08.1-03-PLAN.md — Private split record by document group: train, selection and verdict roles, hashed before any new item
+- [ ] 08.1-04-PLAN.md — Migrations and grants, ingest completeness, lexical text and statistics, the eval route (human)
+**Wave 4**
+- [ ] 08.1-05-PLAN.md — Reviewer set-up: golden v1 sample pack, writing guide, access, trial item (human)
+- [ ] 08.1-06-PLAN.md — Public benchmark under its condition; owner decision on the corpus addition; benchmark file (human)
+**Wave 5**
+- [ ] 08.1-07-PLAN.md — Tracer: both references and one arm measured end to end on the deployed site; baseline files
+- [ ] 08.1-08-PLAN.md — In-memory checks: embedder headroom, open rerankers, header and dictionary simulations
+**Wave 6**
+- [ ] 08.1-09-PLAN.md — Query-side arms: BM25 scoring and the local reranker; the price of the alternative without the hosted reranker
+**Wave 7**
+- [ ] 08.1-10-PLAN.md — Structure and attribute tenant data; residue read by a person; import; the open steps of checkpoint 03.3-26 (human)
+**Wave 8**
+- [ ] 08.1-11-PLAN.md — Structure arm on three side-by-side indexes, both reranker families
+**Wave 9**
+- [ ] 08.1-12-PLAN.md — Dictionary arm: mechanical build, workspace-layer import, both reranker families
+**Wave 10**
+- [ ] 08.1-13-PLAN.md — Combined arms by the registered union rule; selection; refusal calibration measured, not applied
+**Wave 11**
+- [ ] 08.1-14-PLAN.md — Answers, citations and judge; the prompt with the notice (human)
+- [ ] 08.1-15-PLAN.md — Fine-tune arm to the bundle evaluation, gated on headroom and the owner's host decision (human)
+- [ ] 08.1-16-PLAN.md — The real set: reviewer's work received, promotion, verdict population and reserve, freeze (human)
+**Wave 12**
+- [ ] 08.1-17-PLAN.md — Candidate record: every arm, the four resource classes, sensitivity read
+**Wave 13**
+- [ ] 08.1-18-PLAN.md — Owner decision on the read; the medical scorecard read once per arm; verdict (human)
+**Wave 14**
+- [ ] 08.1-19-PLAN.md — Settings decision record (human)
+**Wave 15**
+- [ ] 08.1-20-PLAN.md — Go-live preconditions, inputs for the Phase 8 checklist, decided values and public address on pre-launch (human)
 
 ### Phase 9: Structure, Time & Reference Capabilities (PROPOSED)
 **Goal**: A tenant can ingest documents made of nested numbered units that exist in several dated versions and cite one another, so that an answer cites the exact unit, a question about a past date gets the version valid on that date, and a reference written in a question finds the unit it names; all rules are tenant data, and nothing domain-specific is in the repository
