@@ -196,6 +196,15 @@ Gates:
 - In a dispatch prompt, "ask me" can be read as "ask the owner". Name the orchestrator session id explicitly ("ask session_X, the orchestrator"), and say up front that train PRs are pre-authorized.
 - A builder subscribed to its PR can still sit idle through CI failures; event delivery is not guaranteed. When a train PR has red checks and the head has not moved, check the builder's state and hand it the failing job ids with `priority: now`.
 - Verification rounds surface many gaps at once. Throughput feels slow when every gap gets its own session and trunk stops moving. Batch the medium and low gaps, and unblock the merge pipeline first.
+- An executor whose container cannot install dependencies (for example `npm ci` refused) may hand off code with no gates run. Treat that as blocked, not done. Say in every execute prompt: "if `npm ci --ignore-scripts` is refused, report blocked; do not hand off untested". Route the branch to a builder that can run the gates.
+- `tsc --noEmit` passing does not mean `npm run typecheck:new` passes; the stricter check caught a train-44 failure. List `typecheck:new` in every gate list.
+- A top-level `pass 1 / fail 0` from node --test can hide cancelled subtests. A failed suite hook cancels every child. Ask builders to read the subtest counts, and to rerun exactly as CI shards it.
+- A golden-set edit moves every floor entry's golden hash, so the harness stops (FixtureFloorMismatchError) until the floor is refit. Any plan that adds golden items must include the floor refit with the tool. Pre-register the stop rule: the threshold may move; stop only if a pre-existing item changes. Equality on the threshold will fire on the plan's own new dev items.
+- Fitted eval-only floors move with the dev split (seen: 0.141, then 0.176, then 0.161 across trains). A band label set from one floor (p52 D-30) can be wrong after another train's refit. Bisect by commit and take it to the owner (D-32). Tests that check routing, not refusal, should pin their own floor.
+- Two plans in the same wave can read and rewrite the same eval report or baseline with no depends_on edge between them. Results then depend on run order. When a planner adds a plan, check reads as well as files_modified for same-wave collisions.
+- A cross-session "跑" relayed by the orchestrator is not owner approval at the owner desk. Tell the owner to say it in the desk session. A connector confirmation can also time out mid-step, so check `schema_migrations` before resending.
+- An intermittent CI failure on a parallel test suite against a shared service (Qdrant) was a create race (409 on concurrent createCollection), not a flake. Make the failure print row-level codes first, use at most one rerun, then fix the cause.
+- Fixes made inside a merge train without their own plan (harness ordering, type fixes) bypass GSD tracking. Give non-trivial in-train fixes a quick task.
 
 ## 10. Keep this skill current (standing owner instruction)
 
