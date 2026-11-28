@@ -503,3 +503,6 @@
   rag_language_add_candidates present. Selection computed in SQL with the 0745 predicate and the selectLanguageAdd grouping (the npm
   command needs the PROD service-role env, which this desk does not hold): 1 current ready document; und 0, scanned 0; it has no
   ingest_fingerprint, so it cannot be stale. Total 0 -> no rebuild needed. RAG_SUPPORTED_LANGUAGES not changed (orchestrator's deploy).
+- Orchestrator: PROD redeploy from main bf3eae95 with RAG_SUPPORTED_LANGUAGES=en,zh,it, RAG_CONTEXT_TAGGING=true, RAG_INJECTION_CHECK=drop
+  (owner-approved, orchestrator's change). Smoke to follow. Voice probe: B1 env set on EVAL (endpoint on, legacy, recheck on); EVAL
+  redeploy requested. B3 skipped per the orchestrator.
