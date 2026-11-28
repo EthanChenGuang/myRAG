@@ -1252,3 +1252,11 @@ Signatures were NOT covered by this; they are asked for separately.
 
 ## 2026-11-28 15:33Z — OWNER (in person): legal on hold
 - Do NOT start any legal (or finance) work, research included. First finish all current plans, go live (prod DB + app deploy), and pass verification. Then REPORT to the owner and wait for the owner's go before starting legal.
+
+## 2026-11-28 19:07Z — status
+- Merged today: t43 #144, t44 #145, t45 #146, t46 #148, t47 #147, hotfix #149 (Vercel TS2307; main 1e18d2a6). Train 48 #150 open (89c34d16).
+- PROD DB: through t44 + 0748 (t47). PROD app deploy dpl_JBH95YWD7BaaSt9JwaubR6hg38H4 (main 1e18d2a6) started on owner in-person "先部署生产应用" (desk 19:03Z), before release gate on 1e18d2a6 finished (gate running, new OpenRouter key; old key hit per-key limit → 402).
+- EVAL: item 20 (06.3-27) app-level done (chat ok; voice recheck >300ms 3/4, fail-open; delete skipped by owner); env restored; redeploy dpl_XHmsavVU.
+- Owner decisions: D-39 (floor refit 3 voice ids) 15:39Z; D-40 lang-confidence calibration ~17:00Z; D-39 extended to all arms for the 3 ids ~18:36Z; skip EVAL delete step; sidebar button may disappear.
+- Running: t48 builder session_01X342siCk3t3ZGPhAS5Heu3; 06.2-47 session_01X342smJMUG8jGn8AKraZ4R; quick trace-scope session_01X342sjEM4WSgpCeRSP3Akk; quick language-drop-metric session_01X342smUpmXNKome4R2rrSC; debug voice-recheck-latency session_01X342sj4TVd1YZY6TVX5dZf; quick phase4-switch-i18n (new).
+- Legal/finance: ON HOLD until live+verified, then report and wait (owner 15:33Z).
