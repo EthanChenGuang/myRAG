@@ -86,6 +86,11 @@ export interface SearchStagesInput {
   filters?: RetrievalFilters;
   /** Query layer on: record each hit's dense similarity under the standalone variant (condensed, else original). */
   trackStandalone?: boolean;
+  /**
+   * Phase 6 D-06 revision 1: the query layer ran and RAG_REFUSAL_FLOOR_TRANSLATED is effective; record each hit's best dense
+   * similarity under a translated variant. Absent computes nothing.
+   */
+  trackTranslated?: boolean;
   /** Planned binding legs and their embeds, started before the global embed stage (D-18). */
   bindings?: { plan: BindingLegsPlan; embeds: readonly Promise<BindingEmbed>[] };
   /** A query framework fusing the variant lists through a scope-bound port (D-18); absent means native RRF. */
@@ -588,6 +593,28 @@ function withStandaloneSimilarity(
     if (!similarity.has(hit.chunkId)) similarity.set(hit.chunkId, hit.similarity ?? 0);
   }
   return fused.map((row) => ({ ...row, standaloneSimilarity: similarity.get(row.hit.chunkId) ?? 0 }));
+}
+
+/**
+ * Phase 6 D-06 revision 1: each fused hit's largest dense similarity among the variants of kind translated, from those variants'
+ * own dense legs only; no other variant or list feeds it. Rows no translated dense leg found are returned unchanged.
+ */
+export function withTranslatedSimilarity(fused: FusedHit[], variants: readonly QueryVariant[], legsByVariant: BackendLegs[]): FusedHit[] {
+  const best = new Map<string, number>();
+  variants.forEach((variant, index) => {
+    if (variant.kind !== 'translated') return;
+    for (const hit of legsByVariant[index]?.dense ?? []) {
+      const similarity = hit.similarity;
+      if (typeof similarity !== 'number' || !Number.isFinite(similarity)) continue;
+      const known = best.get(hit.chunkId);
+      if (known === undefined || similarity > known) best.set(hit.chunkId, similarity);
+    }
+  });
+  if (best.size === 0) return fused;
+  return fused.map((row) => {
+    const translatedSimilarity = best.get(row.hit.chunkId);
+    return translatedSimilarity === undefined ? row : { ...row, translatedSimilarity };
+  });
 }
 
 export interface DelegatedFusion {
@@ -1237,7 +1264,10 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
         if (!ctx.trackStandalone) return fusedHits;
         const anchorOrder = standaloneAnchorOrder(variants, searchValue, params);
         const anchored = anchorOrder ? anchorToStandalone(fusedHits, anchorOrder) : fusedHits;
-        return withStandaloneSimilarity(anchored, variants, searchValue, softLegs?.dense ?? []);
+        const standaloneRows = withStandaloneSimilarity(anchored, variants, searchValue, softLegs?.dense ?? []);
+        return ctx.trackTranslated && config.v2.refusalFloorTranslated
+          ? withTranslatedSimilarity(standaloneRows, variants, searchValue)
+          : standaloneRows;
       },
       collector,
       // A framework delegate's fusion is marked in the trace; the native fuse record is unchanged.
