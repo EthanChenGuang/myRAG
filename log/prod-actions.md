@@ -369,3 +369,10 @@
 - Not done (needs others): the app-level check on legacy chat, voice, media and overview needs RAG_SOURCE_RECHECK=true and
   RAG_PIPELINE=legacy on the EVAL Vercel project plus a redeploy (orchestrator, owner consent), a real embedding key there (OPENAI_API_KEY
   is a placeholder), and a direct document delete on EVAL (owner present).
+
+## 2026-11-28 EVAL Vercel env for item 20 (owner: "你帮我填这些，我给你权限")
+- Project myrag-medical-eval (prj_IT8cHCr5fWy1BpxF0eHUlaUFAxL1), targets production + preview, plain values, no secret touched:
+  created RAG_OPENAI_EMBEDDINGS_VIA=openrouter and RAG_SOURCE_RECHECK=true; RAG_PIPELINE changed v2 -> legacy (restore v2 after the check).
+- Not set by me: OPENROUTER_API_KEY (secret; the owner adds it in the Vercel dashboard, Sensitive). Not deployed: the change takes effect
+  on the next EVAL deploy, which is the orchestrator's with owner consent.
+- Found: the app does not read OPENAI_BASE_URL (embeddings use RAG_OPENAI_EMBEDDINGS_VIA); the EVAL project had no OPENROUTER_API_KEY.
