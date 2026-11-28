@@ -19,10 +19,13 @@ const GOLDEN = path.join(ROOT, 'eval/fixtures/golden.jsonl');
 const Q62_USER_ID = '00000000-0000-4000-8000-0000000006a2';
 const EVAL_SECRET = 'q62-version-compare-eval-secret-00000000';
 const LANGUAGES = ['zh', 'en', 'it'] as const;
-const ITEM_ID = 'en-version-compare-001';
-const CURRENT_PROBE_ID = 'q62-version-probe-current-en-01';
-const EARLIER = 'Under the 2024 edition of the Quillon mooring rules';
-const LATER = 'Under the 2025 edition of the Quillon mooring rules';
+// The committed item whose question the rewrite gate routes to decompose (R3_COMPARISON, R6_COMPOUND), so its scripted
+// sub-questions with a version scope per period run.
+const ITEM_ID = 'zh-version-compare-003';
+const CURRENT_PROBE_ID = 'q62-version-probe-current-zh-01';
+const EARLIER = '按照 2024 年版奎隆系泊规程';
+const LATER = '按照 2025 年版奎隆系泊规程';
+const Q62_FILE = /^q62-[a-z-]+\.(zh|en|it)\.md$/;
 const RUN_CONFIG = {
   name: 'q62-31-version-scope-probe',
   env: {
@@ -60,6 +63,10 @@ interface TraceLine {
   item_id: string;
   candidates: TraceChunk[];
   kept: TraceChunk[];
+  query_plan?: {
+    sub_question_specs?: Array<{ filter: { versions?: unknown } | null }>;
+    filter_trace?: Array<{ index: number; status: string }>;
+  } | null;
 }
 
 async function assertTwoVersions(fixture: Q62Fixture, tenantKey: string): Promise<void> {
@@ -152,8 +159,19 @@ function assertVersionScopes(traces: Map<string, TraceLine>): void {
   assert.ok(all && current, 'both items have a trace');
   const texts = (trace: TraceLine) => trace.candidates.map((chunk) => chunk.content);
   for (const chunk of [...all.candidates, ...current.candidates]) {
-    assert.match(String(chunk.document_name ?? ''), /^q62-version-policy\.en\.md$/, 'every candidate comes from the version document');
+    assert.match(String(chunk.document_name ?? ''), Q62_FILE, 'every candidate comes from the q62 tenant');
   }
+  const specs = all.query_plan?.sub_question_specs ?? [];
+  assert.deepEqual(
+    specs.map((spec) => spec.filter?.versions ?? null),
+    [{ to: '2024-12-31' }, 'current'],
+    'versions all: one sub-question per period, each with its version scope',
+  );
+  assert.deepEqual(
+    (all.query_plan?.filter_trace ?? []).map((entry) => entry.status),
+    ['applied', 'applied'],
+    'versions all: both period scopes are applied',
+  );
   assert.ok(texts(all).some((text) => text.includes(EARLIER)), 'versions all: the earlier-period sub-question retrieves the superseded version');
   assert.ok(texts(all).some((text) => text.includes(LATER)), 'versions all: the current version is retrieved too');
   assert.ok(texts(current).some((text) => text.includes(LATER)), 'versions current: the current version is retrieved');
