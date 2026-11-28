@@ -400,6 +400,8 @@ export {
   type VoiceCalcSource,
 } from './calc/voice-sources';
 export { factorFor, promptBudgetConfig } from './context/prompt-budget-config';
+export { prepareRefine, runRefine, splitIntoBatches, swapDocuments } from './context/refine';
+export type { PreparedRefine, RefineOutcome, RefineRequest } from './context/refine';
 export { fixedText } from './lang/texts';
 export { identifierSuggestionMessage } from './generation/messages';
 export { IDENTIFIER_NOT_FOUND } from './v2/result';
