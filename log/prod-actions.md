@@ -376,3 +376,5 @@
 - Not set by me: OPENROUTER_API_KEY (secret; the owner adds it in the Vercel dashboard, Sensitive). Not deployed: the change takes effect
   on the next EVAL deploy, which is the orchestrator's with owner consent.
 - Found: the app does not read OPENAI_BASE_URL (embeddings use RAG_OPENAI_EMBEDDINGS_VIA); the EVAL project had no OPENROUTER_API_KEY.
+- Owner added OPENROUTER_API_KEY on myrag-medical-eval (Sensitive, production + preview); presence checked, value not read.
+  Redeploy requested from the orchestrator (owner consent needed).
