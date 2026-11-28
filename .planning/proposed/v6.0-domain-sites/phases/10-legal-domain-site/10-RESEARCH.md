@@ -1,6 +1,6 @@
 # Phase 10: Legal Domain Site - Research (v2)
 
-**Researched:** 2026-11-28, on branch `plan/legal-phase10-v2` at `0d4764a0` (code as merged at `c5308abc`)
+**Researched:** 2026-11-28, on branch `plan/legal-phase10-v2` at `0d4764a0` (code as merged at `c5308abc`); synthesis and corrections added at `40bda560` after D-52 to D-62 and the three sibling files
 **Domain:** evaluation and scorecard machinery of the repository; how site-level arms are run and compared; validation of a live, records-only phase
 **Confidence:** HIGH for what the tools do (read in code, with line numbers). MEDIUM for the proposed scorecard route (built from the code, never run). LOW for cost figures.
 **Slice:** this file covers the eval machinery. The three sibling files cover resources (see "Resource research (pointers)").
@@ -20,7 +20,7 @@ The only runner that reaches a tenant of a multi-tenant deployment is `eval/harn
 <user_constraints>
 ## User Constraints (from CONTEXT.md)
 
-Copied from `10-CONTEXT.md` at commit `0d4764a0`. Text is verbatim; subsection headings are one level lower.
+Copied from `10-CONTEXT.md` at commit `40bda560` (decisions D-00 to D-62). Text is verbatim; subsection headings are one level lower.
 
 ### Phase boundary
 
@@ -122,6 +122,23 @@ D-37 is not used in this file, so that "D-37" keeps meaning the pre-registration
 
 The spend caps of D-14 stand. Each new activity (public probes, terminology arms on the site, fine-tuning, the system prompt arm, the scorecard) has its own cap in `10-GATES.md`, enforced before each paid call, and is listed for the owner as a new resource. The lawyer reviewer's work grows beyond the 150 golden items by the abbreviation table (D-31), a sample of dictionary entries, the prompt and notice (D-42) and, if the owner agrees, a blind sample of scorecard answers; the hours are an owner decision.
 
+#### Decisions after research (v2, 2026-11-28)
+
+These settle what the research found. Where one of them narrows an earlier decision, it says so and it wins.
+
+- **D-52: One codebase (DOM-07; owner confirmation of about 22:25Z).** One shared codebase serves all sites. A site differs only in configuration, data (terminology and rules as tenant data), models, prompts and evaluation. A legal-specific view or workflow, such as an article view, is never built here: it is proposed in `MILESTONE-DELTA.md` as a generic capability behind a per-site switch, or at most a per-domain plugin package, never a code fork.
+- **D-53: Scorecard route.** The registered regression runner cannot drive the multi-tenant legal site (its run sends no organisation and the eval route answers 403). The scorecard therefore uses the direct harness with the base URL and the organisation of each arm, then `runner score` with a gate-population file kept in the phase directory, then one `ship_check` read of the legal configuration against each reference. The plan file, the configuration files with their hashes and the ledger line follow the regression tool's contracts and are checked against them by a scratch step; nothing under `eval/config/` or `eval/src/` is edited. Tools that go through the same runner (`calibrate refusal --base-url`, `lexical_compare --base-url`, sweeps) are not used on the site.
+- **D-54: Two meanings of "test".** `ship_check` gates only items whose tool split is `dev`. The real set of D-49 is written from TEST-split document groups of the corpus and carries tool split `dev`; it is sealed by its hash and read once per registered arm. `10-GATES.md` registers both vocabularies. Accepting this, or waiting for a tool change, is an owner decision.
+- **D-55: Hash split, narrowed (amends D-50).** Item ids can be chosen for golden v1, so D-50 applies to it. The review path assigns its own ids and split to real items, so the real set never passes through a tool that filters by the hash split; it goes through the direct harness only, and the count scored is checked against the count sealed.
+- **D-56: Slices and noise band.** `ship_check` fails when any category slice drops by more than the band (0.02 by default), with no minimum slice size. The real set is therefore written in at most three categories of at least 30 items each. Whether to keep 0.02 or register a wider per-site noise file before the run is an owner decision; the band is never changed after a result exists.
+- **D-57: Target metric.** The registered target is `recall_at_10`; `mrr` is reported as the higher-power second reading and never replaces the target after the run. Judge scores are report-only, because the Italian judge has no calibration cell.
+- **D-58: Reference A may need a probe.** The shipped defaults mean legacy ingestion and legacy retrieval. Before the scorecard is registered, one probe shows whether Reference A can be served for the legal corpus. If it cannot, the owner chooses between a separate legacy ingest and Reference B as the only gate. Each index state lives in its own organisation: a relex or rechunk never runs in an organisation that serves a reference arm.
+- **D-59: Each arm proves its configuration.** A live run cannot set `RAG_*` values. Every scored run is accepted only when the switches and the prompt hash recorded in its traces equal the registered configuration file. `RAG_PRE_CONTEXT` stays unset on the legal deployment, because it overrides `RAG_SYSTEM_PROMPT`.
+- **D-60: Fine-tuning route (amends D-39).** The pipeline's own split is not the corpus split, so a scratch step writes a TRAIN-only bundle with its own manifest before query generation, and asserts for every chunk that its document group is TRAIN and is on no public list. The repository's `eval/config/finetune.json` stays unedited, but it cannot start a real run (null prices, a generator setting the provider refuses), so a scratch configuration file passed with `--config` is registered with its hash before the first paid call. The run is staged (pilot, then a sample, then the full TRAIN set only if the sample is shown better). Constitutional Court text is kept out of training pairs (share-alike). A frozen `Qwen/Qwen3-Embedding-0.6B` arm is the paired reference of the fine-tuned model. Binding and activation gates accept only `human` or `production` items, so their evidence comes from real items, never from golden v1.
+- **D-61: Public benchmarks, as found.** JuriFindIT is a real Italian legal retrieval set, but its licence is non-commercial share-alike: it is not admitted until its authors give written permission (owner decision). Its documents, which include the Constitution and the four codes, are reserved as never TRAIN now, so the option stays open; plan 10-02's Tier A list is adjusted to keep three large TRAIN acts outside that list, and plan 10-03 draws its subset from the TRAIN acts that remain. Until permission, the public kind of the scorecard is the derived summary-to-act probe on EUR-Lex-Sum alone (EU law, document level, retriever stack only), and the record says so. The MultiEURLEX descriptor probe is reported only. LEXTREME tasks and exam sets are not used. Gazzetta Ufficiale is admitted by its wording and not used. Cassazione is not admitted.
+
+- **D-62: Terminology, as found (narrows D-25 to D-31).** EuroVoc (CC BY 4.0) and the IATE download file are admitted for all three uses; the IATE website and search API are not. The IATE export needs an EU Login account, so the owner makes it once. TESEO is left out: its open dataset has no equivalence relation and its browser forbids derivative works. No official abbreviation table exists and the drafting circulars ban abbreviations, so the lawyer reviewer writes the table, with the official full citation form as the canonical side. An abbreviation made only of single letters cannot be imported as a variant; the tenant-data workaround (the abbreviation as the canonical side of an `equivalent` entry) is used for the `RAG_TERMINOLOGY` arm only and kept out of the dense arm, and the clean fix is proposed for Phase 9. The import is the admin import route with the token of an admin of the eval organisation, dry run first, inside its row and size limits; an import is undone by a `replace` import of the prior export. `RAG_TERMINOLOGY` needs `RAG_LEXICAL_SEARCH=true`, and the dictionary's load time is measured against the chat stage timeout before the arm is read. The identifier index arm runs first; the identifier filter arm runs only behind a registered false-refusal gate on `norm_reference` items, because in strict mode an identifier absent from the tenant refuses the question.
+
 #### Plan structure (v2)
 
 Plans 10-01 to 10-07 keep their numbers, waves and gates. v2 amends them only for: owner decisions already made and the new ones (10-01), the public-benchmark overlap rule in the split step (10-02, D-35), and references to the new records. New plans are appended from 10-08. The capability arms of Phase 9 are planned when Phase 9 is planned; their reading rules are registered now, and the tenant files they need (identifier patterns, alias seed) are prepared by this phase.
@@ -152,8 +169,8 @@ Ids: SITE-01 to SITE-12 are in the proposed `REQUIREMENTS.md`. DOM-01 to DOM-14 
 | SITE-11 | Owner decides settings from the record | Finding 6.8: the configuration record and its hashes; `effective_config` proves what ran |
 | SITE-12 | Go-live checks | Finding 5 (notice text has no existing mechanism); D-51 settings in Finding 4.6 |
 | SITE-13 (provisional) | Legal terminology as tenant data (D-25 to D-28, D-31) | Finding 4: `RAG_TERMINOLOGY` is query-side; `RAG_LEXICAL_DICTIONARY` needs `rag:relex`; refusal cells go stale. Entry sources: `TERMINOLOGY.md` |
-| SITE-14 (provisional) | Legal public benchmark scoring (D-32 to D-36) | Finding 6.4: no provenance value fits a public item; scored by scratch scripts, shown as its own table. Sets: `BENCHMARKS.md` |
-| SITE-15 (provisional) | Legal model arms, fine-tuning on TRAIN only (D-38 to D-41) | Findings 3.2, 3.3 and 4: `profile_compare`, `binding_compare`, the binding gate refuses fixture evidence, embedding profile cannot be chosen per request on a live site. Candidates: `MODELS.md` |
+| SITE-14 (provisional) | Legal public benchmark scoring (D-32 to D-36, D-61) | Finding 6.4: no provenance value fits a public item; scored by scratch scripts, shown as its own table. Sets and rule text: `BENCHMARKS.md` C.2 to C.6; synthesis R1 to R3 |
+| SITE-15 (provisional) | Legal model arms, fine-tuning on TRAIN only (D-38 to D-41, D-60) | Finding 3 and Pitfall 6: `profile_compare`, `binding_compare`, binding evidence accepts `production` and `human` only, embedding profile cannot be chosen per request on a live site. Candidates, step order and rule text: `MODELS.md` 8 to 10; synthesis R2, R3 |
 | SITE-16 (provisional) | Legal system prompt (D-42) | Finding 5 |
 | DOM-01, DOM-04, DOM-05 | Scorecard on the same frozen manifest; `better` by `ship_check` on population `real`; `no_gain` ships the reference | Findings 1.4, 1.5, 6 |
 | DOM-02 | General default configuration recorded and hashed; production's values as a second reference | Findings 1.2, 1.3, 6.1 |
@@ -340,7 +357,7 @@ A live run answers only when `--citations` or `--groundedness` is passed: answer
 
 | Part | Basis | Per item | 300 items × 2 configurations |
 |---|---|---|---|
-| Retrieval only (query embedding, plus a hosted rerank on the arm that has one) | embedding $0.02 per 1 M tokens [VERIFIED: config/rag/price-table.json, entry `embedding:openai-3-small-1536`]; rerank about 50 chunks × 400 tokens at about $0.05 per 1 M tokens [ASSUMED] | under $0.002 | under $1 |
+| Retrieval only (query embedding, plus a hosted rerank on the arm that has one) | embedding $0.02 per 1 M tokens [VERIFIED: config/rag/price-table.json, entry `embedding:openai-3-small-1536`]; rerank about 50 chunks × 400 tokens [ASSUMED] at $0.05 per 1 M tokens for Voyage `rerank-3` [CITED: .planning/research/legal/MODELS.md, section 8, vendor page read there] | under $0.002 | under $1 |
 | Generation | about 6,500 input tokens (context budget 6000 [VERIFIED: src/lib/env.ts:191]) and 400 output tokens at Sonnet-class prices of $3 and $15 per 1 M [ASSUMED] | about $0.026 | about $15 |
 | Judging | the repository's own note: about $10 to $20 for about 355 judged cases and 3,500 to 4,000 judge calls [CITED: .planning/quick/261128-sex-release-gate-judge-speed/] | $0.03 to $0.06 per judged case | $14 to $34 (refused and no-answer items are not judged, so near the lower end) |
 | **End to end** | | **about $0.06 to $0.09** | **about $30 to $50** |
@@ -374,8 +391,8 @@ For the real set of D-49 (about 145 items, three arms): retrieval-only under $1;
 | BM25 scoring | `RAG_LEXICAL_SCORING=bm25` (`RAG_LEXICAL_BM25_K1`, `RAG_LEXICAL_BM25_B`) | query | `npm run rag:lexstats -- enable --tenant <key>` then `check`; without ready statistics the leg falls back to `ts_rank_cd` and the stage records `lexical_stats_unavailable` |
 | Italian stemming | `RAG_LEXICAL_STEM_IT=true` | ingestion (`relex`) | `npm run rag:relex -- --tenant <key>`; effective lexical version 2 → 4 |
 | Lexical dictionary | `RAG_LEXICAL_DICTIONARY=true` | ingestion (`relex`) | terminology imported first; `rag:relex -- --tenant <key> --stale-dictionary` after dictionary changes; version 3, or 5 with stemming |
-| Terminology expansion | `RAG_TERMINOLOGY=true`, `RAG_TERMINOLOGY_DENSE=true` | query | import through `/api/rag/admin/terminology` (versioned, audited) |
-| Identifier index and filter | `RAG_IDENTIFIER_INDEX=true` (ingestion, `reindex_identifiers`), `RAG_IDENTIFIER_FILTER=true` (query) | both | tenant identifier patterns saved; `npm run rag:identifiers`, again after `rag:rechunk` and after pattern changes |
+| Terminology expansion | `RAG_TERMINOLOGY=true`, `RAG_TERMINOLOGY_DENSE=true` | query | import through `/api/rag/admin/terminology` (versioned, audited), dry run first; `RAG_LEXICAL_SEARCH=true`; dictionary load time measured against the stage timeout (D-62; `TERMINOLOGY.md` 3.1, 8) |
+| Identifier index and filter | `RAG_IDENTIFIER_INDEX=true` (ingestion, `reindex_identifiers`), `RAG_IDENTIFIER_FILTER=true` (query) | both | tenant identifier patterns saved; `npm run rag:identifiers`, again after `rag:rechunk` and after pattern changes. The filter arm runs only behind the false-refusal gate on `norm_reference` items: in strict mode an asked identifier absent from the tenant refuses the question (D-62; `TERMINOLOGY.md` 6.4) |
 | Section rules | `RAG_SECTION_RULES=on` | ingestion (`rechunk`) | `npm run rag:rules -- import --tenant <key> --actor <uuid> --file <path> --dry-run`, then `--apply`; needs `RAG_INGEST_PIPELINE=unified` |
 | Attributes and header | `RAG_DOC_ATTRIBUTES=true` (query), `RAG_ATTRIBUTE_HEADER=true` (ingestion, `rechunk`), `RAG_ATTRIBUTE_FILTER` (query, needs v2) | both | `npm run rag:attributes -- --tenant <key> --import <file>` (no rebuild); the header is a side-by-side rechunk |
 | Parent-child | `RAG_PARENT_CHILD=true` | query | a chunking profile that writes parents (U: which profiles do) |
@@ -459,7 +476,7 @@ An alternative that forces every item to `dev` by pre-writing `group_assignments
 |---|---|---|---|
 | Real set | D-49 items, tool split `dev` | harness → `runner score --gate-population` → `ship_check` | **gates** |
 | Refusal | the no-answer items inside the real set: slice `category:no_answer`, metric `correct_refusal_rate` | same reports; `ship_check` checks the slice | **gates** (inside `ship_check`) |
-| Public-test parts | per `BENCHMARKS.md` | scratch scripts in memory, same paired bootstrap (seed 20261128, 10,000 resamples), as exp1 to exp3 | own table; "no fall beyond 0.02" is read by the plan's rule, not by `ship_check` |
+| Public-test parts | probe S on the EUR-Lex-Sum test part (188 queries; EU law, document level, retriever stack only); JuriFindIT only after the authors' written permission; probe T reported only (D-61) | scratch scripts in memory, same paired bootstrap (seed 20261128, 10,000 resamples), as exp1 to exp3 | own table; read by the registered GP rule, not by `ship_check` (see R3, conflict 3) |
 | Golden v1 TEST half | machine-drafted, reviewed subset shown alone | harness → `phase_compare` schema 3 with item groups | **non-gating** (D-49) |
 
 Why public items stay outside the harness: their documents are usually not the site corpus, and no provenance value fits them. `human` would make them count as real, against D-49; every other value misdescribes them. If a public set's documents are in the corpus (D-35 keeps them out of TRAIN), its items can be written as `GoldenItem` lines and run through the harness for a `phase_compare` table, with a provenance the record explains. A derived probe (D-33) measures the retriever stack only and stays scratch.
@@ -532,6 +549,8 @@ Ledger lines: one per gated arm on the real set (three), plus one per arm for th
 | nDCG@10, `version@1`, `ref_exact@1` | — | scratch metrics from `traces.jsonl` |
 
 ## Generic capabilities for MILESTONE-DELTA (Phase 9 candidates; none is built here)
+
+These eight come from the eval machinery. The complete list, merged with the siblings' proposals and D-52, is in "Resource research (pointers)", R6.
 
 1. **Tenant pass-through for the eval tools.** `rag_eval.regression run`, `run_harness` and the tools on top of it (`calibrate refusal`, `lexical_compare`, sweeps) accept an organisation or user id and forward it to the harness, so they work on a multi-tenant deployment.
 2. **A selectable gated split.** The report contract's gated split admits `test`, the harness and `runner score` take it as an option, and `ship_check` follows it, so a sealed test set is gated under its own name.
@@ -651,8 +670,8 @@ Turning a lexical switch on changes the tokenizer version; cells of another vers
 ### Pitfall 5: the semantic cache
 The eval route uses the cache only when the request asks for it [VERIFIED: src/app/api/internal/rag/run/route.ts:652-655, 894-895], and the harness asks only in `--cache-pairs` runs. Keep `RAG_SEMANTIC_CACHE=off` on the deployment for every arm anyway; a hit would return a stored answer from another configuration to real chat users of the pre-launch site.
 
-### Pitfall 6: the binding and profile gates refuse fixture evidence
-`rag:embedding record-evidence` refuses a fixture comparison (`fixture_evidence`), and a binding needs at least 30 real items of the doc type. With D-49 the real items are the lawyer's; machine-drafted golden items are not real. A binding or profile activation therefore competes for the same scarce real items as the scorecard. Decide in the plan which real items serve the binding evidence (corpus-DEV real items, written in addition) and never the sealed scorecard items.
+### Pitfall 6: the binding and profile gates refuse fixture evidence, and `historical` items
+`rag:embedding record-evidence` refuses a fixture comparison (`fixture_evidence`), and a binding needs at least 30 real items of the doc type. For the binding evidence "real" is narrower than for `ship_check`: `REAL_PROVENANCES = frozenset({"production", "human"})` [VERIFIED: eval/src/rag_eval/binding_compare.py:35, 294-298]. Questions imported with `rag:questions-import` are enqueued with source `historical` [VERIFIED: src/lib/rag/monitor/questions-import.ts:202] and promoted as `historical`, so the lawyer's real set counts for the scorecard and not for a binding. Machine-drafted golden items count for neither (D-60). Binding evidence needs items that reach the review panel from the retrieval log (a pilot user asking on the site), promoted as `production` or, when reworded, `human`. Never use the sealed scorecard items for it.
 
 ### Pitfall 7: evidence labelled on one arm's chunks
 A quote fits one chunk in the index it was labelled on and may straddle two in another. Label on the reference index, keep quotes short, report per-arm hit-ability counts before the run.
@@ -731,7 +750,7 @@ print(json.dumps(line.model_dump(mode="json", exclude_none=True), sort_keys=True
 
 | # | Claim | Section | Risk if wrong |
 |---|-------|---------|---------------|
-| A1 | Hosted rerank costs about $0.05 per 1 M tokens and a pool is about 20,000 tokens | 2.8 | Retrieval-pass cap of $2 too low; still small |
+| A1 | A rerank pool is about 20,000 tokens per question (the $0.05 per 1 M price is now read on the vendor page by `MODELS.md`) | 2.8 | Retrieval-pass cap of $2 too low; still small |
 | A2 | The deployment's default generator is Sonnet-class at $3 and $15 per 1 M tokens | 2.8 | Generation cost off by a large factor either way; read the model list of the deployment first |
 | A3 | Judge cost per case equals the repository's note for the fixture gate | 2.8 | Italian legal contexts are longer; judge cost could double |
 | A4 | 45 no-answer items give at least 25 in the gated split with probability about 0.98 | 6.3 | The lawyer writes a few more; known before labelling |
@@ -740,6 +759,8 @@ print(json.dumps(line.model_dump(mode="json", exclude_none=True), sort_keys=True
 | A7 | The medical site is multi-tenant too | 1.1 | If single-tenant, the medical plans' `regression run` works there; no effect on Legal |
 
 ## Open Questions
+
+Status after D-52 to D-62: question 1 has its procedure (the probe of D-58; the fallback is still the owner's choice); question 2 is registered by D-54 and awaits the owner's acceptance; question 5 has its composition rule in D-56 and the band choice is still open; the target is settled by D-57. The merged owner list is in "Resource research (pointers)", R5.
 
 1. **Can Reference A answer from the unified baseline index?**
    - Known: A is legacy ingestion and legacy retrieval; the baseline of plan 10-05 is unified. Not read: whether legacy retrieval reads those chunks and vectors, and whether `rag:backfill` can write through the legacy pipeline.
@@ -866,13 +887,136 @@ print(json.dumps(line.model_dump(mode="json", exclude_none=True), sort_keys=True
 
 ## Resource research (pointers)
 
-The three sibling files are written in parallel. This section is to be completed with a short synthesis when they are finished.
+Synthesis of `TERMINOLOGY.md` (T), `BENCHMARKS.md` (B), `MODELS.md` (M), the v2 sections of `CORPUS.md` and `EMBEDDING-EVAL.md`, and decisions D-52 to D-62, read at `40bda560`. Section numbers point to the rule text; nothing is repeated here that those files hold.
 
-- `.planning/research/legal/TERMINOLOGY.md`: which terminology and thesaurus sources are admitted under D-22, and for which of the three uses (`eval`, `train`, `serve`); the planner takes the entry sources and selection inputs for SITE-13 and the abbreviation-table rules of D-31.
-- `.planning/research/legal/BENCHMARKS.md`: which public sets pass the suitability rules of D-32, their test splits and licence wording; the planner takes the public-dev and public-test parts for SITE-14 and the D-35 identifier lists for the corpus split.
-- `.planning/research/legal/MODELS.md`: which embedding, encoder and reranker candidates are admitted, their licences, prices and serving routes; the planner takes the frozen candidate list of D-38 and the cost inputs of D-41 for SITE-15.
+### R1. Resources, verdict per use, consequence
 
-*Synthesis: pending.*
+| Resource | eval | train | serve | Plan-level consequence |
+|---|---|---|---|---|
+| Normattiva open data (CC BY 4.0) | yes | yes | yes | Corpus Tiers A and B. Codes from the pre-built "Codici" collection; three codes are annexes, so the annex number is part of the key; update notes are removed before hashing (B A.1, A.5) |
+| EUR-Lex Italian versions | yes | yes | yes | Tier C from the Cellar host; the 40 random acts are drawn outside the public lists (B-7) |
+| Corte costituzionale (CC BY-SA 3.0) | yes | no (D-60) | owner decision 5 | Tier D never enters training pairs |
+| Gazzetta Ufficiale; Cassazione | admitted, not used; no | — ; no | — ; no | Neither is planned (D-61) |
+| EuroVoc 4.24 (CC BY 4.0) | yes | yes | yes | Dictionary source 1, `one_way`; credit line at go-live; circular on probe T |
+| IATE download file | yes | yes | yes | Dictionary source 2; the owner exports once with the registered filter (EU Login). Website and API: not used |
+| TESEO | — | — | — | Left out (D-62) |
+| URN:NIR, CELEX, ELI, ECLI; drafting circulars; EU style guide annex | yes | yes | yes | Document keys as attributes; six tenant identifier patterns (T 6.3, 6.4); canonical side of the abbreviation table |
+| Abbreviation table | own work | own work | own work | Written by the lawyer, every row reviewed; single-letter rows use the workaround in the `RAG_TERMINOLOGY` arm only |
+| EUR-Lex-Sum, Italian | yes | never (D-34) | n/a | Probe S: the public kind of the scorecard, derived, document level, retriever stack only |
+| MultiEURLEX, Italian | yes | never | n/a | Probe T: reported only; its identifier lists feed the split |
+| JuriFindIT (CC BY-NC-SA 4.0) | not until the authors' written yes | no | no | Its 159 documents are reserved as never TRAIN now; Tier A needs three large TRAIN acts outside its list; plan 10-03's subset changes |
+| LEXTREME tasks, exam banks, other sets of B B.4 | no | no | no | Not opened |
+| `text-embedding-3-small`, `bge-m3` (MIT), `voyage-law-2`, `voyage-4-large`, `Qwen3-Embedding-8B` (Apache-2.0) | yes | hosted: n/a | subject to the egress row of each vendor | Frozen arms M0 to M4 in memory; profiles exist on trunk |
+| `Qwen/Qwen3-Embedding-0.6B` | yes | yes (the pipeline's base) | only through a slot and the EMB-05 path | Frozen arm M5 is the paired reference of the fine-tuned M8 |
+| `dlicari/distil-ita-legal-bert`; `dlicari/Italian-Legal-BERT` (AFL-3.0) | yes | base of the D-40 side arm only | no profile (768 dimensions) | M6 by rule G1-5; M10 reported, selects nothing |
+| `ReDiX/Legal-Embedding-ita-0.6B`, gated Kleva models, `jurifindit/DAR-legal-it` | no | no | no | Not run |
+| Voyage `rerank-3`, `rerank-3-lite`; Cohere `rerank-v5.0-pro`; `local_bm25` | yes | n/a | Voyage after opt-out, Cohere with training off; `local_bm25` has no third party | Reranker arms R1 to R4; Cohere price is secondary-source only |
+
+### R2. Arm list v2, in run order
+
+Organisations (D-58): **R** holds the reference index, the unified baseline of plan 10-05, never relexed or rechunked. **L** is a second ingest of the same manifest and takes every rebuild and all tenant data. **E** is the empty isolation organisation. **A** exists only if the Reference A probe fails and the owner chooses a legacy ingest.
+
+| # | Arm | Needs first | Organisation | Where | Cap |
+|---|---|---|---|---|---|
+| 0 | Reference A probe (5 DEV questions under the shipped defaults) | plan 10-05; golden v1 frozen | R | site | $0 |
+| 1 | Frozen models M0 to M6 and rerankers R1 to R4 on golden DEV (G4) | plan 10-07 chunk export | export of R | memory | existing $3 and $10 |
+| 2 | Public-dev probes S and T for every arm of row 1 | GP registered; identifier lists (already used by the split) | none | memory | $6 |
+| 3 | Site ladder, query-side only: v2 dense, lexical, BM25 (`rag:lexstats enable`, `check`), reranker; plus one repeat run for run-to-run noise | Italian language settings; D-59 check per run | R | site, local processes | $10 for rows 3, 5, 6, 9 to 11 |
+| 4 | Build L | owner accepts storage | L | ingest | $3 |
+| 5 | Identifier index: attribute schema, attribute import, patterns, `rag:identifiers` | row 4; T 6.3, 6.4 | L | site | in row 3 |
+| 6 | Identifier filter | row 5 kept; false-refusal gate on `norm_reference` items | L | site | in row 3 |
+| 7 | Terminology, query time: each source alone by `replace` import, then the union; `RAG_LEXICAL_SEARCH=true` on both sides | T rules registered; reviewer samples; dry-run import; load time against the stage timeout | L (E must show zero matches) | site | $5 |
+| 8 | Terminology dense variant | row 7; build without workaround rows | L | site | in row 7 |
+| 9 | Structure: rule set, attribute header, one `rag:rechunk`; then `rag:identifiers` again | rows 5 and 7 read first | L | site | in row 3 |
+| 10 | Italian stemming: `rag:relex` (lexical version 4) | row 9 decided | L | site | in row 3 |
+| 11 | Lexical dictionary: union import, `rag:relex --stale-dictionary` (version 3 or 5) | rows 7 and 10 | L | site | in row 3 |
+| 12 | Fine-tune M8: derived TRAIN bundle, pilot, stage 1, training, in-memory scoring against M5 and M0; M9 and M10 optional | golden freeze; chunk export; consent; scratch config registered; GPU account | export of R (TRAIN documents) | memory and rented GPU | $3 + $20 + $25 + $0.50; full run $90 on a second approval |
+| 13 | Domain binding (`voyage-law-2` or a slot) | at least 30 real items of provenance `human` or `production`; see conflict 5 | L | site | not capped here; later plan |
+| 14 | System prompt | lawyer has read prompt and notice; hash registered | organisation of the leading configuration | site, answers and judge | $20 (100-item subset) |
+| 15 | Configuration record (D-44) | all gates read; owner acceptance and egress decisions | — | record | $0 |
+| 16 | Scorecard: Reference A, Reference B, Legal on the real set; probe S test part; golden v1 TEST table | real set sealed; registration pushed | R, L (and A) | site; probe in memory | $45 + $4 |
+| 17 | Capability arms after Phase 9 | new real items no arm has read (D-47) | L | site | planned with Phase 9 |
+
+Rows 1, 2 and 12 can run beside rows 3 to 11. Relex costs time, not money, so rows 10 and 11 are two rebuilds of $0.
+
+### R3. Gate groups to register beyond G1 to G4
+
+| Group | Covers | Rule text |
+|---|---|---|
+| GP | Public sets, parts, probe index, probes S and T, circular cells, spend, test reads | B C.6 (GP-1 to GP-13), C.4, C.5 |
+| G-split (amends plan 10-02, 10-03) | never-TRAIN marks, pairs, asserts, Tier A constraint, Tier C draw | B C.5 steps 1 to 7; D-61 |
+| GT | Entry selection (rules 1 to 12, per source), mapping to kinds, reviewer reading rule, import protocol and arm order | T 5, T 4, T 7, T 8; D-62 |
+| GI | Attribute schema, identifier patterns, the filter's false-refusal gate | T 6.3, 6.4 |
+| G-FT | Fine-tune inputs, settings, spend, one run, reading, stage, no activation; assertion points A1 to A9 | M 10 (G-FT-1 to G-FT-11), M 9; D-60 |
+| G-site | Every site arm: configuration proven from traces, one trace marker per arm, kept count, organisation rule, environment restored, paired reading | this file, Findings 2.2 to 2.4, 3, 4.7; D-55, D-58, D-59 |
+| GR | Real set: authorship, writable list, sizing, three categories of 30, quote hit-ability counts, freeze | this file, Finding 6.3, 6.6; D-49, D-54, D-56; medical GM2 as the model |
+| G-PR | Prompt arm: placeholder once, hash, identical refusals and retrieval, judge report-only | this file, Finding 5; D-42, D-59 |
+| GS | Scorecard: probe of Reference A, three configurations and hashes, both vocabularies, target, seed, band, two `ship_check` reads, ledger lines, `no_gain` | this file, Finding 6; `DOMAIN-SCORECARD.md` S-1 to S-6; D-53 to D-58 |
+| Registers | Licence register (DOM-10) and egress register (DOM-08) rows | B "Register rows", T 2.7, M 7 |
+
+Rule conflicts to settle before registration:
+
+1. **Cap of the public-dev probes.** B proposes $6, M proposes $3 for the same activity. Register one; $6 covers B's upper-bound token counts.
+2. **GP-12** allows "the same two reads as golden TEST v1". D-47 was revised: one read per registered arm, and a later attempt needs unread items. Rewrite GP-12 to D-47.
+3. **GP-13 against D-45.** GP-13 reads the public kind as "shown worse on its primary metric"; D-45 says "beyond the noise band". With about 188 queries a mean difference moves by several points by chance, so a 0.02 rule would fail at random. Register GP-13's reading for the in-memory public kind and say so next to D-45.
+4. **GP-3, GP-8 and B C.4** still carry JuriFindIT parts and TESEO arms. Under D-61 and D-62 they are registered as "not admitted" and "left out"; the JuriFindIT rows apply only after a recorded permission.
+5. **Evidence for a binding or activation.** M says the reviewer may write 30 real items for it. Items imported with `rag:questions-import` get provenance `historical`, which `ship_check` counts and the binding evidence does not: it accepts `production` and `human` only [VERIFIED: eval/src/rag_eval/binding_compare.py:35, 294-298; src/lib/rag/monitor/questions-import.ts:202]. Binding evidence therefore needs items that come through the retrieval log and the review panel (a pilot user asking on the site). Row 13 waits for that route or for go-live.
+6. **Reference of the DEV arms.** G4 keeps arm 0 (D-16 baseline) as reference; the scorecard uses References A and B. The terminology arms compare with the same site without the switch and with lexical search on both sides (T 8, D-62). No gate mixes them.
+7. **Consent** for fine-tuning is a database write outside ingestion (M 12.4). It is not an activation; G-FT-11 should name it as the one allowed write.
+
+### R4. New spend caps (all outside the $32)
+
+| Activity | Cap | Source |
+|---|---|---|
+| Public-dev probes | $6 | B C.3, C.6 |
+| Public-test part of probe S in the scorecard | $4 | B C.6 |
+| Second index, organisation L | $3 | same size as G2 |
+| Site retrieval arms (ladder, identifier, structure, stemming, dictionary, noise repeat) | $10 | Finding 2.8 |
+| Terminology arms on the site | $5 | Finding 2.8; T 9 |
+| Prompt arm, answers and judging on a 100-item subset | $20 | Finding 2.8 |
+| Fine-tune pilot | $3 | M 6.3 |
+| Fine-tune stage 1 (Sonnet generator, Haiku judge) | $20 | M 6.3 |
+| GPU rental, all training and scoring | $25 | M 6.3 |
+| Query vectors for the pipeline | $0.50 | M 6.3 |
+| Scorecard (retrieval $2, answers and judging $40, slack $3) | $45 | Finding 6.9 |
+| **Total to approve now** | **$141.50** | |
+| Only on a later approval: fine-tune full run $90; JuriFindIT in memory $3; legacy ingest for Reference A $3; a serving endpoint about $50 to $100 a month | up to $96 more, plus the endpoint | M 6.3, B C.6, D-58 |
+
+### R5. Owner decisions, merged
+
+Settled by D-52 to D-62 (no action): scorecard route (D-53); target `recall_at_10` (D-57); three categories of 30 in the real set (D-56); JuriFindIT documents reserved as never TRAIN (B-2, D-61); probe T reported only (B-3); Constitutional Court text out of training (B-5, D-60); TESEO left out (T-3); abbreviation table written by the reviewer (T-4); single-letter workaround now and the fix in Phase 9 (T-5); identifier index first, filter behind a gate (T-6); scratch fine-tune config (M-2); `ReDiX` not used (M-7); Gazzetta, LEXTREME and exam sets not used.
+
+Still open:
+
+| # | Decision | Options | Recommendation |
+|---|---|---|---|
+| 1 | Sealed real items carry tool split `dev` (D-54) | accept; wait for a tool change | accept |
+| 2 | Noise band (D-56) | keep 0.02; register a wider per-site file before the run | keep 0.02 |
+| 3 | If the Reference A probe fails (D-58) | separate legacy ingest; Reference B as the only gate | Reference B only, recorded |
+| 4 | General production's exact values (Reference B) | owner reads them | needed before registration |
+| 5 | JuriFindIT (B-1) | write to the authors; admit now; never | write; not admitted until a written yes |
+| 6 | Reviewer hours | 150 golden items; about 160 real items; 4 to 5 hours of terminology; prompt and notice; optionally a second sealed batch and 100 judge labels | approve the first four; the two options later |
+| 7 | Caps of R4 | as listed | approve $141.50; the rest case by case |
+| 8 | Fine-tune models (M-1), GPU host (M-3), consent scope (M-4), side arm (M-6) | see M 11 | Sonnet generator with Haiku judge; RunPod Secure Cloud or Lambda; `deployment`; run the side arm |
+| 9 | Endpoint for a fine-tuned model (M-5) | CPU always on; scale to zero; next to the sidecar | decide only after G-FT-5 |
+| 10 | Vendors that may receive customer questions (M-8, D-48) | per vendor row | DeepInfra as is; Voyage after opt-out; Cohere with training off; OpenRouter excluding providers that train |
+| 11 | Real items for binding evidence (M-9) | pilot route now; after go-live | after go-live, unless a binding is the leading candidate |
+| 12 | IATE export (T-1), Deprecated terms (T-8), EuroVoc licence statement (T-7) | see T 11 | owner exports once; include as one-way variants; accept the dataset's statement |
+| 13 | Credit lines at go-live (T-2); dictionary layer at go-live (T-9) | see T 11 | add both lines; decide the layer at go-live |
+| 14 | Tier A list with the TRAIN constraint (B-6); Tier C draw (B-7) | see B C.8 | planner's list shown to the reviewer; draw outside the public lists |
+| 15 | Public kind's rule (conflict 3) | "shown worse"; 0.02 band | "shown worse" |
+| 16 | Storage for organisation L (and A) on Micro compute | accept after the projection from plan 10-05 | accept if the projection fits |
+| 17 | Where a calibrated refusal threshold lives (medical X1) | shared file; per-deployment set; release branch | per-deployment set in Phase 9; none applied here |
+
+### R6. Generic capabilities for Phase 9 (merged for `MILESTONE-DELTA.md`)
+
+Eval tooling: (1) tenant pass-through in `regression run`, `run_harness`, `calibrate refusal`, `lexical_compare` and sweeps; (2) a selectable gated split in the report contract, harness, `runner score` and `ship_check`; (3) a registered config-list mode for the regression that decides by the ship rule; (4) a minimum slice size in `ship_check`; (5) answers and a judge report on live regression runs; (6) a provenance for public benchmark items, never real, with its own table; (7) a slot arm in the profile comparison.
+
+Serving and data: (8) a refusal calibration set per deployment; (9) a site notice: one fixed text per language and deployment, shown with every answer, never model output; (10) initialism tokens for tenant dictionary surfaces made of single letters (belongs with CAP-06); (11) spelling-tolerant identifier resolution, refusing only when the resolved key is absent (evidence for CAP-06 to CAP-08); (12) dictionary load outside the terminology stage's time box; (13) a generic unit view behind a per-site switch, in place of any domain-specific view (D-52); (14) embedding profiles of dimensions other than 1024 for fine-tuned models.
+
+Fine-tuning pipeline: (15) `export` takes a document allow-list or an external split map and `generate` refuses chunks outside it; (16) `filter --golden <path>`; (17) cross-language share drawn from the deployment's languages; (18) query generation without a forced tool choice, a selectable provider, shipped prices filled; (19) batch sizing by expected output or retry in halves; (20) `evaluate` with a device and an external query file.
+
+Not needed: bulk import of identifier patterns (six patterns).
 
 ## Project Constraints (from CLAUDE.md and AGENTS.md)
 
