@@ -323,3 +323,13 @@
   as service_role rag_vector_sync_access_readiness() returns ready true, reasons {}, objects {}.
 - DROPs: none (header says none; the file has no DROP). No row written.
 - PROD precheck (read-only, connector): function absent, train44 = 8, train47 = 0, dependencies present.
+
+## 2026-11-28 PROD train 47 (owner said "跑")
+- Project ppvywaxrycaxrtrrditl (connector). Applied as train47_0748_vector_sync_access_readiness, verbatim from
+  ops/sql/train47-live.sql (efc09361d).
+- md5 match: 0748 29b8218211e66eda656ccc0e73d1aaab.
+- Verify (same as EVAL): 1 function row, security_definer false, search_path="", service_role true, anon and authenticated false;
+  as service_role rag_vector_sync_access_readiness() returns ready true, reasons {}, objects {}.
+- DROPs: none. No row written. Train 47 on PROD is complete.
+- Owner note: NANGO_WEBHOOK_SECRET is now set on production (owner, 2026-11-28). EVAL needs it only if an app on the EVAL database
+  receives Nango webhooks; then it takes the EVAL Nango environment's own signing key.
