@@ -437,6 +437,15 @@ The release-defaults record carries cost, latency and per-language blocks next t
 - **Latency**: per-stage p50 and p95 against `eval/config/latency-budgets.json` (report-only until live measurements ratify the budgets).
 - **Per language**: each enabled language's slice against its baseline; a language below its baseline blocks the candidate (`language_below_baseline`).
 
+## Migration re-run order (scope gate)
+
+Migrations 0981 to 0987 are not folded into the setup files, and 0986 and 0987 rebase functions that 0981 and 0983 define. Re-running the earlier file silently restores the version without the access-group filter, so re-run the later one right after:
+
+| After re-running | Re-run next | What the earlier file restores |
+| --- | --- | --- |
+| 0983 | 0987 | `rag_scope_centroids_rebuild`, `rag_scope_centroids_on_documents_update` and `rag_scope_centroids_on_chunks_update` without the access-group filter: restricted documents count toward centroids again (while access groups are enforced). The triggers themselves and 0987's settings triggers are unchanged. |
+| 0981 | 0986 | the one-argument `rag_tenant_doc_types(text)` without the access filter, as a second overload (readiness reports `function_overloaded`). 0986's header states this rule. |
+
 ## Per-language monitoring
 
 Quality is watched per language, not only overall. Every value is a language code (`und` when unknown), never the text it was derived from.

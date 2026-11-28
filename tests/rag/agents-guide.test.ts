@@ -545,3 +545,15 @@ describe('AGENTS.md routes the fine-tune slot comparison through the lifecycle h
     expect(AGENTS).toContain('`tests/helpers/finetune-lifecycle.mts`');
   });
 });
+
+describe('AGENTS.md and the pipeline guide carry the scope gate re-run order', () => {
+  const README = fs.readFileSync(path.resolve(__dirname, '../../README_RAG_PIPELINE.md'), 'utf8');
+
+  test('after re-running 0983 re-run 0987, and after 0981 re-run 0986', () => {
+    expect(AGENTS).toContain('after re-running 0983, re-run 0987');
+    expect(AGENTS).toContain('After re-running 0981, re-run 0986');
+    expect(README).toContain('## Migration re-run order (scope gate)');
+    expect(README).toMatch(/\| 0983 \| 0987 \|/);
+    expect(README).toMatch(/\| 0981 \| 0986 \|/);
+  });
+});
