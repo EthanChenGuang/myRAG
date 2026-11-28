@@ -386,3 +386,7 @@
   this session's environment (host myrag-medical-eval.vercel.app, header x-rag-eval-secret). I did not see the value. Option "I generate
   it" was chosen first but blocked by the permission check, so the owner did it. Remove RAG_EVAL_SECRET, set RAG_EVAL_ENDPOINT_ENABLED=false
   and delete the network secret after the checks. EVAL redeploy requested from the orchestrator.
+- 17:05 UTC: both EVAL deploys ERROR (dpl_9K652JFe… main 3f26dcaf, dpl_PtmBELYu… main 5b5c1e03). Build log: TypeScript fails with
+  src/lib/rag/lang/cli.ts TS2307, cannot find ../../../../scripts/rag/language-settings-context.js. The file is in git but .vercelignore
+  drops scripts/**, and ignoreBuildErrors is false. Introduced by 07-52. Production (myrag) is still on train 37 (00afa6d9) and would fail
+  the same way on current main. Reported to the orchestrator; item 20 waits for a green EVAL build.
