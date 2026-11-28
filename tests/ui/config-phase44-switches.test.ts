@@ -405,3 +405,55 @@ describe('Phase 4.4 local reranker statistics in every config location (04.4-20,
     expect(String(lexicalScoringMethod())).not.toContain(NAME);
   });
 });
+
+describe('Phase 4.4 local reranker idf in every config location (04.4-24, D-60)', () => {
+  const NAME = 'RAG_RERANK_LOCAL_IDF';
+
+  it('the five locations, the manifest, the classification and the eval pin carry it with default classic', () => {
+    expect(initEnv).toMatch(/^RAG_RERANK_LOCAL_IDF=classic$/m);
+    expect(server).toContain(`'${NAME}=classic'`);
+    expect(server).toContain(`${NAME}=\${getEnvValue('${NAME}') || 'classic'}`);
+    expect([...server.matchAll(new RegExp(`${NAME}=`, 'g'))].length).toBe([...server.matchAll(/RAG_LEXICAL_STEM_IT=/g)].length);
+    expect(envTs).toContain(`${NAME}: process.env.${NAME} || 'classic'`);
+    const row = entries<{ name: string; status: string; default?: string; options?: string[]; requires?: string[]; ragAffecting?: boolean }>(manifest).find(
+      (item) => item.name === NAME,
+    );
+    expect(row?.status).toBe('managed');
+    expect(row?.default).toBe('classic');
+    expect(row?.options).toEqual(['classic', 'lucene']);
+    expect(row?.requires).toEqual(['RAG_PIPELINE=v2']);
+    expect(row?.ragAffecting).toBe(true);
+    const side = entries<{ name: string; side: string; mechanism?: string }>(classification).find((item) => item.name === NAME);
+    expect(side?.side).toBe('query');
+    expect(side?.mechanism).toBeUndefined();
+    expect(evalEnv[NAME]).toBe('classic');
+  });
+
+  it('the select sits right after the local reranker statistics and before the reranker, offers classic and lucene with classic selected', () => {
+    const content = phase4Box();
+    const stats = content.indexOf('id="RAG_RERANK_LOCAL_STATS"');
+    const idf = content.indexOf(`id="${NAME}"`);
+    expect(idf).toBeGreaterThan(stats);
+    expect(content.indexOf('id="RAG_RERANKER"')).toBeGreaterThan(idf);
+    const tag = openingTag(NAME);
+    expect(attr(tag, 'name')).toBe(NAME);
+    expect(attr(tag, 'translate')).toBe('no');
+    expect(attr(tag, 'autocomplete')).toBe('off');
+    expect(attr(tag, 'aria-describedby')).toBe(helpId(NAME));
+    const block = new RegExp(`<select\\b[^>]*\\bid="${NAME}"[^>]*>([\\s\\S]*?)</select>`).exec(html)?.[1] ?? '';
+    const options = [...block.matchAll(/<option value="([^"]*)"( selected)?>([^<]*)<\/option>/g)];
+    expect(options.map((m) => m[1])).toEqual(['classic', 'lucene']);
+    expect(options.filter((m) => m[2]).map((m) => m[1])).toEqual(['classic']);
+    expect(html).toContain(`<label class="label" for="${NAME}">`);
+    expect(html).toContain(`data-rag-i18n="${NAME}.label"`);
+    expect(html).toContain(`data-rag-i18n="${NAME}.help"`);
+    const help = new RegExp(`<p\\b[^>]*\\bid="${helpId(NAME)}"[^>]*>([\\s\\S]*?)</p>`).exec(html)?.[1] ?? '';
+    expect(help).toContain('local_bm25');
+    expect(help).toContain('RAG_PIPELINE=v2');
+    expect(help).not.toMatch(/travel|lodging|hotel|leave days|salar|restaurant|\bfaq\b|vpn|password|branch|reimburs|expense|vacation/i);
+  });
+
+  it('the control is not tied to the bm25 scoring mode', () => {
+    expect(String(lexicalScoringMethod())).not.toContain(NAME);
+  });
+});
