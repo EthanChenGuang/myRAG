@@ -831,6 +831,16 @@ export async function POST(req: NextRequest) {
     // retrieval, with the v2 token budget as the document target in both pipelines; off, nothing is computed
     let budgetInput: PromptBudgetInput | null = null;
     let budgetPlan: PromptBudgetPlan | null = null;
+    // D-61: report-only latency of the planner and the calculation check, in stage_latency_ms only while their switch ran them
+    const answerCheckLatency: Record<string, number> = {};
+    const timed = <T,>(stage: 'prompt_budget' | 'calc_check', run: () => T): T => {
+      const startedAt = performance.now();
+      try {
+        return run();
+      } finally {
+        answerCheckLatency[stage] = (answerCheckLatency[stage] ?? 0) + (performance.now() - startedAt);
+      }
+    };
     if (answerTurn !== null && generatorModel !== null && answerTurn.config.promptBudget) {
       const modelLimit = evalModelOutputLimit(generatorModel);
       // D-31, D-80: the reserve the Phase 5.2 cap gives on a knowledge turn; checked again once the cap is decided
@@ -866,7 +876,8 @@ export async function POST(req: NextRequest) {
         ...(answerTurn.answerLanguage ? { answerLanguage: answerTurn.answerLanguage } : {}),
         overflowMode: 'truncate',
       };
-      budgetPlan = planPromptBudget(budgetInput);
+      const plannedInput = budgetInput;
+      budgetPlan = timed('prompt_budget', () => planPromptBudget(plannedInput));
       if (budgetPlan.status === 'exceeded') {
         console.warn('[Prompt Budget] Eval request does not fit the model window; not sent', {
           code: PROMPT_BUDGET_EXCEEDED,
@@ -1064,13 +1075,18 @@ export async function POST(req: NextRequest) {
           let plan = budgetPlan;
           const reserve = answerTurn.maxOutputTokens(evalModelOutputLimit(answerModel));
           if (reserve > budgetInput.answerReserve) {
-            budgetInput = { ...budgetInput, answerReserve: reserve };
-            plan = planPromptBudget({ ...budgetInput, documentTarget: 0 });
+            const reservedInput: PromptBudgetInput = { ...budgetInput, answerReserve: reserve };
+            budgetInput = reservedInput;
+            plan = timed('prompt_budget', () => planPromptBudget({ ...reservedInput, documentTarget: 0 }));
           }
           // D-82: when turns were dropped and the query layer condensed the question, the note is planned with the packed documents
           const standalone = result.queryPlan?.standalone?.trim();
           if (plan.status === 'ok' && standalone && standalone !== result.queryPlan?.original?.trim() && plan.trace.dropped_history_turns > 0) {
-            const replanned = planPromptBudget({ ...budgetInput, standaloneQuery: standalone, documentTarget: plan.documentBudget });
+            const planned = plan;
+            const replanInput = budgetInput;
+            const replanned = timed('prompt_budget', () =>
+              planPromptBudget({ ...replanInput, standaloneQuery: standalone, documentTarget: planned.documentBudget }),
+            );
             if (replanned.status === 'ok') plan = replanned;
           }
           const system = buildEvalAnswerSystemPrompt({
@@ -1080,15 +1096,19 @@ export async function POST(req: NextRequest) {
             ...(answerLanguage ? { answerLanguage } : {}),
             ...(decomposedAnswer ? { decomposedAnswer } : {}),
           });
-          const finalized = finalizePromptBudget(plan, {
-            builtParts: {
-              system: withoutPart(withoutPart(system, result.context), builtRules),
-              rules: builtRules,
-              tools: calcTool ? await toolSchemaParts({ [CALCULATE_TOOL_NAME]: calcTool }) : '',
-              documents: result.context,
-            },
-            droppedDocuments: result.packing?.droppedDocuments ?? 0,
-          });
+          const builtTools = calcTool ? await toolSchemaParts({ [CALCULATE_TOOL_NAME]: calcTool }) : '';
+          const finalPlan = plan;
+          const finalized = timed('prompt_budget', () =>
+            finalizePromptBudget(finalPlan, {
+              builtParts: {
+                system: withoutPart(withoutPart(system, result.context), builtRules),
+                rules: builtRules,
+                tools: builtTools,
+                documents: result.context,
+              },
+              droppedDocuments: result.packing?.droppedDocuments ?? 0,
+            }),
+          );
           promptBudgetTrace = finalized.trace;
           if (finalized.status === 'exceeded') {
             console.warn('[Prompt Budget] Built eval request does not fit the model window; not sent', {
@@ -1171,15 +1191,17 @@ export async function POST(req: NextRequest) {
           const calcCheck =
             calcOffer && calcCheckSwitchOn(answerTurn.config) && calcLanguage !== null
               ? (rawText: string) => {
-                  const outcome = runCalcChecks({
-                    traces: calcHolder.traces(),
-                    invalid: calcHolder.invalid(),
-                    offered: true,
-                    rawText,
-                    blocks: textBlocks.filter((block) => block.alias).map((block) => ({ alias: block.alias ?? '', text: block.text })),
-                    question: query,
-                    answerLanguage: calcLanguage,
-                  });
+                  const outcome = timed('calc_check', () =>
+                    runCalcChecks({
+                      traces: calcHolder.traces(),
+                      invalid: calcHolder.invalid(),
+                      offered: true,
+                      rawText,
+                      blocks: textBlocks.filter((block) => block.alias).map((block) => ({ alias: block.alias ?? '', text: block.text })),
+                      question: query,
+                      answerLanguage: calcLanguage,
+                    }),
+                  );
                   calcRun.outcome = outcome;
                   return outcome.notices;
                 }
@@ -1391,7 +1413,7 @@ export async function POST(req: NextRequest) {
         ...(promptBudgetTrace ? { prompt_budget: promptBudgetTrace } : {}),
         ...(answerUsage ? { usage: answerUsage } : {}),
         ...(answerError ? { answer_error: answerError } : {}),
-        stage_latency_ms: collector.toStageLatency(),
+        stage_latency_ms: { ...collector.toStageLatency(), ...answerCheckLatency },
         stage_status: collector.toStageStatus(),
         effective_config: effectiveConfig,
         config_hash: configHash(effectiveConfig),

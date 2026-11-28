@@ -67,6 +67,18 @@ def test_retrieval_total_sums_stages_without_generation():
     assert latency["generation"].p95_ms == 900
 
 
+def test_prompt_budget_and_calc_check_are_reported_but_never_in_the_retrieval_total():
+    """05.2.1-24 (D-61): the eval route times the planner and the calculation check; both are answer-side, report-only stages."""
+    traces = [
+        _with_latency(_trace("a", []), embed=10, search=20, generation=500, prompt_budget=0.4, calc_check=1.5),
+        _with_latency(_trace("b", []), embed=30, search=40, generation=900, prompt_budget=0.6, calc_check=2.5),
+    ]
+    latency = compute_latency(traces)
+    assert latency is not None
+    assert (latency["retrieval_total"].p50_ms, latency["retrieval_total"].p95_ms) == (30, 70)
+    assert latency["prompt_budget"].p95_ms == 0.6 and latency["calc_check"].p95_ms == 2.5
+
+
 def test_traces_without_stage_latencies_give_no_latency_block():
     assert compute_latency([_trace("a", [])]) is None
     assert compute_latency([]) is None

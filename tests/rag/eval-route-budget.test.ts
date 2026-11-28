@@ -259,6 +259,7 @@ describe('prompt budget on the eval path (05.2.1-20 Task 2, D-79 to D-86)', () =
     expect(trace).not.toHaveProperty('prompt_budget');
     expect(trace).not.toHaveProperty('usage');
     expect(trace).not.toHaveProperty('answer_error');
+    expect(trace.stage_latency_ms).not.toHaveProperty('prompt_budget');
   });
 
   it('switch on, long history: the oldest turns go first, the question is last and the fake is never exceeded', async () => {
@@ -273,6 +274,8 @@ describe('prompt budget on the eval path (05.2.1-20 Task 2, D-79 to D-86)', () =
     const budget = trace.prompt_budget!;
     expect(budget.status).toBe('ok');
     expect(budget.window).toBe(4096);
+    // 05.2.1-24 (D-61): the planner's report-only latency
+    expect(trace.stage_latency_ms.prompt_budget).toBeGreaterThanOrEqual(0);
     expect(budget.window_source).toBe('model');
     expect(budget.estimator.family).toBe('fixture');
     expect(budget.dropped_history_turns).toBeGreaterThan(0);
