@@ -17,3 +17,12 @@ date: 2026-11-28
 - No D-39 floor effect shows: this probe moves no pre-existing item.
 - Re-recorded with `PHASE53_RECORD_REFERENCE=1 node --import tsx --test tests/rag-e2e/defaults-equal-phase53.test.mts`; after it, 0 pre-existing items changed, note unchanged.
 - Whole file without the record flag: 16/16 pass (4 suites, 0 skipped).
+
+## Second item: q62 scope separation report (ts-db 4/12)
+- Red at 85f5ed3a in `tests/rag-db/q62-scope-separation.test.mts`: "scope separation measurement on the committed fixtures (D-34, F-12)" and "scope separation with a real embedding profile (06.2-42, D-34 review)". The committed `eval/reports/q62-scope-separation/report.json` predates the 06.2-46 golden items.
+- Re-run with its tool, `node --import tsx eval/harness/scope-separation.mts`. Diff against the committed report: 70 added items (68 near_miss, 2 answerable), 0 removed, 0 pre-existing items changed; every grouping threshold unchanged (doc_type 0.033).
+- Counts: answerable 339 → 341, near_miss 58 → 126, cross_lingual 40 → 42; dev_answerable 204 and out_of_domain 6 unchanged.
+- Only grouping change: doc_type `near_miss_below` 3 → 4 (en 0 → 1), the new item `en-dom-no-answer-001` (0.027 < 0.033).
+- Verdict unchanged: `d34_separates_at_least_as_well` true, `out_of_domain_below` 0/0, `answerable_below` 14/14.
+- The real-profile reports under `eval/reports/q62-scope-separation-real/` are live measurements and were not touched.
+- File after the re-run: 13/13 pass (2 suites, 0 skipped).
