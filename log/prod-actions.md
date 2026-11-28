@@ -410,3 +410,8 @@
   RAG_EVAL_SECRET (Vercel) and the session network secret for myrag-medical-eval.vercel.app: owner to remove or keep. EVAL redeploy
   requested so the restore takes effect. Item 20 closed: chat ok (0 drops), voice fail-open on 300 ms timeouts, media/overview not
   reachable without a signed-in session, delete skipped (cascade makes it show 0; drop path proven at the DB level).
+
+## 2026-11-28 Production app deploy: owner consent relayed
+- Owner said "先部署生产应用" in this session; relayed to the orchestrator as consent to deploy the myrag project from current main
+  (with hotfix #149). Prod DB read-only check: train36-44 and train47 rows present; no train45/46 rows and no train45/46 live SQL.
+  Asked the orchestrator to confirm no migration is pending before deploying.
