@@ -216,6 +216,14 @@ None yet.
 | 261127-tfs | RAG panel toast; done, pending merge (train 39 only) | 2026-11-27 | unknown | [261127-tfs-rag-panel-toast](./quick/261127-tfs-rag-panel-toast/) |
 | 261127-sync | Sync STATE.md and ROADMAP.md to SUMMARY locations (docs only) | 2026-11-27 | see `git log` on exec/quick-state-sync | [261127-sync-state-roadmap](./quick/261127-sync-state-roadmap/) |
 | 261128-hnm | Canary drain flake: Qdrant collection create race | 2026-11-28 | 68f34afd | [261128-hnm-canary-drain-flake-qdrant-collection-cre](./quick/261128-hnm-canary-drain-flake-qdrant-collection-cre/) |
+| 261128-r43 | Access sentinel: rag_language_add_candidates EXEMPT; retroactive (Train 43 (PR #144)) | 2026-11-28 | 22e72740 | [261128-r43-access-sentinel-language-add-candidates](./quick/261128-r43-access-sentinel-language-add-candidates/) |
+| 261128-r44a | Access sentinel: rag_lexical_rerank_stats EXEMPT; retroactive (Train 44 (PR #145)) | 2026-11-28 | e05203fa | [261128-r44a-access-sentinel-lexical-rerank-stats](./quick/261128-r44a-access-sentinel-lexical-rerank-stats/) |
+| 261128-r44b | Access sentinel: rag_purge_image_url_hashes EXEMPT; retroactive (Train 44 (PR #145)) | 2026-11-28 | 8aa0cdbb | [261128-r44b-access-sentinel-purge-image-url-hashes](./quick/261128-r44b-access-sentinel-purge-image-url-hashes/) |
+| 261128-r44c | TS2698 in lexical-stats-compact-guard test; retroactive (Train 44 (PR #145)) | 2026-11-28 | af42c250 | [261128-r44c-typecheck-lexical-stats-compact-guard](./quick/261128-r44c-typecheck-lexical-stats-compact-guard/) |
+| 261128-r44d | phase53-migrations harness leaves 1013 out; retroactive (Train 44 (PR #145)) | 2026-11-28 | 5035e896 | [261128-r44d-phase53-migrations-harness-1013](./quick/261128-r44d-phase53-migrations-harness-1013/) |
+| 261128-r44e | backend-canary drain failure names leftover outbox rows; retroactive (Train 44 (PR #145)) | 2026-11-28 | a081fff4 | [261128-r44e-canary-drain-failure-report](./quick/261128-r44e-canary-drain-failure-report/) |
+| 261128-r44f | D-57: Phase 5.3 reference and q62 report re-recorded; retroactive (Train 44 (PR #145)) | 2026-11-28 | 35ce5dcc, 19262a11 | [261128-r44f-d57-phase53-reference-q62-report](./quick/261128-r44f-d57-phase53-reference-q62-report/) |
+| 261128-r44g | D-32: XLG-01 pins its eval similarity floor to 0.1411; retroactive (Train 44 (PR #145)) | 2026-11-28 | 7af219b8 | [261128-r44g-d32-xlg01-pins-eval-floor](./quick/261128-r44g-d32-xlg01-pins-eval-floor/) |
 
 ### Roadmap Evolution
 
