@@ -244,6 +244,10 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
     ],
   },
   {
+    reason: 'Phase 7 catalog-only readiness report (0748): reads pg_catalog only and returns reason codes and function or table names, no row of a content table.',
+    functions: ['rag_vector_sync_access_readiness'],
+  },
+  {
     reason: 'Semantic cache store side: resolves the sources of an answer being stored; the lookup rag_cache_check is FILTERED (0931).',
     functions: ['rag_cache_resolve_sources', 'rag_cache_sources_current'],
   },
