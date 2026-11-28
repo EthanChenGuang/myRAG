@@ -30,19 +30,21 @@ Each arm changes one thing against the arm before it. Dev questions only until t
 | 5 | Structure configuration: tenant section rule set, attributes and attribute header, parent-child with article parents | trunk (Phase 3.3 switches); tenant files |
 | 6 | Domain binding: `voyage-law-2` (or the arm 2 winner if it is a scoped profile) as an additive leg for the bound doc type, through the Phase 3.1.1 binding gate | trunk; real-item evidence |
 | 7 | Capability arms A, B, C of GAP-ANALYSIS.md | proposed Phase 9 |
-| 8 | Gated: fine-tune (Phase 6.1 pipeline) only if arm 4 leaves Recall@50 high and answer accuracy low | consent, owner decision |
+| 8 | Fine-tune (Phase 6.1 pipeline). v1: gated, only if arm 4 leaves Recall@50 high and answer accuracy low. v2: a planned arm on TRAIN groups only, see section 7 | consent, owner decision |
 
 Candidate facts:
 
 | Model | Price per 1 M tokens | Dims | Max input | Note |
 |---|---|---|---|---|
-| `text-embedding-3-small` | $0.02 **V2** | 1536 | 8,191 **U** | baseline; served through OpenRouter in this project |
+| `text-embedding-3-small` | $0.02 **V** (OpenAI and OpenRouter pages, re-read 2026-11-28) | 1536 | 8,191 **U** | baseline; served through OpenRouter in this project |
 | `BAAI/bge-m3` | $0.01 on DeepInfra **V** | 1024 | 8,192 | MIT; profile `bge-m3-1024` on trunk |
-| `voyage-law-2` | $0.12 **V** | 1024 fixed | 16,000 | trained on US, Chinese, German and Indian law per a secondary source **V2**; no Italian claim; the repository's language declaration lists `en`, `zh` only |
-| `voyage-4-large` | $0.12 **V** | 1024 default | 32,000 | general model; Voyage states its general models now beat `voyage-law-2` on law for the previous generation **V** (chart, no number); one third-party test has `voyage-law-2` ahead **V2** |
-| `Qwen/Qwen3-Embedding-8B` | $0.01 on DeepInfra **V** | up to 4096 | 32,000 | Apache-2.0; latency failed the medical online budget |
-| `dlicari/distil-ita-legal-bert` | open weights | 768 | 512 | sentence-transformers model distilled from Italian-Legal-BERT, AFL-3.0, small and little used **V**; the only Italian legal sentence encoder found |
-| Isaacus `kanon-2-embedder` | $0.35 **V2** | 1792 | 16,384 | legal model, leads an English-language benchmark; language support not stated. Not an arm; listed for the owner (decision 8) |
+| `voyage-law-2` | $0.12 **V** | 1024 fixed | 16,000 | the vendor's post says it was "trained on an additional 1T high-quality legal tokens"; its eight test sets are English (contracts, bills, court cases, Indian Supreme Court cases), Chinese and German **V**; no Italian claim on any vendor page **V**; the repository's language declaration lists `en`, `zh` only |
+| `voyage-4-large` | $0.12 **V** | 1024 default | 32,000 | general model; Voyage states its general models now beat `voyage-law-2` on law for the previous generation **V** (chart, no number); one third-party test has `voyage-law-2` ahead **V2**; `voyage-law-2` is still listed with the current models **V** |
+| `Qwen/Qwen3-Embedding-8B` | $0.01 on DeepInfra **V** | up to 4096 | 32,000 | Apache-2.0 **V**; latency failed the medical online budget |
+| `Qwen/Qwen3-Embedding-0.6B` | $0.01 on DeepInfra **V**; $0 run locally | 1024 | 32,000 (512 as trained by Phase 6.1) | Apache-2.0 **V**; the default fine-tune base of `eval/config/finetune.json`; no profile on trunk; added in v2 as the frozen reference of the fine-tune arm |
+| `dlicari/distil-ita-legal-bert` | open weights | 768 | 512 | sentence-transformers model distilled from Italian-Legal-BERT, AFL-3.0, small and little used **V**; not the only Italian legal sentence encoder (corrected 2026-11-28, see MODELS.md section 2.1), but the only one whose licence was read and covers serving |
+| `ReDiX/Legal-Embedding-ita-0.6B` | open weights | 1024 | 1,024 | fine-tune of Qwen3-Embedding-0.6B on Italian legal triples; CC BY-NC 4.0 and "research purposes" only **V**. Not an arm (D-22); see MODELS.md |
+| Isaacus `kanon-2-embedder` | $0.35 **V2** | 1792 default (1024, 768, 512, 256 offered) **V** | 16,384 **V** | legal model, leads an English-language benchmark; language support not stated **V**. Not an arm; listed for the owner (decision 8) |
 
 Not arms: `Italian-Legal-BERT`, `legal-italian-roberta` and `Italian-ModernBERT` are fill-mask models (the medical report measured such models at 0.05 to 0.13 on retrieval without fine-tuning); `jina-embeddings-v3/v4` are non-commercial licences.
 
@@ -87,3 +89,30 @@ Mirrors medical exp1, with the lessons from it (it cost $2.58 against a $1 targe
 - Adding `it` to a model's language declaration is a configuration change made by a normal plan when the comparison supports it.
 - The refusal floor stays on dense cosine or rerank score; RRF scores are never a refusal signal.
 - Nothing in this design changes a default in the repository. The legal site's settings are environment values of that deployment.
+
+## 7. v2 changes (2026-11-28)
+
+After the owner approved the domain briefs (10-CONTEXT D-22 to D-51). Details, sources and the code reading are in `MODELS.md`.
+
+What changed:
+
+- **Fine-tuning is a planned arm, not a gated one.** Arm 8 of section 2 no longer waits for "Recall@50 high and answer accuracy low". It runs on TRAIN-split document groups only (D-39), in stages, and is first scored in memory.
+- **Public probes are scored next to golden DEV.** Every frozen and fine-tuned dense arm is also read on the public-dev parts of the admitted public sets (D-32 to D-34), in a separate table. Public-test parts are read only by the scorecard.
+- **A frozen `Qwen/Qwen3-Embedding-0.6B` arm is added.** It is the base the Phase 6.1 pipeline fine-tunes, so it is the fair reference of the fine-tune arm (same prompts, 512 tokens).
+- **Facts corrected in section 2:** the `voyage-law-2` training and test description now comes from the vendor's own post; `distil-ita-legal-bert` is not the only Italian legal sentence encoder; Isaacus dimensions and context were read on the vendor page.
+- **Reranker names confirmed:** Voyage `rerank-3` ($0.05 per 1 M tokens) and `rerank-3-lite` ($0.02) **V**. The Cohere arm is `rerank-v5.0-pro`, the model trunk calls for the quality tier; its price is **V2** only.
+- **Voyage free tokens:** the allowance stands **V**, but the terms say opting out of training use needs a payment method and may void free tokens. The $0.59 estimate of section 4 already assumes paid prices.
+
+Revised model arms (the non-model arms 1, 3, 5 and 7 of section 2 are unchanged):
+
+| Arm | What | Frozen or fine-tuned | Scored on | Needs |
+|---|---|---|---|---|
+| 0 | `text-embedding-3-small` (reference of the DEV experiments) | frozen | golden DEV; public-dev | trunk |
+| 2a to 2e | `BAAI/bge-m3`, `voyage-law-2`, `voyage-4-large`, `Qwen/Qwen3-Embedding-8B` at 1024, `dlicari/distil-ita-legal-bert` | frozen | golden DEV; public-dev | profiles on trunk except the last |
+| 2f (new) | `Qwen/Qwen3-Embedding-0.6B`, local weights, 512 tokens | frozen | golden DEV; public-dev | scratch environment; no profile on trunk |
+| 4 | Rerankers: Voyage `rerank-3`, `rerank-3-lite`, Cohere `rerank-v5.0-pro`, `local_bm25` | frozen | golden DEV on the fusion pool | trunk |
+| 6 | Domain binding: `voyage-law-2` as an additive leg | frozen | real items only (binding gate, at least 30) | binding gate; real items (D-49) |
+| 8 (now planned) | Phase 6.1 fine-tune of the default base on TRAIN pairs; optional second base `BAAI/bge-m3` | fine-tuned | golden DEV and public-dev in memory first; a slot and the database only if the registered rule says so | consent, a scratch config, Anthropic key, a rented GPU; owner-approved caps |
+| 8s (optional) | Scratch fine-tune of `dlicari/Italian-Legal-BERT` (D-40) | fine-tuned, side arm | golden DEV and public-dev in memory only | owner approval; cannot use a slot (768 dimensions) |
+
+Two findings a plan must carry (MODELS.md section 5): the Phase 6.1 `export` has no document filter, so D-39 needs a derived TRAIN-only bundle written before `generate`; and `eval/config/finetune.json` on trunk cannot start a real run (null prices, and a generator model that rejects the forced tool choice the code sends), so the arm needs a scratch config passed with `--config` and registered first.
