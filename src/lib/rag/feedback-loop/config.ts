@@ -155,13 +155,17 @@ export function feedbackMiningConfigPath(): string {
 }
 
 /** Validates config/rag/feedback-mining.json (or the given file) and returns it with the sha256 of its bytes for reports. */
-export function loadFeedbackMiningConfig(filePath: string = feedbackMiningConfigPath()): {
+export function loadFeedbackMiningConfig(override?: string): {
   config: FeedbackMiningConfig;
   sha256: string;
 } {
+  const filePath = override ?? feedbackMiningConfigPath();
   let bytes: Buffer;
   try {
-    bytes = readFileSync(filePath);
+    bytes =
+      override === undefined
+        ? readFileSync(path.join(process.cwd(), 'config', 'rag', 'feedback-mining.json'))
+        : readFileSync(/*turbopackIgnore: true*/ override);
   } catch {
     throw new FeedbackMiningConfigError(filePath, `[Feedback Loop] cannot read mining config ${filePath}`);
   }

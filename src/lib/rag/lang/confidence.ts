@@ -55,11 +55,16 @@ export function calibratedQueryLanguageConfidence(input: CalibratedConfidenceInp
 let cached: { file: string; calibration: LanguageConfidenceCalibration | null } | null = null;
 
 /** Reads and validates the committed file once per path; null when it is missing or invalid (the caller keeps the mapped value). */
-export function loadLanguageConfidenceCalibration(file: string = path.resolve(process.cwd(), CALIBRATION_PATH)): LanguageConfidenceCalibration | null {
+export function loadLanguageConfidenceCalibration(override?: string): LanguageConfidenceCalibration | null {
+  const file = override ?? path.resolve(process.cwd(), CALIBRATION_PATH);
   if (cached && cached.file === file) return cached.calibration;
   let calibration: LanguageConfidenceCalibration | null = null;
   try {
-    const parsed = LanguageConfidenceCalibrationSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
+    const raw =
+      override === undefined
+        ? readFileSync(path.join(process.cwd(), 'eval', 'config', 'language-confidence-calibration.json'), 'utf8')
+        : readFileSync(/*turbopackIgnore: true*/ override, 'utf8');
+    const parsed = LanguageConfidenceCalibrationSchema.safeParse(JSON.parse(raw));
     calibration = parsed.success ? parsed.data : null;
   } catch {
     calibration = null;
