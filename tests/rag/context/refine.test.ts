@@ -168,7 +168,13 @@ describe('runRefine (05.2.1-26)', () => {
     const batches = splitIntoBatches(blocks, plan.packingBudget, 4, { estimate }).batches;
     expect(batches.length).toBeGreaterThan(1);
     const seen: RefineRequest[] = [];
-    const longDraft = `Long draft. ${'word '.repeat(700)}`;
+    const lastBatch = batches.at(-1)!;
+    let draftWords = 25;
+    const draftOf = (words: number) => `Long draft. ${'word '.repeat(words)}`;
+    const draftsWith = (first: string) => [first, ...Array.from({ length: batches.length - 2 }, () => 'Short draft.')];
+    while (fits(build({ blocks: lastBatch, drafts: draftsWith(draftOf(draftWords)) }))) draftWords += 25;
+    const longDraft = draftOf(draftWords);
+    expect(fits(build({ blocks: lastBatch.slice(0, -1), drafts: draftsWith(longDraft) }))).toBe(true);
     const outcome = await runRefine({
       batches,
       question: QUESTION,
@@ -178,7 +184,7 @@ describe('runRefine (05.2.1-26)', () => {
         return request;
       },
       fits,
-      generateDraft: async () => longDraft,
+      generateDraft: async (_request, index) => (index === 0 ? longDraft : 'Short draft.'),
       streamFinal: async (request) => request,
     });
 
