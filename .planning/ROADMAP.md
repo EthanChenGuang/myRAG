@@ -911,5 +911,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
 | 6. Query Layer (LlamaIndex & LangChain) | 45/46 | In Progress — 1 without SUMMARY | - |
 | 6.1. Embedding Fine-tuning Pipeline (INSERTED) | 20/20 | Executed on main | - |
 | 6.2. Query Layer Additions (INSERTED) | 11/40 | In Progress — 12 done pending merge (train only); 3 done pending merge (exec/verify only); 14 without SUMMARY | - |
-| 6.3. Source Deletion Sync & Purge (INSERTED) | 0/29 | In Progress — 3 done pending merge (train only); 4 done pending merge (exec/verify only); 22 without SUMMARY | - |
+| 6.3. Source Deletion Sync & Purge (INSERTED) | 0/29 | In Progress — 3 done pending merge (train only); 4 done pending merge (exec/verify only); 22 without SUMMARY; 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |
 | 7. External Backends & Release Defaults | 26/53 | In Progress — 2 done pending merge (train only); 2 done pending merge (exec/verify only); 23 without SUMMARY (07-53 added 2026-11-27 for LEX-05; UI-SPEC pending for 07-48, 07-49, 07-52 (as of last ROADMAP revision)) | - |
