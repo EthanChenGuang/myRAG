@@ -228,3 +228,24 @@
 - Connector switched by the owner; list_projects showed only fsgaeysipkukqoocgzbx (myrag-medical) before the query.
 - storage.buckets has no `chat-attachments` on eval; storage.objects under chat-attachments/extracted-images/: 0 objects, 0 bytes.
 - Nothing to delete; no delete run. Item 30 closed on both projects (prod also had no bucket).
+
+## 2026-11-28 Access split (owner decision)
+- EVAL goes through the Supabase Management API with a personal access token saved by the owner as an environment network secret
+  ("Supabase access token (EVAL desk)", host api.supabase.com, injected by the proxy; never seen or logged here).
+- PROD goes through the Supabase connector only.
+- Rule: every token call names project ref fsgaeysipkukqoocgzbx (fixed in tools/evalq.sh). The token is account-wide, so this rule is
+  what keeps token calls off PROD.
+
+## 2026-11-28 EVAL train 42 rehearsal (owner said "先 EVAL")
+- Project: fsgaeysipkukqoocgzbx via token. Applied in order as eval_train42_*, one section per call, verbatim from ops/sql/train42-live.sql (c002120dc).
+- md5(statements[1]) matches the file section for all 10:
+  0728 7ed6baf19df4f36fc58e76fe11bc5f59; 0729 20582200c59c65f127b422e1b212032d; 0905 2f8b9597c269623f496bdccd8fb88f48;
+  0935 c7612a6a5b5387d810efaa1c7941da4c; 0932 fb19f86eec4c55e957f02fde5dd2dd8f; 0936 398f766e187dfa6bf68f08e0e63d3e5b;
+  0938 145593b9e49dae4d1e1b22f9401e3143; 0992 5093b736b99eb09a69acbf578c8a7bb0; 0746 164d7e2d608b441f9a900c36adcbc3e8;
+  r24 915c10020916c6fd90a9e1b4623f88a7.
+- Verify: all objects present; 3 new tables RLS on, 0 policies; one overload each of hybrid_search_chunks, rag_bm25_search_chunks,
+  rag_exact_id_documents, rag_table_lookup; p_df_mode last with DEFAULT 'raw'; 26 functions, none executable by anon/authenticated, all by
+  service_role, search_path=""; identifier fragment in 4; defaults unchanged (0 cluster tenants, 0 paused runs); 2 fine-tune constraints
+  and the 4 widened lexical CHECK constraints present; readiness ready; inventory has 5 lexical purge_step rows + state exempt;
+  purge_lineage folds lexical stats, purge_verify reports them.
+- Note for PROD: 0905 also drops and re-adds 4 CHECK constraints (widened to 'chunks_cluster'); the file header names only its 2 triggers.
