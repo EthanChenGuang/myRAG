@@ -836,7 +836,8 @@ function monitorMeasurement(alert, locale) {
   const observed = monitorPart(alert.observed);
   const baseline = monitorPart(alert.baseline);
   const band = monitorPart(alert.band);
-  const kind = alert.kind;
+  // A language_drop alert is a count rate or a judge mean of one language (LANG-10); read it with the matching sentence.
+  const kind = alert.kind === 'language_drop' ? (monitorFinite(observed.count) ? 'rate' : 'judge_mean') : alert.kind;
   const rateOf = (part) => (monitorFinite(part.value) ? part.value : monitorFinite(part.count) && monitorFinite(part.n) && part.n > 0 ? part.count / part.n : null);
   if (kind === 'rate' && monitorFinite(observed.count) && monitorFinite(observed.n) && monitorFinite(baseline.count) && monitorFinite(baseline.n)) {
     const rate = rateOf(observed);
