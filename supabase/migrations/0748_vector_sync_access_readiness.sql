@@ -1,0 +1,3 @@
+-- 0748: Phase 7 readiness report for the 0742 effect (SEC-12, RET-06; plan 07-54, 07-VERIFICATION IW-2).
+-- Placeholder that claims the number; the body follows in the next commit.
+-- Not folded into the setup files. Idempotent.
