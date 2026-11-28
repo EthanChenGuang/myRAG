@@ -506,3 +506,11 @@
 - Orchestrator: PROD redeploy from main bf3eae95 with RAG_SUPPORTED_LANGUAGES=en,zh,it, RAG_CONTEXT_TAGGING=true, RAG_INJECTION_CHECK=drop
   (owner-approved, orchestrator's change). Smoke to follow. Voice probe: B1 env set on EVAL (endpoint on, legacy, recheck on); EVAL
   redeploy requested. B3 skipped per the orchestrator.
+
+## 2026-11-28 PROD read-only smoke for dpl_3fZBuYSMhXywrdo1cQTPYXmtM3gm (main bf3eae95, regions dub1; languages en,zh,it, tagging, drop)
+- DB: rag_access_readiness ready; rag_vector_sync_access_readiness ready; schema_migrations unchanged (240, newest train47_0748).
+- Supabase logs 22:55Z-now: 0 Postgres ERROR/FATAL/PANIC; edge 0 5xx, 19 x 404 /rest/v1/pg_extension (the known probe).
+- Vercel runtime logs for the deployment (last 30 min): 24 info, 2 warn (the expected [RAG Admin] no_session refusals from the A5
+  probes), 1 error (the known /config-ui ENOENT from the A2 probe). No [RAG Languages] line yet: no chat traffic reached the new
+  deployment in the window (paths: get-env, embed/chat, /, chats, models, folders, mcp/tools, admin probes). Needs one signed-in chat
+  turn to see the language line. Log records show region=iad1 (edge); the deployment's function region is dub1.
