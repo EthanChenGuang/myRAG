@@ -62,8 +62,9 @@ class FakeRunner:
         if name == "judge" and code == 0:
             (self.out_dir / "judge.json").write_text("{}", encoding="utf-8")
         if name == "absolute" and self.write_absolute:
+            mode = cmd[cmd.index("--mode") + 1] if "--mode" in cmd else "enforce"
             (self.out_dir / "absolute.json").write_text(
-                json.dumps(self.absolute), encoding="utf-8"
+                json.dumps({"mode": mode, **self.absolute}), encoding="utf-8"
             )
         return subprocess.CompletedProcess(cmd, code, "", "")
 
@@ -113,9 +114,7 @@ def test_judge_step_and_absolute_gate_get_calibration_gates_and_fingerprint(tmp_
     absolute = next(cmd for cmd in runner.calls if FakeRunner.step(cmd) == "absolute")
     assert absolute[absolute.index("--tier") + 1] == "nightly"
     assert absolute[absolute.index("--judge-fingerprint") + 1] == "f" * 64
-    assert (
-        "--mode" not in absolute or absolute[absolute.index("--mode") + 1] == "enforce"
-    )
+    assert absolute[absolute.index("--mode") + 1] == "enforce"
     harness = runner.calls[0]
     assert harness[harness.index("--generator") + 1] == "live"
 
@@ -191,7 +190,113 @@ def test_absolute_exit_12(tmp_path, failed, reason):
     runner = FakeRunner(
         tmp_path, codes={"absolute": 12}, absolute={"failed": failed, "checks": []}
     )
-    assert _parts(_run(tmp_path, runner))["nightly_absolute"] == ("failed", reason)
+    outcome = _run(tmp_path, runner)
+    assert _parts(outcome)["nightly_absolute"] == ("failed", reason)
+
+
+REPORT_MODE_FAIL = {
+    "failed": [
+        "false_answer_rate_exceeded",
+        "false_refusal_rate_exceeded",
+        "no_answer_share_below_min",
+    ],
+    "checks": [
+        {"check": "false_answer_rate", "result": "failed"},
+        {"check": "false_refusal_rate", "result": "failed"},
+    ],
+}
+
+
+def test_report_mode_passes_report_to_the_absolute_gate(tmp_path):
+    runner = FakeRunner(tmp_path)
+    _run(tmp_path, runner, absolute_mode="report")
+    absolute = next(cmd for cmd in runner.calls if FakeRunner.step(cmd) == "absolute")
+    assert absolute[absolute.index("--mode") + 1] == "report"
+
+
+def test_report_mode_records_absolute_failures_without_gating(tmp_path):
+    runner = FakeRunner(tmp_path, absolute=REPORT_MODE_FAIL)
+    outcome = _run(tmp_path, runner, absolute_mode="report")
+    parts = _parts(outcome)
+    assert parts["nightly_absolute"] == (
+        "passed",
+        "report_only__false_answer_rate_exceeded__false_refusal_rate_exceeded__composition",
+    )
+    assert parts["judge_floors"] == ("passed", None)
+    assert outcome.report_only_checks == (
+        "false_answer_rate_exceeded",
+        "false_refusal_rate_exceeded",
+        "composition",
+    )
+    assert outcome.failed_checks == ()
+    assert json.loads((tmp_path / "absolute.json").read_text())["mode"] == "report"
+
+
+def test_report_mode_clean_run_is_marked_report_only(tmp_path):
+    parts = _parts(_run(tmp_path, FakeRunner(tmp_path), absolute_mode="report"))
+    assert parts["nightly_absolute"] == ("passed", "report_only")
+
+
+def test_report_mode_still_enforces_judge_floors(tmp_path):
+    absolute = {
+        "failed": ["false_answer_rate_exceeded", "floor_not_met"],
+        "checks": [
+            {"check": "false_answer_rate", "result": "failed"},
+            {
+                "check": "floor_faithfulness",
+                "result": "failed",
+                "reason": "floor_not_met",
+            },
+        ],
+    }
+    outcome = _run(
+        tmp_path, FakeRunner(tmp_path, absolute=absolute), absolute_mode="report"
+    )
+    parts = _parts(outcome)
+    assert parts["judge_floors"] == ("failed", "floor_not_met")
+    assert parts["nightly_absolute"] == (
+        "passed",
+        "report_only__false_answer_rate_exceeded",
+    )
+    assert outcome.failed_checks == ("floor_not_met",)
+
+
+def test_report_mode_judge_failure_still_fails_judge_floors(tmp_path):
+    runner = FakeRunner(tmp_path, codes={"judge": 1})
+    parts = _parts(_run(tmp_path, runner, absolute_mode="report"))
+    assert parts["judge_floors"] == ("failed", "judge_failed")
+
+
+def test_report_mode_needs_a_report_mode_absolute_file(tmp_path):
+    class EnforcingRunner(FakeRunner):
+        def __call__(self, cmd, **kwargs):
+            result = super().__call__(cmd, **kwargs)
+            if self.step(cmd) == "absolute":
+                (self.out_dir / "absolute.json").write_text(
+                    json.dumps({"mode": "enforce", "failed": [], "checks": []}),
+                    encoding="utf-8",
+                )
+            return result
+
+    parts = _parts(_run(tmp_path, EnforcingRunner(tmp_path), absolute_mode="report"))
+    assert parts["nightly_absolute"] == ("failed", "internal_error")
+
+
+def test_report_mode_nonzero_absolute_exit_is_internal_error(tmp_path):
+    runner = FakeRunner(tmp_path, codes={"absolute": 11}, absolute=REPORT_MODE_FAIL)
+    parts = _parts(_run(tmp_path, runner, absolute_mode="report"))
+    assert parts["nightly_absolute"] == ("failed", "internal_error")
+
+
+def test_report_mode_skipped_keys_stay_skipped(tmp_path):
+    runner = FakeRunner(tmp_path, codes={"judge": 3})
+    parts = _parts(_run(tmp_path, runner, absolute_mode="report"))
+    assert parts["nightly_absolute"] == ("skipped", "judge_keys_missing")
+
+
+def test_unknown_absolute_mode_is_refused(tmp_path):
+    with pytest.raises(ValueError):
+        _run(tmp_path, FakeRunner(tmp_path), absolute_mode="warn")
 
 
 def test_absolute_exit_70_is_internal_error(tmp_path):

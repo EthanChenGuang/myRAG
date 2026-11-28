@@ -28,7 +28,7 @@ from rag_sidecar.contracts.release_gate import (
 )
 
 from rag_eval.config_files import load_gate_population
-from rag_eval.nightly_run import NightlyOutcome, run_nightly_tier
+from rag_eval.nightly_run import REPORT_ONLY, NightlyOutcome, run_nightly_tier
 from rag_eval.paths import REPO_ROOT, resolve_cli_path
 
 CONFIG_DIR = REPO_ROOT / "eval" / "config"
@@ -71,6 +71,9 @@ SHIP_CHECK_KEY = "ship_check"
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
 
 _run_nightly = run_nightly_tier
+# Owner decision 2026-11-28: nightly_absolute is report-only until the live ceilings are ratified (05.3 measurement
+# record, nightly-live report-only); judge_floors is read from the same absolute rows and keeps gating.
+NIGHTLY_ABSOLUTE_MODE = "report"
 
 
 class _ApiError(Exception):
@@ -401,8 +404,12 @@ def _cmd_run(args: argparse.Namespace) -> int:
         resolve_cli_path(args.golden),
         out / "nightly",
         exclude_env=[args.token_env, DEFAULT_ADMIN_TOKEN_ENV],
+        absolute_mode=NIGHTLY_ABSOLUTE_MODE,
     )
     parts: dict[str, ReleaseGatePart] = {part.part: part for part in outcome.parts}
+    for part in outcome.parts:
+        if part.result == "passed" and (part.reason or "").startswith(REPORT_ONLY):
+            print(f"::warning::{part.part} is report-only, not gating: {part.reason}")
     ship, ship_hash = ship_check_part(
         population=population.mode,
         effective_hash=outcome.effective_config_hash,
