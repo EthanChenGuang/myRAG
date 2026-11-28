@@ -136,18 +136,26 @@ export async function ensureQdrantCollection(
     if (known !== spec.dims) throw new Error('[Vector Sync] qdrant: collection dims differ from the profile');
     return;
   }
-  const found = await readCollection(client, name);
-  if (found) {
-    const info = infoFrom(spec.profileId, found);
-    if (info.dims !== spec.dims) throw new Error('[Vector Sync] qdrant: collection dims differ from the profile');
-    const present = new Set(Object.keys(found.payload_schema ?? {}));
-    await createIndexes(client, name, (field) => !present.has(field));
-    await refreshQdrantLexicalParams(client, spec.profileId, info.lexicalParams, params, lexical.log);
-    ensured.set(spec.profileId, spec.dims);
-    return;
+  let found = await readCollection(client, name);
+  if (!found) {
+    try {
+      await client.createCollection(name, qdrantCollectionSpec(spec, params));
+    } catch (error) {
+      // Another worker sharing this Qdrant created it between the lookup and the create; adopt it as an existing collection.
+      found = await readCollection(client, name);
+      if (!found) throw error;
+    }
+    if (!found) {
+      await createIndexes(client, name, () => true);
+      ensured.set(spec.profileId, spec.dims);
+      return;
+    }
   }
-  await client.createCollection(name, qdrantCollectionSpec(spec, params));
-  await createIndexes(client, name, () => true);
+  const info = infoFrom(spec.profileId, found);
+  if (info.dims !== spec.dims) throw new Error('[Vector Sync] qdrant: collection dims differ from the profile');
+  const present = new Set(Object.keys(found.payload_schema ?? {}));
+  await createIndexes(client, name, (field) => !present.has(field));
+  await refreshQdrantLexicalParams(client, spec.profileId, info.lexicalParams, params, lexical.log);
   ensured.set(spec.profileId, spec.dims);
 }
 
