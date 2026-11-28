@@ -9,7 +9,7 @@ progress:
   total_phases: 25
   completed_phases: 12
   total_plans: 833
-  completed_plans: 704
+  completed_plans: 705
 package_legitimacy_03_1_04:
   approved_at: 2026-11-24
   lock_commit: 3e83978e482f67da5ce6d463f39251f3e21e8bf4
@@ -37,7 +37,7 @@ State sync 2026-11-27 (quick 261127-sync). Source of truth: `*-SUMMARY.md` exist
 
 - **SUMMARY on main (704/833):** Phases 1, 2, 3.1, 3.2, 3.2.1, 4, 4.1, 4.1.1, 5, 5.1, 5.1.1 and 6.1 have a SUMMARY for every plan; the rest are partly done. A SUMMARY does not mean live checks passed (03.1-53 partial, 03.1-54 blocked, 05-26 partial, 05.1.1-23 halted, 05.1-18 and 05.1-25 skipped by owner, 04.1-09 closed-not-flipped, 04-43 live calibration open).
 - **Done, pending merge (not shipped):** train only (42): 04.2-33; 04.3-08..11, 14, 15, 23, 32, 41..49, 51, 52; 05.2.1-12, 16, 17, 21, 22; 05.3-48; 06.2-06, 10, 11, 12, 14..18, 20, 21, 27; 06.3-01..03; 07-42. Exec/verify branch only (10): 03.3-25; 06.2-24, 36, 39; 06.3-06, 07, 10, 27; 07-28, 07-34 (SUMMARY on exec/07-28).
-- **No SUMMARY anywhere (77):** 03 follow-ups (03-48-FOLLOWUP-SECURITY-RPC, -RPC-2, -SETUP-IDEMPOTENT), 03.1.1-15, 03.3-26, 04.3-53/54, 04.4-15, 05.2-39/40, 05.2.1-20, 23..26, 05.3-49/50, 06-46, 06.2-13, 19, 22, 23, 25, 26, 28..33, 35, 38, 06.3-04, 05, 08, 09, 11..26, 28, 29, 07-22, 23, 25..27, 29..33, 37..39, 43..52 (07-28 and 07-34 excepted above).
+- **No SUMMARY anywhere (77):** 03 follow-ups (03-48-FOLLOWUP-SECURITY-RPC, -RPC-2, -SETUP-IDEMPOTENT), 03.1.1-15, 03.3-26, 04.3-53/54, 04.4-15, 05.2-39/40, 05.2.1-20, 23..26, 05.3-49/50, 06-46, 06.2-13, 19, 22, 23, 25, 26, 28..33, 35, 38, 06.3-04, 05, 08, 09, 11..23, 25, 26, 28, 29, 07-22, 23, 25..27, 29..33, 37..39, 43..52 (07-28 and 07-34 excepted above).
 - **Quick tasks:** 261127-acc, ras, sbd, sbh, tfs are on train 39 only; 261127-dta, rwa, cmt, irl and 2026-11-27-openrouter-fallback only on exec/quick-* (see Quick Tasks table).
 - **Prod state (from `origin/ops/owner-actions` handoff, not verified here):** migrations applied through train 36 (and train 37 on 2026-11-27 ~20:10 UTC per the owner queue); `rag_access_group_settings.enforced = false`. Anything later: unknown.
 - **Phase 3.2 owner approvals (2026-11-25, given in advance):** 03.2-36 approved: python-docx 1.2.0, lxml 6.1.3 and defusedxml 0.7.1 as direct dependencies of the `hidden-text` extra, at the versions already in rag-sidecar/uv.lock. Any other version or package stops and asks again. 03.2-65 approved: the orchestrator applies migrations 0801–0810 to the live project itself through the Supabase tools when the plan is reached. 03.2-53: approved to proceed, but its items need real-world inputs (a LlamaCloud key, real scanned zh/it pages, a real terminal, and native-speaker reviewers). No script or model may mark golden items reviewed, so those items are recorded as not done until the owner supplies them.
@@ -193,7 +193,7 @@ None yet.
 **Sync 2026-11-27 blockers (sources in 261127-sync-SUMMARY.md):**
 
 - **Needs the owner (auto=false or HOLD):**
-  - No SUMMARY yet, `autonomous: false` (21): 03.1.1-15, 03.3-26, 04.3-53, 04.3-54, 04.4-15, 05.2-39, 05.2-40, 05.2.1-25, 05.3-49, 05.3-50, 06-46, 06.2-13, 06.2-19, 06.2-33, 06.3-04, 06.3-15, 06.3-24, 06.3-25, 07-32, 07-33, 07-50. Owner queue marks 06-46 and 06.3-04 as unblocked owner checkpoints. 04.2-33 (`autonomous: false`) is done on train 40 only, live traffic blocked (`handoffs/04.2-33-live-blocked.md` on exec/04.2-33).
+  - No SUMMARY yet, `autonomous: false` (18; 06.3-24, 04.3-53 and 05.2-39 closed by evidence 2026-11-28 on exec/close-done-live): 03.1.1-15, 03.3-26, 04.3-54, 04.4-15, 05.2-40, 05.2.1-25, 05.3-49, 05.3-50, 06-46, 06.2-13, 06.2-19, 06.2-33, 06.3-04, 06.3-15, 06.3-25, 07-32, 07-33, 07-50. Owner queue marks 06-46 and 06.3-04 as unblocked owner checkpoints. 04.2-33 (`autonomous: false`) is done on train 40 only, live traffic blocked (`handoffs/04.2-33-live-blocked.md` on exec/04.2-33).
   - `autonomous: false` with a SUMMARY on main (27, live steps may remain; status of each unknown unless listed above): 03-05, 03-48, 03.1-04, 03.1-53, 03.1-54, 03.2-36, 03.2-53, 03.2-65, 03.2.1-02, 03.2.1-05, 04-43, 04.1.1-13, 04.1.1-15, 04.2-23, 04.2-25, 04.2-26, 05-05, 05-10, 05-26, 05.1-18, 05.1-23, 05.1.1-23, 05.2-15, 06-22, 06.1-01, 06.1-19, 07-01.
   - HOLD (owner handoff, 2026-11-27): release gate step H-3 and the first promote-production run held until the release gate passes without OpenAI and OpenRouter has credit. No plan carries a HOLD marker in its PLAN.md; unknown beyond the handoff text.
 - **Eval database behind main:** the eval Supabase project stopped at train 34 (owner queue item 28: catch-up paused after train 34, trains 35-37 remain). Whether trains 35-39 have since been applied there: unknown. Config UI walkthroughs (04.1.1-13, 04.2-23, 04.2-26) wait for it.
