@@ -6559,6 +6559,14 @@
                                                 <p class="label-text-alt text-base-content/70 max-w-prose mt-1" id="rag-rerank-local-stats-help" data-rag-i18n="RAG_RERANK_LOCAL_STATS.help">Where the local BM25 reranker takes document frequency and length from. <code class="font-mono text-xs" translate="no">pool</code> uses the rerank candidates. <code class="font-mono text-xs" translate="no">tenant</code> uses the tenant&#8217;s lexical statistics (build them with <code class="font-mono text-xs" translate="no">npm run rag:lexstats -- enable</code>); tenants without ready statistics keep pool statistics. Needs <code class="font-mono text-xs" translate="no">RAG_PIPELINE=v2</code>.</p>
                                             </div>
                                             <div class="form-control">
+                                                <label class="label" for="RAG_RERANK_LOCAL_IDF"><span class="label-text"><span data-rag-i18n="RAG_RERANK_LOCAL_IDF.label">Local reranker idf</span> (<span translate="no">RAG_RERANK_LOCAL_IDF</span>)</span></label>
+                                                <select id="RAG_RERANK_LOCAL_IDF" name="RAG_RERANK_LOCAL_IDF" autocomplete="off" translate="no" aria-describedby="rag-rerank-local-idf-help" class="select select-bordered w-full max-w-xs">
+                                                    <option value="classic" selected>classic</option>
+                                                    <option value="lucene">lucene</option>
+                                                </select>
+                                                <p class="label-text-alt text-base-content/70 max-w-prose mt-1" id="rag-rerank-local-idf-help" data-rag-i18n="RAG_RERANK_LOCAL_IDF.help">How the local BM25 reranker (<code class="font-mono text-xs" translate="no">local_bm25</code>) weighs a query term by how common it is. <code class="font-mono text-xs" translate="no">classic</code> is today&#8217;s formula: a term in more than half of the documents counts below zero, so when every match is that common the reranker leaves the order unchanged. <code class="font-mono text-xs" translate="no">lucene</code> adds 1 inside the logarithm, so every shared term counts above zero; rerank scores change. Other rerankers ignore it. Needs <code class="font-mono text-xs" translate="no">RAG_PIPELINE=v2</code>.</p>
+                                            </div>
+                                            <div class="form-control">
                                                 <label class="label" for="RAG_RERANKER"><span class="label-text">Reranker</span></label>
                                                 <select id="RAG_RERANKER" name="RAG_RERANKER" translate="no" aria-describedby="rag-reranker-help" class="select select-bordered w-full">
                                                     <option value="none" selected>none</option>
@@ -6857,6 +6865,15 @@
                                                 </label>
                                                 <label class="label pl-8">
                                                     <span class="label-text-alt min-w-0" id="rag-decomposed-answer-help">Each part cites its own sources. A part the documents do not cover says so.</span>
+                                                </label>
+                                            </div>
+                                            <div class="form-control pl-8">
+                                                <label class="flex items-center gap-2 cursor-pointer">
+                                                    <input type="checkbox" id="RAG_REFUSAL_FLOOR_TRANSLATED" name="RAG_REFUSAL_FLOOR_TRANSLATED" autocomplete="off" class="checkbox checkbox-primary" aria-describedby="rag-refusal-floor-translated-help">
+                                                    <span class="label-text min-w-0">Let the refusal floor accept a match found by the translated question (<span translate="no">RAG_REFUSAL_FLOOR_TRANSLATED</span>)</span>
+                                                </label>
+                                                <label class="label pl-8">
+                                                    <span class="label-text-alt min-w-0" id="rag-refusal-floor-translated-help">In strict mode the refusal floor may also accept a passage found by the translated question, not only by the question as asked. Needs translation here or in Voice transforms. Off by default.</span>
                                                 </label>
                                             </div>
                                         </div>

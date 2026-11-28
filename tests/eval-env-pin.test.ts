@@ -215,6 +215,14 @@ describe('pinned eval env', () => {
     expect(parseRunConfig(onConfig, 'access-groups-on.json').env).toEqual({ RAG_DOC_ACCESS_GROUPS: 'on' });
   });
 
+  test('pins RAG_REFUSAL_FLOOR_TRANSLATED off and lets a run config set it to true or false only (Phase 6 D-06 revision 1)', () => {
+    const pinned = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/rag-eval-env.json'), 'utf8'));
+    expect(pinned.RAG_REFUSAL_FLOOR_TRANSLATED).toBe('false');
+    expect(RUN_CONFIG_ENV_ALLOWLIST).toContain('RAG_REFUSAL_FLOOR_TRANSLATED');
+    expect(parseRunConfig({ name: 'floor-translated', env: { RAG_REFUSAL_FLOOR_TRANSLATED: 'true' } }, 'inline').env).toEqual({ RAG_REFUSAL_FLOOR_TRANSLATED: 'true' });
+    expect(() => parseRunConfig({ name: 'bad-floor', env: { RAG_REFUSAL_FLOOR_TRANSLATED: 'on' } }, 'inline')).toThrow(RunConfigError);
+  });
+
   test('a run config cannot set the embed version-scope switch (D-58)', () => {
     expect(RUN_CONFIG_ENV_ALLOWLIST).toContain('RAG_VERSION_SCOPE');
     expect(RUN_CONFIG_ENV_ALLOWLIST).not.toContain('RAG_EMBED_VERSION_SCOPE');

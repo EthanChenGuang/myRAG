@@ -30,6 +30,7 @@ const QUERY_ADDITIONS_NESTED = [
     parentLabel: 'Decompose compound questions',
     children: ['RAG_QUERY_DECOMPOSE_COMPLETENESS', 'RAG_QUERY_SUBQ_FILTERS', 'RAG_DECOMPOSED_ANSWER'],
   },
+  { parent: 'RAG_QUERY_TRANSLATE', parentLabel: 'Translate for cross-language search', children: ['RAG_REFUSAL_FLOOR_TRANSLATED'] },
 ];
 // Saved-config retries after load: ConfigManager.init() is async and announces nothing when populateFields has run.
 const QUERY_ADDITIONS_RETRY_MS = 250;

@@ -14,6 +14,7 @@ import {
   warnInjectionCheckDisabled,
 } from '@/lib/rag/config';
 import { loadIngestConfig, resetIngestConfigForTests } from '@/lib/rag/ingest/config';
+import { getRagDeps, resetRagDepsForTests } from '@/lib/rag/deps';
 
 let warn: MockInstance<(...args: unknown[]) => void>;
 
@@ -51,6 +52,7 @@ const PHASE42_V2_FIELDS = [
   'lexicalQuantity',
   'lexicalScoring',
   'rerankLocalStats',
+  'rerankLocalIdf',
 ];
 
 function withoutPhase42(v2: object): Record<string, unknown> {
@@ -593,6 +595,7 @@ describe('Phase 3.2 typed switches (D-47)', () => {
         voyageModelByLang: {},
         refusalThreshold: false,
         refusalFloor: 'similarity',
+        refusalFloorTranslated: false,
         edgeOrder: false,
         compression: false,
         tokenBudget: 6000,
@@ -1041,6 +1044,7 @@ describe('Phase 4.2 tuning switches (D-04, D-40, D-42, D-53)', () => {
       voyageModelByLang: {},
       refusalThreshold: false,
       refusalFloor: 'similarity',
+      refusalFloorTranslated: false,
       edgeOrder: false,
       compression: false,
       tokenBudget: 6000,
@@ -1639,6 +1643,74 @@ describe('RAG_RERANK_LOCAL_STATS (04.4-20, D-54, D-55)', () => {
   test('the variable is part of the memo key', () => {
     const base = loadRagConfig(V2);
     expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_STATS: 'tenant' })).not.toBe(base);
+  });
+});
+
+describe('RAG_RERANK_LOCAL_IDF (04.4-24, D-60)', () => {
+  const V2 = { RAG_PIPELINE: 'v2' };
+  const idfWarnings = () => configWarnings().filter((line) => line.includes('RAG_RERANK_LOCAL_IDF'));
+
+  test('unset, empty or classic is classic without a warning', () => {
+    expect(loadRagConfig({}).v2.rerankLocalIdf).toBe('classic');
+    expect(loadRagConfig(V2).v2.rerankLocalIdf).toBe('classic');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: '' }).v2.rerankLocalIdf).toBe('classic');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'classic' }).v2.rerankLocalIdf).toBe('classic');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('lucene under RAG_PIPELINE=v2 is effective', () => {
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'lucene' }).v2.rerankLocalIdf).toBe('lucene');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'LUCENE' }).v2.rerankLocalIdf).toBe('lucene');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('lucene under legacy or an unset pipeline warns once and is classic', () => {
+    expect(loadRagConfig({ RAG_PIPELINE: 'legacy', RAG_RERANK_LOCAL_IDF: 'lucene' }).v2.rerankLocalIdf).toBe('classic');
+    expect(loadRagConfig({ RAG_PIPELINE: 'legacy', RAG_RERANK_LOCAL_IDF: 'lucene', RAG_CONTEXT_TOKEN_BUDGET: '5000' }).v2.rerankLocalIdf).toBe('classic');
+    expect(idfWarnings()).toHaveLength(1);
+    expect(idfWarnings()[0]).toContain('RAG_PIPELINE');
+    resetRagConfigForTests();
+    warn.mockClear();
+    expect(loadRagConfig({ RAG_RERANK_LOCAL_IDF: 'lucene' }).v2.rerankLocalIdf).toBe('classic');
+    expect(idfWarnings()).toHaveLength(1);
+  });
+
+  test('an invalid value warns once and is classic', () => {
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'probabilistic' }).v2.rerankLocalIdf).toBe('classic');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'probabilistic', RAG_CONTEXT_TOKEN_BUDGET: '5000' }).v2.rerankLocalIdf).toBe('classic');
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_RERANK_LOCAL_IDF');
+  });
+
+  test('the variable is part of the memo key', () => {
+    const base = loadRagConfig(V2);
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'lucene' })).not.toBe(base);
+  });
+
+  test('classic leaves every other v2 field as it was', () => {
+    const { rerankLocalIdf: _unset, ...before } = loadRagConfig(V2).v2;
+    resetRagConfigForTests();
+    const { rerankLocalIdf: _classic, ...after } = loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'classic' }).v2;
+    expect(after).toEqual(before);
+  });
+
+  test('set only in process.env, it reaches loadRagConfig through getRagDeps().ragEnv()', () => {
+    const saved = { pipeline: process.env.RAG_PIPELINE, idf: process.env.RAG_RERANK_LOCAL_IDF };
+    try {
+      process.env.RAG_PIPELINE = 'v2';
+      process.env.RAG_RERANK_LOCAL_IDF = 'lucene';
+      resetRagDepsForTests();
+      const env = getRagDeps().ragEnv();
+      expect(env.RAG_RERANK_LOCAL_IDF).toBe('lucene');
+      expect(loadRagConfig(env).v2.rerankLocalIdf).toBe('lucene');
+    } finally {
+      if (saved.pipeline === undefined) delete process.env.RAG_PIPELINE;
+      else process.env.RAG_PIPELINE = saved.pipeline;
+      if (saved.idf === undefined) delete process.env.RAG_RERANK_LOCAL_IDF;
+      else process.env.RAG_RERANK_LOCAL_IDF = saved.idf;
+      resetRagDepsForTests();
+    }
   });
 });
 

@@ -18,10 +18,10 @@ import {
   type LegacyPoolRule,
 } from '../../legacy/enhanced-retrieval';
 import { defaultQueryContext, type TemporalQueryContext } from '../../query/temporal-query-detector';
-import { emptyLegacyPool, evalFloorCalibration, floorsFromCalibration, legacyRuleFloor, similarityFloor } from '../../refusal/floor';
+import { emptyLegacyPool, evalFloorCalibration, floorsFromCalibration, legacyRuleFloor, similarityFloor, textFloorKey } from '../../refusal/floor';
 import { loadThresholds } from '../../refusal/thresholds';
 import type { RefusalRecord } from '../../refusal/types';
-import { LOCAL_BM25_TENANT_MODEL } from '../../rerank/local-bm25';
+import { LOCAL_BM25_LUCENE_POOL_MODEL, LOCAL_BM25_LUCENE_TENANT_MODEL, LOCAL_BM25_TENANT_MODEL } from '../../rerank/local-bm25';
 import { createTenantLocalStatsProvider } from '../../rerank/local-stats';
 import { describeReranker, resolveReranker } from '../../rerank/select';
 import type { RpcClient } from '../../backend/supabase-rpc';
@@ -137,7 +137,16 @@ interface RefusalOutcome {
   exactMembers?: number;
   /** legacy_rule only: how many documents the evidence read returned; absent when no read happened. */
   evidenceRead?: number;
+  /**
+   * Phase 6 D-06 revision 1, present only while the translated floor is effective and a floor (not the rerank gate) decided: how many
+   * candidates the floor read at their translated-variant value, and the threshold key it compared them with (absent for an
+   * identifier match, which compares with none).
+   */
+  floorTranslated?: { candidates: number; key?: string };
 }
+
+/** Phase 6 D-06 revision 1: the legacy keep rule's fixed floors, named in the refusal stage record. */
+const LEGACY_KEEP_FLOOR_KEY = 'legacy_keep_floors';
 
 function denseLegIndex(variants: QueryVariant[] | undefined): number {
   const original = (variants ?? []).findIndex((variant) => variant.kind === 'original');
@@ -245,7 +254,7 @@ export const IDENTIFIER_MATCH_REASON = 'identifier_match';
  * D-31: the similarity floors stand in for relevance evidence. Under an applied identifier filter, a candidate that carries an asked
  * identifier (read with the ingestion extractor, as the guard reads it) is that evidence, as a query-term match is for legacy_rule.
  */
-function identifierMatchRecord(ctx: RankStagesInput, fusedHits: FusedHit[], standalone: boolean): RefusalRecord | null {
+function identifierMatchRecord(ctx: RankStagesInput, fusedHits: FusedHit[], standalone: boolean, translated: boolean): RefusalRecord | null {
   const filteredBy = ctx.identifiers?.filteredBy;
   if (!filteredBy || filteredBy.norms.length === 0 || fusedHits.length === 0) return null;
   const wanted = new Set(filteredBy.norms);
@@ -253,7 +262,7 @@ function identifierMatchRecord(ctx: RankStagesInput, fusedHits: FusedHit[], stan
   if (!fusedHits.some((row) => extractChunkIdentifiers(row.hit.content, patterns).norm.some((norm) => wanted.has(norm)))) return null;
   let best: number | null = null;
   for (const row of fusedHits) {
-    const sim = floorSimilarity(row, standalone);
+    const sim = floorSimilarity(row, standalone, translated);
     if (sim !== null && Number.isFinite(sim) && (best === null || sim > best)) best = sim;
   }
   return { decision: 'answer', basis: 'none', reason: IDENTIFIER_MATCH_REASON, topScore: best, threshold: null, cellKey: null };
@@ -269,9 +278,29 @@ function withoutSpellings(text: string, spellings: readonly string[]): string {
   return out.replace(/\s+/gu, ' ').trim();
 }
 
-/** D-06: under the query layer the floor reads the standalone variant's similarity, never a HyDE, expanded or translated list. */
-function floorSimilarity(row: FusedHit, standalone: boolean): number | null {
-  return standalone ? (row.standaloneSimilarity ?? 0) : row.hit.similarity;
+/**
+ * D-06: under the query layer the floor reads the standalone variant's similarity, never a HyDE or expanded list. Phase 6 D-06
+ * revision 1: while translated is set (RAG_REFUSAL_FLOOR_TRANSLATED effective under the layer) it reads the larger of that and the
+ * chunk's best translated-variant similarity, which only a variant of kind translated sets.
+ */
+function floorSimilarity(row: FusedHit, standalone: boolean, translated: boolean): number | null {
+  if (!standalone) return row.hit.similarity;
+  const base = row.standaloneSimilarity ?? 0;
+  return translated && fromTranslatedVariant(row, base) ? (row.translatedSimilarity as number) : base;
+}
+
+function fromTranslatedVariant(row: FusedHit, base: number): boolean {
+  return row.translatedSimilarity !== undefined && row.translatedSimilarity > base;
+}
+
+/** Phase 6 D-06 revision 1: each row carries the value the floor reads, only while the translated floor is effective for the request. */
+function withFloorSimilarity(ctx: RankStagesInput, rows: FusedHit[]): FusedHit[] {
+  if (!ctx.queryPlan || !ctx.config.v2.refusalFloorTranslated) return rows;
+  return rows.map((row) => ({ ...row, floorSimilarity: floorSimilarity(row, true, true) ?? 0 }));
+}
+
+function translatedFloorCount(rows: readonly FusedHit[]): number {
+  return rows.filter((row) => fromTranslatedVariant(row, row.standaloneSimilarity ?? 0)).length;
 }
 
 interface RefusalOptions {
@@ -328,23 +357,35 @@ async function applyRefusal(
   });
   if (gate.decision !== 'not_applied') return { record: gate, gate };
 
-  const identifierMatch = identifierMatchRecord(ctx, fusedHits, standalone);
-  if (identifierMatch) return { record: identifierMatch, gate };
+  // Phase 6 D-06 revision 1: config.v2.refusalFloorTranslated is effective only under the layer; the plan must also have run here.
+  const translatedFloor = standalone && config.v2.refusalFloorTranslated;
+  const observed = (rows: readonly FusedHit[], key?: string): Pick<RefusalOutcome, 'floorTranslated'> =>
+    translatedFloor ? { floorTranslated: { candidates: translatedFloorCount(rows), ...(key ? { key } : {}) } } : {};
+
+  const identifierMatch = identifierMatchRecord(ctx, fusedHits, standalone, translatedFloor);
+  if (identifierMatch) return { record: identifierMatch, gate, ...observed(fusedHits) };
 
   if (config.v2.refusalFloor === 'legacy_rule') {
     const members = legacyPoolMembers(ctx, fusedHits);
     if (members.length === 0 && fusedHits.length > 0) {
-      return { record: emptyLegacyPool(bestDenseSimilarity(fusedHits)), gate, poolSize: 0 };
+      return { record: emptyLegacyPool(bestDenseSimilarity(fusedHits)), gate, poolSize: 0, ...observed([], LEGACY_KEEP_FLOOR_KEY) };
     }
     const exactMembers = members.filter((member) => member.exactSimilarity !== undefined).length;
-    const pool = { poolSize: members.length, ...(exactMembers > 0 ? { exactMembers } : {}) };
+    const pool = {
+      poolSize: members.length,
+      ...(exactMembers > 0 ? { exactMembers } : {}),
+      ...observed(
+        members.filter((member) => member.exactSimilarity === undefined).map((member) => member.row),
+        LEGACY_KEEP_FLOOR_KEY,
+      ),
+    };
     const terms = legacyQueryTerms(query);
     const judge = (textOf: (row: FusedHit) => string) =>
       legacyRuleFloor({
         floors: LEGACY_KEEP_FLOORS,
         terms,
         candidates: members.map(({ row, exactSimilarity }) => ({
-          similarity: exactSimilarity ?? floorSimilarity(row, standalone),
+          similarity: exactSimilarity ?? floorSimilarity(row, standalone, translatedFloor),
           hasImage: hitHasImage(row.hit),
           filename: row.hit.document.filename,
           text: textOf(row),
@@ -364,15 +405,17 @@ async function applyRefusal(
 
   const calibration =
     evalFloorCalibration(profile, { evalEntry: ctx.input.evalEntry === true }) ?? embedding.profile?.scoreCalibration ?? LEGACY_PROFILE.scoreCalibration;
-  const floors = floorsFromCalibration(calibration as Record<string, unknown>);
+  // Phase 6 D-06 revision 1: a plan with a translated variant may carry its own fitted text floor; every other request reads today's.
+  const floorOptions = { translated: translatedFloor && (ctx.variants ?? []).some((variant) => variant.kind === 'translated') };
+  const floors = floorsFromCalibration(calibration as Record<string, unknown>, floorOptions);
   const record = similarityFloor({
     floors,
     candidates: fusedHits.map((row) => ({
-      similarity: floorSimilarity(row, standalone),
+      similarity: floorSimilarity(row, standalone, translatedFloor),
       hasImage: hitHasImage(row.hit),
     })),
   });
-  return { record, gate };
+  return { record, gate, ...observed(fusedHits, textFloorKey(calibration as Record<string, unknown>, floorOptions)) };
 }
 
 function descriptorFor(provider: RerankerKind, model: string | null): GateInput['reranker'] {
@@ -456,8 +499,12 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
     return notRun(hits, 'skipped', resolved.provider, resolved.model);
   }
 
-  const servedModel = (source: LocalStatsSource | undefined, model: string | undefined): string =>
-    source === 'tenant' && model === LOCAL_BM25_TENANT_MODEL ? model : reranker.model;
+  // D-56, D-60: a tenant model only when tenant statistics served; the lucene pool model only when they did not.
+  const servedModel = (source: LocalStatsSource | undefined, model: string | undefined): string => {
+    if (model === LOCAL_BM25_TENANT_MODEL || model === LOCAL_BM25_LUCENE_TENANT_MODEL) return source === 'tenant' ? model : reranker.model;
+    if (model === LOCAL_BM25_LUCENE_POOL_MODEL && source !== 'tenant') return model;
+    return reranker.model;
+  };
 
   const settings = v2ProfileSettings(profile, config);
   let timeoutMs = baseSpec.timeoutMs;
@@ -483,6 +530,8 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
     : queryByDocument(hits, ctx.variants ?? [{ text: input.query, language: queryLanguage, kind: 'original' as const }], input.query).map(forPool);
   const capturedFrom = ctx.dedupeCounts?.capped_from ?? hits.length;
   const tenantStats = config.v2.rerankLocalStats === 'tenant' && reranker.id === 'local_bm25';
+  // D-60: only a local_bm25 call gets the idf mode, and only while lucene is effective, so every other call keeps its options.
+  const luceneIdf = config.v2.rerankLocalIdf === 'lucene' && reranker.id === 'local_bm25';
   const localStats = tenantStats ? localStatsFor(ctx, hits) : null;
   const statsCode = (source: LocalStatsSource | undefined): string | undefined =>
     tenantStats ? (source === 'tenant' ? RERANK_STATS_TENANT : RERANK_STATS_UNAVAILABLE) : undefined;
@@ -501,6 +550,7 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
           wantSpans,
           ...(reranker.id === 'local_bm25' ? { queryByDoc } : {}),
           ...(localStats ? { localStats } : {}),
+          ...(luceneIdf ? { localIdf: 'lucene' as const } : {}),
         },
       );
       if (response.scores.length !== hits.length) {
@@ -529,7 +579,8 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
 
   if (outcome.skipped) return notRun(hits, 'skipped', resolved.provider, reranker.model);
 
-  // D-56: the served model names the statistics that scored the request; bm25-v3-tenant only when tenant statistics served.
+  // D-56: the served model names the statistics that scored the request; bm25-v3-tenant only when tenant statistics served (D-60: the
+  // bm25-v4-lucene ids under the lucene idf).
   const model = servedModel(outcome.value.localStats, outcome.value.model);
   const ordered = sortedByScore(hits, outcome.value.scores);
   const scoreByChunk = new Map<string, number>();
@@ -580,7 +631,7 @@ export async function runRankStages(ctx: RankStagesInput): Promise<RankStagesOut
   const degrade = evalDegrade(ctx);
   const rerankStage = await runRerankStage(ctx);
   const reranked = degrade ? dropTopCandidate(rerankStage) : rerankStage;
-  const rankedHits = reranked.hits;
+  const rankedHits = withFloorSimilarity(ctx, reranked.hits);
   const preRefusalHits = rankedHits;
   const variants = ctx.variants ?? [];
   // D-07: only when decomposition produced sub-questions; otherwise the stage output is exactly Phase 4's.
@@ -617,10 +668,11 @@ export async function runRankStages(ctx: RankStagesInput): Promise<RankStagesOut
     collector,
     {
       candidatesIn: rankedHits.length,
-      counts: ({ record, reserved, evidenceRead }): Record<string, number> => {
+      counts: ({ record, reserved, evidenceRead, floorTranslated }): Record<string, number> => {
         const extra: Record<string, number> = {
           ...(coverageActive && !diversityOn ? { subq_reserved: reserved } : {}),
           ...(evidenceRead !== undefined ? { evidence_documents: evidenceRead } : {}),
+          ...(floorTranslated ? { floor_translated_candidates: floorTranslated.candidates } : {}),
         };
         if (record.decision === 'refuse') return { refused: 1, ...extra };
         if (record.decision === 'answer') return { answered: 1, ...extra };
@@ -636,6 +688,8 @@ export async function runRankStages(ctx: RankStagesInput): Promise<RankStagesOut
               : `${base} floor=${config.v2.refusalFloor} pool=${poolSize}${exactMembers ? ` exact=${exactMembers}` : ''}`;
         return degrade ? `${described} degrade=drop_top_candidate` : described;
       },
+      // Phase 6 D-06 revision 1: the threshold key name only, present only while the translated floor is effective.
+      attributes: ({ floorTranslated }) => (floorTranslated?.key ? { floor_threshold_key: floorTranslated.key } : undefined),
     },
   );
 

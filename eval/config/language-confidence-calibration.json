@@ -20,12 +20,12 @@
     },
     {
       "confident": true,
-      "correct": 238,
+      "correct": 245,
       "length_bucket": "medium",
-      "n": 240,
+      "n": 247,
       "script_class": "single",
       "source": "calibrated",
-      "value": 0.9876
+      "value": 0.988
     },
     {
       "confident": true,
@@ -38,12 +38,12 @@
     },
     {
       "confident": true,
-      "correct": 229,
+      "correct": 291,
       "length_bucket": "long",
-      "n": 229,
+      "n": 291,
       "script_class": "single",
       "source": "calibrated",
-      "value": 0.9957
+      "value": 0.9966
     },
     {
       "confident": true,
@@ -110,11 +110,11 @@
     }
   ],
   "detector": "heuristic",
-  "generated_at": "2026-11-28T11:38:01Z",
+  "generated_at": "2026-11-28T17:00:11Z",
   "inputs": [
     {
       "path": "eval/fixtures/golden.jsonl",
-      "sha256": "04a242609f896eb8b901503391519bdd1fdc36f95ad920cdba86c71eaf0b5341"
+      "sha256": "cd5c23d32475e07cfb7214faaa86407bb83536689841251af265c271bef68515"
     },
     {
       "path": "eval/fixtures/domain/golden.jsonl",

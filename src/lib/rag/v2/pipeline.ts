@@ -439,6 +439,8 @@ async function runV2PipelineBody(
       variants: query.variants,
       variantEmbeddings,
       ...(query.queryLayer ? { trackStandalone: true } : {}),
+      // Phase 6 D-06 revision 1: the translated floor value is computed only while the switch is effective under the layer.
+      ...(query.queryLayer && config.v2.refusalFloorTranslated ? { trackTranslated: true } : {}),
       ...(speculation.handle ? { speculative: speculation.handle } : {}),
       ...(query.queryLayer?.searchDelegate ? { searchDelegate: query.queryLayer.searchDelegate } : {}),
       filters: query.filters,
@@ -629,6 +631,7 @@ async function runV2PipelineBody(
             ? { rerank_score: rank.rerank.scoreByChunk.get(row.hit.chunkId) }
             : {}),
           ...(row.standaloneSimilarity !== undefined ? { standaloneSimilarity: row.standaloneSimilarity } : {}),
+          ...(row.floorSimilarity !== undefined ? { floorSimilarity: row.floorSimilarity } : {}),
         }));
       }
     }

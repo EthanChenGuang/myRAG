@@ -1812,6 +1812,24 @@
       "help": "Where the local BM25 reranker takes document frequency and length from: the rerank candidates (pool) or the tenant's lexical statistics (tenant)."
     },
     {
+      "name": "RAG_RERANK_LOCAL_IDF",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Local reranker idf",
+      "type": "enum",
+      "options": [
+        "classic",
+        "lucene"
+      ],
+      "requires": [
+        "RAG_PIPELINE=v2"
+      ],
+      "default": "classic",
+      "help": "The idf form of the local BM25 reranker: classic (today; a term in more than half the candidates counts below zero) or lucene (adds 1 inside the logarithm, so every shared term counts above zero)."
+    },
+    {
       "name": "RAG_MAX_OUTPUT_TOKENS",
       "status": "managed",
       "knownGaps": [],
@@ -2586,6 +2604,22 @@
       "requires": [],
       "default": "similarity",
       "help": "Fallback used when no calibrated refusal threshold applies to a request"
+    },
+    {
+      "name": "RAG_REFUSAL_FLOOR_TRANSLATED",
+      "status": "managed",
+      "knownGaps": [],
+      "description": "Lets the strict-mode refusal floor accept a match found by a translated variant of the question; inert unless RAG_PIPELINE=v2, RAG_QUERY_LAYER=true and translate is on for a profile",
+      "ragAffecting": true,
+      "group": "ranking",
+      "label": "Translated refusal floor",
+      "type": "bool",
+      "requires": [
+        "RAG_PIPELINE=v2",
+        "RAG_QUERY_LAYER=true"
+      ],
+      "default": "false",
+      "help": "Off by default. Under the query layer, the refusal floor may also accept a match found by the translated question (needs RAG_QUERY_TRANSLATE=true or translate in RAG_QUERY_VOICE_TRANSFORMS)."
     },
     {
       "name": "RAG_REFUSAL_THRESHOLD",

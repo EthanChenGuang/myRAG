@@ -33,6 +33,8 @@ export interface RetrievalConfigHashSwitches {
   monolingual?: true;
   /** D-19: present only while RAG_SOURCE_RECHECK is on, so the hash with the switch off is unchanged. */
   sourceRecheck?: true;
+  /** Phase 6 D-06 revision 1: present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective (translatedFloorHashSwitch). */
+  translatedFloor?: true;
 }
 
 /** The prompt-injection defense configuration a result was built under (D-18). */
@@ -296,6 +298,8 @@ export interface RetrievalConfigHashInput {
   lexicalScoring?: RetrievalConfigHashLexicalScoring | null;
   /** 04.4-20 D-54: present only while the effective RAG_RERANK_LOCAL_STATS is tenant (rerankLocalStatsHashBlock). */
   rerank_local_stats?: 'tenant';
+  /** 04.4-24 D-60: present only while the effective RAG_RERANK_LOCAL_IDF is lucene (rerankLocalIdfHashBlock). */
+  rerank_local_idf?: 'lucene';
   /** D-14: present only while RAG_TRANSLATION_GLOSSARY is effective for the request (glossaryHashBlock). */
   glossary?: RetrievalConfigHashGlossary | null;
 }
@@ -320,6 +324,11 @@ export function lexicalScoringHashBlock(config: Pick<RagConfig, 'v2'>): Retrieva
 /** D-54 (the D-08 rule): empty while the effective mode is pool, so every pre-plan hash keeps its value. */
 export function rerankLocalStatsHashBlock(config: Pick<RagConfig, 'v2'>): { rerank_local_stats?: 'tenant' } {
   return config.v2.rerankLocalStats === 'tenant' ? { rerank_local_stats: 'tenant' } : {};
+}
+
+/** D-60 (the D-08 rule): empty while the effective idf is classic, so every pre-plan hash keeps its value. */
+export function rerankLocalIdfHashBlock(config: Pick<RagConfig, 'v2'>): { rerank_local_idf?: 'lucene' } {
+  return config.v2.rerankLocalIdf === 'lucene' ? { rerank_local_idf: 'lucene' } : {};
 }
 
 function sortKeys(value: unknown): unknown {
@@ -406,6 +415,7 @@ function buildPayload(input: RetrievalConfigHashInput): Record<string, unknown> 
     ...(input.attributeFilter ? { attribute_filter: input.attributeFilter } : {}),
     ...(input.lexicalScoring ? { lexical_scoring: input.lexicalScoring } : {}),
     ...(input.rerank_local_stats ? { rerank_local_stats: input.rerank_local_stats } : {}),
+    ...(input.rerank_local_idf ? { rerank_local_idf: input.rerank_local_idf } : {}),
     ...(input.glossary ? { glossary: input.glossary } : {}),
   };
 }

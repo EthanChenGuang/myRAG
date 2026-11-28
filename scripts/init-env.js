@@ -624,6 +624,9 @@ RAG_LEXICAL_DF_MODE=raw
 # Local reranker statistics: pool (df and length over the rerank candidates), or tenant to use the tenant's lexical statistics (needs RAG_PIPELINE=v2)
 # Local reranker statistics
 RAG_RERANK_LOCAL_STATS=pool
+# Local reranker idf: classic (today), or lucene to add 1 inside the logarithm so a common shared term still scores above zero (needs RAG_PIPELINE=v2)
+# Local reranker idf
+RAG_RERANK_LOCAL_IDF=classic
 # Requests may ask for earlier document versions (needs RAG_LEXICAL_SEARCH=true)
 # Version scope filter
 RAG_VERSION_SCOPE=false
@@ -689,6 +692,9 @@ RAG_REFUSAL_THRESHOLD=false
 # Fallback refusal floor when no calibrated rerank cell applies: similarity | legacy_rule
 # Refusal floor
 RAG_REFUSAL_FLOOR=similarity
+# Let the refusal floor accept a match found by the translated question (query layer only)
+# Translated refusal floor
+RAG_REFUSAL_FLOOR_TRANSLATED=false
 # Context edge order
 RAG_CONTEXT_EDGE_ORDER=false
 # Context compression

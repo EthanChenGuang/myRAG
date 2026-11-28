@@ -243,6 +243,7 @@ export function fusedToCandidate(row: FusedHit, rerankScore?: number): Candidate
     language: row.hit.language,
     ...(rerankScore !== undefined ? { rerank_score: rerankScore } : {}),
     ...(row.standaloneSimilarity !== undefined ? { standaloneSimilarity: row.standaloneSimilarity } : {}),
+    ...(row.floorSimilarity !== undefined ? { floorSimilarity: row.floorSimilarity } : {}),
   };
 }
 

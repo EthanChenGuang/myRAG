@@ -222,6 +222,8 @@ export interface LexicalScoringConfig {
 }
 /** D-54: pool computes local_bm25 df and avgdl over the rerank pool (today); tenant reads the tenant's lexical statistics (plan 04.4-21). */
 export type RerankLocalStatsMode = 'pool' | 'tenant';
+/** D-60: classic is the pre-plan local_bm25 idf ln((N - df + 0.5) / (df + 0.5)); lucene is ln(1 + (N - df + 0.5) / (df + 0.5)) (plan 04.4-24). */
+export type RerankLocalIdfMode = 'classic' | 'lucene';
 export const LEXICAL_SCORING_DEFAULTS: Readonly<LexicalScoringConfig> = Object.freeze({ mode: 'ts_rank_cd', k1: 1.2, b: 0.75, dfMode: 'raw' });
 export type BgeM3Serving = 'hosted' | 'sidecar';
 /** Which OpenAI-compatible host answers hosted BGE-M3 calls; openrouter pins its upstream to DeepInfra. */
@@ -259,6 +261,8 @@ export interface V2Config {
   voyageModelByLang: Record<string, string>;
   refusalThreshold: boolean;
   refusalFloor: RefusalFloorPolicy;
+  /** Phase 6 D-06 revision 1: effective only with RAG_PIPELINE=v2, the query layer on and a translate transform in some profile. */
+  refusalFloorTranslated: boolean;
   edgeOrder: boolean;
   compression: boolean;
   tokenBudget: number;
@@ -270,6 +274,8 @@ export interface V2Config {
   lexicalScoring: LexicalScoringConfig;
   /** D-54, D-55: effective; tenant only with RAG_PIPELINE=v2. */
   rerankLocalStats: RerankLocalStatsMode;
+  /** D-60: effective; lucene only with RAG_PIPELINE=v2, and it acts only on a local_bm25 rerank. */
+  rerankLocalIdf: RerankLocalIdfMode;
   /** D-15: the terminology stage; acts only inside the v2 graph. */
   terminology: boolean;
   /** D-18: the dense terminology variant; requires terminology, never in voice (see terminologyDenseFor). */
@@ -389,6 +395,7 @@ export interface RagEnvInput {
   COHERE_BASE_URL?: string;
   RAG_REFUSAL_THRESHOLD?: string;
   RAG_REFUSAL_FLOOR?: string;
+  RAG_REFUSAL_FLOOR_TRANSLATED?: string;
   RAG_CONTEXT_EDGE_ORDER?: string;
   RAG_CONTEXT_COMPRESSION?: string;
   RAG_CONTEXT_TOKEN_BUDGET?: string;
@@ -405,6 +412,7 @@ export interface RagEnvInput {
   RAG_LEXICAL_BM25_B?: string;
   RAG_LEXICAL_DF_MODE?: string;
   RAG_RERANK_LOCAL_STATS?: string;
+  RAG_RERANK_LOCAL_IDF?: string;
   RAG_VERSION_SCOPE?: string;
   RAG_EMBED_VERSION_SCOPE?: string;
   RAG_TABLE_LOOKUP?: string;
@@ -801,6 +809,17 @@ function parseRerankLocalStats(env: RagEnvInput, pipeline: 'legacy' | 'v2', warn
   return 'tenant';
 }
 
+/** D-60: an invalid value is classic; lucene needs RAG_PIPELINE=v2, otherwise classic. */
+function parseRerankLocalIdf(env: RagEnvInput, pipeline: 'legacy' | 'v2', warnings: string[]): RerankLocalIdfMode {
+  const requested = parseNamedChoice<RerankLocalIdfMode>('RAG_RERANK_LOCAL_IDF', env.RAG_RERANK_LOCAL_IDF, ['classic', 'lucene'], 'classic', warnings);
+  if (requested !== 'lucene') return 'classic';
+  if (pipeline !== 'v2') {
+    problem(warnings, 'rerank-local-idf-needs-v2', 'RAG_RERANK_LOCAL_IDF=lucene needs RAG_PIPELINE=v2; using classic', { RAG_PIPELINE: pipeline });
+    return 'classic';
+  }
+  return 'lucene';
+}
+
 function parseOnOff(raw: string | undefined, name: string, warnings: string[]): boolean {
   const value = (raw ?? '').trim().toLowerCase();
   if (value === '' || value === 'off') return false;
@@ -1188,6 +1207,22 @@ function parseSemanticCache(env: RagEnvInput, pipeline: 'legacy' | 'v2', warning
 }
 
 /** Off layer: every query-layer stage is disabled. On: only the stages whose sub-switch is off. The cache stage follows its backend. */
+/** Phase 6 D-06 revision 1: an unmet need resolves to false with one warning that names the need, never a query. */
+function parseRefusalFloorTranslated(env: RagEnvInput, queryLayer: QueryLayerConfig, warnings: string[]): boolean {
+  if (!parseNamedFlag('RAG_REFUSAL_FLOOR_TRANSLATED', env.RAG_REFUSAL_FLOOR_TRANSLATED, warnings)) return false;
+  let need: 'query_layer' | 'translate' | null = null;
+  if (!queryLayer.enabled) need = 'query_layer';
+  else if (!queryLayer.transforms.translate && !queryLayer.voiceTransforms.includes('translate')) need = 'translate';
+  if (need === null) return true;
+  problem(
+    warnings,
+    `refusal-floor-translated:${need}`,
+    'RAG_REFUSAL_FLOOR_TRANSLATED needs RAG_PIPELINE=v2, RAG_QUERY_LAYER=true and RAG_QUERY_TRANSLATE=true or translate in RAG_QUERY_VOICE_TRANSFORMS, using false',
+    { need },
+  );
+  return false;
+}
+
 function applyQueryLayerDisabledStages(queryLayer: QueryLayerConfig, cache: SemanticCacheConfig, disabled: Set<StageName>): void {
   if (cache.backend === 'off') disabled.add('semantic_cache');
   if (!queryLayer.enabled) {
@@ -1352,6 +1387,7 @@ function memoKey(env: RagEnvInput): string {
     env.COHERE_BASE_URL ?? '',
     env.RAG_REFUSAL_THRESHOLD ?? '',
     env.RAG_REFUSAL_FLOOR ?? '',
+    env.RAG_REFUSAL_FLOOR_TRANSLATED ?? '',
     env.RAG_CONTEXT_EDGE_ORDER ?? '',
     env.RAG_CONTEXT_COMPRESSION ?? '',
     env.RAG_CONTEXT_TOKEN_BUDGET ?? '',
@@ -1366,6 +1402,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_LEXICAL_BM25_B ?? '',
     env.RAG_LEXICAL_DF_MODE ?? '',
     env.RAG_RERANK_LOCAL_STATS ?? '',
+    env.RAG_RERANK_LOCAL_IDF ?? '',
     env.RAG_VERSION_SCOPE ?? '',
     env.RAG_EMBED_VERSION_SCOPE ?? '',
     env.RAG_TABLE_LOOKUP ?? '',
@@ -1495,6 +1532,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     voyageModelByLang: parseVoyageModelByLang(env.RAG_RERANK_VOYAGE_MODEL_BY_LANG, warnings),
     refusalThreshold: parseBooleanSwitch(env.RAG_REFUSAL_THRESHOLD, false, 'refusal-threshold', warnings),
     refusalFloor: parseNamedChoice('RAG_REFUSAL_FLOOR', env.RAG_REFUSAL_FLOOR, REFUSAL_FLOOR_POLICIES, 'similarity', warnings),
+    refusalFloorTranslated: parseRefusalFloorTranslated(env, queryLayer, warnings),
     edgeOrder: parseBooleanSwitch(env.RAG_CONTEXT_EDGE_ORDER, false, 'edge-order', warnings),
     compression: parseBooleanSwitch(env.RAG_CONTEXT_COMPRESSION, false, 'compression', warnings),
     tokenBudget: parseNonNegativeInt(env.RAG_CONTEXT_TOKEN_BUDGET, 6000, 1_000_000, 'token-budget', warnings),
@@ -1504,6 +1542,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     lexicalTranslation: gate.monolingual ? false : parseBooleanSwitch(env.RAG_LEXICAL_TRANSLATION, false, 'lexical-translation', warnings),
     lexicalScoring: parseLexicalScoring(env, pipeline, lexicalSearch, warnings),
     rerankLocalStats: parseRerankLocalStats(env, pipeline, warnings),
+    rerankLocalIdf: parseRerankLocalIdf(env, pipeline, warnings),
     terminology,
     terminologyDense: parseTerminologyDense(env, terminology, warnings),
     terminologyMining: parseBooleanSwitch(env.RAG_TERMINOLOGY_MINING, false, 'terminology-mining', warnings),
@@ -1586,6 +1625,11 @@ export function warnInjectionCheckDisabled(config: RagConfig, injectionCheck: st
     mode: injectionCheck,
   });
   return true;
+}
+
+/** Phase 6 D-06 revision 1: the retrieval-config hash entry, present only while the translated floor is effective, so the off hash keeps its value. */
+export function translatedFloorHashSwitch(config: Pick<RagConfig, 'v2'>): { translatedFloor?: true } {
+  return config.v2.refusalFloorTranslated ? { translatedFloor: true } : {};
 }
 
 /** D-18, D-19: the dense terminology variant never runs in voice and needs the stage switch. */

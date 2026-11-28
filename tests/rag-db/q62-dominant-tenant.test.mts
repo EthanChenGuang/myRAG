@@ -376,7 +376,8 @@ describe('R8 smoke over the committed dominant_language items (Task 3)', () => {
       const trace = traces.get(item.id);
       assertFromDominantTenant(trace, item.id);
       const r8 = trace?.query_plan?.gate.reasons.includes('R8_LANGUAGE_MISMATCH') ?? false;
-      if (item.evidence_language === null) {
+      // 06.2-46: unanswerable en and it items have no evidence language either; only zh questions are controls.
+      if (item.language === 'zh') {
         assert.equal(r8, false, `${label} ${item.id}: a zh control raises no R8`);
         continue;
       }
@@ -401,5 +402,94 @@ describe('R8 smoke over the committed dominant_language items (Task 3)', () => {
   test('voice-translate arm: R8 fires and translate yields a zh variant for each pair', () => {
     const run = runSmoke(writeGolden(tmp, 'voice.jsonl', committed), path.join(tmp, 'voice'), ['--run-config', VOICE_TRANSLATE]);
     assertTranslatedPerPair(run.traces as never, 'voice');
+  });
+});
+
+/**
+ * Plan 06.2-46 (XLG-05, XLG-07): the unanswerable en and it items of the dominant-language tenant, tagged near_topic or far_topic,
+ * are the population of the Phase 6 D-06 revision gate. Translate must fire on each of them, and on every dev dominant item the
+ * floor fit of 06.2-47 reads; with every switch at its default each of them must end refused.
+ */
+type PlanTrace = TraceLine & {
+  query_plan: (NonNullable<TraceLine['query_plan']> & { variants?: Array<{ kind: string; language: string }> }) | null;
+  refused?: boolean;
+  refusal_reason?: string | null;
+};
+
+interface DominantItem {
+  id: string;
+  language: string;
+  answerable: boolean;
+  split: string;
+  tags: string[];
+}
+
+describe('06.2-46: near_topic and far_topic unanswerable items and the dev dominant items', () => {
+  let tmp: string;
+  let committed: string[];
+  let items: DominantItem[];
+  let unanswerable: DominantItem[];
+
+  before(() => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'q62-dominant-46-'));
+    committed = lines(PRECHUNKED_GOLDEN).filter(isDominantLine);
+    items = committed.map((line) => JSON.parse(line) as DominantItem);
+    unanswerable = items.filter((item) => item.tags.includes('near_topic') || item.tags.includes('far_topic'));
+  });
+
+  after(() => {
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  const translatedVariants = (trace: PlanTrace | undefined) =>
+    (trace?.query_plan?.variants ?? []).filter((variant) => variant.kind === 'translated' && variant.language === 'zh');
+
+  function assertTranslateOnUnanswerable(traces: Map<string, PlanTrace>, label: string): void {
+    for (const item of unanswerable) {
+      const trace = traces.get(item.id);
+      assertFromDominantTenant(trace, item.id);
+      assert.ok(trace?.query_plan?.gate.reasons.includes('R8_LANGUAGE_MISMATCH'), `${label} ${item.id} raises R8`);
+      assert.equal(translatedVariants(trace).length, 1, `${label} ${item.id} holds one translated zh variant`);
+    }
+  }
+
+  test('at least 24 near_topic and far_topic items are committed, all unanswerable en or it questions', () => {
+    assert.ok(unanswerable.length >= 24, `${unanswerable.length} items`);
+    for (const item of unanswerable) {
+      assert.equal(item.answerable, false, item.id);
+      assert.ok(item.language === 'en' || item.language === 'it', item.id);
+    }
+    for (const topic of ['near_topic', 'far_topic']) {
+      for (const language of ['en', 'it']) {
+        assert.ok(unanswerable.filter((item) => item.language === language && item.tags.includes(topic)).length >= 6, `${language} ${topic}`);
+      }
+    }
+  });
+
+  test('text entry with the query layer on: each new item raises R8 with one translated variant, and so does every dev dominant item', () => {
+    const run = runSmoke(writeGolden(tmp, 'text.jsonl', committed), path.join(tmp, 'text'), ['--run-config', LAYER_ON]);
+    const traces = run.traces as Map<string, PlanTrace>;
+    assertTranslateOnUnanswerable(traces, 'text');
+    const dev = items.filter((item) => item.split === 'dev' && item.language !== 'zh');
+    assert.ok(dev.filter((item) => item.answerable).length >= 5 && dev.filter((item) => !item.answerable).length >= 3, 'dev minimums');
+    for (const item of dev) {
+      assert.ok(translatedVariants(traces.get(item.id)).length > 0, `text ${item.id}: a dev dominant item has a translated variant`);
+    }
+  });
+
+  test('voice entry with translate allowed: each new item raises R8 with one translated variant', () => {
+    const run = runSmoke(writeGolden(tmp, 'voice.jsonl', committed), path.join(tmp, 'voice'), ['--run-config', VOICE_TRANSLATE]);
+    assertTranslateOnUnanswerable(run.traces as Map<string, PlanTrace>, 'voice');
+  });
+
+  test('every switch at its default: each new item ends refused', () => {
+    const run = runSmoke(writeGolden(tmp, 'defaults.jsonl', committed), path.join(tmp, 'defaults'));
+    const answered: string[] = [];
+    for (const item of unanswerable) {
+      const trace = run.traces.get(item.id) as PlanTrace | undefined;
+      assertFromDominantTenant(trace, item.id);
+      if (trace?.refused !== true) answered.push(`${item.id} (${trace?.refusal_reason ?? 'no refusal reason'})`);
+    }
+    assert.deepEqual(answered, [], 'unanswerable items answered at defaults');
   });
 });

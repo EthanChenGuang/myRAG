@@ -10,7 +10,14 @@ import { RetrievalParamsSchema, type RetrievalOverrides, type RetrievalParams } 
 import rawCommitted from '../../../eval/config/retrieval-params.json';
 import { effectiveRetrievalParams } from '@/lib/rag/v2/retrieval-params';
 import { v2ProfileSettings } from '@/lib/rag/v2/profiles';
-import { computeRetrievalConfigHash, lexicalScoringHashBlock, rerankLocalStatsHashBlock, securityHashComponent, type RetrievalConfigHashInput } from '@/lib/rag/v2/config-hash';
+import {
+  computeRetrievalConfigHash,
+  lexicalScoringHashBlock,
+  rerankLocalIdfHashBlock,
+  rerankLocalStatsHashBlock,
+  securityHashComponent,
+  type RetrievalConfigHashInput,
+} from '@/lib/rag/v2/config-hash';
 import { readSecurityConfig } from '@/lib/rag/security/config';
 import { requestRetrievalConfigHash } from '@/lib/rag/v2/result';
 import { effectiveTuningParams, tuningHashComponent } from '@/lib/rag/v2/tuning-params';
@@ -819,6 +826,37 @@ describe('requestRetrievalConfigHash lexical scoring block (04.4-01, D-08)', () 
       const tenant = await requestRetrievalConfigHash(requestFor({ ...env, RAG_RERANK_LOCAL_STATS: 'tenant' }));
       expect(tenant).not.toBe(PINNED_REQUEST_OFF_HASH);
       expect(rerankLocalStatsHashBlock(loadRagConfig({ ...env, RAG_RERANK_LOCAL_STATS: 'tenant' }))).toEqual({ rerank_local_stats: 'tenant' });
+    });
+  });
+
+  describe('RAG_RERANK_LOCAL_IDF (04.4-24, D-60)', () => {
+    const env = { RAG_PIPELINE: 'v2', RAG_CONTEXT_TOKEN_BUDGET: '7500', RAG_CONTEXT_COMPRESSION: 'true', RAG_RERANK_TIER_CHAT: 'quality', RAG_RERANK_TIER_VOICE: 'fast', RAG_LEXICAL_SEARCH: 'true' };
+
+    it('classic, unset or an invalid value keeps the pinned hashes and adds no key', async () => {
+      for (const mode of [undefined, '', 'classic', 'probabilistic']) {
+        resetRagConfigForTests();
+        const withMode = mode === undefined ? env : { ...env, RAG_RERANK_LOCAL_IDF: mode };
+        expect(await requestRetrievalConfigHash(requestFor(withMode))).toBe(PINNED_REQUEST_OFF_HASH);
+        resetRagConfigForTests();
+        expect(await requestRetrievalConfigHash(requestFor({ ...withMode, RAG_LEXICAL_SCORING: 'bm25' }))).toBe(PINNED_REQUEST_BM25_RAW_HASH);
+        expect(rerankLocalIdfHashBlock(loadRagConfig(withMode))).toEqual({});
+      }
+    });
+
+    it('lucene under legacy resolves to classic and adds nothing to the hash', () => {
+      expect(rerankLocalIdfHashBlock(loadRagConfig({ RAG_PIPELINE: 'legacy', RAG_RERANK_LOCAL_IDF: 'lucene' }))).toEqual({});
+    });
+
+    it('effective lucene changes the hash and adds rerank_local_idf', async () => {
+      resetRagConfigForTests();
+      const lucene = await requestRetrievalConfigHash(requestFor({ ...env, RAG_RERANK_LOCAL_IDF: 'lucene' }));
+      expect(lucene).not.toBe(PINNED_REQUEST_OFF_HASH);
+      expect(rerankLocalIdfHashBlock(loadRagConfig({ ...env, RAG_RERANK_LOCAL_IDF: 'lucene' }))).toEqual({ rerank_local_idf: 'lucene' });
+      resetRagConfigForTests();
+      const tenant = await requestRetrievalConfigHash(requestFor({ ...env, RAG_RERANK_LOCAL_STATS: 'tenant' }));
+      resetRagConfigForTests();
+      const both = await requestRetrievalConfigHash(requestFor({ ...env, RAG_RERANK_LOCAL_STATS: 'tenant', RAG_RERANK_LOCAL_IDF: 'lucene' }));
+      expect(new Set([PINNED_REQUEST_OFF_HASH, lucene, tenant, both]).size).toBe(4);
     });
   });
 });
