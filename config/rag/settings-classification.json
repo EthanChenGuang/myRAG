@@ -746,6 +746,10 @@
       "side": "query"
     },
     {
+      "name": "RAG_RERANK_LOCAL_IDF",
+      "side": "query"
+    },
+    {
       "name": "RAG_RERANK_LOCAL_STATS",
       "side": "query"
     },

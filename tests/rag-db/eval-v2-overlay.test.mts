@@ -183,6 +183,7 @@ describe('run-config validation', () => {
       'RAG_REFUSAL_THRESHOLD',
       'RAG_REGISTRY_TEXTS',
       'RAG_RERANKER',
+      'RAG_RERANK_LOCAL_IDF',
       'RAG_RERANK_LOCAL_STATS',
       'RAG_RERANK_TIER_CHAT',
       'RAG_RERANK_TIER_VOICE',
