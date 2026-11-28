@@ -68,13 +68,22 @@ async def _score_all(
     return dict(await asyncio.gather(*tasks))
 
 
+async def ascore_ragas(
+    cases: list[JudgeCase],
+    llm: InstructorBaseRagasLLM,
+    embeddings: BaseRagasEmbedding,
+    max_concurrency: int = 4,
+) -> dict[tuple[str, str], Outcome]:
+    return await _score_all(cases, llm, embeddings, max_concurrency)
+
+
 def score_ragas(
     cases: list[JudgeCase],
     llm: InstructorBaseRagasLLM,
     embeddings: BaseRagasEmbedding,
     max_concurrency: int = 4,
 ) -> dict[tuple[str, str], Outcome]:
-    return asyncio.run(_score_all(cases, llm, embeddings, max_concurrency))
+    return asyncio.run(ascore_ragas(cases, llm, embeddings, max_concurrency))
 
 
 def build_ragas_live(
