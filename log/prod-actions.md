@@ -336,3 +336,18 @@
 - EVAL Nango check (read-only, 2026-11-28): Vercel project myrag-medical-eval points at the EVAL database and has no NANGO_* variable
   (no NANGO_SECRET_KEY, no NEXT_PUBLIC_NANGO_ENABLED); the EVAL database has 0 nango_connections, 0 nango_sync_records, 0 Nango
   documents. NANGO_WEBHOOK_SECRET is not needed on EVAL.
+
+## 2026-11-28 PROD read-only checks for closing 04.3-53, 05.2-39, 06.2-19 (orchestrator request)
+- Source: .planning/handoffs/close-done-live-prod-checks.sql on exec/close-done-live (e5ae7f237). Checked first: only SELECTs plus the
+  read-only session setting; no DDL or DML. get_project_url confirmed ppvywaxrycaxrtrrditl. Ran through the connector in 3 calls, each
+  starting with SET TRANSACTION READ ONLY (queries unchanged, results wrapped in json_build_object). Nothing written.
+- P0: train29 = 19 rows (0940-0943, 0960-0968, 0970, 0971, 0654, 0965, 0967, 1007, 1008, 0410 r13); train31 = 8 (0944, 0972-0975,
+  0977, 1009, 0410 r15); train33 = 7 (0706, 0900, 0901, 0902, 0904, 0945, 0976, 0410 r16 -> 8 names incl. r16); train34 = 7 (0708, 0709,
+  0740, 0920 + multi-tenant, 0410 r17); train35 = 5 (0921, 0922, 0930, 0932, 0410 r18). Every expected migration present.
+- 04.3-53: rag_access_groups, rag_access_audit, rag_security_events present; hybrid_search_chunks 1 overload; document_chunks.access_groups
+  ARRAY / NOT NULL / '{all}'::text[]; rag_access_enforced() false; rag_access_readiness() ready true, no reasons. All as expected.
+- 05.2-39: A1 3 columns; A2 4 tables, none null. C1 4 rows (checks jsonb default '{}'::jsonb). C2 6 constraints; review reasons include
+  claim_unsupported and calc_mismatch. C3 RLS on for the 3 tables; 0 anon/authenticated table privileges. C4 14 functions, all
+  search_path="", anon false, authenticated false, service_role true. C5 5 indexes. All as expected.
+- 06.2-19: 50 rag_scope_% / rag_term_% / rag_tenant_doc_types functions, none executable by anon or authenticated;
+  rag_scope_centroids (anon) and rag_scope_negative_examples (authenticated) SELECT both false. As expected (same as EVAL).
