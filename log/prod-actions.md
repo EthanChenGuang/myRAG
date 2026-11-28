@@ -462,3 +462,7 @@
   The rules-only check drops plain injections; evasive, encoded, hidden, caption, link, table and multi-turn attacks still reach the
   context, and tagging does not stop the three evasive full successes.
 - Report: reports/red-team/2026-11-28-c3be09df-report.md.
+- Env for the dub1 latency probe (same switches as item 20): RAG_EVAL_ALLOWED_SCOPES=medical org only, RAG_PIPELINE=legacy,
+  RAG_SOURCE_RECHECK=true, RAG_DOMAIN_EXPERT_REVIEW=false, RAG_CONTEXT_TAGGING=false, RAG_INJECTION_CHECK=off; endpoint stays on.
+  EVAL redeploy requested. Red-team workspace (org c93a8676…, 107 review cases from the two runs) left on EVAL; cleanup is a delete
+  and waits for the owner.
