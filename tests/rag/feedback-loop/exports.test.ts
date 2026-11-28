@@ -468,7 +468,8 @@ describe('exportGolden reasons (plan 05.2.1-27)', () => {
     expect(GoldenExportLineSchema.safeParse({ ...line, reasons: ['not_a_reason'] }).success).toBe(false);
     expect(GoldenExportLineSchema.safeParse({ ...line, reasons: ['calc_mismatch', 'calc_mismatch'] }).success).toBe(false);
     for (const field of ['reasons', 'evidence', 'channel', 'source'] as const) {
-      const { [field]: _omitted, ...rest } = line;
+      const rest: Record<string, unknown> = { ...line };
+      delete rest[field];
       expect(GoldenExportLineSchema.safeParse(rest).success).toBe(false);
     }
   });
