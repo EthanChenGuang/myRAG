@@ -1,7 +1,7 @@
 import { selectedBackendId } from '../backend/factory';
 import { backendIndexParams } from '../backend/index-params';
 import { getRetrievalBackend } from '../backend/registry';
-import { CORE_STAGES, QUERY_LAYER_STAGES, effectiveLexicalVersion, terminologyDenseFor, type RagConfig } from '../config';
+import { CORE_STAGES, QUERY_LAYER_STAGES, effectiveLexicalVersion, terminologyDenseFor, translatedFloorHashSwitch, type RagConfig } from '../config';
 import { getActiveChunkingProfiles } from '../chunking/active';
 import { LEGACY_PROFILE } from '../embeddings/active-profile';
 import type { QueryEmbedding } from '../embeddings/query-embedding';
@@ -176,6 +176,7 @@ export async function requestRetrievalConfigHash(ctx: RequestConfigHashInput): P
       rerankTierVoice: config.v2.rerankTier.voice,
       ...(config.monolingual ? { monolingual: true as const } : {}),
       ...(config.sourceRecheck ? { sourceRecheck: true as const } : {}),
+      ...translatedFloorHashSwitch(config),
     },
     security: securityHashComponent(security, { multiTenant: isMultiTenant() }),
     answerRules: answerRulesHashComponent(answerConfig),
