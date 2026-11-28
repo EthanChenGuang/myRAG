@@ -131,7 +131,7 @@ last_mapped_at: 2026-11-22
 
 **Build:**
 - `next.config.js` - React Compiler, Turbopack root, server action origins, remote image hosts (Replicate CDN, Supabase storage, optional logo hosts), TypeScript build errors ignored
-- `vercel.json` - Vercel build settings, `maxDuration: 60` for `src/app/api/**/*.ts`, security headers, `/embed/*` iframe headers, rewrites that 404 `/config` and `/scripts/*`, region `iad1`
+- `vercel.json` - Vercel build settings, `maxDuration: 60` for `src/app/api/**/*.ts`, security headers, `/embed/*` iframe headers, rewrites that 404 `/config` and `/scripts/*`, region `dub1` (co-located with Supabase eu-west-1)
 - `tsconfig.json`, `components.json`, `tailwind.config.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `.eslintignore`, `.vercelignore`
 - `voice-agent/tsconfig.json`, `baileys-whatsapp/tsconfig.json`, `baileys-whatsapp/tsconfig.build.json`, `baileys-whatsapp/typedoc.json`
 
@@ -144,7 +144,7 @@ last_mapped_at: 2026-11-22
 - Optional: `cd voice-agent && npm run dev`, `cd baileys-whatsapp && npm run dev`
 
 **Production:**
-- Main app: Vercel (`vercel.json`, region `iad1`, Next.js framework preset)
+- Main app: Vercel (`vercel.json`, region `dub1`, co-located with Supabase eu-west-1; Next.js framework preset)
 - Voice agent: Fly.io app `myrag-voice-agent` (`voice-agent/fly.toml`, 512 MB shared-cpu-1x, always restarted, Docker image from `voice-agent/Dockerfile`)
 - WhatsApp service: Fly.io app `baileys-myrag` (`baileys-whatsapp/fly.toml`, port 8080, `min_machines_running = 0`) and/or Koyeb, selected by `WHATSAPP_PROVIDER`. Container built from `baileys-whatsapp/Dockerfile` (multi-stage, `node:20.18.0-slim`). `baileys-whatsapp/Procfile` runs `node lib/server.js`.
 - Database: Supabase hosted PostgreSQL with pgvector HNSW indexes (1536-dimension embeddings)
