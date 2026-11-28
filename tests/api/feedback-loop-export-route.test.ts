@@ -205,6 +205,24 @@ describe('GET /api/rag/admin/feedback-loop/export (D-17, D-20)', () => {
     const trainingLines = lines(await (await exportRoute.GET(get(`?kind=training&tenant=${TENANT_A}`))).text()) as Array<{ review_item_id: string }>;
     expect(trainingLines.map((line) => line.review_item_id).sort()).toEqual([golden, training].sort());
   });
+
+  it('exports a golden item flagged by the calculation check and parses it with the exported schema (plan 05.2.1-27)', async () => {
+    const calc = await labelled(TENANT_A, CHUNK_A, DOC_A, 'restarts every night', ['golden']);
+    const calcForeign = await labelled(TENANT_B, CHUNK_B, DOC_B, 'private sentence', ['golden']);
+    await db.query("UPDATE rag_review_items SET reasons = ARRAY['calc_mismatch', 'calc_unverified'] WHERE id = ANY($1::uuid[])", [[calc, calcForeign]]);
+    try {
+      enable();
+      guard.session = { id: ADMIN_ID };
+      const { exportRoute } = await load();
+      const text = await (await exportRoute.GET(get(`?kind=golden&tenant=${TENANT_A}`))).text();
+      const parsed = lines(text).map((line) => GoldenExportLineSchema.parse(line));
+      expect(parsed.find((line) => line.id === calc)?.reasons).toEqual(['calc_mismatch', 'calc_unverified']);
+      expect(text).not.toContain(calcForeign);
+      expect(text).not.toContain(TENANT_B);
+    } finally {
+      await db.query("UPDATE rag_review_items SET status = 'exported' WHERE id = ANY($1::uuid[])", [[calc, calcForeign]]);
+    }
+  });
   it('T-07-77: names the verified admin id in the [Feedback Loop] export and [Review] chunks lines, ids only', async () => {
     enable();
     guard.session = { id: ADMIN_ID };

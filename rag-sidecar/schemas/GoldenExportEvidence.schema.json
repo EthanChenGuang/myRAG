@@ -1,0 +1,60 @@
+{
+  "additionalProperties": false,
+  "description": "D-20 evidence span on a golden export line, with the chunk's current text under the item's tenant (null when not current).",
+  "properties": {
+    "chunk_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Chunk Id",
+      "type": "string"
+    },
+    "chunk_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Chunk Text"
+    },
+    "document_id": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "title": "Document Id",
+      "type": "string"
+    },
+    "document_name": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Document Name",
+      "type": "string"
+    },
+    "quote": {
+      "maxLength": 2000,
+      "minLength": 2,
+      "title": "Quote",
+      "type": "string"
+    },
+    "quote_verified": {
+      "title": "Quote Verified",
+      "type": "boolean"
+    },
+    "section": {
+      "maxLength": 512,
+      "title": "Section",
+      "type": "string"
+    }
+  },
+  "required": [
+    "chunk_id",
+    "document_id",
+    "document_name",
+    "section",
+    "quote",
+    "chunk_text",
+    "quote_verified"
+  ],
+  "title": "GoldenExportEvidence",
+  "type": "object"
+}
