@@ -1,7 +1,15 @@
 import type { PGlite } from '@electric-sql/pglite';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DictionaryCandidateSchema, TrainingPairSchema } from '@/lib/rag-eval/contracts.generated';
-import { exportDictionary, exportGolden, exportTraining, GoldenExportLineSchema, markExported } from '@/lib/rag/feedback-loop/exports';
+import { afterAll, beforeAll, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { z } from 'zod/v3';
+import { DictionaryCandidateSchema, ExpertLabelSchema, ReviewItemSchema, TrainingPairSchema } from '@/lib/rag-eval/contracts.generated';
+import {
+  exportDictionary,
+  exportGolden,
+  exportTraining,
+  GoldenExportLineSchema,
+  markExported,
+  type GoldenExportLine,
+} from '@/lib/rag/feedback-loop/exports';
 import { pgliteClient } from '../../helpers/pglite-rest-client';
 import {
   CHUNK_A,
@@ -344,5 +352,145 @@ describe('markExported (D-20, D-21)', () => {
       [ids.goldenUnsplit],
     );
     expect(stored.rows[0]).toEqual({ status: 'exported', split: 'test', split_group: 'group-z' });
+  });
+});
+
+describe('exportGolden reasons (plan 05.2.1-27)', () => {
+  // The hand-written line schema as it stood before plan 05.2.1-27, kept here to prove an old line keeps its shape.
+  const OldEvidenceSchema = z
+    .object({
+      chunk_id: z.string().min(1).max(128),
+      document_id: z.string(),
+      document_name: z.string().min(1).max(512),
+      section: z.string().max(512),
+      quote: z.string().min(2).max(2000),
+      chunk_text: z.string().nullable(),
+      quote_verified: z.boolean(),
+    })
+    .strict();
+  const OldGoldenExportLineSchema = ReviewItemSchema.pick({
+    id: true,
+    tenant_key: true,
+    query_masked: true,
+    query_language: true,
+    channel: true,
+    outcome: true,
+    reasons: true,
+    occurrences: true,
+    labelled_at: true,
+    split: true,
+    split_group: true,
+    mining_window: true,
+    mined_at: true,
+  })
+    .extend({
+      channel: z.enum(['chat', 'embed', 'voice']),
+      reasons: z.array(
+        z.enum([
+          'feedback_negative',
+          'refusal_disputed',
+          'groundedness_flagged',
+          'refused_high_score',
+          'zero_results',
+          'low_score',
+          'no_source_opened',
+          'representative',
+          're_review',
+        ]),
+      ),
+      label: ExpertLabelSchema,
+      evidence: z.array(OldEvidenceSchema).max(20),
+      source: z.enum(['representative', 'pilot', 'drift_fill', 'historical']).nullable(),
+    })
+    .strict();
+
+  const reasonValues = (schema: z.ZodTypeAny): string[] => {
+    const element = (schema as z.AnyZodObject).shape.reasons;
+    let inner: z.ZodTypeAny = element;
+    while (!(inner instanceof z.ZodArray)) {
+      inner = inner instanceof z.ZodEffects ? inner._def.schema : (inner as z.ZodDefault<z.ZodTypeAny>)._def.innerType;
+    }
+    const item = (inner as z.ZodArray<z.ZodTypeAny>).element;
+    const branches: z.ZodTypeAny[] = item instanceof z.ZodUnion ? item.options : [item];
+    return branches.flatMap((branch) => (branch instanceof z.ZodEnum ? (branch.options as string[]) : [])).sort();
+  };
+
+  async function goldenItem(reasons: string[]): Promise<string> {
+    const id = await labelled(TENANT_A, [candidate(CHUNK_Z, DOC_Z, 1)], label([span(CHUNK_Z, DOC_Z, 'unsplit sentence')], ['golden']));
+    await db.query('UPDATE rag_review_items SET reasons = $2 WHERE id = $1', [id, reasons]);
+    return id;
+  }
+
+  it('drift guard: the golden export accepts exactly the reasons a review item accepts', () => {
+    const exportReasons = reasonValues(GoldenExportLineSchema);
+    expect(exportReasons).toEqual(reasonValues(ReviewItemSchema));
+    expect(exportReasons).toEqual(expect.arrayContaining(['calc_mismatch', 'calc_unverified', 'claim_unsupported', 'output_guard', 'version_conflict']));
+  });
+
+  it('type level: reasons, evidence and channel are required on GoldenExportLine', () => {
+    expectTypeOf<GoldenExportLine['reasons']>().not.toBeUndefined();
+    expectTypeOf<GoldenExportLine['evidence']>().not.toBeUndefined();
+    expectTypeOf<GoldenExportLine['channel']>().toEqualTypeOf<'chat' | 'embed' | 'voice'>();
+    type RequiredKeys = { [K in keyof GoldenExportLine]-?: object extends Pick<GoldenExportLine, K> ? never : K }[keyof GoldenExportLine];
+    expectTypeOf<'reasons' | 'evidence' | 'channel'>().toMatchTypeOf<RequiredKeys>();
+  });
+
+  it('old nine-reason lines keep their exact bytes and parse deep-equal under the generated schema', async () => {
+    const lines = await exportGolden(admin(), TENANT_B, ADMIN);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      const old = OldGoldenExportLineSchema.parse(line);
+      expect(JSON.stringify(line)).toBe(JSON.stringify(old));
+      expect(GoldenExportLineSchema.parse(old)).toEqual(old);
+    }
+  });
+
+  it.each([[['calc_mismatch']], [['calc_unverified', 'low_score']], [['claim_unsupported']], [['output_guard']], [['version_conflict']]])(
+    'exports a golden item with reasons %j and skips nothing',
+    async (reasons) => {
+      const id = await goldenItem(reasons);
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      try {
+        const lines = await exportGolden(admin(), TENANT_A, ADMIN);
+        const line = lines.find((entry) => entry.id === id);
+        expect(line?.reasons).toEqual(reasons);
+        expect(GoldenExportLineSchema.safeParse(line).success).toBe(true);
+        const exportLog = log.mock.calls.find((call) => String(call[0]).includes('[Feedback Loop]') && JSON.stringify(call).includes('golden'));
+        expect(JSON.stringify(exportLog)).toContain('"skipped":0');
+      } finally {
+        await db.query("UPDATE rag_review_items SET status = 'exported' WHERE id = $1", [id]);
+      }
+    },
+  );
+
+  it('rejects a line whose reason is outside the union or repeats', async () => {
+    const [line] = await exportGolden(admin(), TENANT_B, ADMIN);
+    expect(GoldenExportLineSchema.safeParse({ ...line, reasons: ['not_a_reason'] }).success).toBe(false);
+    expect(GoldenExportLineSchema.safeParse({ ...line, reasons: ['calc_mismatch', 'calc_mismatch'] }).success).toBe(false);
+    for (const field of ['reasons', 'evidence', 'channel', 'source'] as const) {
+      const { [field]: _omitted, ...rest } = line;
+      expect(GoldenExportLineSchema.safeParse(rest).success).toBe(false);
+    }
+  });
+
+  it('skips and counts an item whose stored reason is outside the union', async () => {
+    const id = await goldenItem(['low_score']);
+    await db.query('ALTER TABLE rag_review_items DISABLE TRIGGER ALL');
+    const constraints = await db.query<{ conname: string; def: string }>(
+      "SELECT conname, pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conrelid = 'rag_review_items'::regclass AND pg_get_constraintdef(oid) LIKE '%reasons%'",
+    );
+    for (const row of constraints.rows) await db.query(`ALTER TABLE rag_review_items DROP CONSTRAINT ${row.conname}`);
+    await db.query("UPDATE rag_review_items SET reasons = ARRAY['not_a_reason'] WHERE id = $1", [id]);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const lines = await exportGolden(admin(), TENANT_A, ADMIN);
+      expect(lines.map((entry) => entry.id)).not.toContain(id);
+      const exportLog = log.mock.calls.find((call) => String(call[0]).includes('[Feedback Loop]') && JSON.stringify(call).includes('golden'));
+      expect(JSON.stringify(exportLog)).toContain('"skipped":1');
+    } finally {
+      await db.query("UPDATE rag_review_items SET status = 'exported', reasons = ARRAY['low_score'] WHERE id = $1", [id]);
+      for (const row of constraints.rows) await db.query(`ALTER TABLE rag_review_items ADD CONSTRAINT ${row.conname} ${row.def}`);
+      await db.query('ALTER TABLE rag_review_items ENABLE TRIGGER ALL');
+    }
   });
 });
