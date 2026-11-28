@@ -6510,12 +6510,12 @@
                                         <h3 class="text-lg font-semibold mb-2">Retrieval pipeline</h3>
                                         <p class="text-base-content/70 mb-4">Retrieval switches that keep their own notes. The other settings of this layer are in RAG pipeline settings above.</p>
 
-                                        <div class="border border-base-300 rounded-lg p-4 mb-4 space-y-4">
-                                            <h4 class="font-semibold text-sm text-balance">Phase 4 retrieval switches (off = current behaviour)</h4>
+                                        <div id="rag-phase4-switches" class="border border-base-300 rounded-lg p-4 mb-4 space-y-4">
+                                            <h4 class="font-semibold text-sm text-balance" data-rag-i18n="heading">Phase 4 retrieval switches (off = current behaviour)</h4>
                                             <div class="form-control">
                                                 <label class="flex items-center gap-2 cursor-pointer">
                                                     <input type="checkbox" id="RAG_LEXICAL_SEARCH" name="RAG_LEXICAL_SEARCH" class="checkbox checkbox-primary">
-                                                    <span class="label-text">Lexical search leg (<span translate="no">RAG_LEXICAL_SEARCH</span>)</span>
+                                                    <span class="label-text"><span data-rag-i18n="RAG_LEXICAL_SEARCH.label">Lexical search leg</span> (<span translate="no">RAG_LEXICAL_SEARCH</span>)</span>
                                                 </label>
                                             </div>
                                             <div class="form-control">
@@ -6567,7 +6567,7 @@
                                                 <p class="label-text-alt text-base-content/70 max-w-prose mt-1" id="rag-rerank-local-idf-help" data-rag-i18n="RAG_RERANK_LOCAL_IDF.help">How the local BM25 reranker (<code class="font-mono text-xs" translate="no">local_bm25</code>) weighs a query term by how common it is. <code class="font-mono text-xs" translate="no">classic</code> is today&#8217;s formula: a term in more than half of the documents counts below zero, so when every match is that common the reranker leaves the order unchanged. <code class="font-mono text-xs" translate="no">lucene</code> adds 1 inside the logarithm, so every shared term counts above zero; rerank scores change. Other rerankers ignore it. Needs <code class="font-mono text-xs" translate="no">RAG_PIPELINE=v2</code>.</p>
                                             </div>
                                             <div class="form-control">
-                                                <label class="label" for="RAG_RERANKER"><span class="label-text">Reranker</span></label>
+                                                <label class="label" for="RAG_RERANKER"><span class="label-text" data-rag-i18n="RAG_RERANKER.label">Reranker</span></label>
                                                 <select id="RAG_RERANKER" name="RAG_RERANKER" translate="no" aria-describedby="rag-reranker-help" class="select select-bordered w-full">
                                                     <option value="none" selected>none</option>
                                                     <option value="auto">auto</option>
@@ -6575,18 +6575,18 @@
                                                     <option value="voyage">voyage</option>
                                                     <option value="local_bm25">local_bm25</option>
                                                 </select>
-                                                <p class="label-text-alt text-base-content/70 max-w-prose mt-1" id="rag-reranker-help">With <code class="font-mono text-xs" translate="no">auto</code> and <code class="font-mono text-xs" translate="no">COHERE_API_KEY</code> set, the query and candidate text are sent to <span translate="no">Cohere</span> for chat, embed and eval; without a key, reranking stays local.</p>
+                                                <p class="label-text-alt text-base-content/70 max-w-prose mt-1" id="rag-reranker-help" data-rag-i18n="RAG_RERANKER.help">With <code class="font-mono text-xs" translate="no">auto</code> and <code class="font-mono text-xs" translate="no">COHERE_API_KEY</code> set, the query and candidate text are sent to <span translate="no">Cohere</span> for chat, embed and eval; without a key, reranking stays local.</p>
                                             </div>
                                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 <div class="form-control">
-                                                    <label class="label" for="RAG_RERANK_TIER_CHAT"><span class="label-text">Chat rerank tier</span></label>
+                                                    <label class="label" for="RAG_RERANK_TIER_CHAT"><span class="label-text" data-rag-i18n="RAG_RERANK_TIER_CHAT.label">Chat rerank tier</span></label>
                                                     <select id="RAG_RERANK_TIER_CHAT" name="RAG_RERANK_TIER_CHAT" translate="no" class="select select-bordered w-full">
                                                         <option value="quality" selected>quality</option>
                                                         <option value="fast">fast</option>
                                                     </select>
                                                 </div>
                                                 <div class="form-control">
-                                                    <label class="label" for="RAG_RERANK_TIER_VOICE"><span class="label-text">Voice rerank tier</span></label>
+                                                    <label class="label" for="RAG_RERANK_TIER_VOICE"><span class="label-text" data-rag-i18n="RAG_RERANK_TIER_VOICE.label">Voice rerank tier</span></label>
                                                     <select id="RAG_RERANK_TIER_VOICE" name="RAG_RERANK_TIER_VOICE" translate="no" class="select select-bordered w-full">
                                                         <option value="quality">quality</option>
                                                         <option value="fast" selected>fast</option>
@@ -6594,15 +6594,15 @@
                                                 </div>
                                             </div>
                                             <div class="form-control">
-                                                <label class="label" for="RAG_RERANK_VOYAGE_MODEL_BY_LANG"><span class="label-text">Voyage rerank model by language</span></label>
+                                                <label class="label" for="RAG_RERANK_VOYAGE_MODEL_BY_LANG"><span class="label-text" data-rag-i18n="RAG_RERANK_VOYAGE_MODEL_BY_LANG.label">Voyage rerank model by language</span></label>
                                                 <input type="text" id="RAG_RERANK_VOYAGE_MODEL_BY_LANG" name="RAG_RERANK_VOYAGE_MODEL_BY_LANG" placeholder="zh=rerank-2.5…"
                                                     autocomplete="off" spellcheck="false" translate="no" aria-describedby="rag-rerank-voyage-model-help"
                                                     class="input input-bordered w-full">
-                                                <label class="label"><span class="label-text-alt" id="rag-rerank-voyage-model-help">Per-language model override decided by eval, for example <span translate="no">zh=rerank-2.5</span></span></label>
+                                                <label class="label"><span class="label-text-alt" id="rag-rerank-voyage-model-help" data-rag-i18n="RAG_RERANK_VOYAGE_MODEL_BY_LANG.help">Per-language model override decided by eval, for example <code class="font-mono text-xs" translate="no">zh=rerank-2.5</code></span></label>
                                             </div>
                                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 <div class="form-control">
-                                                    <label class="label" for="COHERE_API_KEY"><span class="label-text">Cohere API key</span></label>
+                                                    <label class="label" for="COHERE_API_KEY"><span class="label-text" data-rag-i18n="COHERE_API_KEY.label">Cohere API key</span></label>
                                                     <div class="flex gap-2">
                                                         <input type="password" id="COHERE_API_KEY" name="COHERE_API_KEY" placeholder="Paste your Cohere API key…"
                                                             autocomplete="off" spellcheck="false" class="input input-bordered flex-1 w-full min-w-0">
@@ -6610,78 +6610,78 @@
                                                     </div>
                                                 </div>
                                                 <div class="form-control">
-                                                    <label class="label" for="COHERE_BASE_URL"><span class="label-text">Cohere base URL</span></label>
+                                                    <label class="label" for="COHERE_BASE_URL"><span class="label-text" data-rag-i18n="COHERE_BASE_URL.label">Cohere base URL</span></label>
                                                     <input type="url" id="COHERE_BASE_URL" name="COHERE_BASE_URL" placeholder="https://api.cohere.com"
                                                         autocomplete="off" spellcheck="false" translate="no" class="input input-bordered w-full">
                                                 </div>
                                             </div>
                                             <div class="form-control">
-                                                <label class="label" for="RAG_REFUSAL_FLOOR"><span class="label-text">Refusal floor</span></label>
+                                                <label class="label" for="RAG_REFUSAL_FLOOR"><span class="label-text" data-rag-i18n="RAG_REFUSAL_FLOOR.label">Refusal floor</span></label>
                                                 <select id="RAG_REFUSAL_FLOOR" name="RAG_REFUSAL_FLOOR" translate="no" aria-describedby="rag-refusal-floor-help" class="select select-bordered w-full">
                                                     <option value="similarity" selected>similarity</option>
                                                     <option value="legacy_rule">legacy_rule</option>
                                                 </select>
-                                                <label class="label"><span class="label-text-alt" id="rag-refusal-floor-help">Fallback used when no calibrated refusal threshold applies to a request</span></label>
+                                                <label class="label"><span class="label-text-alt" id="rag-refusal-floor-help" data-rag-i18n="RAG_REFUSAL_FLOOR.help">Fallback used when no calibrated refusal threshold applies to a request</span></label>
                                             </div>
                                             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                                                 <div class="flex flex-col gap-1">
                                                     <label class="flex items-center gap-2 cursor-pointer">
                                                         <input type="checkbox" id="RAG_REFUSAL_THRESHOLD" name="RAG_REFUSAL_THRESHOLD" class="checkbox checkbox-primary">
-                                                        <span class="label-text">Threshold refusal</span>
+                                                        <span class="label-text" data-rag-i18n="RAG_REFUSAL_THRESHOLD.label">Threshold refusal</span>
                                                     </label>
                                                 </div>
                                                 <label class="flex items-center gap-2 cursor-pointer">
                                                     <input type="checkbox" id="RAG_CONTEXT_EDGE_ORDER" name="RAG_CONTEXT_EDGE_ORDER" class="checkbox checkbox-primary">
-                                                    <span class="label-text">Context edge order</span>
+                                                    <span class="label-text" data-rag-i18n="RAG_CONTEXT_EDGE_ORDER.label">Context edge order</span>
                                                 </label>
                                                 <label class="flex items-center gap-2 cursor-pointer">
                                                     <input type="checkbox" id="RAG_CONTEXT_COMPRESSION" name="RAG_CONTEXT_COMPRESSION" class="checkbox checkbox-primary">
-                                                    <span class="label-text">Context compression</span>
+                                                    <span class="label-text" data-rag-i18n="RAG_CONTEXT_COMPRESSION.label">Context compression</span>
                                                 </label>
                                                 <label class="flex items-center gap-2 cursor-pointer">
                                                     <input type="checkbox" id="RAG_PARENT_CHILD" name="RAG_PARENT_CHILD" class="checkbox checkbox-primary">
-                                                    <span class="label-text">Parent-child expansion</span>
+                                                    <span class="label-text" data-rag-i18n="RAG_PARENT_CHILD.label">Parent-child expansion</span>
                                                 </label>
                                                 <label class="flex items-center gap-2 cursor-pointer">
                                                     <input type="checkbox" id="RAG_LEXICAL_TRANSLATION" name="RAG_LEXICAL_TRANSLATION" class="checkbox checkbox-primary">
-                                                    <span class="label-text">Lexical query translation</span>
+                                                    <span class="label-text" data-rag-i18n="RAG_LEXICAL_TRANSLATION.label">Lexical query translation</span>
                                                 </label>
                                                 <div class="flex flex-col gap-1">
                                                     <label class="flex items-center gap-2 cursor-pointer">
                                                         <input type="checkbox" id="RAG_TERMINOLOGY" name="RAG_TERMINOLOGY" class="checkbox checkbox-primary" aria-describedby="RAG_TERMINOLOGY-help">
-                                                        <span class="label-text">Terminology query expansion</span>
+                                                        <span class="label-text" data-rag-i18n="RAG_TERMINOLOGY.label">Terminology query expansion</span>
                                                     </label>
-                                                    <span id="RAG_TERMINOLOGY-help" class="label-text-alt text-base-content/70 pl-8">Expands queries with the terminology dictionary (v2 only)</span>
+                                                    <span id="RAG_TERMINOLOGY-help" data-rag-i18n="RAG_TERMINOLOGY.help" class="label-text-alt text-base-content/70 pl-8">Expands queries with the terminology dictionary (v2 only)</span>
                                                 </div>
                                                 <div class="flex flex-col gap-1">
                                                     <label class="flex items-center gap-2 cursor-pointer">
                                                         <input type="checkbox" id="RAG_TERMINOLOGY_DENSE" name="RAG_TERMINOLOGY_DENSE" class="checkbox checkbox-primary" aria-describedby="RAG_TERMINOLOGY_DENSE-help">
-                                                        <span class="label-text">Terminology dense variant</span>
+                                                        <span class="label-text" data-rag-i18n="RAG_TERMINOLOGY_DENSE.label">Terminology dense variant</span>
                                                     </label>
-                                                    <span id="RAG_TERMINOLOGY_DENSE-help" class="label-text-alt text-base-content/70 pl-8">Adds a dense query variant with canonical terms</span>
+                                                    <span id="RAG_TERMINOLOGY_DENSE-help" data-rag-i18n="RAG_TERMINOLOGY_DENSE.help" class="label-text-alt text-base-content/70 pl-8">Adds a dense query variant with canonical terms</span>
                                                 </div>
                                                 <div class="flex flex-col gap-1">
                                                     <label class="flex items-center gap-2 cursor-pointer">
                                                         <input type="checkbox" id="RAG_TERMINOLOGY_MINING" name="RAG_TERMINOLOGY_MINING" class="checkbox checkbox-primary" aria-describedby="RAG_TERMINOLOGY_MINING-help">
-                                                        <span class="label-text">Terminology mining</span>
+                                                        <span class="label-text" data-rag-i18n="RAG_TERMINOLOGY_MINING.label">Terminology mining</span>
                                                     </label>
-                                                    <span id="RAG_TERMINOLOGY_MINING-help" class="label-text-alt text-base-content/70 pl-8">Records masked missed queries for term mining</span>
+                                                    <span id="RAG_TERMINOLOGY_MINING-help" data-rag-i18n="RAG_TERMINOLOGY_MINING.help" class="label-text-alt text-base-content/70 pl-8">Records masked missed queries for term mining</span>
                                                 </div>
                                             </div>
                                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 <div class="form-control">
-                                                    <label class="label" for="RAG_CONTEXT_TOKEN_BUDGET"><span class="label-text">Context token budget</span></label>
+                                                    <label class="label" for="RAG_CONTEXT_TOKEN_BUDGET"><span class="label-text" data-rag-i18n="RAG_CONTEXT_TOKEN_BUDGET.label">Context token budget</span></label>
                                                     <input type="number" min="0" id="RAG_CONTEXT_TOKEN_BUDGET" name="RAG_CONTEXT_TOKEN_BUDGET" placeholder="6000"
                                                         inputmode="numeric" autocomplete="off" class="input input-bordered w-full">
                                                 </div>
                                                 <div class="form-control">
-                                                    <label class="label" for="RAG_EXACT_SCAN_CUTOFF"><span class="label-text">Exact-scan row cutoff</span></label>
+                                                    <label class="label" for="RAG_EXACT_SCAN_CUTOFF"><span class="label-text" data-rag-i18n="RAG_EXACT_SCAN_CUTOFF.label">Exact-scan row cutoff</span></label>
                                                     <input type="number" min="0" id="RAG_EXACT_SCAN_CUTOFF" name="RAG_EXACT_SCAN_CUTOFF" placeholder="0"
                                                         inputmode="numeric" autocomplete="off" class="input input-bordered w-full">
                                                 </div>
                                             </div>
                                             <div class="form-control">
-                                                <label class="label" for="RAG_HNSW_ITERATIVE_SCAN"><span class="label-text">HNSW iterative scan</span></label>
+                                                <label class="label" for="RAG_HNSW_ITERATIVE_SCAN"><span class="label-text" data-rag-i18n="RAG_HNSW_ITERATIVE_SCAN.label">HNSW iterative scan</span></label>
                                                 <select id="RAG_HNSW_ITERATIVE_SCAN" name="RAG_HNSW_ITERATIVE_SCAN" translate="no" class="select select-bordered w-full max-w-xs">
                                                     <option value="off" selected>off</option>
                                                     <option value="relaxed_order">relaxed_order</option>
@@ -6689,7 +6689,7 @@
                                                 </select>
                                             </div>
                                             <div class="form-control">
-                                                <label class="label" for="RAG_RETRIEVAL_PARAMS_OVERRIDE"><span class="label-text">Retrieval params override (emergency)</span></label>
+                                                <label class="label" for="RAG_RETRIEVAL_PARAMS_OVERRIDE"><span class="label-text" data-rag-i18n="RAG_RETRIEVAL_PARAMS_OVERRIDE.label">Retrieval params override (emergency)</span></label>
                                                 <input type="text" id="RAG_RETRIEVAL_PARAMS_OVERRIDE" name="RAG_RETRIEVAL_PARAMS_OVERRIDE" placeholder="pool=50,cap=60,topk=10…"
                                                     autocomplete="off" spellcheck="false" translate="no" class="input input-bordered w-full">
                                             </div>
