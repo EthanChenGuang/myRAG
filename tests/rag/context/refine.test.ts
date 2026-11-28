@@ -152,7 +152,7 @@ describe('runRefine (05.2.1-26)', () => {
   });
 
   it('every request built passes assertQuestionLast and fits the window; the final drops its lowest-ranked blocks to fit', async () => {
-    const blocks = Array.from({ length: 9 }, (_, i) => block(i + 1, { text: `Sample passage ${i + 1}. ${'lorem '.repeat(250)}` }));
+    const blocks = Array.from({ length: 9 }, (_, i) => block(i + 1, { text: `Sample passage ${i + 1}. ${'word '.repeat(400)}` }));
     const plan = planPromptBudget({
       window: 4000,
       family: null,
@@ -168,7 +168,7 @@ describe('runRefine (05.2.1-26)', () => {
     const batches = splitIntoBatches(blocks, plan.packingBudget, 4, { estimate }).batches;
     expect(batches.length).toBeGreaterThan(1);
     const seen: RefineRequest[] = [];
-    const longDraft = `Long draft. ${'ipsum '.repeat(600)}`;
+    const longDraft = `Long draft. ${'word '.repeat(700)}`;
     const outcome = await runRefine({
       batches,
       question: QUESTION,
