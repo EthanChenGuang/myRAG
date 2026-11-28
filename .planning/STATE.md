@@ -224,6 +224,7 @@ None yet.
 | 261128-r44e | backend-canary drain failure names leftover outbox rows; retroactive (Train 44 (PR #145)) | 2026-11-28 | a081fff4 | [261128-r44e-canary-drain-failure-report](./quick/261128-r44e-canary-drain-failure-report/) |
 | 261128-r44f | D-57: Phase 5.3 reference and q62 report re-recorded; retroactive (Train 44 (PR #145)) | 2026-11-28 | 35ce5dcc, 19262a11 | [261128-r44f-d57-phase53-reference-q62-report](./quick/261128-r44f-d57-phase53-reference-q62-report/) |
 | 261128-r44g | D-32: XLG-01 pins its eval similarity floor to 0.1411; retroactive (Train 44 (PR #145)) | 2026-11-28 | 7af219b8 | [261128-r44g-d32-xlg01-pins-eval-floor](./quick/261128-r44g-d32-xlg01-pins-eval-floor/) |
+| 261128-t47a | Groundedness timeout test waits for the request before the fake timer fires (Train 47 (PR #147)) | 2026-11-28 | pending | [261128-t47a-groundedness-timeout-test-race](./quick/261128-t47a-groundedness-timeout-test-race/) |
 
 ### Roadmap Evolution
 
