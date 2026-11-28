@@ -631,6 +631,7 @@ async function runV2PipelineBody(
             ? { rerank_score: rank.rerank.scoreByChunk.get(row.hit.chunkId) }
             : {}),
           ...(row.standaloneSimilarity !== undefined ? { standaloneSimilarity: row.standaloneSimilarity } : {}),
+          ...(row.floorSimilarity !== undefined ? { floorSimilarity: row.floorSimilarity } : {}),
         }));
       }
     }

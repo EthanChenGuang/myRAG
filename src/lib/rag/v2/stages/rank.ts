@@ -293,6 +293,12 @@ function fromTranslatedVariant(row: FusedHit, base: number): boolean {
   return row.translatedSimilarity !== undefined && row.translatedSimilarity > base;
 }
 
+/** Phase 6 D-06 revision 1: each row carries the value the floor reads, only while the translated floor is effective for the request. */
+function withFloorSimilarity(ctx: RankStagesInput, rows: FusedHit[]): FusedHit[] {
+  if (!ctx.queryPlan || !ctx.config.v2.refusalFloorTranslated) return rows;
+  return rows.map((row) => ({ ...row, floorSimilarity: floorSimilarity(row, true, true) ?? 0 }));
+}
+
 function translatedFloorCount(rows: readonly FusedHit[]): number {
   return rows.filter((row) => fromTranslatedVariant(row, row.standaloneSimilarity ?? 0)).length;
 }
@@ -617,7 +623,7 @@ export async function runRankStages(ctx: RankStagesInput): Promise<RankStagesOut
   const degrade = evalDegrade(ctx);
   const rerankStage = await runRerankStage(ctx);
   const reranked = degrade ? dropTopCandidate(rerankStage) : rerankStage;
-  const rankedHits = reranked.hits;
+  const rankedHits = withFloorSimilarity(ctx, reranked.hits);
   const preRefusalHits = rankedHits;
   const variants = ctx.variants ?? [];
   // D-07: only when decomposition produced sub-questions; otherwise the stage output is exactly Phase 4's.

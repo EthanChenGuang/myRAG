@@ -17,6 +17,8 @@ export interface FusedHit {
    * under a variant of kind translated; absent when no translated variant's dense leg found it.
    */
   translatedSimilarity?: number;
+  /** Phase 6 D-06 revision 1, set by the rank stage only while that switch is effective: the value the refusal floor read. */
+  floorSimilarity?: number;
 }
 
 export function rrf(lists: RankedList[], k = 60): FusedHit[] {

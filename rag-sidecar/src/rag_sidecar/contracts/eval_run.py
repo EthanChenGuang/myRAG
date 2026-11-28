@@ -170,6 +170,8 @@ class TraceCandidate(_Contract):
     fused_score: float | None = None
     language: str | None = None
     legs: dict[str, int] = Field(default_factory=dict)
+    # Phase 6 D-06 revision 1: the value the refusal floor read; present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective.
+    floor_similarity: float | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
 
 
 class TraceKeptChunk(_Contract):

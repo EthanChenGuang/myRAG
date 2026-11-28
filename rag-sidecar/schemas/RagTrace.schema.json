@@ -1787,6 +1787,10 @@
           "default": null,
           "title": "Final Score"
         },
+        "floor_similarity": {
+          "title": "Floor Similarity",
+          "type": "number"
+        },
         "fused_score": {
           "anyOf": [
             {
