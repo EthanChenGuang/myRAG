@@ -70,16 +70,76 @@ Source: owner intent relayed 2026-11-28 about 21:30Z and its correction of about
 
 ## Traceability (PROPOSED)
 
+Revised by `/gsd-new-milestone` in proposed mode on 2026-11-28 (branch `plan/v6-domain-tuning`). Every status is Proposed; nothing here is in `.planning/REQUIREMENTS.md`.
+
+How the ids map:
+- ENV and CAP ids map to one phase each.
+- SITE and DOM ids are written once and instantiated once per domain phase: Phase 8.1 (Medical), Phase 10 (Legal), Phase 11 (Finance). Each instance maps to exactly one phase, and a domain's instance is met only by that domain's own records.
+- The plan-level mapping of a phase is written in its plan index by its `/gsd-plan-phase` run.
+
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ENV-01..ENV-08 | Phase 8 | Proposed |
-| CAP-01..CAP-10 | Phase 9 | Proposed |
-| CAP-11, CAP-12 | Phase 9 (optional, deferred) | Proposed |
-| SITE-01..SITE-08, SITE-10 | Phase 10, waves 1 to 4 (plans written) | Proposed |
-| SITE-09 | Phase 10: partial in wave 4 (arms 0 to 2 and 4, plan 10-07); the rest in later waves | Proposed |
-| SITE-11, SITE-12 | Phase 10, later waves (planned after the baseline) | Proposed |
-| SITE-01..SITE-12 for Finance | Phase 11 | Slot |
-| DOM-01..DOM-14 for Medical | Phase 8.1 (plan mapping in its plan index after `/gsd-plan-phase 8.1`) | Proposed |
-| SITE-08 (review), SITE-09, SITE-11, SITE-12 for Medical | Phase 8.1 (SITE-01..SITE-07 were met by the medical precedent of 2026-11-26; plan 08.1-01 records what exists) | Proposed |
-| DOM-01..DOM-14 for Legal | Phase 10, later waves (scorecard, decision, go-live) | Proposed |
-| DOM-01..DOM-14 for Finance | Phase 11 | Slot |
+| ENV-01 | Phase 8 | Proposed |
+| ENV-02 | Phase 8 | Proposed |
+| ENV-03 | Phase 8 | Proposed |
+| ENV-04 | Phase 8 | Proposed |
+| ENV-05 | Phase 8 | Proposed |
+| ENV-06 | Phase 8 (the checklist; each domain phase executes it at its go-live) | Proposed |
+| ENV-07 | Phase 8 | Proposed |
+| ENV-08 | Phase 8 (the domain map; each domain phase executes the re-point at its go-live) | Proposed |
+| CAP-01 | Phase 9 | Proposed |
+| CAP-02 | Phase 9 | Proposed |
+| CAP-03 | Phase 9 | Proposed |
+| CAP-04 | Phase 9 | Proposed |
+| CAP-05 | Phase 9 | Proposed |
+| CAP-06 | Phase 9 | Proposed |
+| CAP-07 | Phase 9 | Proposed |
+| CAP-08 | Phase 9 | Proposed |
+| CAP-09 | Phase 9 | Proposed |
+| CAP-10 | Phase 9 | Proposed |
+| CAP-11 | Phase 9 (optional, deferred by default) | Proposed |
+| CAP-12 | Phase 9 (optional, owner decision) | Proposed |
+| SITE-01 | Medical: Phase 8.1 (carried, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-02 | Medical: Phase 8.1 (carried, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-03 | Medical: Phase 8.1 (carried, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-04 | Medical: Phase 8.1 (carried, and again for each corpus addition, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-05 | Medical: Phase 8.1 (carried, and again for each corpus addition, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-06 | Medical: Phase 8.1 (carried, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-07 | Medical: Phase 8.1 (carried, and again for each corpus addition, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-08 | Medical: Phase 8.1 (review and the real set). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-09 | Medical: Phase 8.1. Legal: Phase 10, partial in wave 4 (arms 0 to 2 and 4, plan 10-07), the rest in later waves. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-10 | Medical: no instance (note 2). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-11 | Medical: Phase 8.1. Legal: Phase 10, later waves. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-12 | Medical: Phase 8.1. Legal: Phase 10, later waves. Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-01 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-02 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-03 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-04 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-05 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-06 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-07 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-08 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-09 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-10 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-11 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-12 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-13 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-14 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+
+Notes:
+1. Medical, SITE-01 to SITE-07. The medical site was set up on 2026-11-26, before this milestone. Phase 8.1 does not redo that work: its inventory records what exists and names any gap, and a gap is closed in Phase 8.1. SITE-04, SITE-05 and SITE-07 apply again in Phase 8.1 to every corpus addition: a source with its licence row, document groups split before any question is written, and an ingest inside its cap.
+2. SITE-10 has no Medical instance. The baseline failure report that sets the Phase 9 priorities is Legal's. A capability need found in Phase 8.1 goes to Phase 9 by DOM-07.
+3. Legal, DOM-01 to DOM-14. The scorecard, the decision and the go-live are later waves of Phase 10. Plan 10-02 writes the licence record of the corpus sources. The other resources of Brief 2 (`briefs/DOMAIN-BRIEFS.md`) are planned by the `/gsd-plan-phase 10` run after the owner approves the briefs.
+4. Medical, DOM-01 to DOM-14. The plan mapping is written by `/gsd-plan-phase 8.1`; the seven free-form plans in the phase directory are its input.
+5. Finance. Every SITE and DOM instance is in Phase 11, which is a slot: nothing is planned.
+
+Coverage (PROPOSED), checked against the ids defined above:
+
+| Block | Ids | Mapped |
+|-------|-----|--------|
+| ENV | 8 (ENV-01 to ENV-08) | 8 to Phase 8 |
+| CAP | 12 (CAP-01 to CAP-12) | 12 to Phase 9, CAP-11 and CAP-12 optional |
+| SITE | 12 (SITE-01 to SITE-12) | Legal 12 to Phase 10; Finance 12 to Phase 11; Medical 11 to Phase 8.1, SITE-10 not instantiated |
+| DOM | 14 (DOM-01 to DOM-14) | Medical 14 to Phase 8.1; Legal 14 to Phase 10; Finance 14 to Phase 11 |
+
+46 ids, each with a phase. No instance is in two phases.
