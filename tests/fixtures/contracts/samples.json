@@ -5910,6 +5910,79 @@
         "by_category:table"
       ]
     },
+    "GoldenExportEvidence": {
+      "chunk_id": "chunk-0001",
+      "chunk_text": "Packaging. The blue widget ships in a red box.",
+      "document_id": "00000000-0000-4000-8000-000000000001",
+      "document_name": "Synthetic widget guide",
+      "quote": "The blue widget ships in a red box.",
+      "quote_verified": true,
+      "section": "Packaging"
+    },
+    "GoldenExportLine": {
+      "channel": "chat",
+      "evidence": [
+        {
+          "chunk_id": "chunk-0001",
+          "chunk_text": "Packaging. The blue widget ships in a red box.",
+          "document_id": "00000000-0000-4000-8000-000000000001",
+          "document_name": "Synthetic widget guide",
+          "quote": "The blue widget ships in a red box.",
+          "quote_verified": true,
+          "section": "Packaging"
+        }
+      ],
+      "id": "00000000-0000-4000-8000-000000000011",
+      "label": {
+        "answerable": true,
+        "category": "general",
+        "confirm_near_duplicate_of": null,
+        "dictionary_terms": [
+          {
+            "canonical_language": null,
+            "canonical_term": "widget",
+            "observed_term": "wdgt",
+            "relation": "abbreviation"
+          }
+        ],
+        "evidence": [
+          {
+            "chunk_id": "chunk-0001",
+            "document_id": "00000000-0000-4000-8000-000000000001",
+            "document_name": "Synthetic widget guide",
+            "quote": "The blue widget ships in a red box.",
+            "section": "Packaging"
+          }
+        ],
+        "expected_answer": "The blue widget ships in a red box.",
+        "language": "en",
+        "not_relevant_chunk_ids": [
+          "chunk-0002"
+        ],
+        "paraphrased_question": null,
+        "pii_checked": true,
+        "triage": [
+          "golden",
+          "training",
+          "dictionary"
+        ]
+      },
+      "labelled_at": "2026-11-21T10:00:00Z",
+      "mined_at": "2026-11-23T03:00:00Z",
+      "mining_window": "2026-11-16/2026-11-23",
+      "occurrences": 2,
+      "outcome": "answered",
+      "query_language": "en",
+      "query_masked": "Which box does the blue widget ship in?",
+      "reasons": [
+        "calc_mismatch",
+        "feedback_negative"
+      ],
+      "source": null,
+      "split": "dev",
+      "split_group": "g-0001",
+      "tenant_key": "s:default"
+    },
     "GoldenItem": {
       "answerable": true,
       "attack": null,

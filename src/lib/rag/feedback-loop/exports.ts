@@ -4,10 +4,11 @@ import { z } from 'zod/v3';
 import {
   DictionaryCandidateSchema,
   ExpertLabelSchema,
-  ReviewItemSchema,
+  GoldenExportLineSchema,
   TrainingPairSchema,
   type DictionaryCandidate,
   type ExpertLabel,
+  type GoldenExportLine,
   type TrainingPair,
 } from '@/lib/rag-eval/contracts.generated';
 import { parseTenantKey } from '@/lib/rag/tenant/embed';
@@ -269,18 +270,6 @@ export async function exportTraining(admin: Client, tenantKey: string, adminId: 
 
 // --- Golden candidates (Python promotion, D-20) ---
 
-const GoldenEvidenceSchema = z
-  .object({
-    chunk_id: z.string().min(1).max(128),
-    document_id: z.string().regex(UUID_RE),
-    document_name: z.string().min(1).max(512),
-    section: z.string().max(512),
-    quote: z.string().min(2).max(2000),
-    chunk_text: z.string().nullable(),
-    quote_verified: z.boolean(),
-  })
-  .strict();
-
 export const REVIEW_SOURCES = ['representative', 'pilot', 'drift_fill', 'historical'] as const;
 const ReviewSourceSchema = z.enum(REVIEW_SOURCES);
 export type ReviewSource = (typeof REVIEW_SOURCES)[number];
@@ -316,44 +305,11 @@ async function readItemSources(admin: Client, tenantKey: string, ids: string[]):
  * One golden export line: the review item fields the promotion needs (never user, chat, trace or log ids, the expert's id or the
  * candidate snapshot), the ExpertLabel, and per evidence span the current chunk text under the item's tenant (null when the chunk is
  * no longer current, ready and non-quarantined in that tenant) with quote_verified, and the item's source from
- * rag_review_item_strata (null when it has none). Channel and reasons keep the shape of the Python twin (_GoldenExportLine).
+ * rag_review_item_strata (null when it has none). The schema is generated from the Pydantic GoldenExportLine contract, which
+ * `rag_eval.review_queue promote-db` parses too; its reasons are every reason a review item can carry.
  */
-export const GoldenExportLineSchema = ReviewItemSchema.pick({
-  id: true,
-  tenant_key: true,
-  query_masked: true,
-  query_language: true,
-  channel: true,
-  outcome: true,
-  reasons: true,
-  occurrences: true,
-  labelled_at: true,
-  split: true,
-  split_group: true,
-  mining_window: true,
-  mined_at: true,
-})
-  .extend({
-    channel: z.enum(['chat', 'embed', 'voice']),
-    reasons: z.array(
-      z.enum([
-        'feedback_negative',
-        'refusal_disputed',
-        'groundedness_flagged',
-        'refused_high_score',
-        'zero_results',
-        'low_score',
-        'no_source_opened',
-        'representative',
-        're_review',
-      ]),
-    ),
-    label: ExpertLabelSchema,
-    evidence: z.array(GoldenEvidenceSchema).max(20),
-    source: ReviewSourceSchema.nullable(),
-  })
-  .strict();
-export type GoldenExportLine = z.infer<typeof GoldenExportLineSchema>;
+export { GoldenExportLineSchema };
+export type { GoldenExportLine };
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
@@ -408,8 +364,10 @@ export async function exportGolden(admin: Client, tenantKey: string, adminId: st
         source: sources.get(item.id.toLowerCase()) ?? null,
       };
       const parsed = GoldenExportLineSchema.safeParse(line);
-      if (parsed.success) out.push(parsed.data);
-      else skipped += 1;
+      // Parsed values in the field order written above, so a line keeps the bytes it had before the schema was generated.
+      if (parsed.success) {
+        out.push({ ...line, ...parsed.data, evidence: parsed.data.evidence.map((span, index) => ({ ...evidence[index], ...span })) });
+      } else skipped += 1;
     }
   }
   logExport('golden', tenantKey, adminId, out.length, skipped);

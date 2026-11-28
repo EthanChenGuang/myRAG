@@ -38,3 +38,17 @@ describe('monitor panel names the Phase 6.3 rules', () => {
     });
   }
 });
+
+describe('monitor panel names the per-language and offline/online gap rules', () => {
+  for (const rule of ['language_drop', 'offline_online_gap']) {
+    it.each(LOCALES)(`${rule} has a %s label`, (locale) => {
+      const label = monitor.monitorRuleLabel(rule, locale);
+      expect(label).toBeTruthy();
+      expect(label).not.toBe(rule);
+    });
+    it(`${rule}: the three locales use different words`, () => {
+      const labels = LOCALES.map((locale) => monitor.monitorRuleLabel(rule, locale));
+      expect(new Set(labels).size).toBe(3);
+    });
+  }
+});

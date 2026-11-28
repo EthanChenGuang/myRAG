@@ -257,3 +257,21 @@ T-07-01 to T-07-177 are unique across the phase (no reuse; T-07-120 to T-07-171 
 ## Owner decision 7a (2026-11-28, owner approved in person 07:09Z)
 
 07-CONTEXT A-13: the incumbent of 07-33's live regression is the shipped Phase 4 configuration (`RAG_PIPELINE=legacy`, `RAG_LEXICAL_SEARCH=false`, `RAG_RERANKER=none`, `RAG_REFUSAL_THRESHOLD=false`, `RAG_REFUSAL_FLOOR=similarity`). 07-33 gains an objective note, the amended ADM-02 truth and a pre-run check (`incumbent_mismatch`); no wave, dependency, file list or task count changes, and no other plan changes. `verify.plan-structure` on 07-33: valid.
+
+## Revision 6 (2026-11-28, branch `exec/plan-deferred-six`, baseline label `@baeef547`; planning files only)
+
+Two deferred findings the owner asked in person to have planned (relayed in the planning brief of 2026-11-28): `07-VERIFICATION.md` IW-2 (no production readiness check for the 0742 effect) and the missing monitor label of the `language_drop` rule.
+
+| Plan | Wave | Depends on | Autonomous | Reqs | Delivers |
+|------|------|------------|------------|------|----------|
+| 07-54 (new) | 12 | 07-38, 07-39, 04.3-16 | yes | SEC-12, RET-06 | Migration 0748 `rag_vector_sync_access_readiness()` (catalog only, service role only, redefines nothing); `rag:vector-sync status` line; startup reason `vector_sync_access_not_ready` while `RAG_DOC_ACCESS_GROUPS=on` with an external backend; sentinel EXEMPT entry; AGENTS.md, README |
+| 07-55 (new) | 13 | 07-46, 05.3-44 | yes | LANG-10, OBS-03 | Config UI monitor labels for `language_drop` and `offline_online_gap` (en, zh, it); readable `language_drop` alert row; guard test over every rule id of `eval/config/monitor-alerts.json` (UI) |
+| 07-56 (new) | 13 | 07-54 | no (live) | SEC-12, RET-06 | A person applies the readiness migration to the live project, reads it once, re-runs 0742 only with the owner's go-ahead; recorded answer |
+
+- **Migration number.** 0748 is reserved for 07-54 by the planner's scan on 2026-11-28: every origin branch tip (1071 branches) was listed; 0740 to 0747 are used, nothing from 0748 to 0759 and nothing above 1015 exists on any branch; `node scripts/ci/check-migration-numbers.mjs` passes on main. No file is created by this revision (planning only): 07-54 Task 1 repeats the scan and pushes a placeholder before writing the body, and records the number it claimed here.
+- **Sentinel.** `rag_vector_sync_access_readiness` goes into EXEMPT of `tests/rag-db/access-catalog-sentinel.test.mts`, beside `rag_access_readiness` (catalog-only report; returns function and column names, no row of a content table).
+- **Shared files.** `AGENTS.md`, `README_RAG_PIPELINE.md` and `tests/rag/agents-guide.test.ts` 07-51 → 07-54; `src/lib/rag/sync/cli.ts` 07-53 → 07-54; `scripts/config-ui/rag-panels/monitor.js` (Phase 5.3 and 6.3 plans, all executed) → 07-55. 07-55 and 07-56 share wave 13 and no file (07-56 changes none). 07-56 can be done in the same sitting as 07-50; it does not wait for it.
+- **Finding 3 scope note.** `offline_online_gap` had no label either; 07-55 covers both and adds the guard.
+- Threat ids T-07-178 to T-07-186 added; T-07-SC in all three plans.
+- Checks: `frontmatter.validate --schema plan` and `verify.plan-structure` valid for 07-54, 07-55 and 07-56; standing warning plan-criteria R4 on the push check of 07-54. Plan check: see `07-PLAN-CHECK.md`.
+- **07-54 claimed 0748** (2026-11-28, branch `exec/07-54` from `exec/plan-deferred-six` 20f6c4a73): scan of 1073 origin branch tips found nothing from 0748 to 0759; placeholder `0748_vector_sync_access_readiness.sql` pushed first (commit 5fa09baa). Executed: the live apply and read stay with 07-56 (owner).

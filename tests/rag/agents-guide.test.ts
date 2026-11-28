@@ -570,7 +570,7 @@ describe('AGENTS.md reflects the Phase 7 setup fold (07-31)', () => {
   });
 
   test('the fold sentence keeps the unfolded Phase 7 migrations as migrations', () => {
-    expect(AGENTS).toContain('Phase 7 migrations 0708, 0709, 0720–0728 and 0740–0746 stay migrations and are not folded');
+    expect(AGENTS).toContain('Phase 7 migrations 0708, 0709, 0720–0728, 0740–0746 and 0748 stay migrations and are not folded');
     expect(AGENTS).not.toContain('the later 07xx–10xx blocks are not folded yet');
   });
 });
@@ -592,5 +592,17 @@ describe('AGENTS.md routes the fine-tune slot comparison through the lifecycle h
   test('section 6.1 says run-profile-compare has no slot arm and names the lifecycle harness', () => {
     expect(AGENTS).toContain('`eval/harness/run-profile-compare.mts` has no slot arm');
     expect(AGENTS).toContain('`tests/helpers/finetune-lifecycle.mts`');
+  });
+});
+
+describe('AGENTS.md and the pipeline guide name the vector sync access readiness check (07-54)', () => {
+  const README = fs.readFileSync(path.resolve(__dirname, '../../README_RAG_PIPELINE.md'), 'utf8');
+
+  test('both guides name the function, the startup reason and the 0742 repair', () => {
+    for (const guide of [AGENTS, README]) {
+      expect(guide).toContain('rag_vector_sync_access_readiness()');
+      expect(guide).toContain('vector_sync_access_not_ready');
+      expect(guide).toMatch(/re-run(ning)? (`supabase\/migrations\/)?0742/);
+    }
   });
 });
