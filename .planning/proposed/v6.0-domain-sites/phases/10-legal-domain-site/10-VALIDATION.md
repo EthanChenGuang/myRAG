@@ -57,12 +57,40 @@ The planner fills one row per task from the kinds below; every task has an autom
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
+### Filled by the planner (v2, 2026-11-28): one row per plan, every task has an automated command with a stated failure signal
+
+Each task's `<automated>` line greps a fixed record line that its action names, so it fails at HEAD (the record does not exist yet). "T1 to T3" are the plan's tasks in order; the marker shown is the one the last task checks.
+
+| Plan | Tasks | Requirements | Threats | Kinds of check used | Closing marker |
+|------|-------|--------------|---------|---------------------|----------------|
+| 10-01 | T1 to T3 | SITE-01, DOM-14 | T-10-01 to T-10-04 | record line; owner decision lines | `vercel verified` |
+| 10-02 | T1 to T4 | SITE-04, SITE-05, DOM-13 | T-10-05 to T-10-10, T-10-40 | record line; private data not tracked; manifest and overlap-file assertions (G5-7) | `corpus recorded` |
+| 10-03 | T1 to T3 | SITE-06 | T-10-11 to T-10-15 | rules registered before the run; spend | `exp1 recorded` |
+| 10-04 | T1 to T4 | SITE-02, SITE-03, ENV-08 | T-10-16 to T-10-21, T-10-41, T-10-42 | record line; no product edit; off-limits references absent | `site smoke passed` |
+| 10-05 | T1 to T3 | SITE-07 | T-10-22 to T-10-27 | record line; spend; private data not tracked | `baseline ingest recorded` |
+| 10-06 | T1 to T3 | SITE-08 | T-10-28 to T-10-33, T-10-43 | frozen sets (three hashes); kept count (G3-7) | `golden v1 frozen` |
+| 10-07 | T1 to T4 | SITE-09, SITE-10 | T-10-34 to T-10-39 | rules registered before the run; kept count; spend | `owner checkpoint recorded` |
+| 10-08 | T1 to T3 | DOM-08, DOM-10, SITE-14 | T-10-44 to T-10-47 | registers (row counts); rules registered before the run; identifier-list shape | `registers recorded` |
+| 10-09 | T1 to T4 | SITE-13, DOM-13 | T-10-48 to T-10-51 | TRAIN-only lines; build-file shape; private data not tracked | `terminology build recorded` |
+| 10-10 | T1 to T3 | SITE-09, DOM-07 | T-10-52 to T-10-55 | tenant-file shape; no product edit | `tenant files recorded` |
+| 10-11 | T1 to T3 | SITE-14, DOM-11, DOM-14 | T-10-56 to T-10-59 | rules registered before the run; spend; public-test line | `public probes recorded` |
+| 10-12 | T1 to T3 | SITE-09, DOM-02, DOM-14 | T-10-60 to T-10-63 | registration hash; arm ran its configuration; kept count; spend | `site ladder recorded` |
+| 10-13 | T1 to T3 | DOM-06, DOM-12 | T-10-64 to T-10-67 | frozen sets; composition rules; no-read line | `real set frozen` |
+| 10-14 | T1 to T3 | SITE-09, DOM-11 | T-10-68 to T-10-71 | arm files tracked and shaped; arm ran its configuration; spend | `site L index recorded` |
+| 10-15 | T1 to T3 | SITE-15, DOM-13, DOM-14 | T-10-72 to T-10-75 | TRAIN-only pairs (A1 to A8 at zero); spend per step; repository config unedited | `fine-tune data recorded` |
+| 10-16 | T1 to T3 | SITE-16 | T-10-76 to T-10-79 | prompt hash; placeholder count; identity checks; spend | `prompt arm recorded` |
+| 10-17 | T1 to T3 | SITE-13, SITE-09, DOM-11 | T-10-80 to T-10-83 | arm files tracked and shaped; layer version on trace; spend | `terminology arms recorded` |
+| 10-18 | T1 to T3 | SITE-15, DOM-11, DOM-14 | T-10-84 to T-10-87 | spend; TEST loaders at zero (A9); no-activation lines | `fine-tune recorded` |
+| 10-19 | T1 to T3 | SITE-09, DOM-07, DOM-11 | T-10-88 to T-10-91 | arm files tracked and shaped; reference index unchanged; spend | `site structure recorded` |
+| 10-20 | T1 to T3 | SITE-11, DOM-02, DOM-08, DOM-10 | T-10-92 to T-10-95 | configuration files valid and hashed; registers closed; rules registered before the run | `configuration recorded` |
+| 10-21 | T1 to T4 | DOM-01, DOM-03, DOM-04, DOM-05, DOM-09, DOM-12, SITE-11, SITE-12, SITE-14 | T-10-96 to T-10-99 | registration re-check; frozen sets; verdict and ledger (whole ledger re-read with the tool's reader); spend; environment restored | `scorecard recorded` |
+
 ---
 
 ## Wave 0 Requirements
 
-- [ ] `configs/` in the phase directory: Reference A, Reference B, the gate-population file, the registered plan file
-- [ ] `10-GATES.md` v2 groups registered and pushed before any governed run
+- [x] `configs/` in the phase directory, written by the planner on 2026-11-28 and validated against the repository's contracts: Reference A (`l0-default.json`, equal to the incumbent plus strict mode), the gate-population file, the registered DEV plan file (`dev-arms-plan.json`, canonical hash in `10-GATES.md` rule V-6), the ladder arm files and the arm comparison spec. Reference B is a template until the owner supplies its values; plan 10-20 writes and registers `l1-production.json` and `scorecard-plan.json`.
+- [ ] `10-GATES.md` v2 groups registered and pushed before any governed run (written by the planner; the orchestrator commits and pushes)
 - [ ] A scratch helper kept with the corpus scripts (not in the repository) for salted ids, the kept-count check, the trace configuration check and ledger-line validation
 
 ---
