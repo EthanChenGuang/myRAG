@@ -598,18 +598,27 @@ def test_floor_translated_near_topic_rise_alone_fails_and_a_small_sub_slice_is_n
 
 
 def test_floor_translated_non_dev_rise_with_ten_items_fails_and_both_populations_are_reported(tmp_path):
-    root = tmp_path / "runs"
-    base = GENERAL + NO_ANSWER
-    ref = dom_set(split="test")
-    cand = dom_set(split="test", refused_answerable=0, near_answered=1)
-    runs = [p for p in arms(root) if p.name != "q62-single-pass"]
-    runs.append(write_gated_arm(root, "single-pass", base + ref, "test"))
-    runs.append(write_gated_arm(root, "floor-translated", base + cand, "test"))
-    golden = dom_golden(tmp_path, ref)
-    switch, _, _ = floor_entry(tmp_path, runs, golden)
+    # EvalReport pins gate_split to dev, so a fixture report's gated non-dev part is empty; the rule is exercised on summaries.
+    runs, golden = floor_runs(tmp_path)
+    _, out, _ = floor_entry(tmp_path, runs, golden)
+    report = qa.QueryAdditionsReport.model_validate_json((out / "report.json").read_text(encoding="utf-8"))
+    assert report.arms["floor-translated"].dominant.non_dev == qa.SliceRate(n=0, misses=0, rate=None)
+
+    def with_non_dev(name: str, misses: int):
+        arm = report.arms[name]
+        return arm.model_copy(update={"dominant": arm.dominant.model_copy(update={"non_dev": qa.SliceRate(n=20, misses=misses, rate=misses / 20)})})
+
+    arms_map = {**report.arms, "single-pass": with_non_dev("single-pass", 0), "floor-translated": with_non_dev("floor-translated", 1)}
+    noise = qa.report_noise(report, Path(qa.resolve_cli_path(qa.DEFAULT_NOISE)))
+    switch = qa.floor_translated_switch(arms_map, noise, report.translated_floor)
     assert switch.eligible is False
     assert "dominant_unanswerable:non_dev:false_answer_rate" in switch.regressions
-    assert "non-dev n=20" in switch.notes
+    assert "dominant_unanswerable:false_answer_rate" not in switch.regressions
+    assert "non-dev n=20" in switch.notes and "U n=20" in switch.notes
+    small = {**arms_map, "single-pass": with_non_dev("single-pass", 0)}
+    nine = report.arms["floor-translated"]
+    small["floor-translated"] = nine.model_copy(update={"dominant": nine.dominant.model_copy(update={"non_dev": qa.SliceRate(n=9, misses=9, rate=1.0)})})
+    assert "dominant_unanswerable:non_dev:false_answer_rate" not in qa.floor_translated_switch(small, noise, report.translated_floor).regressions
 
 
 def test_floor_translated_small_u_or_a_missing_candidate_is_not_measured(tmp_path):
@@ -675,12 +684,13 @@ def test_floor_translated_insufficient_data_decides_on_the_single_candidate_run(
 
 def test_floor_translated_leaves_the_eight_entries_and_the_checklist_as_before(tmp_path):
     _, _, plain = run_tool(tmp_path / "a", arms(tmp_path / "a" / "runs"))
-    runs, golden = floor_runs(tmp_path / "b")
-    _, _, with_floor = floor_entry(tmp_path / "b", runs, golden)
+    root = tmp_path / "b" / "runs"
+    runs = arms(root) + [write_arm(root, name, GENERAL + NO_ANSWER + dom_set(refused_answerable=0)) for name in ("floor-translated-precal", "floor-translated")]
+    _, _, with_floor = floor_entry(tmp_path / "b", runs, dom_golden(tmp_path / "b", dom_set()))
     before, after = record(plain), record(with_floor)
     pick = lambda rec: [s.model_dump() for s in rec.switches if s.name != FLOOR_KEY]
     assert [s.name for s in before.switches if s.name != FLOOR_KEY] == EIGHT
-    assert pick(after) == pick(before) or [s["eligible"] for s in pick(after)] == [s["eligible"] for s in pick(before)]
+    assert pick(after) == pick(before)
     assert [(c.letter, c.passed) for c in after.d31_checklist] == [(c.letter, c.passed) for c in before.d31_checklist]
     assert len(after.d31_checklist) == 9
 
