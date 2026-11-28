@@ -267,3 +267,14 @@
   purge_step + state exempt; purge_lineage folds lexical stats, purge_verify reports them.
 - DROPs: only the catalog-lookup function drops (0932, 0936, 0938), trigger drops (0905), and CHECK constraint drop/re-add (0905, 0992),
   each re-created in the same transaction. No data deleted. Train 42 on PROD is complete.
+
+## 2026-11-28 EVAL train 43 rehearsal (owner said "开始 t43")
+- Project: fsgaeysipkukqoocgzbx via token. Applied as eval_train43_*, verbatim from ops/sql/train43-live.sql (3958941ee).
+- md5 match (all 4): 0742 fa4f97e210a4e1b002e0ff25c4a58a73; 0743 2388253579fca64a2c2665f0a6b9d45b; 0744 fef64752a7eee1d14152d2236eea35f6;
+  0745 90a33f66e631a605a65972f08c1440e6.
+- Verify: all 9 objects present; rag_rollouts and rag_rollout_tenants RLS on, 0 policies, no anon/authenticated SELECT; 18 functions,
+  search_path="", service_role only; SECURITY DEFINER only the two 0702 trigger functions; 0 rollouts, 0 re-sync rows, 0 enabled
+  targets; readiness ready.
+- Note for PROD: the file header says "DROP sections: none", but 0742 drops rag_vector_sync_document_rows and rag_vector_sync_chunk_row
+  (DROP FUNCTION IF EXISTS) and re-creates them in the same transaction with access_groups added to the result, grants re-applied.
+- PROD precheck (read-only, connector): no train43 rows; train42 = 10; both 0705 read functions present; 0 enabled targets; readiness ready.
