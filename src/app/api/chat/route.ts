@@ -1,4 +1,4 @@
-import { asSchema, streamText, tool, type ToolSet, convertToModelMessages, createUIMessageStream, createUIMessageStreamResponse, UIMessage, stepCountIs } from 'ai';
+import { asSchema, generateText, streamText, tool, type ToolSet, convertToModelMessages, createUIMessageStream, createUIMessageStreamResponse, UIMessage, stepCountIs } from 'ai';
 import { guardEmptyReply, type EmptyReplyInfo } from '@/lib/chat/empty-reply';
 import { buildCtaInstruction } from '@/lib/chat/cta-instruction';
 import { buildFormattingInstruction, resolveAnswerStyle } from '@/lib/chat/answer-style';
@@ -114,10 +114,17 @@ import {
   modelContextLength,
   modelFamily,
   planPromptBudget,
+  prepareRefine,
+  promptBudgetConfig,
+  runRefine,
+  swapDocuments,
   type BudgetMessage,
   type FinalizeResult,
+  type PreparedRefine,
   type PromptBudgetPlan,
   type PromptBudgetTrace,
+  type RefineOutcome,
+  type RefineRequest,
   countTokens,
   currentModelRoutingConfig,
   effectiveQueryParams,
@@ -243,8 +250,15 @@ function promptBudgetSummary(trace: PromptBudgetTrace): NonNullable<AnswerChecks
   };
 }
 
+// D-85, D-86: how a turn with RAG_CONTEXT_OVERFLOW=refine was answered; fixed words and the number of model calls only
+type OverflowResult = 'refine' | 'fallback_truncate' | 'single_batch' | 'not_eligible';
+interface OverflowRecord {
+  result: OverflowResult;
+  calls: number;
+}
+
 // D-86: the prompt_budget span; part sizes, window and decisions as counts and fixed words, never text
-function recordPromptBudgetSpan(collector: TraceCollector | null | undefined, trace: PromptBudgetTrace): void {
+function recordPromptBudgetSpan(collector: TraceCollector | null | undefined, trace: PromptBudgetTrace, overflow?: OverflowRecord): void {
   if (!collector) return;
   const at = collector.now();
   collector.record({
@@ -258,6 +272,7 @@ function recordPromptBudgetSpan(collector: TraceCollector | null | undefined, tr
       estimated_raw_total: trace.estimated_raw_total,
       dropped_documents: trace.dropped_documents,
       dropped_history_turns: trace.dropped_history_turns,
+      ...(overflow ? { overflow_calls: overflow.calls } : {}),
     },
     attributes: {
       window_source: trace.window_source,
@@ -267,9 +282,10 @@ function recordPromptBudgetSpan(collector: TraceCollector | null | undefined, tr
       factor: trace.estimator.factor,
       factor_source: trace.estimator.factor_source,
       near_limit: trace.near_limit,
-      overflow_mode: trace.overflow_mode,
+      overflow_mode: overflow ? (overflow.result === 'refine' ? 'refine' : 'truncate') : trace.overflow_mode,
       standalone_kept: trace.standalone_kept,
       status: trace.status,
+      ...(overflow ? { overflow_result: overflow.result } : {}),
     },
   });
 }
@@ -2560,6 +2576,23 @@ Context:
       }
     }
     const documentTokenBudgetOption = promptBudgetPlan ? { documentTokenBudget: promptBudgetPlan.packingBudget } : {};
+    // Phase 5.2.1 D-85: refine runs only on web chat with the budget on and labelled blocks; WhatsApp, embed and voice truncate.
+    // Turns whose prompt the refine requests cannot carry (Claude Citations, MCP tools, multi-step, versions) truncate too.
+    const refineConfigured = promptBudgetPlan !== null && answerTurn.config.contextOverflow === 'refine';
+    const refineMaxCalls = promptBudgetConfig().refine_max_calls;
+    const refineEligible =
+      refineConfigured &&
+      answerTurn.channel === 'web' &&
+      !effectiveDisableRAG &&
+      retrievalLabeler !== undefined &&
+      !generationConfig.claudeCitations &&
+      !useMcpForRequest &&
+      !isHandlingMultiStep &&
+      !lastAssistantHasToolCall(rawMessages) &&
+      !answerTurn.config.versionLabels &&
+      !retrievalFilters?.versionScope;
+    let refineRequested = false;
+    let refinePrepared: PreparedRefine | null = null;
 
     // Initialize variables for RAG
     let context = '';
@@ -2611,6 +2644,12 @@ Context:
       }
 
       const documentRefs = { mentions: mentionNames, documentParts };
+      // D-85: up to refine_max_calls document budgets, so every block of every batch is labelled once (Phase 5 D-02)
+      refineRequested = refineEligible && mentionNames.length === 0 && documentParts.length === 0 && Boolean(queryText);
+      const retrievalBudgetOption =
+        refineRequested && promptBudgetPlan
+          ? { documentTokenBudget: promptBudgetPlan.packingBudget * refineMaxCalls }
+          : documentTokenBudgetOption;
       // D-09/D-16: the one classification of this request and a bounded history from the body; unused with the layer off
       const queryLayerInputs = {
         history: buildHistoryWindow(originalMessages),
@@ -2636,7 +2675,7 @@ Context:
             isGPTModel,
             ragMode,
             webSearchEnabled,
-            ...documentTokenBudgetOption,
+            ...retrievalBudgetOption,
           },
           signal: req.signal,
           trace: collector,
@@ -2661,6 +2700,28 @@ Context:
 
         context = result.context;
         usedDocuments = result.usedDocuments;
+
+        // D-85: evidence larger than one request is split into batches; the turn's context is the first batch (truncate)
+        if (
+          refineRequested &&
+          promptBudgetPlan &&
+          !result.cacheHit &&
+          (result.status === 'ok' || result.status === 'degraded') &&
+          (result.blocks?.length ?? 0) > 0
+        ) {
+          refinePrepared = prepareRefine({
+            context: result.context,
+            blocks: result.blocks ?? [],
+            rankedChunkIds: result.candidates.map((candidate) => candidate.chunk_id),
+            packingBudget: promptBudgetPlan.packingBudget,
+            ...(result.injection?.flaggedChunkIds.length ? { flaggedChunkIds: result.injection.flaggedChunkIds } : {}),
+            maxCalls: refineMaxCalls,
+          });
+          if (refinePrepared.kind === 'refine') {
+            context = refinePrepared.truncateContext;
+            if (!refinePrepared.faithful) console.warn('[Prompt Budget] Refine skipped for this turn', { reason: 'render_mismatch' });
+          }
+        }
       } else {
         console.log('No specific query text provided, performing general context lookup');
 
@@ -4164,6 +4225,16 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
 
       // D-84: the built request is checked against the window; tool schemas above the reserve cost more history, never documents
       let promptBudgetFinal: FinalizeResult | null = null;
+      let budgetBuiltParts: { system: string; rules: string; tools: unknown[] } | null = null;
+      // D-85: a turn that may refine records its span once the refine sequence has run
+      const refineBatches = refinePrepared?.kind === 'refine' && refinePrepared.faithful && !smallTalkTurn ? refinePrepared : null;
+      const overflowAtFinalize: OverflowRecord | undefined = !refineConfigured
+        ? undefined
+        : !refineRequested
+          ? { result: 'not_eligible', calls: 1 }
+          : refinePrepared?.kind === 'refine'
+            ? { result: 'fallback_truncate', calls: 1 }
+            : { result: 'single_batch', calls: 1 };
       if (promptBudgetPlan) {
         const budgetDocuments = context.length > 0 && !smallTalkTurn ? context : '';
         let budgetSystemText = messagesForModel
@@ -4172,13 +4243,13 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           .join('\n\n');
         if (budgetDocuments) budgetSystemText = budgetSystemText.replace(budgetDocuments, '');
         if (budgetBuiltRules) budgetSystemText = budgetSystemText.replace(budgetBuiltRules, '');
+        budgetBuiltParts = {
+          system: budgetSystemText,
+          rules: budgetBuiltRules,
+          tools: await toolSchemaParts(SUPPORTS_TOOLS && !isClaudeSonnet4 ? allTools : undefined),
+        };
         promptBudgetFinal = finalizePromptBudget(promptBudgetPlan, {
-          builtParts: {
-            system: budgetSystemText,
-            rules: budgetBuiltRules,
-            tools: await toolSchemaParts(SUPPORTS_TOOLS && !isClaudeSonnet4 ? allTools : undefined),
-            documents: budgetDocuments,
-          },
+          builtParts: { ...budgetBuiltParts, documents: budgetDocuments },
           droppedDocuments: retrievalResult?.packing?.droppedDocuments ?? 0,
         });
         if (promptBudgetFinal.status === 'exceeded') {
@@ -4190,7 +4261,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           finishRagTrace();
           return promptBudgetExceededResponse(budgetLanguage);
         }
-        recordPromptBudgetSpan(ragTrace?.collector, promptBudgetFinal.trace);
+        if (!refineBatches) recordPromptBudgetSpan(ragTrace?.collector, promptBudgetFinal.trace, overflowAtFinalize);
         if (promptBudgetFinal.action === 'dropped_history') {
           const regionStart = messagesForModel.length - budgetNoteMessages(promptBudgetPlan).length - budgetModelHistory(convertedMessages, promptBudgetPlan).length;
           const rebuilt = { keptHistory: promptBudgetFinal.keptHistory, standaloneNote: promptBudgetFinal.standaloneNote };
@@ -4769,7 +4840,55 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       } else if (citationSession.strategy === 'claude-citations') {
         citationSession.fallback('error');
       }
-      let result = claudeStream ? null : await startOpenRouterStream();
+      // D-85: drafts over the earlier batches (generateText, never streamed, shown or stored), then the one streamed call with the
+      // last batch and the drafts block. Every request is checked for the window and question-last first; any failure sends the
+      // truncate request built above (T-05.2.1-56..58)
+      let refineStream: Awaited<ReturnType<typeof startOpenRouterStream>> | null = null;
+      if (refineBatches && promptBudgetPlan && promptBudgetFinal && budgetBuiltParts && !claudeStream) {
+        const refinePlan = promptBudgetPlan;
+        const refineParts = budgetBuiltParts;
+        const sentHistory = promptBudgetFinal.keptHistory.length;
+        const baseMessages = streamParams.messages as BudgetMessage[];
+        const refineQuestion = uiMessageText(toMessage(convertedMessages[convertedMessages.length - 1]!), true);
+        let outcome: RefineOutcome<Awaited<ReturnType<typeof startOpenRouterStream>>>;
+        if (!refineQuestion.trim() || swapDocuments(baseMessages, context, context) === null) {
+          outcome = { mode: 'fallback_truncate', calls: 0, droppedDocuments: refineBatches.droppedDocuments, reason: 'render_mismatch' };
+        } else {
+          const { tools: _draftTools, toolChoice: _draftToolChoice, stopWhen: _draftStopWhen, experimental_toolCallStreaming: _draftToolStreaming, ...draftParams } =
+            streamParams;
+          outcome = await runRefine({
+            batches: refineBatches.batches,
+            question: refineQuestion,
+            maxCalls: refineMaxCalls,
+            buildRequest: ({ blocks, drafts }): RefineRequest => {
+              const documents = refineBatches.render(blocks, drafts, budgetLanguage);
+              return { documents, messages: swapDocuments(baseMessages, context, documents) ?? baseMessages };
+            },
+            fits: (request) => {
+              const check = finalizePromptBudget(refinePlan, {
+                builtParts: { ...refineParts, documents: request.documents },
+                droppedDocuments: refineBatches.droppedDocuments,
+              });
+              return check.status === 'ok' && check.keptHistory.length >= sentHistory;
+            },
+            generateDraft: async (request) => {
+              const draft = await generateText({ ...draftParams, messages: request.messages, abortSignal: req.signal });
+              return draft.text;
+            },
+            streamFinal: async (request) => {
+              streamParams.messages = request.messages;
+              return startOpenRouterStream();
+            },
+          });
+        }
+        if (outcome.mode === 'refine') refineStream = outcome.stream;
+        else console.warn('[Prompt Budget] Refine fell back to truncate', { reason: outcome.reason, calls: outcome.calls });
+        recordPromptBudgetSpan(ragTrace?.collector, promptBudgetFinal.trace, {
+          result: outcome.mode,
+          calls: outcome.mode === 'refine' ? outcome.calls : outcome.calls + 1,
+        });
+      }
+      let result = claudeStream ? null : refineStream ?? (await startOpenRouterStream());
       if (ragTrace?.result.logOutcome?.value === 'unknown') setRagLogOutcome('answered');
 
       const ragTraceId = ragTrace?.collector.traceId;
