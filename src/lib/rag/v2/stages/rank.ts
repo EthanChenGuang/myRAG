@@ -21,7 +21,7 @@ import { defaultQueryContext, type TemporalQueryContext } from '../../query/temp
 import { emptyLegacyPool, evalFloorCalibration, floorsFromCalibration, legacyRuleFloor, similarityFloor, textFloorKey } from '../../refusal/floor';
 import { loadThresholds } from '../../refusal/thresholds';
 import type { RefusalRecord } from '../../refusal/types';
-import { LOCAL_BM25_TENANT_MODEL } from '../../rerank/local-bm25';
+import { LOCAL_BM25_LUCENE_POOL_MODEL, LOCAL_BM25_LUCENE_TENANT_MODEL, LOCAL_BM25_TENANT_MODEL } from '../../rerank/local-bm25';
 import { createTenantLocalStatsProvider } from '../../rerank/local-stats';
 import { describeReranker, resolveReranker } from '../../rerank/select';
 import type { RpcClient } from '../../backend/supabase-rpc';
@@ -499,8 +499,12 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
     return notRun(hits, 'skipped', resolved.provider, resolved.model);
   }
 
-  const servedModel = (source: LocalStatsSource | undefined, model: string | undefined): string =>
-    source === 'tenant' && model === LOCAL_BM25_TENANT_MODEL ? model : reranker.model;
+  // D-56, D-60: a tenant model only when tenant statistics served; the lucene pool model only when they did not.
+  const servedModel = (source: LocalStatsSource | undefined, model: string | undefined): string => {
+    if (model === LOCAL_BM25_TENANT_MODEL || model === LOCAL_BM25_LUCENE_TENANT_MODEL) return source === 'tenant' ? model : reranker.model;
+    if (model === LOCAL_BM25_LUCENE_POOL_MODEL && source !== 'tenant') return model;
+    return reranker.model;
+  };
 
   const settings = v2ProfileSettings(profile, config);
   let timeoutMs = baseSpec.timeoutMs;
@@ -526,6 +530,8 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
     : queryByDocument(hits, ctx.variants ?? [{ text: input.query, language: queryLanguage, kind: 'original' as const }], input.query).map(forPool);
   const capturedFrom = ctx.dedupeCounts?.capped_from ?? hits.length;
   const tenantStats = config.v2.rerankLocalStats === 'tenant' && reranker.id === 'local_bm25';
+  // D-60: only a local_bm25 call gets the idf mode, and only while lucene is effective, so every other call keeps its options.
+  const luceneIdf = config.v2.rerankLocalIdf === 'lucene' && reranker.id === 'local_bm25';
   const localStats = tenantStats ? localStatsFor(ctx, hits) : null;
   const statsCode = (source: LocalStatsSource | undefined): string | undefined =>
     tenantStats ? (source === 'tenant' ? RERANK_STATS_TENANT : RERANK_STATS_UNAVAILABLE) : undefined;
@@ -544,6 +550,7 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
           wantSpans,
           ...(reranker.id === 'local_bm25' ? { queryByDoc } : {}),
           ...(localStats ? { localStats } : {}),
+          ...(luceneIdf ? { localIdf: 'lucene' as const } : {}),
         },
       );
       if (response.scores.length !== hits.length) {
@@ -572,7 +579,8 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
 
   if (outcome.skipped) return notRun(hits, 'skipped', resolved.provider, reranker.model);
 
-  // D-56: the served model names the statistics that scored the request; bm25-v3-tenant only when tenant statistics served.
+  // D-56: the served model names the statistics that scored the request; bm25-v3-tenant only when tenant statistics served (D-60: the
+  // bm25-v4-lucene ids under the lucene idf).
   const model = servedModel(outcome.value.localStats, outcome.value.model);
   const ordered = sortedByScore(hits, outcome.value.scores);
   const scoreByChunk = new Map<string, number>();

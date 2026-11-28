@@ -168,6 +168,7 @@
   "RAG_RERANKER": "none",
   "RAG_RERANKING": "true",
   "RAG_RERANKING_STRATEGY": "hybrid",
+  "RAG_RERANK_LOCAL_IDF": "classic",
   "RAG_RERANK_LOCAL_STATS": "pool",
   "RAG_RERANK_TIER_CHAT": "quality",
   "RAG_RERANK_TIER_VOICE": "fast",

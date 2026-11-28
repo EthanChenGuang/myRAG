@@ -95,7 +95,7 @@ interface ScriptValidateOptions {
   rerankerOverrides: Record<string, readonly string[]>;
 }
 
-const scriptContext = requireScript('../../scripts/rag/language-settings-context.js') as ScriptLanguageContext;
+const scriptContext = requireScript('../../config/rag/language-settings-context.cjs') as ScriptLanguageContext;
 const tempRoots: string[] = [];
 
 /**
@@ -306,7 +306,7 @@ describe.each(ACTIVE_PROFILE_ADAPTERS)('$name with the active embedding profile'
 
 describe('the default embedding profile declaration', () => {
   it('is the same in the scripts and the app, read from the shipped declarations file', async () => {
-    const script = requireScript('../../scripts/rag/language-settings-context.js') as {
+    const script = requireScript('../../config/rag/language-settings-context.cjs') as {
       defaultEmbeddingDeclaration(root: string): { id: string; supportedLanguages: string[] } | null;
     };
     const { defaultEmbeddingProfileDeclaration } = await import('@/lib/rag/embeddings/catalog');

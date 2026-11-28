@@ -900,16 +900,16 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
 | 4.1. Hybrid Retrieval & Rerank On by Default (INSERTED) | 17/18 | Closed: not flipped (owner 2026-11-26, D-29); legacy stays the default; follow-up 04.1-18 drafted; live checks open (corrected by plan-41-fixes) | - |
 | 4.1.1. Domain Terminology Dictionary (INSERTED) | 18/18 | Executed on main | - |
 | 4.2. Retrieval Tuning Additions (INSERTED) | 38/39 | In Progress — 1 done pending merge (train only) | - |
-| 4.3. Document Access Groups (INSERTED) | 17/38 | In Progress — 19 done pending merge (train only); 2 without SUMMARY | - |
+| 4.3. Document Access Groups (INSERTED) | 17/38 | In Progress — 19 done pending merge (train only); 1 without SUMMARY (04.3-54); 04.3-53 closed by evidence 2026-11-28 (exec/close-done-live) | - |
 | 4.4. True BM25 Lexical Scoring (INSERTED) | 14/15 | In Progress — 1 without SUMMARY | - |
 | 5. Verified Citations & Groundedness | 26/26 | Executed on main (05-26 partial (live keys pending)) | - |
 | 5.1. Prompt Injection Defense (INSERTED) | 25/25 | Executed on main (05.1-18 and 05.1-25 skipped by owner) | - |
 | 5.1.1. Feedback Loop & Real Domain Test Set (INSERTED) | 25/25 | Executed on main (05.1.1-23 halted (real domain set, human)) | - |
-| 5.2. Grounded Answers & Output Safety (INSERTED) | 38/40 | In Progress — 2 without SUMMARY | - |
+| 5.2. Grounded Answers & Output Safety (INSERTED) | 38/40 | In Progress — 1 without SUMMARY (05.2-40); 05.2-39 closed by evidence 2026-11-28 (exec/close-done-live) | - |
 | 5.2.1. Calculation Tool & Prompt Budget (INSERTED) | 16/26 | In Progress — 5 done pending merge (train only); 5 without SUMMARY | - |
 | 5.3. Evaluation Gates & Online Monitoring (INSERTED) | 49/52 | In Progress — 1 done pending merge (train only); 2 without SUMMARY | - |
 | 6. Query Layer (LlamaIndex & LangChain) | 45/46 | In Progress — 1 without SUMMARY | - |
 | 6.1. Embedding Fine-tuning Pipeline (INSERTED) | 20/20 | Executed on main | - |
 | 6.2. Query Layer Additions (INSERTED) | 11/40 | In Progress — 12 done pending merge (train only); 3 done pending merge (exec/verify only); 14 without SUMMARY | - |
-| 6.3. Source Deletion Sync & Purge (INSERTED) | 0/29 | In Progress — 3 done pending merge (train only); 4 done pending merge (exec/verify only); 22 without SUMMARY | - |
+| 6.3. Source Deletion Sync & Purge (INSERTED) | 0/29 | In Progress — 3 done pending merge (train only); 4 done pending merge (exec/verify only); 22 without SUMMARY; 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |
 | 7. External Backends & Release Defaults | 26/53 | In Progress — 2 done pending merge (train only); 2 done pending merge (exec/verify only); 23 without SUMMARY (07-53 added 2026-11-27 for LEX-05; UI-SPEC pending for 07-48, 07-49, 07-52 (as of last ROADMAP revision)) | - |

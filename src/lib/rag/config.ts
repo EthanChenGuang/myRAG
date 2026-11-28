@@ -222,6 +222,8 @@ export interface LexicalScoringConfig {
 }
 /** D-54: pool computes local_bm25 df and avgdl over the rerank pool (today); tenant reads the tenant's lexical statistics (plan 04.4-21). */
 export type RerankLocalStatsMode = 'pool' | 'tenant';
+/** D-60: classic is the pre-plan local_bm25 idf ln((N - df + 0.5) / (df + 0.5)); lucene is ln(1 + (N - df + 0.5) / (df + 0.5)) (plan 04.4-24). */
+export type RerankLocalIdfMode = 'classic' | 'lucene';
 export const LEXICAL_SCORING_DEFAULTS: Readonly<LexicalScoringConfig> = Object.freeze({ mode: 'ts_rank_cd', k1: 1.2, b: 0.75, dfMode: 'raw' });
 export type BgeM3Serving = 'hosted' | 'sidecar';
 /** Which OpenAI-compatible host answers hosted BGE-M3 calls; openrouter pins its upstream to DeepInfra. */
@@ -272,6 +274,8 @@ export interface V2Config {
   lexicalScoring: LexicalScoringConfig;
   /** D-54, D-55: effective; tenant only with RAG_PIPELINE=v2. */
   rerankLocalStats: RerankLocalStatsMode;
+  /** D-60: effective; lucene only with RAG_PIPELINE=v2, and it acts only on a local_bm25 rerank. */
+  rerankLocalIdf: RerankLocalIdfMode;
   /** D-15: the terminology stage; acts only inside the v2 graph. */
   terminology: boolean;
   /** D-18: the dense terminology variant; requires terminology, never in voice (see terminologyDenseFor). */
@@ -408,6 +412,7 @@ export interface RagEnvInput {
   RAG_LEXICAL_BM25_B?: string;
   RAG_LEXICAL_DF_MODE?: string;
   RAG_RERANK_LOCAL_STATS?: string;
+  RAG_RERANK_LOCAL_IDF?: string;
   RAG_VERSION_SCOPE?: string;
   RAG_EMBED_VERSION_SCOPE?: string;
   RAG_TABLE_LOOKUP?: string;
@@ -802,6 +807,17 @@ function parseRerankLocalStats(env: RagEnvInput, pipeline: 'legacy' | 'v2', warn
     return 'pool';
   }
   return 'tenant';
+}
+
+/** D-60: an invalid value is classic; lucene needs RAG_PIPELINE=v2, otherwise classic. */
+function parseRerankLocalIdf(env: RagEnvInput, pipeline: 'legacy' | 'v2', warnings: string[]): RerankLocalIdfMode {
+  const requested = parseNamedChoice<RerankLocalIdfMode>('RAG_RERANK_LOCAL_IDF', env.RAG_RERANK_LOCAL_IDF, ['classic', 'lucene'], 'classic', warnings);
+  if (requested !== 'lucene') return 'classic';
+  if (pipeline !== 'v2') {
+    problem(warnings, 'rerank-local-idf-needs-v2', 'RAG_RERANK_LOCAL_IDF=lucene needs RAG_PIPELINE=v2; using classic', { RAG_PIPELINE: pipeline });
+    return 'classic';
+  }
+  return 'lucene';
 }
 
 function parseOnOff(raw: string | undefined, name: string, warnings: string[]): boolean {
@@ -1386,6 +1402,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_LEXICAL_BM25_B ?? '',
     env.RAG_LEXICAL_DF_MODE ?? '',
     env.RAG_RERANK_LOCAL_STATS ?? '',
+    env.RAG_RERANK_LOCAL_IDF ?? '',
     env.RAG_VERSION_SCOPE ?? '',
     env.RAG_EMBED_VERSION_SCOPE ?? '',
     env.RAG_TABLE_LOOKUP ?? '',
@@ -1525,6 +1542,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     lexicalTranslation: gate.monolingual ? false : parseBooleanSwitch(env.RAG_LEXICAL_TRANSLATION, false, 'lexical-translation', warnings),
     lexicalScoring: parseLexicalScoring(env, pipeline, lexicalSearch, warnings),
     rerankLocalStats: parseRerankLocalStats(env, pipeline, warnings),
+    rerankLocalIdf: parseRerankLocalIdf(env, pipeline, warnings),
     terminology,
     terminologyDense: parseTerminologyDense(env, terminology, warnings),
     terminologyMining: parseBooleanSwitch(env.RAG_TERMINOLOGY_MINING, false, 'terminology-mining', warnings),

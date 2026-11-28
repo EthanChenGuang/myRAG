@@ -201,6 +201,7 @@ class EnvironmentConfig {
       RAG_LEXICAL_BM25_B: process.env.RAG_LEXICAL_BM25_B || '0.75',
       RAG_LEXICAL_DF_MODE: process.env.RAG_LEXICAL_DF_MODE || 'raw',
       RAG_RERANK_LOCAL_STATS: process.env.RAG_RERANK_LOCAL_STATS || 'pool',
+      RAG_RERANK_LOCAL_IDF: process.env.RAG_RERANK_LOCAL_IDF || 'classic',
       RAG_VERSION_SCOPE: process.env.RAG_VERSION_SCOPE || 'false',
       RAG_EMBED_VERSION_SCOPE: process.env.RAG_EMBED_VERSION_SCOPE || 'false',
       RAG_TABLE_LOOKUP: process.env.RAG_TABLE_LOOKUP || 'false',

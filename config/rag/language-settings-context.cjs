@@ -10,7 +10,7 @@ const {
   normalizeLanguageSettings,
   parseLanguageList,
   validateLanguageSettings,
-} = require('../../config/rag/validate-language-settings.cjs');
+} = require('./validate-language-settings.cjs');
 
 const LANGUAGE_VARIABLES = ['RAG_SUPPORTED_LANGUAGES', 'RAG_PRIMARY_LANGUAGE'];
 const PIPELINE_VARIABLES = ['RAG_PIPELINE', 'RAG_INGEST_PIPELINE'];

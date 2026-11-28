@@ -624,6 +624,9 @@ RAG_LEXICAL_DF_MODE=raw
 # Local reranker statistics: pool (df and length over the rerank candidates), or tenant to use the tenant's lexical statistics (needs RAG_PIPELINE=v2)
 # Local reranker statistics
 RAG_RERANK_LOCAL_STATS=pool
+# Local reranker idf: classic (today), or lucene to add 1 inside the logarithm so a common shared term still scores above zero (needs RAG_PIPELINE=v2)
+# Local reranker idf
+RAG_RERANK_LOCAL_IDF=classic
 # Requests may ask for earlier document versions (needs RAG_LEXICAL_SEARCH=true)
 # Version scope filter
 RAG_VERSION_SCOPE=false
@@ -1179,7 +1182,7 @@ const SUGGESTION_TIMEOUT_MS = 3000;
 const SUGGESTION_ROW_LIMIT = 10000;
 
 function languageContext() {
-  return require('./rag/language-settings-context');
+  return require('../config/rag/language-settings-context.cjs');
 }
 
 function isSetValue(value) {
