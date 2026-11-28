@@ -1362,6 +1362,8 @@ export async function POST(req: NextRequest) {
           ...(chunk.fused_score !== undefined ? { fused_score: chunk.fused_score } : {}),
           ...(chunk.legs !== undefined ? { legs: chunk.legs } : {}),
           ...(chunk.language !== undefined ? { language: chunk.language } : {}),
+          // Phase 6 D-06 revision 1: the value the refusal floor read; present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective.
+          ...(chunk.floorSimilarity !== undefined ? { floor_similarity: chunk.floorSimilarity } : {}),
         })),
         kept: voiceResults ? voiceKept(voiceResults) : result.kept.map(({ dupClusterId, alsoIn: _alsoIn, isCurrent, documentVersion, ...chunk }, index) => ({
           ...chunk,

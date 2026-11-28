@@ -18,8 +18,21 @@ function inUnitOpen(n: unknown): n is number {
   return typeof n === 'number' && Number.isFinite(n) && n > 0 && n < 1;
 }
 
-export function floorsFromCalibration(calibration: Record<string, unknown> | null | undefined): SimilarityFloors {
-  const textRaw = calibration?.context_threshold;
+/** The calibration key the text floor reads. */
+export type TextFloorKey = 'context_threshold' | 'context_threshold_translated';
+
+export interface FloorCalibrationOptions {
+  /** Phase 6 D-06 revision 1: the request's plan holds a translated variant and RAG_REFUSAL_FLOOR_TRANSLATED is effective. */
+  translated?: boolean;
+}
+
+/** Phase 6 D-06 revision 1: context_threshold_translated when the option is set and the value is valid, else context_threshold. */
+export function textFloorKey(calibration: Record<string, unknown> | null | undefined, options: FloorCalibrationOptions = {}): TextFloorKey {
+  return options.translated === true && inUnitOpen(calibration?.context_threshold_translated) ? 'context_threshold_translated' : 'context_threshold';
+}
+
+export function floorsFromCalibration(calibration: Record<string, unknown> | null | undefined, options: FloorCalibrationOptions = {}): SimilarityFloors {
+  const textRaw = calibration?.[textFloorKey(calibration, options)];
   const imageRaw = calibration?.context_image_threshold;
   return {
     text: inUnitOpen(textRaw) ? textRaw : LEGACY_TEXT_FLOOR,
