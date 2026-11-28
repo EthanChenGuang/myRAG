@@ -1,6 +1,6 @@
 # PROPOSED: the domain scorecard (cross-domain rule of milestone v6.0)
 
-**Status:** PROPOSED (branch `plan/v6-domain-tuning`, 2026-11-28). Requirements DOM-01 to DOM-09 in `REQUIREMENTS.md`. Nothing here has been run.
+**Status:** PROPOSED (branch `plan/v6-domain-tuning`, 2026-11-28). Requirements DOM-01 to DOM-14 in `REQUIREMENTS.md`. Nothing here has been run.
 
 **Why.** A domain site (medical, legal, finance) exists so that customers of that field get measurably better answers than the general system gives on that field's questions (owner, 2026-11-28 about 21:30Z). One shared code base; the difference is in per-site configuration, tenant data and evaluation. The scorecard is the proof, and a site goes live only with one.
 
@@ -21,6 +21,7 @@ All arms answer from the same file manifest of the domain corpus. When the candi
 - **Population.** The domain's real set: items written or labelled by a reader with training in the domain, through the existing review path (`npm run rag:questions-import` for a reviewer's question file, the review panel for labels, `python -m rag_eval.review_queue promote-db` for promotion with the document-group split). Their provenance is `historical`, `human` or `production`, which is what gate population `real` counts.
 - **Why not the machine-drafted golden set.** Gate population `real` counts provenance only; a machine-drafted item stays `claude_draft` or `ragas_generated` after a human approves it, and `rag_eval.ship_check` then answers `not_real_population`. The drafted set is used for selection on DEV.
 - **Size.** At least 100 gated real items in the TEST half (the `min_items` default of the gate-population contract, not lowered), of which at least 25 are no-answer items, so both refusal rates can be read.
+- **Three kinds of items (DOM-12).** The scorecard reports each kind on its own: the part of authoritative public benchmarks that fits retrieval question answering in the site's languages (or the recorded reason none fits), the domain's own set, and the questions the site must refuse. How a benchmark item enters the item contract and which population the verdict rule reads are fixed by each domain phase's research and gates before any run; a benchmark's test part is never trained on (DOM-13).
 - **Frozen first.** The real set is frozen with its SHA-256 before any arm reads it. No arm, experiment or calibration scores a TEST-half real item before the scorecard.
 - **Gate-population file.** Each domain phase keeps its own `GatePopulationConfig` file (`mode: real`, provenances `production`, `human`, `historical`, `min_items: 100`) in its phase directory and passes it with `--gate-population` to `rag_eval.runner score` and `rag_eval.ship_check`. `eval/config/gate-population.json` in the repository is not changed.
 
