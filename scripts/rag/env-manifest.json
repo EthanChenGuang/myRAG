@@ -1812,6 +1812,24 @@
       "help": "Where the local BM25 reranker takes document frequency and length from: the rerank candidates (pool) or the tenant's lexical statistics (tenant)."
     },
     {
+      "name": "RAG_RERANK_LOCAL_IDF",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Local reranker idf",
+      "type": "enum",
+      "options": [
+        "classic",
+        "lucene"
+      ],
+      "requires": [
+        "RAG_PIPELINE=v2"
+      ],
+      "default": "classic",
+      "help": "The idf form of the local BM25 reranker: classic (today; a term in more than half the candidates counts below zero) or lucene (adds 1 inside the logarithm, so every shared term counts above zero)."
+    },
+    {
       "name": "RAG_MAX_OUTPUT_TOKENS",
       "status": "managed",
       "knownGaps": [],

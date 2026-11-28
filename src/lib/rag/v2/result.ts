@@ -26,6 +26,7 @@ import {
   attributeFilterHashBlock,
   computeRetrievalConfigHash,
   lexicalScoringHashBlock,
+  rerankLocalIdfHashBlock,
   rerankLocalStatsHashBlock,
   securityHashComponent,
   answerRulesHashComponent,
@@ -193,6 +194,7 @@ export async function requestRetrievalConfigHash(ctx: RequestConfigHashInput): P
     ...(attributeFilter ? { attributeFilter } : {}),
     lexicalScoring: lexicalScoringHashBlock(config),
     ...rerankLocalStatsHashBlock(config),
+    ...rerankLocalIdfHashBlock(config),
     glossary: glossaryHashBlock(ctx.glossary ?? { enabled: false }),
   });
 }
