@@ -3,6 +3,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { LanguageQualityCell } from '@/lib/rag-eval/contracts.generated';
 import { loadMonitorAlertsConfig } from '@/lib/rag/monitor/alerts-config';
+import { alertFromRow } from '@/lib/rag/monitor/alerts-read';
 import { runDaily } from '@/lib/rag/monitor/daily';
 import { deliverAlerts, fromAlertRow } from '@/lib/rag/monitor/deliver';
 import {
@@ -96,6 +97,18 @@ describe('the language_drop rule of the OBS-03 daily job', () => {
     expect(rows).toHaveLength(1);
     const alert = fromAlertRow(rows[0]!);
     expect(alert).not.toBeNull();
+    expect((rows[0]!.band as Record<string, unknown>).metric).toBe('refusal_rate');
+    expect(alert!.band.metric).toBe('refusal_rate');
+    const oldBand: Record<string, unknown> = { ...(rows[0]!.band as Record<string, unknown>) };
+    delete oldBand.metric;
+    const oldRow = fromAlertRow({ ...rows[0]!, band: oldBand });
+    expect(oldRow).not.toBeNull();
+    expect(oldRow!.band.metric ?? null).toBeNull();
+    const asRead = { ...rows[0]!, day: WINDOW_DAY };
+    expect(alertFromRow(asRead)?.band.metric).toBe('refusal_rate');
+    const oldView = alertFromRow({ ...asRead, band: oldBand });
+    expect(oldView).not.toBeNull();
+    expect(oldView!.band.metric ?? null).toBeNull();
 
     const rule = languageDropRuleOf(committedRule!)!;
     const window = { since: WINDOW_DAY, until: WINDOW_DAY };
@@ -130,6 +143,7 @@ describe('the language_drop rule of the OBS-03 daily job', () => {
       baseline: { count: expected!.baseline_events, n: expected!.baseline_total },
     });
     expect(expected!.metric).toBe('refusal_rate');
+    expect((payload.band as Record<string, unknown>).metric).toBe('refusal_rate');
     expect((payload.sample_trace_ids as string[]).length).toBeLessThanOrEqual(10);
     for (const value of strings(payload)) expect(value).toMatch(SAFE);
   }, 120_000);

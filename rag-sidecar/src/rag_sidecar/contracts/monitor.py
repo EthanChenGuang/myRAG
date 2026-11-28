@@ -42,6 +42,8 @@ LanguageCode = Annotated[str, Field(pattern=LANGUAGE_CODE_PATTERN)]
 Count = Annotated[int, Field(ge=0)]
 Share = Annotated[float, Field(ge=0, le=1)]
 
+# The measure a language_drop alert's band applies to (LANG-10); unset on other kinds and on rows stored before it existed.
+MonitorBandMetric = Literal["refusal_rate", "not_helpful_rate", "kb_unavailable_rate", "low_confidence_rate", "judge_mean"]
 MonitorRuleKind = Literal[
     "rate",
     "distribution",
@@ -279,6 +281,7 @@ class MonitorMeasure(_Contract):
 
 
 class MonitorBand(_Contract):
+    metric: MonitorBandMetric | None = None
     ratio: float | None = None
     min_abs_delta: float | None = None
     min_z: float | None = None

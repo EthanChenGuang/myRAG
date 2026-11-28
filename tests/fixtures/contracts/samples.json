@@ -11240,6 +11240,7 @@
         "measured_ratio": 3.17,
         "measured_value": null,
         "measured_z": 4.36,
+        "metric": null,
         "min_abs_delta": 0.05,
         "min_z": 3.0,
         "ratio": 2.0,
