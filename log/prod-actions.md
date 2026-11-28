@@ -333,3 +333,6 @@
 - DROPs: none. No row written. Train 47 on PROD is complete.
 - Owner note: NANGO_WEBHOOK_SECRET is now set on production (owner, 2026-11-28). EVAL needs it only if an app on the EVAL database
   receives Nango webhooks; then it takes the EVAL Nango environment's own signing key.
+- EVAL Nango check (read-only, 2026-11-28): Vercel project myrag-medical-eval points at the EVAL database and has no NANGO_* variable
+  (no NANGO_SECRET_KEY, no NEXT_PUBLIC_NANGO_ENABLED); the EVAL database has 0 nango_connections, 0 nango_sync_records, 0 Nango
+  documents. NANGO_WEBHOOK_SECRET is not needed on EVAL.
