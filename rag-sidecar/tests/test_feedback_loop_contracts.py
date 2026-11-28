@@ -759,3 +759,104 @@ def test_review_item_accepts_the_calc_reasons_mining_writes():
     assert item.reasons == ["calc_mismatch", "calc_unverified"]
     with pytest.raises(ValidationError):
         ReviewItem.model_validate(_review_item(reasons=["calc_other"]))
+
+
+# --- GoldenExportLine (plan 05.2.1-27) ---------------------------------------------------------
+
+from rag_sidecar.contracts import GoldenExportEvidence, GoldenExportLine
+
+
+def _export_evidence(**overrides: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {**_span(), "chunk_text": "Section 2. The blue widget ships in a red box.", "quote_verified": True}
+    base.update(overrides)
+    return base
+
+
+def _golden_line(**overrides: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "id": ITEM_ID,
+        "tenant_key": "s:default",
+        "query_masked": "Which box does the blue widget ship in?",
+        "query_language": "en",
+        "channel": "chat",
+        "outcome": "answered",
+        "reasons": ["feedback_negative"],
+        "occurrences": 1,
+        "labelled_at": "2026-11-21T10:00:00Z",
+        "split": None,
+        "split_group": None,
+        "mining_window": "2026-11-16/2026-11-23",
+        "mined_at": "2026-11-20T00:00:00Z",
+        "label": _label(),
+        "evidence": [_export_evidence()],
+        "source": None,
+    }
+    base.update(overrides)
+    return base
+
+
+@pytest.mark.parametrize(
+    "reasons",
+    [
+        ["calc_mismatch"],
+        ["calc_unverified", "feedback_negative"],
+        ["claim_unsupported"],
+        ["output_guard"],
+        ["version_conflict"],
+    ],
+)
+def test_golden_export_line_accepts_calc_and_check_reasons(reasons):
+    assert list(GoldenExportLine.model_validate(_golden_line(reasons=reasons)).reasons) == reasons
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"reasons": ["not_a_reason"]},
+        {"reasons": ["calc_mismatch", "calc_mismatch"]},
+        {"user_id": USER_ID},
+        {"evidence": [_export_evidence()] * 21},
+        {"evidence": [_export_evidence(quote="x")]},
+        {"channel": None},
+    ],
+)
+def test_golden_export_line_rejections(overrides):
+    with pytest.raises(ValidationError):
+        GoldenExportLine.model_validate(_golden_line(**overrides))
+
+
+@pytest.mark.parametrize("field", ["reasons", "evidence", "channel", "source"])
+def test_golden_export_line_required_fields(field):
+    body = _golden_line()
+    del body[field]
+    with pytest.raises(ValidationError):
+        GoldenExportLine.model_validate(body)
+
+
+def test_golden_export_line_old_nine_reason_line_round_trips():
+    label = ExpertLabel.model_validate(_label()).model_dump(mode="json")
+    old = _golden_line(reasons=["feedback_negative", "low_score", "re_review"], source="pilot", label=label)
+    assert GoldenExportLine.model_validate(old).model_dump(mode="json") == old
+
+
+def test_golden_export_evidence_rejects_unknown_fields():
+    with pytest.raises(ValidationError):
+        GoldenExportEvidence.model_validate(_export_evidence(page=2))
+
+
+def test_golden_export_reasons_equal_review_item_reasons_in_json_schema():
+    line = GoldenExportLine.model_json_schema(mode="validation")
+    item = ReviewItem.model_json_schema(mode="serialization")
+
+    def values(schema: dict[str, Any]) -> set[str]:
+        items = schema["properties"]["reasons"]["items"]
+        branches = items.get("anyOf", [items])
+        out: set[str] = set()
+        for branch in branches:
+            out.update(branch.get("enum", []))
+            if "const" in branch:
+                out.add(branch["const"])
+        return out
+
+    assert values(line) == values(item)
+    assert {"calc_mismatch", "calc_unverified", "claim_unsupported", "output_guard", "version_conflict"} <= values(line)
