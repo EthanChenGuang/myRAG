@@ -193,6 +193,7 @@ describe('chat route refine overflow (05.2.1-26)', () => {
     const unsetBudget = h.retrievals.at(-1)?.options?.documentTokenBudget;
     h.capture.reset();
     h.plans.length = 0;
+    h.traces.length = 0;
     process.env.RAG_CONTEXT_OVERFLOW = 'truncate';
     const explicit = capture((await post()).params);
 
@@ -210,6 +211,7 @@ describe('chat route refine overflow (05.2.1-26)', () => {
     const truncate = capture((await post()).params);
     h.capture.reset();
     h.plans.length = 0;
+    h.traces.length = 0;
     process.env.RAG_CONTEXT_OVERFLOW = 'refine';
     const refine = capture((await post()).params);
 

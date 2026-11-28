@@ -237,13 +237,27 @@ export function prepareRefine(input: PrepareRefineInput): PreparedRefine {
     kind: 'refine',
     batches: split.batches,
     droppedDocuments: split.droppedDocuments,
-    truncateContext: render(split.batches[0] ?? [], [], 'en'),
+    truncateContext: renderRefineContext(inRenderOrder(split.batches[0] ?? []), shape, null),
     faithful: renderRefineContext(input.blocks, shape, null) === input.context,
     render,
   };
 }
 
-export type RefineFallbackReason = 'single_batch' | 'request_too_large' | 'draft_failed';
+/**
+ * The built request with its document part replaced: the first system message whose text holds `from` gets `to` in its place,
+ * once, every other message is kept as it is. Null when no system message holds `from` (the caller stays on truncate).
+ */
+export function swapDocuments<M extends BudgetMessage>(messages: readonly M[], from: string, to: string): M[] | null {
+  if (!from) return null;
+  const index = messages.findIndex((message) => message.role === 'system' && typeof message.content === 'string' && message.content.includes(from));
+  if (index < 0) return null;
+  const content = messages[index]!.content as string;
+  const at = content.indexOf(from);
+  const swapped = { ...messages[index]!, content: `${content.slice(0, at)}${to}${content.slice(at + from.length)}` };
+  return messages.map((message, i) => (i === index ? swapped : message));
+}
+
+export type RefineFallbackReason = 'single_batch' | 'request_too_large' | 'draft_failed' | 'render_mismatch';
 
 export type RefineOutcome<S> =
   | { mode: 'refine'; calls: number; droppedDocuments: number; drafts: number; stream: S }
