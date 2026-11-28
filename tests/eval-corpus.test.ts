@@ -21,6 +21,7 @@ interface GoldenLine {
   category: string;
   answerable: boolean;
   gold_evidence: { document: string }[];
+  tags?: string[];
 }
 
 interface Trace {
@@ -118,7 +119,12 @@ describe('full fixture set through the in-process harness', () => {
     expect(single.edgeErrors).toBe(0);
     expect(single.manifest.edge_errors).toBe(0);
     expect(traces).toHaveLength(golden.length);
-    expect(traces.map((trace) => trace.item_id)).toEqual(golden.map((item) => item.id));
+    // The harness runs the main-tenant items in golden order, then each isolated tenant's items in golden order (run-eval.mts).
+    const { partitionIngestModeItems } = await import('../eval/harness/ingest-mode.mts');
+    const routed = partitionIngestModeItems(golden);
+    const order = [...routed.main, ...routed.tableSplit, ...routed.q62, ...routed.dominantLanguage].map((item) => item.id);
+    expect(order).toHaveLength(golden.length);
+    expect(traces.map((trace) => trace.item_id)).toEqual(order);
   }, TIMEOUT_MS);
 
   test.each(LANGUAGES)('%s: some answerable item keeps its gold document in the top 10 and some out-of-domain item is refused', (language) => {
