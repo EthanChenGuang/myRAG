@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-11-27 state sync from origin/main 00afa6d9 and ci/merge-train-39 c6f1b3f7; 704/833 plans have a SUMMARY on main, 42 only on a train branch, 10 only on an exec branch, 77 none; see Blockers/Concerns
-last_updated: "2026-11-28T12:50:45.916Z"
-state_head: 68f34afddcf5aaf76b7063eb0fbd6f6dbe8e4f41
+last_updated: "2026-11-28T19:21:13.692Z"
+state_head: 9f21003e8208c1eb95c04bcb1311ac1964d4b773
 progress:
   total_phases: 25
   completed_phases: 12
@@ -225,6 +225,7 @@ None yet.
 | 261128-r44f | D-57: Phase 5.3 reference and q62 report re-recorded; retroactive (Train 44 (PR #145)) | 2026-11-28 | 35ce5dcc, 19262a11 | [261128-r44f-d57-phase53-reference-q62-report](./quick/261128-r44f-d57-phase53-reference-q62-report/) |
 | 261128-r44g | D-32: XLG-01 pins its eval similarity floor to 0.1411; retroactive (Train 44 (PR #145)) | 2026-11-28 | 7af219b8 | [261128-r44g-d32-xlg01-pins-eval-floor](./quick/261128-r44g-d32-xlg01-pins-eval-floor/) |
 | 261128-t47a | Groundedness timeout test waits for the request before the fake timer fires (Train 47 (PR #147)) | 2026-11-28 | a39ac100 | [261128-t47a-groundedness-timeout-test-race](./quick/261128-t47a-groundedness-timeout-test-race/) |
+| 261128-qka | zh and it copy for the Phase 4 retrieval switch box (Config UI), with the 04.4-24 IDF keys | 2026-11-28 | 9f21003e | [261128-qka-phase4-switch-i18n](./quick/261128-qka-phase4-switch-i18n/) |
 
 ### Roadmap Evolution
 
