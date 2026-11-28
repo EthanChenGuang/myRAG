@@ -279,7 +279,7 @@ myrag/
 - Release gate: the commit status `rag-release-gate` (`python -m rag_eval.release_gate`); `skipped` and `failed` both report `failure`, skipped is not passed. Production is promoted only through `promote-production` (`scripts/ci/promote-production.mjs`), on a `success` status from an accepted creator.
 - Monitor: `npm run rag:monitor -- daily | sample [--tenant <key>] | drift-inputs --tenant <key> | record-change | test-alert --tenant <key>` (daily aggregation, rules and alerts need `RAG_MONITOR=true` and the retrieval log on; the weekly sample needs `RAG_REPRESENTATIVE_SAMPLE=true`, `RAG_RETRIEVAL_LOG=masked_query` and `RAG_DOMAIN_EXPERT_REVIEW=true`). `python -m rag_eval.drift` and `python -m rag_eval.representativeness` read counts and cluster shares only; `npm run rag:questions-import` imports historical questions masked and deduplicated, with provenance `historical`, and prints counts only.
 - Migrations 0960–0978 are not folded into the setup files. Their tables and `rag_*` functions are service_role only. The DATA-24 purge hook `rag_purge_hook_golden_items` (0976) clears the golden evidence index and answer-check labels of a purged lineage.
-- CI: jobs that need private eval data (tenant nightly, weekly report, weekly drift) always skip on hosted runners. Log prefixes `[Monitor]`, `[Config Gate]`, `[Release Gate]` carry counts and ids only.
+- CI: `nightly.yml` runs only when started by hand (Actions → nightly → Run workflow, input `tier`: `daily`, `weekly` or `all`); it has no schedule. Jobs that need private eval data (tenant nightly, weekly report, weekly drift) always skip on hosted runners. Log prefixes `[Monitor]`, `[Config Gate]`, `[Release Gate]` carry counts and ids only.
 
 ---
 

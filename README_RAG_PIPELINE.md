@@ -431,6 +431,7 @@ Every change to retrieval or answers is proven against a baseline before it ship
 - **Regression and release defaults**: `rag_eval.regression plan|run|decide` compares the shipped defaults with candidate configurations. Pre-registration comes first: the plan (`regression plan`) is committed and pushed before any run, and its hash pins every registered config. Stage A uses the dev split; stage B uses the frozen test split. Every test-split use is appended to `eval/decisions/test-split-ledger.jsonl`, and a test-split run outside the plan needs `--reason`. A fixture regression writes a provisional record only; only a live record in `eval/config/release-defaults.json` changes a shipped default.
 - **Review queue and promotion**: with the feedback loop on, `npm run rag:feedback-loop -- mine` fills the review queue from failed queries; domain experts label items in the review panel, and `python -m rag_eval.review_queue promote-db --tenant <key> --base-url <url>` promotes labelled items into the private domain set. See the Phase 5.1.1 lines in AGENTS.md §6.
 - **Failure and weekly reports**: `python -m rag_eval.failure_report --since <date>` and `python -m rag_eval.weekly_report --since <date>` summarise failures with counts, ids and hashes only.
+- **Nightly workflow**: `.github/workflows/nightly.yml` has no schedule; start it by hand (Actions → nightly → Run workflow, or `gh workflow run nightly.yml -f tier=daily|weekly|all`).
 
 ### Decision-record numbers
 
