@@ -1235,3 +1235,10 @@ Signatures were NOT covered by this; they are asked for separately.
 - Sent to t44 builder session_01X342smAooS1HV8nwgZKPf7.
 - Also: 04.4-22 done (exec/04.4-22 7db23702): gate FAIL (b) scanned recall en-scanned-001, not_flipped; archived. Prod: t38–t41 + 0989/0991 applied (ops/owner-actions a576467b0); t42/t43 pending 跑.
 - 1013 vs phase53-migrations harness fixed in t44 (5035e896).
+
+## 2026-11-28 12:41Z — train 44 merged
+- #145 merged → main baeef547 (31/31 green at a081fff4; D-32 applied; 1013/phase53 harness fix; backend-canary flaky, root cause open).
+- t44 builder session_01X342smAooS1HV8nwgZKPf7 archived. sql/train44-live.sql on ops/owner-actions d8287cc1 (queue after t43; EVAL rehearsal first).
+- Owner desk: EVAL via PAT (env network secret, api.supabase.com, pinned to fsgaeysipkukqoocgzbx), PROD via connector. t42 EVAL rehearsal ok (b4798b3b4); t42 PROD waits owner 跑 in desk session.
+- Dispatched: train 45 builder session_01X342smV2vP9FxEe3ux56Fj (exec/04.4-22 + debug/062-voice-far + exec/plan-d06-revision, + 04.4-22 baseline re-record); exec 05.2.1-24 session_01X342si3m3dHWNXGe8osQH2; quick canary-drain session_01X342sk2pooaf1ftYwjLT7y.
+- Next after t45: planner update 06.2-31, then 06.2-44..47 → 31 → 32; 05.2.1-26 after 24.
