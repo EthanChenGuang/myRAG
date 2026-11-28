@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import { accessTableFilter, withAccessGroups, type ScopeAccessFilter } from '../tenant/access-filter';
-import { tenantPredicate, type TenantScope } from '../tenant/scope';
+import { scopeKey, tenantPredicate, type TenantScope } from '../tenant/scope';
 
 export interface VoiceChunk {
   id?: string;
@@ -28,6 +28,8 @@ export interface VoiceKeywordFallbackInput {
   existing: VoiceChunk[];
   /** D-11: the request's access filter; every chunk and document read here carries it. */
   access: ScopeAccessFilter;
+  /** The stage timeout; the database statement stops once it has passed. */
+  timeoutMs?: number;
 }
 
 interface ChunkQueryResult {
@@ -65,8 +67,16 @@ const IMAGE_INTENT_WORDS = ['show', 'see', 'look', 'view', 'logo', 'image', 'pic
 const PERSON_QUERY_WORDS = ['who', 'creator', 'founder', 'created', 'maker'];
 const PERSON_TERMS = ['carlos', 'marcial', 'creator', 'founder', 'maker', 'author'];
 
+const CONTENT_MATCH_KEYWORDS = ['creator', 'created', 'founder', 'maker', 'carlos', 'marcial'];
+
+const IMAGE_LIMIT = 20;
+const PHRASE_LIMIT = 100;
+const KEYWORD_LIMIT = 50;
+
+// Used only while migration 1016 (rag_voice_keyword_candidates) is not applied.
 const MAX_SCOPE_DOCUMENTS = 500;
 const DOCUMENT_BATCH_SIZE = 100;
+const MISSING_FUNCTION_CODES: ReadonlySet<string> = new Set(['PGRST202', '42883']);
 
 export function deriveVoiceKeywords(query: string): VoiceKeywords {
   let cleanQuery = '';
@@ -149,9 +159,107 @@ function imageMeta(chunk: VoiceChunk): string {
   return `${chunk.metadata?.name || ''} ${chunk.metadata?.image_context || ''}`;
 }
 
+interface KeywordPlan {
+  imagePatterns: string[] | null;
+  phrasePattern: string;
+  keywordPatterns: string[];
+  contentPatterns: string[];
+}
+
+interface KeywordCandidates {
+  image: { data: VoiceChunk[] | null; error: { message: string } | null };
+  phrase: VoiceChunk[] | null;
+  keyword: { data: VoiceChunk[] | null; error: { message: string } | null };
+}
+
+interface CandidateRow {
+  query_kind: 'image' | 'phrase' | 'keyword';
+  id: string;
+  document_id: string;
+  content: string;
+  metadata: Record<string, any> | null;
+}
+
+function patterns(terms: string[]): string[] {
+  return terms.map((term) => `%${term}%`);
+}
+
+/** One statement for the three reads (migration 1016): tenant key instead of the document-id lookup, the same predicates and caps. */
+async function candidatesByRpc(
+  admin: SupabaseClient,
+  scope: TenantScope,
+  keys: readonly string[] | null,
+  plan: KeywordPlan,
+  signal: AbortSignal,
+  timeoutMs: number | undefined,
+): Promise<KeywordCandidates | 'missing'> {
+  const { data, error } = await admin
+    .rpc('rag_voice_keyword_candidates', {
+      p_tenant_key: scopeKey(scope),
+      p_access_keys: keys === null ? null : [...keys],
+      p_image_patterns: plan.imagePatterns,
+      p_image_limit: IMAGE_LIMIT,
+      p_phrase_pattern: plan.phrasePattern,
+      p_phrase_limit: PHRASE_LIMIT,
+      p_keyword_patterns: plan.keywordPatterns.length > 0 ? plan.keywordPatterns : null,
+      p_content_patterns: plan.contentPatterns.length > 0 ? plan.contentPatterns : null,
+      p_keyword_limit: KEYWORD_LIMIT,
+      p_timeout_ms: timeoutMs !== undefined && Number.isFinite(timeoutMs) ? Math.max(0, Math.floor(timeoutMs)) : null,
+    })
+    .abortSignal(signal);
+  if (error) {
+    if (MISSING_FUNCTION_CODES.has((error as { code?: string }).code ?? '')) return 'missing';
+    throw new Error(`[Voice Keyword Fallback] keyword candidates failed: ${error.message}`);
+  }
+  const rows = (data ?? []) as CandidateRow[];
+  const of = (kind: CandidateRow['query_kind']): VoiceChunk[] =>
+    rows.filter((row) => row.query_kind === kind).map((row) => ({ id: row.id, document_id: row.document_id, content: row.content, metadata: row.metadata }));
+  return {
+    image: { data: plan.imagePatterns ? of('image') : null, error: null },
+    phrase: of('phrase'),
+    keyword: { data: plan.keywordPatterns.length > 0 ? of('keyword') : null, error: null },
+  };
+}
+
+let missingFunctionWarned = false;
+
+/** The pre-1016 reads: document ids first, then one serial PostgREST read per query in batches of 100 document ids. */
+async function candidatesByTableReads(
+  admin: SupabaseClient,
+  scope: TenantScope,
+  keys: readonly string[] | null,
+  plan: KeywordPlan,
+  signal: AbortSignal,
+): Promise<KeywordCandidates> {
+  const documentIds = await inScopeDocumentIds(admin, scope, signal, keys);
+  const columns = 'id, document_id, content, metadata';
+
+  let image: KeywordCandidates['image'] = { data: null, error: null };
+  if (plan.imagePatterns) {
+    const imageConditions = plan.imagePatterns.map((p) => `metadata->>image_context.ilike.${p},metadata->>name.ilike.${p}`).join(',');
+    image = await queryChunks(admin, keys, documentIds, signal, columns, (q) => q.not('metadata->>image_url', 'is', 'null').or(imageConditions), IMAGE_LIMIT);
+  }
+
+  const phraseConditions = [`metadata->>name.ilike.${plan.phrasePattern}`, `metadata->>image_context.ilike.${plan.phrasePattern}`];
+  const { data: phrase } = await queryChunks(admin, keys, documentIds, signal, columns, (q) => q.or(phraseConditions.join(',')), PHRASE_LIMIT);
+
+  let keyword: KeywordCandidates['keyword'] = { data: null, error: null };
+  if (plan.keywordPatterns.length > 0) {
+    const contentSet = new Set(plan.contentPatterns);
+    const conditions: string[] = [];
+    for (const p of plan.keywordPatterns) {
+      conditions.push(`metadata->>image_context.ilike.${p}`);
+      conditions.push(`metadata->>name.ilike.${p}`);
+      if (contentSet.has(p)) conditions.push(`content.ilike.${p}`);
+    }
+    keyword = await queryChunks(admin, keys, documentIds, signal, columns, (q) => q.or(conditions.join(',')), KEYWORD_LIMIT);
+  }
+  return { image, phrase, keyword };
+}
+
 /**
- * Text-based retrieval for named entities that vector search can miss. In personal and org scopes every chunk
- * query is restricted to the documents the scope owns, so keyword hits cannot cross tenants.
+ * Text-based retrieval for named entities that vector search can miss. In personal and org scopes every chunk read is restricted to
+ * the scope's tenant key and to the documents the scope owns, so keyword hits cannot cross tenants.
  */
 export async function voiceKeywordFallback(input: VoiceKeywordFallbackInput): Promise<VoiceChunk[]> {
   const { query, scope, admin, signal } = input;
@@ -163,25 +271,29 @@ export async function voiceKeywordFallback(input: VoiceKeywordFallbackInput): Pr
   logger.db('[Document Search] Voice keyword search', { keywordCount: searchKeywords.length });
 
   const keys = accessTableFilter(input.access);
-  const documentIds = await inScopeDocumentIds(admin, scope, signal, keys);
   const queryLower = query.toLowerCase();
+  const isImageIntent = IMAGE_INTENT_WORDS.some((w) => queryLower.includes(w));
+  const plan: KeywordPlan = {
+    imagePatterns: isImageIntent ? patterns(searchKeywords) : null,
+    phrasePattern: `%${keywords.join('%')}%`,
+    keywordPatterns: patterns(searchKeywords),
+    contentPatterns: patterns(searchKeywords.filter((kw) => CONTENT_MATCH_KEYWORDS.includes(kw))),
+  };
+
+  let candidates = await candidatesByRpc(admin, scope, keys, plan, signal, input.timeoutMs);
+  if (candidates === 'missing') {
+    if (!missingFunctionWarned) {
+      missingFunctionWarned = true;
+      console.warn('[Document Search] Voice keyword fallback uses table reads: apply migration 1016');
+    }
+    candidates = await candidatesByTableReads(admin, scope, keys, plan, signal);
+  }
 
   // Single-tenant vector rows carry no id, so only chunks added here are deduplicated; kept for output parity.
   const existingIds = new Set(chunks.map((c) => c.id));
 
-  const isImageIntent = IMAGE_INTENT_WORDS.some((w) => queryLower.includes(w));
   if (isImageIntent) {
-    const imageConditions = searchKeywords.map((kw) => `metadata->>image_context.ilike.%${kw}%,metadata->>name.ilike.%${kw}%`).join(',');
-
-    const { data: imageData, error: imageError } = await queryChunks(
-      admin,
-      keys,
-      documentIds,
-      signal,
-      'id, document_id, content, metadata',
-      (q) => q.not('metadata->>image_url', 'is', 'null').or(imageConditions),
-      20,
-    );
+    const { data: imageData, error: imageError } = candidates.image;
 
     if (!imageError && imageData && imageData.length > 0) {
       let matchesToProcess = imageData;
@@ -208,11 +320,7 @@ export async function voiceKeywordFallback(input: VoiceKeywordFallbackInput): Pr
     }
   }
 
-  const keyPhrase = keywords.join('%');
-  const phraseConditions = [`metadata->>name.ilike.%${keyPhrase}%`, `metadata->>image_context.ilike.%${keyPhrase}%`];
-
-  const { data: phraseData } = await queryChunks(admin, keys, documentIds, signal, 'id, document_id, content, metadata', (q) => q.or(phraseConditions.join(',')), 100);
-
+  const phraseData = candidates.phrase;
   if (phraseData && phraseData.length > 0) {
     const phraseIds = new Set(chunks.map((c) => c.id));
     for (const pc of phraseData) {
@@ -223,25 +331,8 @@ export async function voiceKeywordFallback(input: VoiceKeywordFallbackInput): Pr
     }
   }
 
-  const conditions: string[] = [];
-  searchKeywords.forEach((kw) => {
-    conditions.push(`metadata->>image_context.ilike.%${kw}%`);
-    conditions.push(`metadata->>name.ilike.%${kw}%`);
-    if (['creator', 'created', 'founder', 'maker', 'carlos', 'marcial'].includes(kw)) {
-      conditions.push(`content.ilike.%${kw}%`);
-    }
-  });
-
-  if (conditions.length > 0) {
-    const { data: keywordData, error: keywordError } = await queryChunks(
-      admin,
-      keys,
-      documentIds,
-      signal,
-      'id, document_id, content, metadata',
-      (q) => q.or(conditions.join(',')),
-      50,
-    );
+  if (plan.keywordPatterns.length > 0) {
+    const { data: keywordData, error: keywordError } = candidates.keyword;
 
     if (!keywordError && keywordData && keywordData.length > 0) {
       const scored = keywordData.map((kc) => {

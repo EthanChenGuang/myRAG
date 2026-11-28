@@ -9,7 +9,7 @@ interface TraceLine {
   profile: string;
   tenantKey: string;
   status: string;
-  stages: Array<{ name: string; status: string }>;
+  stages: Array<{ name: string; status: string; candidates_in?: number | null; candidates_out?: number | null; counts?: Record<string, number> }>;
 }
 
 function traceLines(spy: ReturnType<typeof vi.spyOn>): TraceLine[] {
@@ -56,6 +56,10 @@ describe('voice entry points call the pipeline', () => {
       expect(traces[0].tenantKey).toBe('s:default');
       expect(traces[0].stages.map((stage) => stage.name)).toEqual(['embed', 'search', 'voice_keyword_fallback', 'local_rerank', 'assemble']);
       expect(traces[0].stages.every((stage) => stage.status === 'ok')).toBe(true);
+      // quick 261128-woi: the keyword stage's candidate counts reach stage_counts in the same form as the other stages' counts.
+      const keyword = traces[0].stages.find((stage) => stage.name === 'voice_keyword_fallback');
+      expect(keyword?.counts).toEqual({ candidates_in: keyword?.candidates_in, candidates_out: keyword?.candidates_out });
+      expect(typeof keyword?.candidates_in).toBe('number');
     } finally {
       vi.restoreAllMocks();
     }
