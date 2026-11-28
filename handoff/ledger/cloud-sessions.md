@@ -1265,3 +1265,8 @@ Signatures were NOT covered by this; they are asked for separately.
 - Owner accepted (on the orchestrator's recommendation) the tool-written eval/config/refusal-thresholds.json schema 2 (24 cells; en|same and it|same failed_holdout) for train 49. Runtime uses only calibrated+live+non-stale cells (src/lib/rag/refusal/status.ts:122); failed_holdout cells take the no-cell path; not read at RAG_RERANKER=none.
 - Conditions: (1) train-49 Opus review checks the tests/rag/refusal/gate.test.ts rewrite and the switch-count change for loosened assertions; (2) RAG_REFUSAL_FLOOR_TRANSLATED stays off for voice until 06.2-48 resolves the voice arm failing the relative gate (false-answer 0.143).
 - 06.2-47 session archived; 06.2-31 dispatched as session_01X342sknvAs6JbuKWR4mkWj on exec/06.2-47 + main 8433fdfb.
+
+## 19:39Z owner decisions: speed-up + Legal
+- Owner asked for maximum speed; orchestrator said the 5-plan serial chain (06.2-31→48→32→04.4-25→26) takes ~5-6 h, and the 16 owner live checks are not finishable in 2 h. Speed-ups: preflight sessions session_01X342smayrUi4bMmdaUReot (06.2-48/32) and session_01X342smRdmwioAaeym1AnQo (04.4-25/26); train 49 builder session_01X342sjY9dmy3CYv3fxQLJX (i18n conflict resolution (a) authorized); reviewer session_01X342smSWMnyC3utoWeTJ8L.
+- OWNER: start Legal planning now in parallel (docs only, Fable): session_01X342smSEjk4k1w8LgEqvGU, branch plan/legal-domain.
+- OWNER: Legal = NEW MILESTONE "Domain sites" (one phase per domain, Legal first, Finance later; optional generic-capabilities phase before Legal). Current milestone closes via audit + complete-milestone after its last 5 plans; 16 live checks stay pending there.
