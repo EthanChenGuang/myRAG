@@ -249,3 +249,9 @@
   and the 4 widened lexical CHECK constraints present; readiness ready; inventory has 5 lexical purge_step rows + state exempt;
   purge_lineage folds lexical stats, purge_verify reports them.
 - Note for PROD: 0905 also drops and re-adds 4 CHECK constraints (widened to 'chunks_cluster'); the file header names only its 2 triggers.
+
+## 2026-11-28 PROD train 42 (owner said "跑"), in progress
+- list_projects confirmed ppvywaxrycaxrtrrditl before the first call.
+- First call of 0728 timed out (the connector's confirmation got no answer); schema_migrations showed nothing applied, re-sent once.
+- Applied, md5 match: train42_0728_purge_foreign_stores 7ed6baf19df4f36fc58e76fe11bc5f59; train42_0729_source_purge_daily_cap 20582200c59c65f127b422e1b212032d.
+- Paused before 0905 (owner decision on how to send the two largest sections, 0905 58 KB and 0936 60 KB). Each section is its own transaction, so the database is consistent at this point.
