@@ -39,6 +39,7 @@ function cardMarkup(): string {
     '<div id="rag-pipeline-settings">' +
     '<input type="checkbox" id="RAG_QUERY_CONDENSE" name="RAG_QUERY_CONDENSE" checked>' +
     '<input type="checkbox" id="RAG_QUERY_DECOMPOSE" name="RAG_QUERY_DECOMPOSE" checked>' +
+    '<input type="checkbox" id="RAG_QUERY_TRANSLATE" name="RAG_QUERY_TRANSLATE" checked>' +
     '</div>';
   return generated + indexHtml.slice(start, end);
 }
@@ -322,6 +323,31 @@ describe('query-additions.js: nested switches', () => {
     expect(help('RAG_DECOMPOSED_ANSWER').textContent).not.toContain('No effect while');
     expect(help('RAG_DECOMPOSED_ANSWER').textContent.match(/Each part cites/g)).toHaveLength(1);
     expect(page.configWrites).toEqual([]);
+  });
+});
+
+describe('query-additions.js: translated refusal floor under translate', () => {
+  const ID = 'RAG_REFUSAL_FLOOR_TRANSLATED';
+
+  it('dims the row with the parentOff line naming translate while translate is off, keeping the checkbox operable', () => {
+    const page = loadPage({ models: LIST, config: D35 });
+    const row = page.select(ID).closest('.form-control')!;
+    const help = page.doc.getElementById(page.select(ID).getAttribute('aria-describedby')!)!;
+    expect(row.classList.contains('opacity-60')).toBe(false);
+    page.change('RAG_QUERY_TRANSLATE', false);
+    expect(row.classList.contains('opacity-60')).toBe(true);
+    expect(help.textContent).toMatch(/No effect while “Translate the question” is off\.$/);
+    expect(page.select(ID).disabled).toBe(false);
+    expect(page.select('RAG_QUERY_HISTORY_FALLBACK').closest('.form-control')!.classList.contains('opacity-60')).toBe(false);
+    page.change('RAG_QUERY_TRANSLATE', true);
+    expect(row.classList.contains('opacity-60')).toBe(false);
+    expect(help.textContent).not.toContain('No effect while');
+    expect(page.configWrites).toEqual([]);
+  });
+
+  it('loads the saved value through the page fields (unchecked by default, checked when saved true)', () => {
+    expect(loadPage({ models: LIST, config: D35 }).select(ID).checked).toBe(false);
+    expect(loadPage({ models: LIST, config: { ...D35, [ID]: 'true' } }).select(ID).checked).toBe(true);
   });
 });
 
