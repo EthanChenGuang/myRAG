@@ -536,3 +536,13 @@
   Rows: reports/latency/2026-11-28-voice-b4-rows.jsonl.
 - Restore on myrag-medical-eval: RAG_PIPELINE=v2, RAG_SOURCE_RECHECK=false, RAG_EVAL_ENDPOINT_ENABLED=false; RAG_DISABLED_STAGES stays
   empty (not deleted). EVAL redeploy requested.
+
+## 2026-11-28 PAUSE (owner, via the orchestrator: resource limits, account handoff)
+- No new PROD or EVAL action from this desk. EVAL restored (v2, recheck off, endpoint off; redeploy dpl_5oLGUt35ww6Rh4n3CXjXkCtoNK8y).
+  PROD is dpl_3fZBuYSMhXywrdo1cQTPYXmtM3gm (bf3eae95, languages en,zh,it, tagging, injection drop).
+- Open, not started: [RAG Languages] en,zh,it log line on PROD (needs one signed-in chat turn); item 22 step 2 (DeepInfra and
+  OpenRouter keys, owner deferred); item 27 connectors (owner); item 24 WhatsApp (not provisioned).
+- Leftovers on EVAL (kept on purpose): red-team workspace org c93a8676… with 107 review cases (owner keeps it); RAG_EVAL_SECRET and the
+  session network secret for myrag-medical-eval.vercel.app (owner keeps them); RAG_DISABLED_STAGES, RAG_CONTEXT_TAGGING,
+  RAG_INJECTION_CHECK, RAG_DOMAIN_EXPERT_REVIEW, RAG_EVAL_ENDPOINT_ENABLED, RAG_SOURCE_RECHECK present with default/off values (no
+  delete). Scratch worktree for the red-team harness at the desk scratchpad (rt), not in the repo.
