@@ -390,3 +390,18 @@
   src/lib/rag/lang/cli.ts TS2307, cannot find ../../../../scripts/rag/language-settings-context.js. The file is in git but .vercelignore
   drops scripts/**, and ignoreBuildErrors is false. Introduced by 07-52. Production (myrag) is still on train 37 (00afa6d9) and would fail
   the same way on current main. Reported to the orchestrator; item 20 waits for a green EVAL build.
+
+## 2026-11-28 EVAL item 20 (06.3-27) app-level reads, deploy dpl_EwYqMpXwqU1ZkPgD4syMzq6tE8Bs (main 1e18d2a6)
+- Through POST /api/internal/rag/run on myrag-medical-eval.vercel.app (secret injected by the proxy), EVAL organization scope, one Italian
+  medical query, rag_mode strict, no answer generated. effective_config shows RAG_PIPELINE=legacy, RAG_SOURCE_RECHECK=true.
+- Embedding route works: relevant chunks returned, top similarity about 0.60 (OpenRouter text-embedding-3-small matches the stored vectors).
+- Legacy chat (eval profile), 4 runs: source_recheck ok, checked 11, stale_index_drop 0; stage latency 122, 327, 355, 373, 374 ms
+  (report-only p95 line 150 ms).
+- Legacy voice (entry_profile voice), 4 runs: 3 skipped at 300-301 ms (the 300 ms voice timeout), 1 ok at 145 ms with checked 11, drop 0.
+  Skipped runs still returned context (fail-open as designed). Report-only p95 line 80 ms. The DB call alone takes about 81 ms, so the
+  rest is app-to-database round trips.
+- Media and overview: not reachable through the eval run route (media is generate-image/generate-video, overview is the chat route's
+  generalOverview); they need a signed-in user session. Not run.
+- Delete step: EVAL is multi-tenant and document_chunks cascades from documents, so a direct document delete also removes its chunks
+  and the legacy search cannot return them; the recheck would show 0. The drop path itself is shown at the database level (non-current
+  chunks dropped, see the item 20 database-side entry). Asked the owner whether to skip the delete.
