@@ -382,3 +382,7 @@
   (/api/internal/rag/run) was off on EVAL, so I added on myrag-medical-eval (plain, production + preview): RAG_EVAL_ENDPOINT_ENABLED=true
   and RAG_EVAL_ALLOWED_SCOPES=org:<the EVAL organization>. RAG_EVAL_SECRET (Sensitive, 32+ chars) is for the owner to add; it takes
   one more EVAL redeploy.
+- Owner added RAG_EVAL_SECRET on myrag-medical-eval (Sensitive, production + preview) and saved the same value as a network secret of
+  this session's environment (host myrag-medical-eval.vercel.app, header x-rag-eval-secret). I did not see the value. Option "I generate
+  it" was chosen first but blocked by the permission check, so the owner did it. Remove RAG_EVAL_SECRET, set RAG_EVAL_ENDPOINT_ENABLED=false
+  and delete the network secret after the checks. EVAL redeploy requested from the orchestrator.
