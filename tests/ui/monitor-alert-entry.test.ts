@@ -206,10 +206,11 @@ describe('monitorAlertView', () => {
   it('an unknown rule or kind shows the id in code and measure.generic from the fields that exist', () => {
     const { monitorAlertView } = load();
     const v = monitorAlertView(alert({ rule: 'offline_online_gap', kind: 'offline_online_gap', observed: { n: 10, value: 0.3, count: null }, baseline: { n: 10, value: 0.1, count: null }, band: {} }), 'en');
-    expect(v.measure).toEqual({ text: 'offline_online_gap', code: true });
+    expect(v.measure).toEqual({ text: 'Judge score gap between the test set and real questions', code: false });
     expect(v.measurement.text).toBe('Measured: 0.30. Usual: 0.10.');
     expect(v.crossed).toBeNull();
     const only = monitorAlertView(alert({ rule: 'something_new', kind: 'other', observed: { n: 10, value: 0.3 }, baseline: null, band: {} }), 'en');
+    expect(only.measure).toEqual({ text: 'something_new', code: true });
     expect(only.measurement.text).toBe('Measured: 0.30.');
   });
 

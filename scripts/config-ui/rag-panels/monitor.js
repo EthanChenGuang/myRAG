@@ -99,6 +99,8 @@ const MONITOR_RULE_KEYS = {
   online_judge_mean: 'rule.online_judge_mean',
   test_set_not_representative: 'rule.test_set_not_representative',
   stale_index_drop_rate: 'rule.stale_index_drop_rate',
+  language_drop: 'rule.language_drop',
+  offline_online_gap: 'rule.offline_online_gap',
   ...Object.fromEntries(['paused', 'overdue', 'failed', 'incomplete'].map((kind) => ['source_reconcile_' + kind, 'rule.source_reconcile_' + kind])),
 };
 const MONITOR_BREAKDOWN_DIMENSIONS = [
@@ -160,6 +162,8 @@ const MONITOR_LABELS = {
     "rule.online_judge_mean": "Online judge score",
     "rule.test_set_not_representative": "Test set no longer representative",
     "rule.stale_index_drop_rate": "Results dropped as deleted at the source",
+    "rule.language_drop": "Quality drop in one language",
+    "rule.offline_online_gap": "Judge score gap between the test set and real questions",
     "rule.source_reconcile_paused": "Source sync paused for confirmation",
     "rule.source_reconcile_overdue": "Source sync overdue",
     "rule.source_reconcile_failed": "Source sync failed",
@@ -356,6 +360,8 @@ const MONITOR_LABELS = {
     "rule.online_judge_mean": "在线评判分数",
     "rule.test_set_not_representative": "测试集已不具代表性",
     "rule.stale_index_drop_rate": "因来源已删除而丢弃的结果",
+    "rule.language_drop": "单一语言的质量下降",
+    "rule.offline_online_gap": "测试集与真实问题的评判分数差距",
     "rule.source_reconcile_paused": "来源同步已暂停，等待确认",
     "rule.source_reconcile_overdue": "来源同步已逾期",
     "rule.source_reconcile_failed": "来源同步失败",
@@ -552,6 +558,8 @@ const MONITOR_LABELS = {
     "rule.online_judge_mean": "Punteggio del giudice online",
     "rule.test_set_not_representative": "Set di test non più rappresentativo",
     "rule.stale_index_drop_rate": "Risultati scartati perché eliminati all’origine",
+    "rule.language_drop": "Calo di qualità in una sola lingua",
+    "rule.offline_online_gap": "Scarto del punteggio del giudice tra set di test e domande reali",
     "rule.source_reconcile_paused": "Sincronizzazione della fonte in pausa per conferma",
     "rule.source_reconcile_overdue": "Sincronizzazione della fonte in ritardo",
     "rule.source_reconcile_failed": "Sincronizzazione della fonte non riuscita",
@@ -828,7 +836,8 @@ function monitorMeasurement(alert, locale) {
   const observed = monitorPart(alert.observed);
   const baseline = monitorPart(alert.baseline);
   const band = monitorPart(alert.band);
-  const kind = alert.kind;
+  // A language_drop alert is a count rate or a judge mean of one language (LANG-10); read it with the matching sentence.
+  const kind = alert.kind === 'language_drop' ? (monitorFinite(observed.count) ? 'rate' : 'judge_mean') : alert.kind;
   const rateOf = (part) => (monitorFinite(part.value) ? part.value : monitorFinite(part.count) && monitorFinite(part.n) && part.n > 0 ? part.count / part.n : null);
   if (kind === 'rate' && monitorFinite(observed.count) && monitorFinite(observed.n) && monitorFinite(baseline.count) && monitorFinite(baseline.n)) {
     const rate = rateOf(observed);
