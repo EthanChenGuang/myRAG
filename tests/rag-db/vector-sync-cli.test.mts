@@ -117,6 +117,7 @@ describe('vector sync CLI over the PGlite fixture (multi-tenant)', () => {
     assert.deepEqual(c.out, [
       '[Vector Sync] qdrant: disabled, pending 0, leased 0, dead 0, oldest pending -',
       '[Vector Sync] weaviate: disabled, pending 0, leased 0, dead 0, oldest pending -',
+      '[Vector Sync] access groups: ready',
     ]);
   });
 

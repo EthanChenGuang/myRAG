@@ -86,6 +86,8 @@ ReviewItemReason = Literal[
     "representative",
     "re_review",
 ]
+# Every reason a review item can carry; the golden export line uses the same union (plan 05.2.1-27).
+ReviewItemAnyReason = ReviewItemReason | CheckReviewReason | CalcReviewReason
 ReviewItemSource = Literal["representative", "pilot", "drift_fill", "historical"]
 ReviewSource = ReviewItemSource
 ReviewItemStatus = Literal["open", "labelled", "skipped", "exported"]
@@ -303,7 +305,7 @@ class ReviewItem(_LanguageSnapshot):
     outcome: LogOutcome
     candidates: list[RetrievalLogCandidate] = Field(default_factory=list, max_length=MAX_LOG_CANDIDATES)
     retrieval_config_hash: str | None = Field(default=None, max_length=128)
-    reasons: list[ReviewItemReason | CheckReviewReason | CalcReviewReason] = _unique(default_factory=list)
+    reasons: list[ReviewItemAnyReason] = _unique(default_factory=list)
     source: ReviewItemSource | None = None
     occurrences: int = Field(default=1, ge=1)
     tags: list[ReviewTag] = Field(default_factory=list)
@@ -327,6 +329,47 @@ class ReviewItem(_LanguageSnapshot):
 class ReviewItemListResponse(_Contract):
     items: list[ReviewItem] = Field(max_length=50)
     next_cursor: str | None = Field(default=None, max_length=256)
+
+
+class GoldenExportEvidence(_Contract):
+    """D-20 evidence span on a golden export line, with the chunk's current text under the item's tenant (null when not current)."""
+
+    chunk_id: ChunkId
+    document_id: UuidStr
+    document_name: str = Field(min_length=1, max_length=512)
+    section: str = Field(max_length=512)
+    quote: str = Field(min_length=2, max_length=2000)
+    chunk_text: str | None
+    quote_verified: bool
+
+
+class GoldenExportLine(_Contract):
+    """D-20 golden export line written by the app (`exportGolden`) and read by `rag_eval.review_queue promote-db`.
+
+    Never carries user, chat, trace or log ids, the expert's id or the candidate snapshot. `reasons` takes every reason a review
+    item can carry (`ReviewItemAnyReason`)."""
+
+    id: UuidStr
+    tenant_key: TenantKey
+    query_masked: str | None = Field(default=None, max_length=MAX_QUERY_CHARS)
+    query_language: LanguageCode | None = None
+    channel: Channel
+    outcome: LogOutcome
+    reasons: list[ReviewItemAnyReason] = _unique()
+    occurrences: int = Field(default=1, ge=1)
+    labelled_at: Timestamp | None = None
+    split: Split | None = None
+    split_group: str | None = Field(default=None, min_length=1, max_length=128)
+    mining_window: str | None = Field(default=None, max_length=64)
+    mined_at: Timestamp
+    label: ExpertLabel
+    evidence: list[GoldenExportEvidence] = Field(max_length=20)
+    source: ReviewItemSource | None
+
+    @field_validator("reasons")
+    @classmethod
+    def _distinct(cls, value: list[str]) -> list[str]:
+        return _no_repeats(value, "reasons")
 
 
 class DictionaryCandidate(_Contract):

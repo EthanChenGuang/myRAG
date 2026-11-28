@@ -276,7 +276,10 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
             `[Vector Sync] ${row.target}: ${row.enabled ? 'enabled' : 'disabled'}, pending ${row.pending}, leased ${row.leased}, dead ${row.dead}, oldest pending ${age}`,
           );
         }
-        return 0;
+        const { readVectorSyncAccessReadiness, vectorSyncAccessLine } = await import('./access-readiness');
+        const access = await readVectorSyncAccessReadiness(rpc);
+        io.out(vectorSyncAccessLine(access));
+        return access.state === 'not_ready' ? 1 : 0;
       }
       case 'targets': {
         const enqueued = await callCount(rpc, 'rag_vector_sync_set_target', { p_target: parsed.target, p_enabled: parsed.enabled, p_actor: actor });
