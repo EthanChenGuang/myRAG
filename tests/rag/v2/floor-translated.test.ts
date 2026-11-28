@@ -214,7 +214,12 @@ describe('refusal floor with the translated-variant value (Phase 6 D-06 revision
 
   it('threshold: an invalid or absent context_threshold_translated falls back to context_threshold', async () => {
     const hits = [row('c0', { similarity: 0.03, standalone: 0.03, translated: 0.55 })];
-    for (const calibration of [{ context_threshold: 0.65, context_threshold_translated: 1.5 }, { context_threshold: 0.65, context_threshold_translated: 0 }, { context_threshold: 0.65 }]) {
+    const calibrations: Record<string, number>[] = [
+      { context_threshold: 0.65, context_threshold_translated: 1.5 },
+      { context_threshold: 0.65, context_threshold_translated: 0 },
+      { context_threshold: 0.65 },
+    ];
+    for (const calibration of calibrations) {
       setEvalScoreCalibration(calibration);
       const { out } = await rank(ON_ENV, { fusedHits: hits });
       expect(out.decision.threshold).toBe(0.65);
