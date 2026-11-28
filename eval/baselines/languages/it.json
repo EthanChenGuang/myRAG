@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "language": "it",
+  "recorded_at": "2026-11-28T21:57:24.199Z",
+  "tool": "rag_eval.baseline record",
+  "fixture_mode": "prechunked",
+  "population": "fixture",
+  "run_config_hash": "d18309fe2d2d2bf16f898fa46d7cf5a3d5a3529b8732bd6663534bd4ff45fc3a",
+  "golden_sha256": "cd5c23d32475e07cfb7214faaa86407bb83536689841251af265c271bef68515",
+  "golden_manifest_sha256": "30978c4ca27323dec34a302b3c7a91c2bf4d0ceb8ee3e4fd50b3fc871269f850",
+  "golden_set_version": 12,
+  "corpus_sha256": "515b76b30795daaab1452e62431790b4607cf4a0d9408b6ae74ffa692c276d23",
+  "runs": 3,
+  "slice": {
+    "correct_refusal_rate": {
+      "mean": 1,
+      "n": 16,
+      "runs": [
+        1,
+        1,
+        1
+      ],
+      "spread": 0
+    },
+    "false_refusal_rate": {
+      "mean": 0.14634146341463414,
+      "n": 82,
+      "runs": [
+        0.14634146341463414,
+        0.14634146341463414,
+        0.14634146341463414
+      ],
+      "spread": 0
+    },
+    "mrr": {
+      "mean": 0.6788617886178862,
+      "n": 82,
+      "runs": [
+        0.6788617886178862,
+        0.6788617886178862,
+        0.6788617886178862
+      ],
+      "spread": 0
+    },
+    "recall_at_10": {
+      "mean": 0.7317073170731707,
+      "n": 82,
+      "runs": [
+        0.7317073170731707,
+        0.7317073170731707,
+        0.7317073170731707
+      ],
+      "spread": 0
+    },
+    "recall_at_5": {
+      "mean": 0.7317073170731707,
+      "n": 82,
+      "runs": [
+        0.7317073170731707,
+        0.7317073170731707,
+        0.7317073170731707
+      ],
+      "spread": 0
+    }
+  }
+}
