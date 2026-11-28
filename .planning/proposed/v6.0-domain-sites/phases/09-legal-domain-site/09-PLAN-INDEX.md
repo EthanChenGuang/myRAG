@@ -1,0 +1,39 @@
+# Phase 9 Plan Index (PROPOSED)
+
+7 plans in 4 waves (09-01 to 09-07). Plans in the same wave share no file in `files_modified`; a file touched by two plans has a dependency path between them. No migration, no product code, no package install.
+
+Rules for every plan:
+- Target check first: the Supabase reference a plan acts on equals the legal reference recorded by plan 09-01 and is neither `ppvywaxrycaxrtrrditl` (production) nor `fsgaeysipkukqoocgzbx` (medical). A mismatch stops the plan.
+- No corpus, question, answer or quote text in any commit (09-CONTEXT D-03). Private files go under `eval/golden/private/legal/` (git-ignored), the session scratchpad and the legal project's private `eval-artifacts` bucket. `git status --porcelain` is checked before each commit and only the explicit paths of `files_modified` are added.
+- No edit under `src/`, `rag-sidecar/`, `eval/src/`, `eval/config/`, `scripts/`, `tests/`, `config/`, `supabase/` (D-04, D-05).
+- Gates are in `09-GATES.md`, registered before any run; plans do not edit it after their run exists (D-13).
+- Secrets come from the proxy or the session environment and are never written to a file, a log or a commit.
+- Commit with plain `git commit` and explicit paths; the message ends with the attribution lines the executor's own session supplies. Hand-off notes go to `handoffs/09-<plan>-<topic>.md` in this directory.
+- Until the milestone is started, plan files live under `.planning/proposed/v6.0-domain-sites/phases/09-legal-domain-site/`; after `/gsd-new-milestone` they move to `.planning/phases/09-legal-domain-site/` and the paths in each plan's `<output>` move with them.
+
+## Waves
+
+| Wave | Plans | Theme |
+|------|-------|-------|
+| 1 | 09-01, 09-02 | Owner creates the projects and the access check; corpus licence record, download, conversion, manifest, split, size estimate (no database) |
+| 2 | 09-03, 09-04 | In-memory first experiment; schema, grants, tenant, admin, environment and first deployment of the site |
+| 3 | 09-05, 09-06 | Baseline ingest; golden set v1 |
+| 4 | 09-07 | Baseline evaluation, dense and rerank comparisons, failure report, owner checkpoint |
+
+## Plans
+
+| Plan | Wave | Depends on | Autonomous | Requirements | Summary |
+|------|------|------------|------------|--------------|---------|
+| 09-01 | 1 | (owner approval of the milestone) | no | SITE-01 | Owner steps 1 to 3; session verifies the token sees `myrag-legal` and not production; operations log started |
+| 09-02 | 1 | none | yes | SITE-04, SITE-05 | Licence wording saved; seeded selection; polite download; Markdown conversion with side files; personal-data screen; manifest with hashes, tokens and split; measured size estimate |
+| 09-03 | 2 | 09-02 | yes | SITE-06 | 150 TRAIN-split dev questions, 7 retrievers in memory, hard cap $1, rules G1 |
+| 09-04 | 2 | 09-01 | no | SITE-02, SITE-03 | Multi-tenant setup file and ordered migrations through the Management API, re-apply, grants and RLS check, storage buckets, eval organisation, admin, Vercel environment, deployment, owner sign-in check |
+| 09-05 | 3 | 09-02, 09-04 | yes | SITE-07 | Backfill from the manifest with the repository as it is, sample dry run first, cap $3, rules G2; archive backup |
+| 09-06 | 3 | 09-02, 09-04 | no | SITE-08 | Draft from DEV and TEST groups, automatic checks, machine spot check, human review, freeze, rules G3 |
+| 09-07 | 4 | 09-03, 09-05, 09-06 | no | SITE-09 (arms 0 to 2 and 4), SITE-10 | Arm 0 and 1 on exported chunks, exp2 dense candidates, exp3 rerankers, failure report, capability priorities, owner checkpoint |
+
+File ownership: `eval/reports/phase-09-live/operations.md` is created by 09-01 and appended by 09-04 and 09-05 (both depend on 09-01; 09-05 depends on 09-04). Every other record file has one owner: `corpus.md` (09-02), `exp1.md` (09-03), `site.md` (09-04), `baseline-ingest.md` (09-05), `golden.md` (09-06), `baseline-eval.md` (09-07).
+
+## Later waves (not planned yet)
+
+Fusion with tenant identifier patterns (arm 3 on the site), structure configuration (arm 5), harness-driven answer evaluation, the `voyage-law-2` binding comparison and gate (arm 6), capability arms after Phase 8 (arm 7), refusal calibration, the registered TEST regression, the owner's settings decision record, go-live checks (SITE-11, SITE-12).
