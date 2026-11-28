@@ -378,3 +378,7 @@
 - Found: the app does not read OPENAI_BASE_URL (embeddings use RAG_OPENAI_EMBEDDINGS_VIA); the EVAL project had no OPENROUTER_API_KEY.
 - Owner added OPENROUTER_API_KEY on myrag-medical-eval (Sensitive, production + preview); presence checked, value not read.
   Redeploy requested from the orchestrator (owner consent needed).
+- Orchestrator started EVAL deploy dpl_9K652JFe3zwXmfABG9GeGAcV4W3p (main 3f26dcaf, owner approved there). The internal run route
+  (/api/internal/rag/run) was off on EVAL, so I added on myrag-medical-eval (plain, production + preview): RAG_EVAL_ENDPOINT_ENABLED=true
+  and RAG_EVAL_ALLOWED_SCOPES=org:<the EVAL organization>. RAG_EVAL_SECRET (Sensitive, 32+ chars) is for the owner to add; it takes
+  one more EVAL redeploy.
