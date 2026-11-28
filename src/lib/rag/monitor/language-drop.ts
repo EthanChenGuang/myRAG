@@ -460,6 +460,7 @@ function countCandidate(alert: LanguageDropAlert, rule: LanguageDropRule, ctx: R
     observed: { count: alert.events, n: alert.total, value },
     baseline: { count: alert.baseline_events, n: alert.baseline_total, value: baseline },
     band: {
+      metric: alert.metric,
       min_abs_delta: band.language,
       measured_delta: value !== null && baseline !== null ? value - baseline : null,
       measured_value: value,
@@ -484,7 +485,7 @@ function judgeCandidate(drop: LanguageJudgeDrop, rule: LanguageDropRule, ctx: Ru
     severity: 'alert',
     observed: { n: drop.n, value: drop.mean },
     baseline: { n: drop.baseline_n, value: drop.baseline_mean },
-    band: { drop: band.language, measured_delta: drop.mean - drop.baseline_mean, measured_value: drop.mean },
+    band: { metric: LANGUAGE_JUDGE_METRIC, drop: band.language, measured_delta: drop.mean - drop.baseline_mean, measured_value: drop.mean },
     breakdown: {},
     companions: [],
     cluster_ids: [],
