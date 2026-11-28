@@ -30,6 +30,7 @@
 **Constraints carried over from v5.0** (unchanged): configuration sync across the five locations; existing behaviour preserved with every new switch off; tenant isolation never weaker; every component switchable; every change proven against a baseline; latency budgets; no secrets committed; Pydantic contracts with generated Zod.
 
 **Constraints added by this milestone:**
+- One shared code base, never forked (owner, 2026-11-28 about 22:25Z; DOM-07): the same code serves general production, Medical, Legal and Finance. Sites differ only by configuration, data (corpus, plus terminology and rules as tenant data), models, prompts, evaluation and scorecard, and their own database and subdomain. A domain-specific screen or workflow is a generic capability behind a switch enabled per site, or at most a per-domain plugin package.
 - One standalone site per domain with its own Supabase projects; no in-admin database switcher (owner, 2026-11-26). Domain projects (pre-launch and production) are in the Pro organisation "ChenGuang's Org"; only `myrag-staging` is in the production account's Free organisation (owner, 2026-11-28).
 - Domain sites are future production sites: a domain's production database is always a clean build, never a promoted pre-launch database (owner, 2026-11-28).
 - Legal and medical are Italian only: `RAG_SUPPORTED_LANGUAGES=it`, `RAG_PRIMARY_LANGUAGE=it`, translation and cross-lingual switches off, the code kept (owner, 2026-11-26).
