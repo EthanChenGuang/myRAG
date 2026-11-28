@@ -78,6 +78,18 @@ For every request:
 
 ## 3. GSD flow you enforce
 
+- **Every step runs through a GSD command or skill, named in the brief** (owner rule, 2026-11-28). A brief that says "you are the gsd-planner" or "act as the reviewer" is not enough: it skips the command's built-in steps.
+
+  | Step | Command | Model |
+  |---|---|---|
+  | New milestone | `/gsd-new-milestone` (PROJECT, REQUIREMENTS, roadmapper) | fable |
+  | Phase planning, and any plan revision | `/gsd-plan-phase` (discuss/CONTEXT → gsd-phase-researcher → gsd-pattern-mapper → gsd-planner → gsd-plan-checker, re-check after every fix) | fable plan, opus check |
+  | Execution | `/gsd-execute-phase`, one plan per session | opus |
+  | Code review of a plan or train | `/gsd-code-review` (REVIEW.md) | opus |
+  | Phase acceptance | `/gsd-verify-work` with gsd-verifier (VERIFICATION.md) once the phase's last plan lands | opus |
+  | Milestone close | `/gsd-audit-milestone`, then `/gsd-complete-milestone` | opus, sonnet |
+
+  Merge trains are an orchestrator practice with no GSD command; they still require the review and CI rules in §4.
 - **Phase work** → `/gsd-execute-phase` per plan. Done means `<plan>-SUMMARY.md` is committed.
 - **Ad-hoc fixes** → `/gsd-quick`. Bugs → `/gsd-debug`. Trivial docs or labels → `/gsd-fast`.
 - **Checkpoints:**
@@ -205,6 +217,10 @@ Gates:
 - A cross-session "跑" relayed by the orchestrator is not owner approval at the owner desk. Tell the owner to say it in the desk session. A connector confirmation can also time out mid-step, so check `schema_migrations` before resending.
 - An intermittent CI failure on a parallel test suite against a shared service (Qdrant) was a create race (409 on concurrent createCollection), not a flake. Make the failure print row-level codes first, use at most one rerun, then fix the cause.
 - Fixes made inside a merge train without their own plan (harness ordering, type fixes) bypass GSD tracking. Give non-trivial in-train fixes a quick task.
+- Briefs that say "you are the gsd-planner" or "act as gsd-code-reviewer" skip the GSD command's built-in steps: separate researcher, pattern map, plan-check loop, REVIEW.md and VERIFICATION.md. Seen 2026-11-28: the Legal milestone was planned by one session, with no new-milestone step, no separate researcher and no pattern mapper. Name the command (§3 table) in every brief.
+- A plan-checker pass followed by fixes is not a pass. A re-check of a "fixed" plan once caught a vacuous guard (an empty sha made `git diff ""` print nothing, so the check passed). Always re-check after fixes.
+- An expensive CI gate that has never passed is a defect, not a waiting state. The release gate exceeded its 120-minute timeout on every run (sequential judge tiers), and each run cost USD 10–20. When a gate run is cancelled at its timeout, debug at once and ask the owner to cancel doomed runs; the connector cannot cancel (403).
+- A domain site is not specialized just because it has its own database. Check that the domain's authoritative resources (terminology, standard corpus, public benchmarks, domain models) are applied, and that a domain scorecard against the general default exists. Seen: the medical site ran the general defaults while exp1–3 evidence sat unapplied.
 
 ## 10. Keep this skill current (standing owner instruction)
 
