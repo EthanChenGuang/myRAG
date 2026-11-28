@@ -25,13 +25,13 @@ Not changed: workflow timeout, thresholds, metrics, golden sets, judge model, pr
 ## Proof
 - `eval/tests/test_judge_concurrent.py` (7 tests, fake judges):
   - The concurrent report is byte-identical (judge.json, judge.md, item order) to the sequential one on a 19-item set that includes refusals, missing answers, no-answer items and a judge_error item.
-  - The two libraries really overlap: DeepEval's calls block until Ragas has started. As a negative control, the sequential runner fails this test.
+  - The two libraries really overlap: DeepEval's calls block until Ragas has started. As a negative control, the sequential runner fails this test (run separately and confirmed).
   - A fatal error in DeepEval cancels Ragas, and a fatal error in Ragas cancels DeepEval; each is raised.
   - Per-item timeouts in DeepEval leave every Ragas score unchanged.
   - When both libraries fail, the error raised is DeepEval's (library order).
   - Results are keyed by library name.
 - `uv run --directory eval pytest` on judge + gate tests (`test_judge_*`, `test_*gate*`, `test_online_judge*`, `test_calibrate_groundedness_judge`, `test_absolute_gate_measurement`): 507 passed, 4 skipped (they need node_modules).
-- Full eval suite: see the result line below.
+- Full eval suite `uv run --directory eval pytest`: 3055 passed, 6 skipped (node_modules), 0 failed.
 - Local dry run with fake judges (40 cases, 240 calls per library, 20 ms per call):
   - sequential, max_concurrency 4 (old): 2.43 s
   - concurrent, 4: 1.29 s
