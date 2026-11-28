@@ -1,14 +1,95 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-25T00:25:00Z",
-  "phase": "03.1",
-  "phase_name": "Tiered Parsing, Incremental Queue & Bulk Backfill",
-  "phase_dir": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill",
+  "timestamp": "2026-11-28T23:52:09.131Z",
+  "phase": "05.4",
+  "phase_name": "Prompt Injection Defense Layer 2",
+  "phase_dir": ".planning/phases/05.4-prompt-injection-defense-layer-2",
+  "plan": null,
+  "task": 4,
+  "total_tasks": 6,
   "status": "paused",
-  "trunk": "claude/ecstatic-hamilton-86gtwv",
-  "trunk_base_sha": "21f611b",
-  "merge_train": {"branch": "ci/merge-train", "pr": 23, "chain_base_sha": "045ae01", "remote_head_at_pause": "3f3ed77", "remaining_prs": [13, 18, 21, 17, 16, 20, 19, 22], "ci_job_failing": "ts (tsx DB tests)"},
-  "patches_dir": ".planning/paused/patches/handoff-2026-11-24",
-  "planning_branch": {"name": "planning/recall-layer", "tip": "30c1d55", "pushed": false, "patch_dir": "planning-recall-layer", "base": "bbad74e"},
-  "resume": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill/.continue-here.md"
+  "branch": "plan/injection-defense-layer2",
+  "completed_tasks": [
+    {
+      "id": 1,
+      "name": "Insert Phase 5.4, requirements SEC-14..SEC-18, CONTEXT",
+      "status": "done",
+      "commit": "894772ea"
+    },
+    {
+      "id": 2,
+      "name": "Research and validation strategy",
+      "status": "done",
+      "commit": "98a30739"
+    },
+    {
+      "id": 3,
+      "name": "Pattern map",
+      "status": "done",
+      "commit": "addea326"
+    },
+    {
+      "id": 4,
+      "name": "Planner",
+      "status": "in_progress",
+      "progress": "plans 05.4-01..13 written as unchecked WIP; planner stopped; about 18 plans and the plan index remain"
+    }
+  ],
+  "remaining_tasks": [
+    {
+      "id": 5,
+      "name": "Plan-checker (opus) loop until pass",
+      "status": "not_started"
+    },
+    {
+      "id": 6,
+      "name": "Coverage gates, STATE/ROADMAP annotation, SUMMARY, push, report to orchestrator",
+      "status": "not_started"
+    }
+  ],
+  "blockers": [
+    {
+      "description": "Owner pause (resource limits, account handoff)",
+      "type": "human_action",
+      "workaround": "resume with /gsd-resume-work"
+    }
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {
+      "action": "Owner decisions OD-1..OD-5 in 05.4-CONTEXT.md",
+      "context": "checkpoints inside the plans; OD-4 (gate ceilings) before plan 05.4-01 commits the specification",
+      "blocking": false
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Phase home is inserted decimal Phase 5.4",
+      "rationale": "5.1 is executed and its gate holds; Phase 7's regression needs this as input",
+      "phase": "05.4"
+    },
+    {
+      "decision": "Gate ceilings of CONTEXT D-04; research adjustments R-1..R-19 accepted",
+      "rationale": "registered before any run",
+      "phase": "05.4"
+    }
+  ],
+  "uncommitted_files": [
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/.continue-here.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-01-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-02-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-03-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-04-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-05-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-06-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-07-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-08-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-09-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-10-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-11-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-12-PLAN.md",
+    "?? .planning/phases/05.4-prompt-injection-defense-layer-2/05.4-13-PLAN.md"
+  ],
+  "next_action": "Read plans 05.4-01..13, re-spawn gsd-planner (fable) to finish the remaining plans and 05.4-PLAN-INDEX.md, then run gsd-plan-checker (opus) until it passes.",
+  "context_notes": "See .planning/phases/05.4-prompt-injection-defense-layer-2/.continue-here.md. uncommitted_files was measured before the pause commit."
 }
