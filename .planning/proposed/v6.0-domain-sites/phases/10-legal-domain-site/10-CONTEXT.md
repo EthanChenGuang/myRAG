@@ -61,7 +61,7 @@ The first four waves (plans 10-01 to 10-07) are planned here. Later waves (fusio
 ## Deferred
 
 - Docling sidecar hosting (not needed: Markdown input).
-- Harness-driven end-to-end answer evaluation on the site, the fusion, structure, binding and capability arms, refusal calibration, the owner's settings decision and go-live: later waves, planned after 10-07.
+- Harness-driven end-to-end answer evaluation on the site, the fusion, structure, binding and capability arms, refusal calibration, the legal real set written by the reviewer, the legal scorecard against the general default configuration (DOM-01 to DOM-09, `DOMAIN-SCORECARD.md`), the owner's settings decision and go-live: later waves, planned after 10-07. Go-live depends on the scorecard record; with no tuned arm shown better the site ships with the default and a recorded `no_gain` verdict.
 - Phase 9 capabilities.
 - Finance.
 - The legal production project and the go-live itself (Phase 8 checklist, later wave).

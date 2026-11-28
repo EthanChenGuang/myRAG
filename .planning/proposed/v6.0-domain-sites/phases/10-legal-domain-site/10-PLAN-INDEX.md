@@ -38,3 +38,10 @@ File ownership: `eval/reports/phase-10-live/operations.md` is created by 10-01 a
 ## Later waves (not planned yet)
 
 Fusion with tenant identifier patterns (arm 3 on the site), structure configuration (arm 5), harness-driven answer evaluation, the `voyage-law-2` binding comparison and gate (arm 6), capability arms after Phase 9 (arm 7), refusal calibration, the registered TEST regression, the owner's settings decision record, go-live checks (SITE-11, SITE-12).
+
+The later waves end in the **legal scorecard** (DOM-01 to DOM-09, `.planning/proposed/v6.0-domain-sites/DOMAIN-SCORECARD.md`): the legal candidate against the general default configuration on the legal real set's TEST half, same frozen manifest, read once, verdict `better` or `no_gain`; with `no_gain` the legal site ships with the default. Go-live depends on that record. Two things follow for the planning of those waves, and neither changes a gate of waves 1 to 4:
+
+- **Real set.** Gate population `real` counts only items written or labelled by a person through the review path. Golden v1 of plan 10-06 is machine-drafted and human-reviewed; it selects on DEV, and its TEST half serves the DEV-side regression readings, but it cannot give the scorecard verdict. The legal reviewer of owner decision 7 also writes and labels a legal real set (at least 100 TEST items, 25 of them no-answer), frozen before any arm reads it (owner decision X2).
+- **Thresholds.** A calibrated refusal threshold for the legal site is applied only by the route owner decision X1 chooses; Legal and Medical are both Italian and would claim the same cell in the shared file.
+
+The pattern for these waves is Phase 8.1 (`phases/08.1-medical-site-tuning/`): default arm fixed and hashed first, arms as registered configuration files, DEV ladder, calibration measured, owner checkpoint, scorecard.

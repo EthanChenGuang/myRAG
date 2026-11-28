@@ -61,3 +61,5 @@ All on `split: dev` items of golden v1 only. No `split: test` item is scored.
 | G4-8 capability priority | A Phase 9 capability is "confirmed" when its cause accounts for at least 10% of arm-0 misses or at least 30% of the misses of one question type; otherwise "not confirmed by the baseline". The order of confirmed capabilities is by count |
 
 Not decided by these gates: any activation, any default, any site setting. Those belong to the existing embedding, binding and regression gates and to the owner, in later waves.
+
+Added 2026-11-28 on branch `plan/v6-domain-tuning`, before any run governed by this file existed; no rule above is changed. The later waves end in the legal scorecard (`.planning/proposed/v6.0-domain-sites/DOMAIN-SCORECARD.md`, DOM-01 to DOM-09): the legal candidate against the general default configuration on the legal real set, with rules registered before it runs. G1 to G4 select and explain on TRAIN and DEV; none of them is the verdict that the legal site is better than the general system.
