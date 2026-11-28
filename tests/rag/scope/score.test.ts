@@ -144,7 +144,31 @@ describe('maxDot kernel', () => {
   });
 });
 
-// Serial, warmed up, best of three rounds: a loaded runner slows one round, while a scorer that misses the bound misses it in every round.
+const involuntarySwitches = (): number => process.resourceUsage().involuntaryContextSwitches;
+
+/**
+ * The p99 wall time of `samples` calls the scheduler did not preempt. A call during which this process had an involuntary context switch
+ * measured the runner's load, not the scorer: under three busy processes per core about one call in ten is preempted, and those calls take
+ * 5 to 15 ms while unpreempted ones keep a p99 under 2 ms. The filter reads an exact counter, not the measured time, so a slow scorer
+ * stays slow in every call it keeps. When the runner preempts so often that `samples` clean calls do not fit in `maxCalls`, every call
+ * counts, which is the unfiltered measurement.
+ */
+function unpreemptedP99(run: () => void, samples: number, maxCalls: number): { p99: number; clean: number; calls: number } {
+  const clean: number[] = [];
+  const all: number[] = [];
+  while (clean.length < samples && all.length < maxCalls) {
+    const switches = involuntarySwitches();
+    const started = performance.now();
+    run();
+    const elapsed = performance.now() - started;
+    all.push(elapsed);
+    if (involuntarySwitches() === switches) clean.push(elapsed);
+  }
+  const times = (clean.length >= samples ? clean : all).sort((x, y) => x - y);
+  return { p99: times[Math.ceil(times.length * 0.99) - 1]!, clean: clean.length, calls: all.length };
+}
+
+// Serial, warmed up, best of three rounds, preempted calls left out: the budget bounds the scorer's cost, not the runner's load.
 describe('scope gate benchmark (D-26)', { concurrent: false }, () => {
   test('8 query vectors against 300 reference vectors at 2048 dimensions: p99 under 5 ms', () => {
     const dims = 2048;
@@ -154,19 +178,11 @@ describe('scope gate benchmark (D-26)', { concurrent: false }, () => {
     const queries = Array.from({ length: 8 }, () => randomUnit(dims));
     // An unreachable threshold: no early exit, every query is scored against every vector.
     const cell: ScopeCell = { threshold: 2, margin: 0 };
-    for (let i = 0; i < 30; i += 1) scoreScope({ queryVectors: queries, snapshot: snap, cell });
-    let bestP99 = Number.POSITIVE_INFINITY;
-    for (let round = 0; round < 3; round += 1) {
-      const times: number[] = [];
-      for (let i = 0; i < 300; i += 1) {
-        const started = performance.now();
-        scoreScope({ queryVectors: queries, snapshot: snap, cell });
-        times.push(performance.now() - started);
-      }
-      times.sort((a, b) => a - b);
-      bestP99 = Math.min(bestP99, times[Math.ceil(times.length * 0.99) - 1]!);
-    }
-    expect(bestP99).toBeLessThan(5);
+    const run = () => scoreScope({ queryVectors: queries, snapshot: snap, cell });
+    for (let i = 0; i < 30; i += 1) run();
+    const rounds = [0, 1, 2].map(() => unpreemptedP99(run, 300, 3000));
+    const best = rounds.reduce((a, b) => (b.p99 < a.p99 ? b : a));
+    expect(best.p99, best.clean >= 300 ? `p99 of 300 unpreempted calls (${best.calls} run)` : `p99 of all ${best.calls} calls`).toBeLessThan(5);
   });
 });
 
