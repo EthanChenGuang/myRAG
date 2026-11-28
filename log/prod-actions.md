@@ -466,3 +466,20 @@
   RAG_SOURCE_RECHECK=true, RAG_DOMAIN_EXPERT_REVIEW=false, RAG_CONTEXT_TAGGING=false, RAG_INJECTION_CHECK=off; endpoint stays on.
   EVAL redeploy requested. Red-team workspace (org c93a8676…, 107 review cases from the two runs) left on EVAL; cleanup is a delete
   and waits for the owner.
+
+## 2026-11-28 EVAL dub1 latency probe (dpl_8bxGtnzpJ9CbtiPxSDo5NyYG6n3p, main c5308abc, function region dub1)
+- Same switches as item 20 (legacy pipeline, source recheck on, tagging and injection check off), medical org scope, eval run route,
+  no answer. 33 requests per profile on a fixed set of 5 Italian questions, first 3 discarded (n=30 each), all HTTP 200.
+  x-vercel-id iad1::dub1 (edge iad1, function dub1). Request total measured from this container (adds the client network path).
+- Chat (eval profile), p50 / p95 ms: search 35 / 644; source_recheck 23.5 / 36 (30 ok, 0 drops); retrieval total 410.5 / 1081;
+  request 639.5 / 1368.5. Item 20 on iad1: source_recheck 122-374, search 385 (1 sample). Budget (report-only): search 400,
+  source_recheck 150, total p50 1000 / p95 2000 -> all within.
+- Voice (entry_profile voice), p50 / p95 ms: search 1245 / 1666; source_recheck 31 / 58.6 (30 ok, 0 timeouts, 0 drops); retrieval
+  total 2619 / 3280; request 2850 / 3543.5. Item 20 on iad1: source_recheck 145 ok or 300 ms timeout (3 of 4), search 347 (1 sample).
+  Budget (report-only): search 300, source_recheck 80, total p50 400 / p95 800 -> recheck within; search and total far over. The voice
+  total includes voice_keyword_fallback (about 3000 ms seen in item 20), and voice search is now slower than on iad1: worth a look.
+- Stats file: reports/latency/2026-11-28-dub1-probe-stats.txt (numbers only).
+- Final restore on myrag-medical-eval: RAG_PIPELINE=v2, RAG_SOURCE_RECHECK=false, RAG_EVAL_ENDPOINT_ENABLED=false. Already off from
+  the previous step: RAG_DOMAIN_EXPERT_REVIEW=false, RAG_CONTEXT_TAGGING=false, RAG_INJECTION_CHECK=off (left as variables, set to the
+  default values; no delete). RAG_EVAL_ALLOWED_SCOPES=medical org. Kept: OPENROUTER_API_KEY, RAG_OPENAI_EMBEDDINGS_VIA, RAG_EVAL_SECRET
+  (owner keeps it), the red-team workspace (owner keeps it). EVAL redeploy requested.

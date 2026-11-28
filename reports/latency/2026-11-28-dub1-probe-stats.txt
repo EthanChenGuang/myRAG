@@ -1,0 +1,12 @@
+eval: n=30 non200=0 regions=['iad1/dub1']
+  search    p50=35.0 p95=644.1 min=25 max=3788
+  recheck   p50=23.5 p95=36.0 min=16 max=58
+  retrieval p50=410.5 p95=1081.1 min=365 max=4277
+  req_ms    p50=639.5 p95=1368.5 min=580 max=6072
+  recheck status {'ok': 30} drops 0
+voice: n=30 non200=0 regions=['iad1/dub1']
+  search    p50=1245.0 p95=1666.0 min=488 max=1714
+  recheck   p50=31.0 p95=58.6 min=20 max=73
+  retrieval p50=2619.0 p95=3280.4 min=1252 max=3552
+  req_ms    p50=2850.0 p95=3543.5 min=1466 max=3776
+  recheck status {'ok': 30} drops 0
