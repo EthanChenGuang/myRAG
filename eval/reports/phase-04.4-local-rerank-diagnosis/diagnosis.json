@@ -1,0 +1,1373 @@
+{
+  "schema_version": 1,
+  "plan": "04.4-23",
+  "decision": "D-59",
+  "scanned": {
+    "item_id": "en-scanned-001",
+    "fixture_mode": "ingest",
+    "configuration": "eval/config/runs/v2-default.json",
+    "gold_chunk_id": "16af6005-7d35-260c-d2d6-54f5e37bf87c",
+    "boundary": 8,
+    "candidates": 75,
+    "query_terms": 8,
+    "tenant_rank": 10,
+    "pool_rank": 8,
+    "tenant_gold_raw": 5.439567256712751,
+    "pool_gold_raw": 3.0297285959892895,
+    "near_miss": {
+      "raw_gap": 0.14994758071564362,
+      "pool_max": 25.56187560701816
+    },
+    "stats_group": {
+      "profile": "legacy",
+      "language": "en",
+      "chunk_count": 337,
+      "own_group": true
+    },
+    "counterfactuals": [
+      {
+        "change": "idf_nonneg",
+        "rank": 10,
+        "restores": false
+      },
+      {
+        "change": "pool_avgdl",
+        "rank": 8,
+        "restores": true
+      },
+      {
+        "change": "pool_corpus",
+        "rank": 9,
+        "restores": false
+      },
+      {
+        "change": "no_df_clamp",
+        "rank": 10,
+        "restores": false
+      }
+    ],
+    "restoring_changes": [
+      "pool_avgdl"
+    ],
+    "cause": "length_normalization",
+    "reproduced": {
+      "tenant": {
+        "checked": 8,
+        "max_abs_diff": 0
+      },
+      "pool": {
+        "checked": 8,
+        "max_abs_diff": 0
+      }
+    },
+    "decomposition_tenant": [
+      {
+        "chunk_id": "3e967fdd-095f-666b-25fd-7d18469951a1",
+        "rank": 1,
+        "raw": 25.56187560701816,
+        "normalized": 1,
+        "length": 29,
+        "avg_length": 36.38278931750742,
+        "n": 337,
+        "group": {
+          "profile": "legacy",
+          "language": "en",
+          "chunk_count": 337,
+          "own_group": null
+        },
+        "terms": [
+          {
+            "term_index": 0,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.8478101296794716,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 1,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.8478101296794716,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 2,
+            "tf": 0,
+            "df": 4,
+            "n": 337,
+            "idf": 4.305565468579404,
+            "length_norm": 0.8478101296794716,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 3,
+            "tf": 1,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.8478101296794716,
+            "tf_weight": 1.090527592480291,
+            "contribution": 5.903170942951748,
+            "counter": true
+          },
+          {
+            "term_index": 4,
+            "tf": 1,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.8478101296794716,
+            "tf_weight": 1.090527592480291,
+            "contribution": 5.903170942951748,
+            "counter": true
+          },
+          {
+            "term_index": 5,
+            "tf": 1,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.8478101296794716,
+            "tf_weight": 1.090527592480291,
+            "contribution": 4.972668318256035,
+            "counter": true
+          },
+          {
+            "term_index": 6,
+            "tf": 1,
+            "df": 22,
+            "n": 337,
+            "idf": 2.6406433727708936,
+            "length_norm": 0.8478101296794716,
+            "tf_weight": 1.090527592480291,
+            "contribution": 2.8796944599068786,
+            "counter": true
+          },
+          {
+            "term_index": 7,
+            "tf": 1,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.8478101296794716,
+            "tf_weight": 1.090527592480291,
+            "contribution": 5.903170942951748,
+            "counter": true
+          }
+        ]
+      },
+      {
+        "chunk_id": "1963f8ef-c149-c932-6dd1-590600f9b4bb",
+        "rank": 2,
+        "raw": 16.399170052971662,
+        "normalized": 0.6415479953462091,
+        "length": 28,
+        "avg_length": 36.38278931750742,
+        "n": 337,
+        "group": {
+          "profile": "legacy",
+          "language": "en",
+          "chunk_count": 337,
+          "own_group": null
+        },
+        "terms": [
+          {
+            "term_index": 0,
+            "tf": 1,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 1.1040656196662533,
+            "contribution": 5.0344000152287,
+            "counter": true
+          },
+          {
+            "term_index": 1,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 2,
+            "tf": 2,
+            "df": 4,
+            "n": 337,
+            "idf": 4.305565468579404,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 1.470276103966184,
+            "contribution": 6.330370022514264,
+            "counter": true
+          },
+          {
+            "term_index": 3,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 4,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 5,
+            "tf": 1,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 1.1040656196662533,
+            "contribution": 5.0344000152287,
+            "counter": true
+          },
+          {
+            "term_index": 6,
+            "tf": 0,
+            "df": 22,
+            "n": 337,
+            "idf": 2.6406433727708936,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 7,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          }
+        ]
+      },
+      {
+        "chunk_id": "24df0378-9655-d137-cf27-ab2206062661",
+        "rank": 3,
+        "raw": 14.40281304282815,
+        "normalized": 0.5634489919383605,
+        "length": 72,
+        "avg_length": 36.38278931750742,
+        "n": 337,
+        "group": {
+          "profile": "legacy",
+          "language": "en",
+          "chunk_count": 337,
+          "own_group": null
+        },
+        "terms": [
+          {
+            "term_index": 0,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 1.7342182529973085,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 1,
+            "tf": 1,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 1.7342182529973085,
+            "tf_weight": 0.7140395320950106,
+            "contribution": 3.2559302338747504,
+            "counter": true
+          },
+          {
+            "term_index": 2,
+            "tf": 4,
+            "df": 4,
+            "n": 337,
+            "idf": 4.305565468579404,
+            "length_norm": 1.7342182529973085,
+            "tf_weight": 1.447115674779607,
+            "contribution": 6.2306512783710595,
+            "counter": true
+          },
+          {
+            "term_index": 3,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 1.7342182529973085,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 4,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 1.7342182529973085,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 5,
+            "tf": 2,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 1.7342182529973085,
+            "tf_weight": 1.0781507617226145,
+            "contribution": 4.916231530582341,
+            "counter": true
+          },
+          {
+            "term_index": 6,
+            "tf": 0,
+            "df": 22,
+            "n": 337,
+            "idf": 2.6406433727708936,
+            "length_norm": 1.7342182529973085,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 7,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 1.7342182529973085,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          }
+        ]
+      },
+      {
+        "chunk_id": "fefcc14b-7417-9c62-e13c-9a85718f6b79",
+        "rank": 4,
+        "raw": 6.5946325273324895,
+        "normalized": 0.25798703619079877,
+        "length": 35,
+        "avg_length": 95.03892215568862,
+        "n": 334,
+        "group": {
+          "profile": "legacy",
+          "language": "zh",
+          "chunk_count": 334,
+          "own_group": null
+        },
+        "terms": [
+          {
+            "term_index": 0,
+            "tf": 0,
+            "df": 1,
+            "n": 334,
+            "idf": 5.404177757247514,
+            "length_norm": 0.526202627350912,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 1,
+            "tf": 0,
+            "df": 1,
+            "n": 334,
+            "idf": 5.404177757247514,
+            "length_norm": 0.526202627350912,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 2,
+            "tf": 1,
+            "df": 2,
+            "n": 334,
+            "idf": 4.890349128221754,
+            "length_norm": 0.526202627350912,
+            "tf_weight": 1.3484993309118716,
+            "contribution": 6.5946325273324895,
+            "counter": true
+          },
+          {
+            "term_index": 3,
+            "tf": 0,
+            "df": 1,
+            "n": 334,
+            "idf": 5.404177757247514,
+            "length_norm": 0.526202627350912,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 4,
+            "tf": 0,
+            "df": 1,
+            "n": 334,
+            "idf": 5.404177757247514,
+            "length_norm": 0.526202627350912,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 5,
+            "tf": 0,
+            "df": 1,
+            "n": 334,
+            "idf": 5.404177757247514,
+            "length_norm": 0.526202627350912,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 6,
+            "tf": 0,
+            "df": 24,
+            "n": 334,
+            "idf": 2.539510783822852,
+            "length_norm": 0.526202627350912,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 7,
+            "tf": 0,
+            "df": 1,
+            "n": 334,
+            "idf": 5.404177757247514,
+            "length_norm": 0.526202627350912,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          }
+        ]
+      },
+      {
+        "chunk_id": "0dc155d2-9fa3-1647-dec1-e4edff128600",
+        "rank": 5,
+        "raw": 6.330370022514264,
+        "normalized": 0.24764888617078726,
+        "length": 28,
+        "avg_length": 36.38278931750742,
+        "n": 337,
+        "group": {
+          "profile": "legacy",
+          "language": "en",
+          "chunk_count": 337,
+          "own_group": null
+        },
+        "terms": [
+          {
+            "term_index": 0,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 1,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 2,
+            "tf": 2,
+            "df": 4,
+            "n": 337,
+            "idf": 4.305565468579404,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 1.470276103966184,
+            "contribution": 6.330370022514264,
+            "counter": true
+          },
+          {
+            "term_index": 3,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 4,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 5,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 6,
+            "tf": 0,
+            "df": 22,
+            "n": 337,
+            "idf": 2.6406433727708936,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 7,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.8271959872767312,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          }
+        ]
+      },
+      {
+        "chunk_id": "5052ff76-f233-4442-843e-fed4dbea21db",
+        "rank": 6,
+        "raw": 5.728058734017264,
+        "normalized": 0.22408601082639618,
+        "length": 8,
+        "avg_length": 36.29969418960245,
+        "n": 327,
+        "group": {
+          "profile": "legacy",
+          "language": "it",
+          "chunk_count": 327,
+          "own_group": null
+        },
+        "terms": [
+          {
+            "term_index": 0,
+            "tf": 0,
+            "df": 1,
+            "n": 327,
+            "idf": 5.382964840608321,
+            "length_norm": 0.415290648694187,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 1,
+            "tf": 1,
+            "df": 6,
+            "n": 327,
+            "idf": 3.901195366776083,
+            "length_norm": 0.415290648694187,
+            "tf_weight": 1.4682829736750371,
+            "contribution": 5.728058734017264,
+            "counter": true
+          },
+          {
+            "term_index": 2,
+            "tf": 0,
+            "df": 2,
+            "n": 327,
+            "idf": 4.869071729774468,
+            "length_norm": 0.415290648694187,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 3,
+            "tf": 0,
+            "df": 1,
+            "n": 327,
+            "idf": 5.382964840608321,
+            "length_norm": 0.415290648694187,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 4,
+            "tf": 0,
+            "df": 1,
+            "n": 327,
+            "idf": 5.382964840608321,
+            "length_norm": 0.415290648694187,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 5,
+            "tf": 0,
+            "df": 1,
+            "n": 327,
+            "idf": 5.382964840608321,
+            "length_norm": 0.415290648694187,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 6,
+            "tf": 0,
+            "df": 36,
+            "n": 327,
+            "idf": 2.0777277452021012,
+            "length_norm": 0.415290648694187,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 7,
+            "tf": 0,
+            "df": 1,
+            "n": 327,
+            "idf": 5.382964840608321,
+            "length_norm": 0.415290648694187,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          }
+        ]
+      },
+      {
+        "chunk_id": "6b6d6bf9-b2b6-13ea-37b7-890b2698ed82",
+        "rank": 7,
+        "raw": 5.5895148374283945,
+        "normalized": 0.21866606830266247,
+        "length": 20,
+        "avg_length": 36.38278931750742,
+        "n": 337,
+        "group": {
+          "profile": "legacy",
+          "language": "en",
+          "chunk_count": 337,
+          "own_group": null
+        },
+        "terms": [
+          {
+            "term_index": 0,
+            "tf": 1,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 1.2258046925058965,
+            "contribution": 5.5895148374283945,
+            "counter": true
+          },
+          {
+            "term_index": 1,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 2,
+            "tf": 0,
+            "df": 4,
+            "n": 337,
+            "idf": 4.305565468579404,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 3,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 4,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 5,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 6,
+            "tf": 0,
+            "df": 22,
+            "n": 337,
+            "idf": 2.6406433727708936,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 7,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          }
+        ]
+      },
+      {
+        "chunk_id": "9801984f-8e76-faec-138e-d1e9d32b286c",
+        "rank": 8,
+        "raw": 5.5895148374283945,
+        "normalized": 0.21866606830266247,
+        "length": 20,
+        "avg_length": 36.38278931750742,
+        "n": 337,
+        "group": {
+          "profile": "legacy",
+          "language": "en",
+          "chunk_count": 337,
+          "own_group": null
+        },
+        "terms": [
+          {
+            "term_index": 0,
+            "tf": 1,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 1.2258046925058965,
+            "contribution": 5.5895148374283945,
+            "counter": true
+          },
+          {
+            "term_index": 1,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 2,
+            "tf": 0,
+            "df": 4,
+            "n": 337,
+            "idf": 4.305565468579404,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 3,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 4,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 5,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 6,
+            "tf": 0,
+            "df": 22,
+            "n": 337,
+            "idf": 2.6406433727708936,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 7,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.662282848054808,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          }
+        ]
+      },
+      {
+        "chunk_id": "07ad5e98-9123-32b3-840b-3d9b4edad226",
+        "rank": 9,
+        "raw": 5.57960985371264,
+        "normalized": 0.21827857781221366,
+        "length": 25,
+        "avg_length": 36.29969418960245,
+        "n": 327,
+        "group": {
+          "profile": "legacy",
+          "language": "it",
+          "chunk_count": 327,
+          "own_group": null
+        },
+        "terms": [
+          {
+            "term_index": 0,
+            "tf": 0,
+            "df": 1,
+            "n": 327,
+            "idf": 5.382964840608321,
+            "length_norm": 0.7665332771693344,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 1,
+            "tf": 0,
+            "df": 6,
+            "n": 327,
+            "idf": 3.901195366776083,
+            "length_norm": 0.7665332771693344,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 2,
+            "tf": 1,
+            "df": 2,
+            "n": 327,
+            "idf": 4.869071729774468,
+            "length_norm": 0.7665332771693344,
+            "tf_weight": 1.1459288676306034,
+            "contribution": 5.57960985371264,
+            "counter": true
+          },
+          {
+            "term_index": 3,
+            "tf": 0,
+            "df": 1,
+            "n": 327,
+            "idf": 5.382964840608321,
+            "length_norm": 0.7665332771693344,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 4,
+            "tf": 0,
+            "df": 1,
+            "n": 327,
+            "idf": 5.382964840608321,
+            "length_norm": 0.7665332771693344,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 5,
+            "tf": 0,
+            "df": 1,
+            "n": 327,
+            "idf": 5.382964840608321,
+            "length_norm": 0.7665332771693344,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          },
+          {
+            "term_index": 6,
+            "tf": 0,
+            "df": 36,
+            "n": 327,
+            "idf": 2.0777277452021012,
+            "length_norm": 0.7665332771693344,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 7,
+            "tf": 0,
+            "df": 1,
+            "n": 327,
+            "idf": 5.382964840608321,
+            "length_norm": 0.7665332771693344,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": false
+          }
+        ]
+      },
+      {
+        "chunk_id": "16af6005-7d35-260c-d2d6-54f5e37bf87c",
+        "rank": 10,
+        "raw": 5.439567256712751,
+        "normalized": 0.21280000498943383,
+        "length": 22,
+        "avg_length": 36.38278931750742,
+        "n": 337,
+        "group": {
+          "profile": "legacy",
+          "language": "en",
+          "chunk_count": 337,
+          "own_group": true
+        },
+        "terms": [
+          {
+            "term_index": 0,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.7035111328602888,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 1,
+            "tf": 1,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.7035111328602888,
+            "tf_weight": 1.1929205418385895,
+            "contribution": 5.439567256712751,
+            "counter": true
+          },
+          {
+            "term_index": 2,
+            "tf": 0,
+            "df": 4,
+            "n": 337,
+            "idf": 4.305565468579404,
+            "length_norm": 0.7035111328602888,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 3,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.7035111328602888,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 4,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.7035111328602888,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 5,
+            "tf": 0,
+            "df": 3,
+            "n": 337,
+            "idf": 4.559873911072915,
+            "length_norm": 0.7035111328602888,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 6,
+            "tf": 0,
+            "df": 22,
+            "n": 337,
+            "idf": 2.6406433727708936,
+            "length_norm": 0.7035111328602888,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          },
+          {
+            "term_index": 7,
+            "tf": 0,
+            "df": 1,
+            "n": 337,
+            "idf": 5.413133040976618,
+            "length_norm": 0.7035111328602888,
+            "tf_weight": 0,
+            "contribution": 0,
+            "counter": true
+          }
+        ]
+      }
+    ],
+    "decomposition_pool_gold": {
+      "chunk_id": "16af6005-7d35-260c-d2d6-54f5e37bf87c",
+      "rank": 8,
+      "raw": 3.0297285959892895,
+      "normalized": 0.14374683118403633,
+      "length": 22,
+      "avg_length": 96.77333333333333,
+      "n": 75,
+      "group": null,
+      "terms": [
+        {
+          "term_index": 0,
+          "tf": 0,
+          "df": 3,
+          "n": 75,
+          "idf": 3.030823593365261,
+          "length_norm": 0.42050151556902726,
+          "tf_weight": 0,
+          "contribution": 0,
+          "counter": true
+        },
+        {
+          "term_index": 1,
+          "tf": 1,
+          "df": 8,
+          "n": 75,
+          "idf": 2.0720614343822135,
+          "length_norm": 0.42050151556902726,
+          "tf_weight": 1.4621808724955132,
+          "contribution": 3.0297285959892895,
+          "counter": true
+        },
+        {
+          "term_index": 2,
+          "tf": 0,
+          "df": 8,
+          "n": 75,
+          "idf": 2.0720614343822135,
+          "length_norm": 0.42050151556902726,
+          "tf_weight": 0,
+          "contribution": 0,
+          "counter": true
+        },
+        {
+          "term_index": 3,
+          "tf": 0,
+          "df": 1,
+          "n": 75,
+          "idf": 3.905334017277349,
+          "length_norm": 0.42050151556902726,
+          "tf_weight": 0,
+          "contribution": 0,
+          "counter": true
+        },
+        {
+          "term_index": 4,
+          "tf": 0,
+          "df": 1,
+          "n": 75,
+          "idf": 3.905334017277349,
+          "length_norm": 0.42050151556902726,
+          "tf_weight": 0,
+          "contribution": 0,
+          "counter": true
+        },
+        {
+          "term_index": 5,
+          "tf": 0,
+          "df": 3,
+          "n": 75,
+          "idf": 3.030823593365261,
+          "length_norm": 0.42050151556902726,
+          "tf_weight": 0,
+          "contribution": 0,
+          "counter": true
+        },
+        {
+          "term_index": 6,
+          "tf": 0,
+          "df": 32,
+          "n": 75,
+          "idf": 0.2915208487589465,
+          "length_norm": 0.42050151556902726,
+          "tf_weight": 0,
+          "contribution": 0,
+          "counter": true
+        },
+        {
+          "term_index": 7,
+          "tf": 0,
+          "df": 1,
+          "n": 75,
+          "idf": 3.905334017277349,
+          "length_norm": 0.42050151556902726,
+          "tf_weight": 0,
+          "contribution": 0,
+          "counter": true
+        }
+      ]
+    }
+  },
+  "all_zero": [
+    {
+      "fixture_mode": "prechunked",
+      "stats": "pool",
+      "items": 454,
+      "count": 22,
+      "classes": {
+        "no_term_overlap": 21,
+        "all_negative_idf": 0,
+        "mixed": 1
+      },
+      "negative_normalized": 18,
+      "reference_04_4_22": {
+        "count": 22,
+        "items": 454
+      },
+      "matches_04_4_22": true,
+      "golden": {
+        "version": 11,
+        "manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
+      },
+      "reference_golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4",
+      "summary_04_4_22": {
+        "count": 22,
+        "items": 454
+      },
+      "reproduced": {
+        "items": 454,
+        "max_abs_diff": 0,
+        "tolerance": 1e-9
+      },
+      "served_by": {
+        "pool": 454
+      },
+      "inputs_unavailable": 0
+    },
+    {
+      "fixture_mode": "prechunked",
+      "stats": "tenant",
+      "items": 454,
+      "count": 23,
+      "classes": {
+        "no_term_overlap": 21,
+        "all_negative_idf": 2,
+        "mixed": 0
+      },
+      "negative_normalized": 1,
+      "reference_04_4_22": {
+        "count": 23,
+        "items": 454
+      },
+      "matches_04_4_22": true,
+      "golden": {
+        "version": 11,
+        "manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4"
+      },
+      "reference_golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4",
+      "summary_04_4_22": {
+        "count": 23,
+        "items": 454
+      },
+      "reproduced": {
+        "items": 454,
+        "max_abs_diff": 0,
+        "tolerance": 1e-9
+      },
+      "served_by": {
+        "tenant": 454
+      },
+      "inputs_unavailable": 0
+    },
+    {
+      "fixture_mode": "ingest",
+      "stats": "pool",
+      "items": 602,
+      "count": 27,
+      "classes": {
+        "no_term_overlap": 24,
+        "all_negative_idf": 2,
+        "mixed": 1
+      },
+      "negative_normalized": 40,
+      "reference_04_4_22": {
+        "count": 27,
+        "items": 602
+      },
+      "matches_04_4_22": true,
+      "golden": {
+        "version": 13,
+        "manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
+      },
+      "reference_golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c",
+      "summary_04_4_22": {
+        "count": 28,
+        "items": 602
+      },
+      "reproduced": {
+        "items": 602,
+        "max_abs_diff": 0,
+        "tolerance": 1e-9
+      },
+      "served_by": {
+        "pool": 602
+      },
+      "inputs_unavailable": 0
+    },
+    {
+      "fixture_mode": "ingest",
+      "stats": "tenant",
+      "items": 602,
+      "count": 41,
+      "classes": {
+        "no_term_overlap": 24,
+        "all_negative_idf": 2,
+        "mixed": 15
+      },
+      "negative_normalized": 1,
+      "reference_04_4_22": {
+        "count": 41,
+        "items": 602
+      },
+      "matches_04_4_22": true,
+      "golden": {
+        "version": 13,
+        "manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c"
+      },
+      "reference_golden_manifest_sha256": "4fab9eb34cbc15f7a26c9302ef35c4f781d652d3625ee08050761e4329bcec7c",
+      "summary_04_4_22": {
+        "count": 41,
+        "items": 602
+      },
+      "reproduced": {
+        "items": 602,
+        "max_abs_diff": 0,
+        "tolerance": 1e-9
+      },
+      "served_by": {
+        "tenant": 602
+      },
+      "inputs_unavailable": 0
+    }
+  ],
+  "idf_floor_indicated": true,
+  "artifacts_04_4_22_sha256": {
+    "eval/config/phase44-local-rerank-stats-comparison.json": "37054fc730f9a5a943a0c54841af356440cee8e8060f758f8e60450792fe6b2e",
+    "eval/reports/phase-04.4-local-rerank-stats/gate.json": "203c86c6cc2b78651b87fa35c695d84f20b0baa9b3a7265e31178bdc2bb601ca",
+    "eval/reports/phase-04.4-local-rerank-stats/gate.md": "f062c81cec44edd723986908f1fe4ec449fcbac1bc9a773593babf51405180ed",
+    "eval/reports/phase-04.4-local-rerank-stats/impact.json": "d63bc04814c166803a704d4e0582e89180191ecfbeccfa8306744a4a8a8fdb18",
+    "eval/reports/phase-04.4-local-rerank-stats/impact.md": "f4f5593558e54187d5634c8f80be21b926b0b1b82581734bdba36f62b4cf5f00",
+    "eval/decisions/04.4-local-rerank-stats.md": "31c2232f28bd980846a6e751e1322ce8f12118463abf1d4e37e5d065b26a45aa"
+  },
+  "notes": [
+    "Diagnosis only: no product file, default, baseline, golden item, threshold or run config changed; rag_eval.phase44_gate was not called.",
+    "Runs repeat arms the 04.4-22 spec names (v2-default.json plus RAG_RERANK_LOCAL_STATS) into the ignored eval/out/04.4-23-*; they are not a registration.",
+    "No count of all-zero items under another idf form is computed or committed (D-61: gate (c) of plan 04.4-25).",
+    "Terms are named by their index in the query token list; no query text, chunk text or token string is recorded."
+  ]
+}
