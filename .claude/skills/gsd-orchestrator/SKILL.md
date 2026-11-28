@@ -85,6 +85,8 @@ For every request:
   | New milestone | `/gsd-new-milestone` (PROJECT, REQUIREMENTS, roadmapper) | fable |
   | Phase planning, and any plan revision | `/gsd-plan-phase` (discuss/CONTEXT → gsd-phase-researcher → gsd-pattern-mapper → gsd-planner → gsd-plan-checker, re-check after every fix) | fable plan, opus check |
   | Execution | `/gsd-execute-phase`, one plan per session | opus |
+  | Investigation of any failure (CI, gate, test, live symptom) | `/gsd-debug` (debug record under `.planning/debug/`; root cause, no "flake") | opus |
+  | Small fix or ad-hoc task, including in-train fixes | `/gsd-quick` (quick record and SUMMARY) | opus |
   | Code review of a plan or train | `/gsd-code-review` (REVIEW.md) | opus |
   | Phase acceptance | `/gsd-verify-work` with gsd-verifier (VERIFICATION.md) once the phase's last plan lands | opus |
   | Milestone close | `/gsd-audit-milestone`, then `/gsd-complete-milestone` | opus, sonnet |
