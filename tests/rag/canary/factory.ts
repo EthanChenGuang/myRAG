@@ -376,7 +376,14 @@ export async function createCanaryEnv(backend: BackendId, mode: DeploymentMode, 
     if (!store) return;
     const reports = await drainModule.drainUntilEmpty({ store, rpc: client, budgetMs: 60_000, batch: 100, trace: false, sink: () => undefined, maxSlices: 50 });
     const failed = reports.reduce((n, report) => n + report.failed + report.dead, 0);
-    if (failed > 0) throw new Error(`[Canary] ${failed} outbox rows failed to drain`);
+    if (failed > 0) {
+      // Codes and entity kinds only (last_error holds codes, never content), so a CI failure names its cause.
+      const rows = await db.query<{ target: string; entity: string; status: string; attempts: number; last_error: string | null }>(
+        "SELECT target, entity, status, attempts, last_error FROM public.vector_sync_outbox WHERE last_error IS NOT NULL OR status IN ('pending', 'leased', 'dead') ORDER BY id",
+      );
+      const detail = rows.rows.map((r) => `${r.target}:${r.entity}:${r.status}:${r.attempts}:${r.last_error ?? '-'}`).join(', ');
+      throw new Error(`[Canary] ${failed} outbox rows failed to drain (${detail || 'no row left'})`);
+    }
     readinessModule.resetReadinessCacheForTests();
   };
 
