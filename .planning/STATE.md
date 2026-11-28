@@ -3,13 +3,13 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-11-27 state sync from origin/main 00afa6d9 and ci/merge-train-39 c6f1b3f7; 704/833 plans have a SUMMARY on main, 42 only on a train branch, 10 only on an exec branch, 77 none; see Blockers/Concerns
-last_updated: "2026-11-28T20:36:55.705Z"
-state_head: e09a1bfceb823a17f647ba381e23bdb3525396fc
+last_updated: "2026-11-28T22:50:30.427Z"
+state_head: c5308abcdbb1c084b6cfde6b8fcfa6d8e6111bf3
 progress:
-  total_phases: 25
+  total_phases: 26
   completed_phases: 12
-  total_plans: 833
-  completed_plans: 706
+  total_plans: 859
+  completed_plans: 833
 package_legitimacy_03_1_04:
   approved_at: 2026-11-24
   lock_commit: 3e83978e482f67da5ce6d463f39251f3e21e8bf4
@@ -239,6 +239,7 @@ None yet.
 - Phase 4.1.1 inserted after Phase 4.1: Domain terminology dictionary in DB, expert-maintained; query expansion, index-time synonyms, zero-result log mining
 - Phase 5.1.1 inserted after Phase 5.1: Feedback loop + real domain test set (pulls EVAL-16/EVAL-17 forward): thumbs, failed-query mining into dictionary, training data and golden set
 - Phase 6.1 inserted after Phase 6: Embedding fine-tuning: synthetic queries, filtering, hard negatives, MNRL, document-level split, re-embed + profile switch
+- Phase 05.4 inserted after Phase 5: Prompt Injection Defense Layer 2: red-team gate registered per technique, existing switches as arms, carrier-aware rules, optional semantic detector (owner decision 2026-11-28) (URGENT)
 
 ## Deferred Items
 
