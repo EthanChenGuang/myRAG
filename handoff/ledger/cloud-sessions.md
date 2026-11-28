@@ -1249,3 +1249,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - Legal sequence (from medical template): corpus+license research and embedding re-eval report (fable) → gap analysis → owner approval → owner creates Supabase+Vercel projects → schema both modes → in-memory dev-set experiment (no DB writes) → baseline ingest (repo as is, no cleaning) → golden set → gated arms. Candidate catalog already has voyage-law-2 (03.1.1).
 - Finance afterwards: zh/it/en switchable, multilingual embedder, translation on.
 - Progress today: 07-54 done (exec/07-54 1ec23f76, mig 0748), 05.2.1-27 done (exec/05.2.1-27 1f89e9f1), retro quick records (quick/retro-train-fixes 8f2e2d5e), planning branches exec/plan-deferred-six 20f6c4a7 + exec/plan-0631-update 055aaa97 → all for train 47. Prod DB through t43; t44 EVAL ok (378bd59e1), PROD waits owner 跑. Prod app (Vercel) still at t37; NANGO_WEBHOOK_SECRET set in prod (Production, sensitive) 15:16Z.
+
+## 2026-11-28 15:33Z — OWNER (in person): legal on hold
+- Do NOT start any legal (or finance) work, research included. First finish all current plans, go live (prod DB + app deploy), and pass verification. Then REPORT to the owner and wait for the owner's go before starting legal.
