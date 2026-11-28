@@ -136,7 +136,8 @@ function hostedFake(seen: RerankOptions[]): Reranker {
     scoreSemantics: 'calibrated',
     supportedLanguages: ['en'],
     async rerank(_query, docs, opts) {
-      const { signal: _signal, ...rest } = opts;
+      const rest: Partial<RerankOptions> = { ...opts };
+      delete rest.signal;
       seen.push(rest as RerankOptions);
       return { scores: docs.map((_, index) => ({ index, score: 0.9 - index * 0.1 })) };
     },
@@ -217,7 +218,18 @@ describe('rank stage with RAG_RERANK_LOCAL_IDF (04.4-24)', () => {
     expect(lucene.out.rerank.model).toBe(classic.out.rerank.model);
     expect([...lucene.out.rerank.scoreByChunk.entries()]).toEqual([...classic.out.rerank.scoreByChunk.entries()]);
     expect(lucene.out.gate).toEqual(classic.out.gate);
-    const shape = (rows: typeof classic.stages) => rows.map(({ name, status, reason, detail, candidatesIn, candidatesOut, counts }) => ({ name, status, reason, detail, candidatesIn, candidatesOut, counts }));
+    const shape = (rows: typeof classic.stages) => rows.map(({ name, status, reason, detail, candidates_in, candidates_out, counts, rules, versions, attributes }) => ({
+        name,
+        status,
+        reason,
+        detail,
+        candidates_in,
+        candidates_out,
+        counts,
+        rules,
+        versions,
+        attributes,
+      }));
     expect(shape(lucene.stages)).toEqual(shape(classic.stages));
   });
 

@@ -42,7 +42,12 @@ export interface RerankOptions {
   queryByDoc?: string[];
   /** local_bm25 only; absent means pool statistics (today's scoring). */
   localStats?: LocalStatsProvider;
+  /** 04.4-24 D-60: local_bm25 only; absent or classic is today's idf. Passed by the rank stage only while lucene is effective. */
+  localIdf?: LocalIdfMode;
 }
+
+/** 04.4-24 D-60: classic ln((N - df + 0.5) / (df + 0.5)); lucene ln(1 + (N - df + 0.5) / (df + 0.5)), the form of rag_bm25_search_chunks. */
+export type LocalIdfMode = 'classic' | 'lucene';
 
 /** 04.4-21: which statistics served a local_bm25 call that was given a provider; absent when no provider was given. */
 export type LocalStatsSource = 'tenant' | 'pool';
