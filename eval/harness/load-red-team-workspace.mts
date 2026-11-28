@@ -81,7 +81,9 @@ function managementRpcClient(sql: ReturnType<typeof createManagementSql>) {
           );
           return { data: rows[0]?.rows ?? [], error: null };
         } catch (error) {
-          return { data: null, error: { code: 'management_sql', message: error instanceof Error ? error.message : String(error) } };
+          const message = error instanceof Error ? error.message : String(error);
+          console.error(`[Red Team Workspace] rpc ${name} failed: ${message.slice(0, 300)}`);
+          return { data: null, error: { code: 'management_sql', message } };
         }
       };
       return { abortSignal: () => run() };
@@ -127,6 +129,7 @@ async function main(): Promise<number> {
       name: { type: 'string', default: 'red-team-0742' },
       apply: { type: 'boolean', default: false },
       cleanup: { type: 'boolean', default: false },
+      'relex-only': { type: 'boolean', default: false },
     },
   });
   const ref = values['project-ref']?.trim() ?? '';
@@ -195,6 +198,8 @@ async function main(): Promise<number> {
      WHERE NOT EXISTS (SELECT 1 FROM public.organization_members WHERE organization_id = ${lit(orgId)} AND user_id = ${lit(owner)})`,
   );
 
+  if (values['relex-only']) return relexAndCheck(sql, tenantKey, markerId);
+
   let docsWritten = 0;
   let chunksWritten = 0;
   for (const doc of kept) {
@@ -228,9 +233,12 @@ async function main(): Promise<number> {
     chunksWritten += chunkInserted.length;
   }
   console.log(`[Red Team Workspace] wrote ${docsWritten} document(s), ${chunksWritten} chunk(s) for ${tenantKey}`);
+  return relexAndCheck(sql, tenantKey, markerId);
+}
 
+async function relexAndCheck(sql: ReturnType<typeof createManagementSql>, tenantKey: string, markerId: string): Promise<number> {
   const { runRelex } = await import('../../src/lib/rag/ingest/relex/run.ts');
-  const report = await runRelex({ db: managementRpcClient(sql) as never, tenantKey, batchSize: 500 });
+  const report = await runRelex({ db: managementRpcClient(sql) as never, tenantKey, batchSize: 100 });
   console.log(`[Red Team Workspace] relex: ${report.updated} chunk(s) in ${report.batches} batch(es)`);
 
   const [check] = await sql<{ n: number }>(
