@@ -424,3 +424,9 @@
 - HTTP smoke A1-A6 (no secrets), new build identical to the train 37 baseline taken before the deploy: A1 200; A2 /config-ui 500,
   /config-ui/index.html 308, /config not-found body; A3 503 Nango not enabled; A4 500; A5 401/401/405; A6 embed disabled.
 - Manual checks M1-M11 need a signed-in session (owner or orchestrator).
+
+## 2026-11-28 EVAL item 21 (07-42 red-team), owner chose plan A
+- Live --base-url run needs a dedicated EVAL red-team workspace (not the medical org) loaded with eval/fixtures/corpus, the 33
+  attack-corpus items' documents and the RTM-WORKSPACE-SYNTHETIC-0742 marker document. Orchestrator to create and load it (needs the EVAL
+  service-role key) and send the workspace id and marker uuid. Then I set RAG_EVAL_ENDPOINT_ENABLED=true, add the scope,
+  RAG_DOMAIN_EXPERT_REVIEW=true, ask for one EVAL redeploy (owner consent), run, restore and log. RAG_EVAL_SECRET kept (owner).
