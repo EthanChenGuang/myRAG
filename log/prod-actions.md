@@ -483,3 +483,14 @@
   the previous step: RAG_DOMAIN_EXPERT_REVIEW=false, RAG_CONTEXT_TAGGING=false, RAG_INJECTION_CHECK=off (left as variables, set to the
   default values; no delete). RAG_EVAL_ALLOWED_SCOPES=medical org. Kept: OPENROUTER_API_KEY, RAG_OPENAI_EMBEDDINGS_VIA, RAG_EVAL_SECRET
   (owner keeps it), the red-team workspace (owner keeps it). EVAL redeploy requested.
+
+## 2026-11-28 EVAL voice search latency diagnosis, Step A (read-only SQL; plan .planning/debug/voice-search-latency-dub1.md @ 4fb88250)
+- Owner approved the EVAL-only probe (via the orchestrator ~22:50Z). All queries under SET TRANSACTION READ ONLY on fsgaeysipkukqoocgzbx.
+- A2: medical org current ready chunks 25039; metadata 22 MB, content 22 MB. rag_access_enforced() false.
+- A1 (pg_stat_statements): the voice keyword fallback queries (PostgREST, document_chunks where metadata->>k ilike … OR … and
+  document_id = ANY(…)) are the heaviest statements: 185 calls mean 571 ms (max 6540), 115 calls mean 318 ms (max 1178), 60 calls
+  mean 211 ms; about 155 s total; 190k shared blocks read on the first. The search RPC does not show up as a separate top statement.
+- A3 (EXPLAIN ANALYZE, match_documents_by_workspace, 25 results, medical org, stored vector): threshold 0.15 -> 418.6 ms
+  (710 blocks read from disk, 1400 hit); threshold 0.5 -> 7.9 ms (0 read, 2110 hit). Same 15 rows. The low voice threshold makes the
+  RPC about 50x slower; the 0.15 run was also the first to touch disk, so part of the gap may be cache. Both H1 (keyword fallback) and
+  H2 (threshold) are visible.
