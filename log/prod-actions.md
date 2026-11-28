@@ -445,3 +445,7 @@
   RAG_OUTPUT_GUARD, RAG_SECURITY_EVENTS is set (checked by name, read-only). The run is the defaults-off baseline, not the recommended
   configuration (eval/config/runs/sec-recommended.json: tagging on, injection check drop).
 - Report copied to reports/red-team/2026-11-28-f049c465-report.md (ids, techniques and signals only).
+- Owner chose "1": sec rerun, then dub1 latency probe, then restore. Env on myrag-medical-eval for the rerun (sec-recommended.json):
+  RAG_CONTEXT_TAGGING=true, RAG_INJECTION_CHECK=drop (new, plain). EVAL redeploy requested.
+- Queued from the orchestrator: PROD Italian language read-only checks (branch quick/prod-add-italian 4515a0fd); waiting for the
+  owner's "跑"; will use read-only SQL through the connector.
