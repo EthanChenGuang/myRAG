@@ -3741,7 +3741,7 @@ app.get('/api/config/query-layer/status', (req, res) => {
   }
 });
 
-const languageSettings = require('./rag/language-settings-context');
+const languageSettings = require('../config/rag/language-settings-context.cjs');
 const languageChangePlan = require('../config/rag/language-change-plan.cjs');
 
 const MAX_LANGUAGE_ENTRIES = 64;
