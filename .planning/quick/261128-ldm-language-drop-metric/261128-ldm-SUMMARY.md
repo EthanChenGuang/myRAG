@@ -45,6 +45,7 @@ Base: `main` at `1e18d2a6`.
   - a drift guard: `MONITOR_DROP_METRICS` equals the writer's `LANGUAGE_COUNT_METRICS` plus `LANGUAGE_JUDGE_METRIC` and the Pydantic `MonitorBandMetric`, with labels in en, zh and it.
 - `tests/rag/monitor/language-drop.test.ts`: the end-to-end daily run on PGlite stores `band.metric = refusal_rate` and the webhook payload carries it. `fromAlertRow` and `alertFromRow` read it back. A row with the key stripped parses with `metric` null.
 - The monitor vitest set: 11 files, 229 tests pass.
+- Every vitest file that references the monitor panel, `src/lib/rag/monitor/`, `MonitorAlert`, `contracts.generated`, `count.item` or `samples.json`: 198 files, 3942 pass, 1 skipped, 0 fail. The unfiltered `npx vitest run` exceeded a 20-minute local timeout and gave no result, so CI is the full-suite check.
 - `node --import tsx --test` over `monitor-daily`, `monitor-storage` and `language-quality-cells`: 88 tests, 87 pass, 1 skipped, 0 fail.
 - `tests/contracts.test.ts` and `tests/schema-parity.test.ts`: 565 pass.
 - Sidecar `test_monitor_contracts.py` and `test_revision4_contracts.py`: 121 pass.
