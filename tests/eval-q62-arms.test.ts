@@ -40,6 +40,28 @@ describe('Phase 6.2 comparison arms (06.2-30, D-10)', () => {
   });
 });
 
+describe('Phase 6 D-06 revision 1 arms (06.2-47)', () => {
+  test('floor-translated is single-pass plus RAG_REFUSAL_FLOOR_TRANSLATED and nothing else', () => {
+    const reference = load('single-pass');
+    const candidate = load('floor-translated');
+    expect(candidate.name).toBe('q62-floor-translated');
+    expect(candidate.env).toEqual({ ...reference.env, RAG_REFUSAL_FLOOR_TRANSLATED: 'true' });
+    expect(candidate.overrides).toEqual(reference.overrides);
+    expect(candidate.selectedModel).toBe(reference.selectedModel);
+    expect(candidate.entryProfile).toBeUndefined();
+  });
+
+  test('voice-translate-floor is voice-translate plus RAG_REFUSAL_FLOOR_TRANSLATED and nothing else', () => {
+    const reference = load('voice-translate');
+    const candidate = load('voice-translate-floor');
+    expect(candidate.name).toBe('q62-voice-translate-floor');
+    expect(candidate.entryProfile).toBe('voice');
+    expect(candidate.env).toEqual({ ...reference.env, RAG_REFUSAL_FLOOR_TRANSLATED: 'true' });
+    expect(candidate.overrides).toEqual(reference.overrides);
+    expect(candidate.selectedModel).toBeUndefined();
+  });
+});
+
 describe('run-config selected_model (D-19, D-20)', () => {
   test('accepts auto or a model id and is absent by default', () => {
     expect(parseRunConfig({ name: 'plain', env: {} }, 'test').selectedModel).toBeUndefined();

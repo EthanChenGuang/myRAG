@@ -24,6 +24,7 @@ def _refusal(args: argparse.Namespace) -> int:
             write_floor=args.write_floor,
             golden=resolve_cli_path(args.golden),
             fixture_mode=args.fixture_mode,
+            floor_basis=args.floor_basis,
         )
     except HarnessError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -31,6 +32,15 @@ def _refusal(args: argparse.Namespace) -> int:
     except (CalibrationError, OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_USAGE
+    if result.floor_basis == "translated":
+        fit = result.translated_floor
+        status = fit.status if fit is not None else "uncalibrated"
+        value = fit.context_threshold_translated if fit is not None else None
+        print(f"translated floor ({result.source}): status {status}, context_threshold_translated {value}")
+        print(f"wrote {resolve_cli_path(args.out) / refusal.RESULT_NAME} and {resolve_cli_path(args.out) / refusal.REPORT_NAME}")
+        if result.floor_written:
+            print(f"wrote the {result.floor_mode} translated fixture floor (status {status}) to {result.floor_path}")
+        return EXIT_OK
     counts: dict[str, int] = {}
     for record in result.cells:
         counts[record.cell.status] = counts.get(record.cell.status, 0) + 1
@@ -241,6 +251,13 @@ def main(argv: list[str] | None = None) -> int:
         "--write-floor",
         action="store_true",
         help="write only the fixture similarity floor of --fixture-mode into that mode's floor file (eval/config/fixture-score-calibration.json, .ingest.json for ingest) (fixture runs only)",
+    )
+    cmd.add_argument(
+        "--floor-basis",
+        choices=("dense", "translated"),
+        default="dense",
+        help="translated: fit context_threshold_translated on the dev split from traces with a translated variant, reading floor_similarity; "
+        "--write-floor then writes eval/config/fixture-score-calibration[.ingest].translated.json; no cells, no --write-thresholds (06.2-47)",
     )
     cmd.set_defaults(handler=_refusal)
     cmd = commands.add_parser("dup-clusters", help="fit the duplicate-cluster threshold precision first from labelled candidate pairs")

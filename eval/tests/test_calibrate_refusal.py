@@ -1060,3 +1060,211 @@ def test_report_shows_the_sweep_the_chosen_rows_and_which_error_each_mode_favour
     assert "95% upper" in report
     sweep_lines = [line for line in report.splitlines() if line.startswith("| ") and "chosen" not in line.lower()]
     assert sum(1 for line in sweep_lines if "strict" in line) >= 1
+
+
+# ---------- 06.2-47: floor fit on the translated basis (Phase 6 D-06 revision 1)
+
+from rag_sidecar.contracts.query import QueryPlan
+
+TRANSLATED_KEY = "context_threshold_translated"
+NO_RERANKER_CONFIG = REPO / "eval" / "config" / "runs" / "q62-floor-translated.json"
+
+
+def _plan(kinds: tuple[str, ...]) -> QueryPlan:
+    return QueryPlan.model_validate(
+        {
+            "original": "q",
+            "standalone": "q",
+            "language": "en",
+            "gate": {"rewrite": True, "transforms": ["translate"], "reasons": ["R8_LANGUAGE_MISMATCH"], "lang": "en", "protected_tokens": []},
+            "variants": [{"text": "q", "language": "zh" if kind == "translated" else "en", "kind": kind, "protected_ok": True} for kind in kinds],
+            "sub_questions": [],
+            "skipped": [],
+            "framework": "llamaindex",
+        }
+    )
+
+
+def _floor_trace(item_id: str, floors: list[float | None], *, similarity: float = 0.01, translated: bool = True, image: float | None = None) -> RagTrace:
+    candidates = [
+        TraceCandidate(rank=i, chunk_id=f"c{i}", document_id=f"d{i}", content="t", similarity=similarity, has_image=False, language="zh", floor_similarity=f)
+        for i, f in enumerate(floors, start=1)
+    ]
+    if image is not None:
+        candidates.append(
+            TraceCandidate(rank=len(candidates) + 1, chunk_id="img", document_id="dimg", content="t", similarity=similarity, has_image=True, language="zh", floor_similarity=image)
+        )
+    base = _calibration_trace([], item_id=item_id)
+    return base.model_copy(update={"candidates": candidates, "query_plan": _plan(("original", "translated") if translated else ("original",))})
+
+
+TR_DEV_ANSWERABLE = [0.60, 0.62, 0.64, 0.66, 0.70, 0.72]
+TR_DEV_NO_ANSWER = [0.20, 0.25, 0.30]
+TR_TEST_ANSWERABLE = [0.01, 0.02]
+TR_TEST_NO_ANSWER = [0.99]
+
+
+def _translated_world(tmp_path: Path, *, dev_answerable=TR_DEV_ANSWERABLE, dev_no_answer=TR_DEV_NO_ANSWER):
+    items, floors = [], {}
+    for split, answerable, values, prefix in [
+        ("dev", True, dev_answerable, "en-tr-a"),
+        ("dev", False, dev_no_answer, "en-tr-n"),
+        ("test", True, TR_TEST_ANSWERABLE, "en-tr-ta"),
+        ("test", False, TR_TEST_NO_ANSWER, "en-tr-tn"),
+    ]:
+        for item_id, value in zip(_ids(split, len(values), prefix), values):
+            items.append(_golden_item(item_id, split, answerable, language="en"))
+            floors[item_id] = value
+    path = tmp_path / "golden.jsonl"
+    write_golden(path, items)
+    return path, items, floors
+
+
+class _TranslatedRunner:
+    def __init__(self, floors, *, untranslated: frozenset[str] = frozenset()):
+        self.floors = floors
+        self.untranslated = untranslated
+        self.calls: list[dict] = []
+
+    def __call__(self, **kwargs):
+        self.calls.append(kwargs)
+        golden = load_golden(Path(kwargs["golden"]))
+        traces = [
+            _floor_trace(item.id, [self.floors[item.id], self.floors[item.id] / 2], translated=item.id not in self.untranslated)
+            for item in golden
+        ]
+        return HarnessRun(out_dir=Path(kwargs["out"]), golden_path=Path(kwargs["golden"]), run_config_path=Path(kwargs["run_config"]), argv=[], traces=traces)
+
+
+def _fit_translated():
+    fit = getattr(refusal_module, "fit_translated_floor", None)
+    assert callable(fit), "rag_eval.calibrate.refusal.fit_translated_floor is missing"
+    return fit
+
+
+def _translated_run(tmp_path: Path, golden: Path, runner, **kwargs):
+    kwargs.setdefault("thresholds_path", _empty_thresholds(tmp_path))
+    kwargs.setdefault("floor_path", tmp_path / "fixture-score-calibration.json")
+    kwargs.setdefault("translated_floor_path", tmp_path / "fixture-score-calibration.translated.json")
+    return run_refusal_calibration(NO_RERANKER_CONFIG, tmp_path / "out", golden=golden, runner=runner, now=DAY, floor_basis="translated", **kwargs)
+
+
+def test_translated_fit_reads_floor_similarity_of_translated_dev_traces_only(tmp_path):
+    fit = _fit_translated()
+    _, items, floors = _translated_world(tmp_path)
+    traces = [_floor_trace(i.id, [floors[i.id], 0.05], similarity=0.01) for i in items]
+    result = fit(traces, items, CONFIG, environment="fixture")
+    assert result.status == "calibrated"
+    assert result.context_threshold_translated == pytest.approx((0.30 + 0.60) / 2)
+    assert (result.dev.answerable_count, result.dev.no_answer_count) == (6, 3)
+    assert result.dev.false_refusal_rate == 0.0
+    assert result.target_false_refusal == CONFIG.target_false_refusal
+
+
+def test_translated_fit_skips_traces_without_a_translated_variant_and_never_reads_similarity(tmp_path):
+    fit = _fit_translated()
+    _, items, floors = _translated_world(tmp_path)
+    plain = next(i.id for i in items if i.split == "dev" and i.answerable)
+    blank = next(i.id for i in items if i.split == "dev" and not i.answerable)
+    traces = []
+    for i in items:
+        if i.id == plain:
+            traces.append(_floor_trace(i.id, [0.99], translated=False))
+        elif i.id == blank:
+            traces.append(_floor_trace(i.id, [None, None], similarity=0.95))
+        else:
+            traces.append(_floor_trace(i.id, [floors[i.id]]))
+    result = fit(traces, items, CONFIG, environment="fixture")
+    assert (result.dev.answerable_count, result.dev.no_answer_count) == (5, 2)
+    assert result.excluded_no_translated_variant == 1
+    assert result.excluded_no_floor_similarity == 1
+
+
+def test_translated_fit_applies_the_image_rule_to_floor_similarity(tmp_path):
+    fit = _fit_translated()
+    _, items, floors = _translated_world(tmp_path)
+    rescued = next(i.id for i in items if i.split == "dev" and not i.answerable and floors[i.id] == 0.20)
+    traces = [_floor_trace(i.id, [floors[i.id]], image=0.3 if i.id == rescued else None) for i in items]
+    result = fit(traces, items, CONFIG, environment="fixture")
+    assert result.dev.correct_refusal_rate == pytest.approx(2 / 3)
+
+
+def test_translated_fit_never_reads_a_test_split_item(tmp_path):
+    fit = _fit_translated()
+    _, items, floors = _translated_world(tmp_path)
+    poisoned = {**floors, **{i.id: (0.0 if i.answerable else 0.999) for i in items if i.split == "test"}}
+    base = fit([_floor_trace(i.id, [floors[i.id]]) for i in items], items, CONFIG, environment="fixture")
+    other = fit([_floor_trace(i.id, [poisoned[i.id]]) for i in items], items, CONFIG, environment="fixture")
+    assert base == other
+
+
+def test_translated_fit_below_the_dev_minimums_is_insufficient_data(tmp_path):
+    fit = _fit_translated()
+    _, items, floors = _translated_world(tmp_path, dev_answerable=[0.6, 0.7], dev_no_answer=[0.2])
+    result = fit([_floor_trace(i.id, [floors[i.id]]) for i in items], items, CONFIG, environment="fixture")
+    assert result.status == "insufficient_data"
+    assert result.context_threshold_translated is None
+
+
+def test_translated_run_writes_only_the_translated_file_and_no_cells(tmp_path):
+    _fit_translated()
+    golden, _, floors = _translated_world(tmp_path)
+    thresholds = _empty_thresholds(tmp_path)
+    before = thresholds.read_bytes()
+    floor_path = tmp_path / "fixture-score-calibration.json"
+    floor_path.write_text('{"sentinel": true}\n', encoding="utf-8")
+    result = _translated_run(tmp_path, golden, _TranslatedRunner(floors), thresholds_path=thresholds, write_floor=True)
+    assert floor_path.read_text(encoding="utf-8") == '{"sentinel": true}\n'
+    assert thresholds.read_bytes() == before
+    assert result.cells == []
+    written = json.loads((tmp_path / "fixture-score-calibration.translated.json").read_text(encoding="utf-8"))
+    entry = written["modes"]["prechunked"]
+    assert entry["status"] == "calibrated"
+    assert list(entry["score_calibration"]) == [TRANSLATED_KEY]
+    assert 0 < entry["score_calibration"][TRANSLATED_KEY] < 1
+    assert entry["golden_sha256"] == result.golden_sha256
+
+
+def test_translated_run_insufficient_data_writes_an_empty_score_calibration(tmp_path):
+    _fit_translated()
+    golden, _, floors = _translated_world(tmp_path, dev_answerable=[0.6, 0.7], dev_no_answer=[0.2])
+    _translated_run(tmp_path, golden, _TranslatedRunner(floors), write_floor=True, fixture_mode="ingest")
+    written = json.loads((tmp_path / "fixture-score-calibration.translated.json").read_text(encoding="utf-8"))
+    entry = written["modes"]["ingest"]
+    assert entry["status"] == "insufficient_data"
+    assert entry["score_calibration"] == {}
+
+
+def test_translated_run_reads_the_dev_split_only_and_refuses_write_thresholds(tmp_path):
+    _fit_translated()
+    golden, _, floors = _translated_world(tmp_path)
+    runner = _TranslatedRunner(floors)
+    with pytest.raises(CalibrationError, match="write-thresholds"):
+        _translated_run(tmp_path, golden, runner, write=True)
+    result = _translated_run(tmp_path, golden, runner)
+    assert result.translated_floor is not None and result.translated_floor.status == "calibrated"
+    assert result.floor_basis == "translated"
+
+
+def test_default_basis_result_carries_no_translated_fields(tmp_path):
+    golden, _, scores = _world(tmp_path)
+    _calibrate(tmp_path, _Runner(scores), golden)
+    on_disk = json.loads((tmp_path / "out" / "refusal-calibration-result.json").read_text(encoding="utf-8"))
+    assert "floor_basis" not in on_disk and "translated_floor" not in on_disk
+    report = (tmp_path / "out" / "report.md").read_text(encoding="utf-8")
+    assert "translated" not in report.lower()
+    assert hasattr(refusal_module, "TRANSLATED_FLOOR_PATHS"), "translated floor paths are missing"
+
+
+def test_cli_floor_basis_option(tmp_path, monkeypatch, capsys):
+    with pytest.raises(SystemExit):
+        cli_main(["refusal", "--help"])
+    assert "--floor-basis" in capsys.readouterr().out
+    golden, _, floors = _translated_world(tmp_path)
+    target = tmp_path / "translated.json"
+    monkeypatch.setattr(refusal_module, "_dev_runner", _TranslatedRunner(floors), raising=False)
+    monkeypatch.setattr(refusal_module, "TRANSLATED_FLOOR_PATHS", {"prechunked": target, "ingest": target}, raising=False)
+    code = cli_main(["refusal", "--floor-basis", "translated", "--run-config", str(NO_RERANKER_CONFIG), "--out", str(tmp_path / "d"), "--golden", str(golden), "--write-floor"])
+    assert code == 0
+    assert target.is_file()
+    assert cli_main(["refusal", "--floor-basis", "translated", "--run-config", str(NO_RERANKER_CONFIG), "--out", str(tmp_path / "e"), "--golden", str(golden), "--write-thresholds"]) == 2

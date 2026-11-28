@@ -255,8 +255,12 @@ def test_every_switch_is_keyed_by_its_variable_and_eligible_on_the_synthetic_set
         "RAG_MODEL_ROUTING",
         "RAG_SCOPE_GATE",
         VOICE_KEY,
+        "RAG_REFUSAL_FLOOR_TRANSLATED",
     }
-    assert {switch.name: switch.eligible for switch in rec.switches} == {name: True for name in qa.SWITCH_NAMES}
+    # 06.2-47: the D-06 entry has no arm in this set, so it reads not_measured; the eight 06.2-39 entries stay eligible.
+    floor = entry(rec, "RAG_REFUSAL_FLOOR_TRANSLATED")
+    assert (floor.eligible, floor.notes.startswith("not_measured")) == (False, True)
+    assert {s.name: s.eligible for s in rec.switches if s.name != floor.name} == {n: True for n in qa.SWITCH_NAMES if n != floor.name}
     assert "category:scoped_compound" in entry(rec, "RAG_QUERY_DECOMPOSE_COMPLETENESS").improved_slices
     assert (out / "report.json").is_file() and (out / "report.md").is_file()
 
@@ -451,3 +455,254 @@ def test_query_additions_is_registered_in_the_compare_cli(capsys):
     with pytest.raises(SystemExit):
         compare_main(["query-additions", "--help"])
     assert "--decision" in capsys.readouterr().out
+
+
+# ---------- 06.2-47: RAG_REFUSAL_FLOOR_TRANSLATED (Phase 6 D-06 revision 1, owner's gate)
+
+FLOOR_KEY = "RAG_REFUSAL_FLOOR_TRANSLATED"
+EIGHT = [name for name in qa.SWITCH_NAMES if name != FLOOR_KEY]
+
+
+def dom_no_answer(n: int, topic: str, refused: bool, *, split: str = "dev", language: str = "en") -> dict:
+    return item(
+        f"{language}-dom-no-answer-{topic}-{n:03d}",
+        language=language,
+        category="no_answer",
+        answerable=False,
+        refused=refused,
+        split=split,
+        span_count=0,
+        spans_hit_at_5=0,
+        spans_hit_at_10=0,
+        first_hit_rank=None,
+    )
+
+
+def dom_answerable(n: int, refused: bool, *, split: str = "dev") -> dict:
+    return item(
+        f"xl-dom-en-zh-{n:03d}",
+        category="cross_lingual",
+        evidence_language="zh",
+        refused=refused,
+        split=split,
+        spans_hit_at_5=0 if refused else 1,
+        spans_hit_at_10=0 if refused else 1,
+        first_hit_rank=None if refused else 1,
+    )
+
+
+def dom_set(*, near_answered: int = 0, far_answered: int = 0, refused_answerable: int = 3, near: int = 10, far: int = 10, split: str = "dev") -> list[dict]:
+    rows = [dom_no_answer(i, "near", refused=i >= near_answered, split=split) for i in range(near)]
+    rows += [dom_no_answer(i, "far", refused=i >= far_answered, split=split) for i in range(far)]
+    rows += [dom_answerable(i, refused=i < refused_answerable, split=split) for i in range(3)]
+    return rows
+
+
+def dom_golden(root: Path, rows: list[dict]) -> Path:
+    path = root / "golden.jsonl"
+    lines = []
+    for row in rows:
+        topic = "near_topic" if "-near-" in row["item_id"] else "far_topic" if "-far-" in row["item_id"] else None
+        tags = ["dominant_language", "phase62", *([topic] if topic else [])]
+        lines.append(json.dumps({"id": row["item_id"], "answerable": row["answerable"], "tags": tags}))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def translated_floor(root: Path, status: str = "calibrated", value: float | None = 0.4) -> Path:
+    path = root / "fixture-score-calibration.translated.json"
+    score = {"context_threshold_translated": value} if value is not None else {}
+    payload = {"schema_version": 2, "source": "fixture", "modes": {"prechunked": {"status": status, "score_calibration": score, "golden_sha256": "a" * 64}}}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
+def write_gated_arm(root: Path, name: str, items: list[dict], gate_split: str) -> Path:
+    directory = write_arm(root, name, items)
+    report = json.loads((directory / "report.json").read_text(encoding="utf-8"))
+    report["golden_filter"]["gate_split"] = gate_split
+    (directory / "report.json").write_text(json.dumps(report) + "\n", encoding="utf-8")
+    return directory
+
+
+def floor_runs(tmp_path: Path, *, reference=None, precal=None, candidate=None, extra=(), skip=()) -> tuple[list[Path], Path]:
+    """The synthetic set plus the D-06 arms; every dominant row is added to all arms, the single-pass one is the reference."""
+    root = tmp_path / "runs"
+    ref = reference if reference is not None else dom_set()
+    base = GENERAL + NO_ANSWER + list(extra)
+    runs = [p for p in arms(root, **{"single-pass": (base + ref, None)}) if p.name not in skip]
+    for name, rows in (("floor-translated-precal", precal), ("floor-translated", candidate)):
+        if f"q62-{name}" in skip:
+            continue
+        runs.append(write_arm(root, name, base + (rows if rows is not None else dom_set(refused_answerable=0))))
+    golden = dom_golden(tmp_path, ref + (candidate or []) + (precal or []))
+    return runs, golden
+
+
+def floor_entry(tmp_path: Path, runs: list[Path], golden: Path, floor: Path | None = None):
+    floor = floor if floor is not None else translated_floor(tmp_path)
+    code, out, decision = run_floor_tool(tmp_path, runs, "--golden", str(golden), "--translated-floor", str(floor))
+    assert code == 0
+    return entry(record(decision), FLOOR_KEY), out, decision
+
+
+def run_floor_tool(tmp_path: Path, runs: list[Path], *extra: str):
+    """run_tool, with a usage error reported as an exit code so the assertion names it."""
+    try:
+        return run_tool(tmp_path, runs, *extra)
+    except SystemExit as exc:
+        return f"usage error {exc.code}", tmp_path / "report", tmp_path / "decision.json"
+
+
+def test_floor_translated_is_a_switch_of_the_record():
+    assert FLOOR_KEY in qa.SWITCH_NAMES
+    assert len(EIGHT) == 8
+
+
+def test_floor_translated_equal_false_answers_no_regression_and_fewer_false_refusals_is_eligible(tmp_path):
+    runs, golden = floor_runs(tmp_path)
+    switch, out, _ = floor_entry(tmp_path, runs, golden)
+    assert switch.eligible is True, switch.notes
+    assert switch.regressions == []
+    assert "dominant_answerable:false_refusal_rate" in switch.improved_slices
+    assert "U n=20" in switch.notes and "near 10" in switch.notes and "far 10" in switch.notes
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    dominant = report["arms"]["floor-translated"]["dominant"]
+    assert dominant["unanswerable"] == {"n": 20, "misses": 0, "rate": 0.0}
+    assert dominant["answerable"] == {"n": 3, "misses": 0, "rate": 0.0}
+
+
+def test_floor_translated_false_answers_up_beyond_the_floor_on_u_is_not_eligible(tmp_path):
+    runs, golden = floor_runs(tmp_path, candidate=dom_set(refused_answerable=0, far_answered=1))
+    switch, _, _ = floor_entry(tmp_path, runs, golden)
+    assert switch.eligible is False
+    assert "dominant_unanswerable:false_answer_rate" in switch.regressions
+    assert "0 -> 0.05" in switch.notes or "0.0 -> 0.05" in switch.notes
+
+
+def test_floor_translated_near_topic_rise_alone_fails_and_a_small_sub_slice_is_not_measured(tmp_path):
+    ref = dom_set(far_answered=1)
+    runs, golden = floor_runs(tmp_path, reference=ref, candidate=dom_set(refused_answerable=0, near_answered=1))
+    switch, _, _ = floor_entry(tmp_path, runs, golden)
+    assert switch.eligible is False
+    assert "dominant_unanswerable:near_topic:false_answer_rate" in switch.regressions
+    assert "dominant_unanswerable:false_answer_rate" not in switch.regressions
+    small = tmp_path / "small"
+    runs, golden = floor_runs(small, reference=dom_set(near=9), candidate=dom_set(refused_answerable=0, near=9))
+    switch, _, _ = floor_entry(small, runs, golden)
+    assert switch.eligible is False
+    assert switch.notes.startswith("not_measured")
+    assert "near_topic n=9" in switch.notes
+
+
+def test_floor_translated_non_dev_rise_with_ten_items_fails_and_both_populations_are_reported(tmp_path):
+    # EvalReport pins gate_split to dev, so a fixture report's gated non-dev part is empty; the rule is exercised on summaries.
+    runs, golden = floor_runs(tmp_path)
+    _, out, _ = floor_entry(tmp_path, runs, golden)
+    report = qa.QueryAdditionsReport.model_validate_json((out / "report.json").read_text(encoding="utf-8"))
+    assert report.arms["floor-translated"].dominant.non_dev == qa.SliceRate(n=0, misses=0, rate=None)
+
+    def with_non_dev(name: str, misses: int):
+        arm = report.arms[name]
+        return arm.model_copy(update={"dominant": arm.dominant.model_copy(update={"non_dev": qa.SliceRate(n=20, misses=misses, rate=misses / 20)})})
+
+    arms_map = {**report.arms, "single-pass": with_non_dev("single-pass", 0), "floor-translated": with_non_dev("floor-translated", 1)}
+    noise = qa.report_noise(report, Path(qa.resolve_cli_path(qa.DEFAULT_NOISE)))
+    switch = qa.floor_translated_switch(arms_map, noise, report.translated_floor)
+    assert switch.eligible is False
+    assert "dominant_unanswerable:non_dev:false_answer_rate" in switch.regressions
+    assert "dominant_unanswerable:false_answer_rate" not in switch.regressions
+    assert "non-dev n=20" in switch.notes and "U n=20" in switch.notes
+    small = {**arms_map, "single-pass": with_non_dev("single-pass", 0)}
+    nine = report.arms["floor-translated"]
+    small["floor-translated"] = nine.model_copy(update={"dominant": nine.dominant.model_copy(update={"non_dev": qa.SliceRate(n=9, misses=9, rate=1.0)})})
+    assert "dominant_unanswerable:non_dev:false_answer_rate" not in qa.floor_translated_switch(small, noise, report.translated_floor).regressions
+
+
+def test_floor_translated_small_u_or_a_missing_candidate_is_not_measured(tmp_path):
+    runs, golden = floor_runs(tmp_path, reference=dom_set(near=4, far=5), candidate=dom_set(refused_answerable=0, near=4, far=5))
+    switch, _, _ = floor_entry(tmp_path, runs, golden)
+    assert (switch.eligible, switch.notes.startswith("not_measured")) == (False, True)
+    assert "U n=9" in switch.notes
+    other = tmp_path / "missing"
+    runs, golden = floor_runs(other, skip=("q62-floor-translated", "q62-floor-translated-precal"))
+    switch, _, _ = floor_entry(other, runs, golden)
+    assert (switch.eligible, switch.notes.startswith("not_measured")) == (False, True)
+
+
+def test_floor_translated_without_fewer_false_refusals_reads_no_gain(tmp_path):
+    runs, golden = floor_runs(tmp_path, candidate=dom_set())
+    switch, _, _ = floor_entry(tmp_path, runs, golden)
+    assert switch.eligible is False
+    assert "no gain" in switch.notes
+    assert switch.improved_slices == []
+
+
+def test_floor_translated_another_slice_beyond_the_band_with_ten_items_is_not_eligible(tmp_path):
+    many = [item(f"en-general-1{n:02d}") for n in range(10)]
+    dropped = [item(row["item_id"], spans_hit_at_5=0, spans_hit_at_10=0, first_hit_rank=None) for row in many]
+    root = tmp_path / "runs"
+    base = GENERAL + NO_ANSWER
+    runs = [p for p in arms(root) if p.name != "q62-single-pass"]
+    runs.append(write_arm(root, "single-pass", base + many + dom_set()))
+    runs.append(write_arm(root, "floor-translated", base + dropped + dom_set(refused_answerable=0)))
+    switch, _, _ = floor_entry(tmp_path, runs, dom_golden(tmp_path, dom_set()))
+    assert switch.eligible is False
+    assert "language:en:recall_at_5" in switch.regressions
+
+
+def test_floor_translated_a_drop_on_a_slice_below_ten_items_is_reported_not_gated(tmp_path):
+    dropped = [item(row["item_id"], language=row["language"], spans_hit_at_5=0, spans_hit_at_10=0, first_hit_rank=None) if row["language"] == "it" else row for row in GENERAL]
+    root = tmp_path / "runs"
+    runs = [p for p in arms(root) if p.name != "q62-single-pass"]
+    runs.append(write_arm(root, "single-pass", GENERAL + NO_ANSWER + dom_set()))
+    runs.append(write_arm(root, "floor-translated", dropped + NO_ANSWER + dom_set(refused_answerable=0)))
+    switch, _, _ = floor_entry(tmp_path, runs, dom_golden(tmp_path, dom_set()))
+    assert switch.eligible is True, switch.notes
+    assert "below_min_n" in switch.notes and "language:it:recall_at_5" in switch.notes
+
+
+def test_floor_translated_only_the_recalibrated_run_decides_and_both_are_reported(tmp_path):
+    runs, golden = floor_runs(tmp_path, precal=dom_set(refused_answerable=0, near_answered=2, far_answered=2))
+    switch, out, _ = floor_entry(tmp_path, runs, golden)
+    assert switch.eligible is True, switch.notes
+    assert "precal" in switch.notes and "0.2" in switch.notes
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert report["arms"]["floor-translated-precal"]["dominant"]["unanswerable"]["misses"] == 4
+    assert "translated floor calibrated 0.4" in switch.notes
+
+
+def test_floor_translated_insufficient_data_decides_on_the_single_candidate_run(tmp_path):
+    runs, golden = floor_runs(tmp_path, precal=dom_set(refused_answerable=0, far_answered=2), skip=("q62-floor-translated",))
+    switch, _, _ = floor_entry(tmp_path, runs, golden, translated_floor(tmp_path, status="insufficient_data", value=None))
+    assert switch.eligible is False
+    assert "insufficient_data" in switch.notes
+    assert "dominant_unanswerable:false_answer_rate" in switch.regressions
+
+
+def test_floor_translated_leaves_the_eight_entries_and_the_checklist_as_before(tmp_path):
+    _, _, plain = run_tool(tmp_path / "a", arms(tmp_path / "a" / "runs"))
+    root = tmp_path / "b" / "runs"
+    runs = arms(root) + [write_arm(root, name, GENERAL + NO_ANSWER + dom_set(refused_answerable=0)) for name in ("floor-translated-precal", "floor-translated")]
+    _, _, with_floor = floor_entry(tmp_path / "b", runs, dom_golden(tmp_path / "b", dom_set()))
+    before, after = record(plain), record(with_floor)
+    pick = lambda rec: [s.model_dump() for s in rec.switches if s.name != FLOOR_KEY]
+    assert [s.name for s in before.switches if s.name != FLOOR_KEY] == EIGHT
+    assert pick(after) == pick(before)
+    assert [(c.letter, c.passed) for c in after.d31_checklist] == [(c.letter, c.passed) for c in before.d31_checklist]
+    assert len(after.d31_checklist) == 9
+
+
+def test_r8_counts_per_pair_are_reported_for_voice_arms(tmp_path):
+    rows = dom_set()
+    plan_r8 = plan(("original", "translated"))
+    plan_r8["gate"]["reasons"] = ["R8_LANGUAGE_MISMATCH"]
+    traces = [trace(row["item_id"], dict(BASE_LATENCY), query_plan=plan_r8) for row in rows]
+    root = tmp_path / "runs"
+    runs = arms(root) + [write_arm(root, "voice-translate-floor", rows, traces)]
+    code, out, _ = run_floor_tool(tmp_path, runs, "--golden", str(dom_golden(tmp_path, rows)), "--translated-floor", str(translated_floor(tmp_path)))
+    assert code == 0
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert report["arms"]["voice-translate-floor"]["r8_items_by_pair"] == {"dominant_unanswerable:en": 20, "pair:en->zh": 3}
