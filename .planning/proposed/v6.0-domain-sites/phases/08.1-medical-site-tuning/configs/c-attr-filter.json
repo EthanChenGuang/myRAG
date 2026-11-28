@@ -1,0 +1,9 @@
+{
+  "env": {
+    "RAG_ATTRIBUTE_FILTER": "soft",
+    "RAG_DOC_ATTRIBUTES": "true",
+    "RAG_INGEST_PIPELINE": "unified"
+  },
+  "name": "c-attr-filter",
+  "overrides": {}
+}

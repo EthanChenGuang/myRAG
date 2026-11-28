@@ -1,0 +1,6 @@
+{
+  "name": "v0-it-base",
+  "overrides": {
+    "rerank_model": "rerank-3"
+  }
+}

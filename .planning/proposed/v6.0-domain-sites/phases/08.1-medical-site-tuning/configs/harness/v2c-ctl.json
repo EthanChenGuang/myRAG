@@ -1,0 +1,9 @@
+{
+  "name": "v2c-ctl",
+  "overrides": {
+    "chunking_profile_by_doc_type": {
+      "general": "site-ctl-a"
+    },
+    "rerank_model": "rerank-3"
+  }
+}

@@ -11,7 +11,6 @@
     "RAG_HNSW_ITERATIVE_SCAN": "off",
     "RAG_INGEST_PIPELINE": "legacy",
     "RAG_INJECTION_CHECK": "off",
-    "RAG_LEXICAL_SCORING": "ts_rank_cd",
     "RAG_LEXICAL_SEARCH": "true",
     "RAG_LEXICAL_TRANSLATION": "false",
     "RAG_PARENT_CHILD": "false",
@@ -25,11 +24,9 @@
     "RAG_REFUSAL_THRESHOLD": "false",
     "RAG_RERANKER": "voyage",
     "RAG_RERANK_TIER_CHAT": "quality",
-    "RAG_SUPPORTED_LANGUAGES": "it",
-    "RAG_TERMINOLOGY": "true",
-    "RAG_TERMINOLOGY_DENSE": "false"
+    "RAG_SUPPORTED_LANGUAGES": "it"
   },
-  "name": "m5v-voyage-terms-ts",
+  "name": "v0-it-base",
   "overrides": {
     "rerank_model": "rerank-3"
   }

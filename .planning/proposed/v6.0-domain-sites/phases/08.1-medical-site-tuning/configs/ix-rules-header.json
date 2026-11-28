@@ -1,0 +1,13 @@
+{
+  "env": {
+    "RAG_ATTRIBUTE_HEADER": "true",
+    "RAG_DOC_ATTRIBUTES": "true",
+    "RAG_INGEST_PIPELINE": "unified",
+    "RAG_PAGE_BOILERPLATE": "both",
+    "RAG_PRIMARY_LANGUAGE": "it",
+    "RAG_SECTION_RULES": "on",
+    "RAG_SUPPORTED_LANGUAGES": "it"
+  },
+  "name": "ix-rules-header",
+  "overrides": {}
+}

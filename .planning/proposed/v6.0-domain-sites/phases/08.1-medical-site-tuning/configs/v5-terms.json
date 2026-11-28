@@ -11,9 +11,6 @@
     "RAG_HNSW_ITERATIVE_SCAN": "off",
     "RAG_INGEST_PIPELINE": "legacy",
     "RAG_INJECTION_CHECK": "off",
-    "RAG_LEXICAL_BM25_B": "0.75",
-    "RAG_LEXICAL_BM25_K1": "1.2",
-    "RAG_LEXICAL_SCORING": "bm25",
     "RAG_LEXICAL_SEARCH": "true",
     "RAG_LEXICAL_TRANSLATION": "false",
     "RAG_PARENT_CHILD": "false",
@@ -31,7 +28,7 @@
     "RAG_TERMINOLOGY": "true",
     "RAG_TERMINOLOGY_DENSE": "false"
   },
-  "name": "m5v-voyage-terms",
+  "name": "v5-terms",
   "overrides": {
     "rerank_model": "rerank-3"
   }

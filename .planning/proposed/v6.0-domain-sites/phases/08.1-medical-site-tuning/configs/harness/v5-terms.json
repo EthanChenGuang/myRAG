@@ -1,0 +1,6 @@
+{
+  "name": "v5-terms",
+  "overrides": {
+    "rerank_model": "rerank-3"
+  }
+}

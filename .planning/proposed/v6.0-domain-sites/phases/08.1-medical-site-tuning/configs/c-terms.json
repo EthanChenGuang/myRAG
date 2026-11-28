@@ -1,0 +1,8 @@
+{
+  "env": {
+    "RAG_TERMINOLOGY": "true",
+    "RAG_TERMINOLOGY_DENSE": "false"
+  },
+  "name": "c-terms",
+  "overrides": {}
+}

@@ -1,0 +1,26 @@
+{
+  "floor": 0.02,
+  "gated_slice_prefixes": [
+    "overall",
+    "language:",
+    "category:cross_lingual",
+    "pair:",
+    "category:table_split",
+    "category:version_compare",
+    "category:scoped_compound",
+    "category:"
+  ],
+  "k": 3,
+  "metrics": {
+    "all_evidence_recall_at_10": "higher",
+    "all_evidence_recall_at_5": "higher",
+    "correct_refusal_rate": "higher",
+    "false_refusal_rate": "lower",
+    "mrr": "higher",
+    "recall_at_10": "higher",
+    "recall_at_5": "higher",
+    "subq_coverage_at_10": "higher",
+    "subq_coverage_at_5": "higher"
+  },
+  "schema_version": 1
+}

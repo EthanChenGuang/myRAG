@@ -11,7 +11,10 @@
     "RAG_HNSW_ITERATIVE_SCAN": "off",
     "RAG_INGEST_PIPELINE": "legacy",
     "RAG_INJECTION_CHECK": "off",
-    "RAG_LEXICAL_SEARCH": "false",
+    "RAG_LEXICAL_BM25_B": "0.75",
+    "RAG_LEXICAL_BM25_K1": "1.2",
+    "RAG_LEXICAL_SCORING": "bm25",
+    "RAG_LEXICAL_SEARCH": "true",
     "RAG_LEXICAL_TRANSLATION": "false",
     "RAG_PARENT_CHILD": "false",
     "RAG_PIPELINE": "v2",
@@ -22,9 +25,10 @@
     "RAG_QUERY_TRANSLATE": "false",
     "RAG_REFUSAL_FLOOR": "similarity",
     "RAG_REFUSAL_THRESHOLD": "false",
-    "RAG_RERANKER": "none",
+    "RAG_RERANKER": "local_bm25",
+    "RAG_RERANK_LOCAL_STATS": "pool",
     "RAG_SUPPORTED_LANGUAGES": "it"
   },
-  "name": "m1-v2-dense",
+  "name": "l1-bm25",
   "overrides": {}
 }
