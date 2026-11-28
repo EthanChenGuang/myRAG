@@ -405,3 +405,8 @@
 - Delete step: EVAL is multi-tenant and document_chunks cascades from documents, so a direct document delete also removes its chunks
   and the legacy search cannot return them; the recheck would show 0. The drop path itself is shown at the database level (non-current
   chunks dropped, see the item 20 database-side entry). Asked the owner whether to skip the delete.
+- Owner chose to skip the delete step ("跳过"). Env restored on myrag-medical-eval: RAG_PIPELINE v2, RAG_SOURCE_RECHECK false,
+  RAG_EVAL_ENDPOINT_ENABLED false. Kept: OPENROUTER_API_KEY, RAG_OPENAI_EMBEDDINGS_VIA=openrouter, RAG_EVAL_ALLOWED_SCOPES.
+  RAG_EVAL_SECRET (Vercel) and the session network secret for myrag-medical-eval.vercel.app: owner to remove or keep. EVAL redeploy
+  requested so the restore takes effect. Item 20 closed: chat ok (0 drops), voice fail-open on 300 ms timeouts, media/overview not
+  reachable without a signed-in session, delete skipped (cascade makes it show 0; drop path proven at the DB level).
