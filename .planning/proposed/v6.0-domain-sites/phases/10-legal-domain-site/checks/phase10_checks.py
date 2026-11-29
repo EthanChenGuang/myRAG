@@ -38,6 +38,15 @@ superseded by <write id>)` and may keep its go line, never a write line. The rec
 follows the owner's acceptance (`candidate`). Every stop that waits has the owner's recorded answer before the plan goes
 on, and after a phase outcome line no paid step starts without the owner's line (`stop-answers`, also run by `preflight`).
 A harness run is read only when its process ran in the deployment mode of the legal project (`multi-tenant`).
+
+Revision 7. A phase outcome line carries the time of its question to the owner (`after outcome: asked <UTC time>`), and a
+write run whose go is later than that needs the owner's line that names its plan (`owner-go`); `owner-go --all W-<plan>`
+finds every write id of a plan in the record and the operations file by itself. A plan the owner ended with decision 46
+(b) passes every task verify on its outcome line (`stop-answers --ended`). Without a legal candidate the public-test
+probe is not run (`public kind runs: not run (no candidate)`). A usage file that does not exist holds no line. The labels
+of the real set are read before the promotion, while a relabel is still possible (`real-labels`). An apply of the
+terminology import follows its dry run and the mode order of its build (`term-applies`), and the final layer is the
+build the readings select (`layer-state --build-label`).
 """
 import argparse
 import csv
@@ -278,7 +287,8 @@ NOT_RUN = {
     'OS-21-1': [[r'Reference A: not servable on this corpus'], [r'read l0-default\.real: not run \((cap|owner decision 32)\)']],
     'OS-21-2': [[r'read l1-production\.real: not run \((cap|owner decision 32)\)']],
     'OS-21-3': [[r'legal candidate: none'], [r'read legal-candidate\.real: not run \((cap|owner decision 32)\)']],
-    'OS-21-4': [[r'public kind runs: not run \((cap|owner decision 32)\)']],
+    'OS-21-4': [[r'public kind runs: not run \((cap|owner decision 32)\)'],
+                [r'public kind runs: not run \(no candidate\)', r'legal candidate: none']],
     'OS-21-5': [[r'restore: not needed \(no deployment was made\)']],
 }
 LINE = r'^(?:[-*] )?`?'
@@ -333,6 +343,17 @@ def owner_line(body, step):
     return has_line(body, r'owner started ' + re.escape(step) + r': ' + ISO_MINUTE)
 
 
+def write_ids(prefix, record, log):
+    """Revision 7: every write id of one plan (`W-<plan>-<n>`) that a line the check reads names, in the record (go lines,
+    `not made` lines and the id a superseded run points to) and in the operations file (report and write lines), each with
+    the line prefix this helper accepts everywhere (a list dash, a back-tick)."""
+    mark, tail = re.escape(prefix) + r'-[0-9]{1,2}', r'(?![0-9A-Za-z-])'
+    found = re.findall(LINE + r'(?:owner go|write) (' + mark + r')' + tail, record, re.M)
+    found += re.findall(r'report superseded by (' + mark + r')' + tail, record)
+    found += re.findall(LINE + ISO_MINUTE + r'\S* (?:report|write) (' + mark + r')' + tail, log, re.M)
+    return sorted(set(found), key=lambda one: int(one.rsplit('-', 1)[1]))
+
+
 def cmd_owner_go(args):
     """Owner decision 41 (a), revision 5: every write run made with the operator account has the owner's go, given after a report.
 
@@ -344,9 +365,23 @@ def cmd_owner_go(args):
     Revision 6: a go covers one report. A write run whose report no longer holds when the write is due (the repeated dry
     run shows other counts), or that stopped part-way, gets no second go: what remains is a new write run with its own id,
     report and go. The first then reads `write <write id>: not made (report superseded by <new write id>)` when it wrote
-    nothing; that line may stand beside its go line, never beside a write line, and the new id must have its own lines."""
+    nothing; that line may stand beside its go line, never beside a write line, and the new id must have its own lines.
+
+    Revision 7. `--all W-<plan>` adds every write id of that plan found in the record or in the operations file, so a spare
+    id (a write run made again) cannot be left out of the check. Rule G16-12: a write run whose go is at or after the
+    first `after outcome:` line of a record that carries a phase outcome line needs the owner's line `after outcome: run
+    <plan ids> <UTC time>` naming its plan, written at or before that go; a go before that first line is a go before the
+    outcome."""
     record, log = text(args.record), text(args.operations)
-    for write in sorted(set(args.writes), key=args.writes.index):
+    wanted = list(args.writes or [])
+    if args.all:
+        if not re.fullmatch(r'W-[0-9]{2}', args.all):
+            fail(f'--all takes the write-run prefix of one plan (W-<plan>), not {args.all}')
+        else:
+            wanted += write_ids(args.all, record, log)
+    if not wanted:
+        fail(f'no write run to check: no write id was given, and {args.record} and {args.operations} name none')
+    for write in sorted(set(wanted), key=wanted.index):
         if not re.fullmatch(r'W-[0-9]{2}-[0-9]{1,2}', write):
             fail(f'{write} is not a write id (W-<plan>-<n>)')
             continue
@@ -371,6 +406,8 @@ def cmd_owner_go(args):
         if not go:
             fail(f'{args.record}: no line "owner go {write}: <UTC time, YYYY-MM-DDTHH:MM>": the owner gives the go for each write run (decision 41 (a))')
             continue
+        for path, why in outcome_gate('10-' + write[2:4], go[-1], args.rec):
+            fail(f'{path} {why}: write run {write}, with its go of {go[-1]}, needs the owner\'s line "after outcome: run <plan ids> <UTC time>" naming plan 10-{write[2:4]} in that record, written at or before the go (rule G16-12)')
         if not reports or reports[0] > go[-1]:
             fail(f'{args.operations}: no line "<UTC time> report {write} ..." at or before the go of {go[-1]}: the report comes first')
         if not writes:
@@ -407,6 +444,48 @@ def check_stop_answers(record_path):
             fail(f'{record_path}: the outcome line of plan {plan} names owner decision 46, and no line "decision 46 ({plan}): (b) <UTC time>" records the owner\'s answer (rule V-14)')
     for plan in sorted(set(re.findall(LINE + r'plan (' + PLAN_ID + r') stopped: ', body, re.M)) - ended):
         fail(f'{record_path}: the line "plan {plan} stopped: ..." stands: the plan waits for owner decision 46, and the continuation run turns the line into "plan {plan} resumed after: ..." or writes the outcome line (rule V-14)')
+    # Revision 7 (rule G16-12): the task that writes a phase outcome line writes the question to the owner beside it, with its time.
+    if has_line(body, OUTCOME) and not after_lines(body):
+        fail(f'{record_path}: a phase outcome line stands without the line "after outcome: asked <UTC time, YYYY-MM-DDTHH:MM>": the task that writes an outcome line puts the question of rule G16-12 (which of the still possible plans may run) and records it with its time')
+
+
+AFTER = r'after outcome: (asked|none|run(?: ' + PLAN_ID + r')+) (' + ISO_MINUTE + r')\b'
+
+
+def after_lines(body):
+    """Rule G16-12 (revisions 6 and 7): the lines `after outcome: asked|none|run <plan ids> <UTC time>` of one record, in file order.
+
+    The task that writes a phase outcome line writes `after outcome: asked <UTC time>` under it: the question is put to the
+    owner and nothing more starts. A later session writes the owner's relayed answer as `after outcome: run <plan ids> <UTC
+    time>` or `after outcome: none <UTC time>`. The first line carries the time of the outcome; the last one counts for a
+    step that is about to start. Returns (word, time) pairs."""
+    return re.findall(LINE + AFTER, body, re.M)
+
+
+def phase_records(rec):
+    for name in sorted(os.listdir(rec)) if os.path.isdir(rec) else []:
+        path = os.path.join(rec, name)
+        if name.endswith('.md') and os.path.isfile(path):
+            yield path, text(path)
+
+
+def outcome_gate(plan, when, rec=REC):
+    """Rule G16-12 (revision 7) for something that started at the UTC minute `when` (a write run: the time of its go).
+
+    Returns the records whose phase outcome line stood by then without the owner's line that lets `plan` go on, each
+    with the reason. A start before the first `after outcome:` line of a record is a start before that outcome."""
+    blocked = []
+    for path, body in phase_records(rec):
+        if not has_line(body, OUTCOME):
+            continue
+        said = after_lines(body)
+        if not said:
+            blocked.append((path, 'carries a phase outcome line without its line "after outcome: asked <UTC time>"'))
+        elif when >= said[0][1]:
+            word = [one for one, at in said if at <= when][-1]
+            if plan not in word.split():
+                blocked.append((path, f'carries a phase outcome line, and its last line up to {when} reads "after outcome: {word}"'))
+    return blocked
 
 
 def outcome_records(plan, rec=REC):
@@ -416,15 +495,12 @@ def outcome_records(plan, rec=REC):
     that same record carries the owner's line `after outcome: run <plan ids> <UTC time, YYYY-MM-DDTHH:MM>` naming the
     step's plan (`after outcome: none <UTC time>`: nothing more runs). The last such line of the record counts."""
     blocked = []
-    for name in sorted(os.listdir(rec)) if os.path.isdir(rec) else []:
-        path = os.path.join(rec, name)
-        if not name.endswith('.md') or not os.path.isfile(path):
-            continue
-        body = text(path)
+    for path, body in phase_records(rec):
         if not has_line(body, OUTCOME):
             continue
-        said = re.findall(LINE + r'after outcome: (none|run(?: ' + PLAN_ID + r')+) ' + ISO_MINUTE + r'\b', body, re.M)
-        if not said or plan not in said[-1].split():
+        said = after_lines(body)
+        # Revision 7: `after outcome: asked <UTC time>` (the question is put, no answer yet) blocks like `none`.
+        if not said or plan not in said[-1][0].split():
             blocked.append(path)
     return blocked
 
@@ -438,6 +514,15 @@ def cmd_stop_answers(args):
             fail(f'{args.plan} is not a plan id (10-<nn>)')
         for path in outcome_records(args.plan, args.rec):
             fail(f'{path} carries a phase outcome line; no paid or live step of plan {args.plan} starts without the owner\'s line "after outcome: run <plan ids> <UTC time>" naming it in that record (rule G16-12)')
+    if args.ended:
+        # Revision 7 (rules V-14 and G16-12): the leading branch of every task verify of a plan. It passes only when a
+        # record of the plan carries the plan's own outcome line of decision 46, and the checks above found the owner's
+        # answer `decision 46 (<plan id>): (b) <UTC time>` and the line `after outcome: ...` beside it.
+        if not re.fullmatch(PLAN_ID, args.ended):
+            fail(f'{args.ended} is not a plan id (10-<nn>)')
+        mark = LINE + OUTCOME + r'plan ' + re.escape(args.ended) + r' stopped: [^\n]*; owner decision 46\)'
+        if not any(os.path.isfile(record) and re.search(mark, text(record), re.M) for record in args.record):
+            fail(f'no record given carries the outcome line "legal scorecard: not built (plan {args.ended} stopped: ...; owner decision 46)": the plan was not ended by owner decision 46 (b)')
 
 
 def step_actual(body, step):
@@ -450,6 +535,12 @@ def usage_amount(usage, table, step):
     mine = [line for line in usage if line.get('step') == step and isinstance(line.get('quantity'), (int, float)) and not isinstance(line.get('quantity'), bool)]
     amount = sum(line['quantity'] * table.get((line.get('provider'), line.get('model'), line.get('unit')), (None, 0.0))[1] for line in mine)
     return amount, sum(1 for line in mine if line['quantity'] > 0)
+
+
+def usage_rows(paths):
+    """Revision 7: the lines of the usage files that exist. A step that never started leaves no usage file, and a missing
+    file holds no line, as `spend` reads it; a step that ran without a usage line still fails where its cost is checked."""
+    return [line for path in paths or [] if os.path.isfile(path) for line in rows(path)]
 
 
 def cmd_preflight(args):
@@ -483,7 +574,7 @@ def cmd_preflight(args):
     for path in outcome_records('10-' + args.step[3:5]):
         fail(f'{path} carries a phase outcome line; step {args.step} is not started without the owner\'s line "after outcome: run <plan ids> <UTC time>" naming plan 10-{args.step[3:5]} in that record (rule G16-12)')
     # Rule V-13 (3), before the send: after an automatic step of the plan cost USD 3.00 or more, every later paid step waits for the owner.
-    usage = [line for path in args.usage or [] for line in rows(path)]
+    usage = usage_rows(args.usage)
     table = price_table(text(args.prices)) if args.prices else {}
     waits = None
     for prior in args.prior or []:
@@ -1040,6 +1131,100 @@ def cmd_real_freeze(args):
         reading_agrees(args.record, 'G14-6', problems)
 
 
+def cmd_real_labels(args):
+    """Rules G14-3 and G14-5 read before the promotion (revision 7, plan check C7-11).
+
+    The promotion marks every promoted item `exported`; the label route refuses a relabel of an exported item and the
+    export route returns labelled items only, so a label that breaks the source-split rule, or a fourth category, cannot
+    be repaired after the promotion. The session therefore reads the labelled items through the export route while the
+    review station is still open, saves the answer unedited (one JSON object per line, a private file), and this command
+    reads the last saved answer: every answerable item cites only documents of the writable list, and the items carry at
+    most three categories (with `--golden`: together with the items already promoted). It prints ids and counts only."""
+    listed = csv_rows(args.writable)
+    _, stored = sql_rows('tenant-documents', args.documents_request or '', args.documents_response or '')
+    names = {str(row.get('document_id')).lower(): row.get('filename') for row in stored}
+    splits = {row.get('source_key'): row.get('split') for row in csv_rows(args.manifest or '')}
+    wrong = sum(1 for row in listed if names.get(str(row.get('document_id')).lower()) != row.get('filename') or splits.get(row.get('source_key')) != 'test'
+                or split_of(str(row.get('document_id')).lower()) != 'dev')
+    ids = {str(row.get('document_id')).lower() for row in listed}
+    path = args.export[-1]
+    lines = rows(path)
+    if not lines or not all(isinstance(line, dict) and isinstance(line.get('label'), dict) and isinstance(line.get('id'), str) for line in lines):
+        fail(f'{path}: not a saved answer of the export route with at least one labelled item (one object per line, each with `id` and `label`)')
+        return
+    answerable = [line for line in lines if line['label'].get('answerable') is True]
+    outside = []
+    for line in answerable:
+        spans = line['label'].get('evidence') or []
+        if not spans or not all(isinstance(span, dict) and str(span.get('document_id', '')).lower() in ids for span in spans):
+            outside.append(line['id'])
+    categories = {str(line['label'].get('category')) for line in lines}
+    if args.golden and os.path.isfile(args.golden):
+        categories |= {str(item.get('category')) for item in rows(args.golden)}
+    print(f'labelled items read: {len(lines)}; answerable: {len(answerable)}; categories: {len(categories)}')
+    for one in outside:
+        print(f'  outside the writable list, or without evidence: review item {one}')
+    if integer(args.record, 'labelled items read before promotion') != len(lines):
+        fail(f'{args.record}: "labelled items read before promotion" differs from the {len(lines)} items of {path}')
+    if value(args.record, 'labels read before promotion sha256') != sha(path):
+        fail(f'{args.record}: "labels read before promotion sha256" is not the hash of {path}')
+    problems = []
+    if not listed or wrong:
+        problems.append(f'{wrong} of {len(listed)} rows of the writable list are not a stored document of R with manifest split test whose document-group hash gives dev')
+    if outside or not answerable:
+        problems.append(f'{len(outside)} of {len(answerable)} answerable labelled items cite a document outside the writable list, or carry no evidence')
+    reading_agrees(args.record, 'G14-3 before promotion', problems)
+    reading_agrees(args.record, 'G14-5 categories before promotion', [] if 1 <= len(categories) <= 3 else [f'{len(categories)} categories among the labelled items; at most three (G14-5)'])
+    # The read counts only while a relabel is still possible: its lines stand above the line that closes the station.
+    record = text(args.record)
+    read_at = [found.start() for found in re.finditer(LINE + r'G14-3 before promotion: ', record, re.M)]
+    closed = [found.start() for found in re.finditer(LINE + r'station closed(?: again)?: ', record, re.M)]
+    if read_at and closed and read_at[-1] > closed[-1]:
+        fail(f'{args.record}: the labels were read after the station was closed, when no relabel was possible; the read comes before the line "station closed ..." (G14-3, G14-5)')
+
+
+def cmd_term_applies(args):
+    """Rules G10-1 and G10-4 (revision 7, plan check D7-11): every apply of the terminology import follows its dry run and the mode order of its build.
+
+    A saved pair is `<build>.<file>.dry-run.response.json` and `<build>.<file>.apply.response.json` (`<build>`: `s1` to
+    `s3`, `union`, `dense`, `final`). The route counts `delete` only in mode `replace`; a build is imported by `replace`
+    for its first file and `merge` for every further file, so that the layer holds the whole build. Checked: an apply has
+    its dry run; both reports give the same `create`, `update`, `unchanged` and `delete`; the apply is marked applied and
+    carries the new layer version and entries hash; and within one build only the apply that saw the lowest layer version
+    (the first file) may delete, each later apply seeing a higher version."""
+    names = sorted(os.listdir(args.dir)) if os.path.isdir(args.dir) else []
+    applies = [name for name in names if name.endswith('.apply.response.json') and (not args.build or name.split('.')[0] in args.build)]
+    if not applies:
+        fail(f'{args.dir}: no saved apply answer (`<build>.<file>.apply.response.json`)' + (f' of build {", ".join(args.build)}' if args.build else ''))
+    builds = {}
+    for name in applies:
+        label = name[:-len('.apply.response.json')]
+        try:
+            applied = json.loads(text(os.path.join(args.dir, name)) or 'null')
+            dry = json.loads(text(os.path.join(args.dir, label + '.dry-run.response.json')) or 'null')
+        except ValueError:
+            applied = dry = None
+        a, b = dig(applied, 'report'), dig(dry, 'report')
+        if not isinstance(a, dict) or not isinstance(b, dict):
+            fail(f'{args.dir}/{label}: the apply answer or its dry-run answer is missing or holds no `report`')
+            continue
+        if a.get('applied') is not True or b.get('applied') is not False or number(dig(applied, 'layer_version')) is None or not dig(applied, 'entries_sha256'):
+            fail(f'{args.dir}/{label}: the apply answer is not that of an applied import (`report.applied`, `layer_version`, `entries_sha256`), or its dry-run answer is not that of a dry run')
+        counts = lambda report: [number(report.get(key)) for key in ('create', 'update', 'unchanged', 'delete')]
+        if counts(a) != counts(b) or None in counts(a):
+            fail(f'{args.dir}/{label}: the apply reports create, update, unchanged, delete {counts(a)}; its dry run reported {counts(b)}: a file is applied in the mode of its dry run and with the counts the owner saw')
+        builds.setdefault(label.split('.')[0], []).append((number(a.get('layer_version_seen')), number(a.get('delete')) or 0, label))
+    for build, seen in sorted(builds.items()):
+        versions = [version for version, _, _ in seen]
+        if None in versions or len(set(versions)) != len(versions):
+            fail(f'{args.dir}: the applies of build `{build}` do not each carry their own `report.layer_version_seen`')
+            continue
+        for version, deleted, label in sorted(seen)[1:]:
+            if deleted:
+                fail(f'{args.dir}/{label}: a further file of build `{build}` deleted {deleted} entries, so it was applied by `replace` and removed what the files before it wrote; a further file is applied by `merge` (G10-4)')
+    print(f'{len(applies)} apply answer(s) over {len(builds)} build(s)')
+
+
 def term_rows(path):
     with open(path, encoding='utf-8-sig', newline='') as handle:
         return list(csv.reader(handle))
@@ -1293,13 +1478,16 @@ def cmd_sql(args):
 
 
 def cmd_sql_expect(args):
-    """A registered read query whose saved response is one row with the expected whole numbers (rule V-12, revision 5)."""
+    """A registered read query whose saved response is one row with the expected whole numbers (rule V-12, revision 5).
+
+    Revision 7: without `--expect` the check is that the saved request is the registered query and its answer one row
+    (the read made before a write run, whose counts are a state and not a requirement)."""
     found, got = sql_rows(args.name, args.request, args.response)
     row = got[0] if len(got) == 1 else None
     if row is None:
         fail(f'{args.response}: one row is expected, {len(got)} returned')
         return
-    for pair in args.expect:
+    for pair in args.expect or []:
         column, _, wanted = pair.partition('=')
         if column not in row or number(row.get(column)) != number(wanted):
             fail(f'{args.response}: {column} is {row.get(column)!r}, {wanted} expected')
@@ -1366,6 +1554,11 @@ def cmd_layer_state(args):
     except ValueError:
         body = None
     layer = dig(body, args.layer)
+    # Revision 7: a layer nothing was ever written to answers version 0 and no hash (`layerState`,
+    # src/lib/rag/terminology/admin.ts). It is the empty layer, whose entries hash is the SHA-256 of the empty string, as
+    # `rag_term__refresh_sha` (migration 0472) computes it for a layer without entries; a restore to it gives that hash.
+    if isinstance(layer, dict) and layer.get('entries_sha256') is None and number(layer.get('version')) == 0:
+        layer = dict(layer, entries_sha256=EMPTY)
     if not isinstance(layer, dict) or number(layer.get('version')) is None or not re.fullmatch(r'[0-9a-f]{64}', str(layer.get('entries_sha256') or '')):
         fail(f'{args.versions}: not a saved answer of the versions route with the layer `{args.layer}` (its version and its entries hash)')
         return
@@ -1374,6 +1567,40 @@ def cmd_layer_state(args):
     print(f'{args.label}: {wanted}')
     if not (said == wanted or said.startswith(wanted + ' ') or said.startswith(wanted + ',')):
         fail(f'{args.record}: "{args.label}: {said[:80]}" differs from the saved answer of the versions route, which gives "{wanted}" (G10-9)')
+    if args.build_label:
+        # Revision 7 (G10-9, plan check D7-12): the layer is the build the readings select. The record names that build
+        # by the label of its own import (`dense`, `union`, `s1` to `s3`) or reads `restored`; the entries hash of the
+        # layer must equal the hash the last apply of that build returned (equal content gives an equal hash), or, on a
+        # restore, the hash recorded before the first import.
+        build = (value(args.record, args.build_label) or '').split(' ')[0]
+        dense = (value(args.record, 'terminology dense', need=False) or '').startswith('kept')
+        record = text(args.record)
+        if not re.fullmatch(r'dense|union|s[123]|restored', build):
+            fail(f'{args.record}: "{args.build_label}" names none of dense, union, s1, s2, s3 or restored')
+        elif (build == 'dense') != dense:
+            fail(f'{args.record}: "{args.build_label}: {build}" does not follow the line "terminology dense": the dense build is the final layer exactly when the dense variant is kept (G10-9)')
+        elif build == 'restored':
+            before = re.search(r'entries sha256 ([0-9a-f]{64})', value(args.record, args.before_label) or '')
+            if not has_line(record, r'terminology: no source kept'):
+                fail(f'{args.record}: the layer is recorded as restored although the line "terminology: no source kept" does not stand (G10-9)')
+            if not before or before.group(1) != layer['entries_sha256']:
+                fail(f'{args.record}: the restored layer does not carry the entries hash of the line "{args.before_label}" (G10-1: a restore is proved by an equal entries hash)')
+        else:
+            if build.startswith('s') and not has_line(record, 'source ' + build[1] + ': kept'):
+                fail(f'{args.record}: the final layer is recorded as source {build[1]} alone, which no line "source {build[1]}: kept" selects (G10-9)')
+            applied = []
+            for name in sorted(os.listdir(args.imports)) if args.imports and os.path.isdir(args.imports) else []:
+                if name.startswith(build + '.') and name.endswith('.apply.response.json'):
+                    try:
+                        answer = json.loads(text(os.path.join(args.imports, name)) or 'null')
+                    except ValueError:
+                        answer = None
+                    if isinstance(answer, dict) and number(answer.get('layer_version')) is not None:
+                        applied.append((number(answer['layer_version']), str(answer.get('entries_sha256'))))
+            if not applied:
+                fail(f'{args.imports}: no saved apply answer `{build}.<file>.apply.response.json` with its layer version: the build the record names was never imported')
+            elif max(applied)[1] != layer['entries_sha256']:
+                fail(f'the final layer does not carry the entries hash the last apply of build `{build}` returned: the layer is not the build the readings select (G10-9)')
 
 
 SECRET_NAME = re.compile(r'KEY|SECRET|TOKEN|PASSWORD|PROMPT|URL|BEARER')
@@ -1777,7 +2004,7 @@ def preflight_head(preflight_dir, step):
 
 def cmd_owner_started(args):
     body = text(args.record)
-    usage = [line for path in args.usage or [] for line in rows(path)]
+    usage = usage_rows(args.usage)
     table = price_table(text(args.prices)) if args.prices else {}
     if args.usage and not args.prices:
         fail('owner-started --usage needs --prices')
@@ -1834,7 +2061,7 @@ def cmd_auto_step(args):
     """Rule V-13 as amended: a step estimated under USD 3.00 runs without the owner; the estimate precedes the run and the actual cost follows it."""
     record = text(args.record)
     flagged = False
-    usage = [line for path in args.usage or [] for line in rows(path)]
+    usage = usage_rows(args.usage)
     if args.usage and any(not line.get('step') for line in usage):
         fail('a usage line names no step: the actual cost of each step cannot be recomputed')
     table = price_table(text(args.prices))
@@ -2039,12 +2266,18 @@ def cmd_scorecard_runs(args):
             fail(f'{arm}: {gated} gated items on population {report.gate_population}; the sealed gated count is {sealed_gated} (G16-3)')
     # Revision 5 (G16-8): a read that was never started has no ledger line, for every sealed set; a read that started has one.
     public_runs = value(record, 'public kind runs', need=False) or ''
+    # Revision 7 (G15-9, G16-7): without a candidate there is no legal stack to read against the references, so the
+    # public-test probe is not run and no read of probe S is spent; with a candidate that reading does not exist.
+    if 'legal-candidate' not in arms and public_runs.startswith(('scored', 'not run (failed)')):
+        fail('without a candidate the public-test probe is not run: the line reads "public kind runs: not run (no candidate)" (or "(cap)", "(owner decision 32)" when that stood first), and no read of probe S is spent (G15-9, G16-7)')
+    if 'legal-candidate' in arms and public_runs == 'not run (no candidate)':
+        fail('"public kind runs: not run (no candidate)" stands although configs/legal-candidate.json exists')
     for arm in arms:
         for name in ('golden-test', 'probe-s'):
             line = next((l for l in mine if l.config_name == f'{arm}.{name}'), None)
             never = set_state(record, arm, name) in ('cap', 'owner decision 32') or not_run_state(record, arm) in ('cap', 'owner decision 32')
             if name == 'probe-s':
-                never = never or public_runs in ('not run (cap)', 'not run (owner decision 32)')
+                never = never or public_runs in ('not run (cap)', 'not run (owner decision 32)', 'not run (no candidate)')
             if never and line is not None:
                 fail(f'{arm}: the ledger holds a line for its read of {name}, which the record says was never started: a read is counted only when it is spent (G16-8)')
             if not never and line is None:
@@ -2150,7 +2383,9 @@ def cmd_verdict(args):
         wanted = public_reading(args.priv, arms, queries) if 'legal-candidate' in arms and not FAILS else None
         if 'legal-candidate' in arms and public != wanted:
             fail(f'public kind line "{public}" does not follow the public-test rankings, which give "{wanted}" (G16-7)')
-    elif runs in ('not run (cap)', 'not run (failed)', 'not run (owner decision 32)'):
+    elif runs in ('not run (cap)', 'not run (failed)', 'not run (owner decision 32)', 'not run (no candidate)'):
+        if runs == 'not run (no candidate)' and 'legal-candidate' in arms:
+            fail('plan 10-21 recorded "public kind runs: not run (no candidate)" although configs/legal-candidate.json exists')
         if public != runs:
             fail(f'plan 10-21 recorded "public kind runs: {runs}", so the public kind line must read "{runs}", not "{public}" (G16-7)')
     else:
@@ -2679,9 +2914,10 @@ def main():
             path('--expect-first-trace-candidates'))
     command('atleast', cmd_atleast, path('--record', required=True), path('--label', required=True), path('--min', type=int, default=1),
             path('--sum', action='store_true'), path('--outputs', nargs='*'))
-    command('owner-go', cmd_owner_go, path('--record', required=True), path('--operations', required=True), path('writes', nargs='+'))
+    command('owner-go', cmd_owner_go, path('--record', required=True), path('--operations', required=True), path('--all'), path('--rec', default=REC),
+            path('writes', nargs='*'))
     command('stop-answers', cmd_stop_answers, path('--record', action='append', required=True), path('--plan'), path('--rec', default=REC),
-            path('--allow-missing', action='store_true'))
+            path('--allow-missing', action='store_true'), path('--ended'))
     command('jsonl', cmd_jsonl, path('--file', required=True), path('--min', type=int, default=1))
     command('sha', cmd_sha, path('--file', required=True), path('--record', required=True), path('--label', required=True))
     command('public-ids', cmd_public_ids, path('--file', required=True), path('--sha-record'), path('--sha-label', default='public-ids.json sha256'),
@@ -2695,6 +2931,9 @@ def main():
             path('--writable'), path('--manifest'), path('--documents-request'), path('--documents-response'),
             path('--check-item-request'), path('--check-item-response'), path('--import-outputs', nargs='*'),
             path('--promotion-output', nargs='*'))
+    command('real-labels', cmd_real_labels, path('--export', nargs='+', required=True), path('--writable', required=True), path('--manifest', required=True),
+            path('--documents-request', required=True), path('--documents-response', required=True), path('--record', required=True), path('--golden'))
+    command('term-applies', cmd_term_applies, path('--dir', required=True), path('--build', action='append'))
     command('terms', cmd_terms, path('--dir', required=True), path('--table'), path('--sha-record'), path('--source-record'), path('--review-record'))
     command('term-review', cmd_term_review, path('--pack', required=True), path('--returned', required=True), path('--table'), path('--record', required=True),
             path('--before-dir', required=True), path('--final-dir', required=True), path('--build-record'), path('--decision-file', default=REC + '/README.md'),
@@ -2710,11 +2949,11 @@ def main():
     command('sql', cmd_sql, path('--name', required=True, choices=sorted(SQL)), path('--tenant'), path('--user'), path('--owner'), path('--run'),
             path('--batch', type=int, default=1), path('--size', type=int, default=1000))
     command('sql-expect', cmd_sql_expect, path('--name', required=True, choices=sorted(SQL)), path('--request', required=True),
-            path('--response', required=True), path('--expect', action='append', required=True), path('--record'), path('--label'))
+            path('--response', required=True), path('--expect', action='append'), path('--record'), path('--label'))
     command('json-count', cmd_json_count, path('--file', nargs='+', required=True), path('--field', action='append'), path('--has', action='append'),
             path('--same'), path('--max', type=int), path('--min', type=int), path('--record'), path('--label'), path('--files-label'))
     command('layer-state', cmd_layer_state, path('--versions', required=True), path('--record', required=True), path('--label', default='final layer'),
-            path('--layer', default='workspace'))
+            path('--layer', default='workspace'), path('--build-label'), path('--imports'), path('--before-label', default='layer before'))
     command('logged', cmd_logged, path('--file', action='append', required=True), path('--need', action='append'), path('--absent', action='append'),
             path('--exit', type=int, nargs='+'))
     command('rechunk-cut', cmd_rechunk_cut, path('--plain', required=True), path('--rules', required=True), path('--run', action='append'),
