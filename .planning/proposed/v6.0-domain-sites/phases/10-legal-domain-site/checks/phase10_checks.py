@@ -509,7 +509,7 @@ def cmd_spend(args):
             fail('a usage line does not carry the quantity the provider reported')
             break
         total += line['quantity'] * line['usd_per_unit']
-    if not lines:
+    if not lines and not (args.allow_none and value(args.record, args.label, need=False) == '$0.00'):
         fail(args.usage + ' has no usage line')
     if total > args.cap + 1e-9:
         fail(f'recomputed spend ${total:.2f} is above the cap ${args.cap:.2f}')
@@ -559,11 +559,11 @@ def real_reads(record, arm):
     return re.search(r'^(?:[-*] )?`?read ' + re.escape(arm) + r'\.real: not run \((failed|cap|owner decision 32)\)', text(record), re.M) is not None
 
 
-def scorecard_arms(rec):
+def scorecard_arms(rec, configs=CONFIGS):
     conf = text(os.path.join(rec, 'configuration.md'))
     arms = [] if 'Reference A: not servable on this corpus' in conf else ['l0-default']
     arms.append('l1-production')
-    if os.path.isfile(os.path.join(CONFIGS, 'legal-candidate.json')):
+    if os.path.isfile(os.path.join(configs, 'legal-candidate.json')):
         arms.append('legal-candidate')
     return arms, conf
 
@@ -576,9 +576,9 @@ def cmd_scorecard_runs(args):
     from rag_eval.regression import read_ledger
     from rag_sidecar.contracts.report import EvalReport
     record = os.path.join(args.rec, 'scorecard.md')
-    arms, conf = scorecard_arms(args.rec)
+    arms, conf = scorecard_arms(args.rec, args.configs)
     plan_hash = sha(GATES)
-    mine = [line for line in read_ledger(Path('eval/decisions/test-split-ledger.jsonl')) if line.plan_sha256 == plan_hash]
+    mine = [line for line in read_ledger(Path(args.ledger)) if line.plan_sha256 == plan_hash]
     names = [line.config_name for line in mine]
     if not mine or len(names) != len(set(names)) or len(mine) > 9 or not all(l.registered and l.golden_set == 'private' for l in mine):
         fail('the ledger lines of this plan hash are missing, repeated, more than nine, unregistered or not private (G16-8)')
@@ -606,7 +606,8 @@ def cmd_scorecard_runs(args):
             continue
         if not is_ancestor(registration, manifest.get('git_sha')):
             fail(f'{arm}: the run started before the registration commit')
-        if line.used_at >= datetime.fromisoformat(manifest['created_at'].replace('Z', '+00:00')):
+        moment = lambda stamp: datetime.fromisoformat(str(stamp).replace('Z', '+00:00'))
+        if moment(line.used_at) >= moment(manifest['created_at']):
             fail(f'{arm}: the ledger line is not earlier than its run (G16-8)')
         gated = len(report_gate_items(report.items, report.golden_filter.gate_split, 'real', population))
         if report.gate_population != 'real' or gated != sealed_gated:
@@ -615,7 +616,7 @@ def cmd_scorecard_runs(args):
 
 def cmd_verdict(args):
     record = os.path.join(args.rec, 'scorecard.md')
-    arms, _ = scorecard_arms(args.rec)
+    arms, _ = scorecard_arms(args.rec, args.configs)
     verdict = value(record, 'verdict') or ''
     if 'legal-candidate' not in arms:
         if not verdict.startswith('no_gain'):
@@ -686,10 +687,12 @@ def main():
     command('terms', cmd_terms, path('--dir', required=True), path('--table'), path('--sha-record'))
     command('train-only', cmd_train_only, path('--chunks', required=True), path('--doc-map', required=True), path('--manifest', required=True),
             path('--overlap', required=True), path('--min', type=int, default=1))
-    command('spend', cmd_spend, path('--usage', required=True), path('--cap', type=float, required=True), path('--record', required=True), path('--label', required=True))
+    command('spend', cmd_spend, path('--usage', required=True), path('--cap', type=float, required=True), path('--record', required=True), path('--label', required=True),
+            path('--allow-none', action='store_true'))
     command('term-iso', cmd_term_iso, path('--l', required=True), path('--e', required=True))
     for name, function in (('scorecard-files', cmd_scorecard_files), ('scorecard-runs', cmd_scorecard_runs), ('verdict', cmd_verdict)):
-        command(name, function, path('--rec', default=REC), path('--priv', default=PRIV))
+        command(name, function, path('--rec', default=REC), path('--priv', default=PRIV), path('--configs', default=CONFIGS),
+                path('--ledger', default='eval/decisions/test-split-ledger.jsonl'))
 
     args = parser.parse_args()
     code, top = git('-C', HERE, 'rev-parse', '--show-toplevel')
