@@ -3058,6 +3058,13 @@
         }
       ],
       "title": "Version Scope"
+    },
+    "voice_rank_candidates": {
+      "items": {
+        "$ref": "#/$defs/TraceCandidate"
+      },
+      "title": "Voice Rank Candidates",
+      "type": "array"
     }
   },
   "required": [

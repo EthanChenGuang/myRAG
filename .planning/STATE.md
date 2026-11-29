@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-11-27 state sync from origin/main 00afa6d9 and ci/merge-train-39 c6f1b3f7; 704/833 plans have a SUMMARY on main, 42 only on a train branch, 10 only on an exec branch, 77 none; see Blockers/Concerns
-last_updated: "2026-11-29T12:18:52.776Z"
-state_head: 8d3e2559f8b4377caf03fa05ab1fb96637afafb8
+last_updated: "2026-11-29T15:28:03.137Z"
+state_head: 615b4af19e00854f57e0c4b167def024e4591aec
 progress:
   total_phases: 25
   completed_phases: 12
@@ -238,6 +238,7 @@ None yet.
 | 261128-ues | PROD add Italian: it baseline (fixture), plan/dry-run, owner-desk steps | 2026-11-28 | 679e30d1 | [261128-ues-prod-add-italian-language-baseline-plan-](./quick/261128-ues-prod-add-italian-language-baseline-plan-/) |
 | 261128-w5v | General-site test corpus research (public documents and questions) | 2026-11-28 | 01dc1466 | [261128-w5v-general-test-corpus-research-public-gene](./quick/261128-w5v-general-test-corpus-research-public-gene/) |
 | 261128-woi | Voice keyword fallback speed: one RPC (migration 1016, trigram indexes, access-filter fix), candidates_in/out in stage_counts | 2026-11-29 | 568c49d6 | [261128-woi-voice-keyword-fallback-speed](./quick/261128-woi-voice-keyword-fallback-speed/) |
+| 261129-lgr | Eval-only voice_rank_candidates on voice-entry traces (unblocks 04.4-25); voice payload and logs unchanged | 2026-11-29 | deb66237 | [261129-lgr-voice-trace-candidates](./quick/261129-lgr-voice-trace-candidates/) |
 
 ### Roadmap Evolution
 

@@ -168,6 +168,8 @@ interface TraceRow {
   item_id: string;
   kept?: Array<{ chunk_id: string }>;
   candidates?: Array<{ chunk_id: string; rerank_score: number | null }>;
+  /** 04.4-25: voice-entry traces carry the reranked list here; `candidates` stays [] for voice. */
+  voice_rank_candidates?: Array<{ chunk_id: string; rerank_score: number | null }>;
 }
 
 const NOISE = path.join(REPO_ROOT, 'eval/config/noise.json');
@@ -202,7 +204,7 @@ export function allZeroItems(traces: Map<string, TraceRow>): { items: number; al
   let items = 0;
   let zero = 0;
   for (const row of traces.values()) {
-    const scores = (row.candidates ?? []).map((c) => c.rerank_score).filter((v): v is number => typeof v === 'number');
+    const scores = (row.voice_rank_candidates ?? row.candidates ?? []).map((c) => c.rerank_score).filter((v): v is number => typeof v === 'number');
     if (scores.length === 0) continue;
     items += 1;
     if (scores.every((v) => v === 0)) zero += 1;
@@ -395,8 +397,8 @@ export function rerankInversions(a: Map<string, TraceRow>, b: Map<string, TraceR
   for (const [id, rowA] of a) {
     const rowB = b.get(id);
     if (!rowB) continue;
-    const scoreA = new Map((rowA.candidates ?? []).filter((c) => typeof c.rerank_score === 'number').map((c) => [c.chunk_id, c.rerank_score as number]));
-    const scoreB = new Map((rowB.candidates ?? []).filter((c) => typeof c.rerank_score === 'number').map((c) => [c.chunk_id, c.rerank_score as number]));
+    const scoreA = new Map((rowA.voice_rank_candidates ?? rowA.candidates ?? []).filter((c) => typeof c.rerank_score === 'number').map((c) => [c.chunk_id, c.rerank_score as number]));
+    const scoreB = new Map((rowB.voice_rank_candidates ?? rowB.candidates ?? []).filter((c) => typeof c.rerank_score === 'number').map((c) => [c.chunk_id, c.rerank_score as number]));
     const common = [...scoreA.keys()].filter((key) => scoreB.has(key)).sort();
     if (common.length < 2) continue;
     items += 1;
