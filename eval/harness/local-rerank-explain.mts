@@ -703,6 +703,14 @@ interface TraceLine {
   /** 04.4-25: voice-entry traces carry the reranked list here; `candidates` stays [] for voice. */
   voice_rank_candidates?: Array<{ chunk_id: string; rerank_score?: number | null }>;
   stage_status?: Record<string, string>;
+  query_transforms?: TraceQueryTransform[] | null;
+}
+
+interface TraceQueryTransform {
+  transform?: string;
+  kind?: string;
+  status?: string;
+  text?: string | null;
 }
 
 /** The reranked list of one trace: the voice field on voice-entry traces, else the candidates. */
@@ -710,9 +718,16 @@ export function rankedCandidatesOf(trace: Pick<TraceLine, 'candidates' | 'voice_
   return trace.voice_rank_candidates ?? trace.candidates ?? [];
 }
 
-/** The query the reranker scored (04.4-25 skeleton). */
-export function rerankQueryOf(_trace: unknown, _question: string): string {
-  throw new Error('04.4-25 RED skeleton');
+/**
+ * 04.4-25: the query the reranker scored. Under the query layer (the voice entry's condense_history) a multi_turn item is reranked on
+ * the condensed standalone query, so a condense step with status ok and kind condensed gives its text; otherwise the golden question.
+ * The statistics-read term check and the 1e-9 reproduction check still stop a run whose choice is wrong.
+ */
+export function rerankQueryOf(trace: { query_transforms?: ReadonlyArray<TraceQueryTransform> | null }, question: string): string {
+  const condensed = (trace.query_transforms ?? []).find(
+    (step) => step.transform === 'condense' && step.status === 'ok' && step.kind === 'condensed' && typeof step.text === 'string' && step.text.trim() !== '',
+  );
+  return condensed ? (condensed.text as string) : question;
 }
 
 /** rag_eval.matching.normalize_text: NFKC, case-folded, whitespace and punctuation removed. */
@@ -935,7 +950,8 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
         continue;
       }
       if (stats === 'tenant') inputsLines.push(JSON.stringify({ item_id: trace.item_id, chunk_ids: chunkIds }));
-      const queryTokens = queryLexicalTokens(item.question);
+      const rerankQuery = rerankQueryOf(trace, item.question);
+      const queryTokens = queryLexicalTokens(rerankQuery);
       if (statsCall && JSON.stringify(statsCall.args.p_terms) !== JSON.stringify([...new Set(queryTokens)])) {
         throw new RerankCaptureMismatch(`rerank_capture_seam_missing: item ${trace.item_id} query terms differ from the statistics read`);
       }
@@ -945,7 +961,7 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
         return doc;
       });
       // A tenant-mode request whose read answered nothing was served by the pool (rerank_stats_unavailable); rebuild it so.
-      const input = rebuildInput({ query: item.question, docs, statsRows: servedTenant ? statsRows : null });
+      const input = rebuildInput({ query: rerankQuery, docs, statsRows: servedTenant ? statsRows : null });
       servedBy[servedTenant ? 'tenant' : 'pool'] = (servedBy[servedTenant ? 'tenant' : 'pool'] ?? 0) + 1;
       const indexById = new Map(chunkIds.map((id, index) => [id, index]));
       const traced = tracedScores.map((c) => {
