@@ -1020,6 +1020,14 @@ IdfMode = Literal["classic", "lucene"]
 IdfStats = Literal["off", "pool", "tenant"]
 
 
+LOCAL_IDF_NOTE = (
+    "Fixture corpus only: every gate, band, arm and the outcome rule were committed and pushed before any lucene run was made or looked "
+    "at (D-37, D-61). Reference runs are single fixture runs, so the noise band against a reference is the noise floor (spread 0), as in "
+    "phase_compare. Gate (c) counts, per arm, the items whose rerank scores in traces.jsonl are all 0, and reads the classes of each "
+    "classic arm from <reuse>/classes/<run>.json (written by eval/harness/local-rerank-explain.mts from classic inputs only)."
+)
+
+
 class LocalIdfRun(_Model):
     name: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,63}$")
     base: str | None = None
@@ -1028,12 +1036,27 @@ class LocalIdfRun(_Model):
     idf: IdfMode
     env: dict[str, str] = Field(default_factory=dict)
 
+    @model_validator(mode="after")
+    def _arm(self) -> LocalIdfRun:
+        named = sorted({LOCAL_IDF_VAR, LOCAL_STATS_VAR} & set(self.env))
+        if named:
+            raise ValueError(f"run {self.name}: env must not name {', '.join(named)}; the run's stats and idf labels set them")
+        if self.stats == "off" and self.idf != "classic":
+            raise ValueError(f"run {self.name}: an off run serves the classic idf")
+        return self
+
 
 class AllZeroGate(_Model):
     decision: str = Field(min_length=1)
     description: str
     pairs: list[RunPair] = Field(min_length=1)
     gated_classes: list[Literal["all_negative_idf", "mixed"]] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _classes(self) -> AllZeroGate:
+        if sorted(self.gated_classes) != sorted(GATED_ALL_ZERO_CLASSES):
+            raise ValueError(f"gated_classes must be exactly {', '.join(GATED_ALL_ZERO_CLASSES)}")
+        return self
 
 
 class LocalIdfGates(_Model):
@@ -1060,42 +1083,151 @@ class LocalIdfGateSpec(_Model):
     commands: dict[str, list[str]] = Field(default_factory=dict)
     notes: list[str] = Field(default_factory=list)
 
+    @model_validator(mode="after")
+    def _references(self) -> LocalIdfGateSpec:
+        if self.classic_env != {LOCAL_IDF_VAR: "classic"} or self.lucene_env != {LOCAL_IDF_VAR: "lucene"}:
+            raise ValueError(f"classic_env must be {{{LOCAL_IDF_VAR}: classic}} and lucene_env {{{LOCAL_IDF_VAR}: lucene}}")
+        names = [run.name for run in self.runs]
+        if len(names) != len(set(names)):
+            raise ValueError("run names must be unique")
+        by_name = {run.name: run for run in self.runs}
+        g = self.gates
+        paired = (("no_slice_drop", g.no_slice_drop.pairs), ("all_zero", g.all_zero.pairs), ("refusal", g.refusal.pairs))
+        referenced = [
+            *(entry.run for entry in g.off_identity.runs),
+            *(n for _, pairs in paired for pair in pairs for n in (pair.run, pair.reference)),
+            *(entry.run for entry in g.latency.runs),
+            *(n for line in self.report_only_items for n in (line.run, line.reference)),
+        ]
+        missing = sorted({n for n in referenced if n not in by_name})
+        if missing:
+            raise ValueError(f"gates name unknown runs: {', '.join(missing)}")
+        for entry in g.off_identity.runs:
+            if by_name[entry.run].stats != "off":
+                raise ValueError(f"off_identity run {entry.run} must be an off run")
+            if entry.baseline not in self.baselines:
+                raise ValueError(f"off_identity run {entry.run} names baseline {entry.baseline}, which the spec does not list")
+        for _, pairs in paired:
+            for pair in pairs:
+                run, ref = by_name[pair.run], by_name[pair.reference]
+                if run.idf != "lucene" or ref.idf != "classic":
+                    raise ValueError(f"pair {pair.run} / {pair.reference} must be a lucene arm against a classic arm")
+                if run.base != ref.base or run.env != ref.env or run.fixture_mode != ref.fixture_mode or run.stats != ref.stats or run.stats == "off":
+                    raise ValueError(f"pair {pair.run} / {pair.reference} must differ only in {LOCAL_IDF_VAR} (same base, env, fixture mode and pool or tenant statistics)")
+        lucene = [run.name for run in self.runs if run.idf == "lucene"]
+        for gate_name, pairs in paired:
+            unpaired = [n for n in lucene if n not in {pair.run for pair in pairs}]
+            if unpaired:
+                raise ValueError(f"lucene arm(s) {', '.join(unpaired)} have no classic pair in gate {gate_name}")
+        for entry in g.latency.runs:
+            if by_name[entry.run].idf != "lucene":
+                raise ValueError(f"latency run {entry.run} must be a lucene arm")
+        unknown = sorted(set(g.off_identity.commands) - set(self.commands))
+        if unknown:
+            raise ValueError(f"off_identity names unknown commands: {', '.join(unknown)}")
+        return self
+
 
 class AllZeroClassIds(_Model):
     no_term_overlap: list[str]
     all_negative_idf: list[str]
     mixed: list[str]
 
+    @model_validator(mode="after")
+    def _disjoint(self) -> AllZeroClassIds:
+        ids = [*self.no_term_overlap, *self.all_negative_idf, *self.mixed]
+        if len(ids) != len(set(ids)):
+            raise ValueError("an item id is listed twice or in more than one class")
+        return self
+
 
 class AllZeroClassesFile(_Model):
+    """The classes file of one classic arm (eval/harness/local-rerank-explain.mts --classes-out): ids and codes only."""
+
     schema_version: Literal[1]
     run_config: str
     fixture_mode: FixtureMode
     stats: Literal["pool", "tenant"]
     idf: Literal["classic"]
-    golden_in_force_sha256: str
+    golden_in_force_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     items_scored: int = Field(ge=0)
     classes: AllZeroClassIds
 
 
 def is_local_idf_spec(path: Path) -> bool:
-    raise NotImplementedError("04.4-25 RED skeleton")
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    return isinstance(raw, dict) and raw.get("variant") == LOCAL_IDF_VARIANT
 
 
 def local_idf_run_config(spec: LocalIdfGateSpec, run: LocalIdfRun) -> dict[str, Any]:
-    raise NotImplementedError("04.4-25 RED skeleton")
+    """The base run config (its entry_profile kept), the run's env, RAG_RERANK_LOCAL_STATS (tenant for a tenant run, pool otherwise)
+    and the arm's idf env on top."""
+    idf_env = spec.lucene_env if run.idf == "lucene" else spec.classic_env
+    env = {**run.env, LOCAL_STATS_VAR: "tenant" if run.stats == "tenant" else "pool", **idf_env}
+    if run.base is None:
+        return {"name": run.name, "env": env, "overrides": None}
+    path = resolve_cli_path(run.base)
+    if not path.is_file():
+        raise ComparisonError(f"run {run.name}: run config {run.base} does not exist")
+    config = materialise_run_config(CompareRunSpec(name=run.name, base=run.base, fixture_mode=run.fixture_mode, env=env), [])
+    base = json.loads(path.read_text(encoding="utf-8"))
+    if base.get("entry_profile") is not None:
+        config["entry_profile"] = base["entry_profile"]
+    return config
+
+
+def _resolves_to_local_reranker(env: Mapping[str, str]) -> bool:
+    reranker = env.get("RAG_RERANKER")
+    return reranker == "local_bm25" or (reranker == "auto" and env.get("COHERE_API_KEY") == "")
 
 
 def check_local_idf_arms(spec: LocalIdfGateSpec, configs: Mapping[str, dict[str, Any]]) -> None:
-    raise NotImplementedError("04.4-25 RED skeleton")
+    """Each run serves the idf and statistics it is labelled with, and a pool or tenant run reranks with local_bm25 (T-04.4-76: the
+    switch is inert under any other reranker, so such a pair would compare nothing)."""
+    by_name = {run.name: run for run in spec.runs}
+    for name, config in configs.items():
+        run = by_name[name]
+        env = config.get("env") or {}
+        idf = env.get(LOCAL_IDF_VAR)
+        if idf != run.idf:
+            raise ComparisonError(f"run {name} is a {run.idf} arm but its run config sets {LOCAL_IDF_VAR}={idf}")
+        stats = env.get(LOCAL_STATS_VAR)
+        wanted = "tenant" if run.stats == "tenant" else "pool"
+        if stats != wanted:
+            raise ComparisonError(f"run {name} is a {run.stats} arm but its run config sets {LOCAL_STATS_VAR}={stats}")
+        if run.stats == "off" or _resolves_to_local_reranker(env):
+            continue
+        key = env.get("COHERE_API_KEY")
+        key_state = "absent" if key is None else ("empty" if key == "" else "set")
+        raise ComparisonError(
+            f"run {name}: its run config does not resolve to the local reranker (RAG_RERANKER={env.get('RAG_RERANKER')}, COHERE_API_KEY {key_state})"
+        )
 
 
 def all_zero_items(scores: Mapping[str, Mapping[str, float]]) -> tuple[int, list[str]]:
-    raise NotImplementedError("04.4-25 RED skeleton")
+    """The number of items with at least one rerank score, and the ids of those whose scores are all 0."""
+    scored = {item: values for item, values in scores.items() if values}
+    return len(scored), sorted(item for item, values in scored.items() if all(value == 0 for value in values.values()))
 
 
 def load_classes(root: Path | None, run: str) -> tuple[AllZeroClassesFile | None, str | None]:
-    raise NotImplementedError("04.4-25 RED skeleton")
+    """The classes file of a classic arm at <reuse>/classes/<run>.json, or None with the reason it reads not_measured."""
+    if root is None:
+        return None, f"no --reuse directory, so no classes file for {run}; not_measured"
+    path = Path(root) / CLASSES_DIR / f"{run}.json"
+    if not path.is_file():
+        return None, f"classes file {repo_relative(path)} is missing; not_measured"
+    try:
+        return AllZeroClassesFile.model_validate_json(path.read_text(encoding="utf-8")), None
+    except (OSError, ValidationError) as exc:
+        return None, f"classes file {repo_relative(path)} is unreadable ({type(exc).__name__}); not_measured"
+
+
+def _ids(ids: list[str], limit: int = 10) -> str:
+    return f"{', '.join(ids[:limit])}{', ...' if len(ids) > limit else ''}"
 
 
 def all_zero_gate(
@@ -1104,7 +1236,60 @@ def all_zero_gate(
     classes: Mapping[str, tuple[AllZeroClassesFile | None, str | None]],
     runs: Mapping[str, LocalIdfRun],
 ) -> GateOutcome:
-    raise NotImplementedError("04.4-25 RED skeleton")
+    """Gate (c): in every pair the lucene arm has no more all-zero items than its classic arm, and no item the classic arm's classes file
+    lists in a gated class is all zero under lucene. A pair without rerank scores or without a matching classes file is not_measured."""
+    offenders: list[str] = []
+    numbers: dict[str, Number] = {}
+    names: list[str] = []
+    for pair in gate.pairs:
+        lucene_n, lucene_zero = all_zero_items(scores[pair.run])
+        classic_n, classic_zero = all_zero_items(scores[pair.reference])
+        numbers[f"{pair.run}.items_scored"] = lucene_n
+        numbers[f"{pair.run}.all_zero"] = len(lucene_zero)
+        numbers[f"{pair.reference}.items_scored"] = classic_n
+        numbers[f"{pair.reference}.all_zero"] = len(classic_zero)
+        names += [pair.run, pair.reference]
+        measured = True
+        for name, count in ((pair.run, lucene_n), (pair.reference, classic_n)):
+            if count == 0:
+                offenders.append(f"{name}: no item has a rerank score; all_zero not_measured")
+                measured = False
+        loaded, reason = classes.get(pair.reference, (None, f"no classes file for {pair.reference}; not_measured"))
+        if loaded is None:
+            text = reason or "no classes file"
+            offenders.append(f"{pair.reference}: {text}{'' if text.endswith('not_measured') else '; not_measured'}")
+            measured = False
+        else:
+            arm = runs[pair.reference]
+            if loaded.fixture_mode != arm.fixture_mode or loaded.stats != arm.stats:
+                offenders.append(
+                    f"{pair.reference}: the classes file was captured for {loaded.fixture_mode}, stats {loaded.stats}; "
+                    f"the arm is {arm.fixture_mode}, stats {arm.stats}; not_measured"
+                )
+                measured = False
+            by_class = {name: list(getattr(loaded.classes, name)) for name in ALL_ZERO_CLASS_NAMES}
+            numbers[f"{pair.reference}.classes.items_scored"] = loaded.items_scored
+            for name, ids in by_class.items():
+                numbers[f"{pair.reference}.class.{name}"] = len(ids)
+            classified = sorted(item for ids in by_class.values() for item in ids)
+            if classified != classic_zero:
+                unclassified = sorted(set(classic_zero) - set(classified))
+                not_zero = sorted(set(classified) - set(classic_zero))
+                offenders.append(
+                    f"{pair.reference}: the classes file ids differ from the all-zero ids of its traces "
+                    f"({len(unclassified)} unclassified, {len(not_zero)} not all zero in the traces); not_measured"
+                )
+                measured = False
+            zero = set(lucene_zero)
+            for name, ids in by_class.items():
+                still = sorted(set(ids) & zero)
+                numbers[f"{pair.run}.still_all_zero.{name}"] = len(still)
+                if name in gate.gated_classes and still:
+                    offenders.append(f"{pair.run}: {len(still)} item(s) of class {name} still all zero under lucene ({_ids(still)})")
+        if len(lucene_zero) > len(classic_zero):
+            offenders.append(f"{pair.run}: {len(lucene_zero)} all-zero item(s) under lucene > {len(classic_zero)} under classic ({pair.reference})")
+        numbers[f"{pair.run}~{pair.reference}.measured"] = 1 if measured else 0
+    return _outcome("all_zero", gate.decision, names, numbers, offenders)
 
 
 def run_local_idf_gates(
@@ -1116,7 +1301,91 @@ def run_local_idf_gates(
     reuse: Path | None = None,
     check_registration: bool = True,
 ) -> LocalStatsResult:
-    raise NotImplementedError("04.4-25 RED skeleton")
+    spec = _read_model(LocalIdfGateSpec, str(spec_path), "gate spec")
+    commit = registration_commit(Path(spec_path)) if check_registration else None
+    noise = with_min_gate_n(_read_model(NoiseConfig, spec.noise, "noise config"), spec.no_slice_drop_rule.min_gate_n)
+    budgets = _read_model(LatencyBudgets, spec.budgets, "latency budgets")
+    configs = {run.name: local_idf_run_config(spec, run) for run in spec.runs}
+    check_local_idf_arms(spec, configs)
+    baselines = {kind: _read_model(Baseline, path, f"{kind} baseline") for kind, path in spec.baselines.items()}
+    out_dir = Path(out)
+    run_root = (Path(reuse) if reuse is not None else out_dir) / HARNESS_DIR
+    outputs: dict[str, RunOutput] = {}
+    for run in spec.runs:
+        if reuse is not None:
+            outputs[run.name] = load_run(run_root / run.name)
+            continue
+        print(f"[Phase 4.4 Gates] run {run.name} ({run.fixture_mode})", file=sys.stderr)
+        outputs[run.name] = runner(RunRequest(name=run.name, run_config=configs[run.name], fixture_mode=run.fixture_mode, out_dir=run_root / run.name))
+    g = spec.gates
+    command_codes = {command: command_runner(list(spec.commands[command])) for command in g.off_identity.commands}
+    off = off_identity_gate(
+        OffIdentityGate(decision=g.off_identity.decision, description=g.off_identity.description, runs=[e.run for e in g.off_identity.runs], commands=g.off_identity.commands),
+        outputs,
+        {e.run: e.baseline for e in g.off_identity.runs},
+        baselines,
+        noise,
+        budgets,
+        spec.budgets,
+        command_codes,
+        latency=False,
+    )
+    drops: list[str] = []
+    numbers: dict[str, Number] = {}
+    for pair in g.no_slice_drop.pairs:
+        drops += [f"{pair.run}: {line}" for line in drop_offenders(outputs[pair.run], outputs[pair.reference], noise, reference_name=pair.reference)]
+        for metric in ("recall_at_5", "recall_at_10", "mrr"):
+            numbers[f"{pair.run}.{metric}"] = getattr(outputs[pair.run].report.overall, metric).value
+            numbers[f"{pair.reference}.{metric}"] = getattr(outputs[pair.reference].report.overall, metric).value
+    no_drop = _outcome("no_slice_drop", g.no_slice_drop.decision, [n for p in g.no_slice_drop.pairs for n in (p.run, p.reference)], numbers, drops)
+    names = sorted({n for p in g.all_zero.pairs for n in (p.run, p.reference)})
+    scores = {name: read_trace_scores(run_root / name, name) for name in names}
+    classes = {pair.reference: load_classes(Path(reuse) if reuse is not None else None, pair.reference) for pair in g.all_zero.pairs}
+    zero = all_zero_gate(g.all_zero, scores, classes, {run.name: run for run in spec.runs})
+    gates = [off, no_drop, zero, local_latency_gate(g.latency, outputs, budgets, spec.budgets), refusal_rate_gate(g.refusal, outputs, noise)]
+    report_only = [item_line(line, outputs) for line in spec.report_only_items]
+    runs = [
+        RunSummary(
+            name=run.name,
+            fixture_mode=run.fixture_mode,
+            env=dict(configs[run.name]["env"]),
+            run_config_hash=outputs[run.name].report.run_config_hash,
+            overall=outputs[run.name].report.overall,
+        )
+        for run in spec.runs
+    ]
+    result = LocalStatsResult(
+        phase=spec.phase,
+        variant=spec.variant,
+        passed=all(gate.passed for gate in gates),
+        spec=repo_relative(Path(spec_path)),
+        spec_sha256=hashlib.sha256(Path(spec_path).read_bytes()).hexdigest(),
+        registration_commit=commit,
+        noise_floor=noise.floor,
+        noise_k=noise.k,
+        gates=gates,
+        report_only=report_only,
+        runs=runs,
+        notes=[LOCAL_IDF_NOTE, *spec.notes],
+    )
+    _write_text(out_dir / JSON_NAME, json.dumps(result.model_dump(mode="json"), sort_keys=True, indent=2) + "\n")
+    _write_text(
+        out_dir / MARKDOWN_NAME,
+        render_markdown(
+            Phase44Gates(
+                phase=f"{spec.phase} ({spec.variant})",
+                passed=result.passed,
+                selected=list(LOCAL_IDF_GATE_NAMES),
+                noise_floor=noise.floor,
+                noise_k=noise.k,
+                gates=gates,
+                report_only=report_only,
+                runs=runs,
+                notes=[f"Spec {result.spec} sha256 {result.spec_sha256}, registered in commit {commit or 'not checked'}.", *result.notes],
+            )
+        ),
+    )
+    return result
 
 
 # ---------- command line
@@ -1152,6 +1421,29 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[Phase 4.4 Gates]   {offender}")
         print(f"[Phase 4.4 Gates] {'PASS' if local.passed else 'FAIL'}: {repo_relative(resolve_cli_path(args.out))}/{JSON_NAME}")
         return EXIT_PASS if local.passed else EXIT_FAIL
+    if is_local_idf_spec(resolve_cli_path(args.spec)):
+        if args.only:
+            print("error: --only is not available for the local_rerank_idf spec (every pre-registered gate runs)", file=sys.stderr)
+            return EXIT_USAGE
+        try:
+            idf = run_local_idf_gates(
+                resolve_cli_path(args.spec),
+                resolve_cli_path(args.out),
+                runner=default_runner,
+                reuse=resolve_cli_path(args.reuse) if args.reuse is not None else None,
+            )
+        except ComparisonError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_USAGE
+        except HarnessError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_HARNESS
+        for gate in idf.gates:
+            print(f"[Phase 4.4 Gates] {gate.name}: {'PASS' if gate.passed else 'FAIL'}")
+            for offender in gate.offenders:
+                print(f"[Phase 4.4 Gates]   {offender}")
+        print(f"[Phase 4.4 Gates] {'PASS' if idf.passed else 'FAIL'}: {repo_relative(resolve_cli_path(args.out))}/{JSON_NAME}")
+        return EXIT_PASS if idf.passed else EXIT_FAIL
     try:
         result = run_phase44_gates(
             resolve_cli_path(args.spec),

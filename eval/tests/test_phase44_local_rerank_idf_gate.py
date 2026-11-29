@@ -12,12 +12,12 @@ from pydantic import ValidationError
 from rag_sidecar.contracts.eval_run import RagTrace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_phase44_gate import GOLDEN, GOLDEN_REL, _output  # noqa: E402
-from test_report_runner import _manifest  # noqa: E402
+from test_phase44_gate import GOLDEN, GOLDEN_REL, _output
+from test_report_runner import _manifest
 
-from rag_eval import phase44_gate  # noqa: E402
-from rag_eval.metrics import score_items  # noqa: E402
-from rag_eval.phase44_gate import (  # noqa: E402
+from rag_eval import phase44_gate
+from rag_eval.metrics import score_items
+from rag_eval.phase44_gate import (
     LOCAL_IDF_GATE_NAMES,
     AllZeroGate,
     LocalIdfGateSpec,
@@ -37,9 +37,9 @@ from rag_eval.phase44_gate import (  # noqa: E402
     run_local_idf_gates,
     run_local_stats_gates,
 )
-from rag_eval.phase_compare import HARNESS_DIR, ComparisonError, RunOutput  # noqa: E402
-from rag_eval.profile_compare import baseline_from_report  # noqa: E402
-from rag_eval.report import build_report  # noqa: E402
+from rag_eval.phase_compare import HARNESS_DIR, ComparisonError, RunOutput
+from rag_eval.profile_compare import baseline_from_report
+from rag_eval.report import build_report
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LOCAL_STATS_SPEC = REPO_ROOT / "eval" / "config" / "phase44-local-rerank-stats-comparison.json"
@@ -456,12 +456,12 @@ def _mirror_local_stats(world: Path, root: Path) -> Path:
     "scenario",
     [
         {},
-        {"d-tenant-lucene": dict(misses=("it-general-001",), scores={"en-general-001": [0.0, 0.0]})},
-        {"voice-pool-lucene": dict(rerank_ms=900.0, scores={"en-general-001": [0.0, 0.0]})},
-        {"d-pool-lucene": dict(rerank_ms=700.0, scores={"en-general-001": [0.0, 0.0]})},
-        {"d-pool-lucene": dict(refused=("en-no_answer-001", "zh-general-001"), scores={"en-general-001": [0.0, 0.0]})},
-        {"d-tenant-lucene": dict(refused=(), scores={"en-general-001": [0.0, 0.0]})},
-        {"off-voice": dict(misses=("zh-general-001",))},
+        {"d-tenant-lucene": {"misses": ("it-general-001",), "scores": {"en-general-001": [0.0, 0.0]}}},
+        {"voice-pool-lucene": {"rerank_ms": 900.0, "scores": {"en-general-001": [0.0, 0.0]}}},
+        {"d-pool-lucene": {"rerank_ms": 700.0, "scores": {"en-general-001": [0.0, 0.0]}}},
+        {"d-pool-lucene": {"refused": ("en-no_answer-001", "zh-general-001"), "scores": {"en-general-001": [0.0, 0.0]}}},
+        {"d-tenant-lucene": {"refused": (), "scores": {"en-general-001": [0.0, 0.0]}}},
+        {"off-voice": {"misses": ("zh-general-001",)}},
     ],
 )
 def test_gates_a_b_d_e_give_the_local_stats_verdict_on_the_same_inputs(tmp_path, scenario):
