@@ -1,70 +1,77 @@
 ---
 quick_id: 261129-lgr
 slug: voice-trace-candidates
-status: blocked
-blocker: voice_candidates_reader_change
+status: complete
 base: 07725c75
+decision: "Option B (orchestrator, after the reader-audit stop): eval-only field, RetrievalResult.candidates stays [] for voice"
 completed: 2026-11-29
 ---
 
-# Quick 261129-lgr: voice trace candidates
+# Quick 261129-lgr: voice trace candidates (eval-only `voice_rank_candidates`)
 
-**Stopped at the reader audit, before the product change.** The failing test is committed. The fix is designed but not applied, because filling `RetrievalResult.candidates` on the voice branch would change content that is stored for voice requests. The brief says to stop and report in that case.
+This unblocks 04.4-25 (`classes_capture_voice_unsupported`). Voice-entry eval traces now carry the voice branch's reranked list, including `rerank_score`, in a new field `voice_rank_candidates`. Production voice output is byte-identical: `candidates` stays `[]`, and nothing else reads the new field.
 
-Branch `quick/voice-trace-candidates`, from origin/main `07725c75`. No `src/` file is changed.
+Branch `quick/voice-trace-candidates`, from origin/main `07725c75`. Commits:
+- `615b4af1`: the repro test.
+- `da01d0b9`: reader audit and stop.
+- `deb66237`: the fix.
+- The tip holds this summary.
 
-## Task 1: failing test (done)
+## History
 
-`tests/rag/v2/voice-trace-candidates.test.ts` covers a v2 voice retrieval with a fake cohere reranker and two dense hits:
+1. **Test first.** The repro test showed that a v2 voice run has rerank `ok` and voice results, but `candidates: []`.
+2. **Reader audit and stop.** Filling `RetrievalResult.candidates` would have changed stored voice content: the `rag_retrieval_log` candidates, `candidate_count` and `top_score`, and the terminology miss log. It would also have changed the `buildV2Result` empty reason (`no_candidates` → `no_relevant_context`). I stopped and reported this as the brief required.
+3. **Orchestrator chose option B, tighter scope.** Use a separate eval-only field, built only when the eval route asks for it. Only the 04.4-25 tooling reads it.
 
-- **Test 1 (passes today):** rerank is `ok` and `voice.results` is non-empty, but `result.candidates` is `[]`.
-- **Test 2 (`it.fails` today):** it expects `candidates` to carry the voice result ids in order, each with a numeric `rerank_score`. When the fix lands, change it to `it` and delete test 1.
+## Change
 
-## Task 2: downstream readers of `RetrievalResult.candidates`
+- **`src/lib/rag/types.ts`:** `RetrievalResult.voiceRankCandidates?: Candidate[]`, documented as eval-only.
+- **`src/lib/rag/v2/pipeline.ts`, voice branch.**
+  - It builds the list only when `input.evalEntry`, which only the eval route's voice entry sets.
+  - The list is `rank.survivors.slice(0, matchCount)`, minus the injection-dropped ids, mapped through `fusedToCandidate(row, rank.rerank.scoreByChunk.get(id))`. This is the text-branch semantics.
+  - On a refusal the list is `[]`, as for text.
+  - It reuses objects already in hand: no query, no rerank and no log line. Production voice builds nothing, and the result object is the same one as before (the spread runs only when the field exists).
+- **`src/app/api/internal/rag/run/route.ts`:**
+  - The candidate mapper is factored into `traceCandidate`; the text output is unchanged.
+  - `voice_rank_candidates` is written only for voice entry, and only when the result carries the field.
+- **Contract:**
+  - `RagTrace.voice_rank_candidates: list[TraceCandidate] | None`, omitted when None (`rag-sidecar/src/rag_sidecar/contracts/eval_run.py`).
+  - `npm run gen:schemas` regenerated `rag-sidecar/schemas/RagTrace.schema.json` and `src/lib/rag-eval/contracts.generated.ts`.
+- **Readers:**
+  - `eval/harness/local-rerank-explain.mts` reads the field through `rankedCandidatesOf`. That covers the all-zero scores and the context boundary, and so the `--classes-out` input once the exec/04.4-25 branch lands on top.
+  - `eval/harness/local-rerank-impact.mts` (all-zero items and inversions) reads `voice_rank_candidates ?? candidates`.
+  - Text traces never carry the field, so text behaviour is unchanged.
+  - The `local_rerank_idf` gate (`phase44_gate.py`) lives on exec/04.4-25 and is not on main. It needs the same one-line preference when that plan re-runs.
+- **Not reading the field:** `eval/src/rag_eval/metrics.py`, `eval/harness/voice-refusal-diagnosis.mts`, the retrieval log, the miss log, `resultDocumentIds` and voice-rag (checked by grep).
 
-"Changes" means what happens to voice requests once the voice branch fills `candidates`.
+## Parity evidence
 
-| Reader | What it does | Changes for voice? |
-| --- | --- | --- |
-| `src/lib/rag/trace/finish.ts` → `feedback-loop/retrieval-log.ts` `buildRetrievalLogRow` (`LOGGED_PROFILES` includes `voice`) | Writes `candidates` (ids, rank, similarity, rerank/fused score, language, kept), `candidate_count` and `top_score` to `rag_retrieval_log` | **Yes, stored.** Voice rows go from `[]` / 0 / null to filled values. Only applies while `RAG_RETRIEVAL_LOG` is not `off` (default `off`). `chunk_languages` stays `[]`, because it walks `result.kept`, which is empty for voice. |
-| `feedback-loop/log-languages.ts` `chunkLanguages` | Gives each kept chunk the language of its candidate | No: voice `kept` is empty. |
-| `v2/result.ts` `buildV2Result` → `terminology/miss-log.ts` `recordMiss` (voice is in `MISS_LOG_PROFILES`) | `shouldRecordMiss` treats `degraded && candidates.length === 0` as a miss; `top_score` comes from the candidates | **Yes, stored.** A degraded voice request that has candidates stops logging a miss, and logged voice misses gain a `top_score`. Only applies while `RAG_TERMINOLOGY_MINING=true` (default off). |
-| `v2/result.ts` `buildV2Result` reason | A voice request with `status: empty` reads `no_candidates` when candidates are empty, otherwise `no_relevant_context` | **Yes, on the trace and the result `reason`** (for example, when packing drops every result). `/api/internal/voice-rag` returns `reason` only on its 503 path (`error`, or `degraded` with no results), so its wire payload does not change. The fix must keep the voice reason computed as today. |
-| `src/lib/rag/pipeline.ts` `resultDocumentIds` → access labels | Adds the candidates' document ids to the one batched label read | Possibly one more id in the same read, only while `RAG_DOC_ACCESS_GROUPS=on`. The map is non-enumerable and not on the payload. It feeds the log's `access_sets` and the trace content stripping. |
-| `src/app/api/internal/voice-rag/route.ts` | Returns `result.voice`, plus `reason` on 503 | No: it does not read `candidates`. |
-| `src/app/api/internal/rag/run/route.ts` (eval) | Writes `trace.candidates` (rank, similarity, rerank_score, legs, …) | **Yes, intended:** voice-entry traces gain candidates. 04.4-25 needs exactly this. |
-| `eval/src/rag_eval/metrics.py` | `_lexical_leg_ran` and `_lexical_hit` (lexical hit), `quantity_matched`, `conversational_ok`, `boilerplate_token_share`, `rank_field="candidates"` | **Yes, report values for voice runs.** A voice run with the lexical leg on now scores lexical hits (False before), and `conversational_ok` can flip. The fixture voice baseline gates on recall, mrr and refusal rates from `kept`, so those values do not move. |
-| `eval/harness/voice-refusal-diagnosis.mts` `classifyItem` | `scored = voice.candidates.some(finite similarity)` | **Yes:** voice items that today never classify as `voice_floor_not_applied` can now classify that way. |
-| `eval/harness/local-rerank-explain.mts`, `local-rerank-impact.mts` | Read `candidates[].rerank_score` | Yes, intended (the 04.4-25 probe). |
-| `chat/route.ts`, `embed/chat/route.ts`, `generation/answer-language.ts` | Counts and languages on text paths | No: voice never goes through these paths. |
+- **Voice smoke.** `npm run test-rag -- --run-config eval/config/runs/q62-voice-no-translate.json` against `fixture-voice-baseline.json`, before (`eval/out/quick-voice-trace-candidates`) and after (`…-after`):
+  - Both runs: overall recall@5 0.863, recall@10 0.863, mrr 0.789, correct_refusal 0.417, false_refusal 0.033. Noise-band gate PASS (9 skipped).
+  - `report.json` `overall`, `by_language`, `by_category` and `items` are byte-equal. The only differing keys are `run_id`, `latency` and `query_layer` latency p95s, which are timing only.
+  - All 533 traces are equal once `voice_rank_candidates` and the latency fields are removed.
+  - `candidates` is non-empty in 0 traces after. 430 traces carry `voice_rank_candidates`, each with `rerank_score`. The other 103 are refusals or empty results.
+  - The absolute gate FAIL (`false_answer_rate`, report mode) is pre-existing and identical in both runs.
+- **Text smoke.** `--run-config eval/config/runs/v2-default.json --gates-mode enforce`, base (stashed) and after:
+  - Reports `overall`, `by_language`, `by_category` and `items` are byte-equal, and the 533 traces are equal apart from latency.
+  - 0 traces carry the new field.
+  - Both runs fail the absolute gate the same way (`false_refusal_rate` en 0.2857 > 0.25, exit 11). This is pre-existing on base and not caused by this change.
+- **Unit tests.**
+  - `tests/rag/v2/voice-trace-candidates.test.ts` (4 tests):
+    - Production voice keeps `candidates` at `[]` and has no `voiceRankCandidates` key.
+    - Eval entry gives the voice result ids in order, each with `rerank_score` and `fused_score`. This is the former `it.fails`, flipped.
+    - The voice payload, status and reason are identical with and without the field.
+    - The `buildRetrievalLogRow` voice row is equal with and without the field (`candidates` `[]`, count 0, `top_score` null).
+  - `tests/eval-route-voice-entry.test.ts` (+1 test): the trace writes `voice_rank_candidates` with rank and rerank_score only when the result carries it, and `candidates` stays `[]`.
+- **No baseline re-recorded.** No metric, threshold, baseline or golden file was edited (D-37). USD 0, fixture only.
 
-## Proposed fix (not applied)
+## Checks
 
-Text-branch semantics (`v2/stages/context.ts`): candidates are the top `final_top_k` fused hits mapped through `fusedToCandidate(row, rerank.scoreByChunk.get(id))`, minus the chunks injection dropped, in rank order.
-
-For voice, in `v2/pipeline.ts` after the injection stage:
-
-```
-candidates = rank.survivors.slice(0, matchCount)
-  .filter((row) => !droppedIds.has(row.hit.chunkId))
-  .map((row) => fusedToCandidate(row, rank.rerank.scoreByChunk.get(row.hit.chunkId)));
-```
-
-This reuses only objects already in hand: no query, no rerank and no log line. The `no_candidates` reason for voice in `buildV2Result` must stay as today.
-
-Decision needed (owner or orchestrator):
-
-- **Option A, fill `RetrievalResult.candidates`.** Accept the switch-gated stored changes above: retrieval log voice rows, terminology miss log, and the eval diagnostics.
-- **Option B, eval-trace only.** Put the voice candidates on a separate field that only the eval run route reads when the entry profile is voice. The retrieval log, the miss log and the reason stay byte-identical, and only eval-route voice traces and eval metrics change. This is a smaller change.
-
-## Checks (on unchanged `src/`)
-
+- `ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci --ignore-scripts`: ok.
 - `npx next typegen && npx tsc --noEmit -p tsconfig.json`: exit 0.
 - `npm run typecheck:new`: no Phase 1 type errors, 0 legacy diagnostics ignored.
-- vitest, 8 files (new test, `characterize-voice`, `entrypoints-voice`, `voice-rag-route`, `eval-route-voice-entry`, `eval-voice-arms`, `eval-voice-refusal-diagnosis`, `v2/voice-budget`): 81 passed, 1 expected fail (the `it.fails`), 2 skipped. Both skips are in `characterize-voice` ("languages unset under a defaulted v2"). They are environment-gated in the suite and are not counted as passes.
-- `npm run test-rag -- --run-config eval/config/runs/q62-voice-no-translate.json`, against `fixture-voice-baseline.json`:
-  - 533 traces; noise-band gate PASS (9 skipped).
-  - The absolute gate reads FAIL in report mode (false_answer_rate). This is pre-existing and report-only.
-  - Traces with candidates: 0 of 533. Traces with a `rerank_score`: 0 of 533. This confirms the gap.
-- `ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci --ignore-scripts`: ok.
-- D-37 respected: no metric, threshold, baseline or golden edit. USD 0, fixture only.
+- `scripts/ci/check-rag-boundary`, `check-zod-isolation`, `check-language-literals`, `check-settings-classification` and `scripts/check-config.mjs`: all exit 0.
+- vitest, 86 files (`tests/rag/v2`, the voice characterization, entrypoints and voice-rag route, leakage and two-tenant tests, the eval-route voice entry, eval voice arms, voice-refusal diagnosis, local-rerank-explain, `tests/rag/feedback-loop`, miss-log, the eval-run route and the contracts tests): 1739 passed, 2 skipped. Both skips are environment-gated cases in `characterize-voice` ("languages unset under a defaulted v2"); they were skipped before the change too and are not counted as passes. The full vitest suite was not run.
+- **pytest, rag-sidecar:** 2459 passed, 13 failed, 13 errors, 34 skipped. Every failure and error is an environment gap: missing `regex`, PDF and preflight extras. The same 13 failures reproduce on base with this change stashed.
+- **pytest, eval:** 2768 passed, 5 failed, 15 errors, 57 skipped. These are environment gaps too: missing `numpy`, deepeval and judge extras. The same 5 failures reproduce on base.
+- **Schema drift check:** CI runs `gen:schemas` and then `git diff --exit-code`. The regenerated files are committed.
