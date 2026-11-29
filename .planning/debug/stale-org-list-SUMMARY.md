@@ -9,9 +9,11 @@
 - A late response for the previous user is discarded.
 - A stale `currentOrganization` is replaced by one from the fresh list.
 
+**Second cause (fresh window, round 2).** `fetchOrganizations` gated on its own `getSession()`. The OAuth callback page is client-side, so the session could still be missing when the fetch ran. It then set personal mode and returned without calling `/api/organizations`, and nothing retried. The fetch also only ran while the switcher was mounted. Fix: `src/lib/organization-auth-sync.ts`, called by AuthProvider on the initial session check and on every auth change (a user-id change or SIGNED_IN), binds the user and fetches in multi-tenant mode. A bound user skips the client `getSession()` gate. Concurrent fetches for the same user share one request.
+
 **Server.** It re-checks membership: `resolve-chat.ts:58-70` returns 403 `not_a_member`, `organization-handler.ts:408` calls `verifyUserOrganizationAccess`, and the chats route is covered by RLS. The leak was limited to what the client displayed.
 
-**Tests.** `tests/organization-store-user-binding.test.ts` has 6 tests. All 6 fail on the base and pass with the fix. The 13 related files (162 tests) pass. `tsc` and `typecheck:new` are clean.
+**Tests.** `tests/organization-store-user-binding.test.ts` has 10 tests, including the null-session-at-mount then SIGNED_IN race. All 10 fail on the base and pass with the fix. The 13 related files (166 tests) pass. `tsc` and `typecheck:new` are clean.
 
 ## Design skills
 - web-design-guidelines on `src/components/providers/auth-provider.tsx`, the only touched UI file: the loading spinner got `role="status"`, `aria-label` and `motion-reduce:animate-none`. No other markup was touched.

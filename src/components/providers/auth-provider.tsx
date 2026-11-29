@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useOrganizationStore } from '@/lib/stores/organization-store';
+import { syncOrganizationsWithAuth } from '@/lib/organization-auth-sync';
+import { isMultiTenant } from '@/lib/deployment-mode';
 import type { AuthUser } from '@/lib/supabase-auth';
 import type { AuthChangeEvent, Session, SupabaseClient } from '@supabase/supabase-js'
 
@@ -30,7 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      useOrganizationStore.getState().bindUser(session?.user?.id ?? null);
+      void syncOrganizationsWithAuth(session?.user?.id ?? null, { multiTenant: isMultiTenant() });
       // Debug: Initial session check completed
       // Debug: Session existence check
       
@@ -74,7 +76,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Debug: New session existence check
       
       const currentUser = session?.user as AuthUser | null;
-      useOrganizationStore.getState().bindUser(currentUser?.id ?? null);
+      if ((currentUser?.id ?? null) !== useOrganizationStore.getState().ownerUserId || event === 'SIGNED_IN') {
+        void syncOrganizationsWithAuth(currentUser?.id ?? null, { multiTenant: isMultiTenant() });
+      }
       setUser(currentUser);
 
       if (currentUser) {

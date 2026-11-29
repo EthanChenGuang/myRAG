@@ -101,6 +101,7 @@ interface OrganizationState {
   // Actions
   bindUser: (userId: string | null) => void;
   fetchOrganizations: () => Promise<void>;
+  _loadOrganizations: () => Promise<void>;
   setCurrentOrganization: (orgId: string | null) => Promise<void>; // null = personal mode
   switchToPersonalWorkspace: () => void;
   createPersonalOrganization: (name: string) => Promise<Organization | null>;
@@ -141,6 +142,8 @@ const initialState = {
 
 const STORAGE_KEY = 'organization-storage';
 
+let inflightFetch: { userId: string | null; promise: Promise<void> } | null = null;
+
 export const useOrganizationStore = create<OrganizationState>()(
   persist(
     (set, get) => ({
@@ -160,26 +163,40 @@ export const useOrganizationStore = create<OrganizationState>()(
         set({ ...initialState, ownerUserId: userId });
       },
 
-      fetchOrganizations: async () => {
+      fetchOrganizations: () => {
+        const boundUser = get().ownerUserId;
+        if (inflightFetch && inflightFetch.userId === boundUser) return inflightFetch.promise;
+        const promise = get()._loadOrganizations().finally(() => {
+          if (inflightFetch?.promise === promise) inflightFetch = null;
+        });
+        inflightFetch = { userId: boundUser, promise };
+        return promise;
+      },
+
+      _loadOrganizations: async () => {
         let requestedFor = get().ownerUserId;
         const isStale = () => get().ownerUserId !== requestedFor;
         set({ isLoading: true, error: null });
 
         try {
-          // Check if user is authenticated first by getting session
-          const { createClient } = await import('@/lib/supabase/client');
-          const supabase = createClient();
-          const { data: { session } } = await supabase.auth.getSession();
-          if (isStale()) return;
-
-          const sessionUserId = session?.user?.id ?? null;
-          if (sessionUserId && sessionUserId !== requestedFor) {
-            get().bindUser(sessionUserId);
-            requestedFor = sessionUserId;
-            set({ isLoading: true, error: null });
+          // A bound user comes from the auth provider; the API authenticates by cookie.
+          // Unbound callers check the session first.
+          let hasSession = requestedFor !== null;
+          if (!hasSession) {
+            const { createClient } = await import('@/lib/supabase/client');
+            const supabase = createClient();
+            const { data: { session } } = await supabase.auth.getSession();
+            if (isStale()) return;
+            const sessionUserId = session?.user?.id ?? null;
+            if (sessionUserId) {
+              get().bindUser(sessionUserId);
+              requestedFor = sessionUserId;
+              set({ isLoading: true, error: null });
+              hasSession = true;
+            }
           }
 
-          if (!session) {
+          if (!hasSession) {
             // User not authenticated, set to personal mode and skip API call
             set({
               isPersonalMode: true,
