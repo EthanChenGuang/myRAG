@@ -1618,4 +1618,5 @@ No file under `supabase/migrations/` changes; nothing to apply live and no 0410 
 
 ### Train notes
 - `eval/baselines/languages/it.json` re-recorded with `npm run rag:languages -- baseline it` (fixture, prechunked, 3 runs) on golden set v13 (06.2-31 added nine version_compare items, three in it). Slice metrics unchanged; golden, manifest, corpus and run-config hashes updated.
+- `tests/rag-e2e/defaults-equal-phase53.reference.json` re-recorded (`PHASE53_RECORD_REFERENCE=1`): 524 items unchanged, 9 added (06.2-31 version_compare); CI ts-tsx (2/3) failed on the item set.
 - `.planning/STATE.md` from main plus the 261128-ues and 261128-w5v quick rows; `06.2-CONTEXT.md` keeps both tails (main's D-41, then 06.2-31's D-39 extension, D-42, D-43).

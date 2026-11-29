@@ -1,5 +1,5 @@
 {
- "recorded_at_commit": "85f5ed3a3b47dfac652d9c3b10c8caecafb6930c",
+ "recorded_at_commit": "dcb88f3cba47ad19a8cd920d1e0856e0796c65df",
  "note": "Recorded with every Phase 5.3 switch unset (prechunked, single-tenant, fake citation generator). Ids, scores and answer hashes only; see the 05.3-48 SUMMARY for why this commit and not the pre-phase commit.",
  "switches": {
   "RAG_MONITOR": "unset",
@@ -2973,6 +2973,75 @@
    "refusal_reason": "no_relevant_context",
    "answer_sha256": null,
    "candidates": []
+  },
+  {
+   "item_id": "en-version-compare-001",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "a048db03eab732ea791d85ba0b810cf2d79ad47ab9e02e7c496ce962cb70abd1",
+   "candidates": [
+    {
+     "chunk_id": "413cdd5e-b52a-4226-a2ca-28ae3a738809",
+     "final_score": 0.772617762712899,
+     "similarity": 0.772617762712899
+    },
+    {
+     "chunk_id": "943f64dc-1c32-4c7f-a685-b90e80c47efe",
+     "final_score": 0.6436442732811157,
+     "similarity": 0.6436442732811157
+    },
+    {
+     "chunk_id": "221a9185-2f09-4ff1-bdee-16979c21af4d",
+     "final_score": 0.5843594449530546,
+     "similarity": 0.5843594449530546
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-002",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "1e1056659368fed7c13a2ff9770caea588ec2ac250a362ceea83945fe878a1c3",
+   "candidates": [
+    {
+     "chunk_id": "943f64dc-1c32-4c7f-a685-b90e80c47efe",
+     "final_score": 0.7870492123873464,
+     "similarity": 0.7870492123873464
+    },
+    {
+     "chunk_id": "413cdd5e-b52a-4226-a2ca-28ae3a738809",
+     "final_score": 0.5896674746076842,
+     "similarity": 0.5896674746076842
+    },
+    {
+     "chunk_id": "221a9185-2f09-4ff1-bdee-16979c21af4d",
+     "final_score": 0.5636536982942076,
+     "similarity": 0.5636536982942076
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-003",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "e07e4db5e095503aa694813368c6c04900727ffd728ba543fe0be80527ea77a5",
+   "candidates": [
+    {
+     "chunk_id": "221a9185-2f09-4ff1-bdee-16979c21af4d",
+     "final_score": 0.8229038712193493,
+     "similarity": 0.8229038712193493
+    },
+    {
+     "chunk_id": "943f64dc-1c32-4c7f-a685-b90e80c47efe",
+     "final_score": 0.5303656531252637,
+     "similarity": 0.5303656531252637
+    },
+    {
+     "chunk_id": "413cdd5e-b52a-4226-a2ca-28ae3a738809",
+     "final_score": 0.5061944752666976,
+     "similarity": 0.5061944752666976
+    }
+   ]
   },
   {
    "item_id": "it-ambiguous-001",
@@ -6351,6 +6420,75 @@
    "candidates": []
   },
   {
+   "item_id": "it-version-compare-001",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "6cc1920948b19e0db14dd413937e8fa9d1c0a3b01d84158adb0ab3a914ba285e",
+   "candidates": [
+    {
+     "chunk_id": "28ed69dd-737d-44bb-9d92-126a31b92c36",
+     "final_score": 0.6854478767226292,
+     "similarity": 0.6854478767226292
+    },
+    {
+     "chunk_id": "e7dabc46-2941-442d-8786-9703aed08f52",
+     "final_score": 0.6438930965107516,
+     "similarity": 0.6438930965107516
+    },
+    {
+     "chunk_id": "0a4327d6-9216-42c6-ade2-8a25c0687205",
+     "final_score": 0.4498844325955783,
+     "similarity": 0.4498844325955783
+    }
+   ]
+  },
+  {
+   "item_id": "it-version-compare-002",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "e80b83d399d33df4e42f332c9f1e0139a64bdfe8819df554a9d0c175ad2b7d69",
+   "candidates": [
+    {
+     "chunk_id": "e7dabc46-2941-442d-8786-9703aed08f52",
+     "final_score": 0.7589703037198133,
+     "similarity": 0.7589703037198133
+    },
+    {
+     "chunk_id": "28ed69dd-737d-44bb-9d92-126a31b92c36",
+     "final_score": 0.54962660793698,
+     "similarity": 0.54962660793698
+    },
+    {
+     "chunk_id": "0a4327d6-9216-42c6-ade2-8a25c0687205",
+     "final_score": 0.4131568320487635,
+     "similarity": 0.4131568320487635
+    }
+   ]
+  },
+  {
+   "item_id": "it-version-compare-003",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "ae824e725394845ad71172cb9930ba6d0f89653ea81e2332df095395835e3a9f",
+   "candidates": [
+    {
+     "chunk_id": "0a4327d6-9216-42c6-ade2-8a25c0687205",
+     "final_score": 0.7715352637491898,
+     "similarity": 0.7715352637491898
+    },
+    {
+     "chunk_id": "28ed69dd-737d-44bb-9d92-126a31b92c36",
+     "final_score": 0.5862930859548168,
+     "similarity": 0.5862930859548168
+    },
+    {
+     "chunk_id": "e7dabc46-2941-442d-8786-9703aed08f52",
+     "final_score": 0.515528646315137,
+     "similarity": 0.515528646315137
+    }
+   ]
+  },
+  {
    "item_id": "xl-dom-en-zh-001",
    "refused": true,
    "refusal_reason": "no_relevant_context",
@@ -9420,6 +9558,75 @@
      "chunk_id": "47fd8dba-a366-4732-a244-bedf9a6d776d",
      "final_score": 0.28484422420138666,
      "similarity": 0.28484422420138666
+    }
+   ]
+  },
+  {
+   "item_id": "zh-version-compare-001",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "befb83fe464c5fee26636170df702ad5f1fdcd9f0bb00845219abcc9737ad91a",
+   "candidates": [
+    {
+     "chunk_id": "b3f20dad-97f7-4618-95b7-741651039b21",
+     "final_score": 0.7019220475965109,
+     "similarity": 0.7019220475965109
+    },
+    {
+     "chunk_id": "7d1763fb-4857-4af9-b5b5-b153542618c9",
+     "final_score": 0.570856341225681,
+     "similarity": 0.570856341225681
+    },
+    {
+     "chunk_id": "63a642a2-e759-411e-a803-ca8890ea7c3b",
+     "final_score": 0.48634152155096966,
+     "similarity": 0.48634152155096966
+    }
+   ]
+  },
+  {
+   "item_id": "zh-version-compare-002",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "f60c52610eeca794f1f90b7a3ba6ffcd7283d001dae3be378302d0a7179faf68",
+   "candidates": [
+    {
+     "chunk_id": "7d1763fb-4857-4af9-b5b5-b153542618c9",
+     "final_score": 0.8027501588836733,
+     "similarity": 0.8027501588836733
+    },
+    {
+     "chunk_id": "b3f20dad-97f7-4618-95b7-741651039b21",
+     "final_score": 0.5428762427460946,
+     "similarity": 0.5428762427460946
+    },
+    {
+     "chunk_id": "63a642a2-e759-411e-a803-ca8890ea7c3b",
+     "final_score": 0.48634156503329073,
+     "similarity": 0.48634156503329073
+    }
+   ]
+  },
+  {
+   "item_id": "zh-version-compare-003",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "fab313e52ad9a58698245d2218ee9bb5feedccddbb85f9e10006c5fb99cda010",
+   "candidates": [
+    {
+     "chunk_id": "63a642a2-e759-411e-a803-ca8890ea7c3b",
+     "final_score": 0.7612019634963252,
+     "similarity": 0.7612019634963252
+    },
+    {
+     "chunk_id": "7d1763fb-4857-4af9-b5b5-b153542618c9",
+     "final_score": 0.5143626213234228,
+     "similarity": 0.5143626213234228
+    },
+    {
+     "chunk_id": "b3f20dad-97f7-4618-95b7-741651039b21",
+     "final_score": 0.49533001925441056,
+     "similarity": 0.49533001925441056
     }
    ]
   }
