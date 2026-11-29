@@ -63,6 +63,17 @@ assert v0_diff == {
 }, v0_diff
 assert all(k in v0 for k in ref_b.env)
 
+# A combined arm file (G13-1) holds only keys and values of its family's base file or of a component group.
+groups = [RegressionRunConfig.model_validate_json((d / f"c-{n}.json").read_text()).env for n in ("bm25", "attr-filter", "terms")]
+for family in ("v", "l"):
+    combined = d / f"{family}9-combined.json"
+    if combined.exists():
+        base = RegressionRunConfig.model_validate_json((d / f"{family}0-it-base.json").read_text())
+        cfg = RegressionRunConfig.model_validate_json(combined.read_text())
+        allowed = set(base.env.items()).union(*(g.items() for g in groups))
+        assert set(cfg.env.items()) <= allowed and all(k in cfg.env for k in base.env), combined.name
+        assert cfg.overrides == base.overrides, combined.name
+
 harness = sorted((d / "harness").glob("*.json"))
 for p in harness:
     raw = json.loads(p.read_text())
