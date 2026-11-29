@@ -1323,3 +1323,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - DECISION on owner's behalf (owner may overturn): 05.3 numbering split — nightly-prod-config keeps D-61..D-67 / 05.3-53..59; carry-forward uses D-70+ / 05.3-60+.
 - DECISION: debug/voice-search-latency-dub1 (status diagnosed, not resolved) waits for the keyword-fallback quick and joins train 52 with it.
 - Next in chain: 06.2-32 after 06.2-48, then 04.4-25.
+- 00:19Z t51 builder: PR #158 (ci/merge-train-51 dcb88f3c): 06.2-31, prod-add-italian, corpus research, domain-briefs; it.json re-recorded by tool; no migrations; fast gates green. Container note: npm ci needs ONNXRUNTIME_NODE_INSTALL_CUDA=skip.
+- 00:26Z 06.2-48 DONE (exec/06.2-48 b8f97d55): weak_fixture_floor, legacy_rule lever no_gain, decision not_changed; voice/text refusal gap = scorer counts fake-generator refusal text, not server difference. Two GATES amendments registered before use. OWNER ITEM: sign/answer eval/decisions/06.2-voice-refusal.md (rec A, record only). Archived. -> train 52.
+- 00:26Z Dispatched /gsd-execute-phase 06.2-32 session_01SEn5g7iU3tXoMTjZLKgdFY on exec/06.2-48 b8f97d55 (all 23 deps SUMMARY present).
