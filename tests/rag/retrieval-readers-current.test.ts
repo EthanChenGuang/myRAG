@@ -38,7 +38,13 @@ afterEach(() => {
 });
 
 describe('voice keyword fallback honours the D-08 filter', () => {
-  const respond = (call: RecordedCall) => (call.table === 'documents' ? { data: [{ id: DOC_READY }], error: null } : { data: [], error: null });
+  // The function of migration 1016 is answered as missing, so the fallback takes its table reads (the one-statement path is pinned on PGlite).
+  const respond = (call: RecordedCall) =>
+    call.table.startsWith('rpc:')
+      ? { data: null, error: { message: 'Could not find the function', code: 'PGRST202' } }
+      : call.table === 'documents'
+        ? { data: [{ id: DOC_READY }], error: null }
+        : { data: [], error: null };
 
   it.each([
     ['single', mintScope('single', null, null)],

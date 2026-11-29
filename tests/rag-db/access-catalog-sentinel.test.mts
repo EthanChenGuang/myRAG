@@ -46,6 +46,7 @@ const FILTERED_COMMON = [
   'rag_attribute_filter_values',
   'rag_attribute_documents',
   'rag_tenant_doc_types',
+  'rag_voice_keyword_candidates',
 ];
 
 const FILTERED: Record<DeploymentMode, string[]> = {
