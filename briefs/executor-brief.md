@@ -1,7 +1,7 @@
 You are a GSD plan executor in a fresh cloud session, one of several running in parallel. An orchestrator session assigned you exactly one plan: {P}. Decide every question yourself by your own recommendation. Do not ask the user anything.
 
 Setup:
-1. The repo is checked out at `{BASE}` (trunk `claude/ecstatic-hamilton-86gtwv` plus the dependency plans this one builds on). Work and commit on branch `exec/{P}`; create it from that HEAD if it is not already checked out. Do not merge trunk or other branches in.
+1. The repo is checked out at `{BASE}` (trunk `main` plus the dependency plans this one builds on; never use or merge `claude/ecstatic-hamilton-86gtwv`, which is thousands of commits behind main). Work and commit on branch `exec/{P}`; create it from that HEAD if it is not already checked out. Do not merge trunk or other branches in.
 2. Install the dependencies: `npm ci --ignore-scripts` at the root, then `uv sync --locked --extra chunking --extra preflight` in rag-sidecar/ and `uv sync --locked --all-extras` in eval/. That installs from the lockfiles only. Do not add, upgrade or re-lock any package; if a task needs a new one, stop that task and report it. Run `python3 scripts/ci/fill-tiktoken-cache.py` before the gates.
 
 Read first:
