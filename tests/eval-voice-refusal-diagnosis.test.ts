@@ -218,7 +218,8 @@ describe('diagnoseRuns (06.2-48)', () => {
 
   function setup(textGenerator: string | null = null, textTraces?: TraceLite[]) {
     const root = mkdtempSync(join(tmpdir(), 'voice-refusal-'));
-    const withModel = (rows: TraceLite[]) => rows.map((row) => ({ ...row, effective_config: { generator_model: textGenerator } }));
+    const withModel = (rows: TraceLite[]) =>
+      rows.map((row) => ({ ...row, effective_config: { generator_model: textGenerator ?? row.effective_config.generator_model } }));
     const voice = runDir(root, 'voice', [trace({ item_id: 'na-1' }), refusedFloor('na-2'), trace({ item_id: 'ans-1' })]);
     const text = runDir(
       root,
@@ -247,6 +248,19 @@ describe('diagnoseRuns (06.2-48)', () => {
   test('a real text generator stops with text_arm_generator_present', () => {
     const { voice, text, goldenPath } = setup('vendor/real-model');
     expect(() => diagnoseRuns({ voice, text, golden: goldenPath, band: 0.02 })).toThrowError(/text_arm_generator_present/);
+  });
+
+  test('an answered answerable text trace outside the classes is counted, not an error; a no-answer one is', () => {
+    const answered = { ...trace({ item_id: 'ans-1' }), effective_config: { generator_model: 'vendor/real-model' } };
+    const { voice, text, goldenPath } = setup(null, [refusedAssembly('na-1'), refusedFloor('na-2'), answered]);
+    const out = diagnoseRuns({ voice, text, golden: goldenPath, band: 0.02 });
+    expect(out.text_generator_model).toBeNull();
+    expect(out.text_answered_outside_classes).toEqual({ count: 1, item_ids: ['ans-1'] });
+    const noAnswer = { ...refusedAssembly('na-1'), effective_config: { generator_model: 'vendor/real-model' } };
+    const second = setup(null, [noAnswer, refusedFloor('na-2'), trace({ item_id: 'ans-1' })]);
+    expect(() => diagnoseRuns({ voice: second.voice, text: second.text, golden: second.goldenPath, band: 0.02 })).toThrowError(
+      /text_arm_generator_present/,
+    );
   });
 
   test('a harness fake generator passes and model_relevance refusals leave the class counts', () => {
