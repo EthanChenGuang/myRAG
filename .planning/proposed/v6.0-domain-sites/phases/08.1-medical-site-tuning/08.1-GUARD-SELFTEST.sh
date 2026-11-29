@@ -1068,6 +1068,11 @@ t S6-f9 FAIL "excludes a line" "a pending line hidden by indent and spacing from
 printf 'full set recorded\nstructure notes: nothing was skipped\n' > "$rec/s6-t1.md"
 t S6-t1 PASS "ok absent" "a line that only shares words with the pattern" chk absent "$rec/s6-t1.md" 'STRUCT: not run \(.+\)'
 echo 'TRACER: not run (owner decision)' > "$rec/s6-t2.md"
+bad_use='E[0-9] evaluation use: (?!(allowed|refused) \(20[0-9]{2}-[0-9]{2}-[0-9]{2}\)\Z).*'
+echo 'E1 evaluation use: allowed (2026-11-29)' > "$rec/s6-t3.md"
+t S6-t3 PASS "ok absent" "a pattern with a look-ahead for malformed lines, against a well-formed line" chk absent "$rec/s6-t3.md" "$bad_use"
+echo '  E1 evaluation use:allowed' > "$rec/s6-f10.md"
+t S6-f10 FAIL "absent: found 1 line" "the same pattern against an indented line without its date" chk absent "$rec/s6-f10.md" "$bad_use"
 t S6-t2 PASS "ok skipped" "two registered lines that differ by case alone: the skip line is no line of the full branch" chk skipped "$rec/s6-t2.md" --line 'TRACER: not run \(owner decision\)' --absent 'TRACER owner start: .+' 'tracer: .+'
 
 # R0-6 (E5): each run line lies below the probe line of its deployment state

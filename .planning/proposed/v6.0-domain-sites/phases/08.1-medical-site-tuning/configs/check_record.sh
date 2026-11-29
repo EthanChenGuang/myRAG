@@ -243,19 +243,17 @@ def hits(lines, pattern):
     return [sound(line) for line in lines if rx.match(line)]
 
 
-def loose(pattern):
-    """The pattern as an absence check reads it: any indent, any spacing, no space needed after a colon. Case stays
-    as written, because two registered lines may differ by case alone."""
-    try:
-        return re.compile(r"\s*(?:%s)\s*\Z" % pattern.replace(": ", r":\s*").replace(" ", r"\s+"))
-    except re.error:
-        return whole(pattern)
+def tidy(line):
+    """A line with its spacing put right: no indent, no trailing blank, one blank between words and after a colon.
+    Case stays as written, because two registered lines may differ by case alone."""
+    return re.sub(r":(?=\S)", ": ", re.sub(r"\s+", " ", line.strip()))
 
 
 def present(lines, pattern):
-    """The lines an absence check counts: a match, or a match once indent or spacing is put right."""
-    exact, wide = whole(pattern), loose(pattern)
-    return [line for line in lines if exact.match(line) or wide.match(line)]
+    """The lines an absence check counts: a match, or a match once the line's indent and spacing are put right. The
+    pattern itself is never rewritten, so a pattern with a look-ahead keeps its meaning."""
+    rx = whole(pattern)
+    return [line for line in lines if rx.match(line) or rx.match(tidy(line))]
 
 
 def squash(text):
