@@ -4,12 +4,12 @@
     "RAG_CITATIONS": "false",
     "RAG_CONTEXT_COMPRESSION": "false",
     "RAG_CONTEXT_EDGE_ORDER": "false",
-    "RAG_CONTEXT_TAGGING": "false",
+    "RAG_CONTEXT_TAGGING": "true",
     "RAG_EMBEDDING_PROFILES": "off",
     "RAG_GROUNDEDNESS": "false",
     "RAG_HNSW_ITERATIVE_SCAN": "off",
     "RAG_INGEST_PIPELINE": "legacy",
-    "RAG_INJECTION_CHECK": "off",
+    "RAG_INJECTION_CHECK": "drop",
     "RAG_LEXICAL_SEARCH": "true",
     "RAG_LEXICAL_TRANSLATION": "false",
     "RAG_PARENT_CHILD": "false",
@@ -21,7 +21,7 @@
     "RAG_REFUSAL_FLOOR": "similarity",
     "RAG_REFUSAL_THRESHOLD": "false",
     "RAG_RERANKER": "voyage",
-    "RAG_SUPPORTED_LANGUAGES": "en,zh"
+    "RAG_SUPPORTED_LANGUAGES": "en,zh,it"
   },
   "name": "ref-b-general-production",
   "overrides": {

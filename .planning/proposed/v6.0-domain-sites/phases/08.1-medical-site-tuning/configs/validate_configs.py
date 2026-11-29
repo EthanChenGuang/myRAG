@@ -27,16 +27,41 @@ m0 = RegressionRunConfig.model_validate_json((d / "m0-default.json").read_text()
 inc = load_incumbent().env
 assert {k: v for k, v in m0.items() if inc.get(k) != v} == {"RAG_BEHAVIOR_MODE": "strict"} and all(k in m0 for k in inc)
 
+# General production's two security values, relayed on 2026-11-29 (gates amendment of that date).
+SECURITY = {"RAG_CONTEXT_TAGGING": "true", "RAG_INJECTION_CHECK": "drop"}
+assert m0["RAG_CONTEXT_TAGGING"] == "false" and m0["RAG_INJECTION_CHECK"] == "off"  # REF-A stays the shipped defaults
+
+# Expected difference of REF-B from M0. A value the owner desk corrects (G02-4) is changed here by the same amendment.
 ref_b = RegressionRunConfig.model_validate_json((d / "ref-b-general-production.json").read_text())
 diff = {k: v for k, v in ref_b.env.items() if m0.get(k) != v}
 assert diff == {
     "RAG_PIPELINE": "v2",
     "RAG_LEXICAL_SEARCH": "true",
     "RAG_RERANKER": "voyage",
-    "RAG_SUPPORTED_LANGUAGES": "en,zh",
+    "RAG_SUPPORTED_LANGUAGES": "en,zh,it",
     "RAG_PRIMARY_LANGUAGE": "en",
+    **SECURITY,
 }, diff
 assert all(k in ref_b.env for k in m0)
+
+# Every arm file (v*, l*) and every component group (c-*) carries the two security values REF-B has.
+guarded = [p for p in arm_files if re.match(r"^(?:[vl][0-9]|c-)", p.name)]
+assert len(guarded) >= 11, [p.name for p in guarded]
+for p in guarded:
+    env = RegressionRunConfig.model_validate_json(p.read_text()).env
+    assert {k: env.get(k) for k in SECURITY} == SECURITY, p.name
+
+# V0 differs from REF-B only in the language settings; the three other keys write out values REF-B has by default.
+v0 = RegressionRunConfig.model_validate_json((d / "v0-it-base.json").read_text()).env
+v0_diff = {k: v for k, v in v0.items() if ref_b.env.get(k) != v}
+assert v0_diff == {
+    "RAG_SUPPORTED_LANGUAGES": "it",
+    "RAG_PRIMARY_LANGUAGE": "it",
+    "RAG_DOC_TRANSLATION": "off",
+    "RAG_QUERY_TRANSLATE": "false",
+    "RAG_RERANK_TIER_CHAT": "quality",
+}, v0_diff
+assert all(k in v0 for k in ref_b.env)
 
 harness = sorted((d / "harness").glob("*.json"))
 for p in harness:

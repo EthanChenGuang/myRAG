@@ -1,5 +1,7 @@
 {
   "env": {
+    "RAG_CONTEXT_TAGGING": "true",
+    "RAG_INJECTION_CHECK": "drop",
     "RAG_TERMINOLOGY": "true",
     "RAG_TERMINOLOGY_DENSE": "false"
   },
