@@ -134,3 +134,8 @@ Still requires the owner in person (queue these for the morning):
 - Until real go-live, the orchestrator may without asking: write the medical DB (fsgaeysipkukqoocgzbx) and the PROD DB (ppvywaxrycaxrtrrditl), deploy PROD, change PROD env vars. Owner revisits this at go-live.
 - Safeguards kept by the orchestrator: PROD deploys still pass the interim gate (pr-smoke, HTTP smoke vs pre-deploy baseline, read-only DB smoke) and keep a rollback target; before any destructive DB statement (DELETE/DROP/TRUNCATE/UPDATE without a narrow key) write the rows or schema to a backup note first and log it in ledger/destructive-actions.md (PROD Free plan has no backups); migrations go in number order with verify queries; tell the owner after each such action.
 - Still ask the owner: paid steps >= USD 3 or uncertain; release gate / nightly; signatures; product decisions.
+
+# Overnight autonomy (owner, 2026-11-29 ~23:31Z, in person, orchestrator session_01Jf64a4whAqBZZohmEdvkMm)
+- Owner: "我现在要去休息了。你就按照 Orchestrator 那个 Skill 里面写的，你现在自主进行吧。我明天早起才能回答你的问题。你所有问题都用你的判断来做最佳的选择。"
+- Orchestrator decides every open question by best judgment, records each as "DECISION on owner's behalf (owner may overturn)" in the ledger, and reports in the morning.
+- Kept even overnight (owner rules on money and the skill's signature rule): no paid step >= USD 3 or with an uncertain estimate; no release gate or nightly; no signatures written for the owner; Legal plan-set approval and Legal execution wait for the owner (they need rag-leg and myrag-legal, which do not exist yet).
