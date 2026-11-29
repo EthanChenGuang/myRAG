@@ -1305,3 +1305,21 @@ Signatures were NOT covered by this; they are asked for separately.
 - 23:45Z OWNER: GitHub secret OPENROUTER_API_KEY replaced with a new dedicated CI/eval key (release gate + nightly + judge-calibration share it; PROD keeps its own Vercel key). Gate is manual-only once PR #156 merges; nightly manual-only quick session_01X342siZGaGVB6PZSBGz2gT. 06.2-31 en-no-answer-019 scope-gate refusing-stage change accepted (D-43). Voice B4 (v2): voice retrieval 383.5/843, chat 356/450; uncalibrated floor 0.65 refuses 2 of 5 answerable medical questions (~0.60) -> evidence relayed to Medical planner. Keyword-fallback speed fix quick session_01X342skk8joXUvuR78f5jEk.
 - 23:48Z OWNER confirmed nightly fully manual (no weekly schedule), after cost explanation (daily ~$15-30/run). judge-calibration monthly schedule left as is (owner not decided). Recommendation recorded: OpenRouter CI key monthly limit $100-150 as hard cap; optional future plan: run gate only on RAG-affecting changes.
 - 23:50Z PR #157 nightly manual-only (tier input) opened; merge after #156 (both touch check-workflows.py). OWNER approved gate carry-forward (no RAG-affecting change since last successful gate -> post success citing prior run, $0) -> gsd-plan-phase 05.3 dispatched (fable), branch plan/05.3-gate-carry-forward.
+
+## 2026-11-29 ~00:05Z — takeover by orchestrator session_01SEn5g5F9BVw4WjuKoGXY7X
+- OWNER (in person, this session): resume as orchestrator, run autonomously; at ~95% usage pause all with gsd-pause-work and write the handoff.
+- Old-account sessions (session_01X342…) are not reachable from this account; owner desk session_01X342smENMnyrGEa4FK53eB too. A new owner desk will be opened when a PROD step is needed (owner must say 跑 there).
+- 00:05Z MERGED #156 (31/31 green, d9aeb64f) -> main 1bfc41a5.
+- 00:07Z Merged main into #157 (quick/nightly-manual-only 27ba60c2; only STATE.md conflict, both sides kept; check-workflows OK, 260 tests pass). Waiting for CI.
+- 00:09Z Dispatched (new sessions, GSD command named in each brief):
+  - quick keyword-fallback finish (rag-db catalog batch) session_01SEn5g9e2CaSdF8u5Eqn7mc on quick/voice-keyword-fallback-speed 3db967fd
+  - /gsd-plan-phase Medical 8.1 session_01SEn5g62fsKvLJc9xUEm3zC on plan/v6-domain-tuning 9a9d41aa
+  - /gsd-plan-phase Legal 10 v2 session_01SEn5g5SYXnBq4ijjqDkV2p on plan/legal-phase10-v2 f534917f
+  - /gsd-plan-phase 5.4 injection L2 session_01SEn5g9S7qvT1dNrppzzibe on plan/injection-defense-layer2 cca1ef78
+  - /gsd-plan-phase 05.3 nightly PROD config session_01SEn5g87664ZgZGpnpQabJC on plan/05.3-nightly-prod-config b599abae
+  - /gsd-plan-phase 05.3 carry-forward session_01SEn5g5rRiPjQX3yPLxizJN on plan/05.3-gate-carry-forward acee6adc
+  - /gsd-execute-phase 06.2-48 session_01SEn5g78HEmiAgXn9AvJ6Jz on exec/06.2-31 6d0934fb + authorized merge of main
+  - train 51 builder session_01SEn5g5ZN45oCrd36cL9Z3M: exec/06.2-31, quick/prod-add-italian, quick/general-test-corpus-research, plan/domain-briefs
+- DECISION on owner's behalf (owner may overturn): 05.3 numbering split — nightly-prod-config keeps D-61..D-67 / 05.3-53..59; carry-forward uses D-70+ / 05.3-60+.
+- DECISION: debug/voice-search-latency-dub1 (status diagnosed, not resolved) waits for the keyword-fallback quick and joins train 52 with it.
+- Next in chain: 06.2-32 after 06.2-48, then 04.4-25.
