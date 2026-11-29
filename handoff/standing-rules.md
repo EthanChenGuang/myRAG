@@ -124,3 +124,7 @@ Still requires the owner in person (queue these for the morning):
 
 # Fine-tune plan 15 (owner, 2026-11-29 ~23:10Z, in person, orchestrator session_01Jf64a4whAqBZZohmEdvkMm, "确认")
 - Plan 15 (medical fine-tune) runs NO step automatically, not even free ones. Teach-then-run: explain each step, the owner starts it, one step at a time. Overrides the $3 auto-run rule for plan 15 only.
+
+# Permission prompts (owner, 2026-11-29 ~23:15Z, in person, orchestrator session_01Jf64a4whAqBZZohmEdvkMm)
+- Owner: "你刚才问我要许可的那几项，我也不懂什么意思。我无论如何都会点许可的，所以你可以自主进行。"
+- Orchestrator reading (owner may correct): tool permission prompts and technical choices need no explanation or prior question; proceed and report. Unchanged, because they are owner rules with money or production at stake: paid steps >= USD 3 or uncertain, release gate / nightly, PROD deploys and PROD env changes, DB writes on PROD or medical, signatures. For those, ask in one plain line with a recommendation.
