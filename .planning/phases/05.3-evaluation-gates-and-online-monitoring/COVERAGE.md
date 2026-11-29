@@ -4,7 +4,7 @@
 >
 > Written 2026-11-28 with plans 05.3-53 to 05.3-59. The detector fires on those plans because their prohibitions name APIs an agent must not call (the Voyage API, the Actions API). They add no client, endpoint or SDK. What they do is reach the product's existing Voyage reranker client (`src/lib/rag/rerank/voyage.ts`, unchanged) from the release-gate tier with a real key (plans 05.3-53, 05.3-54, 05.3-57). The Voyage rows below record that use.
 >
-> The GitHub and Vercel rows record what plans 05.3-30, 05.3-38 and 05.3-39 already built (`eval/src/rag_eval/release_gate.py`, `scripts/ci/post-release-status.mjs`, `scripts/ci/promote-production.mjs`, `scripts/ci/check-branch-protection.mjs`), read from the code on this branch. No plan of 53 to 59 changes them. The owner's `gh run list` and `gh run download` of checkpoints H-14 and H-15 are manual steps, not an integration.
+> The GitHub and Vercel rows record what plans 05.3-30, 05.3-38 and 05.3-39 already built (`eval/src/rag_eval/release_gate.py`, `scripts/ci/post-release-status.mjs`, `scripts/ci/promote-production.mjs`, `scripts/ci/check-branch-protection.mjs`), read from the code on this branch. No plan of 53 to 59 changes them. The owner's `gh workflow run` (the release gate starts by manual dispatch only), `gh run list` and `gh run download` of checkpoints H-14 and H-15 are manual steps, not an integration.
 
 | capability | decision | reason |
 |---|---|---|
