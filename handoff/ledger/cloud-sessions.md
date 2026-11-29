@@ -1329,3 +1329,13 @@ Signatures were NOT covered by this; they are asked for separately.
 - ~01:00Z PAUSE B (owner: credit nearly gone). Paused 8 sessions (06.2-32, t51 builder, keyword-fallback quick, 5 planners) with priority now; self-check trigger cancelled. Handoff: handoff/PAUSE-2026-11-29-B.md + RESUME-PROMPT.md.
 - ~11:55Z OWNER said 交接 (account switch). Paused all 8 sessions (priority now); self-check cancelled; PAUSE-2026-11-29-B.md + RESUME-PROMPT.md updated (#157 merged, main 84d20cb4).
 - ~11:57Z all 8 sessions confirmed paused/pushed; table in PAUSE-2026-11-29-B.md 'Final pause replies'. keyword-fallback quick COMPLETE 1bbcec00 (security fix in 1016).
+
+## 2026-11-29 ~12:10Z — takeover back by orchestrator session_01X342shLsAZx6PYph2vA7hc (owner, in person)
+- Read RESUME prompt + PAUSE-2026-11-29-B. Verified all 10 branch heads equal the B table. main 84d20cb4; #158 CI running on b2c77f7f (main included).
+- OWNER "按建议，开始第 1、2 步". Dispatched (GSD command named in each):
+  - train 51 builder session_01X342sisiLqjU6FuxcypcRE (ci/merge-train-51 b2c77f7f, PR #158)
+  - /gsd-execute-phase 06.2-32 resume session_01X342sigHjyvNgfre5V8ZxZ (exec/06.2-32 92a13e0c)
+  - /gsd-plan-phase Medical 8.1 resume session_01X342sk4eviYq8HxgiUBCo2 (plan/v6-domain-tuning 87061d2a)
+  - /gsd-plan-phase Legal 10 v2 resume session_01X342smpnoyUmkdX52XJmPR (plan/legal-phase10-v2 d76b42fd)
+  - /gsd-plan-phase 05.3 nightly PROD config resume session_01X342siG2VVwXSD3BDGscf8 (plan/05.3-nightly-prod-config 77ac8509)
+- Second wave (not yet): 05.3 carry-forward (b67a2163), 5.4 injection L2 (a22824bc). Then train 52, 04.4-25, desk for 1016 EVAL apply.
