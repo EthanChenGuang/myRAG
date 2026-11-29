@@ -154,7 +154,7 @@ Plans 10-01 to 10-07 keep their numbers, waves and gates. v2 amends them only fo
 - Phase 9 capabilities.
 - Finance.
 - The legal production project and the go-live itself (Phase 8 checklist, later wave).
-- `myrag-staging`: not used by these waves; they run on the legal pre-launch project.
+- `myrag-staging`: does not exist yet (no staging database has been created) and is not used by these waves; they run on the legal pre-launch project.
 </user_constraints>
 
 <phase_requirements>

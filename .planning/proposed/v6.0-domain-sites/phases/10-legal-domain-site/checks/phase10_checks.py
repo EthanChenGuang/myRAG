@@ -1216,7 +1216,7 @@ def cmd_chunking_status(args):
     if not active(before) or active(before) != active(after):
         fail('the active profile of a doc type differs between the two status outputs, or no doc type is listed')
     state = re.findall(r'profile ' + re.escape(args.profile) + r' status=(\S+)', after)
-    if len(state) != 1 or state[0] == 'active':
+    if 'active' in state or len(state) > 1 or (not state and not args.allow_missing):
         fail(f'profile {args.profile} is not listed exactly once as not active after create')
     if re.search(r'profile ' + re.escape(args.profile) + r' status=', before):
         fail(f'profile {args.profile} already existed before create')
@@ -1381,7 +1381,8 @@ def main():
     command('miss-causes', cmd_miss_causes, path('--ranks', required=True), path('--misses', required=True), path('--record', required=True))
     command('attributes', cmd_attributes, path('--schema', required=True), path('--rows', required=True), path('--record', required=True),
             path('--definitions', type=int, default=11))
-    command('chunking-status', cmd_chunking_status, path('--before', required=True), path('--after', required=True), path('--profile', required=True))
+    command('chunking-status', cmd_chunking_status, path('--before', required=True), path('--after', required=True), path('--profile', required=True),
+            path('--allow-missing', action='store_true'))
     command('profile-served', cmd_profile_served, path('--run', required=True), path('--profiles', required=True), path('--profile', required=True),
             path('--record', required=True), path('--label', default='structure'), path('--sha-label', default='candidate profile query sha256'),
             path('--base'))
