@@ -1226,6 +1226,24 @@ def load_classes(root: Path | None, run: str) -> tuple[AllZeroClassesFile | None
         return None, f"classes file {repo_relative(path)} is unreadable ({type(exc).__name__}); not_measured"
 
 
+def read_ranked_trace_scores(run_dir: Path, run: str) -> dict[str, dict[str, float]]:
+    """read_trace_scores for the local_rerank_idf variant only: a voice-entry trace carries its reranked list in voice_rank_candidates
+    (candidates stays [] for voice), so that list is read first; every other trace reads candidates as before."""
+    path = run_dir / TRACES_FILE
+    if not path.is_file():
+        raise ComparisonError(f"run {run}: {repo_relative(path)} is missing")
+    out: dict[str, dict[str, float]] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        ranked = row.get("voice_rank_candidates") or row.get("candidates") or []
+        out[str(row["item_id"])] = {
+            str(c["chunk_id"]): float(c["rerank_score"]) for c in ranked if isinstance(c, dict) and isinstance(c.get("rerank_score"), int | float)
+        }
+    return out
+
+
 def _ids(ids: list[str], limit: int = 10) -> str:
     return f"{', '.join(ids[:limit])}{', ...' if len(ids) > limit else ''}"
 
@@ -1339,7 +1357,7 @@ def run_local_idf_gates(
             numbers[f"{pair.reference}.{metric}"] = getattr(outputs[pair.reference].report.overall, metric).value
     no_drop = _outcome("no_slice_drop", g.no_slice_drop.decision, [n for p in g.no_slice_drop.pairs for n in (p.run, p.reference)], numbers, drops)
     names = sorted({n for p in g.all_zero.pairs for n in (p.run, p.reference)})
-    scores = {name: read_trace_scores(run_root / name, name) for name in names}
+    scores = {name: read_ranked_trace_scores(run_root / name, name) for name in names}
     classes = {pair.reference: load_classes(Path(reuse) if reuse is not None else None, pair.reference) for pair in g.all_zero.pairs}
     zero = all_zero_gate(g.all_zero, scores, classes, {run.name: run for run in spec.runs})
     gates = [off, no_drop, zero, local_latency_gate(g.latency, outputs, budgets, spec.budgets), refusal_rate_gate(g.refusal, outputs, noise)]
