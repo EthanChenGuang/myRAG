@@ -1,4 +1,4 @@
-# Plan check iteration 3 (opus checkers, head 3512c73, gates commit 733f7fe7) — findings
+# Plan check iteration 3 (head 3512c73, gates commit 733f7fe7) — findings
 
 Severity: B = blocker, W = warning, I = info. `required property` binds; the route is the planner's.
 Scratch evidence of the checkers: scratchpad/chkA2/ (plans 01-05: repo `r`, commands `cmds/p<plan>t<task>c<n>.sh`), chkB1/ (11-15), chkB2/ (16-20), chkC/.
