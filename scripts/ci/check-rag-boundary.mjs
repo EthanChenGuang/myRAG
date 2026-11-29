@@ -200,6 +200,7 @@ export const CONTENT_TABLE_READERS = [
   { path: 'src/app/api/documents/[id]/route.ts', reason: 'filters by access: a hidden id reads like an unknown id' },
   { path: 'src/app/api/images/route.ts', reason: 'filters by access: hidden image documents left out, hidden id is not found' },
   { path: 'src/app/api/scrapers/status/route.ts', reason: 'filters by access: a hidden scraped page reads as not scraped' },
+  { path: 'src/lib/document-chunk-counts.ts', reason: 'counts only: current ready chunk counts for document ids the documents and scraper status routes already scoped by tenant and access (1017 fallback)' },
   { path: 'src/app/api/rag/ingest/_lib/access.ts', reason: 'filters by access: label and uploader of one document for the ingest status routes' },
   { path: 'src/lib/chat-share-access.ts', reason: 'filters by access: labels of cited documents for the share refusal and the shared-view check' },
   { path: 'src/lib/answers/read.ts', reason: 'session client, so documents RLS applies; returns only current/unavailable per cited id, no content' },
