@@ -1239,7 +1239,7 @@ JUDGE_GATE = "env.HAS_JUDGE_KEYS == 'true'"
 
 def judge_calibration_fixture() -> dict:
     return {
-        "on": {"schedule": [{"cron": "41 5 1 * *"}], "workflow_dispatch": None},
+        "on": {"workflow_dispatch": None},
         "permissions": {"contents": "read"},
         "env": dict(check_workflows.TELEMETRY),
         "jobs": {
@@ -1290,10 +1290,17 @@ class JudgeCalibrationWorkflowTest(unittest.TestCase):
         self.assertTrue(check_workflows.JUDGE_CALIBRATION_WORKFLOW.exists())
         self.assertEqual(self.errors_for(check_workflows.load(check_workflows.JUDGE_CALIBRATION_WORKFLOW)[0]), [])
 
-    def test_a_missing_schedule_is_reported(self):
-        data = judge_calibration_fixture()
-        del data["on"]["schedule"]
-        self.assertTrue(any("schedule" in e for e in self.errors_for(data)))
+    def test_automatic_triggers_are_reported(self):
+        for trigger, value in (
+            ("schedule", [{"cron": "41 5 1 * *"}]),
+            ("push", {"branches": ["main"]}),
+            ("pull_request", None),
+            ("pull_request_target", None),
+            ("workflow_run", {"workflows": ["nightly"]}),
+        ):
+            data = judge_calibration_fixture()
+            data["on"][trigger] = value
+            self.assertTrue(any("only the manual workflow_dispatch trigger" in e and trigger in e for e in self.errors_for(data)), trigger)
 
     def test_a_missing_dispatch_is_reported(self):
         data = judge_calibration_fixture()
