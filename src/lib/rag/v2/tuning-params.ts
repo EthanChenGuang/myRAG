@@ -131,8 +131,6 @@ export interface DupClusterThresholdOptions {
   evalRun?: boolean;
 }
 
-const DUP_CLUSTER_PARAMS_PATH = ['eval', 'config', 'dup-cluster-params.json'] as const;
-
 let dupParamsPath: string | null = null;
 let dupParams: DupClusterParamsFile | null | undefined;
 let dupParamsWarned = false;
@@ -148,10 +146,12 @@ function dupParamsProblem(reason: string): null {
 /** The committed calibration file, read once per process; a missing file is the normal state until a calibration writes it. */
 function committedDupParams(): DupClusterParamsFile | null {
   if (dupParams !== undefined) return dupParams;
-  const file = dupParamsPath ?? path.join(process.cwd(), ...DUP_CLUSTER_PARAMS_PATH);
   let raw: string;
   try {
-    raw = readFileSync(file, 'utf8');
+    raw =
+      dupParamsPath === null
+        ? readFileSync(path.join(process.cwd(), 'eval', 'config', 'dup-cluster-params.json'), 'utf8')
+        : readFileSync(/*turbopackIgnore: true*/ dupParamsPath, 'utf8');
   } catch (error) {
     dupParams = (error as NodeJS.ErrnoException | null)?.code === 'ENOENT' ? null : dupParamsProblem('unreadable');
     return dupParams;

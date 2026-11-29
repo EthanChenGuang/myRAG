@@ -1648,13 +1648,11 @@ class ReleaseGateWorkflowTest(unittest.TestCase):
             self.on(data)[trigger] = {"branches": ["main"]}
             self.assert_error(data, f"trigger '{trigger}' must not be used")
 
-    def test_push_to_another_branch_fails(self):
-        data = self.workflow()
-        self.on(data)["push"] = {"branches": ["main", "feature"]}
-        self.assert_error(data, "push must trigger on branches [main] only")
-        data = self.workflow()
-        self.on(data)["push"] = {"branches": ["main"], "tags": ["v*"]}
-        self.assert_error(data, "push must trigger on branches [main] only")
+    def test_any_automatic_trigger_fails(self):
+        for trigger in ("push", "release", "workflow_call"):
+            data = self.workflow()
+            self.on(data)[trigger] = {"branches": ["main"]} if trigger == "push" else {}
+            self.assert_error(data, "only the manual workflow_dispatch trigger is allowed")
 
     def test_dispatch_inputs_are_required(self):
         data = self.workflow()

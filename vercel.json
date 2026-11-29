@@ -60,7 +60,7 @@
     }
   ],
   "regions": [
-    "iad1"
+    "dub1"
   ],
   "env": {
     "NODE_ENV": "production"

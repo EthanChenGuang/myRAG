@@ -1460,9 +1460,9 @@ def check_release_gate(data: dict, text: str, errors: list[str], known_refs: set
     extra = sorted(set(inputs) - {"sha", "override_reason"})
     if extra:
         errors.append(f"{name}: unexpected workflow_dispatch inputs {extra}")
-    push = trig.get("push") if "push" in trig else None
-    if "push" not in trig or not isinstance(push, dict) or push.get("branches") != ["main"] or set(push) != {"branches"}:
-        errors.append(f"{name}: push must trigger on branches [main] only, got {push!r}")
+    other = sorted(str(t) for t in set(trig) - {"workflow_dispatch"})
+    if other:
+        errors.append(f"{name}: only the manual workflow_dispatch trigger is allowed (each run spends judge calls), got {other}")
     concurrency = data.get("concurrency") or {}
     if not isinstance(concurrency, dict) or concurrency.get("cancel-in-progress") is not False or "sha" not in str(concurrency.get("group", "")):
         errors.append(f"{name}: concurrency must be grouped per sha with cancel-in-progress false")

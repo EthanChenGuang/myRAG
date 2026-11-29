@@ -1,6 +1,7 @@
 /*
  * Retrieval tuning switches (RAG Modes tab, #rag-tuning-switches), 04.2-UI-SPEC sections 6.2 and 12.2.
- * Shows the three combination notes, binds the pointer to the Identifier patterns panel and gives the box its zh and it copy.
+ * Shows the three combination notes, binds the pointer to the Identifier patterns panel and gives the box, and the Phase 4 box
+ * above it (#rag-phase4-switches), their zh and it copy.
  * Reads the page inputs and never writes them; the page loader sets values without firing change, so the inputs are re-read on
  * DOMContentLoaded, on every RAG Modes tab click and on change. No request, no markup strings: createElement and textContent only.
  */
@@ -123,6 +124,165 @@ const RETRIEVAL_TUNING_LABELS = {
   },
 };
 
+/*
+ * The Phase 4 retrieval switch box (#rag-phase4-switches) above this one. `en` repeats the static markup (a test keeps the two
+ * equal); only zh and it are applied. RAG_RERANK_LOCAL_IDF arrives with plan 04.4-24: its keys apply once its select is in the
+ * markup and change nothing before.
+ */
+const RETRIEVAL_TUNING_PHASE4_LABELS = {
+  en: {
+    heading: 'Phase 4 retrieval switches (off = current behaviour)',
+    'RAG_LEXICAL_SEARCH.label': 'Lexical search leg',
+    'RAG_LEXICAL_SCORING.label': 'Lexical scoring',
+    'RAG_LEXICAL_SCORING.help':
+      '`ts_rank_cd` keeps the current keyword ranking. `bm25` ranks keyword matches by how rare each term is in this knowledge base and by text length. It needs `RAG_LEXICAL_SEARCH` on and statistics built with `npm run rag:lexstats`.',
+    'RAG_LEXICAL_SCORING.needsLexical':
+      'The lexical search leg is off, so `bm25` has no effect and retrieval runs as before. Turn on `RAG_LEXICAL_SEARCH` to use it.',
+    'RAG_LEXICAL_BM25_K1.label': 'BM25 k1',
+    'RAG_LEXICAL_BM25_K1.help': 'Term-frequency saturation, from 0.5 to 3. Used only with `bm25`.',
+    'RAG_LEXICAL_BM25_B.label': 'BM25 b',
+    'RAG_LEXICAL_BM25_B.help': 'Length normalisation, from 0 (none) to 1 (full). Used only with `bm25`.',
+    'RAG_LEXICAL_DF_MODE.label': 'BM25 document frequency',
+    'RAG_LEXICAL_DF_MODE.help':
+      'Counts a duplicate cluster once in BM25 document frequency. Needs `bm25` scoring and duplicate clusters (`RAG_DUP_CLUSTERS`).',
+    'RAG_LEXICAL_DF_MODE.needsDupClusters':
+      'Duplicate clusters are off, so `cluster` has no effect and BM25 counts every chunk. Turn on `RAG_DUP_CLUSTERS` to use it.',
+    'RAG_RERANK_LOCAL_STATS.label': 'Local reranker statistics',
+    'RAG_RERANK_LOCAL_STATS.help':
+      'Where the local BM25 reranker takes document frequency and length from. `pool` uses the rerank candidates. `tenant` uses the tenant’s lexical statistics (build them with `npm run rag:lexstats -- enable`); tenants without ready statistics keep pool statistics. Needs `RAG_PIPELINE=v2`.',
+    'RAG_RERANK_LOCAL_IDF.label': 'Local reranker idf',
+    'RAG_RERANK_LOCAL_IDF.help':
+      'How the local BM25 reranker (`local_bm25`) weighs a query term by how common it is. `classic` is today’s formula: a term in more than half of the documents counts below zero, so when every match is that common the reranker leaves the order unchanged. `lucene` adds 1 inside the logarithm, so every shared term counts above zero; rerank scores change. Other rerankers ignore it. Needs `RAG_PIPELINE=v2`.',
+    'RAG_RERANKER.label': 'Reranker',
+    'RAG_RERANKER.help':
+      'With `auto` and `COHERE_API_KEY` set, the query and candidate text are sent to [[Cohere]] for chat, embed and eval; without a key, reranking stays local.',
+    'RAG_RERANK_TIER_CHAT.label': 'Chat rerank tier',
+    'RAG_RERANK_TIER_VOICE.label': 'Voice rerank tier',
+    'RAG_RERANK_VOYAGE_MODEL_BY_LANG.label': 'Voyage rerank model by language',
+    'RAG_RERANK_VOYAGE_MODEL_BY_LANG.help': 'Per-language model override decided by eval, for example `zh=rerank-2.5`',
+    'COHERE_API_KEY.label': 'Cohere API key',
+    'COHERE_BASE_URL.label': 'Cohere base URL',
+    'RAG_REFUSAL_FLOOR.label': 'Refusal floor',
+    'RAG_REFUSAL_FLOOR.help': 'Fallback used when no calibrated refusal threshold applies to a request',
+    'RAG_REFUSAL_THRESHOLD.label': 'Threshold refusal',
+    'RAG_CONTEXT_EDGE_ORDER.label': 'Context edge order',
+    'RAG_CONTEXT_COMPRESSION.label': 'Context compression',
+    'RAG_PARENT_CHILD.label': 'Parent-child expansion',
+    'RAG_LEXICAL_TRANSLATION.label': 'Lexical query translation',
+    'RAG_TERMINOLOGY.label': 'Terminology query expansion',
+    'RAG_TERMINOLOGY.help': 'Expands queries with the terminology dictionary (v2 only)',
+    'RAG_TERMINOLOGY_DENSE.label': 'Terminology dense variant',
+    'RAG_TERMINOLOGY_DENSE.help': 'Adds a dense query variant with canonical terms',
+    'RAG_TERMINOLOGY_MINING.label': 'Terminology mining',
+    'RAG_TERMINOLOGY_MINING.help': 'Records masked missed queries for term mining',
+    'RAG_CONTEXT_TOKEN_BUDGET.label': 'Context token budget',
+    'RAG_EXACT_SCAN_CUTOFF.label': 'Exact-scan row cutoff',
+    'RAG_HNSW_ITERATIVE_SCAN.label': 'HNSW iterative scan',
+    'RAG_RETRIEVAL_PARAMS_OVERRIDE.label': 'Retrieval params override (emergency)',
+  },
+  zh: {
+    heading: '第 4 阶段检索开关（关闭 = 当前行为）',
+    'RAG_LEXICAL_SEARCH.label': '关键词检索通道',
+    'RAG_LEXICAL_SCORING.label': '关键词评分',
+    'RAG_LEXICAL_SCORING.help':
+      '`ts_rank_cd` 保持当前的关键词排序。`bm25` 按每个词在本知识库中的稀有程度和文本长度为关键词匹配排序。需要开启 `RAG_LEXICAL_SEARCH`，并用 `npm run rag:lexstats` 建立统计数据。',
+    'RAG_LEXICAL_SCORING.needsLexical':
+      '关键词检索通道处于关闭状态，因此 `bm25` 不起作用，检索与之前相同。请开启 `RAG_LEXICAL_SEARCH` 以使用它。',
+    'RAG_LEXICAL_BM25_K1.label': 'BM25 k1',
+    'RAG_LEXICAL_BM25_K1.help': '词频饱和度，范围 0.5 到 3。仅在使用 `bm25` 时生效。',
+    'RAG_LEXICAL_BM25_B.label': 'BM25 b',
+    'RAG_LEXICAL_BM25_B.help': '长度归一化，范围 0（不归一化）到 1（完全归一化）。仅在使用 `bm25` 时生效。',
+    'RAG_LEXICAL_DF_MODE.label': 'BM25 文档频率',
+    'RAG_LEXICAL_DF_MODE.help':
+      '在 BM25 文档频率中，每个重复内容分组只计一次。需要 `bm25` 评分和重复内容分组（`RAG_DUP_CLUSTERS`）。',
+    'RAG_LEXICAL_DF_MODE.needsDupClusters':
+      '重复内容分组处于关闭状态，因此 `cluster` 不起作用，BM25 会计入每个分块。请开启 `RAG_DUP_CLUSTERS` 以使用它。',
+    'RAG_RERANK_LOCAL_STATS.label': '本地重排序统计',
+    'RAG_RERANK_LOCAL_STATS.help':
+      '本地 BM25 重排序从哪里获取文档频率和长度。`pool` 使用重排序候选结果。`tenant` 使用该租户的关键词统计数据（用 `npm run rag:lexstats -- enable` 建立）；统计数据尚未就绪的租户继续使用候选结果统计。需要 `RAG_PIPELINE=v2`。',
+    'RAG_RERANK_LOCAL_IDF.label': '本地重排序 idf',
+    'RAG_RERANK_LOCAL_IDF.help':
+      '本地 BM25 重排序（`local_bm25`）如何按查询词的常见程度为其加权。`classic` 是当前公式：出现在超过一半文档中的词计为负值，因此当所有匹配词都这么常见时，重排序不改变顺序。`lucene` 在对数内加 1，使每个共有的词都计为正值；重排序分数会改变。其他重排序方式会忽略此项。需要 `RAG_PIPELINE=v2`。',
+    'RAG_RERANKER.label': '重排序',
+    'RAG_RERANKER.help':
+      '选择 `auto` 并设置 `COHERE_API_KEY` 时，聊天、嵌入式聊天和评估的查询及候选文本会发送给 [[Cohere]]；没有密钥时，重排序在本地进行。',
+    'RAG_RERANK_TIER_CHAT.label': '聊天重排序档位',
+    'RAG_RERANK_TIER_VOICE.label': '语音重排序档位',
+    'RAG_RERANK_VOYAGE_MODEL_BY_LANG.label': '按语言指定 Voyage 重排序模型',
+    'RAG_RERANK_VOYAGE_MODEL_BY_LANG.help': '由评估决定的按语言模型覆盖，例如 `zh=rerank-2.5`',
+    'COHERE_API_KEY.label': 'Cohere API 密钥',
+    'COHERE_BASE_URL.label': 'Cohere 基础 URL',
+    'RAG_REFUSAL_FLOOR.label': '拒答下限',
+    'RAG_REFUSAL_FLOOR.help': '当请求没有适用的已校准拒答阈值时使用的后备规则',
+    'RAG_REFUSAL_THRESHOLD.label': '按阈值拒答',
+    'RAG_CONTEXT_EDGE_ORDER.label': '上下文首尾排序',
+    'RAG_CONTEXT_COMPRESSION.label': '上下文压缩',
+    'RAG_PARENT_CHILD.label': '父子分块扩展',
+    'RAG_LEXICAL_TRANSLATION.label': '关键词查询翻译',
+    'RAG_TERMINOLOGY.label': '术语查询扩展',
+    'RAG_TERMINOLOGY.help': '用术语词典扩展查询（仅 v2）',
+    'RAG_TERMINOLOGY_DENSE.label': '术语向量变体',
+    'RAG_TERMINOLOGY_DENSE.help': '增加一个使用规范术语的向量查询变体',
+    'RAG_TERMINOLOGY_MINING.label': '术语挖掘',
+    'RAG_TERMINOLOGY_MINING.help': '记录经过脱敏的未命中查询，用于术语挖掘',
+    'RAG_CONTEXT_TOKEN_BUDGET.label': '上下文 token 预算',
+    'RAG_EXACT_SCAN_CUTOFF.label': '精确扫描行数上限',
+    'RAG_HNSW_ITERATIVE_SCAN.label': 'HNSW 迭代扫描',
+    'RAG_RETRIEVAL_PARAMS_OVERRIDE.label': '检索参数覆盖（紧急）',
+  },
+  it: {
+    heading: 'Opzioni di recupero della fase 4 (disattivate = comportamento attuale)',
+    'RAG_LEXICAL_SEARCH.label': 'Canale di ricerca per parole chiave',
+    'RAG_LEXICAL_SCORING.label': 'Punteggio per parole chiave',
+    'RAG_LEXICAL_SCORING.help':
+      '`ts_rank_cd` mantiene l’attuale ordinamento per parole chiave. `bm25` ordina le corrispondenze per quanto ogni termine è raro in questa base di conoscenza e per lunghezza del testo. Richiede `RAG_LEXICAL_SEARCH` attivo e le statistiche create con `npm run rag:lexstats`.',
+    'RAG_LEXICAL_SCORING.needsLexical':
+      'Il canale di ricerca per parole chiave è disattivato, quindi `bm25` non ha effetto e il recupero funziona come prima. Attiva `RAG_LEXICAL_SEARCH` per usarlo.',
+    'RAG_LEXICAL_BM25_K1.label': 'BM25 k1',
+    'RAG_LEXICAL_BM25_K1.help': 'Saturazione della frequenza dei termini, da 0,5 a 3. Usato solo con `bm25`.',
+    'RAG_LEXICAL_BM25_B.label': 'BM25 b',
+    'RAG_LEXICAL_BM25_B.help': 'Normalizzazione per lunghezza, da 0 (nessuna) a 1 (completa). Usato solo con `bm25`.',
+    'RAG_LEXICAL_DF_MODE.label': 'Frequenza nei documenti per BM25',
+    'RAG_LEXICAL_DF_MODE.help':
+      'Conta una sola volta ogni gruppo di duplicati nella frequenza nei documenti di BM25. Richiede il punteggio `bm25` e i gruppi di duplicati (`RAG_DUP_CLUSTERS`).',
+    'RAG_LEXICAL_DF_MODE.needsDupClusters':
+      'I gruppi di duplicati sono disattivati, quindi `cluster` non ha effetto e BM25 conta ogni frammento. Attiva `RAG_DUP_CLUSTERS` per usarlo.',
+    'RAG_RERANK_LOCAL_STATS.label': 'Statistiche del riordinamento locale',
+    'RAG_RERANK_LOCAL_STATS.help':
+      'Da dove il riordinamento BM25 locale prende frequenza nei documenti e lunghezza. `pool` usa i candidati da riordinare. `tenant` usa le statistiche lessicali del tenant (creale con `npm run rag:lexstats -- enable`); i tenant senza statistiche pronte continuano a usare quelle dei candidati. Richiede `RAG_PIPELINE=v2`.',
+    'RAG_RERANK_LOCAL_IDF.label': 'idf del riordinamento locale',
+    'RAG_RERANK_LOCAL_IDF.help':
+      'Come il riordinamento BM25 locale (`local_bm25`) pesa un termine della domanda in base a quanto è comune. `classic` è la formula attuale: un termine presente in più di metà dei documenti conta meno di zero, quindi quando ogni corrispondenza è così comune il riordinamento lascia invariato l’ordine. `lucene` aggiunge 1 dentro il logaritmo, così ogni termine condiviso conta più di zero; i punteggi di riordinamento cambiano. Gli altri riordinamenti lo ignorano. Richiede `RAG_PIPELINE=v2`.',
+    'RAG_RERANKER.label': 'Riordinamento',
+    'RAG_RERANKER.help':
+      'Con `auto` e `COHERE_API_KEY` impostata, la domanda e il testo dei candidati vengono inviati a [[Cohere]] per chat, chat incorporata e valutazione; senza chiave, il riordinamento resta locale.',
+    'RAG_RERANK_TIER_CHAT.label': 'Livello di riordinamento della chat',
+    'RAG_RERANK_TIER_VOICE.label': 'Livello di riordinamento della voce',
+    'RAG_RERANK_VOYAGE_MODEL_BY_LANG.label': 'Modello di riordinamento Voyage per lingua',
+    'RAG_RERANK_VOYAGE_MODEL_BY_LANG.help':
+      'Modello per lingua deciso dalla valutazione, per esempio `zh=rerank-2.5`',
+    'COHERE_API_KEY.label': 'Chiave API Cohere',
+    'COHERE_BASE_URL.label': 'URL di base Cohere',
+    'RAG_REFUSAL_FLOOR.label': 'Soglia minima di rifiuto',
+    'RAG_REFUSAL_FLOOR.help': 'Regola di riserva usata quando a una richiesta non si applica una soglia di rifiuto calibrata',
+    'RAG_REFUSAL_THRESHOLD.label': 'Rifiuto per soglia',
+    'RAG_CONTEXT_EDGE_ORDER.label': 'Ordine ai bordi del contesto',
+    'RAG_CONTEXT_COMPRESSION.label': 'Compressione del contesto',
+    'RAG_PARENT_CHILD.label': 'Espansione padre-figlio',
+    'RAG_LEXICAL_TRANSLATION.label': 'Traduzione della domanda per parole chiave',
+    'RAG_TERMINOLOGY.label': 'Espansione terminologica della domanda',
+    'RAG_TERMINOLOGY.help': 'Espande le domande con il dizionario terminologico (solo v2)',
+    'RAG_TERMINOLOGY_DENSE.label': 'Variante vettoriale terminologica',
+    'RAG_TERMINOLOGY_DENSE.help': 'Aggiunge una variante vettoriale della domanda con i termini canonici',
+    'RAG_TERMINOLOGY_MINING.label': 'Estrazione terminologica',
+    'RAG_TERMINOLOGY_MINING.help': 'Registra le domande senza risultati, mascherate, per estrarre termini',
+    'RAG_CONTEXT_TOKEN_BUDGET.label': 'Budget di token del contesto',
+    'RAG_EXACT_SCAN_CUTOFF.label': 'Limite di righe per la scansione esatta',
+    'RAG_HNSW_ITERATIVE_SCAN.label': 'Scansione iterativa HNSW',
+    'RAG_RETRIEVAL_PARAMS_OVERRIDE.label': 'Sostituzione dei parametri di recupero (emergenza)',
+  },
+};
+
 /** The text for a key in a locale; zh and it fall back to English, unknown keys to undefined. */
 function retrievalTuningLabel(key, locale) {
   const table = RETRIEVAL_TUNING_LABELS[locale] || RETRIEVAL_TUNING_LABELS.en;
@@ -176,18 +336,26 @@ function retrievalTuningCode(doc, text, command) {
   return code;
 }
 
-/** Replaces an element's children with the text, setting `{command}` placeholders and backtick words as code elements. */
+/**
+ * Replaces an element's children with the text, setting `{command}` placeholders and backtick words as code elements and
+ * `[[name]]` brand names as translate="no" spans.
+ */
 function retrievalTuningFill(doc, el, text) {
   const nodes = [];
-  const re = /\{([A-Za-z]+)\}|`([^`]+)`/g;
+  const re = /\{([A-Za-z]+)\}|`([^`]+)`|\[\[([^\]]+)\]\]/g;
   let last = 0;
   for (let m = re.exec(text); m; m = re.exec(text)) {
     if (m.index > last) nodes.push(doc.createTextNode(text.slice(last, m.index)));
     if (m[1] !== undefined) {
       const command = RETRIEVAL_TUNING_COMMANDS[m[1]];
       nodes.push(command ? retrievalTuningCode(doc, command, true) : doc.createTextNode(m[0]));
-    } else {
+    } else if (m[2] !== undefined) {
       nodes.push(retrievalTuningCode(doc, m[2], false));
+    } else {
+      const brand = doc.createElement('span');
+      brand.setAttribute('translate', 'no');
+      brand.textContent = m[3];
+      nodes.push(brand);
     }
     last = m.index + m[0].length;
   }
@@ -196,11 +364,11 @@ function retrievalTuningFill(doc, el, text) {
 }
 
 /** zh and it for the box's data-rag-i18n keys; keys without a translation (other phases) keep English and say so with lang. */
-function retrievalTuningLocalize(doc, box, locale) {
+function retrievalTuningLocalize(doc, box, locale, labels) {
   if (locale === 'en' || box.getAttribute('data-retrieval-tuning-locale') === locale) return;
   box.setAttribute('data-retrieval-tuning-locale', locale);
   box.setAttribute('lang', locale === 'zh' ? 'zh-Hans' : locale);
-  const table = RETRIEVAL_TUNING_LABELS[locale] || {};
+  const table = (labels || RETRIEVAL_TUNING_LABELS)[locale] || {};
   for (const node of Array.from(box.querySelectorAll('[data-rag-i18n]'))) {
     const key = node.getAttribute('data-rag-i18n');
     if (Object.prototype.hasOwnProperty.call(table, key)) retrievalTuningFill(doc, node, table[key]);
@@ -235,9 +403,11 @@ function retrievalTuningBindOnce(el, type, fn) {
 }
 
 function bindRetrievalTuningSwitches(doc, win) {
+  const locale = retrievalTuningDetectLocale(win && win.navigator);
+  const phase4 = doc.getElementById('rag-phase4-switches');
+  if (phase4) retrievalTuningLocalize(doc, phase4, locale, RETRIEVAL_TUNING_PHASE4_LABELS);
   const box = doc.getElementById('rag-tuning-switches');
   if (!box) return;
-  const locale = retrievalTuningDetectLocale(win && win.navigator);
   for (const key of [...RETRIEVAL_TUNING_NOTE_KEYS, 'pointer.text']) {
     const selector = key === 'pointer.text' ? '[data-identifier-patterns-pointer-text]' : '[data-rag-tuning-note="' + key + '"] [data-rag-tuning-note-text]';
     const el = doc.querySelector(selector);
@@ -265,6 +435,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     RETRIEVAL_TUNING_COMMANDS,
     RETRIEVAL_TUNING_LABELS,
+    RETRIEVAL_TUNING_PHASE4_LABELS,
     retrievalTuningLabel,
     retrievalTuningWarnings,
     retrievalTuningReadValues,

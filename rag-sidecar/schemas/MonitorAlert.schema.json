@@ -87,6 +87,25 @@
           "default": null,
           "title": "Measured Z"
         },
+        "metric": {
+          "anyOf": [
+            {
+              "enum": [
+                "refusal_rate",
+                "not_helpful_rate",
+                "kb_unavailable_rate",
+                "low_confidence_rate",
+                "judge_mean"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metric"
+        },
         "min_abs_delta": {
           "anyOf": [
             {

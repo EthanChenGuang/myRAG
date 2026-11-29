@@ -63,7 +63,7 @@ describe('Phase 4 retrieval switches in the Config UI (web-design-guidelines, pl
     const legacyNotes = [...html.matchAll(/\(legacy, not read by (<span translate="no">)?RAG_PIPELINE=v2/g)];
     expect(legacyNotes.length).toBeGreaterThanOrEqual(4);
     for (const note of legacyNotes) expect(note[1], note[0]).toBeDefined();
-    expect(html).toMatch(/Lexical search leg \(<span translate="no">RAG_LEXICAL_SEARCH<\/span>\)/);
+    expect(html).toMatch(/Lexical search leg(<\/span>)? \(<span translate="no">RAG_LEXICAL_SEARCH<\/span>\)/);
   });
 
   it('the reranker offers auto and the refusal floor offers similarity and legacy_rule, with today\'s defaults selected', () => {
@@ -80,7 +80,7 @@ describe('Phase 4 retrieval switches in the Config UI (web-design-guidelines, pl
   });
 
   it('the switch group heading wraps evenly', () => {
-    expect(html).toMatch(/<h4 class="[^"]*\btext-balance\b[^"]*">Phase 4 retrieval switches/);
+    expect(html).toMatch(/<h4 class="[^"]*\btext-balance\b[^"]*"[^>]*>Phase 4 retrieval switches/);
   });
 
   it('the pipeline selector is no longer a static input (plan 07-20 generates it)', () => {

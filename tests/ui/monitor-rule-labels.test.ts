@@ -11,7 +11,9 @@ const LOCALES: Locale[] = ['en', 'zh', 'it'];
 
 const monitor = require(path.join(root, 'scripts/config-ui/rag-panels/monitor.js')) as {
   monitorRuleLabel: (rule: string, locale: Locale) => string | null;
+  monitorLabel: (key: string, locale: Locale, vars?: Record<string, unknown>) => string;
   MONITOR_LABELS: Record<Locale, Record<string, string>>;
+  MONITOR_DROP_METRICS: readonly string[];
 };
 
 function configuredRuleIds(): string[] {
@@ -145,6 +147,63 @@ describe('a language_drop alert row reads as rule, language and measure', () => 
     );
     expect(v.measurement?.text).toBe('Mean score: 0.62 (n = 80). Usual: 0.81.');
     expect(v.crossed?.text).toBe('Crossed: dropped by 0.19 (limit 0.10)');
+  });
+
+  it.each(LOCALES)('%s: band.metric names the measure that dropped, in the meta lines and the action names', (locale) => {
+    const refusal = rows.monitorAlertView(languageDropRow({ band: { metric: 'refusal_rate', min_abs_delta: 0.05, measured_delta: 0.25, measured_value: 0.3 } }), locale);
+    const votes = rows.monitorAlertView(languageDropRow({ band: { metric: 'not_helpful_rate', min_abs_delta: 0.1, measured_delta: 0.25, measured_value: 0.3 } }), locale);
+    const line = (key: string) => monitor.monitorLabel('alert.meta.metric', locale, { metric: monitor.monitorLabel(`metric.${key}`, locale) });
+    expect(refusal.meta[1].text).toBe(line('refusal_rate'));
+    expect(votes.meta[1].text).toBe(line('not_helpful_rate'));
+    expect(refusal.meta[1].text).not.toBe(votes.meta[1].text);
+    expect(refusal.ackAria).toContain(monitor.monitorLabel('metric.refusal_rate', locale));
+    expect(refusal.ackAria).not.toBe(votes.ackAria);
+    expect(refusal.resolveAria).not.toBe(votes.resolveAria);
+    for (const aria of [refusal.ackAria, votes.resolveAria]) expect(aria).not.toMatch(/refusal_rate|not_helpful_rate/);
+  });
+
+  it('en: the metric line reads in words', () => {
+    const v = rows.monitorAlertView(languageDropRow({ band: { metric: 'not_helpful_rate', min_abs_delta: 0.1, measured_delta: 0.25, measured_value: 0.3 } }), 'en');
+    expect(v.meta.map((m) => m.text)).toEqual(['Language: English', 'Measure: Not-helpful votes', expect.stringMatching(/^Day: /)]);
+    expect(v.ackAria).toContain('Quality drop in one language (Not-helpful votes)');
+  });
+
+  it.each(LOCALES)('%s: a row stored before band.metric existed (absent or null) renders as before, with no metric line', (locale) => {
+    const before = rows.monitorAlertView(languageDropRow(), locale);
+    const nulled = rows.monitorAlertView(languageDropRow({ band: { metric: null, min_abs_delta: 0.05, measured_delta: 0.25, measured_value: 0.3 } }), locale);
+    const noBand = rows.monitorAlertView(languageDropRow({ band: null }), locale);
+    for (const v of [before, nulled, noBand]) {
+      expect(v.meta).toHaveLength(2);
+      expect(v.meta.map((m) => m.text).join(' ')).not.toContain(monitor.monitorLabel('alert.meta.metric', locale, { metric: '' }).trim());
+      expect(v.ackAria).toContain(monitor.monitorRuleLabel('language_drop', locale) as string);
+    }
+    expect(nulled.ackAria).toBe(before.ackAria);
+  });
+
+  it('an unknown metric code, or a metric on another kind, shows no metric line (no guess)', () => {
+    const unknown = rows.monitorAlertView(languageDropRow({ band: { metric: 'made_up_rate', min_abs_delta: 0.05 } }), 'en');
+    const xss = rows.monitorAlertView(languageDropRow({ band: { metric: '<img src=x onerror=PWNED(1)>' } }), 'en');
+    const other = rows.monitorAlertView(languageDropRow({ rule: 'refusal_rate', kind: 'rate', band: { metric: 'refusal_rate', min_abs_delta: 0.05 } }), 'en');
+    for (const v of [unknown, xss, other]) expect(v.meta.map((m) => m.text).some((t) => t.startsWith('Measure:'))).toBe(false);
+  });
+
+  it('every measure the writer can store has a label in en, zh and it (drift guard)', () => {
+    const source = fs.readFileSync(path.join(root, 'src/lib/rag/monitor/language-drop.ts'), 'utf8');
+    const counts = source.match(/LANGUAGE_COUNT_METRICS:[^=]*=\s*\[([^\]]+)\]/);
+    const judge = source.match(/LANGUAGE_JUDGE_METRIC = '([a-z_]+)'/);
+    const written = [...(counts ? [...counts[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]) : []), ...(judge ? [judge[1]] : [])].sort();
+    expect(written.length).toBe(5);
+    expect([...monitor.MONITOR_DROP_METRICS].sort()).toEqual(written);
+    const contract = fs.readFileSync(path.join(root, 'rag-sidecar/src/rag_sidecar/contracts/monitor.py'), 'utf8').match(/MonitorBandMetric = Literal\[([^\]]+)\]/);
+    expect(contract ? [...contract[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort() : []).toEqual(written);
+    for (const locale of LOCALES) {
+      for (const metric of written) {
+        const label = monitor.MONITOR_LABELS[locale][`metric.${metric}`];
+        expect(typeof label).toBe('string');
+        expect(label).not.toBe(metric);
+      }
+      expect(monitor.MONITOR_LABELS[locale]['alert.meta.metric']).toContain('{metric}');
+    }
   });
 
   it('an unknown rule still shows its id as code', () => {
