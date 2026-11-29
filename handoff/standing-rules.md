@@ -121,3 +121,6 @@ Still requires the owner in person (queue these for the morning):
 - A step estimated at USD 3 or more needs the owner's yes first: ask with the necessity assessment (why, what free checks miss, estimate, recommendation).
 - Unchanged: no release-gate or nightly run until the 05.3 add-plans are executed and merged (each costs ~USD 10-20+ anyway); no PROD deploy or PROD env change without explicit owner consent; prod SQL only via the owner desk with "跑".
 - If the estimate is uncertain or could exceed USD 3 (e.g. unknown item counts, retries), treat it as >= USD 3 and ask.
+
+# Fine-tune plan 15 (owner, 2026-11-29 ~23:10Z, in person, orchestrator session_01Jf64a4whAqBZZohmEdvkMm, "确认")
+- Plan 15 (medical fine-tune) runs NO step automatically, not even free ones. Teach-then-run: explain each step, the owner starts it, one step at a time. Overrides the $3 auto-run rule for plan 15 only.
