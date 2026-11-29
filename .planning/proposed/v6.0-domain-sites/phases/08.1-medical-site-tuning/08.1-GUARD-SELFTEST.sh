@@ -1061,12 +1061,14 @@ printf 'TRACER cap approved: $200.00 (2026-12-01)\nTRACER spend: $10.00\n tracer
 t S6-f6 FAIL "looks like 'TRACER spend:'" "a second spend line hidden by its indent and case" chk spend "$rec/s6-f6.md" TRACER
 printf 'full set recorded\nSTRUCT:  not run (precondition)\n' > "$rec/s6-f7.md"
 t S6-f7 FAIL "absent: found 1 line" "a not-run line with two spaces, asked absent" chk absent "$rec/s6-f7.md" 'STRUCT: not run \(.+\)'
-printf 'V5: not run (in-memory reading)\nL5: not run (in-memory reading)\nImport:batches applied=2\n' > "$rec/s6-f8.md"
-t S6-f8 FAIL "a line of the full branch is present" "a result line in another case and without its space, next to a skip" chk skipped "$rec/s6-f8.md" "${terms[@]}"
-printf 'reference (b) confirmed by the owner desk: yes\n  Reference (b) RAG_RERANKER:  pending (2026-12-01)\n' > "$rec/s6-f9.md"
-t S6-f9 FAIL "excludes a line" "a pending line hidden by indent, case and spacing from 'lacks'" chk implies "$rec/s6-f9.md" 'reference \(b\) confirmed by the owner desk: (yes|no \(pending\))' 'reference \(b\) confirmed by the owner desk: yes' lacks "$rec/s6-f9.md" 'reference \(b\) [A-Za-z_ ]+: pending \(20[0-9]{2}-[0-9]{2}-[0-9]{2}\)'
+printf 'V5: not run (in-memory reading)\nL5: not run (in-memory reading)\n  import:batches applied=2\n' > "$rec/s6-f8.md"
+t S6-f8 FAIL "a line of the full branch is present" "an indented result line without its space, next to a skip" chk skipped "$rec/s6-f8.md" "${terms[@]}"
+printf 'reference (b) confirmed by the owner desk: yes\n  reference (b) RAG_RERANKER:  pending (2026-12-01)\n' > "$rec/s6-f9.md"
+t S6-f9 FAIL "excludes a line" "a pending line hidden by indent and spacing from 'lacks'" chk implies "$rec/s6-f9.md" 'reference \(b\) confirmed by the owner desk: (yes|no \(pending\))' 'reference \(b\) confirmed by the owner desk: yes' lacks "$rec/s6-f9.md" 'reference \(b\) [A-Za-z_ ]+: pending \(20[0-9]{2}-[0-9]{2}-[0-9]{2}\)'
 printf 'full set recorded\nstructure notes: nothing was skipped\n' > "$rec/s6-t1.md"
 t S6-t1 PASS "ok absent" "a line that only shares words with the pattern" chk absent "$rec/s6-t1.md" 'STRUCT: not run \(.+\)'
+echo 'TRACER: not run (owner decision)' > "$rec/s6-t2.md"
+t S6-t2 PASS "ok skipped" "two registered lines that differ by case alone: the skip line is no line of the full branch" chk skipped "$rec/s6-t2.md" --line 'TRACER: not run \(owner decision\)' --absent 'TRACER owner start: .+' 'tracer: .+'
 
 # R0-6 (E5): each run line lies below the probe line of its deployment state
 probe() { echo "$1 probe: effective_config_hash=ec-$1 stages=dense,lexical"; }
@@ -1282,8 +1284,8 @@ t SK-t2 PASS "ok one" "the full set alone" bash -c "$skipf" "$base/$P/configs/ch
 t SK-f1 FAIL "absent: found 1 line" "a not-run record that holds result lines of a site-changing step" bash -c "$skipf" "$base/$P/configs/check_record.sh" "$rec/sk-f1.md"
 { ready_full; echo 'READINESS: not run (owner decision)'; } > "$rec/sk-f2.md"
 t SK-f2 FAIL "absent: found 1 line" "the full set next to the not-run line" bash -c "$skipf" "$base/$P/configs/check_record.sh" "$rec/sk-f2.md"
-{ ready_full; echo ' readiness:  not run (owner decision)'; } > "$rec/sk-f3.md"
-t SK-f3 FAIL "absent: found 1 line" "the full set next to a not-run line hidden by indent, case and spacing" bash -c "$skipf" "$base/$P/configs/check_record.sh" "$rec/sk-f3.md"
+{ ready_full; echo ' READINESS:  not run (owner decision)'; } > "$rec/sk-f3.md"
+t SK-f3 FAIL "absent: found 1 line" "the full set next to a not-run line hidden by indent and spacing" bash -c "$skipf" "$base/$P/configs/check_record.sh" "$rec/sk-f3.md"
 
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"

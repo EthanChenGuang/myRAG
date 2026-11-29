@@ -68,7 +68,8 @@
 #                                       the number given)
 #   line|one|absent <file> <PATTERN>... each pattern matches at least one | exactly one | no line. "absent", the
 #                                       --absent patterns of "skipped" and "lacks" of "implies" also count a line that
-#                                       matches only once its indent, case or spacing is put right
+#                                       matches only once its indent or spacing is put right (case stays as written:
+#                                       "TRACER: not run (...)" and "tracer: pass" are two registered lines)
 #   each <file> <PATTERN with %L> <LABEL>...   exactly one line per label
 #   copied [--last] <copy> <source> <PATTERN>...   one line in the copy, equal to the source's one (or last) line
 #   order <file> <PATTERN> <PATTERN>... each pattern matches a line, and every line of a pattern lies above every
@@ -243,15 +244,16 @@ def hits(lines, pattern):
 
 
 def loose(pattern):
-    """The pattern as an absence check reads it: any indent and case, any spacing, no space needed after a colon."""
+    """The pattern as an absence check reads it: any indent, any spacing, no space needed after a colon. Case stays
+    as written, because two registered lines may differ by case alone."""
     try:
-        return re.compile(r"(?i)\s*(?:%s)\s*\Z" % pattern.replace(": ", r":\s*").replace(" ", r"\s+"))
+        return re.compile(r"\s*(?:%s)\s*\Z" % pattern.replace(": ", r":\s*").replace(" ", r"\s+"))
     except re.error:
         return whole(pattern)
 
 
 def present(lines, pattern):
-    """The lines an absence check counts: a match, or a match once indent, case or spacing is put right."""
+    """The lines an absence check counts: a match, or a match once indent or spacing is put right."""
     exact, wide = whole(pattern), loose(pattern)
     return [line for line in lines if exact.match(line) or wide.match(line)]
 
