@@ -6,6 +6,7 @@ import { runRetrieval } from '@/lib/rag';
 import { resetRerankerFactoryForTests, setRerankerFactoryForTests } from '@/lib/rag/rerank/select';
 import { mintScope } from '@/lib/rag/tenant/scope';
 import { resetV2StartupForTests } from '@/lib/rag/v2/startup';
+import { buildRetrievalLogRow } from '@/lib/rag/feedback-loop/retrieval-log';
 import { hit } from '../fusion/helpers';
 import { adminWithRpc, fakeAssemblyAdmin, fakeEmbedder, fakeReranker, fakeRpcClient, installDeps, uninstallDeps } from '../helpers/pipeline-fakes';
 
@@ -54,18 +55,61 @@ describe('v2 voice trace candidates (04.4-25 blocker classes_capture_voice_unsup
     vi.restoreAllMocks();
   });
 
-  it('reproduces the gap: rerank ran and voice results exist, but the trace candidates are empty', async () => {
-    const result = await runRetrieval({ scope, query: 'refund policy', profile: 'voice', options: { maxResults: 5 }, signal: new AbortController().signal });
+  const run = (evalEntry: boolean) =>
+    runRetrieval({
+      scope,
+      query: 'refund policy',
+      profile: 'voice',
+      options: { maxResults: 5 },
+      signal: new AbortController().signal,
+      ...(evalEntry ? { evalEntry: true as const } : {}),
+    });
+
+  it('production voice: rerank ran and voice results exist, candidates stay [] and no voiceRankCandidates is built', async () => {
+    const result = await run(false);
     expect(result.stages.find((stage) => stage.name === 'rerank')?.status).toBe('ok');
     expect(result.voice?.results.length ?? 0).toBeGreaterThan(0);
     expect(result.candidates).toEqual([]);
+    expect('voiceRankCandidates' in result).toBe(false);
   });
 
-  // Flip to `it` when the voice branch fills the trace candidates (fix held pending the downstream-reader decision).
-  it.fails('voice trace candidates carry the reranked list with rerank_score, as the text branch does', async () => {
-    const result = await runRetrieval({ scope, query: 'refund policy', profile: 'voice', options: { maxResults: 5 }, signal: new AbortController().signal });
+  it('eval voice entry: voiceRankCandidates carry the reranked list with rerank_score; candidates stay []', async () => {
+    const result = await run(true);
     const voiceIds = (result.voice?.results ?? []).map((row) => row.chunk_id);
-    expect(result.candidates.map((candidate) => candidate.chunk_id)).toEqual(voiceIds);
-    expect(result.candidates.every((candidate) => typeof candidate.rerank_score === 'number')).toBe(true);
+    expect(voiceIds.length).toBeGreaterThan(0);
+    expect(result.candidates).toEqual([]);
+    expect(result.voiceRankCandidates?.map((candidate) => candidate.chunk_id)).toEqual(voiceIds);
+    expect(result.voiceRankCandidates?.every((candidate) => typeof candidate.rerank_score === 'number')).toBe(true);
+    expect(result.voiceRankCandidates?.every((candidate) => typeof candidate.fused_score === 'number')).toBe(true);
+  });
+
+  it('the voice payload, status and reason are identical with and without the eval field', async () => {
+    const plain = await run(false);
+    const withField = await run(true);
+    expect(JSON.stringify(withField.voice)).toBe(JSON.stringify(plain.voice));
+    expect(withField.status).toBe(plain.status);
+    expect(withField.reason).toBe(plain.reason);
+  });
+
+  it('the retrieval log row for voice is unchanged by the eval field', async () => {
+    const row = (result: Awaited<ReturnType<typeof run>>) => {
+      const { trace_id: _traceId, ...rest } = buildRetrievalLogRow({
+        result,
+        tenantKey: 's:default',
+        stageLatency: {},
+        latencyMs: 10,
+        logContext: { channel: 'voice' },
+        mode: 'masked_query',
+        query: 'refund policy',
+        languageConfidence: 'mapped',
+      });
+      return rest;
+    };
+    const plainRow = row(await run(false));
+    const fieldRow = row(await run(true));
+    expect(fieldRow).toEqual(plainRow);
+    expect(plainRow.candidates).toEqual([]);
+    expect(plainRow.candidate_count).toBe(0);
+    expect(plainRow.top_score).toBeNull();
   });
 });
