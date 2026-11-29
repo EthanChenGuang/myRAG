@@ -1,20 +1,32 @@
 #!/usr/bin/env bash
-# Record checks of Phase 8.1 (08.1-GATES.md). Read-only: prints "ok ..." and exits 0, or "FAIL: <check>" and exits 1.
-# Works from any directory: git paths start at the repository top level; the gates file is found next to configs/.
-# Needs git and python3 (standard library only). A PATTERN is a regular expression that must match a WHOLE line.
-# A LABEL is matched literally.
+# Record checks of Phase 8.1 (08.1-GATES.md, section "Record checks"). Read-only: prints "ok ..." and exits 0, or
+# "FAIL: <check>" and exits 1; a skip branch that does not hold prints "no skip: <why>" and exits 1.
+# Works from any directory: git paths start at the repository top level; the gates file and the two registers are
+# found next to configs/. Needs git and python3 (standard library only). A PATTERN is a regular expression that must
+# match a WHOLE line. A LABEL is matched literally.
 #
 #   guards                              R0-9: no private file tracked; no product path differs from the commit that
-#                                       last changed the gates file or configs (committed, staged, unstaged, untracked)
+#                                       last changed the gates file or configs (committed, staged, unstaged,
+#                                       untracked); that commit itself changes no product path
 #   registration <record>               R0-3: the block; the last "gates commit:" line is well formed, an ancestor of
 #                                       HEAD and that same commit; the files under configs are SHA256SUMS and exactly
-#                                       its entries, on disk and at that commit, hashes equal; then "guards"
+#                                       its entries, on disk and at that commit, hashes equal; a hash line of the
+#                                       record for the gates file or SHA256SUMS is true; then "guards"
+#   start <record> <LABEL>... [--before <PATTERN>...]
+#                                       R0-11: "<LABEL> owner start: <date>" lies above the label's spend line, above
+#                                       every run line of the record and above every line a pattern names; an
+#                                       experiment label has its cap line above it
 #   spend <record> <LABEL>...           R0-5: well-formed cap line(s) before the one spend line; spend <= last cap
 #   run|arm [--valid] [--injection] [--same] <record> <LABEL>...
 #                                       one run line or one not-run line per label, never both; valid=no needs its
-#                                       "<LABEL> invalid: <kind>" line; "arm" needs both reading lines of a valid run
-#                                       and none otherwise; --valid refuses not-run and valid=no; --injection needs
-#                                       the injection count line of a run; --same: one golden hash and count (R0-8)
+#                                       "<LABEL> invalid: <kind>" line; "arm" needs both reading lines of a valid run;
+#                                       no reading line otherwise; --valid refuses not-run and valid=no; --injection
+#                                       needs the injection count line of a run; --same: one golden hash and count
+#   runs <record> <json> <LABEL>...     the number file's "runs" holds exactly the listed labels that ran, each equal
+#                                       to its run line
+#   items <json> <KEY> <MIN> [<FIELD>[=<number>]...]   the value at KEY ("." is the top level) is an array of at
+#                                       least MIN (1 or more) objects, each with every FIELD as a number (equal to
+#                                       the number given)
 #   line|one|absent <file> <PATTERN>... each pattern matches at least one | exactly one | no line
 #   each <file> <PATTERN with %L> <LABEL>...   exactly one line per label
 #   copied [--last] <copy> <source> <PATTERN>...   one line in the copy, equal to the source's one (or last) line
@@ -23,14 +35,17 @@
 #   implies <file> <FAMILY> <IF> (has|lacks <file> <PATTERN> | valid <file> <LABEL>)...
 #                                       exactly one FAMILY line; when it matches IF, every consequence must hold
 #   grants <json>                       G04-2
-#   stability <record> <REF>...         G07-8: the stability line follows from the spread line
-#   selection <13 record> <13 json> [<run record>...]   G13-3, and the subject line of G13-4 once it is written
-#   candidate <18 record> <17 record>   G17-2
-#   scorecard decision|no-read|read <18 record> [<18 json>]   G17-3
+#   stability <record> <REF>...         G07-8: the lines exist and the stability line follows from the spread line
+#   selection <13 record> <13 json> <run record>...   G13-3 (the tracer record is one of the run records)
+#   calibration <13 record>             G13-4
+#   candidate <18 record> <17 record> <14 record>   G17-2, against the egress register
+#   scorecard decision|no-read|read <18 record> [<18 json>]   G17-3, S-0 roles against the egress register
 #   ledger before <18 record> | ledger after <18 record> <18 json>   S-0, S-6
-#   verdict <18 record> <18 json>       G18
+#   verdict <18 record> <18 json> <07 record>   G18
+#   settings <19 record> <18 record>    G19-2, G19-4
 #   version <19 record> <18 record> <16 record>   G19-3
-#   preconditions <20 record>           G20-1
+#   preconditions <20 record>           G20-1, P1 against the licence register
+#   oneway <20 record> <19 record> <address>   G20-4
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -58,20 +73,28 @@ HERE = os.environ.get("CHECK_RECORD_HERE", "")
 PRODUCT = ["src", "rag-sidecar", "eval/src", "eval/config", "scripts", "tests", "config", "supabase"]
 PRIVATE = "eval/golden/private"
 LEDGER = "eval/decisions/test-split-ledger.jsonl"
+EGRESS, LICENCE = "08.1-EGRESS-REGISTER.md", "08.1-LICENCE-REGISTER.md"
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 DATE = r"20[0-9]{2}-[0-9]{2}-[0-9]{2}"
 CAND = r"(none|[VL][0-9]C?)"
 NOT_RUN = ["cap", "egress decision", "owner decision", "precondition", "in-memory reading"]
 INVALID = ["stage not served", "no expansion", "incomplete run"]
 READINGS = ["shown better", "shown worse", "no difference shown"]
 ARMS = ["V0", "V1", "V2C", "V2", "V3", "V4", "V5", "V9", "L0", "L1", "L2C", "L2", "L3", "L4", "L5", "L9"]
+COMPONENTS = {"0": (0,), "2C": (0,), "1": (1,), "2": (1,), "3": (1,), "4": (1,), "5": (1,), "9": (2, 3)}
 METRICS = ["recall_at_5", "recall_at_10", "mrr", "correct_refusal_rate", "false_refusal_rate"]
 ROLES = {"reranker": "E1", "query embedding": "E3", "generator": "E4", "judge model": "E4", "judge embeddings": "E[34]"}
 READS = ["CAND.K1", "REF-B.K1", "REF-A.K1", "CAND.K2", "REF-B.K2", "REF-A.K2"]
 RULES = ["S-1", "S-2", "S-2s", "S-3", "S-4", "S-5", "S-6", "K2", "K3"]
+P_NAMES = ["corpus licence", "scorecard verdict on record", "owner decision recorded", "third parties", "notice", "checklist inputs complete"]
+BAND, SPREAD_FACTOR, BUDGET_P50, BUDGET_P95 = Decimal("0.02"), 3, 1000, 2000
 LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
+LIVE_LABEL = re.compile(r"LIVE-[0-9]{2}\Z")
+RUN_LINE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]* run: ")
 RUN_TAIL = re.compile(r"id=(\S+) golden_sha256=([a-f0-9]{64}) run_config_hash=\S+ effective_config_hash=\S+ items=([0-9]+) valid=(yes|no)\Z")
 INJECTION_TAIL = re.compile(r"traces checked=[0-9]+ chunks flagged=[0-9]+ chunks dropped=[0-9]+ traces with a drop=[0-9]+ refused injection_filtered=[0-9]+\Z")
-MONEY = r" \$([0-9]+)\.([0-9]{2})"
+CAP_TAIL = re.compile(r" \$([0-9]+)\.([0-9]{2}) \((" + DATE + r")\)\Z")
+SPEND_TAIL = re.compile(r" \$([0-9]+)\.([0-9]{2})\Z")
 _ctx = {}
 
 
@@ -86,7 +109,7 @@ def ctx():
         rel = os.path.relpath(os.path.dirname(here), root)
         if rel == "." or rel.startswith("..") or not os.path.isfile(os.path.join(root, rel, "08.1-GATES.md")):
             fail("the gates file is not next to configs inside the repository")
-        _ctx.update(root=root, here=here, gates=rel + "/08.1-GATES.md", configs=rel + "/configs")
+        _ctx.update(root=root, here=here, phase=rel, gates=rel + "/08.1-GATES.md", configs=rel + "/configs")
     return _ctx
 
 
@@ -104,11 +127,19 @@ def lines_of(path, what="file"):
         fail("%s is not UTF-8: %s" % (what, path))
 
 
+def bad_constant(name):
+    fail("a number file holds %s" % name)
+
+
 def json_of(path):
     try:
-        return json.loads("\n".join(lines_of(path, "number file")))
+        return json.loads("\n".join(lines_of(path, "number file")), parse_float=Decimal, parse_constant=bad_constant)
     except ValueError:
         fail("not valid JSON: %s" % path)
+
+
+def number(value):
+    return isinstance(value, (int, Decimal)) and not isinstance(value, bool)
 
 
 def whole(pattern):
@@ -143,8 +174,8 @@ def label_of(text):
     return text
 
 
-def need(args, count, usage):
-    if len(args) < count or "" in args:
+def need(args, count, usage, exact=False):
+    if len(args) < count or (exact and len(args) != count) or "" in args:
         fail("usage: " + usage)
     return args
 
@@ -152,6 +183,10 @@ def need(args, count, usage):
 def sha256_file(path):
     with open(path, "rb") as handle:
         return hashlib.sha256(handle.read()).hexdigest()
+
+
+def register(name):
+    return lines_of(os.path.join(ctx()["root"], ctx()["phase"], name), name)
 
 
 # ---- R0-3, R0-9 ---------------------------------------------------------------------------------------------------
@@ -169,6 +204,13 @@ def guards():
     tracked = git("ls-files", "-z", "--", PRIVATE)
     if tracked.returncode != 0 or tracked.stdout.strip("\0"):
         fail("a private file is tracked")
+    parents = git("rev-list", "--parents", "-n", "1", force)
+    if parents.returncode != 0 or not parents.stdout.split():
+        fail("git rev-list failed")
+    before = (parents.stdout.split()[1:] or [EMPTY_TREE])[0]
+    code = git("diff", "--quiet", before, force, "--", *PRODUCT).returncode
+    if code != 0:
+        fail("the gates commit %s itself changes a product path" % force[:12] if code == 1 else "git diff failed")
     for extra in ([], ["--cached"]):
         code = git("diff", "--quiet", *extra, force, "--", *PRODUCT).returncode
         if code != 0:
@@ -186,12 +228,11 @@ def mode_guards(args):
 
 
 def mode_registration(args):
-    if len(need(args, 1, "registration <record>")) != 1:
-        fail("usage: registration <record>")
+    need(args, 1, "registration <record>", exact=True)
     c, lines = ctx(), lines_of(args[0], "record")
     if "registered before run" not in lines:
         fail("no 'registered before run' line")
-    named = [line for line in lines if line.startswith("gates commit:")]
+    named = [line for line in lines if line.strip().lower().startswith("gates commit")]
     m = re.fullmatch(r"gates commit: ([0-9a-f]{7,40})", named[-1]) if named else None
     if not m:
         fail("the last 'gates commit: <sha>' line is missing or malformed")
@@ -204,10 +245,10 @@ def mode_registration(args):
     if full != force:
         fail("the recorded gates commit is not the last commit that changed the gates file or configs (%s)" % force[:12])
     listed = {}
-    for number, line in enumerate(lines_of(os.path.join(c["here"], "SHA256SUMS"), "SHA256SUMS"), 1):
+    for number_, line in enumerate(lines_of(os.path.join(c["here"], "SHA256SUMS"), "SHA256SUMS"), 1):
         m = re.fullmatch(r"([a-f0-9]{64})  (\S+)", line)
         if line and (not m or m.group(2) in listed or m.group(2).startswith("/") or ".." in m.group(2).split("/")):
-            fail("SHA256SUMS line %d is malformed or repeats a path" % number)
+            fail("SHA256SUMS line %d is malformed or repeats a path" % number_)
         if line:
             listed[m.group(2)] = m.group(1)
     expected = set(listed) | {"SHA256SUMS"}
@@ -229,28 +270,34 @@ def mode_registration(args):
     for extra in ([], ["--cached"]):
         if git("diff", "--quiet", *extra, force, "--", c["gates"], c["configs"]).returncode != 0:
             fail("the gates file or configs changed since the gates commit")
+    for prefix, path in (("gates file sha256:", os.path.join(c["root"], c["gates"])), ("SHA256SUMS sha256:", os.path.join(c["here"], "SHA256SUMS"))):
+        named = [line for line in lines if line.startswith(prefix)]
+        if named and named[-1] != "%s %s" % (prefix, sha256_file(path)):
+            fail("the record's last '%s' line is not the hash of that file" % prefix)
     guards()
     print("ok registration %s" % full)
 
 
-# ---- R0-5 -----------------------------------------------------------------------------------------------------------
+# ---- R0-5, R0-11 ----------------------------------------------------------------------------------------------------
+
+
+def money_rows(lines, label, kind, rx):
+    """(row, cents, date or None) of every '<LABEL> <kind>:' line; a malformed one fails."""
+    prefix, rows = "%s %s:" % (label, kind), []
+    for index, line in enumerate(lines):
+        if line.startswith(prefix):
+            m = rx.match(line[len(prefix):])
+            if not m:
+                fail("%s: malformed line '%s'" % (label, prefix))
+            rows.append((index, int(m.group(1)) * 100 + int(m.group(2)), m.group(3) if rx is CAP_TAIL else None))
+    return rows
 
 
 def mode_spend(args):
     need(args, 2, "spend <record> <LABEL>...")
     lines = lines_of(args[0], "record")
-    cap_rx, spend_rx = re.compile(MONEY + r"(?: \(" + DATE + r"\))?\Z"), re.compile(MONEY + r"\Z")
     for label in map(label_of, args[1:]):
-        found = {"cap approved": [], "spend": []}
-        for index, line in enumerate(lines):
-            for kind, rx in (("cap approved", cap_rx), ("spend", spend_rx)):
-                prefix = "%s %s:" % (label, kind)
-                if line.startswith(prefix):
-                    m = rx.match(line[len(prefix):])
-                    if not m:
-                        fail("%s: malformed line '%s $<n>.<nn>'" % (label, prefix))
-                    found[kind].append((index, int(m.group(1)) * 100 + int(m.group(2))))
-        caps, spends = found["cap approved"], found["spend"]
+        caps, spends = money_rows(lines, label, "cap approved", CAP_TAIL), money_rows(lines, label, "spend", SPEND_TAIL)
         if not caps or len(spends) != 1:
             fail("%s: needs a cap line and exactly one spend line (found %d and %d)" % (label, len(caps), len(spends)))
         if caps[-1][0] > spends[0][0]:
@@ -258,6 +305,34 @@ def mode_spend(args):
         if spends[0][1] > caps[-1][1]:
             fail("%s: spend is above the cap" % label)
     print("ok spend %s" % " ".join(args[1:]))
+
+
+def mode_start(args):
+    usage = "start <record> <LABEL>... [--before <PATTERN>...]"
+    need(args, 2, usage)
+    cut = args.index("--before") if "--before" in args else len(args)
+    labels, patterns = args[1:cut], args[cut + 1:]
+    if not labels or (cut < len(args) and not patterns):
+        fail("usage: " + usage)
+    lines = lines_of(args[0], "record")
+    below = [(index, "a run line") for index, line in enumerate(lines) if RUN_LINE.match(line)]
+    below += [(index, "a line of the step (%s)" % pattern) for pattern in patterns for index, line in enumerate(lines) if whole(pattern).match(line)]
+    for label in map(label_of, labels):
+        prefix = label + " owner start:"
+        rows = [index for index, line in enumerate(lines) if line.startswith(prefix)]
+        if not rows:
+            fail("%s: no '%s <date>' line" % (label, prefix))
+        dates = [re.fullmatch(" (" + DATE + ")", lines[index][len(prefix):]) for index in rows]
+        if None in dates:
+            fail("%s: malformed line '%s <date>'" % (label, prefix))
+        first, started = rows[0], dates[0].group(1)
+        if not LIVE_LABEL.match(label):
+            if not any(cap[0] < first and cap[2] <= started for cap in money_rows(lines, label, "cap approved", CAP_TAIL)):
+                fail("%s: no cap line, dated on or before the start, lies above the owner start line" % label)
+        late = [what for index, what in below + [(row[0], "the spend line") for row in money_rows(lines, label, "spend", SPEND_TAIL)] if index < first]
+        if late:
+            fail("%s: %s lies above the owner start line" % (label, late[0]))
+    print("ok start %s" % " ".join(labels))
 
 
 # ---- run and arm lines (R0-7, R0-8, uniform record lines) ---------------------------------------------------------------
@@ -276,7 +351,7 @@ def arm_state(lines, label):
         fail("%s: a run line and a not-run line together, or one of them twice" % label)
     if parsed:
         m = parsed[0]
-        return {"ran": True, "id": m.group(1), "golden": m.group(2), "items": int(m.group(3)), "valid": m.group(4) == "yes"}
+        return {"ran": True, "id": m.group(1), "golden": m.group(2), "items": int(m.group(3)), "valid": m.group(4) == "yes", "reason": None}
     return {"ran": False, "valid": False, "reason": nots[0][len(label + ": not run ("):-1]} if nots else None
 
 
@@ -290,20 +365,24 @@ def check_arm(lines, label, readings=False, need_valid=False, injection=False):
         fail("%s: no run line and no not-run line" % label)
     if need_valid and not state["valid"]:
         fail("%s: a run with valid=yes is required" % label)
-    invalid = tails(lines, label + " invalid: ")
+    invalid, first = tails(lines, label + " invalid: "), tails(lines, label + " first run invalid: ")
     reading = [tails(lines, "%s vs %s recall_at_10: " % (label, ref)) for ref in ("REF-A", "REF-B")]
     inj = tails(lines, label + " injection: ")
+    if len(first) > 1 or any(kind not in INVALID for kind in first):
+        fail("%s: a malformed or repeated '%s first run invalid: <kind>' line" % (label, label))
+    if any(len(found) > 1 or any(value not in READINGS for value in found) for found in reading):
+        fail("%s: a malformed or repeated reading line" % label)
     if not state["ran"]:
-        if invalid or reading[0] or reading[1] or inj:
+        if invalid or first or reading[0] or reading[1] or inj:
             fail("%s: not run, but the record holds a reading, invalid-run or injection line for it" % label)
     elif state["valid"] and invalid:
         fail("%s: valid=yes together with an invalid-run line" % label)
     elif not state["valid"] and (len(invalid) != 1 or invalid[0] not in INVALID):
         fail("%s: valid=no without its line '%s invalid: <%s>'" % (label, label, "|".join(INVALID)))
-    if readings and state["ran"]:
-        for found in reading:
-            if (state["valid"] and (len(found) != 1 or found[0] not in READINGS)) or (not state["valid"] and found):
-                fail("%s: a valid run needs one reading against REF-A and one against REF-B; an invalid run has none" % label)
+    elif not state["valid"] and (reading[0] or reading[1]):
+        fail("%s: a reading line next to a run with valid=no" % label)
+    if readings and state["valid"] and (len(reading[0]) != 1 or len(reading[1]) != 1):
+        fail("%s: a valid run needs one reading against REF-A and one against REF-B" % label)
     if injection and state["ran"] and (len(inj) != 1 or not INJECTION_TAIL.match(inj[0])):
         fail("%s: no well-formed '%s injection: ...' count line" % (label, label))
     return state
@@ -320,6 +399,56 @@ def mode_arm(mode, args):
     if "--same" in flags and len({(s["golden"], s["items"]) for s in states if s["ran"]}) > 1:
         fail("manifest_mismatch: the run lines carry different golden hashes or item counts")
     print("ok %s %s" % (mode, " ".join(args[1:])))
+
+
+def match_rows(lines, rows, labels, key):
+    """The number file's entries are exactly the listed labels that ran, each equal to its run line."""
+    if not isinstance(rows, list) or any(not isinstance(row, dict) or not isinstance(row.get("label"), str) for row in rows):
+        fail("the number file has no array '%s' of entries with a 'label'" % key)
+    by = {row["label"]: row for row in rows}
+    if len(by) != len(rows):
+        fail("the number file's '%s' names a label twice" % key)
+    ran = {}
+    for label in labels:
+        state, row = check_arm(lines, label), by.pop(label, None)
+        if not state["ran"] and row is not None:
+            fail("%s: not run, but the number file holds an entry for it" % label)
+        if state["ran"]:
+            same = row is not None and row.get("run_id") == state["id"] and row.get("golden_sha256") == state["golden"]
+            if not same or not number(row.get("items")) or row["items"] != state["items"] or row.get("valid") is not state["valid"]:
+                fail("%s: the number file's entry does not equal the run line (run_id, golden_sha256, items, valid)" % label)
+            ran[label] = state
+    if by:
+        fail("the number file's '%s' holds entries for labels that were not listed: %s" % (key, ", ".join(sorted(by))))
+    return ran
+
+
+def mode_runs(args):
+    need(args, 3, "runs <record> <json> <LABEL>...")
+    data = json_of(args[1])
+    ran = match_rows(lines_of(args[0], "record"), data.get("runs") if isinstance(data, dict) else None, args[2:], "runs")
+    print("ok runs ran=%d of %d" % (len(ran), len(args) - 2))
+
+
+def mode_items(args):
+    usage = "items <json> <KEY> <MIN> [<FIELD>[=<number>]...]"
+    need(args, 3, usage)
+    if not re.fullmatch(r"[1-9][0-9]*", args[2]):
+        fail("usage: " + usage + " (MIN is at least 1)")
+    value = json_of(args[0])
+    for part in [] if args[1] == "." else args[1].split("."):
+        value = value.get(part) if isinstance(value, dict) else None
+    if not isinstance(value, list) or len(value) < int(args[2]) or any(not isinstance(entry, dict) for entry in value):
+        fail("%s is not an array of at least %s objects" % (args[1], args[2]))
+    for wanted in args[3:]:
+        name, equals, target = wanted.partition("=")
+        if equals and not re.fullmatch(r"-?[0-9]+(\.[0-9]+)?", target):
+            fail("usage: " + usage)
+        if any(not number(entry.get(name)) for entry in value):
+            fail("an entry of %s has no number '%s'" % (args[1], name))
+        if equals and any(entry[name] != Decimal(target) for entry in value):
+            fail("an entry of %s has a '%s' other than %s" % (args[1], name, target))
+    print("ok items %s n=%d" % (args[1], len(value)))
 
 
 # ---- generic line checks ------------------------------------------------------------------------------------------------
@@ -402,8 +531,7 @@ def mode_implies(args):
 
 
 def mode_grants(args):
-    if len(need(args, 1, "grants <json>")) != 1:
-        fail("usage: grants <json>")
+    need(args, 1, "grants <json>", exact=True)
     rows, roles, objects = json_of(args[0]), ["anon", "authenticated", "service_role"], {}
     if not isinstance(rows, list) or not rows:
         fail("the grants file is not a non-empty array")
@@ -420,12 +548,24 @@ def mode_grants(args):
             fail("%s: a client role holds a privilege, or the service role is not granted" % name)
         if seen["anon"]["kind"] == "function" and any(row.get("search_path_empty") is not True for row in seen.values()):
             fail("%s: the function's search_path is not empty" % name)
-    functions = [name for name, seen in objects.items() if seen["anon"]["kind"] == "function"]
-    if not {"hybrid_search_chunks", "rag_bm25_search_chunks"} <= set(functions) or not any(name.startswith("rag_term_") for name in functions):
+    functions = {name.split("(")[0] for name, seen in objects.items() if seen["anon"]["kind"] == "function"}
+    if not {"hybrid_search_chunks", "rag_bm25_search_chunks"} <= functions or not any(name.startswith("rag_term_") for name in functions):
         fail("entries are missing for hybrid_search_chunks, rag_bm25_search_chunks or a rag_term_ function")
     if len(objects) < 5:
         fail("fewer than five objects listed")
     print("ok grants objects=%d functions=%d" % (len(objects), len(functions)))
+
+
+def spread_of(lines, ref):
+    pattern = re.escape(ref) + " spread: " + " ".join("%s=([0-9]+\\.[0-9]{3,})" % metric for metric in METRICS)
+    return dict(zip(METRICS, map(Decimal, whole(pattern).match(one_line(lines, pattern, ref + " spread line")).groups())))
+
+
+def stability_of(lines, ref):
+    """The spread of each paired metric, and the stability line they give (G07-8)."""
+    spread = spread_of(lines, ref)
+    loud = [metric for metric in METRICS if SPREAD_FACTOR * spread[metric] > BAND]
+    return spread, "%s stability: %s" % (ref, "unstable (%s)" % ", ".join(loud) if loud else "stable")
 
 
 def mode_stability(args):
@@ -434,12 +574,12 @@ def mode_stability(args):
     for ref in map(label_of, args[1:]):
         r = re.escape(ref)
         same = field(lines, r + r" run-to-run: (identical|differs)", ref + " run-to-run line")
-        spread = r + " spread: " + " ".join("%s=([0-9]+\\.[0-9]+)" % metric for metric in METRICS)
-        values = [Decimal(value) for value in whole(spread).match(one_line(lines, spread, ref + " spread line")).groups()]
-        if same == "identical" and any(values):
+        spread, expected = stability_of(lines, ref)
+        if same == "identical" and any(spread.values()):
             fail("%s: 'identical' with a spread above zero" % ref)
-        loud = [metric for metric, value in zip(METRICS, values) if 3 * value > Decimal("0.02")]
-        expected = "%s stability: %s" % (ref, "unstable (%s)" % ", ".join(loud) if loud else "stable")
+        differing = whole(r + r" items differing between runs: ([0-9]+) of ([0-9]+)").match(one_line(lines, r + r" items differing between runs: .+", ref + " items line"))
+        if not differing or int(differing.group(1)) > int(differing.group(2)):
+            fail("%s: malformed '%s items differing between runs: <n> of <n>' line" % (ref, ref))
         if one_line(lines, r + r" stability: .+", ref + " stability line") != expected:
             fail("%s: the stability line does not follow from the spread line (expected '%s')" % (ref, expected))
     print("ok stability %s" % " ".join(args[1:]))
@@ -452,61 +592,189 @@ def candidates(lines):
     return field(lines, r"candidate if E1 confirmed: " + CAND, "candidate if E1 confirmed"), field(lines, r"candidate if E1 pending: (none|L[0-9]C?)", "candidate if E1 pending")
 
 
+def pick(pool, rows):
+    """G13-3: highest mean recall_at_10; within the band tied; then no third party, fewer components, lower p95."""
+    if not pool:
+        return {"none"}
+    best = max(rows[arm]["recall_at_10"] for arm in pool)
+    order = {arm: (arm.startswith("V"), rows[arm]["components"], rows[arm]["p95_ms"]) for arm in pool if best - rows[arm]["recall_at_10"] <= BAND}
+    return {arm for arm in order if order[arm] == min(order.values())}
+
+
 def mode_selection(args):
-    need(args, 2, "selection <13 record> <13 json> [<run record>...]")
+    need(args, 3, "selection <13 record> <13 json> <run record>...")
     lines = lines_of(args[0], "record")
     files = [lines] + [lines_of(path, "run record") for path in args[2:]]
     data = json_of(args[1])
     table = data.get("selection") if isinstance(data, dict) else None
     if not isinstance(table, list) or any(not isinstance(row, dict) or not isinstance(row.get("kept"), bool) for row in table):
         fail("the number file has no array 'selection' whose rows carry a boolean 'kept'")
-    flags = {row.get("label"): row["kept"] for row in table}
-    if len(flags) != len(table) or sorted(flags, key=str) != sorted(ARMS):
+    rows = {row.get("label"): row for row in table}
+    if len(rows) != len(table) or sorted(rows, key=str) != sorted(ARMS):
         fail("the selection table does not hold each of the sixteen arm labels once")
+    tracer = [found for found in files if hits(found, r"REF-B stability: .+")]
+    if len(tracer) != 1:
+        fail("exactly one of the given records must hold the 'REF-B stability:' line (the tracer record)")
+    spread, stability = stability_of(tracer[0], "REF-B")
+    if one_line(tracer[0], r"REF-B stability: .+") != stability:
+        fail("the tracer record's 'REF-B stability:' line does not follow from its spread line")
+    minimum = None if stability.endswith(": stable") else SPREAD_FACTOR * spread["recall_at_10"]
+    at_selection = one_line(lines, r"REF-B stability at selection: .+", "REF-B stability at selection")
+    m = re.fullmatch(r"REF-B stability at selection: unstable \(minimum gain ([0-9]+\.[0-9]+)\)", at_selection)
+    if (minimum is None and at_selection != "REF-B stability at selection: stable") or (minimum is not None and (not m or Decimal(m.group(1)) != minimum)):
+        fail("the 'REF-B stability at selection:' line does not follow from the tracer record (minimum gain %s)" % ("none" if minimum is None else minimum))
     kept = []
     for arm in ARMS:
         choice = field(lines, re.escape(arm) + r" selection: (kept|not kept \((?:rule 1|rule 2|rule 3|invalid|not run)\))", arm + " selection line")
-        if (choice == "kept") is not flags[arm]:
+        if (choice == "kept") is not rows[arm]["kept"]:
             fail("%s: the selection line and the number file disagree" % arm)
-        states = [state for state in (arm_state(found, arm) for found in files) if state is not None]
-        if choice == "kept":
-            if len(states) != 1 or not states[0]["valid"]:
-                fail("%s: kept without exactly one run line with valid=yes" % arm)
-            kept.append(arm)
+        found = [(source, state) for source, state in ((source, arm_state(source, arm)) for source in files) if state is not None]
+        if len(found) != 1:
+            fail("%s: the given records hold %d run or not-run lines for it, not one" % (arm, len(found)))
+        source, state = found[0]
+        check_arm(source, arm)
+        if (choice == "not kept (not run)") is not (not state["ran"]) or (choice == "not kept (invalid)") is not (state["ran"] and not state["valid"]):
+            fail("%s: the selection line does not fit its run or not-run line" % arm)
+        if choice != "kept":
+            continue
+        row = rows[arm]
+        if tails(source, arm + " vs REF-B recall_at_10: ") != ["shown better"]:
+            fail("%s: kept without the reading 'shown better' against REF-B (rule 1)" % arm)
+        if any(not number(row.get(name)) for name in ("recall_at_10", "mean_diff_recall_at_10", "p50_ms", "p95_ms", "components")):
+            fail("%s: kept, but its row lacks recall_at_10, mean_diff_recall_at_10, p50_ms, p95_ms or components as numbers" % arm)
+        if row["components"] not in COMPONENTS[arm[1:]]:
+            fail("%s: the component count is not the one G13-1 gives" % arm)
+        if minimum is not None and not row["mean_diff_recall_at_10"] > minimum:
+            fail("%s: kept with a gain not above 3 times REF-B's spread (rule 1, G07-8)" % arm)
+        if row["p50_ms"] > BUDGET_P50 or row["p95_ms"] > BUDGET_P95:
+            fail("%s: kept outside the text-chat latency budgets (rule 3)" % arm)
+        kept.append(arm)
     confirmed, pending = candidates(lines)
+    if confirmed not in pick(kept, rows):
+        fail("the 'E1 confirmed' candidate is not the arm the selection order gives (%s)" % " or ".join(sorted(pick(kept, rows))))
     local = [arm for arm in kept if arm.startswith("L")]
-    if confirmed != "none" and confirmed not in kept or (confirmed == "none") is not (not kept):
-        fail("the 'E1 confirmed' candidate does not follow from the kept arms")
-    if pending != "none" and pending not in local or (pending == "none") is not (not local):
-        fail("the 'E1 pending' candidate does not follow from the kept L arms")
-    subject = hits(lines, r"calibration subject: .+")
-    if subject and subject != ["calibration subject: %s" % ("V0 (stand-in)" if confirmed == "none" else confirmed + " (candidate)")]:
-        fail("the calibration subject is not the 'E1 confirmed' candidate, or V0 when there is none")
+    if pending not in pick(local, rows):
+        fail("the 'E1 pending' candidate is not the L arm the selection order gives (%s)" % " or ".join(sorted(pick(local, rows))))
     print("ok selection kept=%s confirmed=%s pending=%s" % (",".join(kept) or "none", confirmed, pending))
+
+
+def mode_calibration(args):
+    need(args, 1, "calibration <13 record>", exact=True)
+    lines = lines_of(args[0], "record")
+    confirmed = candidates(lines)[0]
+    subject = "V0" if confirmed == "none" else confirmed
+    if one_line(lines, r"calibration subject: .+", "calibration subject") != "calibration subject: %s" % ("V0 (stand-in)" if confirmed == "none" else confirmed + " (candidate)"):
+        fail("the calibration subject is not the 'E1 confirmed' candidate, or V0 when there is none")
+    for pattern in (
+        r"refusal switch during the run: false",
+        r"split_mismatch rows: [0-9]+",
+        r"similarity floor fit status: (?:calibrated|uncalibrated|insufficient_data)",
+        r"calibration applied: no",
+        r"shared thresholds file unchanged: yes",
+        r"probe readings used: no",
+    ):
+        if len(hits(lines, pattern)) != 1 or len(hits(lines, pattern.split(":")[0] + ":.*")) != 1:
+            fail("G13-4 needs exactly one line: " + pattern)
+    cells = [line for line in lines if line.startswith("calibration cell ")]
+    count = [line for line in lines if line.startswith("calibration cells:")]
+    relative = [line for line in lines if line.startswith("calibration: not applicable")]
+    if subject.startswith("L"):
+        if relative != ["calibration: not applicable (relative scores)"] or cells or count:
+            fail("an L subject has the line 'calibration: not applicable (relative scores)' and no cell line")
+    else:
+        well = hits(lines, r"calibration cell (\S+): fit (?:fitted|cap_not_met|no_separation|insufficient_data) cell (?:calibrated|failed_holdout|insufficient_data|uncalibrated)")
+        if relative or len(count) != 1 or not re.fullmatch(r"calibration cells: [0-9]+", count[0]) or int(count[0].split(": ")[1]) != len(cells):
+            fail("a V subject has 'calibration cells: <n>' with n cell lines, and no 'not applicable' line")
+        if len(well) != len(cells) or len({line.split(": fit ")[0] for line in cells}) != len(cells):
+            fail("a 'calibration cell <key>: fit <status> cell <status>' line is malformed or repeats a key")
+        if any(" fit fitted " not in line and line.endswith((" cell calibrated", " cell failed_holdout")) for line in cells):
+            fail("a cell reads calibrated or failed_holdout without a fitted threshold")
+    print("ok calibration subject=%s cells=%d" % (subject, len(cells)))
 
 
 # ---- G17, G18 (plan 18) -----------------------------------------------------------------------------------------------------
 
 
+def customer_data(row):
+    """The last customer-data line of a row in the egress register's decisions log, and its status."""
+    prefix = row + " customer data:"
+    log = [line for line in register(EGRESS) if line.startswith(prefix)]
+    for line in log:
+        m = re.fullmatch(r" (allowed|refused|pending) \(" + DATE + r"\)( opt-out confirmed " + DATE + ")?", line[len(prefix):])
+        if not m or bool(m.group(2)) is not (row == "E1" and m.group(1) == "allowed"):
+            fail("the egress register holds a malformed '%s' line (E1 reads 'allowed' only with 'opt-out confirmed <date>')" % prefix)
+    if not log:
+        fail("the egress register's decisions log has no '%s' line" % prefix)
+    return log[-1], log[-1][len(prefix) + 1:].split(" ")[0]
+
+
+def copied_customer_data(lines, rows):
+    status = {}
+    for row in rows:
+        last, status[row] = customer_data(row)
+        if [line for line in lines if line.startswith(row + " customer data:")] != [last]:
+            fail("the record's '%s customer data:' line is not the last one of the egress register's decisions log" % row)
+    return status
+
+
 def mode_candidate(args):
-    if len(need(args, 2, "candidate <18 record> <17 record>")) != 2:
-        fail("usage: candidate <18 record> <17 record>")
-    lines, source = lines_of(args[0], "record"), lines_of(args[1], "candidate record")
+    need(args, 3, "candidate <18 record> <17 record> <14 record>", exact=True)
+    lines, source, answers = lines_of(args[0], "record"), lines_of(args[1], "candidate record"), lines_of(args[2], "answers record")
     confirmed, pending = candidates(source)
-    status = {row: field(lines, row + r" customer data: (allowed|refused|pending) \(" + DATE + r"\)(?: opt-out confirmed " + DATE + ")?", row + " customer data") for row in ("E1", "E3", "E4")}
+    status = copied_customer_data(lines, ("E1", "E3", "E4"))
     expected = "none" if status["E3"] != "allowed" or status["E4"] != "allowed" else confirmed if status["E1"] == "allowed" else pending
-    if field(lines, r"candidate for the scorecard: " + CAND, "candidate for the scorecard") != expected:
-        fail("the candidate does not follow from the candidate record and the customer-data lines (expected %s)" % expected)
-    adopted = expected != "none" and one_line(source, r"prompt with notice: (adopted|not adopted \(.+\))", "prompt with notice") == "prompt with notice: adopted"
-    if not whole(r"candidate prompt: with the approved prompt \(sha256 [a-f0-9]{64}\)" if adopted else r"candidate prompt: deployment default").match(one_line(lines, r"candidate prompt: .+", "candidate prompt")):
-        fail("the 'candidate prompt:' line does not follow from the prompt rule and the candidate")
+    candidate = field(lines, r"candidate for the scorecard: " + CAND, "candidate for the scorecard")
+    if candidate.startswith("V") and status["E1"] != "allowed":
+        fail("a V arm is the candidate while the E1 row does not read 'customer data: allowed' (D-28)")
+    if candidate != expected:
+        fail("the candidate does not follow from the candidate record and the egress register (expected %s)" % expected)
+    adopted = expected != "none" and one_line(answers, r"prompt with notice: (adopted|not adopted \(.+\))", "prompt with notice") == "prompt with notice: adopted"
+    prompt = "with the approved prompt (sha256 %s)" % field(answers, r"prompt sha256: ([a-f0-9]{64}) length=[0-9]+", "prompt sha256") if adopted else "deployment default"
+    if one_line(lines, r"candidate prompt: .+", "candidate prompt") != "candidate prompt: " + prompt:
+        fail("the 'candidate prompt:' line does not follow from the prompt rule, the prompt hash and the candidate")
     print("ok candidate %s" % expected)
+
+
+def recorded_gates_hash(lines, what):
+    """The last 'gates file sha256:' line of a record counts (an amendment adds a new one)."""
+    named = [line for line in lines if line.startswith("gates file sha256:")]
+    m = re.fullmatch(r"gates file sha256: ([a-f0-9]{64})", named[-1]) if named else None
+    if not m:
+        fail("%s: the last 'gates file sha256: <64 hex>' line is missing or malformed" % what)
+    return m.group(1)
+
+
+def gates_hash(lines):
+    plan = sha256_file(os.path.join(ctx()["root"], ctx()["gates"]))
+    if recorded_gates_hash(lines, "record") != plan:
+        fail("the record's 'gates file sha256:' is not the hash of the gates file")
+    return plan
+
+
+def ledger_lines(plan):
+    mine = []
+    for number_, line in enumerate(lines_of(os.path.join(ctx()["root"], LEDGER), "ledger"), 1):
+        try:
+            entry = json.loads(line) if line.strip() else None
+        except ValueError:
+            fail("ledger line %d is not JSON" % number_)
+        if isinstance(entry, dict) and entry.get("plan_sha256") == plan:
+            mine.append(entry)
+    return mine
 
 
 def scorecard_state(lines):
     choice = field(lines, r"owner choice: (read now|later arm first: .+|stop) \(" + DATE + r"\)", "owner choice")
     candidate = field(lines, r"candidate for the scorecard: " + CAND, "candidate for the scorecard")
-    answers = [field(lines, row + r" real-item evaluation \(%s\): (allowed|refused|not decided) \(%s\)" % (role, DATE), "real-item evaluation (%s)" % role) for role, row in ROLES.items()]
+    log, answers = register(EGRESS), []
+    for role, row in ROLES.items():
+        tail = r" real-item evaluation \(%s\): (allowed|refused|not decided) \(%s\)" % (role, DATE)
+        last = [line for line in log if re.match(r"E[0-9] real-item evaluation \(%s\):" % role, line)]
+        if not last or not whole(row + tail).match(last[-1]):
+            fail("the egress register's decisions log has no well-formed last line for the role '%s'" % role)
+        if [line for line in lines if re.match(r"E[0-9] real-item evaluation \(%s\):" % role, line)] != [last[-1]]:
+            fail("the record's real-item line for the role '%s' is not the last one of the egress register's decisions log" % role)
+        answers.append(whole(row + tail).match(last[-1]).group(1))
     if choice.startswith("later arm first"):
         return "scorecard read: waits (later wave)"
     if candidate == "none":
@@ -523,6 +791,7 @@ def mode_scorecard(args):
     data = json_of(args[2]) if len(args) == 3 else None
     if sub != "decision" and not isinstance(data, dict):
         fail("usage: scorecard %s <18 record> <18 json>" % sub)
+    plan = gates_hash(lines)
     expected, state_lines = scorecard_state(lines), hits(lines, r"scorecard read: .+")
     if expected is None:
         if state_lines:
@@ -542,6 +811,8 @@ def mode_scorecard(args):
         fail("without a read the record holds no verdict, except 'no_gain' with 'failing rules: no candidate' when no candidate exists")
     if any(line.startswith(label + " run: ") for line in lines for label in READS):
         fail("no read applies, but the record holds a read line")
+    if ledger_lines(plan):
+        fail("no read applies, but the ledger holds a line for this registration")
     if data is not None and (not isinstance(data, dict) or data.get("read") is not False or data.get("verdict") != ("no_gain" if no_candidate else None)):
         fail("the number file must say read: false and the verdict of the state line")
     print("ok scorecard %s: %s" % (sub, expected))
@@ -551,60 +822,66 @@ def mode_ledger(args):
     if len(args) not in (2, 3) or args[0] not in ("before", "after") or "" in args or (args[0] == "after") is not (len(args) == 3):
         fail("usage: ledger before <18 record> | ledger after <18 record> <18 json>")
     lines = lines_of(args[1], "record")
-    plan = sha256_file(os.path.join(ctx()["root"], ctx()["gates"]))
-    if field(lines, r"gates file sha256: ([a-f0-9]{64})", "gates file sha256") != plan:
-        fail("the record's 'gates file sha256:' is not the hash of the gates file")
-    mine = []
-    for number, line in enumerate(lines_of(os.path.join(ctx()["root"], LEDGER), "ledger"), 1):
-        try:
-            entry = json.loads(line) if line.strip() else None
-        except ValueError:
-            fail("ledger line %d is not JSON" % number)
-        if isinstance(entry, dict) and entry.get("plan_sha256") == plan:
-            mine.append(entry)
+    mine = ledger_lines(gates_hash(lines))
     if args[0] == "before":
         if mine:
             fail("the ledger already holds %d line(s) for this registration" % len(mine))
         print("ok ledger before: no line for this registration")
         return
     data = json_of(args[2])
-    reads = data.get("reads") if isinstance(data, dict) else None
-    expected = {}
-    for label in READS:
-        state = arm_state(lines, label)
-        if state is not None and state["ran"]:
-            entries = [e for e in reads if isinstance(e, dict) and e.get("label") == label] if isinstance(reads, list) else []
-            if len(entries) != 1 or entries[0].get("run_id") != state["id"] or state["id"] in expected:
-                fail("%s: the number file's 'reads' does not hold exactly one entry with this read's run id" % label)
-            expected[state["id"]] = label
-    if not expected or sorted(str(e.get("run_id")) for e in mine) != sorted(expected):
+    ran = match_rows(lines, data.get("reads") if isinstance(data, dict) else None, READS, "reads")
+    expected = {state["id"]: label for label, state in ran.items()}
+    if not ran or len(expected) != len(ran) or sorted(str(entry.get("run_id")) for entry in mine) != sorted(expected):
         fail("the ledger lines of this registration are not exactly one per read of the record and the number file")
     for entry in mine:
         k2 = expected[entry["run_id"]].endswith(".K2")
         if entry.get("golden_set") != "private" or entry.get("registered") is not True or entry.get("split") != "test" or str(entry.get("config_name", "")).endswith(".benchmark") is not k2:
             fail("a ledger line of this registration is not private, registered, test, or its config_name does not fit its read")
+        if list(entry) != sorted(entry) or not isinstance(entry.get("used_at"), str) or not entry["used_at"]:
+            fail("a ledger line of this registration has unsorted keys or no used_at")
     if int(field(lines, r"ledger lines appended: ([0-9]+)", "ledger lines appended")) != len(mine):
         fail("'ledger lines appended:' differs from the %d line(s) the ledger holds for this registration" % len(mine))
     print("ok ledger after: %d lines" % len(mine))
 
 
 def mode_verdict(args):
-    if len(need(args, 2, "verdict <18 record> <18 json>")) != 2:
-        fail("usage: verdict <18 record> <18 json>")
-    lines, data = lines_of(args[0], "record"), json_of(args[1])
+    need(args, 3, "verdict <18 record> <18 json> <07 record>", exact=True)
+    lines, data, tracer = lines_of(args[0], "record"), json_of(args[1]), lines_of(args[2], "tracer record")
     if not isinstance(data, dict) or data.get("read") is not True:
         fail("the number file does not say read: true")
     one_line(lines, r"S-0: pass")
     rule = {name: field(lines, re.escape(name) + r": (pass|fail(?: \(.+\))?|not applicable \(.+\))", name) for name in RULES}
     ship = field(lines, r"ship_check vs REF-B: (exit 0|exit 1|not run \((?:S-1|invalid read)\))", "ship_check vs REF-B")
     verdict = field(lines, r"scorecard verdict: (better|no_gain)", "scorecard verdict")
-    valid = all(check_arm(lines, label)["valid"] for label in ("CAND.K1", "REF-B.K1"))
+    state = {label: check_arm(lines, label) for label in READS}
+    valid = state["CAND.K1"]["valid"] and state["REF-B.K1"]["valid"]
+    result = data.get("ship_check", {}).get("vs_ref_b") if isinstance(data.get("ship_check"), dict) else None
     if (rule["S-2"] == "pass") is not (ship == "exit 0"):
         fail("'S-2: pass' and 'ship_check vs REF-B: exit 0' go together")
     if ship.startswith("exit"):
-        result = data.get("ship_check", {}).get("vs_ref_b") if isinstance(data.get("ship_check"), dict) else None
-        if not valid or not isinstance(result, dict) or result.get("exit_code") != int(ship[-1]) or result.get("passed") is not (ship == "exit 0"):
-            fail("the ship check exit on the record needs two valid real-set reads and the same result in the number file")
+        if not valid or rule["S-1"] != "pass":
+            fail("the ship check ran although S-1 does not pass or a K1 read is not valid")
+        if not isinstance(result, dict) or result.get("exit_code") != int(ship[-1]) or result.get("passed") is not (ship == "exit 0"):
+            fail("the ship check exit on the record is not the result in the number file")
+    elif not ((ship == "not run (invalid read)" and not valid) or (ship == "not run (S-1)" and rule["S-1"] != "pass")):
+        fail("the 'ship_check vs REF-B: not run' reason does not fit S-1 and the validity of the K1 reads")
+    spread, stability = stability_of(tracer, "REF-B")
+    if one_line(tracer, r"REF-B stability: .+", "REF-B stability (tracer record)") != stability:
+        fail("the tracer record's 'REF-B stability:' line does not follow from its spread line")
+    if stability.endswith(": stable"):
+        s2s = "not applicable (REF-B stable)"
+    else:
+        delta = result.get("target_delta") if ship.startswith("exit") else None
+        s2s = "pass" if number(delta) and delta > SPREAD_FACTOR * spread["recall_at_10"] else "fail"
+    if rule["S-2s"] != s2s:
+        fail("the S-2s line does not follow from the tracer record and the ship check result (expected 'S-2s: %s')" % s2s)
+    k2 = [state[label] for label in READS if label.endswith(".K2")]
+    no_file = all(not s["ran"] and s["reason"] == "precondition" for s in k2)
+    read = state["CAND.K2"]["valid"] and state["REF-B.K2"]["valid"]
+    if no_file is not (rule["K2"] == "not applicable (no fit)") or rule["K2"].startswith("not applicable") is not no_file:
+        fail("'K2: not applicable (no fit)' and three K2 reads 'not run (precondition)' go together")
+    if not no_file and (rule["K2"] == "fail (not read)") is read:
+        fail("'K2: fail (not read)' holds exactly when a K2 read of the candidate or of REF-B did not run or is not valid")
     failing = [name for name in RULES if rule[name] != "pass" and not (name in ("S-2s", "K2") and rule[name].startswith("not applicable"))]
     failing = failing if valid else ["R0-7"] + failing
     if (verdict == "better") is not (not failing):
@@ -616,16 +893,37 @@ def mode_verdict(args):
     print("ok verdict %s" % verdict)
 
 
-# ---- G19-3, G20-1 -----------------------------------------------------------------------------------------------------------
+# ---- G19, G20 ---------------------------------------------------------------------------------------------------------------
+
+
+def mode_settings(args):
+    need(args, 2, "settings <19 record> <18 record>", exact=True)
+    lines, scorecard = lines_of(args[0], "record"), lines_of(args[1], "scorecard record")
+    better = field(scorecard, r"scorecard verdict: (better|no_gain)", "scorecard verdict (plan 18 record)") == "better" and not hits(scorecard, r"scorecard read: .+")
+    candidate = field(scorecard, r"candidate for the scorecard: " + CAND, "candidate for the scorecard (plan 18 record)")
+    hosted = customer_data("E1")[1] == "allowed"
+    proposed = field(lines, r"proposed settings: (candidate values|general configuration \((?:reference \(b\) values|reference \(a\) values|owner to choose)\))", "proposed settings")
+    values = [proposed.replace("general configuration (", "").rstrip(")")]
+    decided = [line for line in lines if line.startswith("settings decided:")]
+    recorded = [line for line in lines if line.startswith("owner decision recorded")]
+    if decided or recorded:
+        values.append(field(lines, r"settings decided: (candidate values|reference \(b\) values|reference \(a\) values|none) \(" + DATE + r"\)", "settings decided"))
+        if len(recorded) != 1 or not re.fullmatch(r"owner decision recorded: " + DATE, recorded[0]):
+            fail("'settings decided:' goes with exactly one line 'owner decision recorded: <date>'")
+    for value in values:
+        if value == "candidate values" and not better:
+            fail("candidate values are written only after 'scorecard verdict: better' from a read")
+        if (value == "reference (b) values" or (value == "candidate values" and candidate.startswith("V"))) and not hosted:
+            fail("settings with the hosted reranker need the E1 row at 'customer data: allowed' (D-28)")
+    print("ok settings proposed=%s decided=%s" % (values[0], values[1] if len(values) == 2 else "not yet"))
 
 
 def mode_version(args):
-    if len(need(args, 3, "version <19 record> <18 record> <16 record>")) != 3:
-        fail("usage: version <19 record> <18 record> <16 record>")
+    need(args, 3, "version <19 record> <18 record> <16 record>", exact=True)
     lines, scorecard = lines_of(args[0], "record"), lines_of(args[1], "scorecard record")
     real = "unread" if hits(scorecard, r"scorecard read: not read \(.+\)") else field(lines_of(args[2], "real-set record"), r"verdict file sha256: ([a-f0-9]{64})", "verdict file sha256")[:12]
     expected = "scorecard version in force: gates %s real-set %s verdict %s" % (
-        field(scorecard, r"gates file sha256: ([a-f0-9]{64})", "gates file sha256 (plan 18 record)")[:12],
+        recorded_gates_hash(scorecard, "plan 18 record")[:12],
         real,
         field(scorecard, r"scorecard verdict: (better|no_gain)", "scorecard verdict (plan 18 record)"),
     )
@@ -634,27 +932,63 @@ def mode_version(args):
     print("ok version")
 
 
-def mode_preconditions(args):
-    if len(need(args, 1, "preconditions <20 record>")) != 1:
-        fail("usage: preconditions <20 record>")
-    lines = lines_of(args[0], "record")
-    names = ["corpus licence", "scorecard verdict on record", "owner decision recorded", "third parties", "notice", "checklist inputs complete"]
-    status = {"P%d" % n: field(lines, "P%d %s: (met|not met) \\(.+\\)" % (n, name), "P%d line" % n) for n, name in enumerate(names, 1)}
-    if field(lines, r"C1 go-live precondition: (met|not met) \(" + DATE + r"\)", "C1 line") != status["P1"]:
-        fail("P1 does not read what the C1 line reads")
+def preconditions(lines):
+    status = {"P%d" % n: field(lines, "P%d %s: (met|not met) \\(.+\\)" % (n, name), "P%d line" % n) for n, name in enumerate(P_NAMES, 1)}
+    licence = [line for line in register(LICENCE) if line.startswith("C1 go-live precondition:")]
+    if not licence or not re.fullmatch(r"C1 go-live precondition: (met|not met) \(" + DATE + r"\)", licence[-1]):
+        fail("the licence register has no well-formed last line 'C1 go-live precondition: <met|not met> (<date>)'")
+    if [line for line in lines if line.startswith("C1 go-live precondition:")] != [licence[-1]]:
+        fail("the record's C1 line is not the last one of the licence register")
+    if status["P1"] != licence[-1].split(": ")[1].split(" (")[0]:
+        fail("P1 does not read what the C1 line of the licence register reads")
     unmet = [key for key in status if status[key] != "met"]
     expected = "go-live preconditions: " + ("not met: " + ", ".join(unmet) if unmet else "all met")
     if one_line(lines, r"go-live preconditions: .+", "go-live preconditions line") != expected:
         fail("the summary line does not follow from the six lines (expected '%s')" % expected)
-    print("ok preconditions: %s" % expected[len("go-live preconditions: "):])
+    return not unmet, expected
+
+
+def mode_preconditions(args):
+    need(args, 1, "preconditions <20 record>", exact=True)
+    print("ok preconditions: %s" % preconditions(lines_of(args[0], "record"))[1][len("go-live preconditions: "):])
+
+
+def mode_oneway(args):
+    need(args, 3, "oneway <20 record> <19 record> <address>", exact=True)
+    lines, decision = lines_of(args[0], "record"), lines_of(args[1], "decision record")
+    if not re.fullmatch(r"https://[a-z0-9.-]+", args[2]):
+        fail("the address is not of the form https://<host>")
+    met = preconditions(lines)[0]
+    go = field(lines, r"owner go: (apply and move|apply only|move only|neither) \(" + DATE + r"\)", "owner go")
+    finished = field(lines, r"v5\.0 live checks on the deployment: (finished|open) \(" + DATE + r"\)", "v5.0 live checks") == "finished"
+    settings = [line for line in decision if line.startswith("settings decided:")]
+    decided = len(settings) == 1 and bool(re.fullmatch(r"settings decided: (?:candidate values|reference \(b\) values|reference \(a\) values) \(" + DATE + r"\)", settings[0]))
+    decided = decided and len(hits(decision, r"owner decision recorded: " + DATE)) == 1
+    common = ["preconditions not met"] * (not met) + ["v5.0 live checks open"] * (not finished) + ["settings not decided"] * (not decided)
+    done = []
+    for family, made, nothing, wanted, other in (
+        ("applied", r"applied: decided settings \([0-9]+ variables\)", "applied: nothing (%s)", "apply only", "owner go: move only"),
+        ("address", "address: moved to " + re.escape(args[2]), "address: not moved (%s)", "move only", "owner go: apply only"),
+    ):
+        line = one_line(lines, family + r": .+", "'%s:' line" % family)
+        reasons = common + (["owner go: neither"] if go == "neither" else [] if go in ("apply and move", wanted) else [other])
+        if reasons and line not in [nothing % reason for reason in reasons]:
+            fail("'%s' is not allowed: the record shows %s" % (line, "; ".join(reasons)))
+        if not reasons and not whole(made).match(line):
+            fail("every condition of G20-4 holds for '%s': the line records the step, or the plan waits for the owner" % family)
+        done += [family] * (not reasons)
+    print("ok oneway done=%s" % (",".join(done) or "nothing"))
 
 
 MODES = {
     "guards": mode_guards,
     "registration": mode_registration,
+    "start": mode_start,
     "spend": mode_spend,
     "run": lambda a: mode_arm("run", a),
     "arm": lambda a: mode_arm("arm", a),
+    "runs": mode_runs,
+    "items": mode_items,
     "line": lambda a: mode_line("line", a),
     "one": lambda a: mode_line("one", a),
     "absent": lambda a: mode_line("absent", a),
@@ -665,12 +999,15 @@ MODES = {
     "grants": mode_grants,
     "stability": mode_stability,
     "selection": mode_selection,
+    "calibration": mode_calibration,
     "candidate": mode_candidate,
     "scorecard": mode_scorecard,
     "ledger": mode_ledger,
     "verdict": mode_verdict,
+    "settings": mode_settings,
     "version": mode_version,
     "preconditions": mode_preconditions,
+    "oneway": mode_oneway,
 }
 
 try:
