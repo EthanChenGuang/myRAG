@@ -2,9 +2,18 @@
 """Phase 10 check commands. Registered with 10-GATES.md (rule V-12); plans call them and never edit them.
 
 Read-only: record files, private run files and git. Every command exits 0 only when each of its checks held;
-otherwise it prints the failed checks and exits 1. Standard library only, except `scorecard-files` and
-`scorecard-runs`, which import the repository's own contracts (run them with `uv run --directory eval python`).
+otherwise it prints the failed checks and exits 1. Standard library only, except `scorecard-files`,
+`scorecard-runs` and `attributes`, which import the repository's own contracts (run them with
+`uv run --directory eval python`). No command writes a file or opens a network connection.
 Paths are relative to the repository root unless absolute.
+
+Usage lines read by `spend` (one JSON object per line): `provider`, `model`, `unit`, `quantity`, `reported_by`.
+`reported_by` is `response` (the provider's API response reported the quantity; a line of an application run also
+names `run`, its run directory, and `component`: `answer_input`, `answer_output` or `rerank:<count key>`, and the
+quantity is recomputed from that run's traces) or `provider_report` (the provider's own usage report for the key and
+the time window, saved by the owner; the line names the file as `source` with its `source_sha256`). Prices are never
+read from a usage line: they come from the lines `price <row id> <provider> <model> <unit>: <usd per unit>` of the
+plan's price file as it stood in the starting commit of each run.
 """
 import argparse
 import csv
@@ -121,9 +130,25 @@ def registered_paths():
     return [GATES, CONFIGS, HERE]
 
 
-def cmd_pushed(args):
-    paths = registered_paths() + list(args.registered or [])
-    for extra in args.registered or []:
+def commit_of(path):
+    """The starting commit a file names: a bare hash (run-head file), a `head=<hash>` line (preflight output) or the `git_sha` of a run.json."""
+    body = text(path)
+    try:
+        found = json.loads(body).get('git_sha')
+        if isinstance(found, str) and found.strip():
+            return found.strip()
+    except (ValueError, AttributeError):
+        pass
+    match = re.search(r'\bhead=([0-9a-f]{40})\b', body) or re.match(r'^\s*([0-9a-f]{40})\s*$', body)
+    if not match:
+        fail(f'{path}: holds no starting commit')
+        return None
+    return match.group(1)
+
+
+def check_pushed(registered, run_heads):
+    paths = registered_paths() + list(registered or [])
+    for extra in registered or []:
         if not os.path.isfile(extra):
             fail('missing registration file: ' + extra)
     commit = last_commit(*paths)
@@ -139,10 +164,37 @@ def cmd_pushed(args):
         fail('10-GATES.md, configs/, checks/ or a registration file differs from HEAD')
     if git('status', '--porcelain', '--', *paths)[1]:
         fail('uncommitted or untracked file under 10-GATES.md, configs/, checks/ or a registration file')
-    for head_file in args.run_head or []:
-        head = text(head_file).strip()
-        if not is_ancestor(last_commit(GATES), head):
+    for head_file in run_heads or []:
+        if not is_ancestor(last_commit(GATES), commit_of(head_file)):
             fail(f'{head_file}: the run started from a checkout without the registered gates')
+
+
+def cmd_pushed(args):
+    check_pushed(args.registered, args.run_head)
+
+
+def listed_step(step, owner_steps):
+    return re.search(r'(?<![0-9A-Za-z-])' + re.escape(step) + r'(?![0-9A-Za-z-])', text(owner_steps)) is not None
+
+
+def cmd_preflight(args):
+    """The owner's first command of an owner-started step (rules V-12, V-13, G5-10): every check that must hold before anything is sent."""
+    check_pushed(list(args.registered or []) + ([args.prices] if args.prices else []), [])
+    if args.prices and not price_table(text(args.prices)):
+        fail(f'{args.prices}: no line "price <row id> <provider> <model> <unit>: <usd per unit>"')
+    if args.decisions:
+        check_decisions(args.decision_file, args.decisions)
+    if args.egress:
+        check_egress(args.record, args.egress_file, args.egress_decision_file or args.decision_file, args.egress, args.must_allow)
+    if not listed_step(args.step, args.owner_steps):
+        fail(f'step {args.step} is not listed in {args.owner_steps}, Part 6')
+    if os.path.isfile(args.record) and re.search(r'^(?:[-*] )?`?owner-start breach ' + re.escape(args.step) + r'\b', text(args.record), re.M):
+        fail(f'{args.record}: step {args.step} carries an owner-start breach')
+    code, head = git('rev-parse', 'HEAD')
+    if code != 0:
+        fail('the starting commit cannot be read')
+    if not FAILS:
+        print(f'preflight {args.step} head={head}')
 
 
 def check_run(arm, run_dir, expected_items=None, prompt=EMPTY, order_paths=None):
@@ -313,31 +365,39 @@ def cmd_probe_a(args):
         fail(f'{args.record}: "Reference A probe: {line}" does not follow the traces, which read "{wanted}" (G8-7)')
 
 
-def cmd_decisions(args):
-    body = text(args.record)
-    for number in args.numbers:
+def check_decisions(record, numbers):
+    body = text(record)
+    for number in numbers:
         found = re.findall(r'^(?:[-*] )?`?decision ' + re.escape(number) + r': (.*)$', body, re.M)
         if not found:
-            fail(f'decision {number} has no line in {args.record}')
+            fail(f'decision {number} has no line in {record}')
         elif UNANSWERED.match(found[-1].strip().strip('`').strip()):
             fail(f'decision {number} is open: the owner has not answered it')
 
 
-def cmd_egress(args):
-    register, decisions, record = text(args.egress_file).splitlines(), text(args.decision_file), text(args.record)
+def cmd_decisions(args):
+    check_decisions(args.record, args.numbers)
+
+
+def check_egress(record_path, egress_file, decision_file, rows_wanted, must_allow):
+    register, decisions, record = text(egress_file).splitlines(), text(decision_file), text(record_path)
     blocked = False
-    for row in args.rows:
+    for row in rows_wanted:
         lines = [line for line in register if line.startswith(f'| {row} |')]
         verified = len(lines) == 1 and 'not verified' not in lines[0] and 'host not chosen' not in lines[0]
         answered = re.search(r'^(?:[-*] )?`?decision 32 \(i\) ' + re.escape(row) + r': yes\b', decisions, re.M) is not None
         allowed = verified and answered
         blocked = blocked or not allowed
         if f'egress {row}: {"allowed" if allowed else "not allowed"}' not in record:
-            fail(f'{args.record}: needs the line "egress {row}: {"allowed" if allowed else "not allowed"}" (G5-10)')
-        if row in (args.must_allow or []) and not allowed:
+            fail(f'{record_path}: needs the line "egress {row}: {"allowed" if allowed else "not allowed"}" (G5-10)')
+        if row in (must_allow or []) and not allowed:
             fail(f'vendor row {row} is not verified or not allowed for evaluation text: stop and report (G5-10)')
     if blocked and 'not run (owner decision 32)' not in record:
-        fail(f'{args.record}: a vendor is not allowed, so an arm must read "not run (owner decision 32)"')
+        fail(f'{record_path}: a vendor is not allowed, so an arm must read "not run (owner decision 32)"')
+
+
+def cmd_egress(args):
+    check_egress(args.record, args.egress_file, args.decision_file, args.rows, args.must_allow)
 
 
 def cmd_items(args):
@@ -415,6 +475,10 @@ def cmd_public_ids(args):
         fail('an identifier is test in one set and dev in another (G5-5)')
     if args.sha_record and value(args.sha_record, args.sha_label) != sha(args.file):
         fail(f'the list hash differs from "{args.sha_label}"')
+    if args.moved_record:
+        moved = sum(1 for entry in entries if entry.get('fetched_part') == 'dev' and entry.get('part') == 'test')
+        if integer(args.moved_record, args.moved_label) != moved:
+            fail(f'{args.moved_record}: "{args.moved_label}" differs from the {moved} entries the list moved from dev to test (G5-5)')
 
 
 def cmd_overlap(args):
@@ -470,6 +534,10 @@ def review_marks(path):
     return marks
 
 
+def question_key(question):
+    return hashlib.sha256(str(question).encode('utf-8')).hexdigest()[:16]
+
+
 def cmd_golden_review(args):
     try:
         marks = review_marks(args.returned)
@@ -477,6 +545,12 @@ def cmd_golden_review(args):
         marks = {}
     if len(marks) < args.min:
         fail(f'the returned review file holds {len(marks)} marked items, at least {args.min} needed (G3-5, D-20)')
+    drafted = {question_key(item.get('question', '')) for path in args.draft for item in rows(path)}
+    hits = sum(1 for key in marks if key in drafted)
+    if hits < args.min:
+        fail(f'{hits} of the returned marks belong to an item of the draft, at least {args.min} needed (G3-5): the marks are not of this draft')
+    if args.draft_sha_record and value(args.draft_sha_record, args.draft_sha_label) != sha(args.draft[0]):
+        fail(f'the draft file is not the one recorded as "{args.draft_sha_label}"')
 
 
 def split_of(item_id):
@@ -497,13 +571,15 @@ def cmd_golden_freeze(args):
     approved = 0
     for item in items:
         match = ID_RULE.match(item.get('id', ''))
-        key = hashlib.sha256(item.get('question', '').encode('utf-8')).hexdigest()[:16]
+        key = question_key(item.get('question', ''))
         by_reviewer = marks.get(key) == 'approve'
         review = item.get('native_review') or {}
         if not match or split_of(item['id']) != item.get('split'):
             fail(f'item {item.get("id")}: id shape or hash split does not agree with its split (G3-7)')
         elif (match.group(2) == 'h') != by_reviewer or (review.get('status') == 'approved') != by_reviewer:
             fail(f'item {item["id"]}: marker or native_review does not follow the reviewer\'s returned mark (D-20)')
+        elif match.group(1) in ('pt', 'n2', 'n3') and not by_reviewer:
+            fail(f'item {item["id"]}: a point_in_time item or a refusal of kind 2 or 3 is frozen without the reviewer\'s approval (G3-5)')
         if item.get('provenance') not in ('claude_draft', 'paraphrased') or item.get('review_status') != 'approved':
             fail(f'item {item.get("id")}: provenance changed or item not approved (D-49)')
         approved += 1 if by_reviewer else 0
@@ -533,6 +609,10 @@ def cmd_real_freeze(args):
         fail('"gated items" or "gated no-answer" differs from the promoted file')
     if value(args.record, 'golden sha256') != sha(args.golden) or value(args.record, 'split manifest sha256') != sha(args.split_manifest):
         fail('a recorded hash differs from the promoted files')
+    # Rule G14-2: the check item of the review route is not part of the set.
+    check_item = value(args.record, 'route check item key')
+    if check_item and any(question_key(item.get('question', '')) == check_item for item in items):
+        fail('the check item of the review route was promoted into the real set (G14-2)')
 
 
 def term_rows(path):
@@ -548,11 +628,17 @@ def cmd_terms(args):
     names = sorted(n for n in (os.listdir(args.dir) if os.path.isdir(args.dir) else []) if n.endswith('.csv'))
     files = [n for n in names if 'candidates' not in n]
     table = []
+    # Rule G6-8: a returned table that approves nothing is the registered reading "source 3 reviewed: not importable".
+    no_source3 = bool(args.review_record) and value(args.review_record, 'source 3 reviewed', need=False) == 'not importable'
     if args.table:
         with open(args.table, encoding='utf-8-sig', newline='') as handle:
             table = [term_set(r['canonical'], r.get('variants', '')) for r in csv.DictReader(handle) if r.get('mark') in ('approve', 'added')]
-        if not table:
-            fail('the reviewer\'s abbreviation table has no approved row (G6-7)')
+        if no_source3 and table:
+            fail('source 3 is recorded as not importable, yet the returned table approves a row (G6-8)')
+        if not no_source3 and not table:
+            fail('the reviewer\'s abbreviation table has no approved row and source 3 is not recorded as not importable (G6-7, G6-8)')
+    if no_source3 and any(name.startswith('s3') for name in files):
+        fail('source 3 is recorded as not importable, yet a build file of source 3 exists (G6-8)')
     data = {'s1': 0, 's2': 0, 'union': 0}
     for name in files:
         path = os.path.join(args.dir, name)
@@ -607,14 +693,97 @@ def cmd_train_only(args):
     print(f'{args.chunks}: {len(chunks)} chunks, all TRAIN')
 
 
+PRICE = re.compile(r'^(?:[-*] )?`?price (E-[0-9]+) (\S+) (\S+) (\S+): \$?([0-9][0-9.eE+-]*)`?\s*$', re.M)
+
+
+def price_table(body):
+    """Price lines `price <row id> <provider> <model> <unit>: <usd per unit>`, keyed by provider, model and unit."""
+    table = {}
+    for row, provider, model, unit, usd in PRICE.findall(body):
+        try:
+            price = float(usd)
+        except ValueError:
+            fail(f'price line of {provider} {model}: "{usd}" is not a number')
+            continue
+        if price <= 0:
+            fail(f'price line of {provider} {model}: a price of zero or less (a call that costs nothing has no usage line)')
+        if table.get((provider, model, unit), (row, price)) != (row, price):
+            fail(f'two different price lines for {provider} {model} {unit}')
+        table[(provider, model, unit)] = (row, price)
+    return table
+
+
+def trace_usage(run_dir):
+    """The usage an application run's own traces carry: answer tokens and the hosted reranker's counts (as the provider's responses reported them)."""
+    sums = {}
+    for trace in rows(os.path.join(run_dir, 'traces.jsonl')):
+        usage = trace.get('usage') or {}
+        for name, key in (('answer_input', 'input_tokens'), ('answer_output', 'output_tokens')):
+            sums[name] = sums.get(name, 0) + (usage.get(key) or 0)
+        for key, amount in ((trace.get('stage_counts') or {}).get('rerank') or {}).items():
+            if key.startswith('usage_'):
+                sums['rerank:' + key] = sums.get('rerank:' + key, 0) + amount
+    return {name: amount for name, amount in sums.items() if amount}
+
+
 def cmd_spend(args):
+    """Spend recomputed from provider-reported quantities and the price table recorded before the first call (V-11, V-12)."""
     lines = rows(args.usage)
-    total = 0.0
+    table = price_table(text(args.prices))
+    heads = [commit_of(path) for path in args.head or []]
+    at_head = []
+    for head in heads:
+        code, body = git('show', f'{head}:{args.prices}')
+        if code != 0:
+            fail(f'{args.prices} is not in the starting commit {str(head)[:12]}: the price table was not recorded before that run')
+        at_head.append(price_table(body) if code == 0 else {})
+    if lines and not heads:
+        fail('spend needs the starting commit of each run (--head): the price table must be shown to precede the first call')
+    register = text(args.egress_file).splitlines() if lines else []
+    allowed = '\n'.join(text(path) for path in (args.egress_record or [args.record])) if lines else ''
+    total, covered = 0.0, {}
     for line in lines:
-        if line.get('reported_by') != 'response' or not isinstance(line.get('quantity'), (int, float)):
-            fail('a usage line does not carry the quantity the provider reported')
+        key = (line.get('provider'), line.get('model'), line.get('unit'))
+        quantity = line.get('quantity')
+        if not all(isinstance(part, str) and part for part in key) or isinstance(quantity, bool) or not isinstance(quantity, (int, float)) or quantity < 0:
+            fail('a usage line lacks its provider, model, unit or a quantity')
             break
-        total += line['quantity'] * line['usd_per_unit']
+        if line.get('reported_by') == 'response':
+            if line.get('run'):
+                covered[(os.path.normpath(line['run']), line.get('component'))] = quantity
+        elif line.get('reported_by') == 'provider_report':
+            if not line.get('source') or sha(line['source']) != line.get('source_sha256'):
+                fail(f'a provider_report line of {key[0]} does not name the saved report file with its SHA-256')
+        else:
+            fail('a usage line does not carry a quantity the provider reported (reported_by must be response or provider_report)')
+            break
+        if key not in table:
+            fail(f'no price line for {key[0]} {key[1]} {key[2]} in {args.prices}')
+            continue
+        row, price = table[key]
+        if 'usd_per_unit' in line and line['usd_per_unit'] != price:
+            fail(f'a usage line of {key[0]} {key[1]} carries a price that differs from the price table')
+        for head, seen in zip(heads, at_head):
+            if seen.get(key) != (row, price):
+                fail(f'the price of {key[0]} {key[1]} {key[2]} is not in the price table of the starting commit {str(head)[:12]}')
+        if f'egress {row}: allowed' not in allowed:
+            fail(f'a usage line of {key[0]} belongs to vendor row {row}, which is not recorded as allowed (G5-10)')
+        entry = [one for one in register if one.startswith(f'| {row} |')]
+        if len(entry) != 1 or key[0].lower() not in entry[0].lower():
+            fail(f'vendor row {row} of {args.egress_file} does not name the provider {key[0]}')
+        total += quantity * price
+    run_dirs = {os.path.normpath(path) for path in args.run_dir or []}
+    for parent in args.runs_under or []:
+        for base, _, names in os.walk(parent):
+            if 'run.json' in names and 'traces.jsonl' in names:
+                run_dirs.add(os.path.normpath(base))
+    for run_dir in sorted(run_dirs):
+        for component, amount in trace_usage(run_dir).items():
+            if covered.get((run_dir, component)) != amount:
+                fail(f'{run_dir}: the usage file has no line with the {component} quantity its traces report ({amount})')
+    for (run_dir, component), quantity in covered.items():
+        if run_dir not in run_dirs or trace_usage(run_dir).get(component) != quantity:
+            fail(f'a usage line names {run_dir} {component}, which no checked run reports with that quantity')
     if not lines and not (args.allow_none and value(args.record, args.label, need=False) == '$0.00'):
         fail(args.usage + ' has no usage line')
     if total > args.cap + 1e-9:
@@ -623,6 +792,16 @@ def cmd_spend(args):
     match = re.match(r'^\$([0-9]+\.[0-9]{2})', raw or '')
     if raw is not None and (not match or abs(float(match.group(1)) - total) > 0.011):
         fail(f'"{args.label}: {raw}" differs from the recomputed ${total:.2f}')
+    if args.shared_cap is not None:
+        others = 0.0
+        for pair in args.shared or []:
+            record, _, label = pair.partition('::')
+            found = re.match(r'^\$([0-9]+\.[0-9]{2})', value(record, label) or '')
+            if not found:
+                fail(f'{record}: "{label}" is not an amount')
+            others += float(found.group(1)) if found else 0.0
+        if total + others > args.shared_cap + 1e-9:
+            fail(f'${total:.2f} with the ${others:.2f} already recorded is above the shared cap ${args.shared_cap:.2f}')
 
 
 def cmd_isolation(args):
@@ -685,6 +864,15 @@ def cmd_owner_started(args):
             fail(f'{args.record}: step {step} carries an owner-start breach; its result is not accepted (rule V-13)')
         if not re.search(r'(?<![0-9A-Za-z-])' + mark + r'(?![0-9A-Za-z-])', listed):
             fail(f'step {step} is not listed in {args.owner_steps}, Part 6')
+        if args.preflight_dir:
+            # The owner's first command of the step: its saved output shows the pre-send checks passed and names the starting commit.
+            path = os.path.join(args.preflight_dir, f'preflight-{step}.txt')
+            said = [line.strip() for line in text(path).splitlines() if line.strip()]
+            head = re.search(r'^preflight ' + mark + r' head=([0-9a-f]{40})$', '\n'.join(said), re.M)
+            if not head or said[-1] != 'ok preflight' or any(line.startswith('FAIL') for line in said):
+                fail(f'{path}: no passed preflight of step {step} (the registration, decision and egress checks run before the owner\'s first paid command)')
+            elif not is_ancestor(last_commit(GATES), head.group(1)):
+                fail(f'{path}: step {step} started from a checkout without the registered gates')
 
 
 def cmd_term_iso(args):
@@ -722,9 +910,37 @@ def cmd_scorecard_files(args):
         fail('the recorded canonical hash differs from the plan file')
 
 
+def not_run_state(record, arm):
+    """The registered not-run state of an arm's read of the real set (G16-8): `failed`, `cap`, `owner decision 32`, or None when it ran."""
+    found = re.findall(r'^(?:[-*] )?`?read ' + re.escape(arm) + r'\.real: not run \((failed|cap|owner decision 32)\)', text(record), re.M)
+    return found[-1] if found else None
+
+
 def real_reads(record, arm):
     """True when the record registers the arm's read of the real set as not run (G16-8)."""
-    return re.search(r'^(?:[-*] )?`?read ' + re.escape(arm) + r'\.real: not run \((failed|cap|owner decision 32)\)', text(record), re.M) is not None
+    return not_run_state(record, arm) is not None
+
+
+def recorded_by_runs(record, label, marker='scorecard runs recorded'):
+    """A record line as plan 10-21 committed it: read from the first commit that holds the closing line of the run part."""
+    code, out = git('log', '--reverse', '--format=%H', '-S' + marker, '--', record)
+    commit = out.splitlines()[0] if code == 0 and out else None
+    code, body = git('show', f'{commit}:{record}') if commit else (1, '')
+    found = re.findall(r'^(?:[-*] )?`?' + re.escape(label) + r': (.*?)`?\s*$', body if code == 0 else '', re.M)
+    if not found:
+        fail(f'{record}: no commit of the run part ("{marker}") holds the line "{label}: ..."')
+        return None
+    return found[-1]
+
+
+def manifest_files(priv):
+    """Lines `<sha256>  <path under the private directory>` of the scorecard's MANIFEST.sha256."""
+    listed = {}
+    for line in text(os.path.join(priv, 'scorecard', 'MANIFEST.sha256')).splitlines():
+        parts = line.split(None, 1)
+        if len(parts) == 2:
+            listed[os.path.normpath(parts[1].strip().lstrip('*'))] = parts[0]
+    return listed
 
 
 def scorecard_arms(rec, configs=CONFIGS):
@@ -748,8 +964,8 @@ def cmd_scorecard_runs(args):
     plan_hash = sha(GATES)
     mine = [line for line in read_ledger(Path(args.ledger)) if line.plan_sha256 == plan_hash]
     names = [line.config_name for line in mine]
-    if not mine or len(names) != len(set(names)) or len(mine) > 9 or not all(l.registered and l.golden_set == 'private' for l in mine):
-        fail('the ledger lines of this plan hash are missing, repeated, more than nine, unregistered or not private (G16-8)')
+    if len(names) != len(set(names)) or len(mine) > 9 or not all(l.registered and l.golden_set == 'private' for l in mine):
+        fail('the ledger lines of this plan hash are repeated, more than nine, unregistered or not private (G16-8)')
     registration = last_commit(*registered_paths())
     population = load_gate_population(Path(CONFIGS, 'gate-population.legal.json'))[0]
     sealed = count_lines(os.path.join(args.priv, 'real/golden.jsonl'))
@@ -759,10 +975,18 @@ def cmd_scorecard_runs(args):
         prompt = value(os.path.join(args.rec, 'prompt-arm.md'), 'legal prompt sha256')
     for arm in arms:
         line = next((l for l in mine if l.config_name == arm + '.real'), None)
+        state = not_run_state(record, arm)
+        if state in ('owner decision 32', 'cap'):
+            # Nothing of a sealed set is sent for such an arm, so no read is spent and no ledger line exists (G16-8).
+            if line is not None:
+                fail(f'{arm}: recorded "not run ({state})", yet the ledger holds a line for its read of the real set: a read was started')
+            if state == 'owner decision 32' and not re.search(r'^(?:[-*] )?`?egress E-[0-9]+: not allowed', text(record), re.M):
+                fail(f'{arm}: recorded "not run (owner decision 32)" although no vendor row is recorded as not allowed')
+            continue
         if line is None:
             fail(f'{arm}: no ledger line for its read of the real set')
             continue
-        if real_reads(record, arm):
+        if state == 'failed':
             continue
         run_dir = os.path.join(args.priv, 'scorecard', arm)
         check_run(arm, run_dir, sealed, prompt if arm == 'legal-candidate' else EMPTY, order_paths=[])
@@ -793,6 +1017,30 @@ def cmd_verdict(args):
     record = os.path.join(args.rec, 'scorecard.md')
     arms, _ = scorecard_arms(args.rec, args.configs)
     verdict = value(record, 'verdict') or ''
+    # T-10-103: the files the verdict reads are the ones plan 10-21 listed, hashed and pushed.
+    manifest_path = os.path.join(args.priv, 'scorecard', 'MANIFEST.sha256')
+    listed = manifest_files(args.priv)
+    if not listed or recorded_by_runs(record, 'scorecard reports manifest sha256') != sha(manifest_path):
+        fail('MANIFEST.sha256 is empty or is not the manifest whose hash plan 10-21 committed')
+    for rel, digest in sorted(listed.items()):
+        if sha(os.path.join(args.priv, rel)) != digest:
+            fail(f'{rel} differs from its manifest line')
+    for arm in arms:
+        if not real_reads(record, arm) and os.path.normpath(f'scorecard/{arm}/real/report.json') not in listed:
+            fail(f'{arm}: its real-set report is not listed in the manifest')
+    # G16-7: the public-kind line follows what plan 10-21 recorded about the public-test runs.
+    runs = recorded_by_runs(record, 'public kind runs') or ''
+    public = value(record, 'public kind (probe S, derived, retriever stack only)') or ''
+    if runs == 'scored':
+        if public not in ('not shown worse', 'shown worse', 'not run (failed)'):
+            fail(f'public kind line "{public}" is none of the readings of a scored public kind')
+        if public != 'not run (failed)' and not any(rel.startswith('public' + os.sep + 'test' + os.sep) for rel in listed):
+            fail('the public kind is read, yet the manifest lists no public-test ranking file')
+    elif runs in ('not run (cap)', 'not run (failed)', 'not run (owner decision 32)'):
+        if public != runs:
+            fail(f'plan 10-21 recorded "public kind runs: {runs}", so the public kind line must read "{runs}", not "{public}" (G16-7)')
+    else:
+        fail(f'"public kind runs: {runs}" is none of the registered states')
     if 'legal-candidate' not in arms:
         if not verdict.startswith('no_gain'):
             fail('without a candidate the verdict is no_gain (G15-9)')
@@ -827,6 +1075,263 @@ def cmd_verdict(args):
         fail(f'verdict "{verdict}" does not follow rule G16-6: every gating read passed is {passed}, public kind reads "{public}"')
 
 
+def csv_rows(path):
+    try:
+        with open(path, encoding='utf-8-sig', newline='') as handle:
+            return list(csv.DictReader(handle))
+    except OSError:
+        fail('missing file: ' + path)
+        return []
+
+
+def reading_agrees(record, label, problems):
+    """A PASS or FAIL line of a record must follow what the files give; a registered FAIL can be recorded and passes this check."""
+    wanted = 'FAIL' if problems else 'PASS'
+    raw = value(record, label) or ''
+    print(f'{label}: {wanted}' + ''.join(f'\n  {line}' for line in problems))
+    if not raw.startswith(wanted):
+        fail(f'{record}: "{label}: {raw}" does not follow the files, which give {wanted}')
+
+
+def cmd_tiers(args):
+    """Rule G5-8, recomputed from the manifest, the never-TRAIN marks, the public lists and the saved Tier C draw."""
+    manifest = csv_rows(args.manifest)
+    marked = {mark['group_id'] for mark in (json.loads(text(args.overlap) or '{}')).get('marks') or []}
+    listed = {entry['key'] for entry in json.loads(text(args.public) or '[]')}
+    train_a = {row['group_id'] for row in manifest if row.get('tier') == 'A' and row.get('split') == 'train'} - marked
+    try:
+        draw = json.loads(text(args.draw) or '[]')
+    except ValueError:
+        draw = []
+    in_manifest = {row['source_key'] for row in manifest if row.get('tier') == 'C'}
+    problems = []
+    if len(train_a) < 3:
+        problems.append(f'{len(train_a)} Tier A groups in TRAIN outside the public lists, at least 3 needed')
+    if len(draw) != 40 or len(set(draw)) != 40:
+        problems.append(f'the saved draw holds {len(set(draw))} distinct identifiers, 40 expected')
+    if any(not CELEX.match(str(key)) or key in listed for key in draw):
+        problems.append('a drawn Tier C identifier is on a public list or is not a sector-3 CELEX number')
+    if not any(key in in_manifest for key in draw):
+        problems.append('no drawn Tier C identifier is a Tier C row of the manifest')
+    if integer(args.record, 'Tier A groups in TRAIN outside the public lists') != len(train_a):
+        fail('"Tier A groups in TRAIN outside the public lists" differs from the manifest')
+    if integer(args.record, 'random Tier C acts in the manifest') != sum(1 for key in draw if key in in_manifest):
+        fail('"random Tier C acts in the manifest" differs from the manifest and the saved draw')
+    reading_agrees(args.record, 'G5-8', problems)
+
+
+def cmd_exp1_subset(args):
+    """Rule G5-9: every group of the first experiment's chunk subset and behind its questions is TRAIN and carries no never-TRAIN mark."""
+    splits = {row['group_id']: row.get('split') for row in csv_rows(args.manifest)}
+    marked = {mark['group_id'] for mark in (json.loads(text(args.overlap) or '{}')).get('marks') or []}
+    chunks, questions = rows(args.subset), rows(args.questions) if args.questions else []
+    groups = {chunk.get('group_id') for chunk in chunks}
+    asked = {group for question in questions for group in question.get('group_ids') or []}
+    if not chunks or (args.questions and not asked):
+        fail('the subset or the question file names no group')
+    bad = sorted(str(group) for group in groups | asked if splits.get(group) != 'train' or group in marked)
+    if bad:
+        fail(f'{len(bad)} group(s) of the subset or behind a question are not TRAIN or carry a never-TRAIN mark (G5-9), e.g. {bad[0]}')
+    if integer(args.record, 'subset groups') != len(groups):
+        fail('"subset groups" differs from the subset file')
+    print(f'subset groups: {len(groups)}; groups behind questions: {len(asked)}; all TRAIN, none marked')
+
+
+CAUSES = ('wrong version', 'reference not matched', 'unit split', 'not retrieved at 50', 'retrieved below 10', 'other')
+CAPABILITY = {'A': 'unit split', 'B': 'wrong version', 'C': 'reference not matched'}
+
+
+def cause_of(miss):
+    """Rule G4-7: the registered order, first match wins."""
+    rank = miss.get('gold_rank')
+    if miss.get('wrong_version_in_top10') is True:
+        return CAUSES[0]
+    if miss.get('norm_reference') is True:
+        return CAUSES[1]
+    if miss.get('quote_in_single_chunk') is False:
+        return CAUSES[2]
+    if rank is None or rank > 50:
+        return CAUSES[3]
+    if rank > 10:
+        return CAUSES[4]
+    return CAUSES[5]
+
+
+def cmd_miss_causes(args):
+    """Rules G4-7 and G4-8, recomputed from the arm-0 ranks and the per-miss facts the scripts saved."""
+    ranks = {str(line.get('item_id')): line for line in rows(args.ranks)}
+    misses = {str(line.get('item_id')): line for line in rows(args.misses)}
+    expected = {item for item, line in ranks.items() if line.get('answerable') is not False and (line.get('gold_rank') is None or line['gold_rank'] > 10)}
+    if not ranks or expected != set(misses):
+        fail(f'the miss file holds {len(misses)} items, the arm-0 ranks give {len(expected)} misses at rank 10 (G4-7)')
+    counts, by_type = {name: 0 for name in CAUSES}, {}
+    for item, miss in misses.items():
+        cause = cause_of(dict(miss, gold_rank=(ranks.get(item) or miss).get('gold_rank')))
+        if miss.get('cause') != cause:
+            fail(f'item {item}: cause "{miss.get("cause")}" recorded, the registered order gives "{cause}" (G4-7)')
+        counts[cause] += 1
+        by_type.setdefault(miss.get('type'), {}).setdefault(cause, 0)
+        by_type[miss.get('type')][cause] += 1
+    if integer(args.record, 'arm-0 misses at rank 10') != len(misses) or sum(counts.values()) != len(misses):
+        fail('"arm-0 misses at rank 10" differs from the miss file, or the causes do not add up to it')
+    for name in CAUSES:
+        if integer(args.record, 'cause ' + name) != counts[name]:
+            fail(f'"cause {name}" differs from the recomputed count {counts[name]}')
+    for letter, name in CAPABILITY.items():
+        share = counts[name] / len(misses) if misses else 0.0
+        typed = any(found.get(name, 0) / sum(found.values()) >= 0.30 for found in by_type.values())
+        wanted = 'confirmed' if misses and (share >= 0.10 or typed) else 'not confirmed by the baseline'
+        if (value(args.record, 'capability ' + letter) or '').split(' (')[0].strip() != wanted:
+            fail(f'"capability {letter}" does not follow rule G4-8, which gives "{wanted}"')
+
+
+def cmd_attributes(args):
+    """Rule G6-11: every definition and every import row validates against the repository's own contracts."""
+    from rag_sidecar.contracts.templated import AttributeDefinition, AttributeImportRow, AttributeSchema
+    invalid = 0
+    try:
+        schema = AttributeSchema(definitions=[AttributeDefinition.model_validate(one) for one in json.loads(text(args.schema) or '[]')])
+    except Exception as error:  # a contract error is the failure signal
+        fail(f'the attribute schema does not validate: {str(error)[:200]}')
+        return
+    keys = {definition.key for definition in schema.definitions}
+    lines = rows(args.rows)
+    for line in lines:
+        try:
+            row = AttributeImportRow.model_validate(line)
+            invalid += 0 if set(row.attributes) <= keys else 1
+        except Exception:
+            invalid += 1
+    print(f'attribute definitions: {len(keys)}; attribute rows: {len(lines)}; attribute rows invalid: {invalid}')
+    if len(keys) != args.definitions or not lines:
+        fail(f'{len(keys)} definitions and {len(lines)} rows: {args.definitions} definitions and at least one row are needed')
+    if invalid or integer(args.record, 'attribute rows invalid') != invalid:
+        fail(f'{invalid} rows do not validate against the contract or name a key outside the schema, or the record line differs')
+
+
+def cmd_chunking_status(args):
+    """Rule G11-2 and T-10-91: `create` left every active profile as it was and listed the candidate as not active."""
+    active = lambda body: sorted(re.findall(r'doc type (\S+): active (\S+)', body))
+    before, after = text(args.before), text(args.after)
+    if not active(before) or active(before) != active(after):
+        fail('the active profile of a doc type differs between the two status outputs, or no doc type is listed')
+    state = re.findall(r'profile ' + re.escape(args.profile) + r' status=(\S+)', after)
+    if len(state) != 1 or state[0] == 'active':
+        fail(f'profile {args.profile} is not listed exactly once as not active after create')
+    if re.search(r'profile ' + re.escape(args.profile) + r' status=', before):
+        fail(f'profile {args.profile} already existed before create')
+
+
+def cmd_profile_served(args):
+    """Rules G8-3 and G11-2: which chunking profile the candidates of a run belong to, from the saved read query; decides the structure reading."""
+    profiles = {str(line.get('chunk_id')).lower(): line.get('chunking_profile_id') for line in rows(args.profiles)}
+    traces = rows(os.path.join(args.run, 'traces.jsonl'))
+    total = other = unknown = 0
+    for trace in traces:
+        for candidate in trace.get('candidates') or []:
+            total += 1
+            found = profiles.get(str(candidate.get('chunk_id')).lower())
+            unknown += 1 if found is None else 0
+            other += 1 if found is not None and found != args.profile else 0
+    first = [profiles.get(str(c.get('chunk_id')).lower()) for c in (traces[0].get('candidates') or [])] if traces else []
+    if unknown or not total:
+        fail(f'{unknown} of {total} candidate chunk ids of the run are not in the saved read query (or the run has no candidate)')
+        return
+    if value(args.record, args.sha_label) != sha(args.profiles):
+        fail(f'the saved read query is not the file recorded as "{args.sha_label}"')
+    differs = True
+    if args.base:
+        base = first_trace(args.base).get('retrieval_config_hash')
+        differs = bool(base) and first_trace(args.run).get('retrieval_config_hash') not in (None, base)
+    served = bool(first) and all(found == args.profile for found in first) and other == 0 and differs
+    print(f'candidates of profile {args.profile}: {total - other} of {total}; first trace: {sum(1 for f in first if f == args.profile)} of {len(first)}; override reached retrieval: {differs}')
+    reading = value(args.record, args.label) or ''
+    if served and reading not in ('kept', 'not kept'):
+        fail(f'the run was served from profile {args.profile}, so "{args.label}" must read kept or not kept, not "{reading}"')
+    if not served and reading != 'not run (profile not servable per request)':
+        fail(f'the run was not served from profile {args.profile} alone, so "{args.label}" must read "not run (profile not servable per request)", not "{reading}"')
+    if integer(args.record, 'candidates of another profile in the structure run') != other:
+        fail('"candidates of another profile in the structure run" differs from the recomputed count')
+
+
+def cmd_prompt_subset(args):
+    """Rules G13-3 and G13-6: the registered subset is 100 items (75 answerable, 25 no-answer) unless it was cut to the cap, share kept."""
+    items = rows(args.file)
+    refusals = sum(1 for item in items if item.get('answerable') is False)
+    if integer(args.record, 'subset items') != len(items) or value(args.record, 'subset sha256') != sha(args.file):
+        fail('"subset items" or "subset sha256" differs from the subset file')
+    cut = value(args.record, 'subset cut to the cap', need=False)
+    if len(items) == args.size:
+        if refusals != args.no_answer or cut is not None:
+            fail(f'a full subset holds {args.no_answer} no-answer items and carries no cut line; found {refusals}')
+    elif not 0 < len(items) < args.size or cut is None or not cut.startswith(f'{len(items)} of {args.size}') or abs(refusals * args.size - args.no_answer * len(items)) > args.size:
+        fail(f'{len(items)} items: a subset that is not {args.size} needs the line "subset cut to the cap: <n> of {args.size}" and the registered share of no-answer items (G13-6)')
+
+
+def cmd_review_route(args):
+    """Rule G14-2: the route check of the review station is one evidence search that returned a passage, read from the station's own log line."""
+    counts = re.findall(r'\[Review\] search\b.*?count: ([0-9]+)', text(args.log))
+    if not counts or int(counts[-1]) < 1:
+        fail(f'{args.log}: no "[Review] search" line with a count of at least 1: the evidence search of the station did not return a passage')
+    elif integer(args.record, 'review route check: evidence search passages') != int(counts[-1]):
+        fail('"review route check: evidence search passages" differs from the station log line')
+    if re.search(r'(?i)(sk-|eyJ|service_role|secret)', text(args.log)):
+        fail(f'{args.log}: holds something that looks like a key; only the "[Review] search" line belongs in it')
+
+
+REVIEW_SIZES = {'1': 150, '2': 250}
+
+
+def cmd_term_review(args):
+    """Rule G6-8: every sampled row is marked by the reviewer; the reading of each source is computed from the returned marks."""
+    record = args.record
+    lines = {n: value(record, f'source {n} reviewed') or '' for n in '123'}
+    if (value(record, 'G6-8', need=False) or '').startswith('not met: no reviewer'):
+        if any(line == 'importable' for line in lines.values()):
+            fail('without a reviewer no source is importable (G6-8)')
+        return
+    pack = csv_rows(args.pack)
+    if value(record, 'review pack sha256') != sha(args.pack):
+        fail('the review pack is not the file recorded as "review pack sha256" before the hand-off')
+    try:
+        marks = review_marks(args.returned)
+    except OSError:
+        marks = {}
+        fail('missing file: ' + args.returned)
+    unmarked = [row for row in pack if row.get('review_key') not in marks]
+    if not pack or unmarked:
+        fail(f'{len(unmarked)} of {len(pack)} sampled rows carry no mark of the reviewer (G6-8: every sampled row is read)')
+    strata = {}
+    for row in pack:
+        key = (row.get('source'), row.get('round') or '1', row.get('stratum'))
+        seen = strata.setdefault(key, [0, 0])
+        seen[0] += 1
+        seen[1] += 1 if marks.get(row.get('review_key')) == 'reject' else 0
+    for (source, rnd, stratum), (size, rejected) in sorted(strata.items(), key=str):
+        print(f'source {source} round {rnd} stratum {stratum}: {rejected} of {size} rejected')
+    approved = sum(1 for row in (csv_rows(args.table) if args.table else []) if row.get('mark') in ('approve', 'added'))
+    for source in ('1', '2'):
+        if lines[source].startswith('not used (owner decision 34)') and source == '2':
+            if any(key[0] == '2' for key in strata):
+                fail('IATE is recorded as not used, yet the pack samples it')
+            continue
+        first = {key: seen for key, seen in strata.items() if key[0] == source and key[1] == '1'}
+        again = {key: seen for key, seen in strata.items() if key[0] == source and key[1] == '2'}
+        size = sum(seen[0] for seen in first.values())
+        built = integer(record, f'source {source} sets before review')
+        wanted = min(REVIEW_SIZES[source] + (50 if any(key[2] == 'deprecated' for key in first) else 0), built or 0)
+        if size < wanted:
+            fail(f'source {source}: {size} sampled rows, the registered sample is {wanted} (G6-8)')
+        over = lambda found: any(seen[1] * 10 > seen[0] for seen in found.values())
+        importable = bool(first) and (not over(first) or (bool(again) and not over(again)))
+        if lines[source] != ('importable' if importable else 'not importable'):
+            fail(f'"source {source} reviewed: {lines[source]}" does not follow the returned marks, which give "{"importable" if importable else "not importable"}" (G6-8)')
+    if lines['3'] != ('importable' if approved else 'not importable'):
+        fail(f'"source 3 reviewed: {lines["3"]}" does not follow the returned table, which approves {approved} row(s) (G6-8)')
+    if integer(record, 'sample rows marked') != len(pack) - len(unmarked):
+        fail('"sample rows marked" differs from the returned file')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
@@ -859,17 +1364,40 @@ def main():
     command('atleast', cmd_atleast, path('--record', required=True), path('--label', required=True), path('--min', type=int, default=1))
     command('jsonl', cmd_jsonl, path('--file', required=True), path('--min', type=int, default=1))
     command('sha', cmd_sha, path('--file', required=True), path('--record', required=True), path('--label', required=True))
-    command('public-ids', cmd_public_ids, path('--file', required=True), path('--sha-record'), path('--sha-label', default='public-ids.json sha256'))
+    command('public-ids', cmd_public_ids, path('--file', required=True), path('--sha-record'), path('--sha-label', default='public-ids.json sha256'),
+            path('--moved-record'), path('--moved-label', default='removed by the cross-set rule'))
     command('overlap', cmd_overlap, path('--manifest', required=True), path('--public', required=True), path('--overlap', required=True))
-    command('golden-review', cmd_golden_review, path('--returned', required=True), path('--min', type=int, default=150))
+    draft = (path('--draft', action='append', required=True), path('--draft-sha-record'), path('--draft-sha-label', default='draft file sha256'))
+    command('golden-review', cmd_golden_review, path('--returned', required=True), path('--min', type=int, default=150), *draft)
     command('golden-freeze', cmd_golden_freeze, path('--all', required=True), path('--dev', required=True), path('--test', required=True),
-            path('--returned', required=True), path('--record', required=True), path('--min', type=int, default=150))
+            path('--returned', required=True), path('--record', required=True), path('--min', type=int, default=150), *draft)
     command('real-freeze', cmd_real_freeze, path('--golden', required=True), path('--split-manifest', required=True), path('--record', required=True))
-    command('terms', cmd_terms, path('--dir', required=True), path('--table'), path('--sha-record'), path('--source-record'))
+    command('terms', cmd_terms, path('--dir', required=True), path('--table'), path('--sha-record'), path('--source-record'), path('--review-record'))
+    command('term-review', cmd_term_review, path('--pack', required=True), path('--returned', required=True), path('--table'), path('--record', required=True))
+    command('tiers', cmd_tiers, path('--manifest', required=True), path('--overlap', required=True), path('--public', required=True),
+            path('--draw', required=True), path('--record', required=True))
+    command('exp1-subset', cmd_exp1_subset, path('--subset', required=True), path('--questions'), path('--manifest', required=True),
+            path('--overlap', required=True), path('--record', required=True))
+    command('miss-causes', cmd_miss_causes, path('--ranks', required=True), path('--misses', required=True), path('--record', required=True))
+    command('attributes', cmd_attributes, path('--schema', required=True), path('--rows', required=True), path('--record', required=True),
+            path('--definitions', type=int, default=11))
+    command('chunking-status', cmd_chunking_status, path('--before', required=True), path('--after', required=True), path('--profile', required=True))
+    command('profile-served', cmd_profile_served, path('--run', required=True), path('--profiles', required=True), path('--profile', required=True),
+            path('--record', required=True), path('--label', default='structure'), path('--sha-label', default='candidate profile query sha256'),
+            path('--base'))
+    command('prompt-subset', cmd_prompt_subset, path('--file', required=True), path('--record', required=True), path('--size', type=int, default=100),
+            path('--no-answer', type=int, default=25))
+    command('review-route', cmd_review_route, path('--log', required=True), path('--record', required=True))
     command('train-only', cmd_train_only, path('--chunks', required=True), path('--doc-map', required=True), path('--manifest', required=True),
             path('--overlap', required=True), path('--min', type=int, default=1))
     command('spend', cmd_spend, path('--usage', required=True), path('--cap', type=float, required=True), path('--record', required=True), path('--label', required=True),
-            path('--allow-none', action='store_true'))
+            path('--allow-none', action='store_true'), path('--prices', required=True), path('--head', action='append'),
+            path('--egress-record', action='append'), path('--egress-file', default=REC + '/egress.md'), path('--run-dir', action='append'),
+            path('--runs-under', action='append'), path('--shared-cap', type=float), path('--shared', action='append'))
+    command('preflight', cmd_preflight, path('--step', required=True), path('--record', required=True), path('--registered', action='append'),
+            path('--prices'), path('--decisions', nargs='*'), path('--egress', nargs='*'), path('--must-allow', nargs='*'),
+            path('--egress-file', default=REC + '/egress.md'), path('--decision-file', default=REC + '/README.md'),
+            path('--egress-decision-file'), path('--owner-steps', default=OWNER_STEPS))
     command('term-iso', cmd_term_iso, path('--l', required=True), path('--e', required=True))
     command('isolation', cmd_isolation, path('--file', required=True), path('--full', required=True), path('--empty', default='E'),
             path('--min', type=int, default=5), path('--full-outcome', default='answered'),
@@ -877,7 +1405,7 @@ def main():
     command('prompt-identity', cmd_prompt_identity, path('--general', required=True), path('--legal', required=True), path('--items', required=True))
     command('iso-runs', cmd_iso_runs, path('--full', required=True), path('--empty', required=True), path('--min', type=int, default=5))
     command('owner-started', cmd_owner_started, path('--record', required=True), path('--owner-steps', default=OWNER_STEPS),
-            path('steps', nargs='+'))
+            path('--preflight-dir'), path('steps', nargs='+'))
     for name, function in (('scorecard-files', cmd_scorecard_files), ('scorecard-runs', cmd_scorecard_runs), ('verdict', cmd_verdict)):
         command(name, function, path('--rec', default=REC), path('--priv', default=PRIV), path('--configs', default=CONFIGS),
                 path('--ledger', default='eval/decisions/test-split-ledger.jsonl'))
