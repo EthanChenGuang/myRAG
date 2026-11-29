@@ -62,6 +62,11 @@ run again after decision 46 (a) keeps that recording (`first-state`: plan 10-21,
 saved preflight of an arm that passed, unless the owner said that no deploy was run for that step. A write run reported
 as `cleanup` passes a phase outcome line only when its own plan was ended by decision 46 (b) and its go is not earlier
 than that answer (`owner-go`).
+
+Revision 10. Plan 10-21 never touches a variable of the deployment whose value the read answer does not show as readable:
+such a line of the state to restore carries the word `unreadable` and the SHA-256 of the variable's identity, the restore
+is read against that identity as well as against the hashes of the readable values, and a variable that the deploy of an
+arm has to set or to remove cannot be recorded that way (`first-state`).
 """
 import argparse
 import csv
@@ -2156,6 +2161,53 @@ FIRST_STATE = {
               r'(?:owner started OS-21-[123]|step OS-21-[123] started by the session): (' + ISO_MINUTE + r')'),
 }
 
+# Revision 10 (rule G16-11, plan check E10-1; owner decision of 2026-11-29). A value that the read answer does not show as
+# readable cannot be put back, so plan 10-21 never removes, adds or changes such a variable. Its line carries the word
+# `unreadable` and, in place of the hash of its value, the SHA-256 of its identity (the documented fields `id` and
+# `updatedAt` of the list answer), which changes when the variable is removed, added again or edited. A variable that the
+# deploy of an arm has to set or to remove cannot be left as it stands, so it cannot be recorded as `unreadable`: every
+# name that begins with `RAG_` or `NEXT_PUBLIC_RAG_`, and the deployment mode. The one name left out is the sidecar secret:
+# no client of the sidecar is configured without `RAG_SIDECAR_URL`, which the deploy removes, and the routes the secret
+# opens are not the eval route (the reading, arm by arm and with its code lines, is in `10-REVISION-10-LEDGER.md`).
+UNREADABLE_KEPT = {'RAG_SIDECAR_SECRET'}
+STATE_ENTRY = re.compile(r'(?:(unreadable)[ \t]+)?([0-9a-f]{64})')
+
+
+def state_lines(body, label):
+    """Every line `<label>: ...` of a record, as (name, what follows the name). No line with the label is passed over: one
+    that names no variable gives (None, '')."""
+    found = []
+    for said in re.findall(LINE + re.escape(label) + r': ([^\n]*)$', body, re.M):
+        said = said.strip()
+        if said.endswith('`'):
+            said = said[:-1].rstrip()
+        form = re.fullmatch(r'([A-Za-z_][A-Za-z0-9_]*)(?:[ \t]+(\S.*))?', said)
+        found.append((form.group(1), form.group(2) or '') if form else (None, ''))
+    return found
+
+
+def listed_twice(lines):
+    names = [name for name, _ in lines if name is not None]
+    return len(set(names)) != len(names)
+
+
+def state_entries(record, label, lines):
+    """name -> (kind, digest) for the lines of one list: kind `value` with the SHA-256 of the value, or kind `unreadable`
+    with the SHA-256 of the identity. A line of another form gives (None, None) and fails, by the name alone: what stands
+    in place of a hash may be a value."""
+    entries = {}
+    for name, rest in lines:
+        if name is not None:
+            form = STATE_ENTRY.fullmatch(rest)
+            entries[name] = ('unreadable' if form.group(1) else 'value', form.group(2)) if form else (None, None)
+    odd = sorted(name for name, (kind, _) in entries.items() if kind is None)
+    nameless = sum(1 for name, _ in lines if name is None)
+    if odd or nameless:
+        fail(f'{record}: {len(odd) + nameless} line(s) "{label}: ..." are neither "<NAME> <SHA-256 of its value>" nor "<NAME> unreadable <SHA-256 of its identity>"'
+             + (f' ({", ".join(odd[:8])})' if odd else '') + (f'; {nameless} of them name no variable' if nameless else '')
+             + ': a variable whose value cannot be read is recorded with the hash of its identity, so that a variable that was removed, added again or edited is seen (rule G16-11, revision 10)')
+    return entries
+
 
 def cmd_first_state(args):
     """Rule V-14 (revision 9, plan check E9-1): what a plan puts back is the state from before its FIRST change.
@@ -2169,7 +2221,16 @@ def cmd_first_state(args):
     as many as its line says and no name twice (one word in place of the hash, `unreadable`, for a value the read call
     does not return). `--equals <label>`: the lines `<label>: <NAME> <hash>` read after the restore hold the same names
     with the same second word, so `environment restored: yes` is read against the first recording and against nothing
-    else."""
+    else.
+
+    Revision 10 (plan check E10-1). The word `unreadable` is followed by the SHA-256 of the variable's identity, in both
+    lists: `<label>: <NAME> unreadable <SHA-256 of its identity>`. A line of any other form fails (a bare `unreadable`,
+    anything that is no SHA-256 in place of a hash, a line that names no variable), so no line of a list is passed over.
+    With `--names` alone, which the session runs before the first preflight: no variable that the deploy of an arm has to
+    set or to remove is recorded as `unreadable` (`UNREADABLE_KEPT`). With `--equals`: every `unreadable` variable of the
+    first recording stands after the restore with the same identity (another identity means it was removed, added again
+    or edited), every readable one with the same hash, and none is readable in one list and `unreadable` in the other.
+    A message names variables, never a hash, an identity or what a line holds in place of one."""
     if args.plan not in FIRST_STATE:
         fail(f'no first state is registered for plan {args.plan} (registered: {", ".join(sorted(FIRST_STATE))})')
         return
@@ -2190,20 +2251,42 @@ def cmd_first_state(args):
         fail('--equals qualifies --names')
     if not args.names:
         return
-    listed = lambda name: re.findall(LINE + re.escape(name) + r': ([A-Za-z_][A-Za-z0-9_]*) (\S+?)`?\s*$', body, re.M)
-    before = listed(args.names)
+    before = state_lines(body, args.names)
     count = re.search(r'\b([0-9]+) variables?\b', said[0])
-    if len(dict(before)) != len(before):
+    if listed_twice(before):
         fail(f'{args.record}: a variable is listed twice under "{args.names}: ...": the list holds each variable of the production environment once, and a second list is a state recorded a second time')
-    elif not before or not count or int(count.group(1)) != len(before):
+        return
+    if not before or not count or int(count.group(1)) != len(before):
         fail(f'{args.record}: {len(before)} line(s) "{args.names}: <NAME> <hash>" beside the line "{label}: {said[0][:60]}", which must name that number of variables')
-    elif args.equals:
-        after = listed(args.equals)
-        differ = sorted({name for name, _ in set(before) ^ set(after)})
-        if len(dict(after)) != len(after):
-            fail(f'{args.record}: a variable is listed twice under "{args.equals}: ...": one list stands, and the lines of an earlier attempt are kept behind `earlier attempt (...)` or in the operations file (rule V-14)')
-        elif differ:
-            fail(f'{args.record}: the lines "{args.equals}: ..." do not hold the names and hashes of the first recording ({len(differ)} name(s) differ: {", ".join(differ[:8])}): the deployment is not back in the state from before the first deploy (rule G16-11)')
+        return
+    first = state_entries(args.record, args.names, before)
+    # Revision 10: what the deploy of an arm sets or removes cannot be left as it stands, so it cannot be `unreadable`.
+    in_the_way = sorted(name for name, (kind, _) in first.items() if kind == 'unreadable' and name not in UNREADABLE_KEPT
+                        and (name.startswith(('RAG_', 'NEXT_PUBLIC_RAG_')) or name == 'NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE'))
+    if in_the_way:
+        fail(f'{args.record}: recorded as unreadable under "{args.names}: ...": {", ".join(in_the_way[:8])} ({len(in_the_way)} name(s)). The deploy of an arm has to set or to remove such a variable and can put back no value that it cannot read, so nothing is deployed on this recording (rule G16-11, revision 10)')
+    if not args.equals:
+        return
+    after = state_lines(body, args.equals)
+    if listed_twice(after):
+        fail(f'{args.record}: a variable is listed twice under "{args.equals}: ...": one list stands, and the lines of an earlier attempt are kept behind `earlier attempt (...)` or in the operations file (rule V-14)')
+        return
+    last = state_entries(args.record, args.equals, after)
+    differ = []
+    for name in sorted(set(first) | set(last)):
+        was, now = first.get(name), last.get(name)
+        if was is None:
+            differ.append(f'{name} (not in the first recording)')
+        elif now is None:
+            differ.append(f'{name} ({"unreadable, and " if was[0] == "unreadable" else ""}missing after the restore)')
+        elif None in (was[0], now[0]):
+            continue  # a line of another form, already reported by `state_entries`
+        elif was[0] != now[0]:
+            differ.append(f'{name} (readable in one list, unreadable in the other)')
+        elif was[1] != now[1]:
+            differ.append(f'{name} ({"another identity: it was removed, added again or edited" if was[0] == "unreadable" else "another value"})')
+    if differ:
+        fail(f'{args.record}: the lines "{args.equals}: ..." do not hold the names, hashes and identities of the first recording ({len(differ)} name(s) differ: {"; ".join(differ[:8])}): the deployment is not back in the state from before the first deploy (rule G16-11)')
 
 
 ESTIMATE = re.compile(r'^(?:[-*] )?`?estimate (OS-[0-9]{2}-[0-9]) (\S+) (\S+) (\S+): ([0-9][0-9.eE+]*)\b', re.M)
