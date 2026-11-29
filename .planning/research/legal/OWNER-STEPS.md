@@ -3,13 +3,13 @@
 **Status:** PROPOSED (planning branch `plan/legal-domain`; revised on `plan/legal-phase10-v2`). Nothing below has been done. No Supabase or Vercel project was created or touched by the planning session.
 **Date:** 2026-11-28 (v1); revised 2026-11-28 for v2 after the owner approved the domain briefs: Part 1 gains steps 6 to 9, Part 2 two rows, Part 3 marks decisions 2, 3, 7, 12 and 13 as decided and adds decisions 19 to 42. Revision 1 of the v2 plans (plan check, same day): the reviewer's dictionary pass is plan 10-22 and the scorecard's verdict and settings decision are plan 10-23 (plans 10-09 and 10-21 were split; nothing else moved), and decision 33 now says plainly that no embedding enters the go-live configuration in this phase.
 
-**What the legal project is.** Legal is a future production site. The project created below is legal's **pre-launch environment**: corpus, golden set and settings are worked out there. At go-live the owner creates a second, clean project in the same organisation for production (built from the setup file and migrations, corpus ingested fresh), and this first project becomes **legal-staging**. The names `myrag-legal` and `myrag-legal-eval` are kept for the pre-launch pair; the production pair is named at go-live. Full model, go-live checklist and costs: `.planning/proposed/v6.0-domain-sites/ENVIRONMENT-TOPOLOGY.md`.
+**What the legal project is.** Legal is a future production site. The project created below is legal's **pre-launch environment**: corpus, golden set and settings are worked out there. At go-live the owner creates a second, clean project in the same organisation for production (built from the setup file and migrations, corpus ingested fresh), and this first project becomes **legal-staging**. The names `myrag-legal` and `rag-leg` are kept for the pre-launch pair; the production pair is named at go-live. Full model, go-live checklist and costs: `.planning/proposed/v6.0-domain-sites/ENVIRONMENT-TOPOLOGY.md`.
 
 **Where projects go.** Legal and, later, finance projects (pre-launch and production) go in the Pro organisation "ChenGuang's Org", the same account as `myrag-medical`. Only the shared code staging `myrag-staging` goes in the production account's Free organisation; it does not exist yet (no staging database has been created), and its owner steps are in Part 5 and are done later, when it is first needed.
 
-Off limits throughout: production (`ppvywaxrycaxrtrrditl`, myrag.laoxiang.app) and the medical project (`fsgaeysipkukqoocgzbx`, myrag-medical-eval). No step here reads or writes either.
+Off limits throughout: production (`ppvywaxrycaxrtrrditl`, myrag.laoxiang.app) and the medical project (`fsgaeysipkukqoocgzbx`, Vercel project `rag-med`, formerly `myrag-medical-eval`). No step here reads or writes either.
 
-Note on the precedent: the ledger and `.planning/OWNER-LIVE-RUNBOOK.md` record that `myrag-medical-eval` exists and which database it uses, but not how it was created. The steps below are therefore written out in full rather than as "same as medical".
+Note on the precedent: the ledger and `.planning/OWNER-LIVE-RUNBOOK.md` record that `rag-med` exists and which database it uses, but not how it was created. The steps below are therefore written out in full rather than as "same as medical".
 
 ## Part 1. Steps only the owner can do
 
@@ -43,9 +43,9 @@ If the existing token already covers the whole organisation, skip 2 and 3 and sa
 
 ### Step 3. Create the Vercel project (about 10 minutes)
 
-1. Open https://vercel.com/new while signed in to the team that owns `myrag-medical-eval`.
+1. Open https://vercel.com/new while signed in to the team that owns `rag-med`.
 2. Under **Import Git Repository**, choose `EthanChenGuang/myRAG` and click **Import**.
-3. **Project Name:** `myrag-legal-eval`. **Framework Preset:** Next.js (detected). Root directory, build and output settings: leave as they are (`vercel.json` in the repository sets them).
+3. **Project Name:** `rag-leg`. **Framework Preset:** Next.js (detected). Root directory, build and output settings: leave as they are (`vercel.json` in the repository sets them).
 4. Open **Environment Variables** and add only these three for now, for all environments, so the first build does not fail. The values come from the `myrag-legal` Supabase project, **Project Settings → API**:
    - `NEXT_PUBLIC_SUPABASE_URL` (Project URL)
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (anon / publishable key)
@@ -60,25 +60,25 @@ If the existing token already covers the whole organisation, skip 2 and 3 and sa
 In the `myrag-legal` project, **Authentication → URL Configuration**:
 
 - **Site URL:** `https://rag-leg.laoxiang.app` (v2: the legal site's public address, owner decision of 2026-11-28; see step 6)
-- **Redirect URLs:** add `https://rag-leg.laoxiang.app/**`, and keep `https://myrag-legal-eval.vercel.app/**` as a second entry so the Vercel host still works while the address is being attached
+- **Redirect URLs:** add `https://rag-leg.laoxiang.app/**`, and keep the project's own Vercel host as a second entry (`https://rag-leg.vercel.app/**`, or the `.vercel.app` host that the project's Domains page shows) so the Vercel host still works while the address is being attached
 
 Sign-in for the eval site is email and password only (decision 10), so no OAuth provider needs to be set up. Create your own account on the site's sign-up page; the session then marks it as admin and creates the eval organisation (plan 10-04), and you confirm you can open the admin pages.
 
 ### Step 5. Keys (only if you want them separate)
 
-Nothing to do if you accept decision 11. The cloud sessions already reach OpenRouter, Voyage, Cohere, DeepInfra and the Supabase API through the proxy. The Vercel deployment needs its own copies of the keys it uses at runtime; the recommended route copies the names and values from `myrag-medical-eval` inside Vercel (**Settings → Environment Variables → the menu on each variable**, or the session does it through the connector on your "go"), so no key passes through a chat.
+Nothing to do if you accept decision 11. The cloud sessions already reach OpenRouter, Voyage, Cohere, DeepInfra and the Supabase API through the proxy. The Vercel deployment needs its own copies of the keys it uses at runtime; the recommended route copies the names and values from `rag-med` inside Vercel (**Settings → Environment Variables → the menu on each variable**, or the session does it through the connector on your "go"), so no key passes through a chat.
 
 ### Step 6. Public address `rag-leg.laoxiang.app` (v2; about 10 minutes, with plan 10-04)
 
 The legal site's public address is `rag-leg.laoxiang.app` (your decision of 2026-11-28; requirement ENV-08). It points to the pre-launch deployment now and is re-pointed to the clean production deployment at go-live.
 
-1. In Vercel open the project `myrag-legal-eval`, **Settings → Domains**, type `rag-leg.laoxiang.app` and click **Add**.
+1. In Vercel open the project `rag-leg`, **Settings → Domains**, type `rag-leg.laoxiang.app` and click **Add**.
 2. Vercel shows one DNS record to create (normally a `CNAME` for the name `rag-leg` pointing to the value Vercel displays). Create exactly that record at the DNS provider of `laoxiang.app`. Wait until the domain row in Vercel shows **Valid Configuration**.
 3. Tell the orchestrator "address attached". The session then sets `NEXT_PUBLIC_SITE_URL` to `https://rag-leg.laoxiang.app` through the connector and asks for your "go" before the deployment (the value is built into the site, so it needs a new build).
 4. Do step 4 above with the public address (Site URL and Redirect URLs in the `myrag-legal` Supabase project).
 5. Open https://rag-leg.laoxiang.app and sign up there.
 
-Later, at go-live (the Phase 8 checklist, not now): the same domain is removed from `myrag-legal-eval` and added to the production Vercel project, and the production Supabase project gets the Site URL and Redirect URLs. The pre-launch project then keeps only its `vercel.app` host. Until that day the sessions never move the address.
+Later, at go-live (the Phase 8 checklist, not now): the same domain is removed from `rag-leg` and added to the production Vercel project, and the production Supabase project gets the Site URL and Redirect URLs. The pre-launch project then keeps only its `vercel.app` host. Until that day the sessions never move the address.
 
 ### Step 7. IATE export (v2; about 20 minutes, for plan 10-09; only if you answer decision 34 with (a))
 
@@ -109,14 +109,16 @@ Cost: at most the caps of decision 25 ($3 pilot, $20 stage 1, $0.50 query vector
 
 The review panel is part of the local configuration interface. The deployed site does not serve it, so the lawyer cannot label on https://rag-leg.laoxiang.app. The route that works without a product change:
 
-1. On a computer the reviewer can use, in person or by a screen share with control: a checkout of the commit the session names, with a `.env.local` that holds the three Supabase values of `myrag-legal`, `NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE=multi-tenant`, the Italian language values (`RAG_SUPPORTED_LANGUAGES=it`, `RAG_PRIMARY_LANGUAGE=it`) and `RAG_DOMAIN_EXPERT_REVIEW=true`. The file stays on that computer and is not committed.
-2. Run `npm run dev` and, in a second terminal, `npm run config`.
-3. Signed in at http://localhost:3000 as yourself, open http://localhost:3333 and grant the reviewer's account as domain expert of the eval organisation, in the experts section of the Feedback loop panel.
-4. The reviewer signs in at http://localhost:3000 with the reviewer's own account and opens the Review queue panel at http://localhost:3333. Reply "panel opens for the reviewer" to the session.
+1. Revision 3: on your own computer only. The file below holds the service-role key of `myrag-legal`, so it never leaves your computer; the reviewer works at the station in person or through a screen share with control. First run the preflight command of step OS-13-1 (Part 6) and continue only when its last line reads `ok preflight`.
+2. A checkout of the commit the session names, with a `.env.local` that holds the three Supabase values of `myrag-legal`, `NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE=multi-tenant`, the Italian language values (`RAG_SUPPORTED_LANGUAGES=it`, `RAG_PRIMARY_LANGUAGE=it`), `RAG_DOMAIN_EXPERT_REVIEW=true` and, revision 3, what the panel's evidence search needs: `RAG_PIPELINE=v2`, and `RAG_EMBEDDING_PROFILES`, `RAG_OPENAI_EMBEDDINGS_VIA` and, when the site sets one, `OPENAI_BASE_URL` at the values the session names, plus the embedding key that host needs (`OPENAI_API_KEY` or `OPENROUTER_API_KEY`). Make a key for the station alone and set its spending limit at the provider to $0.50 where the provider offers one. Without these the search answers "unavailable", the lawyer cannot attach evidence to a question and no real item can be promoted. The file is not committed.
+3. Run `npm run dev 2>&1 | tee station.log` and, in a second terminal, `npm run config`.
+4. Signed in at http://localhost:3000 as yourself, open http://localhost:3333 and grant the reviewer's account as domain expert of the eval organisation, in the experts section of the Feedback loop panel.
+5. The reviewer signs in at http://localhost:3000 with the reviewer's own account, opens the Review queue panel at http://localhost:3333, opens the one item in the list (a check item the session imported; it is not part of the set), types two words of the act's title into "Search the documents" and runs the search. Reply "panel opens for the reviewer" to the session together with the line of `station.log` that begins `[Review] search` (two hashes and a count, no text). If the search shows no passage, tell the session what the panel said.
+6. When the labelling is complete (plan 10-13 task 2): stop both processes, delete the station's `.env.local` and the station's embedding key, save the provider's usage report for that key under `eval/golden/private/legal/real/provider-usage/`, and reply "station closed".
 
-Nothing is set on the deployed site and nothing is redeployed for the review. The station is needed again while the reviewer labels (plan 10-13 task 2).
+Nothing is set on the deployed site and nothing is redeployed for the review. The station is needed again while the reviewer labels (plan 10-13 task 2). Cost: each evidence search is one small embedding call; all of them together are capped at $0.50 (decision 45 says which approved amount pays for it).
 
-## Part 2. Environment variable names for `myrag-legal-eval` (no values)
+## Part 2. Environment variable names for `rag-leg` (no values)
 
 Set by the session after step 3, on your "go". Sensitive ones are marked (S).
 
@@ -152,7 +154,7 @@ Each has a recommendation. "Blocks" names the first plan that cannot run without
 | 8 | Embedding candidates beyond those already in the repository | (a) the six arms in EMBEDDING-EVAL.md / (b) also a paid legal model with no stated Italian support ($0.35 per M tokens) | (a) | 10-03 |
 | 9 | Notice on the legal site that it does not give legal advice | add through the deployment's system prompt / no notice | Add. It is deployment configuration, not code | go-live (later wave) |
 | 10 | Sign-in on the eval site | email and password only / also GitHub OAuth | Email and password only; nothing to configure, and the preview OAuth redirect bug noted in the ledger is avoided | 10-04 |
-| 11 | Provider keys for the Vercel deployment | copy from `myrag-medical-eval` inside Vercel / new keys with their own spend limits | Copy now; new keys with limits before any customer use | 10-04 |
+| 11 | Provider keys for the Vercel deployment | copy from `rag-med` inside Vercel / new keys with their own spend limits | Copy now; new keys with limits before any customer use | 10-04 |
 | 12 | **DECIDED 2026-11-28: approved as listed.** Spend caps | in-memory experiment $1; baseline ingest $3; golden set drafting $15; exp2 $3; exp3 $10 | Approve as listed (about $32 in total, all through keys that already have limits) | 10-03, 10-05, 10-06, 10-07 |
 | 13 | **DECIDED 2026-11-28: multi-tenant.** Deployment mode of the legal database | multi-tenant (as medical) / single-tenant | Multi-tenant, so the medical site and Legal's pre-launch site are built the same way and tenant isolation is exercised | 10-04 |
 | 14 | Where the Docling sidecar runs, if an arm later needs PDF or HTML parsing | not needed now / decide with the pending sidecar-host decision | Not needed for Legal: the corpus is converted to Markdown by the corpus scripts | none |
@@ -164,7 +166,7 @@ Each has a recommendation. "Blocks" names the first plan that cannot run without
 
 ### v2 decisions (19 to 42)
 
-Opened by the v2 research (`10-RESEARCH.md` section R5, `TERMINOLOGY.md` section 11, `BENCHMARKS.md` section C.8, `MODELS.md` section 11), merged so that each appears once. Plan 10-01 asks the ones that can be answered before any evidence exists (19, 24 to 29, 32, 34 to 36, 38, 41, and 43 of revision 2). The others are asked at the checkpoint of the plan in "Blocks" and recorded in that plan's record. Already settled by the planning decisions and not asked: the scorecard runs through the direct harness; the target metric is `recall_at_10` with `mrr` reported; the real set has at most three categories of at least 30 items; the JuriFindIT documents are reserved as never TRAIN; the descriptor probe is reported only and the public kind reads "not shown worse"; Constitutional Court text stays out of training pairs; TESEO is left out; the lawyer writes the abbreviation table; the identifier index runs first and the filter only behind its gate; the fine-tune run uses a scratch configuration; Gazzetta Ufficiale, LEXTREME tasks and exam sets are not used.
+Opened by the v2 research (`10-RESEARCH.md` section R5, `TERMINOLOGY.md` section 11, `BENCHMARKS.md` section C.8, `MODELS.md` section 11), merged so that each appears once. Plan 10-01 asks the ones that can be answered before any evidence exists (19, 24 to 29, 32, 34 to 36, 38, 41, 43 of revision 2 and 45 of revision 3). The others are asked at the checkpoint of the plan in "Blocks" and recorded in that plan's record. Already settled by the planning decisions and not asked: the scorecard runs through the direct harness; the target metric is `recall_at_10` with `mrr` reported; the real set has at most three categories of at least 30 items; the JuriFindIT documents are reserved as never TRAIN; the descriptor probe is reported only and the public kind reads "not shown worse"; Constitutional Court text stays out of training pairs; TESEO is left out; the lawyer writes the abbreviation table; the identifier index runs first and the filter only behind its gate; the fine-tune run uses a scratch configuration; Gazzetta Ufficiale, LEXTREME tasks and exam sets are not used.
 
 | # | Decision | Options | Recommendation | Blocks |
 |---|---|---|---|---|
@@ -193,11 +195,12 @@ Opened by the v2 research (`10-RESEARCH.md` section R5, `TERMINOLOGY.md` section
 | 41 | An operator account on the pre-launch site for imports, reviewer grants and the promotion of the real set | (a) the session creates one operator admin account whose password is regenerated in each session and never stored; it is removed at go-live / (b) you run each import, grant and promotion yourself in the admin pages | (a) | 10-04 |
 | 42 | Only if the dictionary's load time is above the chat stage timeout and a terminology switch is selected | (a) set the stage timeout for the terminology stage on the legal deployment (`RAG_STAGE_TIMEOUTS`) / (b) leave terminology out of the legal configuration until the dictionary is loaded outside the time box (a Phase 9 capability) | (a) if the measured time is small; else (b) | 10-20 |
 
-### Revision 2 decisions (43 and 44; added on 2026-11-29 by the plan check, numbered after 42)
+### Revision 2 and 3 decisions (43 and 44 of revision 2, 45 of revision 3; added on 2026-11-29 by the plan check, numbered after 42)
 
 | # | Decision | Options | Recommendation | Blocks |
 |---|---|---|---|---|
 | 43 | How the lawyer reaches the review panel to label the real set. The panel is part of the local configuration interface and the deployed site does not serve it | (a) a local review station: you start the application and the configuration interface on a computer the reviewer can use, in person or by a screen share with control (Part 1 step 10) / (b) no station can be arranged: the real set cannot be labelled, G14 reads "not met: no review route", the scorecard cannot be read on real items and no legal production project is built until the review panels can be reached on a deployed site (a generic capability, `MILESTONE-DELTA.md` item 23) | (a) | 10-13 (asked by plan 10-01) |
+| 45 | Revision 3. The lawyer's evidence searches at the review station (step 10) call the embedding API: each search embeds a few words, and all of them together are expected to cost a few cents. No approved cap names this small resource | (a) pay it from what is left of the $3.00 baseline-ingest cap (decision 12), at most $0.50: no total changes / (b) a new cap of $0.50 (the new caps then total $142.00 instead of $141.50) / (c) no paid search: the lawyer cannot attach evidence, the real set cannot be labelled, and G14 reads "not met: no review route" | (a) | 10-13 (asked by plan 10-01) |
 | 44 | Only if the register row of EUR-Lex-Sum (R-12) no longer reads `admitted` for evaluation on the day the scorecard is registered: a scorecard without a public kind | (a) register the scorecard without a public kind, with the recorded reason that none fits (D-45), by a new commit of `10-GATES.md` before the registration / (b) hold the registration until a public set is admitted | (a) | 10-20 |
 
 Decision 32 part (i), revision 2: it is recorded once per vendor row of the egress register, as `decision 32 (i) <row id>: yes` or `no`, for rows E-01 to E-06 and E-08 by plan 10-01 and for row E-07, the GPU host, by plan 10-18. A plan sends text to a vendor only when that line reads `yes` and the row is verified.
@@ -206,7 +209,7 @@ Decision 32 part (i), revision 2: it is recorded once per vendor row of the egre
 
 - Read the licence pages in a browser tool and save the wording; download the corpus (free, polite, resumable); convert, count and estimate.
 - Operate `myrag-legal` through the Management API token (schema, migrations, grants check, tenant and admin rows), logging every operation in the ledger.
-- Set Vercel environment variables on `myrag-legal-eval`. Revision 2 (rule V-13): they create no deployment; you start each one (Part 6).
+- Set Vercel environment variables on `rag-leg`. Revision 2 (rule V-13): they create no deployment; you start each one (Part 6).
 - Revision 2 (rule V-13): they start no paid or live step. They write the scripts, registers and command files, stop at a checkpoint, and after your run they read the output files and write the records.
 - v2: write the licence and data-egress registers from the primary pages; build the dictionary and tenant files privately; prepare the arms of plans 10-11 to 10-19, which you start (in memory or in local processes against the legal database, without changing the deployed site; Part 6); register the scorecard's files before it runs. They ask for your "go" before the scorecard reads the sealed real set (plan 10-21), and every deployment, the GPU machine and every run is started by you; your settings decision is asked after the verdict (plan 10-23). They never read general production: its values for Reference B come from you (decision 22).
 
@@ -233,6 +236,8 @@ Your order of 2026-11-29: everything that costs money is started by you. No sess
 - You run the commands in a terminal on the prepared checkout, with the keys in your own environment or the proxy. No key value is written to a file or a chat. `$S` is the plan's scratch directory; `C` is `.planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/configs`; `G` is `eval/golden/private/legal`; `D` is `$G/golden/dev/golden-v1.dev.jsonl`.
 - You reply `<step id> done` (or paste the error line). The session then only reads the files the commands wrote, records `owner started <step id>: <UTC time>`, and runs the checks.
 - A result of a paid or live call that a session started is not accepted. The caps are the ones you approved (decisions 12 and 25); none changed. Each script refuses the call that would cross its cap.
+- Revision 3, first command of every step: the preflight. The session prints it with the step filled in; it has the form `mkdir -p eval/golden/private/legal/preflight && python3 -I .planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/checks/phase10_checks.py preflight --step <step id> --record <record> ... | tee eval/golden/private/legal/preflight/preflight-<step id>.txt`. It checks, before anything is sent, that the rules are registered on the remote branch, that the decisions the step needs are answered, that every vendor the step sends text to is allowed (decision 32) and that the plan's price file is committed. Run nothing else of the step unless its last line reads `ok preflight`; otherwise reply with the lines it printed.
+- Revision 3, last command of a plan's last step: save the usage report of each provider the plan called and whose usage its run files do not carry (the session names them: usually the embedding host, sometimes a judge model's host or the GPU host's bill). Use the provider's own usage page or usage API for the key and the days of the plan, one file per provider, in the directory the session names. The session recomputes the spend from it and from the prices it committed before your first command; a spend above the cap fails the plan's check.
 
 Steps in run order. A step runs only when its plan reaches it; commands marked "when named" run only when the session says so.
 
@@ -241,11 +246,11 @@ Steps in run order. A step runs only when its plan reaches it; commands marked "
 - OS-03-2 (the rest of the $1.00): `python3 -I "$S/exp1.py" arms --cap 1.00`
 
 **Plan 10-04, the site.**
-- OS-04-1 (no spend cap; one production build): deploy the commit the session names to `myrag-legal-eval`: in the Vercel dashboard, **Deployments**, **Create Deployment**, that commit, Production; or `npx vercel link --yes --project myrag-legal-eval` and `npx vercel deploy --prod --yes` on a checkout of that commit.
+- OS-04-1 (no spend cap; one production build): deploy the commit the session names to `rag-leg`: in the Vercel dashboard, **Deployments**, **Create Deployment**, that commit, Production; or `npx vercel link --yes --project rag-leg` and `npx vercel deploy --prod --yes` on a checkout of that commit.
 - OS-04-2 (below $0.01): signed in at https://rag-leg.laoxiang.app, ask one short question in Italian on the empty knowledge base and report what the site answered.
 
 **Plan 10-05, baseline ingest into organisation R (cap $3.00).** `B` is `$G/corpus/backfill`, `M` is `$G/corpus/md`.
-- OS-05-1: `source "$S/env.sh" && bash "$S/stack.sh" start`; `npm run rag:backfill -- --tenant "$P10_TENANT_R" --source manifest:$B/rank-1.jsonl --root $M --dry-run | tee $B/dry-run.txt` (wait for the session's reading); the same command with `--budget 3 | tee $B/rank-1.txt` instead of `--dry-run`; then `rank-2-probe.jsonl` (wait for the session's version check) and each further rank file with `--budget <left>`.
+- OS-05-1: `source "$S/env.sh" && bash "$S/stack.sh" start` (revision 3: it starts the application with `npx next dev` and refuses to start when the checkout holds a `.env*` file); `npm run rag:backfill -- --tenant "$P10_TENANT_R" --source manifest:$B/rank-1.jsonl --root $M --dry-run | tee $B/dry-run.txt` (wait for the session's reading); the same command with `--budget 3 | tee $B/rank-1.txt` instead of `--dry-run`; then `rank-2-probe.jsonl` (wait for the session's version check) and each further rank file with `--budget <left>`.
 - OS-05-2 (a few cents, inside the $3.00): `source "$S/env.sh" && python3 -I "$S/probe_g25.py"`, then `bash "$S/stack.sh" stop`
 
 **Plan 10-06, golden set draft (cap $15.00).**
@@ -262,6 +267,9 @@ Steps in run order. A step runs only when its plan reaches it; commands marked "
 - OS-12-1: `bash "$S/arm.sh" $C/l2-v2-dense.json R $G/runs/tracer/subset-20.jsonl $G/runs/tracer/l2-v2-dense` and the same for `l3-lexical`.
 - OS-12-2: the Reference A probe `bash "$S/arm.sh" $C/l0-default.json R $G/runs/probe-a/items-5.jsonl $G/runs/probe-a/l0-default`; then on `$D` into `$G/runs/ladder/<arm>`: `l2-v2-dense`, `l3-lexical`, `l4-bm25` (wait for the session's BM25 check), the two rerank arms the session names (`l5l-local-rerank` and `l5v-voyage-rerank`, or their `-ts` files), and `l5v-voyage-rerank-ts`.
 - OS-12-3: the leader once more: `bash "$S/arm.sh" $C/<leader>.json R $D $G/runs/ladder-repeat/<leader>`
+
+**Plan 10-13, the review station (cap $0.50 for the lawyer's evidence searches; source: your answer to decision 45).**
+- OS-13-1: the preflight, then Part 1 step 10 (start the station on your own computer; grant the reviewer; the reviewer runs one evidence search on the check item; reply with the `[Review] search` line of `station.log`). The station stays up while the reviewer labels; you close it as step 10 point 6 says.
 
 **Plan 10-14, organisation L (ingest cap $3.00; runs: $2.00 of the site-arm cap).**
 - OS-14-1: as OS-05-1 with `"$P10_TENANT_L"` and report files `l-dry-run.txt`, `l-rank-<n>.txt`; then `bash "$S/stack.sh" stop`
@@ -295,4 +303,4 @@ Steps in run order. A step runs only when its plan reaches it; commands marked "
 - OS-21-4: `python3 -I "$S/probe_test.py" --cap 4.00`
 - OS-21-5 (no spend cap): `bash "$S/score-arm.sh" restore`
 
-Plans 10-01, 10-02, 10-08, 10-09, 10-10, 10-13, 10-20, 10-22 and 10-23 hold no owner-started step: they make no paid or live call. Your other steps in them are in Parts 1 and 3.
+Plans 10-01, 10-02, 10-08, 10-09, 10-10, 10-20, 10-22 and 10-23 hold no owner-started step: they make no paid or live call. Your other steps in them are in Parts 1 and 3. Revision 3: in plans 10-10 and 10-22 you give a "go" before the session signs in as the operator account (decision 41 (a)), or make the calls yourself in the admin pages (decision 41 (b)); with (b) you also run the promotion command of plan 10-13.

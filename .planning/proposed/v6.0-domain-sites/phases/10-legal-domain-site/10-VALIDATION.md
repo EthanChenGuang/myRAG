@@ -19,7 +19,7 @@ This phase writes no product code. Its checks are on record files, registration 
 
 | Property | Value |
 |----------|-------|
-| **Framework** | the phase's check helper `checks/phase10_checks.py` (revision 2, rule V-12 of `10-GATES.md`: read-only, standard library, no network call; `scorecard-files` and `scorecard-runs` import the repository's own contracts), shell checks (`grep`, `git`, `python3 -c`) and the repository's own contract validators, run read-only |
+| **Framework** | the phase's check helper `checks/phase10_checks.py` (revision 2, rule V-12 of `10-GATES.md`: read-only, standard library, no network call; `scorecard-files`, `scorecard-runs` and, since revision 3, `attributes` import the repository's own contracts; 37 commands after revision 3), shell checks (`grep`, `git`, `python3 -c`) and the repository's own contract validators, run read-only |
 | **Config file** | none; the checks are the `<verify>` commands of each plan |
 | **Quick run command** | the task's own `<automated>` line |
 | **Full suite command** | every plan's `<automated>` lines in wave order, then the registration re-check and the ledger validation |
@@ -31,6 +31,7 @@ This phase writes no product code. Its checks are on record files, registration 
 
 - **After every task commit:** the task's `<automated>` line, `test -z "$(git ls-files eval/golden/private)"` and `test -z "$(git status --porcelain -- src scripts supabase config eval/src eval/config rag-sidecar tests package.json package-lock.json eval/pyproject.toml eval/uv.lock)"`
 - **After every plan wave:** all record-line checks of the wave, the registration proof `python3 -I checks/phase10_checks.py pushed` (gates, `configs/` and `checks/` committed, unchanged and on the remote-tracking branch), validation of the configuration files
+- **Before every owner-started step (revision 3):** the owner's first command is `preflight` (registration proof, decisions, egress lines, price file); its saved output is read by `owner-started --preflight-dir`.
 - **Before every owner-started step (revision 2, rule V-13):** the registration proof; **after it:** the helper checks of the step's outputs (`owner-started`, then `run`, `spend`, `bm25`, `isolation`, `iso-runs`, `term-iso`, `train-only`, `scorecard-runs` as the task names them)
 - **Before the scorecard verdict is recorded (plan 10-23):** registration re-check, hashes of both frozen sets, ledger validation, every report equal to the manifest of plan 10-21, both `ship_check` result files present with `gate_population: real`
 - **Max feedback latency:** 60 seconds
@@ -61,7 +62,7 @@ The planner fills one row per task from the kinds below; every task has an autom
 | Arm ran its configuration (live) | DOM-11 | arm silently ran the default | trace switches and prompt hash equal the registered file | ⬜ pending |
 | TRAIN-only pairs | DOM-13 | leakage into training | record line `pairs outside TRAIN: 0` from the script's assertion | ⬜ pending |
 | Verdict and ledger | DOM-01, DOM-04 | unregistered test read | `ship_check` result files; every ledger line validates | ⬜ pending |
-| Spend | DOM-14 | overspend | one spend line per capped activity, within its cap | ⬜ pending |
+| Spend | DOM-14 | overspend | one spend line per capped activity, within its cap; revision 3: each recomputed by `spend` from provider-reported quantities and the price file committed before the first call | ⬜ pending |
 | Registers | DOM-08, DOM-10 | unlicensed resource | every resource and vendor used by an arm has a dated row | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
@@ -131,3 +132,24 @@ Each task's `<automated>` line greps a fixed record line that its action names, 
 - [ ] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending
+
+## Revision 3 additions (plan check iteration 3, 2026-11-29)
+
+| Property | Plans | Check that can fail |
+|----------|-------|---------------------|
+| Pre-send checks run before the owner's first paid command | every plan with an owner-started step | `preflight` output saved by the owner; `owner-started --preflight-dir` |
+| Spend from provider-reported usage, prices from the committed price file, no usage from a vendor row that is not allowed | 10-03, 10-05, 10-06, 10-07, 10-11 to 10-19, 10-21 | `spend --prices --head` (and `--runs-under` for application runs) |
+| Each run records its own starting commit | 10-03, 10-06, 10-07, 10-11, 10-21 (in-memory runs); harness runs by `run.json` | `pushed --run-head` per run file |
+| G5-8 and G5-9 | 10-02, 10-03 | `tiers`, `exp1-subset` |
+| G3-5: the marks are of this draft; reviewed kinds at the freeze | 10-06 | `golden-review --draft`, `golden-freeze --draft` |
+| G4-7 and G4-8: registered order, sums, readings | 10-07 | `miss-causes` |
+| G6-8: every sampled row marked; reading per source computed | 10-22 | `term-review`, `terms --review-record` |
+| G6-11: contract validation of the attribute files | 10-10 | `attributes` |
+| G5-5: count removed by the cross-set rule | 10-08, 10-11 | `public-ids --moved-record` |
+| G11-2: served chunking profile; active profiles unchanged by `create` | 10-19 | `profile-served`, `chunking-status` |
+| G13-3: subset size | 10-16 | `prompt-subset` |
+| G14-2: the reviewer can attach evidence; the check item is not promoted | 10-13 | `review-route`, `real-freeze` |
+| G16-7, G16-8, manifest | 10-21, 10-23 | `scorecard-runs` (not-run arms), `verdict` (manifest, public kind runs as committed) |
+| A file pushed to `ops/orchestrator-briefs` is there | 10-02, 10-08, 10-10, 10-11, 10-18, 10-22 | `git fetch` and `git cat-file -e` in the verify |
+
+Manual-only (unchanged in kind): who typed a command and where the review station runs cannot be read from a file; the checks read the owner's reply lines (`owner started ...`, `review station: the owner's own computer`, `station closed: ...`) and the saved outputs.

@@ -88,7 +88,7 @@ Already proposed as CAP-01 to CAP-10 and unchanged: unit locators, import-suppli
 **Requirements:** SITE-01 to SITE-12; SITE-13 to SITE-16 (provisional, section a); DOM-01 to DOM-14; ENV-08.
 
 **Success Criteria** (what must be TRUE), replacing the seven of v1:
-1. `myrag-legal` and `myrag-legal-eval` exist, created by the owner; the database equals a fresh multi-tenant install plus every trunk migration, closed to client roles; the site answers a signed-in question in Italian at `rag-leg.laoxiang.app`; production and the medical project were never touched.
+1. `myrag-legal` and `rag-leg` exist, created by the owner; the database equals a fresh multi-tenant install plus every trunk migration, closed to client roles; the site answers a signed-in question in Italian at `rag-leg.laoxiang.app`; production and the medical project were never touched.
 2. Every resource used has a dated row in the licence register with a verdict per use, and every vendor that receives text has a row in the data-egress register with the owner's decision; no corpus, benchmark, dictionary, training or golden text is in any commit of any branch.
 3. The corpus manifest lists every file with its identifier, licence, hash, tokens and split; no public benchmark document, and no act paired with one, is in TRAIN.
 4. Golden v1 is frozen with its hashes (about 600 items, reviewed by a lawyer on at least 150), with ids the tools keep; a real set written and labelled by the lawyer (at least 100 gated items, 25 of them no-answer) is sealed before anything reads it.
@@ -139,3 +139,18 @@ Plans:
 **Order note for the roadmap:** Phase 9 is still planned in detail after plan 10-07 delivers the baseline failure report. Plans 10-08 to 10-23 need only trunk. The capability arms and a second scorecard attempt wait for Phase 9 and for real items no arm has read.
 
 **Traceability note for `REQUIREMENTS.md`:** note 3 ("Legal, DOM-01 to DOM-14 ... later waves") can now point to the coverage table of `10-PLAN-INDEX.md`. SITE-09 is no longer partial in wave 4 only; SITE-11 maps to plans 10-20 and 10-23; SITE-12 and DOM-09 are partial in plan 10-23 and completed by the go-live and by the first settings change after it.
+
+## Revision 3 additions (plan check iteration 3, 2026-11-29)
+
+Generic capabilities met while closing the iteration-3 issues. Each is domain-neutral and belongs to Phase 9 or a later generic phase; none is built in Phase 10, and no plan patches product code for it.
+
+27. **Provider usage of every paid stage on the eval trace.** The eval trace carries the answer model's token usage and the hosted reranker's usage counts, but not the tokens of the query embedding (or of any other embedding a request makes). A run's embedding spend can therefore be proved only from the provider's own usage report. Capability: each paid stage writes the usage its provider reported into the trace's stage counts.
+28. **Served chunking profile on the trace.** The trace names no chunking profile, neither per request nor per candidate, and the search function answers a document that has no chunk in the requested profile from its `legacy` chunks without a marker. Whether a per-request override was served can be read only from the database (`document_chunks.chunking_profile_id`) and, indirectly, from the retrieval configuration hash. Capability: each trace candidate carries its chunking profile id, and a request records the count of candidates served from a fallback profile.
+29. **Evidence search of the review panel without a paid call, or with its own budget.** The review panel finds evidence for an imported question only through a retrieval call that embeds the reviewer's words; there is no lexical-only search and no usage or budget line for it. Capability: a review search mode that needs no hosted call (lexical), or a per-tenant budget and usage record for review searches. Related to capability 23 (review panels a reviewer can reach on a deployed site), which would also remove the need for a station that holds a service-role key.
+30. **Evidence for imported questions.** An imported question enters the review queue with no retrieved passage, so every answerable item depends on the search. Capability: an optional retrieval snapshot at import, under a named configuration that is recorded on the item.
+
+### Pending corrections to milestone files (not edited by Phase 10 planning)
+
+- `ROADMAP.md` line 53 lists only SITE-01 to SITE-12 for Phase 10; the plans also cover SITE-13 to SITE-16, ENV-08 and DOM-01 to DOM-14 (plan check E3-5). The roadmap line needs the full list when the milestone is started.
+- Naming (owner decisions relayed on 2026-11-29): the legal Vercel project is `rag-leg` and the medical Vercel project is `rag-med` (formerly `myrag-medical-eval`); the Supabase project names are unchanged. The milestone files (`MILESTONE.md`, `REQUIREMENTS.md`, `ROADMAP.md`, `SUMMARY.md`, `ENVIRONMENT-TOPOLOGY.md`) still carry the former names wherever they name these projects, and `ENVIRONMENT-TOPOLOGY.md` should say plainly that `myrag-staging` does not exist yet. The medical project and its deployment are the medical site, not an "eval" site; `.planning/OWNER-LIVE-RUNBOOK.md` (outside this phase) still calls them EVAL.
+- Owner decision 45 (the source of the $0.50 cap of the review-station searches) is new in `OWNER-STEPS.md`; if the owner answers (b), the milestone's cost summary gains $0.50.
