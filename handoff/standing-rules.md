@@ -115,3 +115,9 @@ Still requires the owner in person (queue these for the morning):
 - A test/staging database does NOT exist yet. Planned: myrag-staging in the PROD account's free org (eu-west-1), created by the owner when first needed. The free org currently has 1 active project (myRAG PROD); staging would be the 2nd.
 - Until staging exists, live checks that earlier ran "on EVAL" run on the medical site only with the owner's explicit OK, as a medical-site action.
 - OWNER (2026-11-29 ~13:45Z): Vercel project names = rag-med (medical, renamed from myrag-medical-eval, project id prj_IT8cHCr5fWy1BpxF0eHUlaUFAxL1 unchanged), rag-leg (legal, to be created), rag-fin (finance, to be created). Canonical URLs: https://rag-med.laoxiang.app, rag-leg.laoxiang.app, rag-fin.laoxiang.app. The old alias myrag-medical-eval.vercel.app still resolves (kept) but use the custom domain in all docs and probes.
+
+# Paid-run threshold (owner, 2026-11-29 ~13:55Z, in person) — amends the 12:12Z order and Medical R0-11 / Legal V-13
+- A paid or live step whose ESTIMATED cost is under USD 3 may run automatically (orchestrator or executor), provided the estimate is written down before the run (command, provider, item count, estimate) and the actual cost is recorded after it.
+- A step estimated at USD 3 or more needs the owner's yes first: ask with the necessity assessment (why, what free checks miss, estimate, recommendation).
+- Unchanged: no release-gate or nightly run until the 05.3 add-plans are executed and merged (each costs ~USD 10-20+ anyway); no PROD deploy or PROD env change without explicit owner consent; prod SQL only via the owner desk with "跑".
+- If the estimate is uncertain or could exceed USD 3 (e.g. unknown item counts, retries), treat it as >= USD 3 and ask.
