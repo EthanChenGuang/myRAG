@@ -391,3 +391,14 @@ Every task MUST include these fields — they are NOT optional:
 - [ ] Every SPEC ## Prohibitions resolved item is represented in a plan's must_haves.prohibitions (no silent drops)
 </quality_gate>
 <!-- gsd:protected:end -->
+
+## Orchestrator decisions on the outline's open items (2026-11-29, binding for track planners)
+
+1. The schema step of plan 06 is named `Task 3: [BLOCKING] ...` (the form of the cited 05.3 tasks). Track C renames it.
+2. R-18 stands as written: rule plans 23 to 25 depend on plan 21 (live arms). No change.
+3. Pre-freeze rule revision (plan 27): accepted as outlined. At most two revision rounds before the freeze, driven by ids, technique, language and carrier only, never by reading or copying registered text; each round is recorded in the freeze record (what moved, by id and count); after the freeze commit no rule changes. This is development before any gated use, so it does not breach pre-registration; a gated result is never followed by a rule change.
+4. Plan 28 (generalization items): the two stub baselines may be re-recorded only when, per registered item id, the signals are identical before and after adding the items (only fields that depend on the corpus as a whole move). If any registered id's signals differ, the plan stops at a `gate="blocking-human"` checkpoint and re-records nothing.
+5. No queued publish-time verdict hook in this phase; plan 20 records it as a stated limit.
+6. OD-1 options B and C get no adapter plan; plans 33 to 35 record `not_measured` with reason `other_provider` and name the needed gap plan.
+7. No detector prompt tuning loop: measured once, judged once.
+8. Plan 01 keeps its four tasks (two are owner checkpoints that cost no executor context).
