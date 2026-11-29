@@ -18,14 +18,15 @@
 #                                       experiment label has its cap line above it; --decisions as for "spend"
 #   step <record> <LABEL> <k>... --of <n> [--decisions <01 record>] [--before <PATTERN>...]
 #                                       R0-11, one label: every "<LABEL> step" line is well formed and numbered 1 to n;
-#                                       each listed step has one estimate line, above its one actual line, above the
-#                                       label's spend line and above every line a pattern names. A step is automatic
+#                                       each listed step has one estimate line, above its one actual line, above every
+#                                       line a pattern names and, for a paid step, above the label's spend line. A step is automatic
 #                                       only with: certain; kind read, dry run, download or model call; class read-only
 #                                       ($0.00) or no site change; the estimates of its run under $3.00 together; no
 #                                       earlier automatic step of the label over the limit. An automatic step: free under a
 #                                       LIVE label; a paid one has a cap line above its estimate; an actual of $3.00
 #                                       or more has its report line. Any other step needs the owner start as "start"
-#                                       checks it, above the lines a pattern names
+#                                       checks it, above the lines a pattern names. --decisions: the label's first cap
+#                                       line equals the decisions record's last one, whatever the step costs
 #   spend <record> <LABEL>... [--decisions <01 record>]
 #                                       R0-5: well-formed cap line(s) before the one spend line; spend <= last cap;
 #                                       the label's "step <k> actual" lines add up to at most the spend;
@@ -487,7 +488,7 @@ def mode_step(args):
         if step["actual"] is None:
             fail("%s: no actual line" % name)
         (at_est, cents, kind, certain, klass, run), (at_act, spent) = step["estimate"], step["actual"]
-        late = [what for index, what in named + spends if index < at_est]
+        late = [what for index, what in named + (spends if cents or spent else []) if index < at_est]
         if late:
             fail("%s: %s lies above the estimate line" % (name, late[0]))
         why = owners(step) + ["an earlier automatic step of the label ran over the limit"] * any(row < at_est for row in over)
@@ -501,8 +502,8 @@ def mode_step(args):
         if LIVE_LABEL.match(label):
             if cents or spent:
                 fail("%s: a paid step needs an experiment label with a cap (R0-5)" % name)
-        elif cents or spent:
-            if not any(cap[0] < at_est for cap in caps):
+        else:
+            if (cents or spent) and not any(cap[0] < at_est for cap in caps):
                 fail("%s: no cap line lies above the estimate line of a paid step" % name)
             if decisions is not None:
                 cap_copy(lines, label, decisions)
