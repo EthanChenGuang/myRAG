@@ -201,3 +201,30 @@ Manual-only (unchanged in kind): who typed a command and where the review statio
 | Every stop is a wait, a registered reading or a phase outcome | all | the stop table of `10-REVISION-5-LEDGER.md`; the not-run table of the helper; the preconditions of plans 10-14, 10-16, 10-17, 10-19, 10-20 and 10-23 name the outcome line |
 
 Manual-only, added in revision 5: the owner's go for a write run and the owner's answer to decision 46 cannot be read from a file a session did not write; the checks read the reply lines (`owner go <write id>: <UTC time>`, `plan <id> resumed after: ...`) and the order of the operations lines.
+
+## Revision 6 additions (plan check iteration 6, 2026-11-29)
+
+| Property | Plans | Check that can fail |
+|----------|-------|---------------------|
+| A stopped plan goes on, or ends the phase, only with the owner's answer to decision 46 on record with its time | all (the final verify of every plan; every preflight) | `stop-answers --record <record>` (a standing `plan <id> stopped:` line; a `resumed after` line or a 46 outcome without `decision 46 (<plan id>): (a|b) <UTC time>`) |
+| After a phase outcome line no paid or live step starts without the owner's line naming its plan | every plan with a step | `preflight` (reads `after outcome: run <plan ids> <UTC time>` in the record that carries the outcome), `stop-answers --plan` |
+| A write run has one go; a write run made again has its own id, report and go | 10-04, 10-13, 10-14, 10-17, 10-19 | `owner-go` (two go lines under one id fail; `not made (report superseded by <new id>)` needs the new write run), called with every write-run id the record names |
+| The reviewer's grant is made by the session after the owner's go and covers organisation R only | 10-13 | `owner-go ... W-13-0`, `expert-grant` (the saved answer of the registered query after the write), the saved answer before the report |
+| Every legal process runs in multi-tenant mode | every plan with an application run | `run` (the trace's `effective_config.deployment_mode`), `logged --need NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE=multi-tenant` for the logged commands |
+| A command that rebuilds derived data ran with the switches its code reads and ended with the expected exit code | 10-14 (attribute apply, `rag:identifiers`), 10-19 (rule-set dry run and apply, identifier re-index, every relex and roll-back) | `logged --file --need --absent --exit` on the output `logged.sh` saved |
+| A relex kept the attribute header of the structure arm and added no identifier tokens | 10-19 | `logged` on `relex-stem.txt`, `relex-stem-rollback.txt`, `relex-dictionary.txt`, `relex-dictionary-rollback.txt` (header switches needed, `RAG_IDENTIFIER_INDEX` absent) |
+| The dictionary arm's off side is the run rule G11-5 names | 10-19 | the verify compares the record line with the directory of the stemming run, the structure or before-state run (with `sql-expect --name index-state` after a roll-back) or the fresh run |
+| The prompt line of the candidate follows the owner's acceptance | 10-20, 10-21 | `candidate` (`legal prompt in the candidate` against the owner's word on the prompt's candidate line) |
+| A failed identity check has its registered reading | 10-16 | the verify of task 2 (`G13-4: PASS` with `prompt-identity`, or `G13-4: FAIL` with a failing `prompt-identity` and the two consequence lines); `owner-started` and `spend` accept `judge pass: not run (identity check failed)` for step OS-16-2 |
+| A cap of plan 10-15 that is not approved ends the arm for every step of the plan | 10-15 | the not-run table of the helper reads `cap not approved` against the caps of the whole plan (`owner-started`, `spend`) |
+| G6-8 reads PASS exactly when no source is `not importable`; every build file of an importable source has its dry-run answer | 10-22 | `term-review` (the `G6-8` line), the loop of the task 2 verify over `build/s<n>*.csv` |
+| The not-built readings of the terminology build have their cause in files | 10-09 | `json-count --file build/g65-codes.json --field found` (below 15 on the FAIL branch, 15 to 20 otherwise), the row count of the build files on the `empty build` branch |
+| The rule-set dry run of plan 10-10 is read from its saved output | 10-10 | `sha --file rules-dry-run.txt`, its last `exit:` line, its `report only` line, no refusal line; no `.env*` file in the checkout |
+| G14-6 is decided from the saved outputs; the writable list is the `dev` half of the TEST documents | 10-13 | `real-freeze --import-outputs --promotion-output`, `real-freeze --writable` (document-group hash) |
+| The final terminology layer is the one the database gave | 10-17 | `layer-state --versions imports/final-versions.response.json` |
+| A plan-level `not run (owner decision 32)` has its ground | 10-11 | `egress` passes on the record lines and fails with `--must-allow E-01 E-02` |
+| The GPU cap holds against the billed amount | 10-18 | the verify reads `GPU billed amount: $<amount>` against $25.00, beside `spend` |
+
+Carried to execution in revision 6 (each with the check that would catch it): the table "Carried to execution" of `10-REVISION-6-LEDGER.md`.
+
+Manual-only, added in revision 6: that the line `after outcome: ...` and the line `decision 46 (...)` carry what the owner said cannot be read from a file; the checks read that the line exists, with its time, before what depends on it.

@@ -31,6 +31,13 @@ Revision 5. Owner decisions are checked by value where only some answers let a s
 spends under is approved. A run directory is every directory under a checked root that holds `traces.jsonl`, so the
 kept directory of a failed attempt is counted; its usage lines name the arm (`arm`) because it has no `run.json`.
 Admin-route writes made with the operator account need the owner's go for each write run (`owner-go`).
+
+Revision 6. A reading that gives `cap not approved` as its reason is read against every cap of its plan, or against the
+cap its own line names. A write run whose report no longer held when the write was due is closed as `not made (report
+superseded by <write id>)` and may keep its go line, never a write line. The record line `legal prompt in the candidate`
+follows the owner's acceptance (`candidate`). Every stop that waits has the owner's recorded answer before the plan goes
+on, and after a phase outcome line no paid step starts without the owner's line (`stop-answers`, also run by `preflight`).
+A harness run is read only when its process ran in the deployment mode of the legal project (`multi-tenant`).
 """
 import argparse
 import csv
@@ -55,6 +62,9 @@ FIXED = {
     'RAG_DOC_TRANSLATION': 'off', 'RAG_SEMANTIC_CACHE': 'off',
 }
 RECORDED = {'RAG_OPENAI_EMBEDDINGS_VIA', 'RAG_PARSER', 'RAG_APP_INTERNAL_URL'}
+# Revision 6: the deployment mode every process against the legal project carries (owner decision 13); the trace shows it
+# as `effective_config.deployment_mode`, outside `rag_env`.
+DEPLOYMENT_MODE = 'multi-tenant'
 TERM_HEADER = 'canonical,variants,language,kind,mode,enabled,note,source_language,target_language'.split(',')
 CELEX = re.compile(r'^3[0-9]{4}[A-Z]{1,2}[0-9]{4}$')
 ID_RULE = re.compile(r'^lg1-(rl|nr|mu|pt|df|dc|pp|n[1-4])-([hm])-[0-9]{4}-[0-9a-f]+$')
@@ -255,7 +265,8 @@ NOT_RUN = {
                 [r'fine-tune data: not run \(pilot failed, G12-3\)', r'pilot: not started \(projection above the cap\)']],
     'OS-15-3': [[r'fine-tune data: not run \((owner decision 32|no consent|cap not approved|resource not admitted|pilot failed, G12-3|stage 1 projection above the cap)\)']],
     'OS-16-1': [[r'prompt arm: not run \((owner decision 32|cap not approved)\)']],
-    'OS-16-2': [[r'prompt arm: not run \((owner decision 32|cap not approved)\)'], [r'judge pass: not run \(cap\)']],
+    'OS-16-2': [[r'prompt arm: not run \((owner decision 32|cap not approved)\)'], [r'judge pass: not run \(cap\)'],
+                [r'judge pass: not run \(identity check failed\)', r'G13-4: FAIL']],
     'OS-17-1': [[r'terminology arms: not run \((G6-8 not met|no importable source|no organisation L|cap not approved|BM25 serving not proven)\)']],
     'OS-17-2': [[r'terminology arms: not run \((G6-8 not met|no importable source|no organisation L|cap not approved|BM25 serving not proven)\)']],
     'OS-17-3': [[r'terminology arms: not run \((G6-8 not met|no importable source|no organisation L|cap not approved|BM25 serving not proven)\)'], [r'terminology dense: not run \((no source kept|cap)\)']],
@@ -277,10 +288,21 @@ def has_line(body, pattern):
     return re.search(LINE + pattern, body, re.M) is not None
 
 
-def cap_refused(step):
-    """True when the owner's answer to decision 25 does not approve a cap of the step (and is an answer, not `open`)."""
+def plan_caps(step):
+    """Every cap of decision 25 that a step of the same plan spends under (revision 6).
+
+    A cap that is not approved ends the arm for every step of its plan, also for a step that spends under another cap
+    or under none (the consent grant OS-15-1), so the reading is read against the caps of the whole plan."""
+    return sorted({token for name, tokens in STEP_CAPS.items() if name[:5] == step[:5] for token in tokens if token.startswith('25/')})
+
+
+def cap_refused(step, said=''):
+    """True when the owner's answer to decision 25 does not approve a cap (and is an answer, not `open`).
+
+    The cap is the one the reading itself names (`... owner decision 25: <cap id>`), else any cap of the step's plan."""
     body = text(REC + '/README.md') if os.path.isfile(REC + '/README.md') else ''
-    for token in STEP_CAPS.get(step, []):
+    named = re.search(r'owner decision 25: ([a-z0-9-]+)', said)
+    for token in (['25/' + named.group(1)] if named else plan_caps(step)):
         number, _, part = token.partition('/')
         answer = decision_answer(body, number, part or None)
         if answer is not None and not UNANSWERED.match(answer) and not answer_reads(answer, ['approved']):
@@ -292,11 +314,12 @@ def not_run(body, step):
     """The registered reading that says the step never started, or None.
 
     A reading that gives `cap not approved` as its reason counts only while the README line of that cap is an answer
-    other than `approved` (revision 5): the line cannot be written to pass over an approved step."""
+    other than `approved` (revision 5): the line cannot be written to pass over an approved step. Revision 6: "that
+    cap" is the cap the line names, else any cap of the step's plan (`plan_caps`)."""
     for alternative in NOT_RUN.get(step, []):
         if all(has_line(body, pattern) for pattern in alternative):
             said = re.search(LINE + alternative[0], body, re.M).group(0)
-            if 'cap not approved' in said and not cap_refused(step):
+            if 'cap not approved' in said and not cap_refused(step, said):
                 continue
             return alternative[0]
     return None
@@ -316,9 +339,14 @@ def cmd_owner_go(args):
     Record line `owner go <write id>: <UTC time, YYYY-MM-DDTHH:MM>`. The plan's operations file holds, per write run, lines
     `<UTC time> report <write id> ...` (the dry run or the read whose counts the owner was shown) and
     `<UTC time> write <write id> ...` (each write call). A report must precede the go and no write may precede it. A write
-    run that is not made is recorded `write <write id>: not made (<reason>)` and then has no write line."""
+    run that is not made is recorded `write <write id>: not made (<reason>)` and then has no write line.
+
+    Revision 6: a go covers one report. A write run whose report no longer holds when the write is due (the repeated dry
+    run shows other counts), or that stopped part-way, gets no second go: what remains is a new write run with its own id,
+    report and go. The first then reads `write <write id>: not made (report superseded by <new write id>)` when it wrote
+    nothing; that line may stand beside its go line, never beside a write line, and the new id must have its own lines."""
     record, log = text(args.record), text(args.operations)
-    for write in args.writes:
+    for write in sorted(set(args.writes), key=args.writes.index):
         if not re.fullmatch(r'W-[0-9]{2}-[0-9]{1,2}', write):
             fail(f'{write} is not a write id (W-<plan>-<n>)')
             continue
@@ -326,9 +354,19 @@ def cmd_owner_go(args):
         times = lambda kind: sorted(re.findall(r'^(?:[-*] )?`?(' + ISO_MINUTE + r')\S* ' + kind + ' ' + mark + r'(?![0-9A-Za-z-])', log, re.M))
         reports, writes = times('report'), times('write')
         go = re.findall(LINE + r'owner go ' + mark + r': (' + ISO_MINUTE + ')', record, re.M)
-        if has_line(record, r'write ' + mark + r': not made \('):
-            if writes or go:
+        if len(go) > 1:
+            fail(f'{args.record}: write run {write} has {len(go)} go lines: one go covers one report; a new report is a new write run with its own id')
+        unmade = re.findall(LINE + r'write ' + mark + r': not made \(([^)\n]*)\)', record, re.M)
+        if unmade:
+            successor = re.fullmatch(r'report superseded by (W-[0-9]{2}-[0-9]{1,2})', unmade[-1])
+            if writes or (go and not successor):
                 fail(f'{args.record}: write run {write} is recorded as not made, yet it has a go line or a write line in {args.operations}')
+            if successor:
+                new = re.escape(successor.group(1))
+                if successor.group(1) == write or successor.group(1)[:4] != write[:4]:
+                    fail(f'{args.record}: write run {write} names {successor.group(1)} as the write run that superseded it; that is another write run of the same plan')
+                elif not re.search(LINE + r'(owner go ' + new + r': ' + ISO_MINUTE + r'|write ' + new + r': not made \()', record, re.M):
+                    fail(f'{args.record}: write run {write} was superseded by {successor.group(1)}, which has neither a go line nor a line "not made"')
             continue
         if not go:
             fail(f'{args.record}: no line "owner go {write}: <UTC time, YYYY-MM-DDTHH:MM>": the owner gives the go for each write run (decision 41 (a))')
@@ -339,6 +377,67 @@ def cmd_owner_go(args):
             fail(f'{args.operations}: no line "<UTC time> write {write} ...": a go without its write is recorded "write {write}: not made (<reason>)"')
         elif writes[0] < go[-1]:
             fail(f'{args.operations}: a write of {write} at {writes[0]} precedes the owner\'s go of {go[-1]}')
+
+
+PLAN_ID = r'10-[0-9]{2}'
+OUTCOME = r'legal scorecard: not built \('
+
+
+def check_stop_answers(record_path):
+    """Rule V-14, exit D (revision 6): owner decision 46 is recorded before a stopped plan goes on or ends the phase.
+
+    The continuation run writes the owner's relayed answer into the record of the plan that stopped, as
+    `decision 46 (<plan id>): (a) <UTC time, YYYY-MM-DDTHH:MM>` or `decision 46 (<plan id>): (b) <UTC time>`. A line
+    `plan <id> resumed after: ... (owner decision 46 (a))` needs an (a) line of that plan for every such line; an outcome
+    line `legal scorecard: not built (plan <id> stopped: ...; owner decision 46)` needs a (b) line; and a stop line
+    `plan <id> stopped: ...` that still stands without that outcome line is a plan that waits: nothing goes on."""
+    body = text(record_path)
+    answers = re.findall(LINE + r'decision 46 \((' + PLAN_ID + r')\): \(([ab])\)(.*?)`?\s*$', body, re.M)
+    for plan, letter, rest in answers:
+        if not re.match(r' ' + ISO_MINUTE + r'\b', rest):
+            fail(f'{record_path}: the line "decision 46 ({plan}): ({letter})" carries no UTC time (YYYY-MM-DDTHH:MM): the owner\'s answer is recorded with its time')
+    timed = lambda plan, letter: sum(1 for p, l, rest in answers if p == plan and l == letter and re.match(r' ' + ISO_MINUTE + r'\b', rest))
+    resumed = re.findall(LINE + r'plan (' + PLAN_ID + r') resumed after: ', body, re.M)
+    for plan in sorted(set(resumed)):
+        if timed(plan, 'a') < resumed.count(plan):
+            fail(f'{record_path}: {resumed.count(plan)} line(s) "plan {plan} resumed after: ..." beside {timed(plan, "a")} line(s) "decision 46 ({plan}): (a) <UTC time>": no session answers decision 46 (rule V-14)')
+    ended = set(re.findall(LINE + OUTCOME + r'plan (' + PLAN_ID + r') stopped: [^\n]*; owner decision 46\)', body, re.M))
+    for plan in sorted(ended):
+        if timed(plan, 'b') < 1:
+            fail(f'{record_path}: the outcome line of plan {plan} names owner decision 46, and no line "decision 46 ({plan}): (b) <UTC time>" records the owner\'s answer (rule V-14)')
+    for plan in sorted(set(re.findall(LINE + r'plan (' + PLAN_ID + r') stopped: ', body, re.M)) - ended):
+        fail(f'{record_path}: the line "plan {plan} stopped: ..." stands: the plan waits for owner decision 46, and the continuation run turns the line into "plan {plan} resumed after: ..." or writes the outcome line (rule V-14)')
+
+
+def outcome_records(plan, rec=REC):
+    """Rule G16-12 (revision 6): the records whose phase outcome line does not yet let a paid step of `plan` start.
+
+    After a line `legal scorecard: not built (...)` stands in a record of the phase, a paid or live step starts only when
+    that same record carries the owner's line `after outcome: run <plan ids> <UTC time, YYYY-MM-DDTHH:MM>` naming the
+    step's plan (`after outcome: none <UTC time>`: nothing more runs). The last such line of the record counts."""
+    blocked = []
+    for name in sorted(os.listdir(rec)) if os.path.isdir(rec) else []:
+        path = os.path.join(rec, name)
+        if not name.endswith('.md') or not os.path.isfile(path):
+            continue
+        body = text(path)
+        if not has_line(body, OUTCOME):
+            continue
+        said = re.findall(LINE + r'after outcome: (none|run(?: ' + PLAN_ID + r')+) ' + ISO_MINUTE + r'\b', body, re.M)
+        if not said or plan not in said[-1].split():
+            blocked.append(path)
+    return blocked
+
+
+def cmd_stop_answers(args):
+    for record in args.record:
+        if os.path.isfile(record) or not args.allow_missing:
+            check_stop_answers(record)
+    if args.plan:
+        if not re.fullmatch(PLAN_ID, args.plan):
+            fail(f'{args.plan} is not a plan id (10-<nn>)')
+        for path in outcome_records(args.plan, args.rec):
+            fail(f'{path} carries a phase outcome line; no paid or live step of plan {args.plan} starts without the owner\'s line "after outcome: run <plan ids> <UTC time>" naming it in that record (rule G16-12)')
 
 
 def step_actual(body, step):
@@ -377,6 +476,12 @@ def cmd_preflight(args):
         fail(f'{args.record}: step {args.step} carries an owner-start breach')
     if not_run(record, args.step):
         fail(f'{args.record}: step {args.step} is recorded as not run; it is not started')
+    # Revision 6. Rule V-14: a plan that stopped goes on only with the owner's recorded answer to decision 46. Rule G16-12:
+    # after a phase outcome line in any record of the phase, a paid step starts only with the owner's line that names its plan.
+    if record:
+        check_stop_answers(args.record)
+    for path in outcome_records('10-' + args.step[3:5]):
+        fail(f'{path} carries a phase outcome line; step {args.step} is not started without the owner\'s line "after outcome: run <plan ids> <UTC time>" naming plan 10-{args.step[3:5]} in that record (rule G16-12)')
     # Rule V-13 (3), before the send: after an automatic step of the plan cost USD 3.00 or more, every later paid step waits for the owner.
     usage = [line for path in args.usage or [] for line in rows(path)]
     table = price_table(text(args.prices)) if args.prices else {}
@@ -426,6 +531,11 @@ def check_run(arm, run_dir, expected_items=None, prompt=EMPTY, order_paths=None)
         return 0
     effective = traces[0].get('effective_config') or {}
     env, digests = effective.get('rag_env') or {}, effective.get('rag_prompt_sha256') or {}
+    # Revision 6 (rule V-7): the legal project is multi-tenant (owner decision 13). A process without
+    # NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE=multi-tenant resolves every request to the single-tenant scope, which the legal
+    # database refuses, so a run from such a process is not a run of the arm.
+    if effective.get('deployment_mode') != DEPLOYMENT_MODE:
+        fail(f'{arm}: the trace shows deployment mode {effective.get("deployment_mode")!r}, the legal project runs {DEPLOYMENT_MODE!r} (rule V-7)')
     for key, wanted in config['env'].items():
         if env.get(key) != wanted:
             fail(f'{arm}: trace has {key}={env.get(key)!r}, registered {wanted!r} (G8-2 a)')
@@ -886,7 +996,10 @@ def cmd_real_freeze(args):
         _, stored = sql_rows('tenant-documents', args.documents_request or '', args.documents_response or '')
         names = {str(row.get('document_id')).lower(): row.get('filename') for row in stored}
         splits = {row.get('source_key'): row.get('split') for row in csv_rows(args.manifest or '')}
-        wrong = sum(1 for row in listed if names.get(str(row.get('document_id')).lower()) != row.get('filename') or splits.get(row.get('source_key')) != 'test')
+        # Revision 6: the other half of the rule: the document-group hash of the tools gives `dev` (the group key of a
+        # single document is its lower-cased id, `rag_eval.split.assign_group_split`), so its items land in the gated split.
+        wrong = sum(1 for row in listed if names.get(str(row.get('document_id')).lower()) != row.get('filename') or splits.get(row.get('source_key')) != 'test'
+                    or split_of(str(row.get('document_id')).lower()) != 'dev')
         ids, files = {str(row.get('document_id')).lower() for row in listed}, {row.get('filename') for row in listed}
         answerable = [item for item in gated if item.get('answerable')]
         outside = 0
@@ -896,12 +1009,35 @@ def cmd_real_freeze(args):
             outside += 0 if inside else 1
         problems = []
         if not listed or wrong:
-            problems.append(f'{wrong} of {len(listed)} rows of the writable list are not a stored document of R with manifest split test')
+            problems.append(f'{wrong} of {len(listed)} rows of the writable list are not a stored document of R with manifest split test whose document-group hash gives dev')
         if outside or not answerable:
             problems.append(f'{outside} of {len(answerable)} answerable gated items cite a document outside the writable list, or carry no evidence')
         if integer(args.record, 'writable documents') != len(listed):
             fail('"writable documents" differs from the writable list')
         reading_agrees(args.record, 'G14-3', problems)
+    if args.import_outputs is not None or args.promotion_output is not None:
+        # Rule G14-6, revision 6: the reading is computed from the saved, unedited outputs of the imports and of the
+        # promotion. The import masks and drops by itself and prints the count (`rejected_pii <n>`); the promotion
+        # re-checks every question under masking and refuses the whole batch when one still changes, so a promotion that
+        # ended with its line `<n> promoted, ... marked exported` and exit 0 dropped nothing and passed the re-check.
+        problems, dropped = [], 0
+        for path in args.import_outputs or []:
+            said = re.findall(r'^\[Monitor\] questions import: read [0-9]+, added [0-9]+, duplicates [0-9]+, rejected_pii ([0-9]+)\b', text(path), re.M)
+            if len(said) != 1:
+                problems.append(f'{path} is not the output of one applied import with its personal-data count')
+            else:
+                dropped += int(said[0])
+        if not args.import_outputs:
+            problems.append('no saved import output was given')
+        last = text(args.promotion_output[-1]) if args.promotion_output else ''
+        if not re.search(r'^\[Review Queue\] domain set \S+: [0-9]+ promoted, [0-9]+ already present, [0-9]+ marked exported', last, re.M) \
+                or not re.search(r'^exit: 0\s*$', last, re.M) or re.search(r'golden candidate\(s\) refused', last):
+            problems.append('the saved output of the last promotion does not show a completed promotion (its closing line and "exit: 0"), or shows a refused batch')
+        if integer(args.record, 'items dropped by the import (personal data)') != dropped:
+            fail(f'"items dropped by the import (personal data)" differs from the {dropped} the saved import outputs give')
+        if integer(args.record, 'items dropped by the promotion (personal data)') != 0:
+            fail('"items dropped by the promotion (personal data)" must read 0: the promotion drops nothing, it refuses a batch that fails its re-check')
+        reading_agrees(args.record, 'G14-6', problems)
 
 
 def term_rows(path):
@@ -1218,6 +1354,57 @@ def cmd_json_count(args):
         fail(f'{args.record}: "{args.label}" differs from the {total} the files give')
     if args.files_label and integer(args.record, args.files_label) != len(args.file):
         fail(f'{args.record}: "{args.files_label}" differs from the {len(args.file)} saved file(s)')
+
+
+def cmd_layer_state(args):
+    """Rule G10-9 (revision 6): a layer-state line of the terminology record is read again from the saved answer of the versions route.
+
+    The route answers `workspace: {version, entries_sha256}` for the organisation it was asked for; the record line
+    `<label>: version <n>, entries sha256 <hash>` must start with exactly these two values."""
+    try:
+        body = json.loads(text(args.versions) or 'null')
+    except ValueError:
+        body = None
+    layer = dig(body, args.layer)
+    if not isinstance(layer, dict) or number(layer.get('version')) is None or not re.fullmatch(r'[0-9a-f]{64}', str(layer.get('entries_sha256') or '')):
+        fail(f'{args.versions}: not a saved answer of the versions route with the layer `{args.layer}` (its version and its entries hash)')
+        return
+    wanted = f'version {number(layer["version"])}, entries sha256 {layer["entries_sha256"]}'
+    said = value(args.record, args.label) or ''
+    print(f'{args.label}: {wanted}')
+    if not (said == wanted or said.startswith(wanted + ' ') or said.startswith(wanted + ',')):
+        fail(f'{args.record}: "{args.label}: {said[:80]}" differs from the saved answer of the versions route, which gives "{wanted}" (G10-9)')
+
+
+SECRET_NAME = re.compile(r'KEY|SECRET|TOKEN|PASSWORD|PROMPT|URL|BEARER')
+
+
+def cmd_logged(args):
+    """Rule V-12 (revision 6): a command that rebuilds derived data ran with the switches its code reads, shown by its own saved output.
+
+    The wrapper `logged.sh` of the plans writes, before it runs a command, one line `switch <NAME>=<value>` for every
+    `RAG_*` variable and for `NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE` in its process (never a variable whose name looks like a
+    key, a secret, a prompt or an address), then the command's own output, then a last line `exit: <code>`. `--need` names
+    pairs the process must have had, `--absent` names it must not have had, `--exit` the exit codes that are accepted."""
+    for path in args.file:
+        body = text(path)
+        switches = dict(re.findall(r'^switch ([A-Z][A-Z0-9_]*)=(.*?)\s*$', body, re.M))
+        codes = re.findall(r'^exit: (-?[0-9]+)\s*$', body, re.M)
+        if not switches or not codes:
+            fail(f'{path}: not the saved output of a logged command (its lines "switch <NAME>=<value>" and its last line "exit: <code>")')
+            continue
+        leaked = sorted(name for name in switches if SECRET_NAME.search(name))
+        if leaked:
+            fail(f'{path}: holds the value of {leaked[0]}, which is no switch: the wrapper writes switches only')
+        if int(codes[-1]) not in (args.exit or [0]):
+            fail(f'{path}: the command ended with exit {codes[-1]}, expected {" or ".join(str(one) for one in args.exit or [0])}')
+        for pair in args.need or []:
+            name, _, wanted = pair.partition('=')
+            if switches.get(name) != wanted:
+                fail(f'{path}: the command ran with {name}={switches.get(name)!r}; its code reads {name}, and {wanted!r} is what this rebuild needs (rule V-12)')
+        for name in args.absent or []:
+            if name in switches and switches[name] not in ('', 'false', 'off'):
+                fail(f'{path}: the command ran with {name}={switches[name]!r}, which this rebuild must not carry (rule V-12)')
 
 
 def rechunk_total(path):
@@ -2032,7 +2219,9 @@ def cmd_candidate(args):
         expected, chosen = dict(arm_env('l2-v2-dense')), []
         for name, where, label, arm, base, vendors, answer in lines:
             reading = value(os.path.join(args.rec, where), label, need=False) or ''
-            selected = reading.split()[0:1] == [arm.replace('.json', '')] if name == 'leader' else reading.startswith('kept')
+            # Revision 6: the leader's record line names the arm with or without `.json`; both sides are read without it.
+            bare = lambda word: word[:-5] if word.endswith('.json') else word
+            selected = [bare(word) for word in reading.split()[0:1]] == [bare(arm)] if name == 'leader' else reading.startswith('kept')
             needs = [] if vendors == 'none' else [one.strip() for one in vendors.split(',')]
             if not selected or answer != 'accept' or any(live.get(row) != 'yes' for row in needs):
                 continue
@@ -2046,6 +2235,12 @@ def cmd_candidate(args):
         fail(f'a candidate line names an arm file or a base file that cannot be read ({error})')
         return
     print(f'candidates in the legal configuration: {", ".join(chosen) or "none"}')
+    # Revision 6 (G15-1): the line the scorecard reads for the prompt of the candidate's deployment and for the prompt
+    # digest of its traces follows the owner's acceptance, never the gate reading alone.
+    prompt_line = value(record, 'legal prompt in the candidate', need=False)
+    wanted = 'yes' if 'prompt' in chosen else 'no'
+    if prompt_line != wanted:
+        fail(f'{record}: the line "legal prompt in the candidate" reads {prompt_line!r}; the candidate lines give "{wanted}" (the prompt is in the candidate only when its gate kept it and the owner accepted it; G15-1)')
     path = os.path.join(CONFIGS, 'legal-candidate.json')
     none = value(record, 'legal candidate', need=False) or ''
     if not chosen:
@@ -2381,6 +2576,12 @@ def cmd_term_review(args):
             fail(f'"source {source} reviewed: {lines[source]}" does not follow the returned marks, which give "{"importable" if importable else "not importable"}" (G6-8)')
     if lines['3'] != ('importable' if approved else 'not importable'):
         fail(f'"source 3 reviewed: {lines["3"]}" does not follow the returned table, which approves {approved} row(s) (G6-8)')
+    # Revision 6: the line `G6-8: PASS|FAIL` is the three source lines read together. PASS: no source reads
+    # `not importable`. FAIL: at least one does; the registered consequence is that such a source is not imported (G10-4).
+    refused = sorted(n for n, line in lines.items() if line == 'not importable')
+    wanted = 'FAIL' if refused else 'PASS'
+    if not (value(record, 'G6-8') or '').startswith(wanted):
+        fail(f'{record}: the line "G6-8" must read {wanted}: source(s) {", ".join(refused) or "none"} read "not importable" (G6-8)')
     if integer(record, 'sample rows marked') != len(pack) - len(unmarked):
         fail('"sample rows marked" differs from the returned file')
     # A rejected entry is removed (G6-8): no final build file may hold a set whose review key the reviewer rejected.
@@ -2479,6 +2680,8 @@ def main():
     command('atleast', cmd_atleast, path('--record', required=True), path('--label', required=True), path('--min', type=int, default=1),
             path('--sum', action='store_true'), path('--outputs', nargs='*'))
     command('owner-go', cmd_owner_go, path('--record', required=True), path('--operations', required=True), path('writes', nargs='+'))
+    command('stop-answers', cmd_stop_answers, path('--record', action='append', required=True), path('--plan'), path('--rec', default=REC),
+            path('--allow-missing', action='store_true'))
     command('jsonl', cmd_jsonl, path('--file', required=True), path('--min', type=int, default=1))
     command('sha', cmd_sha, path('--file', required=True), path('--record', required=True), path('--label', required=True))
     command('public-ids', cmd_public_ids, path('--file', required=True), path('--sha-record'), path('--sha-label', default='public-ids.json sha256'),
@@ -2490,7 +2693,8 @@ def main():
             path('--returned', required=True), path('--record', required=True), path('--min', type=int, default=150), *draft)
     command('real-freeze', cmd_real_freeze, path('--golden', required=True), path('--split-manifest', required=True), path('--record', required=True),
             path('--writable'), path('--manifest'), path('--documents-request'), path('--documents-response'),
-            path('--check-item-request'), path('--check-item-response'))
+            path('--check-item-request'), path('--check-item-response'), path('--import-outputs', nargs='*'),
+            path('--promotion-output', nargs='*'))
     command('terms', cmd_terms, path('--dir', required=True), path('--table'), path('--sha-record'), path('--source-record'), path('--review-record'))
     command('term-review', cmd_term_review, path('--pack', required=True), path('--returned', required=True), path('--table'), path('--record', required=True),
             path('--before-dir', required=True), path('--final-dir', required=True), path('--build-record'), path('--decision-file', default=REC + '/README.md'),
@@ -2509,6 +2713,10 @@ def main():
             path('--response', required=True), path('--expect', action='append', required=True), path('--record'), path('--label'))
     command('json-count', cmd_json_count, path('--file', nargs='+', required=True), path('--field', action='append'), path('--has', action='append'),
             path('--same'), path('--max', type=int), path('--min', type=int), path('--record'), path('--label'), path('--files-label'))
+    command('layer-state', cmd_layer_state, path('--versions', required=True), path('--record', required=True), path('--label', default='final layer'),
+            path('--layer', default='workspace'))
+    command('logged', cmd_logged, path('--file', action='append', required=True), path('--need', action='append'), path('--absent', action='append'),
+            path('--exit', type=int, nargs='+'))
     command('rechunk-cut', cmd_rechunk_cut, path('--plain', required=True), path('--rules', required=True), path('--run', action='append'),
             path('--record', required=True), path('--label', default='structure'))
     command('run-usage', cmd_run_usage, path('--run', required=True), path('--step', required=True), path('--embedding'), path('--answer'), path('--rerank'),
