@@ -441,6 +441,55 @@ function reachesEvalHarness(rel, spec) {
   return new RegExp(`(?:^|/)${EVAL_HARNESS_DIR}(?:/|$)`).test(target);
 }
 
+// D-30: scope-gate SQL (rag_scope_* functions and tables) and centroid loading stay inside src/lib/rag/. rag_scope_token is the voice
+// room-metadata key of the signed scope token (Phase 4.3), not a scope-gate object.
+const BOUNDARY_SCRIPT = 'scripts/ci/check-rag-boundary.mjs';
+export const SCOPE_GATE_LOADERS = ['getCentroidSnapshot', 'refreshCentroidSnapshot', 'rebuildScopeCentroids'];
+const SCOPE_GATE_NAME_RE = /(['"`])rag_scope_(?!token\1)[A-Za-z0-9_]*\1/g;
+const SCOPE_GATE_LOADER_RE = new RegExp(String.raw`\b(?:${SCOPE_GATE_LOADERS.join('|')})\b`, 'g');
+
+// D-30: model routing and WhatsApp history decide from the turn alone; neither reaches retrieval, a search backend or an embedder.
+export const MODEL_ROUTING_PREFIX = 'src/lib/rag/generation/model-rout';
+export const WHATSAPP_HISTORY_PREFIX = 'src/lib/whatsapp/history';
+export const RETRIEVAL_MODULES = [
+  'src/lib/rag/pipeline',
+  'src/lib/rag/backend/',
+  'src/lib/rag/retrieval/',
+  'src/lib/rag/v2/',
+  'src/lib/rag/embeddings/',
+  'src/lib/rag/rerank/',
+  'src/lib/rag/lexical/',
+  'src/lib/rag/fusion/',
+  'src/lib/rag/sync/',
+  'src/lib/document-processor',
+];
+export const RETRIEVAL_BINDINGS = ['runRetrieval', 'runStage', 'embedText', 'embedBatch', 'getQueryEmbedding', 'searchSimilarChunks'];
+const RETRIEVAL_CALL_RE = /\.embeddings\s*\.\s*create\s*\(|\.rpc\s*\(\s*(['"`])(?:match_|hybrid_|search_chunks|rag_bm25_)/g;
+
+function reachesRetrievalModule(rel, spec) {
+  const resolved = resolveSpec(rel, spec);
+  if (resolved === null) return false;
+  const base = specBase(resolved).replace(/\/index$/, '');
+  return RETRIEVAL_MODULES.some((m) => (m.endsWith('/') ? `${base}/`.startsWith(m) : base === m));
+}
+
+function findRetrievalReach(text, rel) {
+  const out = importMatches(text, (imp) => {
+    if (VECTOR_STORE_PACKAGES.some((p) => imp.spec === p || imp.spec.startsWith(`${p}/`))) return imp.spec;
+    if (VECTOR_OR_RERANK_PACKAGES.some((p) => imp.spec === p || imp.spec.startsWith(`${p}/`))) return imp.spec;
+    if (reachesRetrievalModule(rel, imp.spec)) return `retrieval module ${imp.spec}`;
+    if (imp.kind === 'from' && !imp.typeOnly) {
+      const named = clauseNames(imp.clause).filter((n) => RETRIEVAL_BINDINGS.includes(n));
+      if (named.length > 0) return `${named.join(', ')} from ${imp.spec}`;
+    }
+    return null;
+  });
+  const requireRe = new RegExp(String.raw`\{[^}]*\b(?:${RETRIEVAL_BINDINGS.join('|')})\b[^}]*\}\s*=\s*(?:await\s+)?(?:require|import)\s*\(`, 'g');
+  out.push(...regexMatches(requireRe, text));
+  out.push(...regexMatches(RETRIEVAL_CALL_RE, text));
+  return out;
+}
+
 export const RULES = [
   {
     id: 'embeddings-call',
@@ -706,6 +755,24 @@ export const RULES = [
     description: 'src/ must not import eval/harness (the eval harness and its fakes stay out of the app bundle)',
     appliesTo: inSrc,
     find: (text, rel) => importMatches(text, ({ spec }) => (reachesEvalHarness(rel, spec) ? spec : null)),
+  },
+  {
+    id: 'scope-gate-reach',
+    description: 'scope-gate SQL name (rag_scope_*) or centroid loading outside src/lib/rag/ (go through the @/lib/rag scope-gate API, D-30)',
+    appliesTo: (rel) => outsideRag(rel) && rel !== BOUNDARY_SCRIPT,
+    find: (text) => [...regexMatches(SCOPE_GATE_NAME_RE, text), ...regexMatches(SCOPE_GATE_LOADER_RE, text)],
+  },
+  {
+    id: 'model-routing-retrieval',
+    description: 'model-routing code imports retrieval, a search backend or an embedder (routing decides from the query plan only, D-30)',
+    appliesTo: (rel) => rel.startsWith(MODEL_ROUTING_PREFIX),
+    find: findRetrievalReach,
+  },
+  {
+    id: 'whatsapp-history-retrieval',
+    description: 'WhatsApp history code calls embeddings or search directly (use buildHistoryWindow from @/lib/rag, D-30)',
+    appliesTo: (rel) => rel.startsWith(WHATSAPP_HISTORY_PREFIX),
+    find: findRetrievalReach,
   },
   {
     id: 'zod-v4',
