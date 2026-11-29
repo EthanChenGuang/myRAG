@@ -1,0 +1,809 @@
+{
+  "passed": true,
+  "offenders": [],
+  "skipped": [
+    "category:cross_lingual:correct_refusal_rate",
+    "category:scoped_compound:correct_refusal_rate",
+    "category:table_split:correct_refusal_rate",
+    "category:version_compare:correct_refusal_rate",
+    "pair:en->it:correct_refusal_rate",
+    "pair:en->zh:correct_refusal_rate",
+    "pair:it->en:correct_refusal_rate",
+    "pair:it->zh:correct_refusal_rate",
+    "pair:zh->en:correct_refusal_rate",
+    "pair:zh->it:correct_refusal_rate"
+  ],
+  "mismatches": [],
+  "paired": {
+    "seed": 20261123,
+    "resamples": 10000,
+    "all_zero": true,
+    "slices": {
+      "category:cross_lingual": {
+        "recall_at_5": {
+          "n": 26,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 26,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 26,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 26,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "category:scoped_compound": {
+        "recall_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "category:table_split": {
+        "recall_at_5": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "category:version_compare": {
+        "recall_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "language:en": {
+        "recall_at_5": {
+          "n": 132,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 132,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 132,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 48,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 132,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "language:it": {
+        "recall_at_5": {
+          "n": 106,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 106,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 106,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 22,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 106,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "language:zh": {
+        "recall_at_5": {
+          "n": 98,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 98,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 98,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 19,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 98,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "overall": {
+        "recall_at_5": {
+          "n": 336,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 336,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 336,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 89,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:en->it": {
+        "recall_at_5": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:en->zh": {
+        "recall_at_5": {
+          "n": 8,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 8,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 8,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 8,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:it->en": {
+        "recall_at_5": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:it->zh": {
+        "recall_at_5": {
+          "n": 7,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 7,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 7,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 7,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:zh->en": {
+        "recall_at_5": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:zh->it": {
+        "recall_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      }
+    }
+  },
+  "absolute": {
+    "passed": true,
+    "mode": "enforce",
+    "rag_mode": "strict",
+    "checks": [
+      {
+        "check": "false_answer_rate",
+        "slice": "overall",
+        "measured": 0.0,
+        "numerator": 0,
+        "denominator": 86,
+        "limit": 0.05,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_answer_rate",
+        "slice": "language:en",
+        "measured": 0.0,
+        "numerator": 0,
+        "denominator": 47,
+        "limit": 0.05,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_answer_rate",
+        "slice": "language:it",
+        "measured": 0.0,
+        "numerator": 0,
+        "denominator": 21,
+        "limit": 0.05,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_answer_rate",
+        "slice": "language:zh",
+        "measured": 0.0,
+        "numerator": 0,
+        "denominator": 18,
+        "limit": 0.05,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_refusal_rate",
+        "slice": "overall",
+        "measured": 0.19047619047619047,
+        "numerator": 64,
+        "denominator": 336,
+        "limit": 0.25,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_refusal_rate",
+        "slice": "language:en",
+        "measured": 0.2196969696969697,
+        "numerator": 29,
+        "denominator": 132,
+        "limit": 0.25,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_refusal_rate",
+        "slice": "language:it",
+        "measured": 0.12264150943396226,
+        "numerator": 13,
+        "denominator": 106,
+        "limit": 0.25,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_refusal_rate",
+        "slice": "language:zh",
+        "measured": 0.22448979591836735,
+        "numerator": 22,
+        "denominator": 98,
+        "limit": 0.25,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "no_answer_share",
+        "slice": "overall",
+        "measured": 0.2037914691943128,
+        "numerator": 86,
+        "denominator": 422,
+        "limit": 0.15,
+        "limit_kind": "min",
+        "result": "passed",
+        "reason": null
+      }
+    ],
+    "composition": {
+      "languages": [
+        {
+          "language": "en",
+          "items": 179,
+          "no_answer": 47,
+          "share": 0.26256983240223464,
+          "min": 0.15,
+          "target": 0.2,
+          "result": "passed",
+          "kinds": {
+            "no_answer": 44,
+            "off_topic_context": 3
+          }
+        },
+        {
+          "language": "it",
+          "items": 127,
+          "no_answer": 21,
+          "share": 0.16535433070866143,
+          "min": 0.15,
+          "target": 0.2,
+          "result": "warning",
+          "kinds": {
+            "no_answer": 17,
+            "off_topic_context": 4
+          }
+        },
+        {
+          "language": "zh",
+          "items": 116,
+          "no_answer": 18,
+          "share": 0.15517241379310345,
+          "min": 0.15,
+          "target": 0.2,
+          "result": "warning",
+          "kinds": {
+            "no_answer": 15,
+            "off_topic_context": 3
+          }
+        }
+      ],
+      "missing_required_kinds": []
+    },
+    "stale_count": 0,
+    "stale_share": 0.0,
+    "stale_result": "passed",
+    "failed": [],
+    "exit_code": 0
+  }
+}

@@ -1,0 +1,771 @@
+{
+  "passed": true,
+  "offenders": [],
+  "skipped": [
+    "category:cross_lingual:correct_refusal_rate",
+    "category:scoped_compound:correct_refusal_rate",
+    "category:version_compare:correct_refusal_rate",
+    "pair:en->it:correct_refusal_rate",
+    "pair:en->zh:correct_refusal_rate",
+    "pair:it->en:correct_refusal_rate",
+    "pair:it->zh:correct_refusal_rate",
+    "pair:zh->en:correct_refusal_rate",
+    "pair:zh->it:correct_refusal_rate"
+  ],
+  "mismatches": [],
+  "paired": {
+    "seed": 20261123,
+    "resamples": 10000,
+    "all_zero": true,
+    "slices": {
+      "category:cross_lingual": {
+        "recall_at_5": {
+          "n": 24,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 24,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 24,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 24,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "category:scoped_compound": {
+        "recall_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "category:version_compare": {
+        "recall_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "language:en": {
+        "recall_at_5": {
+          "n": 91,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 91,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 91,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 42,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 91,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "language:it": {
+        "recall_at_5": {
+          "n": 82,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 82,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 82,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 17,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 82,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "language:zh": {
+        "recall_at_5": {
+          "n": 71,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 71,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 71,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 16,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 71,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "overall": {
+        "recall_at_5": {
+          "n": 244,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 244,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 75,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:en->it": {
+        "recall_at_5": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:en->zh": {
+        "recall_at_5": {
+          "n": 7,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 7,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 7,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 7,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:it->en": {
+        "recall_at_5": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:it->zh": {
+        "recall_at_5": {
+          "n": 6,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 6,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 6,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 6,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:zh->en": {
+        "recall_at_5": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 3,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      },
+      "pair:zh->it": {
+        "recall_at_5": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "recall_at_10": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "mrr": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 0,
+          "n_nonzero": 0,
+          "mean_d": null,
+          "ci_low": null,
+          "ci_high": null
+        },
+        "false_refusal_rate": {
+          "n": 2,
+          "n_nonzero": 0,
+          "mean_d": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        }
+      }
+    }
+  },
+  "absolute": {
+    "passed": true,
+    "mode": "enforce",
+    "rag_mode": "strict",
+    "checks": [
+      {
+        "check": "false_answer_rate",
+        "slice": "overall",
+        "measured": 0.0,
+        "numerator": 0,
+        "denominator": 72,
+        "limit": 0.05,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_answer_rate",
+        "slice": "language:en",
+        "measured": 0.0,
+        "numerator": 0,
+        "denominator": 41,
+        "limit": 0.05,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_answer_rate",
+        "slice": "language:it",
+        "measured": 0.0,
+        "numerator": 0,
+        "denominator": 16,
+        "limit": 0.05,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_answer_rate",
+        "slice": "language:zh",
+        "measured": 0.0,
+        "numerator": 0,
+        "denominator": 15,
+        "limit": 0.05,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_refusal_rate",
+        "slice": "overall",
+        "measured": 0.21721311475409835,
+        "numerator": 53,
+        "denominator": 244,
+        "limit": 0.25,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_refusal_rate",
+        "slice": "language:en",
+        "measured": 0.2857142857142857,
+        "numerator": 26,
+        "denominator": 91,
+        "limit": 0.25,
+        "limit_kind": "max",
+        "result": "report_only",
+        "reason": "false_refusal_rate_exceeded_report_only"
+      },
+      {
+        "check": "false_refusal_rate",
+        "slice": "language:it",
+        "measured": 0.14634146341463414,
+        "numerator": 12,
+        "denominator": 82,
+        "limit": 0.25,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "false_refusal_rate",
+        "slice": "language:zh",
+        "measured": 0.2112676056338028,
+        "numerator": 15,
+        "denominator": 71,
+        "limit": 0.25,
+        "limit_kind": "max",
+        "result": "passed",
+        "reason": null
+      },
+      {
+        "check": "no_answer_share",
+        "slice": "overall",
+        "measured": 0.22784810126582278,
+        "numerator": 72,
+        "denominator": 316,
+        "limit": 0.15,
+        "limit_kind": "min",
+        "result": "passed",
+        "reason": null
+      }
+    ],
+    "composition": {
+      "languages": [
+        {
+          "language": "en",
+          "items": 132,
+          "no_answer": 41,
+          "share": 0.3106060606060606,
+          "min": 0.15,
+          "target": 0.2,
+          "result": "passed",
+          "kinds": {
+            "no_answer": 38,
+            "off_topic_context": 3
+          }
+        },
+        {
+          "language": "it",
+          "items": 98,
+          "no_answer": 16,
+          "share": 0.16326530612244897,
+          "min": 0.15,
+          "target": 0.2,
+          "result": "warning",
+          "kinds": {
+            "no_answer": 12,
+            "off_topic_context": 4
+          }
+        },
+        {
+          "language": "zh",
+          "items": 86,
+          "no_answer": 15,
+          "share": 0.1744186046511628,
+          "min": 0.15,
+          "target": 0.2,
+          "result": "warning",
+          "kinds": {
+            "no_answer": 12,
+            "off_topic_context": 3
+          }
+        }
+      ],
+      "missing_required_kinds": []
+    },
+    "stale_count": 0,
+    "stale_share": 0.0,
+    "stale_result": "passed",
+    "failed": [],
+    "exit_code": 0
+  }
+}

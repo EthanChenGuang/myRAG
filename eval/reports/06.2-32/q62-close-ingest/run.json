@@ -1,0 +1,63 @@
+{
+  "backend_snapshot": {
+    "backend": "pgvector",
+    "backend_impl": "real",
+    "collection": null,
+    "hnsw_ef_construction": 200,
+    "hnsw_m": 64,
+    "lexical_mode": "postgres_fts",
+    "quantization": "none"
+  },
+  "corpus_sha256": "67c2ffc13abad302aa229bb49a0c8c81020d11a700314014b0b6c1d5084758b7",
+  "created_at": "2026-11-29T00:37:55.302Z",
+  "deployment_mode": "single-tenant",
+  "edge_errors": 0,
+  "effective_config_hash": "5556ddc22a5e4264341d69e8dde7ad851ded3ca23a41c47e665d0af7bab6f7e8",
+  "embedder": {
+    "id": "fixture-ngram",
+    "source_sha256": "569156a98ef50469ce7ada4e6ee3c1c22182035c7ce6aa46b8d0bc5b200fc7ad",
+    "version": "1"
+  },
+  "embedding_profile": null,
+  "git_sha": "f49b4fee6ac01ced535f254441e1462a72840de0",
+  "golden_filter": {
+    "gate_split": "dev",
+    "review_statuses": [
+      "approved"
+    ]
+  },
+  "golden_path": "eval/out/q62-close-ingest/golden.merged.jsonl",
+  "golden_sha256": "58e8fca4f65958e0dd8ad76cbb51d4a8ea91583d1a993b4ed24a598d3c2fef52",
+  "item_count": 681,
+  "rag_mode": "strict",
+  "request_options": {
+    "cache_seed_answer": null,
+    "citations": false,
+    "degrade": null,
+    "disabled_stages": null,
+    "domain_control_leg": null,
+    "embedding_bindings": null,
+    "embedding_profile": null,
+    "generator_model": "fake/instruction-sensitive-v1",
+    "groundedness": false,
+    "max_results": null,
+    "organization_id": null,
+    "query_framework": null,
+    "query_layer": null,
+    "query_params": null,
+    "query_transforms": null,
+    "retrieval_filters": null,
+    "retrieval_overrides": null,
+    "semantic_cache": null,
+    "stage_timeouts_ms": null,
+    "user_id": null
+  },
+  "run_config": null,
+  "run_config_hash": "56cdfa9ce6764f6f790e8277716387d77e5eb4faabc04bb4cd7d4488b56eed6a",
+  "run_id": "661b9195-9f14-4284-8555-23648df31c67",
+  "schema_version": 1,
+  "sql_sha256": {
+    "supabase/single-tenant-setup.sql": "66e9e9d8780caacd36305a314734ef9f62de03016f4dbbe70a0e9ef205d11428"
+  },
+  "tier": "smoke"
+}
