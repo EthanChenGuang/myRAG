@@ -100,3 +100,10 @@ Still requires the owner in person (queue these for the morning):
 - signatures and accepted risks;
 - credentials;
 - product decisions.
+
+# Release gate usage (owner, 2026-11-29 ~12:20Z, in person, "按建议")
+- Do NOT run the release gate before PROD deploys until the Phase 05.3 add-plans (nightly/gate on a PROD-matching config + live refusal detection; branch plan/05.3-nightly-prod-config) are executed and merged. Reason: it measures shipped defaults (legacy), not PROD (v2+lexical+voyage); its refusal metric misreads prose declines; it has never passed; each run costs ~USD 10-20.
+- Until then a PROD deploy is gated by: pr-smoke green (free) + post-deploy HTTP smoke A1-A6 + desk read-only DB smoke + owner signed-in check + explicit owner consent.
+- After 05.3 lands: owner runs the gate manually before deploys that change RAG behaviour; carry-forward plan (05.3-60+) skips runs with no RAG-affecting change.
+- Do not delete the gate: domain scorecards (DOM-01..14) depend on live judged scores.
+- All paid runs (live eval, gate, nightly, judge-calibration, deploys) are started by the owner manually (owner order 2026-11-29 ~12:12Z).
