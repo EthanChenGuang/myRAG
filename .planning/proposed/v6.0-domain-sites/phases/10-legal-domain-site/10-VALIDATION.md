@@ -115,7 +115,7 @@ Each task's `<automated>` line greps a fixed record line that its action names, 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
 | Projects, environment values, redeploys, caps, vendor decisions | SITE-01, DOM-08, DOM-14 | only the owner may do them | OWNER-STEPS Part 1 and Part 3; the owner's reply is recorded |
-| Every owner-started step (rule V-13 as amended; List 2 of OWNER-STEPS Part 6): model, embedding and reranker calls, harness runs and probes, ingests and the rechunk, fine-tune generation and training, deployments | DOM-14 and every measured requirement | the owner's order of 2026-11-29 as amended that day: the owner starts every step estimated at $3.00 or more or whose cost only a provider's report can state, every deployment, the consent grant and every step on the owner's own account or computer (18 steps); the session runs the 16 automatic steps | OWNER-STEPS Part 6 lists the commands by plan with their caps; the session prepares, stops at the checkpoint, and afterwards only reads; the helper checks the outputs |
+| Every owner-started step (rule V-13 as amended; List 2 of OWNER-STEPS Part 6, 18 steps): the deployments (OS-04-1, OS-21-1 to OS-21-3, OS-21-5), the owner's smoke question (OS-04-2), the steps whose cost only a provider's report can state (the chat probes OS-05-2, the review station OS-13-1, the fine-tune pilot OS-15-2, the judge pass OS-16-2), the steps estimated at $3.00 or more or uncertain (OS-06-1, OS-07-1, OS-11-2, OS-15-3, OS-16-1, OS-21-4), the consent grant (OS-15-1) and the rented GPU (OS-18-1). Revision 5: the ingests (OS-05-1, OS-14-1), the rechunk (OS-19-1), the pilot of the public-dev probes (OS-11-1), the first experiment (OS-03-1, OS-03-2) and the harness runs of plans 10-12, 10-14, 10-17 and 10-19 are List 1 steps, run by the session, and are not manual | DOM-14 and every measured requirement | the owner's order of 2026-11-29 as amended that day: the owner starts every step estimated at $3.00 or more or whose cost only a provider's report can state, every deployment, the consent grant and every step on the owner's own account or computer (18 steps); the session runs the 16 automatic steps | OWNER-STEPS Part 6 lists the commands by plan with their caps; the session prepares, stops at the checkpoint, and afterwards only reads; the helper checks the outputs |
 | The review station of plan 10-13 (owner decision 43) | DOM-06 | the review panel is not served by the deployed site | OWNER-STEPS Part 1 step 10; the route check is recorded before any question is written |
 | Golden v1 review, the real set, the abbreviation table, the dictionary sample, the prompt and notice | DOM-06, SITE-13, SITE-16 | needs a lawyer | the reviewer's own input through the review path; counts and hashes recorded |
 | Reading a `no_gain` verdict and deciding what ships | DOM-05 | owner decision | the scorecard record carries the owner's decision |
@@ -159,7 +159,7 @@ Each task's `<automated>` line greps a fixed record line that its action names, 
 |----------|-------|---------------------|
 | A step is automatic only when List 1 names it and owner-started only when List 2 names it | all 15 paying plans | `auto-step`, `owner-started`, `preflight` read the two lists of OWNER-STEPS Part 6 |
 | The decision that approves a cap is answered before the first send under it | every paying plan | `preflight --decisions` (12 for D-14 caps, 25 for V-11 caps, 45 with 12 for the review station) |
-| After an automatic step cost $3.00 or more the next paid step waits for the owner before it is sent | 10-03, 10-05, 10-12, 10-14, 10-17, 10-19 | `preflight --prior <earlier steps> --usage <usage file>` |
+| After an automatic step cost $3.00 or more the next paid step waits for the owner before it is sent; every later step of a plan starts only when the earlier steps have their `actual` lines | 10-03, 10-05, 10-11, 10-12, 10-14, 10-17, 10-19 (an automatic step followed by another paid step); 10-15, 10-16 and 10-21 (owner-started steps in a row) | `preflight --prior <earlier steps> --usage <usage file>` |
 | A step that ran did not cost nothing, and a cost its traces do not carry has its own usage line | every paying plan | `spend --steps` (a step that ran needs a line with a quantity), `spend --need <step>:<kind>`, `spend --runs-under` (a `query_bytes` line per run directory) |
 | A computed quantity is the registered bound of the files it names | 10-05, 10-12, 10-14, 10-15, 10-17, 10-19, 10-16, 10-21 | `spend` recomputes `query_bytes`, `jsonl_bytes`, `sql_bytes`, `file_bytes`, `tool_tokens` |
 | One provider report is counted toward one cap | 10-05, 10-13, 10-15, 10-16, 10-18, 10-21 | `spend` (report hash and key window against every other usage file under the private root) |
@@ -173,3 +173,31 @@ Each task's `<automated>` line greps a fixed record line that its action names, 
 | Each registered reading that ends a plan early passes the task that writes it and the later tasks of the plan | 10-13, 10-14, 10-15, 10-16, 10-17, 10-18, 10-19, 10-21 | the not-run table of the helper (`auto-step`, `owner-started`, `preflight`, `spend --steps`) and the branch of each verify; listed in `10-REVISION-4-LEDGER.md` |
 
 Manual-only (unchanged in kind): who typed a command and where the review station runs cannot be read from a file; the checks read the owner's reply lines (`owner started ...`, `review station: the owner's own computer`, `station closed: ...`) and the saved outputs.
+
+## Revision 5 additions (plan check iteration 5, 2026-11-29)
+
+| Property | Plans | Check that can fail |
+|----------|-------|---------------------|
+| A step spends under a cap only when the owner's answer approves that cap | every paying plan | `preflight` (its own table of steps and caps: `decision 12: approved`, `decision 25 (<cap id>): approved`), `decisions <n>=<value>` in the first task of each plan |
+| A reading `... (cap not approved)` has its ground in the README | 10-11, 10-12, 10-14, 10-15, 10-16, 10-17, 10-18, 10-21 | the not-run table of the helper compares the reading with the cap's decision line; the verify branch runs `! decisions 25/<cap>=approved` |
+| Every write run has a report before the owner's go and its writes after it | 10-04, 10-13, 10-14, 10-17, 10-19 | `owner-go --record --operations <write ids>` |
+| The operator account is an account of its own | 10-04 | `sql-expect --name operator-account --expect operator_rows=1 --expect owner_rows=1 --expect same_mailbox=0` |
+| Tenant data is where it should be and nowhere else | 10-14, 10-19 | `sql-expect --name tenant-data` for L and for E |
+| A count a session writes from a route answer or a result file is recomputed from the saved file | 10-11 (G7-9), 10-17 (entries after import), 10-21 (public-test queries), 10-22 (dry-run issues, files, layer version unchanged) | `json-count` |
+| G10-2 is the largest of the five saved cold-cache durations against 50 ms | 10-17 | `term-iso --cold` |
+| The structure arm was cut with the rule set and the header | 10-19 | `rechunk-cut --plain --rules --run` (two dry-run reports differ; the children built are those of the report with the switches) |
+| A narrowed terminology source holds no row of an excluded stratum | 10-22 | `term-review --strata` |
+| The import floor of the real set counts every batch | 10-13 | `atleast --sum --outputs`: the `import applied` lines, one per batch, summed and compared with the `added` counts of the saved import outputs |
+| G14-3: answerable items cite only documents of the writable list, which are TEST documents | 10-13, 10-21 | `real-freeze --writable --manifest --documents-request --documents-response` |
+| The check item of the review route is read from the database by a registered query | 10-13 | `real-freeze --check-item-request --check-item-response` |
+| The candidate file holds exactly the selected, accepted and allowed switches; every vendor row has its live-use decision | 10-20 | `candidate` |
+| Public-test rankings are complete against the saved query list | 10-21, 10-23 | `public-kind`, `verdict` (ranking ids against `public/test/query-ids.json`, itself against the registered identifier list) |
+| A ledger line exists only for a read that was started, for all three sets | 10-21 | `scorecard-runs` |
+| The `actual` line of an owner-started step equals its usage | 10-05, 10-06, 10-07, 10-11, 10-16, 10-21 | `owner-started --usage --prices` |
+| The usage of a failed attempt is counted | 10-12, 10-14, 10-16, 10-17, 10-19 | `spend --runs-under` (every directory with traces, `.attempt-1` included), `run-usage --arm` |
+| A judge pass has a usage line for the judge model and for its embedding model | 10-16, 10-21 | `spend --need <step>:provider_report:openrouter:<model>`, once per model |
+| No run checkout holds an environment file | every plan with a paid step | `preflight` (fails beside a `.env*` file); `arm.sh`, `cold.sh` and `stack.sh` refuse as before |
+| A rule written PASS or FAIL closes its task only with PASS, or its FAIL is registered | 10-02, 10-05, 10-06, 10-11, 10-13, 10-14, 10-17 | the verify of the task requires the PASS line, or the registered FAIL form with its consequence (`10-GATES.md`, revision 5 note, point 8) |
+| Every stop is a wait, a registered reading or a phase outcome | all | the stop table of `10-REVISION-5-LEDGER.md`; the not-run table of the helper; the preconditions of plans 10-14, 10-16, 10-17, 10-19, 10-20 and 10-23 name the outcome line |
+
+Manual-only, added in revision 5: the owner's go for a write run and the owner's answer to decision 46 cannot be read from a file a session did not write; the checks read the reply lines (`owner go <write id>: <UTC time>`, `plan <id> resumed after: ...`) and the order of the operations lines.
