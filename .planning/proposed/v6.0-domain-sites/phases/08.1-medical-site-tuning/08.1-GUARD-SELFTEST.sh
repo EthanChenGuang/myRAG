@@ -745,6 +745,75 @@ t S1-f9 FAIL "no 'LIVE-20 owner start:" "a one-way step with no owner start line
 t C19-f1 FAIL "a product path differs" "a committed product change, guards called from the phase directory" bash -c "cd '$work/a4a/$P' && bash configs/check_record.sh guards"
 t C19-f2 FAIL "a private file is tracked" "a tracked private file, guards called from the repository's eval directory" bash -c "cd '$work/a3/eval' && bash ../$P/configs/check_record.sh guards"
 
+# ---- stage 3 (amendment paragraphs 8 to 10): R0-8 across records, R0-5 against the decisions record, R0-4, order, share
+
+{ valid_arm V1 'shown better'; valid_arm L0 'shown worse'; echo 'L1: not run (cap)'; } > "$rec/same.md"
+t R8-t1 PASS "ok arm V1 L0 L1" "arms that carry the manifest of the tracer record's REF-B.1 run" chk arm --same-as "$rec/tracer-runs.md" REF-B.1 "$rec/same.md" V1 L0 L1
+swap "$rec/same.md" "$rec/same-f1.md" '/^L0 run/ s/items=300/items=299/'
+t R8-f1 FAIL "does not carry the golden hash and the item count of REF-B.1" "an arm with another item count than the tracer's" chk arm --same-as "$rec/tracer-runs.md" REF-B.1 "$rec/same-f1.md" V1 L0 L1
+swap "$rec/same.md" "$rec/same-f2.md" "/^V1 run/ s/golden_sha256=$ha/golden_sha256=$hb/"
+t R8-f2 FAIL "does not carry the golden hash and the item count of REF-B.1" "an arm with another golden hash than the tracer's" chk run --same-as "$rec/tracer-runs.md" REF-B.1 "$rec/same-f2.md" V1 L0 L1
+t R8-f3 FAIL "V1 has no run line in the reference record" "the reference label did not run in the other record" chk run --same-as "$rec/arm-nr.md" V1 "$rec/same.md" V1 L0 L1
+t R8-t2 PASS "ok run V1" "no listed arm ran: nothing to compare" chk run --same-as "$rec/tracer-runs.md" REF-B.1 "$rec/arm-nr.md" V1
+t R8-f4 FAIL "usage" "--same-as without its label" chk run --same-as "$rec/tracer-runs.md"
+
+printf 'TRACER cap approved: $200.00 (2026-12-01)\nQUERY cap approved: $3.00 (2026-12-01)\n' > "$rec/dec.md"
+t R5-t1 PASS "ok spend" "the cap line is the decisions record's" chk spend "$rec/spend.md" TRACER --decisions "$rec/dec.md"
+printf 'TRACER cap approved: $250.00 (2026-12-01)\nTRACER spend: $210.00\n' > "$rec/dec-f1.md"
+t R5-f1 FAIL "not a copy of the decisions record's cap line" "a cap copied with a higher amount than the decisions record's" chk spend "$rec/dec-f1.md" TRACER --decisions "$rec/dec.md"
+printf '%s\nTRACER cap approved: $250.00 (2026-12-03)\nTRACER spend: $210.00\n' "$cap" > "$rec/dec-t2.md"
+t R5-t2 PASS "ok spend" "a raised cap: the first line is the copy, a later approval line follows" chk spend "$rec/dec-t2.md" TRACER --decisions "$rec/dec.md"
+t R5-f2 FAIL "the decisions record holds no cap line" "a label the decisions record has no cap line for" chk spend "$rec/spend.md" TRACER --decisions "$rec/reg.md"
+t R5-t3 PASS "ok start QUERY" "owner start with the cap copied from the decisions record" chk start "$rec/start.md" QUERY --decisions "$rec/dec.md" --before 'query-side arms recorded'
+printf 'QUERY cap approved: $3.00 (2026-11-30)\n' > "$rec/dec-other.md"
+t R5-f3 FAIL "not a copy of the decisions record's cap line" "a cap line whose date differs from the decisions record's (start)" chk start "$rec/start.md" QUERY --decisions "$rec/dec-other.md"
+t R5-t4 PASS "ok start LIVE-02" "a live label has no cap to compare" chk start "$rec/start-live.md" LIVE-02 --decisions "$rec/dec.md" --before 'inventory recorded'
+t R5-f4 FAIL "usage" "--decisions without its record" chk spend "$rec/spend.md" TRACER --decisions
+
+e_ok='E1 evaluation use: allowed (2026-12-02)'; e_no='E1 evaluation use: refused (2026-12-03)'; e3='E3 evaluation use: allowed (2026-12-01)'
+egress 'E1 evaluation use: refused (2026-12-01)' "$e_ok" "$e3"
+{ echo "$e_ok"; echo "$e3"; valid_arm V1 'shown better'; echo 'L0: not run (cap)'; } > "$rec/egr.md"
+t R4-t1 PASS "ok egress E1 E3" "the rows an arm needs read allowed; the record carries the register's last lines" chk egress "$rec/egr.md" E1 E3 --arms V1
+t R4-t2 PASS "ok egress E1 E3" "the same without arms: every row allowed" chk egress "$rec/egr.md" E1 E3
+egress "$e_ok" "$e_no" "$e3"
+t R4-f1 FAIL "not the last one of the egress register" "the record says allowed, the register's last line says refused" chk egress "$rec/egr.md" E1 E3 --arms V1
+swap "$rec/egr.md" "$rec/egr-f2.md" "s/^E1 evaluation use: .*/$e_no/"
+t R4-f2 FAIL "V1 ran although E1 does not read" "an arm ran although a row it needs is refused" chk egress "$rec/egr-f2.md" E1 E3 --arms V1
+{ echo "$e_no"; echo "$e3"; echo 'V1: not run (egress decision)'; valid_arm L0 'shown worse'; } > "$rec/egr-t3.md"
+t R4-t3 PASS "no listed arm ran" "a refused row: the arm that needs it did not run" chk egress "$rec/egr-t3.md" E1 E3 --arms V1
+t R4-t4 PASS "ok egress E3" "the local arm of the same record needs only the allowed row" chk egress "$rec/egr-t3.md" E3 --arms L0
+t R4-f3 FAIL "does not read 'evaluation use: allowed'" "the same record where every row must be allowed" chk egress "$rec/egr-t3.md" E1 E3
+{ cat "$rec/egr-t3.md"; echo 'E5 evaluation use: allowed (2026-12-01)'; } > "$rec/egr-f4.md"
+t R4-f4 FAIL "not the last one of the egress register" "an allowed line the register does not hold" chk egress "$rec/egr-f4.md" E5 --arms V1
+t R4-t5 PASS "no listed arm ran" "a row the owner left open: no line in the register, none in the record, the arm did not run" chk egress "$rec/egr-t3.md" E5 --arms V1
+t R4-f5 FAIL "L0 ran although E5 does not read" "a row the owner left open and an arm that ran" chk egress "$rec/egr-t3.md" E5 --arms L0
+egress 'E1 evaluation use: allowed' "$e3"
+t R4-f6 FAIL "malformed" "a register line without its date" chk egress "$rec/egr.md" E1 E3
+set_register "$e1_ok" "${all5[@]}"
+
+t ORD-t1 PASS "ok order" "'S-0: pass' lies above the owner start of the read" chk order "$rec/18.md" 'S-0: pass' 'SCORECARD owner start: .+'
+{ echo 'SCORECARD owner start: 2026-12-16'; echo 'S-0: pass'; } > "$rec/ord-f1.md"
+t ORD-f1 FAIL "lies above a line of" "the owner start written above 'S-0: pass'" chk order "$rec/ord-f1.md" 'S-0: pass' 'SCORECARD owner start: .+'
+t ORD-f2 FAIL "found 0 line" "no 'S-0: pass' line at all" chk order "$rec/18-nostart.md" 'S-0: pass' 'SCORECARD owner start: .+'
+{ echo 'SCORECARD owner start: 2026-12-16'; echo 'S-0: pass'; echo 'SCORECARD owner start: 2026-12-17'; } > "$rec/ord-f3.md"
+t ORD-f3 FAIL "lies above a line of" "one of two owner start lines above 'S-0: pass'" chk order "$rec/ord-f3.md" 'S-0: pass' 'SCORECARD owner start: .+'
+printf 'split addendum 1 sha256: %s new groups=3\nfit on manifest v1: kept=60\nbenchmark file built: 60 items\n' "$hc" > "$rec/ord-t2.md"
+t ORD-t2 PASS "ok order (3 patterns)" "three lines in their registered order" chk order "$rec/ord-t2.md" 'split addendum 1 sha256: .+' 'fit on manifest v1: .+' 'benchmark file built: .+'
+
+ready='G04-3: pass \(([0-9]+) of ([0-9]+) ready\)'
+echo 'G04-3: pass (992 of 1000 ready)' > "$rec/shr.md"
+t SHR-t1 PASS "ok share 992 of 1000" "a share above the registered minimum" chk share "$rec/shr.md" "$ready" 0.99
+echo 'G04-3: pass (99 of 100 ready)' > "$rec/shr-t2.md"
+t SHR-t2 PASS "ok share 99 of 100" "a share equal to the minimum" chk share "$rec/shr-t2.md" "$ready" 0.99
+echo 'G04-3: pass (989 of 1000 ready)' > "$rec/shr-f1.md"
+t SHR-f1 FAIL "is below 0.99" "'pass' written next to a share below the minimum" chk share "$rec/shr-f1.md" "$ready" 0.99
+echo 'G04-3: pass (5 of 0 ready)' > "$rec/shr-f2.md"
+t SHR-f2 FAIL "not a share" "a total of zero" chk share "$rec/shr-f2.md" "$ready" 0.99
+echo 'G04-3: pass (1001 of 1000 ready)' > "$rec/shr-f3.md"
+t SHR-f3 FAIL "not a share" "a part above its total" chk share "$rec/shr-f3.md" "$ready" 0.99
+t SHR-f4 FAIL "usage" "a pattern with one number" chk share "$rec/shr.md" 'G04-3: pass \(([0-9]+) of [0-9]+ ready\)' 0.99
+t SHR-f5 FAIL "expected exactly one line" "no line of the pattern" chk share "$rec/reg.md" "$ready" 0.99
+
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"
 

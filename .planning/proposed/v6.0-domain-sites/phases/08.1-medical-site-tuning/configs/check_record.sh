@@ -12,16 +12,25 @@
 #                                       HEAD and that same commit; the files under configs are SHA256SUMS and exactly
 #                                       its entries, on disk and at that commit, hashes equal; a hash line of the
 #                                       record for the gates file or SHA256SUMS is true; then "guards"
-#   start <record> <LABEL>... [--before <PATTERN>...]
+#   start <record> <LABEL>... [--decisions <01 record>] [--before <PATTERN>...]
 #                                       R0-11: "<LABEL> owner start: <date>" lies above the label's spend line, above
 #                                       every run line of the record and above every line a pattern names; an
-#                                       experiment label has its cap line above it
-#   spend <record> <LABEL>...           R0-5: well-formed cap line(s) before the one spend line; spend <= last cap
-#   run|arm [--valid] [--injection] [--same] <record> <LABEL>...
+#                                       experiment label has its cap line above it; --decisions as for "spend"
+#   spend <record> <LABEL>... [--decisions <01 record>]
+#                                       R0-5: well-formed cap line(s) before the one spend line; spend <= last cap;
+#                                       --decisions: the label's first cap line equals the decisions record's last
+#                                       cap line of that label
+#   run|arm [--valid] [--injection] [--same] [--same-as <record> <LABEL>] <record> <LABEL>...
 #                                       one run line or one not-run line per label, never both; valid=no needs its
 #                                       "<LABEL> invalid: <kind>" line; "arm" needs both reading lines of a valid run;
 #                                       no reading line otherwise; --valid refuses not-run and valid=no; --injection
-#                                       needs the injection count line of a run; --same: one golden hash and count
+#                                       needs the injection count line of a run; --same: one golden hash and count;
+#                                       --same-as: every run line carries the golden hash and the item count of that
+#                                       label's run line in the other record (R0-8 across records)
+#   egress <record> <ROW>... [--arms <LABEL>...]
+#                                       R0-4: for each row the record's "<ROW> evaluation use:" line is the last one
+#                                       of the egress register's decisions log (none when the log has none); every
+#                                       row reads "allowed", or, with --arms, no listed label has a run line
 #   runs <record> <json> <LABEL>...     the number file's "runs" holds exactly the listed labels that ran, each equal
 #                                       to its run line
 #   items <json> <KEY> <MIN> [<FIELD>[=<number>]...]   the value at KEY ("." is the top level) is an array of at
@@ -30,6 +39,10 @@
 #   line|one|absent <file> <PATTERN>... each pattern matches at least one | exactly one | no line
 #   each <file> <PATTERN with %L> <LABEL>...   exactly one line per label
 #   copied [--last] <copy> <source> <PATTERN>...   one line in the copy, equal to the source's one (or last) line
+#   order <file> <PATTERN> <PATTERN>... each pattern matches a line, and every line of a pattern lies above every
+#                                       line of the next pattern
+#   share <file> <PATTERN> <MIN>        exactly one line matches; its two groups are whole numbers "part" and "total",
+#                                       part <= total, total >= 1 and part / total >= MIN (a decimal from 0 to 1)
 #   skipped <record> --line <PATTERN>... [--none-ran <LABEL>...] [--absent <PATTERN>...]
 #                                       a skip branch holds: reason line(s) once each, no listed arm ran, no listed line
 #   implies <file> <FAMILY> <IF> (has|lacks <file> <PATTERN> | valid <file> <LABEL>)...
@@ -293,8 +306,32 @@ def money_rows(lines, label, kind, rx):
     return rows
 
 
+def take_decisions(args, usage):
+    """Split off '--decisions <record>'; returns the other arguments and the lines of that record, or None."""
+    if "--decisions" not in args:
+        return args, None
+    at = args.index("--decisions")
+    if at + 1 >= len(args) or "--decisions" in args[at + 2:]:
+        fail("usage: " + usage)
+    return args[:at] + args[at + 2:], lines_of(args[at + 1], "decisions record")
+
+
+def cap_copy(lines, label, decisions):
+    """R0-5: the label's first cap line is a copy of the decisions record's last cap line of that label."""
+    prefix = label + " cap approved:"
+    theirs = [line for line in decisions if line.startswith(prefix)]
+    money_rows(decisions, label, "cap approved", CAP_TAIL)
+    mine = [line for line in lines if line.startswith(prefix)]
+    if not theirs:
+        fail("%s: the decisions record holds no cap line" % label)
+    if not mine or mine[0] != theirs[-1]:
+        fail("%s: the first cap line is not a copy of the decisions record's cap line" % label)
+
+
 def mode_spend(args):
-    need(args, 2, "spend <record> <LABEL>...")
+    usage = "spend <record> <LABEL>... [--decisions <01 record>]"
+    args, decisions = take_decisions(args, usage)
+    need(args, 2, usage)
     lines = lines_of(args[0], "record")
     for label in map(label_of, args[1:]):
         caps, spends = money_rows(lines, label, "cap approved", CAP_TAIL), money_rows(lines, label, "spend", SPEND_TAIL)
@@ -304,14 +341,17 @@ def mode_spend(args):
             fail("%s: a cap line follows the spend line" % label)
         if spends[0][1] > caps[-1][1]:
             fail("%s: spend is above the cap" % label)
+        if decisions is not None:
+            cap_copy(lines, label, decisions)
     print("ok spend %s" % " ".join(args[1:]))
 
 
 def mode_start(args):
-    usage = "start <record> <LABEL>... [--before <PATTERN>...]"
+    usage = "start <record> <LABEL>... [--decisions <01 record>] [--before <PATTERN>...]"
     need(args, 2, usage)
     cut = args.index("--before") if "--before" in args else len(args)
-    labels, patterns = args[1:cut], args[cut + 1:]
+    head, decisions = take_decisions(args[:cut], usage)
+    labels, patterns = head[1:], args[cut + 1:]
     if not labels or (cut < len(args) and not patterns):
         fail("usage: " + usage)
     lines = lines_of(args[0], "record")
@@ -329,6 +369,8 @@ def mode_start(args):
         if not LIVE_LABEL.match(label):
             if not any(cap[0] < first and cap[2] <= started for cap in money_rows(lines, label, "cap approved", CAP_TAIL)):
                 fail("%s: no cap line, dated on or before the start, lies above the owner start line" % label)
+            if decisions is not None:
+                cap_copy(lines, label, decisions)
         late = [what for index, what in below + [(row[0], "the spend line") for row in money_rows(lines, label, "spend", SPEND_TAIL)] if index < first]
         if late:
             fail("%s: %s lies above the owner start line" % (label, late[0]))
@@ -389,15 +431,28 @@ def check_arm(lines, label, readings=False, need_valid=False, injection=False):
 
 
 def mode_arm(mode, args):
-    flags = set()
-    while args and args[0] in ("--valid", "--injection", "--same"):
-        flags.add(args[0])
-        args = args[1:]
-    need(args, 2, "%s [--valid] [--injection] [--same] <record> <LABEL>..." % mode)
+    usage = "%s [--valid] [--injection] [--same] [--same-as <record> <LABEL>] <record> <LABEL>..." % mode
+    flags, same_as = set(), None
+    while args and args[0] in ("--valid", "--injection", "--same", "--same-as"):
+        if args[0] == "--same-as":
+            if len(args) < 3 or same_as is not None:
+                fail("usage: " + usage)
+            same_as, args = (args[1], args[2]), args[3:]
+        else:
+            flags.add(args[0])
+            args = args[1:]
+    need(args, 2, usage)
     lines = lines_of(args[0], "record")
     states = [check_arm(lines, label, mode == "arm", "--valid" in flags, "--injection" in flags) for label in args[1:]]
-    if "--same" in flags and len({(s["golden"], s["items"]) for s in states if s["ran"]}) > 1:
+    ran = {(s["golden"], s["items"]) for s in states if s["ran"]}
+    if "--same" in flags and len(ran) > 1:
         fail("manifest_mismatch: the run lines carry different golden hashes or item counts")
+    if same_as is not None and ran:
+        other = arm_state(lines_of(same_as[0], "reference record"), same_as[1])
+        if other is None or not other["ran"]:
+            fail("manifest_mismatch: %s has no run line in the reference record" % same_as[1])
+        if ran != {(other["golden"], other["items"])}:
+            fail("manifest_mismatch: a run line does not carry the golden hash and the item count of %s in the reference record" % same_as[1])
     print("ok %s %s" % (mode, " ".join(args[1:])))
 
 
@@ -485,6 +540,32 @@ def mode_copied(args):
         if one_line(copy, pattern, "copy, " + pattern) != found[-1]:
             fail("the copied line differs from its source: %s" % pattern)
     print("ok copied (%d patterns)" % (len(args) - 2))
+
+
+def mode_order(args):
+    need(args, 3, "order <file> <PATTERN> <PATTERN>...")
+    lines, last, before = lines_of(args[0]), -1, None
+    for pattern in args[1:]:
+        rows = [index for index, line in enumerate(lines) if whole(pattern).match(line)]
+        if not rows:
+            fail("order: found 0 line(s): %s" % pattern)
+        if rows[0] <= last:
+            fail("order: a line of '%s' lies above a line of '%s'" % (pattern, before))
+        last, before = rows[-1], pattern
+    print("ok order (%d patterns)" % (len(args) - 1))
+
+
+def mode_share(args):
+    usage = "share <file> <PATTERN with two numbers> <MIN>"
+    need(args, 3, usage, exact=True)
+    if not re.fullmatch(r"0(\.[0-9]+)?|1(\.0+)?", args[2]) or whole(args[1]).groups != 2:
+        fail("usage: " + usage)
+    part, total = whole(args[1]).match(one_line(lines_of(args[0]), args[1])).groups()
+    if not re.fullmatch(r"[0-9]+", part or "") or not re.fullmatch(r"[0-9]+", total or ""):
+        fail("share: the two groups of the pattern are not whole numbers")
+    if int(total) < 1 or int(part) > int(total) or Decimal(int(part)) < Decimal(args[2]) * int(total):
+        fail("share: %s of %s is below %s, or not a share" % (part, total, args[2]))
+    print("ok share %s of %s" % (part, total))
 
 
 def mode_skipped(args):
@@ -715,6 +796,37 @@ def copied_customer_data(lines, rows):
         if [line for line in lines if line.startswith(row + " customer data:")] != [last]:
             fail("the record's '%s customer data:' line is not the last one of the egress register's decisions log" % row)
     return status
+
+
+def evaluation_use(row):
+    """The last evaluation-use line of a row in the egress register's decisions log (None when it has none), and whether it reads allowed."""
+    prefix = row + " evaluation use:"
+    log = [line for line in register(EGRESS) if line.startswith(prefix)]
+    for line in log:
+        if not re.fullmatch(r" (allowed|refused) \(" + DATE + r"\)", line[len(prefix):]):
+            fail("the egress register holds a malformed '%s' line" % prefix)
+    return (log[-1], log[-1].startswith(prefix + " allowed ")) if log else (None, False)
+
+
+def mode_egress(args):
+    usage = "egress <record> <ROW>... [--arms <LABEL>...]"
+    need(args, 2, usage)
+    cut = args.index("--arms") if "--arms" in args else len(args)
+    rows, labels = args[1:cut], args[cut + 1:]
+    if not rows or (cut < len(args) and not labels) or any(not re.fullmatch(r"E[0-9]+", row) for row in rows):
+        fail("usage: " + usage)
+    lines, closed = lines_of(args[0], "record"), []
+    for row in rows:
+        last, allowed = evaluation_use(row)
+        if [line for line in lines if line.startswith(row + " evaluation use:")] != ([last] if last else []):
+            fail("the record's '%s evaluation use:' line is not the last one of the egress register's decisions log" % row)
+        closed += [] if allowed else [row]
+    ran = [label for label in map(label_of, labels) if any(line.startswith(label + " run: ") for line in lines)]
+    if closed and not labels:
+        fail("%s: the egress register does not read 'evaluation use: allowed' (R0-4)" % ", ".join(closed))
+    if closed and ran:
+        fail("%s ran although %s does not read 'evaluation use: allowed' in the egress register (R0-4)" % (", ".join(ran), ", ".join(closed)))
+    print("ok egress %s%s" % (" ".join(rows), " (not allowed: %s; no listed arm ran)" % ", ".join(closed) if closed else ""))
 
 
 def mode_candidate(args):
@@ -994,6 +1106,9 @@ MODES = {
     "absent": lambda a: mode_line("absent", a),
     "each": mode_each,
     "copied": mode_copied,
+    "order": mode_order,
+    "share": mode_share,
+    "egress": mode_egress,
     "skipped": mode_skipped,
     "implies": mode_implies,
     "grants": mode_grants,
