@@ -19,7 +19,7 @@ package_legitimacy_03_1_04:
 last_activity: 2026-11-28
 current_phase: "06.2"
 current_phase_name: Query Layer Additions (4.3, 5.2.1, 6.2, 6.3, 7 still open; see Current Position)
-last_activity_desc: Quick 261128-qph - scoped Next build file tracing (no whole-project trace)
+last_activity_desc: Quick 261128-wj6 - rag-release-gate runs only by manual dispatch
 ---
 
 # Project State
@@ -232,6 +232,7 @@ None yet.
 | 261128-qka | zh and it copy for the Phase 4 retrieval switch box (Config UI), with the 04.4-24 IDF keys | 2026-11-28 | 9f21003e | [261128-qka-phase4-switch-i18n](./quick/261128-qka-phase4-switch-i18n/) |
 | 261128-sex | Release gate judge speed: DeepEval and Ragas concurrently, judge max_concurrency 4 -> 12 | 2026-11-28 | e09a1bfc | [261128-sex-release-gate-judge-speed](./quick/261128-sex-release-gate-judge-speed/) |
 | 261128-uxy | Release gate nightly_absolute in report mode (owner decision); judge_floors, pr_smoke stay enforced | 2026-11-28 | f22510a1 | [261128-uxy-nightly-absolute-release-gate-sub-gate-i](./quick/261128-uxy-nightly-absolute-release-gate-sub-gate-i/) |
+| 261128-wj6 | rag-release-gate runs only by manual dispatch (push trigger removed) | 2026-11-28 | f2de7b42 | [261128-wj6-release-gate-manual-only](./quick/261128-wj6-release-gate-manual-only/) |
 | 261128-wzt | nightly.yml manual-only (tier input, no schedule) | 2026-11-28 | 3222bb08 | [261128-wzt-nightly-yml-manual-only](./quick/261128-wzt-nightly-yml-manual-only/) |
 
 ### Roadmap Evolution
