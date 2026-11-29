@@ -107,3 +107,4 @@ Still requires the owner in person (queue these for the morning):
 - After 05.3 lands: owner runs the gate manually before deploys that change RAG behaviour; carry-forward plan (05.3-60+) skips runs with no RAG-affecting change.
 - Do not delete the gate: domain scorecards (DOM-01..14) depend on live judged scores.
 - All paid runs (live eval, gate, nightly, judge-calibration, deploys) are started by the owner manually (owner order 2026-11-29 ~12:12Z).
+- OWNER (2026-11-29 ~12:25Z, in person): whenever a release-gate run (or any other paid run) seems needed, ASK the owner first and say whether it is really necessary: why, what it would catch that the free checks (pr-smoke, smoke tests) do not, the expected cost, and the recommendation (run / skip). Never start or ask an executor to start it without the owner's yes.
