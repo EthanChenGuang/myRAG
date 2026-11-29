@@ -55,6 +55,13 @@ with one it asks for the lines of the cleanup (`--closed-label`). Cleanup is nev
 step and the go of a write run reported as `cleanup` are not held by a phase outcome line. The reading `restore: not
 needed (no deployment was made)` does not stand beside the start line of an arm of the scorecard. A layer line can be
 compared with another layer line of the record (`layer-state --equals-label`).
+
+Revision 9. A state that a plan puts back later is recorded once, before the plan first changes it, and a task that is
+run again after decision 46 (a) keeps that recording (`first-state`: plan 10-21, the variables of the deployment; plan
+10-17, the terminology layer). The reading `restore: not needed (no deployment was made)` does not stand either beside a
+saved preflight of an arm that passed, unless the owner said that no deploy was run for that step. A write run reported
+as `cleanup` passes a phase outcome line only when its own plan was ended by decision 46 (b) and its go is not earlier
+than that answer (`owner-go`).
 """
 import argparse
 import csv
@@ -328,7 +335,7 @@ def cap_refused(step, said=''):
     return False
 
 
-def not_run(body, step):
+def not_run(body, step, preflight_dir=None):
     """The registered reading that says the step never started, or None.
 
     A reading that gives `cap not approved` as its reason counts only while the README line of that cap is an answer
@@ -340,8 +347,9 @@ def not_run(body, step):
             if 'cap not approved' in said and not cap_refused(step, said):
                 continue
             # Revision 8 (rule G16-11): every arm's step starts with a deployment, so "no deployment was made" cannot
-            # stand beside the start line of an arm; the restore is then a step that has to run.
-            if step in CLEANUP_STEPS and any(started_line(body, opened) for opened in CLEANUP_STEPS[step]):
+            # stand beside the start line of an arm; the restore is then a step that has to run. Revision 9 (plan check
+            # E9-2): nor beside a saved preflight of an arm that passed, unless the owner said no deploy was run for it.
+            if step in CLEANUP_STEPS and any(deploy_owed(body, opened, preflight_dir) for opened in CLEANUP_STEPS[step]):
                 continue
             return alternative[0]
     return None
@@ -382,6 +390,17 @@ def step_opened(bodies, step, preflight_dir):
     return bool(said) and said[-1] == 'ok preflight'
 
 
+def deploy_owed(body, step, preflight_dir=None):
+    """Revision 9 (rule G16-11, plan check E9-2): may this step of an arm have deployed? The one definition behind the
+    reading `restore: not needed (no deployment was made)`. It is `step_opened` (the start line of the step, or its saved
+    preflight that ends `ok preflight`), with one exception: a step without a start line whose record carries the line
+    `owner ran no deploy for <step id>: <UTC time, YYYY-MM-DDTHH:MM>`, which a session writes only from the owner's
+    reply. Beside a start line that line changes nothing."""
+    if not step_opened([body], step, preflight_dir or PRIV + '/preflight'):
+        return False
+    return started_line(body, step) or not has_line(body, r'owner ran no deploy for ' + re.escape(step) + r': ' + ISO_MINUTE)
+
+
 def write_ids(prefix, record, log):
     """Revision 7: every write id of one plan (`W-<plan>-<n>`) that a line the check reads names, in the record (go lines,
     `not made` lines and the id a superseded run points to) and in the operations file (report and write lines), each with
@@ -415,7 +434,13 @@ def cmd_owner_go(args):
     Revision 8 (rule V-14). A write run that undoes a state its own plan created (the terminology layer put back after
     the owner ended the plan) is reported as `<UTC time> report <write id> cleanup ...`. It is no start in the sense of
     rule G16-12, so an outcome line does not hold it; everything else is asked of it as of any write run: its report,
-    one go of the owner after the report, its write lines after the go."""
+    one go of the owner after the report, its write lines after the go.
+
+    Revision 9 (plan check F9-1). The word `cleanup` alone opens nothing. The write run passes the outcome line only when
+    a record of its own plan carries that plan's own outcome line `legal scorecard: not built (plan <plan id> stopped:
+    ...; owner decision 46)` beside the timed answer `decision 46 (<plan id>): (b) <UTC time>`, and its go is at or after
+    that answer (`ended_by_owner`). A report that reads `cleanup` without this is the report of an ordinary write run,
+    and the outcome lines of the phase hold it as they hold any other."""
     record, log = text(args.record), text(args.operations)
     wanted = list(args.writes or [])
     if args.all:
@@ -451,7 +476,8 @@ def cmd_owner_go(args):
             fail(f'{args.record}: no line "owner go {write}: <UTC time, YYYY-MM-DDTHH:MM>": the owner gives the go for each write run (decision 41 (a))')
             continue
         said = re.findall(r'^(?:[-*] )?`?' + ISO_MINUTE + r'\S* report ' + mark + r'(?![0-9A-Za-z-])[ \t]+([^\s:,]+)', log, re.M)
-        cleanup = bool(said) and all(word == 'cleanup' for word in said)
+        ended = ended_by_owner('10-' + write[2:4], [record] + [body for _, body in phase_records(args.rec)])
+        cleanup = bool(said) and all(word == 'cleanup' for word in said) and ended is not None and go[-1] >= ended
         for path, why in ([] if cleanup else outcome_gate('10-' + write[2:4], go[-1], args.rec)):
             fail(f'{path} {why}: write run {write}, with its go of {go[-1]}, needs the owner\'s line "after outcome: run <plan ids> <UTC time>" naming plan 10-{write[2:4]} in that record, written at or before the go (rule G16-12)')
         if not reports or reports[0] > go[-1]:
@@ -464,6 +490,18 @@ def cmd_owner_go(args):
 
 PLAN_ID = r'10-[0-9]{2}'
 OUTCOME = r'legal scorecard: not built \('
+
+
+def ended_by_owner(plan, bodies):
+    """Revision 9 (rule V-15, plan check F9-1): the UTC minute at which the owner ended `plan` by decision 46 (b), or None.
+
+    Read from a record that carries the plan's own outcome line `legal scorecard: not built (plan <plan id> stopped: ...;
+    owner decision 46)` and, in the same record, the timed answer `decision 46 (<plan id>): (b) <UTC time>`. The outcome
+    line of another plan, or of this plan for another cause, is no end of this plan by the owner."""
+    mark = LINE + OUTCOME + r'plan ' + re.escape(plan) + r' stopped: [^\n]*; owner decision 46\)'
+    answer = LINE + r'decision 46 \(' + re.escape(plan) + r'\): \(b\) (' + ISO_MINUTE + r')\b'
+    times = [at for body in bodies if re.search(mark, body, re.M) for at in re.findall(answer, body, re.M)]
+    return max(times) if times else None
 
 
 def check_stop_answers(record_path):
@@ -2086,7 +2124,7 @@ def cmd_owner_started(args):
         check_listed(step, 'owner', args.owner_steps)
         if has_line(body, r'owner-start breach ' + mark + r'\b'):
             fail(f'{args.record}: step {step} carries an owner-start breach; its result is not accepted (rule V-13)')
-        reading = not_run(body, step)
+        reading = not_run(body, step, args.preflight_dir)
         if reading:
             # A registered not-run reading: the step has no start line and no preflight, and a start line beside it is a contradiction.
             if owner_line(body, step):
@@ -2104,6 +2142,68 @@ def cmd_owner_started(args):
                 fail(f'{args.record}: the line "actual {step}: $<amount>" is missing or differs from the recomputed ${amount:.2f}')
             if not positive and said not in (None, 0.0):
                 fail(f'{args.record}: "actual {step}: ${said:.2f}" stands without a usage line of the step')
+
+
+# Revision 9 (rule V-14, plan check E9-1). A state that a plan puts back later is recorded once, before the plan first
+# changes it; a task that is run again after decision 46 (a) keeps that first recording. Per plan: the label of the one
+# record line that carries the recording, where that line carries its UTC time, and the lines whose time shows that the
+# plan may have changed the state since (the go of a write run of the layer; the start of a step of an arm, which begins
+# with a deployment). The second kind is read wherever it stands in a line, so a line kept as `earlier attempt (...): ...`
+# counts as well.
+FIRST_STATE = {
+    '10-17': ('layer before', r'\brecorded (' + ISO_MINUTE + r')', r'owner go W-17-[0-9]{1,2}: (' + ISO_MINUTE + r')'),
+    '10-21': ('state to restore recorded', r'^(' + ISO_MINUTE + r')',
+              r'(?:owner started OS-21-[123]|step OS-21-[123] started by the session): (' + ISO_MINUTE + r')'),
+}
+
+
+def cmd_first_state(args):
+    """Rule V-14 (revision 9, plan check E9-1): what a plan puts back is the state from before its FIRST change.
+
+    The record carries exactly one line of the recording (plan 10-21: `state to restore recorded: <UTC time>, <n>
+    variables`; plan 10-17: `layer before: version <n>, entries sha256 <hash>, recorded <UTC time>`), and its time is not
+    later than the first line that shows a change (the start of a step of an arm; the go of a write run). A second such
+    line, or a later time, is a recording made again by a task that was run again, after the state had changed.
+
+    `--names <label>` (plan 10-21): the recording lists one line `<label>: <NAME> <SHA-256 of its value>` per variable,
+    as many as its line says and no name twice (one word in place of the hash, `unreadable`, for a value the read call
+    does not return). `--equals <label>`: the lines `<label>: <NAME> <hash>` read after the restore hold the same names
+    with the same second word, so `environment restored: yes` is read against the first recording and against nothing
+    else."""
+    if args.plan not in FIRST_STATE:
+        fail(f'no first state is registered for plan {args.plan} (registered: {", ".join(sorted(FIRST_STATE))})')
+        return
+    label, timed, changed = FIRST_STATE[args.plan]
+    body = text(args.record)
+    said = re.findall(LINE + re.escape(label) + r': ([^\n]*)', body, re.M)
+    if len(said) != 1:
+        fail(f'{args.record}: {len(said)} lines "{label}: ...": the state is recorded once, before the plan first changes it, and a task that is run again keeps that line (rule V-14, revision 9)')
+        return
+    when = re.search(timed, said[0])
+    if not when:
+        fail(f'{args.record}: the line "{label}: ..." carries no UTC time of its recording (YYYY-MM-DDTHH:MM)')
+        return
+    later = sorted(re.findall(changed, body))
+    if later and when.group(1) > later[0]:
+        fail(f'{args.record}: the line "{label}: ..." was recorded at {when.group(1)}, after the plan may have changed the state ({later[0]}): it is not the state from before the first change, which is the one that is put back (rule V-14, revision 9)')
+    if args.equals and not args.names:
+        fail('--equals qualifies --names')
+    if not args.names:
+        return
+    listed = lambda name: re.findall(LINE + re.escape(name) + r': ([A-Za-z_][A-Za-z0-9_]*) (\S+?)`?\s*$', body, re.M)
+    before = listed(args.names)
+    count = re.search(r'\b([0-9]+) variables?\b', said[0])
+    if len(dict(before)) != len(before):
+        fail(f'{args.record}: a variable is listed twice under "{args.names}: ...": the list holds each variable of the production environment once, and a second list is a state recorded a second time')
+    elif not before or not count or int(count.group(1)) != len(before):
+        fail(f'{args.record}: {len(before)} line(s) "{args.names}: <NAME> <hash>" beside the line "{label}: {said[0][:60]}", which must name that number of variables')
+    elif args.equals:
+        after = listed(args.equals)
+        differ = sorted({name for name, _ in set(before) ^ set(after)})
+        if len(dict(after)) != len(after):
+            fail(f'{args.record}: a variable is listed twice under "{args.equals}: ...": one list stands, and the lines of an earlier attempt are kept behind `earlier attempt (...)` or in the operations file (rule V-14)')
+        elif differ:
+            fail(f'{args.record}: the lines "{args.equals}: ..." do not hold the names and hashes of the first recording ({len(differ)} name(s) differ: {", ".join(differ[:8])}): the deployment is not back in the state from before the first deploy (rule G16-11)')
 
 
 ESTIMATE = re.compile(r'^(?:[-*] )?`?estimate (OS-[0-9]{2}-[0-9]) (\S+) (\S+) (\S+): ([0-9][0-9.eE+]*)\b', re.M)
@@ -3069,6 +3169,7 @@ def main():
             path('--usage', action='append'), path('--owner-steps', default=OWNER_STEPS), path('steps', nargs='+'))
     command('owner-started', cmd_owner_started, path('--record', required=True), path('--owner-steps', default=OWNER_STEPS),
             path('--preflight-dir'), path('--usage', action='append'), path('--prices'), path('steps', nargs='+'))
+    command('first-state', cmd_first_state, path('--plan', required=True), path('--record', required=True), path('--names'), path('--equals'))
     for name, function in (('scorecard-files', cmd_scorecard_files), ('scorecard-runs', cmd_scorecard_runs), ('verdict', cmd_verdict), ('public-kind', cmd_public_kind)):
         command(name, function, path('--rec', default=REC), path('--priv', default=PRIV), path('--configs', default=CONFIGS),
                 path('--ledger', default='eval/decisions/test-split-ledger.jsonl'), path('--public-ids'))

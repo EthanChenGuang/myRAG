@@ -273,6 +273,19 @@ Carried to execution in revision 7 (each with the plan and task that handles it 
 
 Carried to execution in revision 8 (each with the plan and task that handles it and the check that would catch it): the table "Carried to execution" of `10-REVISION-8-LEDGER.md`, which holds the complete current list: the rows of revisions 5 to 7 that still stand and the warnings of iteration 8.
 
+## Revision 9 additions (targeted re-check after revision 8, 2026-11-29)
+
+| Property | Plans | Check that can fail |
+|----------|-------|---------------------|
+| The state the site is put back to, and that `environment restored: yes` is read against, is the one from before the first deploy, also when a task was run again after decision 46 (a) (E9-1) | 10-21 task 3, on both paths that require the restore | `first-state --plan 10-21 --names 'state to restore' --equals 'state after restore'`: exactly one line `state to restore recorded: <UTC time>, <n> variables`, not later than the first start line of a step of an arm (also one kept behind `earlier attempt (...)`); `<n>` lines `state to restore: <NAME> <hash>`, no name twice; the lines `state after restore: <NAME> <hash>` hold the same names with the same hashes. Fixture self-test part 10: a stop after a deploy, answer (a), a task run again that records again (fails) and one that keeps the first recording (passes) |
+| The layer of L before the first import is recorded once (E9-1, sweep) | 10-17 task 1; task 3 on the ended path | `first-state --plan 10-17`: exactly one line `layer before: ..., recorded <UTC time>`, not later than the first line `owner go W-17-<n>` |
+| `restore: not needed (no deployment was made)` stands only while no step of an arm may have deployed (E9-2) | 10-21 task 3 | `owner-started OS-21-5`: the reading is refused beside a start line of OS-21-1, OS-21-2 or OS-21-3, and beside a saved preflight of one of them that ends `ok preflight` unless that step has no start line and the line `owner ran no deploy for <step id>: <UTC time>` stands; the alternative of the verify passes with the reading only when step OS-21-5 has no start line, so only when the helper accepted it |
+| A write run reported as `cleanup` passes a phase outcome line only after its own plan was ended by decision 46 (b) (F9-1) | 10-17 task 3 | `owner-go --all W-17`: the plan's own outcome line with its timed answer `decision 46 (10-17): (b) <UTC time>`, and a go at or after that answer; otherwise the outcome lines of the phase hold the write run |
+
+Carried to execution in revision 9 (each with the plan and task that handles it and the check that would catch it): the carry tables of `10-REVISION-9-LEDGER.md`, which hold the complete current list: the rows of revisions 5 to 8 that still stand and the items of the targeted re-check that were not fixed.
+
+Manual-only, added in revision 9: that the owner ran no `deploy` for a step whose preflight passed cannot be read from a file; the check reads that the line taken from the owner's reply stands. That `score-arm.sh` runs `restore`, and nothing else, under step OS-21-5 is read in the script by the phase verifier (E9-3). The lines of the state to restore and of the state after the restore are written by the session from read calls (a saved answer would hold the values); the phase verifier reads the variable names of `rag-leg` against them.
+
 Manual-only, added in revision 8: that the owner closed the station, deleted the key or deleted the pod cannot be read from a file; the checks read that the line taken from the owner's reply stands before the plan can end. That no local process is left is read from the line the session writes after `stack.sh stop`.
 
 Manual-only, added in revision 7: that the reviewer, and not a session, relabelled an item that the read before the promotion named cannot be read from a file; the checks read that the last saved answer of the export route passes both rules and that it was read before the station was closed.
