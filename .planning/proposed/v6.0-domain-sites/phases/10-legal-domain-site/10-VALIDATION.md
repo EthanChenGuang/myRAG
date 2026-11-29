@@ -19,7 +19,7 @@ This phase writes no product code. Its checks are on record files, registration 
 
 | Property | Value |
 |----------|-------|
-| **Framework** | the phase's check helper `checks/phase10_checks.py` (revision 2, rule V-12 of `10-GATES.md`: read-only, standard library, no network call; `scorecard-files`, `scorecard-runs` and, since revision 3, `attributes` import the repository's own contracts; 37 commands after revision 3), shell checks (`grep`, `git`, `python3 -c`) and the repository's own contract validators, run read-only |
+| **Framework** | the phase's check helper `checks/phase10_checks.py` (revision 2, rule V-12 of `10-GATES.md`: read-only, standard library, no network call; `scorecard-files`, `scorecard-runs` and, since revision 3, `attributes` import the repository's own contracts; 38 commands after revision 3), shell checks (`grep`, `git`, `python3 -c`) and the repository's own contract validators, run read-only |
 | **Config file** | none; the checks are the `<verify>` commands of each plan |
 | **Quick run command** | the task's own `<automated>` line |
 | **Full suite command** | every plan's `<automated>` lines in wave order, then the registration re-check and the ledger validation |
@@ -137,7 +137,8 @@ Each task's `<automated>` line greps a fixed record line that its action names, 
 
 | Property | Plans | Check that can fail |
 |----------|-------|---------------------|
-| Pre-send checks run before the owner's first paid command | every plan with an owner-started step | `preflight` output saved by the owner; `owner-started --preflight-dir` |
+| Pre-send checks run before the first paid command of a step, whoever starts it | every plan with a paid or live step | saved `preflight` output; `owner-started --preflight-dir` or `auto-step` |
+| Amended rule V-13: an automatic step has an estimate under $3.00 in the commit it started from, an actual line from provider-reported usage, and a flag when the actual is $3.00 or more; otherwise the owner's yes | 10-03, 10-05, 10-11, 10-12, 10-14, 10-15, 10-17, 10-19 | `auto-step` (with `--usage` in the plan's closing task) |
 | Spend from provider-reported usage, prices from the committed price file, no usage from a vendor row that is not allowed | 10-03, 10-05, 10-06, 10-07, 10-11 to 10-19, 10-21 | `spend --prices --head` (and `--runs-under` for application runs) |
 | Each run records its own starting commit | 10-03, 10-06, 10-07, 10-11, 10-21 (in-memory runs); harness runs by `run.json` | `pushed --run-head` per run file |
 | G5-8 and G5-9 | 10-02, 10-03 | `tiers`, `exp1-subset` |

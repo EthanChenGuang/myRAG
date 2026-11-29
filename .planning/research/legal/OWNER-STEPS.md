@@ -210,7 +210,7 @@ Decision 32 part (i), revision 2: it is recorded once per vendor row of the egre
 - Read the licence pages in a browser tool and save the wording; download the corpus (free, polite, resumable); convert, count and estimate.
 - Operate `myrag-legal` through the Management API token (schema, migrations, grants check, tenant and admin rows), logging every operation in the ledger.
 - Set Vercel environment variables on `rag-leg`. Revision 2 (rule V-13): they create no deployment; you start each one (Part 6).
-- Revision 2 (rule V-13): they start no paid or live step. They write the scripts, registers and command files, stop at a checkpoint, and after your run they read the output files and write the records.
+- Revision 3 (your amendment of rule V-13): they run a paid step themselves only when its estimate, written before the run, is under $3.00 (Part 6, list 1), and never a deployment. Revision 2 (rule V-13): they start no other paid or live step. They write the scripts, registers and command files, stop at a checkpoint, and after your run they read the output files and write the records.
 - v2: write the licence and data-egress registers from the primary pages; build the dictionary and tenant files privately; prepare the arms of plans 10-11 to 10-19, which you start (in memory or in local processes against the legal database, without changing the deployed site; Part 6); register the scorecard's files before it runs. They ask for your "go" before the scorecard reads the sealed real set (plan 10-21), and every deployment, the GPU machine and every run is started by you; your settings decision is asked after the verdict (plan 10-23). They never read general production: its values for Reference B come from you (decision 22).
 
 They never touch production or the medical project, never commit corpus or golden text, and never change a default in the repository.
@@ -230,7 +230,7 @@ Never give any session a classic token for this account or connect this account'
 
 ## Part 6. Owner-started steps (revision 2, 2026-11-29; rule V-13 of `10-GATES.md`)
 
-Your order of 2026-11-29: everything that costs money is started by you. No session starts a call to a model, embedding or reranker API, a live evaluation, a release-gate or nightly run, or a deployment. Each such step is a checkpoint in its plan:
+Your order of 2026-11-29: everything that costs money is started by you. You amended it later that day (about 13:55Z): a step estimated under $3.00 runs automatically; the amended rule and the two lists are below. No session starts a call to a model, embedding or reranker API, a live evaluation, a release-gate or nightly run, or a deployment. Each such step is a checkpoint in its plan:
 
 - The session prepares the command files without any paid call, checks that the rules and files are registered on the remote branch, prints the commands below with every path filled in, and stops.
 - You run the commands in a terminal on the prepared checkout, with the keys in your own environment or the proxy. No key value is written to a file or a chat. `$S` is the plan's scratch directory; `C` is `.planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/configs`; `G` is `eval/golden/private/legal`; `D` is `$G/golden/dev/golden-v1.dev.jsonl`.
@@ -239,7 +239,49 @@ Your order of 2026-11-29: everything that costs money is started by you. No sess
 - Revision 3, first command of every step: the preflight. The session prints it with the step filled in; it has the form `mkdir -p eval/golden/private/legal/preflight && python3 -I .planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/checks/phase10_checks.py preflight --step <step id> --record <record> ... | tee eval/golden/private/legal/preflight/preflight-<step id>.txt`. It checks, before anything is sent, that the rules are registered on the remote branch, that the decisions the step needs are answered, that every vendor the step sends text to is allowed (decision 32) and that the plan's price file is committed. Run nothing else of the step unless its last line reads `ok preflight`; otherwise reply with the lines it printed.
 - Revision 3, last command of a plan's last step: save the usage report of each provider the plan called and whose usage its run files do not carry (the session names them: usually the embedding host, sometimes a judge model's host or the GPU host's bill). Use the provider's own usage page or usage API for the key and the days of the plan, one file per provider, in the directory the session names. The session recomputes the spend from it and from the prices it committed before your first command; a spend above the cap fails the plan's check.
 
-Steps in run order. A step runs only when its plan reaches it; commands marked "when named" run only when the session says so.
+### Revision 3: your amended rule (2026-11-29, about 13:55Z, relayed by the orchestrator; confirmed when you approve the plan set)
+
+A paid or live step whose estimate is under $3.00 now runs automatically: the session writes the estimate before the run (item count times the price it recorded), runs the same preflight, runs the commands listed below itself, and records the actual cost afterwards. If the estimate it writes is $3.00 or more, or it cannot compute one, it starts nothing and asks you. If an automatic step turns out to have cost $3.00 or more, you are told at once and every later paid step of that plan waits for you. Deployments, the consent grant and steps that need your own account or computer stay yours whatever they cost. No cap changed.
+
+**List 1. Automatic steps (estimate under $3.00; the session runs them; nothing for you to do unless it asks):**
+- OS-03-1: $0.20: 150 questions at about $0.0013 each, the question-generation figure of EMBEDDING-EVAL.md
+- OS-03-2: $0.59: 2.1 M tokens x ($0.02 + $0.01 + $0.12 + $0.12 + $0.01) per 1 M over the five dense arms (EMBEDDING-EVAL.md)
+- OS-05-1: at most $0.40: at most 20 M corpus tokens (the stop rule of D-12; the manifest's `tokens` sum binds) x $0.02 per 1 M; the backfill's own dry-run projection is the binding estimate (G2-1)
+- OS-05-2: $0.13: 10 question embeddings (under $0.01) + 5 short answers x about $0.026
+- OS-11-1: at most $0.08: 500 documents x at most 8,192 tokens x $0.02 per 1 M, plus 20 queries
+- OS-12-1: under $0.01: 40 questions x about 40 tokens x $0.02 per 1 M
+- OS-12-2: about $0.61: 1,805 question embeddings (under $0.01) + 2 Voyage rerank runs x 300 questions x 20,000 tokens x $0.05 per 1 M ($0.30 each)
+- OS-12-3: at most $0.30: one run of the leader, 300 questions x 20,000 rerank tokens x $0.05 per 1 M when the leader uses the hosted reranker
+- OS-14-1: at most $0.40: at most 20 M corpus tokens x $0.02 per 1 M; the backfill's dry-run projection binds (G9-2); automatic after the owner accepted the storage projection (decision 39)
+- OS-14-2: at most $0.31: 300 questions x 20,000 rerank tokens x $0.05 per 1 M for the leader; its twin runs without a reranker
+- OS-14-3: at most $0.61: two arms x $0.30 with a hosted reranker, plus 10 probe requests
+- OS-15-2: about $1.20: 300 chunks x about $0.004 per chunk (stage 1 at $20 for 5,000 chunks, decision 26 (b)); the pipeline's free dry-run projection binds (G12-3)
+- OS-17-1: at most $0.31: 15 probe requests + the base run of 300 questions (20,000 rerank tokens x $0.05 per 1 M each when the base uses the hosted reranker)
+- OS-17-2: at most $1.20: up to four runs (three sources and the union) x $0.30
+- OS-17-3: at most $0.60: two runs x $0.30
+- OS-19-1: at most $1.00: the rechunk, at most 20 M tokens x $0.02 per 1 M ($0.40; its own dry-run report binds), + two scored runs x $0.30; the twin runs without a reranker
+- OS-19-2: at most $0.60: two arms x $0.30; their twins run without a reranker
+- OS-19-3: about $0.01: 10 probe requests x 20,000 rerank tokens x $0.05 per 1 M
+
+**List 2. Owner-started steps (you start them; estimate of $3.00 or more, uncertain, a deployment, or your own account or computer):**
+- OS-04-1: no metered spend; a deployment of the legal site is owner-started by rule
+- OS-04-2: under $0.01: 1 question x about 40 tokens x $0.02 per 1 M; owner-started because the owner asks it signed in with the owner's own account
+- OS-06-1: about $12: 690 drafted items (600 plus the 15% surplus) x about $0.0165 (3,000 input and 500 output tokens at $3 and $15 per 1 M) + 60 spot-check reads x about $0.012
+- OS-07-1: exp2 about $2.60 (about 10 M corpus tokens x $0.26 per 1 M over four candidates); exp3 uncertain (the prices of two rerankers are not recorded yet); the step as a whole is $3.00 or more or uncertain
+- OS-11-2: uncertain, up to the $6.00 cap: the tokens per document are first measured by the pilot, whose projection is the first usable count
+- OS-13-1: under $0.05: about 160 items x at most 30 searches x at most 500 tokens x $0.02 per 1 M; owner-started because the station runs on the owner's own computer
+- OS-15-1: no spend; the consent grant is the one irreversible write an owner decision gates
+- OS-15-3: about $20: 5,000 chunks x about $0.004 per chunk; query vectors under $0.01
+- OS-16-1: about $5.20: 2 runs x 100 items x about $0.026 per cited answer
+- OS-16-2: about $6 to $12: 200 judged answers x $0.03 to $0.06
+- OS-18-1: about $3.56: about 4 hours x $0.89 per hour (MODELS.md); also the owner's own host account
+- OS-21-1: a deployment of the legal site is owner-started by rule; the reads: retrieval under $1, answers and judging about 145 items x ($0.026 + $0.03 to $0.06)
+- OS-21-2: as OS-21-1 (deployment; about $8 to $12 for answers and judging)
+- OS-21-3: as OS-21-1 (deployment; about $8 to $12 for answers and judging)
+- OS-21-4: uncertain, up to the $4.00 cap: the token counts of the public-test documents are first measured by the run
+- OS-21-5: no metered spend; a deployment of the legal site is owner-started by rule
+
+Steps in run order, with the commands of both lists. A step runs only when its plan reaches it; commands marked "when named" run only when the session says so. For a step of list 1, read "the session runs" where the text below says you run a command.
 
 **Plan 10-03, first experiment (cap $1.00 in total).**
 - OS-03-1 (at most $0.20): `python3 -I "$S/exp1.py" providers`, then `python3 -I "$S/exp1.py" questions --budget 0.20`

@@ -875,6 +875,73 @@ def cmd_owner_started(args):
                 fail(f'{path}: step {step} started from a checkout without the registered gates')
 
 
+ESTIMATE = re.compile(r'^(?:[-*] )?`?estimate (OS-[0-9]{2}-[0-9]) (\S+) (\S+) (\S+): ([0-9][0-9.eE+]*)\b', re.M)
+AUTO_LIMIT = 3.00
+
+
+def step_estimate(body, step):
+    """The estimate of one step from the lines of a price file: component lines `estimate <step id> <provider> <model> <unit>: <count>`,
+    the line `estimate total <step id>: $<amount>`, or `estimate <step id>: uncertain`. Returns (state, amount)."""
+    table = price_table(body)
+    parts = [(provider, model, unit, float(count)) for found, provider, model, unit, count in ESTIMATE.findall(body) if found == step]
+    total = re.findall(r'^(?:[-*] )?`?estimate total ' + re.escape(step) + r': \$([0-9]+\.[0-9]{2})', body, re.M)
+    if re.search(r'^(?:[-*] )?`?estimate ' + re.escape(step) + r': uncertain\b', body, re.M):
+        return 'uncertain', None
+    if not parts or not total:
+        return 'missing', None
+    amount = 0.0
+    for provider, model, unit, count in parts:
+        if (provider, model, unit) not in table:
+            return 'unpriced', None
+        amount += count * table[(provider, model, unit)][1]
+    if abs(amount - float(total[-1])) > 0.011:
+        return 'inconsistent', amount
+    return 'estimated', amount
+
+
+def cmd_auto_step(args):
+    """Rule V-13 as amended in revision 3: a step estimated under USD 3.00 runs without the owner; the estimate precedes the run."""
+    record = text(args.record)
+    flagged = False
+    usage = [line for path in args.usage or [] for line in rows(path)]
+    if args.usage and any(not line.get('step') for line in usage):
+        fail('a usage line names no step: the actual cost of each step cannot be recomputed')
+    for step in args.steps:
+        mark = re.escape(step)
+        path = os.path.join(args.preflight_dir, f'preflight-{step}.txt')
+        said = [line.strip() for line in text(path).splitlines() if line.strip()]
+        head = re.search(r'^preflight ' + mark + r' head=([0-9a-f]{40})$', '\n'.join(said), re.M)
+        if not head or said[-1] != 'ok preflight' or any(line.startswith('FAIL') for line in said):
+            fail(f'{path}: no passed preflight of step {step} (the registration, decision and egress checks precede every send)')
+            continue
+        if not is_ancestor(last_commit(GATES), head.group(1)):
+            fail(f'{path}: step {step} started from a checkout without the registered gates')
+        code, body = git('show', f'{head.group(1)}:{args.prices}')
+        state, amount = step_estimate(body if code == 0 else '', step)
+        owner = re.search(r'^(?:[-*] )?`?owner started ' + mark + r': [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}', record, re.M) is not None
+        if re.search(r'^(?:[-*] )?`?owner-start breach ' + mark + r'\b', record, re.M):
+            fail(f'{args.record}: step {step} carries an owner-start breach')
+        if not listed_step(step, args.owner_steps):
+            fail(f'step {step} is not listed in {args.owner_steps}, Part 6')
+        automatic = state == 'estimated' and amount < AUTO_LIMIT and not flagged
+        if state in ('missing', 'unpriced', 'inconsistent'):
+            fail(f'step {step}: no usable estimate in {args.prices} at its starting commit {head.group(1)[:12]} ({state}): the estimate is written, committed and pushed before the run')
+        elif not automatic and not owner:
+            why = 'an earlier automatic step of this plan cost USD 3.00 or more' if flagged else ('its estimate is uncertain' if state == 'uncertain' else f'its estimate is ${amount:.2f}')
+            fail(f'step {step} needs the owner\'s yes ({why}): no line "owner started {step}: <UTC time>" (rule V-13)')
+        if args.usage:
+            table = price_table(text(args.prices))
+            actual = sum(line['quantity'] * table.get((line.get('provider'), line.get('model'), line.get('unit')), (None, 0.0))[1] for line in usage if line.get('step') == step and isinstance(line.get('quantity'), (int, float)))
+            said_actual = re.findall(r'^(?:[-*] )?`?actual ' + mark + r': \$([0-9]+\.[0-9]{2})', record, re.M)
+            if not said_actual or abs(float(said_actual[-1]) - actual) > 0.011:
+                fail(f'{args.record}: the line "actual {step}: $<amount>" is missing or differs from the recomputed ${actual:.2f}')
+            over = actual >= AUTO_LIMIT and automatic
+            if over and not re.search(r'^(?:[-*] )?`?auto step over estimate ' + mark + r': \$', record, re.M):
+                fail(f'{args.record}: step {step} ran automatically and cost ${actual:.2f}; the line "auto step over estimate {step}: $<amount>" is required, and the later paid steps of the plan are owner-started')
+            flagged = flagged or over
+        flagged = flagged or re.search(r'^(?:[-*] )?`?auto step over estimate ' + mark + r': \$', record, re.M) is not None
+
+
 def cmd_term_iso(args):
     with_dictionary, empty = rows(args.l), rows(args.e)
     matches = lambda trace: (trace.get('stage_counts') or {}).get('terminology', {}).get('matches')
@@ -1405,6 +1472,8 @@ def main():
             path('--empty-outcome', default='information_not_available'))
     command('prompt-identity', cmd_prompt_identity, path('--general', required=True), path('--legal', required=True), path('--items', required=True))
     command('iso-runs', cmd_iso_runs, path('--full', required=True), path('--empty', required=True), path('--min', type=int, default=5))
+    command('auto-step', cmd_auto_step, path('--record', required=True), path('--preflight-dir', required=True), path('--prices', required=True),
+            path('--usage', action='append'), path('--owner-steps', default=OWNER_STEPS), path('steps', nargs='+'))
     command('owner-started', cmd_owner_started, path('--record', required=True), path('--owner-steps', default=OWNER_STEPS),
             path('--preflight-dir'), path('steps', nargs='+'))
     for name, function in (('scorecard-files', cmd_scorecard_files), ('scorecard-runs', cmd_scorecard_runs), ('verdict', cmd_verdict)):
