@@ -426,6 +426,10 @@ html .chat-input-container form.chat-composer-card:focus-within {
   border-color: var(--chat-focus);
 }
 
+html .chat-input-container form.chat-composer-card[data-autofocused]:focus-within {
+  border-color: var(--chat-hairline);
+}
+
 /* Travelling comet: a 1px cool trace with a faint tail, quieter than the focus border. */
 .chat-composer-comet__svg {
   width: 100%;
