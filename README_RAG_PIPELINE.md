@@ -432,6 +432,7 @@ Every change to retrieval or answers is proven against a baseline before it ship
 - **Review queue and promotion**: with the feedback loop on, `npm run rag:feedback-loop -- mine` fills the review queue from failed queries; domain experts label items in the review panel, and `python -m rag_eval.review_queue promote-db --tenant <key> --base-url <url>` promotes labelled items into the private domain set. See the Phase 5.1.1 lines in AGENTS.md §6.
 - **Failure and weekly reports**: `python -m rag_eval.failure_report --since <date>` and `python -m rag_eval.weekly_report --since <date>` summarise failures with counts, ids and hashes only.
 - **Nightly workflow**: `.github/workflows/nightly.yml` has no schedule; start it by hand (Actions → nightly → Run workflow, or `gh workflow run nightly.yml -f tier=daily|weekly|all`).
+- **Judge calibration workflow**: `.github/workflows/judge-calibration.yml` has no schedule (each run spends judge calls); start it by hand (Actions → judge-calibration → Run workflow, or `gh workflow run judge-calibration.yml`). Cells older than `judge.max_age_days` (35) in `eval/config/quality-gates.json` read as uncalibrated, so the judge floors stay report-only until it is run again.
 
 ### Decision-record numbers
 

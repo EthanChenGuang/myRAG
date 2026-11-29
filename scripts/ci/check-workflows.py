@@ -1271,17 +1271,17 @@ _PUSH_OR_PR_RE = re.compile(r"\bgit\s+push\b|\bgh\s+pr\b|\bgh\s+api\b.*\bpulls\b
 
 
 def check_judge_calibration(data: dict, errors: list[str]) -> None:
-    """D-32: monthly calibration with a visible skip; the result is an artifact, a person opens the pull request."""
+    """D-32: calibration with a visible skip; the result is an artifact, a person opens the pull request.
+
+    Owner decision 2026-11-29: it runs only when started by hand (each run spends judge calls).
+    """
     name = "judge-calibration"
     trig = triggers(data)
-    schedule = trig.get("schedule") or []
-    if not any(isinstance(entry, dict) and entry.get("cron") for entry in schedule):
-        errors.append(f"{name}: a monthly schedule is required")
     if "workflow_dispatch" not in trig:
         errors.append(f"{name}: trigger 'workflow_dispatch' missing")
-    for forbidden in ("pull_request", "pull_request_target", "push"):
-        if forbidden in trig:
-            errors.append(f"{name}: trigger '{forbidden}' must not be used")
+    other = sorted(str(t) for t in set(trig) - {"workflow_dispatch"})
+    if other:
+        errors.append(f"{name}: only the manual workflow_dispatch trigger is allowed (each run spends judge calls), got {other}")
     if data.get("permissions") != {"contents": "read"}:
         errors.append(f"{name}: top-level permissions must be exactly contents: read (no write permission)")
     env = data.get("env") or {}
