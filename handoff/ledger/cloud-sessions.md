@@ -1408,3 +1408,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 23:18Z OWNER granted production authority until go-live (DB writes medical+PROD, PROD deploy, PROD env). Recorded with safeguards in standing-rules.md.
 - 23:20Z PROD dpl_5pjB46B4Rqt2QA8KP6AtnyuoQmqh (a41aac37) READY, alias myrag.laoxiang.app. HTTP smoke A1-A7 identical to pre-deploy baseline; runtime errors 15m: none. Awaiting owner signed-in check. Rollback dpl_3fZBuYSMhXywrdo1cQTPYXmtM3gm.
 - 23:22Z MERGED #165 (gsd-orchestrator skill SKILL.md + reference/prompt-templates.md, 31/31) -> main dce5d86d. Docs/skill only; no redeploy needed. PR #166 CI running; check 23:42Z.
+- 23:24Z OWNER: Google sign-in auto-picks last account, cannot switch. Cause: signInWithOAuth (src/lib/supabase-auth.ts ~93) sends no prompt=select_account. Dispatched /gsd-quick on quick/google-select-account from main dce5d86d.
