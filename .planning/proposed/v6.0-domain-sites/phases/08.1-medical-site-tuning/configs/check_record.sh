@@ -16,8 +16,19 @@
 #                                       R0-11: "<LABEL> owner start: <date>" lies above the label's spend line, above
 #                                       every run line of the record and above every line a pattern names; an
 #                                       experiment label has its cap line above it; --decisions as for "spend"
+#   step <record> <LABEL> <k>... --of <n> [--decisions <01 record>] [--before <PATTERN>...]
+#                                       R0-11, one label: every "<LABEL> step" line is well formed and numbered 1 to n;
+#                                       each listed step has one estimate line, above its one actual line, above the
+#                                       label's spend line and above every line a pattern names. A step is automatic
+#                                       only with: certain; kind read, dry run, download or model call; class read-only
+#                                       ($0.00) or no site change; the estimates of its run under $3.00 together; no
+#                                       earlier automatic step of the label over the limit. An automatic step: free under a
+#                                       LIVE label; a paid one has a cap line above its estimate; an actual of $3.00
+#                                       or more has its report line. Any other step needs the owner start as "start"
+#                                       checks it, above the lines a pattern names
 #   spend <record> <LABEL>... [--decisions <01 record>]
 #                                       R0-5: well-formed cap line(s) before the one spend line; spend <= last cap;
+#                                       the label's "step <k> actual" lines add up to at most the spend;
 #                                       --decisions: the label's first cap line equals the decisions record's last
 #                                       cap line of that label
 #   run|arm [--valid] [--injection] [--same] [--same-as <record> <LABEL>] <record> <LABEL>...
@@ -108,6 +119,13 @@ RUN_TAIL = re.compile(r"id=(\S+) golden_sha256=([a-f0-9]{64}) run_config_hash=\S
 INJECTION_TAIL = re.compile(r"traces checked=[0-9]+ chunks flagged=[0-9]+ chunks dropped=[0-9]+ traces with a drop=[0-9]+ refused injection_filtered=[0-9]+\Z")
 CAP_TAIL = re.compile(r" \$([0-9]+)\.([0-9]{2}) \((" + DATE + r")\)\Z")
 SPEND_TAIL = re.compile(r" \$([0-9]+)\.([0-9]{2})\Z")
+AUTO_KINDS = ["read", "dry run", "download", "model call"]
+SITE_KINDS = ["deploy", "env change", "migration", "database write", "bucket write"]
+STEP_KINDS = AUTO_KINDS + ["runner", "training"] + SITE_KINDS
+STEP_LIMIT = 300  # cents: an automatic step, and the steps of one run together, stay under it (R0-11)
+STEP_HEAD = re.compile(r"([1-9][0-9]*) (estimate|actual|over the limit):(.*)\Z")
+STEP_EST = re.compile(r" \$([0-9]+)\.([0-9]{2}) \(([a-z]+(?: [a-z]+)*); ([a-z0-9][a-z0-9+._-]*); items=([0-9]+); (certain|uncertain); (read-only|no site change|site change); run=([a-z0-9][a-z0-9._-]*)\)\Z")
+STEP_OVER = re.compile(r" reported to the owner \(" + DATE + r"\)\Z")
 _ctx = {}
 
 
@@ -341,9 +359,35 @@ def mode_spend(args):
             fail("%s: a cap line follows the spend line" % label)
         if spends[0][1] > caps[-1][1]:
             fail("%s: spend is above the cap" % label)
+        if sum(step["actual"][1] for step in step_rows(lines, label).values() if step["actual"]) > spends[0][1]:
+            fail("%s: the 'step <k> actual' lines add up to more than the spend line" % label)
         if decisions is not None:
             cap_copy(lines, label, decisions)
     print("ok spend %s" % " ".join(args[1:]))
+
+
+def owner_start(lines, label, decisions, below):
+    """R0-11: the label's first owner start line is well formed, has its cap above it, and lies above the rows given."""
+    prefix = label + " owner start:"
+    rows = [index for index, line in enumerate(lines) if line.startswith(prefix)]
+    if not rows:
+        fail("%s: no '%s <date>' line" % (label, prefix))
+    dates = [re.fullmatch(" (" + DATE + ")", lines[index][len(prefix):]) for index in rows]
+    if None in dates:
+        fail("%s: malformed line '%s <date>'" % (label, prefix))
+    first, started = rows[0], dates[0].group(1)
+    if not LIVE_LABEL.match(label):
+        if not any(cap[0] < first and cap[2] <= started for cap in money_rows(lines, label, "cap approved", CAP_TAIL)):
+            fail("%s: no cap line, dated on or before the start, lies above the owner start line" % label)
+        if decisions is not None:
+            cap_copy(lines, label, decisions)
+    late = [what for index, what in below + [(row[0], "the spend line") for row in money_rows(lines, label, "spend", SPEND_TAIL)] if index < first]
+    if late:
+        fail("%s: %s lies above the owner start line" % (label, late[0]))
+
+
+def pattern_rows(lines, patterns):
+    return [(index, "a line of the step (%s)" % pattern) for pattern in patterns for index, line in enumerate(lines) if whole(pattern).match(line)]
 
 
 def mode_start(args):
@@ -355,26 +399,119 @@ def mode_start(args):
     if not labels or (cut < len(args) and not patterns):
         fail("usage: " + usage)
     lines = lines_of(args[0], "record")
-    below = [(index, "a run line") for index, line in enumerate(lines) if RUN_LINE.match(line)]
-    below += [(index, "a line of the step (%s)" % pattern) for pattern in patterns for index, line in enumerate(lines) if whole(pattern).match(line)]
+    below = [(index, "a run line") for index, line in enumerate(lines) if RUN_LINE.match(line)] + pattern_rows(lines, patterns)
     for label in map(label_of, labels):
-        prefix = label + " owner start:"
-        rows = [index for index, line in enumerate(lines) if line.startswith(prefix)]
-        if not rows:
-            fail("%s: no '%s <date>' line" % (label, prefix))
-        dates = [re.fullmatch(" (" + DATE + ")", lines[index][len(prefix):]) for index in rows]
-        if None in dates:
-            fail("%s: malformed line '%s <date>'" % (label, prefix))
-        first, started = rows[0], dates[0].group(1)
-        if not LIVE_LABEL.match(label):
-            if not any(cap[0] < first and cap[2] <= started for cap in money_rows(lines, label, "cap approved", CAP_TAIL)):
-                fail("%s: no cap line, dated on or before the start, lies above the owner start line" % label)
+        owner_start(lines, label, decisions, below)
+    print("ok start %s" % " ".join(labels))
+
+
+def step_rows(lines, label):
+    """The label's step lines by step number: 'estimate' (row, cents, kind, certain, class, run), 'actual' (row, cents),
+    'over' (row). A malformed, repeated or inconsistent line fails."""
+    prefix, steps = label + " step ", {}
+    for index, line in enumerate(lines):
+        if not line.startswith(prefix):
+            continue
+        head = STEP_HEAD.match(line[len(prefix):])
+        if not head:
+            fail("%s: malformed step line '%s'" % (label, line[:len(prefix) + 24]))
+        number, what, rest = int(head.group(1)), head.group(2), head.group(3)
+        step = steps.setdefault(number, {"estimate": None, "actual": None, "over": None})
+        key = "over" if what == "over the limit" else what
+        if step[key] is not None:
+            fail("%s step %d: two '%s' lines" % (label, number, what))
+        if key == "estimate":
+            m = STEP_EST.match(rest)
+            if not m:
+                fail("%s step %d: malformed estimate line" % (label, number))
+            cents, kind, klass = int(m.group(1)) * 100 + int(m.group(2)), m.group(3), m.group(7)
+            if kind not in STEP_KINDS:
+                fail("%s step %d: unregistered command kind '%s'" % (label, number, kind))
+            if kind in SITE_KINDS and klass != "site change":
+                fail("%s step %d: a step of kind '%s' changes the site" % (label, number, kind))
+            if klass == "read-only" and (cents or kind not in ("read", "dry run", "download")):
+                fail("%s step %d: a read-only step is a free read, dry run or download" % (label, number))
+            step[key] = (index, cents, kind, m.group(6) == "certain", klass, m.group(8))
+        elif key == "actual":
+            m = SPEND_TAIL.match(rest)
+            if not m:
+                fail("%s step %d: malformed actual line" % (label, number))
+            step[key] = (index, int(m.group(1)) * 100 + int(m.group(2)))
+        else:
+            if not STEP_OVER.match(rest):
+                fail("%s step %d: malformed 'over the limit' line" % (label, number))
+            step[key] = index
+    for number, step in steps.items():
+        if step["estimate"] is None:
+            fail("%s step %d: a line without the step's estimate line" % (label, number))
+        if step["actual"] is not None and step["actual"][0] < step["estimate"][0]:
+            fail("%s step %d: the actual line lies above the estimate line" % (label, number))
+        if step["over"] is not None and (step["actual"] is None or step["actual"][1] < STEP_LIMIT or step["over"] < step["actual"][0]):
+            fail("%s step %d: an 'over the limit' line without an actual of $3.00 or more above it" % (label, number))
+    return steps
+
+
+def mode_step(args):
+    usage = "step <record> <LABEL> <k>... --of <n> [--decisions <01 record>] [--before <PATTERN>...]"
+    need(args, 5, usage)
+    cut = args.index("--before") if "--before" in args else len(args)
+    head, decisions = take_decisions(args[:cut], usage)
+    patterns = args[cut + 1:]
+    if "--of" not in head or (cut < len(args) and not patterns):
+        fail("usage: " + usage)
+    at = head.index("--of")
+    if at < 3 or at + 2 != len(head) or not all(re.fullmatch("[1-9][0-9]*", value) for value in head[2:at] + [head[at + 1]]):
+        fail("usage: " + usage)
+    label, wanted, last = label_of(head[1]), [int(value) for value in head[2:at]], int(head[at + 1])
+    lines = lines_of(args[0], "record")
+    steps = step_rows(lines, label)
+    if len(set(wanted)) != len(wanted) or [number for number in list(steps) + wanted if number > last]:
+        fail("%s: a step numbered above %d, or a step listed twice" % (label, last))
+    named = pattern_rows(lines, patterns)
+    spends = [(row[0], "the spend line") for row in money_rows(lines, label, "spend", SPEND_TAIL)]
+    caps = money_rows(lines, label, "cap approved", CAP_TAIL)
+
+    def owners(step):
+        """Why the step's own estimate line makes it a step the owner starts; empty for an automatic step."""
+        _, _, kind, certain, klass, run = step["estimate"]
+        together = sum(other["estimate"][1] for other in steps.values() if other["estimate"][5] == run)
+        return (["the estimate is uncertain"] * (not certain) + ["a step of kind '%s' is started by the owner" % kind] * (kind not in AUTO_KINDS)
+                + ["the step changes the site"] * (klass == "site change") + ["the estimates of run '%s' add up to $3.00 or more" % run] * (together >= STEP_LIMIT))
+
+    over = [step["actual"][0] for step in steps.values() if step["actual"] and step["actual"][1] >= STEP_LIMIT and not owners(step)]
+    result = []
+    for number in wanted:
+        step, name = steps.get(number), "%s step %d" % (label, number)
+        if step is None:
+            fail("%s: no estimate line" % name)
+        if step["actual"] is None:
+            fail("%s: no actual line" % name)
+        (at_est, cents, kind, certain, klass, run), (at_act, spent) = step["estimate"], step["actual"]
+        late = [what for index, what in named + spends if index < at_est]
+        if late:
+            fail("%s: %s lies above the estimate line" % (name, late[0]))
+        why = owners(step) + ["an earlier automatic step of the label ran over the limit"] * any(row < at_est for row in over)
+        if why:
+            try:
+                owner_start(lines, label, decisions, named + [(at_act, "the step's actual line")])
+            except Fail as problem:
+                fail("%s is not an automatic step (%s); %s" % (name, why[0], problem))
+            result.append("%d=owner" % number)
+            continue
+        if LIVE_LABEL.match(label):
+            if cents or spent:
+                fail("%s: a paid step needs an experiment label with a cap (R0-5)" % name)
+        elif cents or spent:
+            if not any(cap[0] < at_est for cap in caps):
+                fail("%s: no cap line lies above the estimate line of a paid step" % name)
             if decisions is not None:
                 cap_copy(lines, label, decisions)
-        late = [what for index, what in below + [(row[0], "the spend line") for row in money_rows(lines, label, "spend", SPEND_TAIL)] if index < first]
-        if late:
-            fail("%s: %s lies above the owner start line" % (label, late[0]))
-    print("ok start %s" % " ".join(labels))
+        if klass == "read-only" and spent:
+            fail("%s: a read-only step with a cost" % name)
+        if spent >= STEP_LIMIT and step["over"] is None:
+            fail("%s: an actual of $3.00 or more without its line '%s over the limit: reported to the owner (<date>)'" % (name, name))
+        result.append("%d=auto" % number)
+    print("ok step %s %s" % (label, " ".join(result)))
 
 
 # ---- run and arm lines (R0-7, R0-8, uniform record lines) ---------------------------------------------------------------
@@ -1096,6 +1233,7 @@ MODES = {
     "guards": mode_guards,
     "registration": mode_registration,
     "start": mode_start,
+    "step": mode_step,
     "spend": mode_spend,
     "run": lambda a: mode_arm("run", a),
     "arm": lambda a: mode_arm("arm", a),

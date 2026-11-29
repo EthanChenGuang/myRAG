@@ -210,8 +210,8 @@ t A9-f3 FAIL "registered before run" "no 'registered before run' block" chk regi
 
 { echo 'QUERY cap approved: $3.00 (2026-12-01)'; echo 'QUERY owner start: 2026-12-02'; run_line V1 r-v1 yes; echo 'QUERY spend: $2.10'; echo 'query-side arms recorded'; } > "$rec/start.md"
 t S1-t1 PASS "ok start QUERY" "cap, owner start, run, spend in this order" chk start "$rec/start.md" QUERY --before 'query-side arms recorded'
-{ echo 'LIVE-02 owner start: 2026-12-02'; echo 'inventory recorded'; } > "$rec/start-live.md"
-t S1-t2 PASS "ok start LIVE-02" "a live step with no experiment label" chk start "$rec/start-live.md" LIVE-02 --before 'inventory recorded'
+{ echo 'LIVE-16 owner start: 2026-12-02'; echo 'real set v1 frozen: 2026-12-10'; } > "$rec/start-live.md"
+t S1-t2 PASS "ok start LIVE-16" "a live step with no experiment label" chk start "$rec/start-live.md" LIVE-16 --before 'real set v1 frozen: .+'
 grep -v 'owner start' "$rec/start.md" > "$rec/start-f1.md"
 t S1-f1 FAIL "no 'QUERY owner start:" "a run with no owner start line" chk start "$rec/start-f1.md" QUERY
 { echo 'QUERY cap approved: $3.00 (2026-12-01)'; run_line V1 r-v1 yes; echo 'QUERY owner start: 2026-12-02'; } > "$rec/start-f2.md"
@@ -222,8 +222,8 @@ t S1-f3 FAIL "malformed" "an owner start line without a date" chk start "$rec/st
 t S1-f4 FAIL "no cap line" "the cap approved below the owner start" chk start "$rec/start-f4.md" QUERY
 { echo 'QUERY cap approved: $3.00 (2026-12-01)'; echo 'QUERY spend: $2.10'; echo 'QUERY owner start: 2026-12-02'; } > "$rec/start-f5.md"
 t S1-f5 FAIL "the spend line lies above" "the spend line above the owner start" chk start "$rec/start-f5.md" QUERY
-{ echo 'inventory recorded'; echo 'LIVE-02 owner start: 2026-12-02'; } > "$rec/start-f6.md"
-t S1-f6 FAIL "a line of the step" "a result line of the step above the owner start" chk start "$rec/start-f6.md" LIVE-02 --before 'inventory recorded'
+{ echo 'real set v1 frozen: 2026-12-10'; echo 'LIVE-16 owner start: 2026-12-02'; } > "$rec/start-f6.md"
+t S1-f6 FAIL "a line of the step" "a result line of the step above the owner start" chk start "$rec/start-f6.md" LIVE-16 --before 'real set v1 frozen: 2026-12-10'
 { echo 'QUERY cap approved: $3.00 (2026-12-05)'; echo 'QUERY owner start: 2026-12-02'; } > "$rec/start-f7.md"
 t S1-f7 FAIL "no cap line" "a cap dated after the owner start" chk start "$rec/start-f7.md" QUERY
 
@@ -767,7 +767,7 @@ t R5-f2 FAIL "the decisions record holds no cap line" "a label the decisions rec
 t R5-t3 PASS "ok start QUERY" "owner start with the cap copied from the decisions record" chk start "$rec/start.md" QUERY --decisions "$rec/dec.md" --before 'query-side arms recorded'
 printf 'QUERY cap approved: $3.00 (2026-11-30)\n' > "$rec/dec-other.md"
 t R5-f3 FAIL "not a copy of the decisions record's cap line" "a cap line whose date differs from the decisions record's (start)" chk start "$rec/start.md" QUERY --decisions "$rec/dec-other.md"
-t R5-t4 PASS "ok start LIVE-02" "a live label has no cap to compare" chk start "$rec/start-live.md" LIVE-02 --decisions "$rec/dec.md" --before 'inventory recorded'
+t R5-t4 PASS "ok start LIVE-16" "a live label has no cap to compare" chk start "$rec/start-live.md" LIVE-16 --decisions "$rec/dec.md" --before 'real set v1 frozen: .+'
 t R5-f4 FAIL "usage" "--decisions without its record" chk spend "$rec/spend.md" TRACER --decisions
 
 e_ok='E1 evaluation use: allowed (2026-12-02)'; e_no='E1 evaluation use: refused (2026-12-03)'; e3='E3 evaluation use: allowed (2026-12-01)'
@@ -813,6 +813,93 @@ echo 'G04-3: pass (1001 of 1000 ready)' > "$rec/shr-f3.md"
 t SHR-f3 FAIL "not a share" "a part above its total" chk share "$rec/shr-f3.md" "$ready" 0.99
 t SHR-f4 FAIL "usage" "a pattern with one number" chk share "$rec/shr.md" 'G04-3: pass \(([0-9]+) of [0-9]+ ready\)' 0.99
 t SHR-f5 FAIL "expected exactly one line" "no line of the pattern" chk share "$rec/reg.md" "$ready" 0.99
+
+# ---- stage 4 (amendment paragraph 12): R0-11, automatic steps and the steps the owner starts ----------------------------
+
+# est <label> <k> <amount> <kind> <provider> <items> <certain|uncertain> <class> <run>;  act <label> <k> <amount>
+est() { echo "$1 step $2 estimate: \$$3 ($4; $5; items=$6; $7; $8; run=$9)"; }
+act() { echo "$1 step $2 actual: \$$3"; }
+mcap='MEMORY cap approved: $6.00 (2026-12-01)'
+{ est LIVE-02 1 0.00 read supabase+vercel 14 certain read-only inventory; echo 'documents ready: 790'; act LIVE-02 1 0.00; echo 'inventory recorded'; } > "$rec/st-read.md"
+t ST-t1 PASS "ok step LIVE-02 1=auto" "a free read under a live label: estimate, result lines, actual" chk step "$rec/st-read.md" LIVE-02 1 --of 1 --before 'documents ready: .+' 'inventory recorded'
+{ echo "$mcap"; est MEMORY 1 0.00 read supabase 2 certain read-only export; echo 'export: chunks=30789'; act MEMORY 1 0.00; est MEMORY 2 1.67 'model call' deepinfra+voyage 30789 certain 'no site change' h1; echo 'H1 pool recall recorded'; act MEMORY 2 1.61; echo 'MEMORY spend: $1.61'; } > "$rec/st-paid.md"
+t ST-t2 PASS "ok step MEMORY 2=auto" "a paid step under USD 3.00, certain, no site change, the cap above it" chk step "$rec/st-paid.md" MEMORY 2 --of 2 --before 'H1 pool recall recorded'
+t ST-t3 PASS "ok step MEMORY 1=auto 2=auto" "two steps of one label listed in one call, no pattern" chk step "$rec/st-paid.md" MEMORY 1 2 --of 2
+printf '%s\n' "$mcap" > "$rec/st-dec.md"
+t ST-t4 PASS "ok step MEMORY 2=auto" "the cap line of a paid automatic step is the decisions record's" chk step "$rec/st-paid.md" MEMORY 2 --of 2 --decisions "$rec/st-dec.md"
+t ST-t5 PASS "ok spend MEMORY" "the actual lines add up to the spend line" chk spend "$rec/st-paid.md" MEMORY
+{ echo "$mcap"; est MEMORY 1 4.20 'model call' openrouter 20350 certain 'no site change' h2; echo 'MEMORY owner start: 2026-12-02'; echo 'H2 recorded'; act MEMORY 1 3.90; echo 'MEMORY spend: $3.90'; } > "$rec/st-owner.md"
+t ST-t6 PASS "ok step MEMORY 1=owner" "an estimate of USD 3.00 or more, started by the owner" chk step "$rec/st-owner.md" MEMORY 1 --of 1 --before 'H2 recorded'
+swap "$rec/st-owner.md" "$rec/st-unc.md" 's/\$4\.20 (model call; openrouter; items=20350; certain/$0.40 (model call; openrouter; items=20350; uncertain/'
+t ST-t7 PASS "ok step MEMORY 1=owner" "an uncertain estimate, started by the owner" chk step "$rec/st-unc.md" MEMORY 1 --of 1 --before 'H2 recorded'
+{ echo 'STRUCT cap approved: $8.00 (2026-12-01)'; est STRUCT 1 0.00 deploy vercel 1 certain 'site change' v2c-deploy; echo 'STRUCT owner start: 2026-12-03'; echo 'deployment state: V2C'; act STRUCT 1 0.00; } > "$rec/st-site.md"
+t ST-t8 PASS "ok step STRUCT 1=owner" "a step that changes the site, started by the owner although it costs nothing" chk step "$rec/st-site.md" STRUCT 1 --of 1 --before 'deployment state: .+'
+{ echo "$mcap"; est MEMORY 1 1.40 'model call' voyage 30789 certain 'no site change' h1; act MEMORY 1 1.38; est MEMORY 2 1.50 'model call' deepinfra 30789 certain 'no site change' h1; act MEMORY 2 1.44; } > "$rec/st-run.md"
+t ST-t9 PASS "ok step MEMORY 1=auto 2=auto" "two steps of one run that add up to less than USD 3.00" chk step "$rec/st-run.md" MEMORY 1 2 --of 2
+{ echo "$mcap"; est MEMORY 1 2.40 'model call' voyage 30789 certain 'no site change' h1; act MEMORY 1 3.10; echo 'MEMORY step 1 over the limit: reported to the owner (2026-12-02)'; } > "$rec/st-over.md"
+t ST-t10 PASS "ok step MEMORY 1=auto" "an actual of USD 3.00 or more with its report line" chk step "$rec/st-over.md" MEMORY 1 --of 1
+
+grep -v '^MEMORY owner start' "$rec/st-owner.md" | sed 's/\$4\.20/$3.00/' > "$rec/st-f1.md"
+t ST-f1 FAIL "add up to \$3.00 or more" "an automatic step estimated at exactly USD 3.00" chk step "$rec/st-f1.md" MEMORY 1 --of 1 --before 'H2 recorded'
+grep -v '^MEMORY owner start' "$rec/st-unc.md" > "$rec/st-f2.md"
+t ST-f2 FAIL "the estimate is uncertain" "an automatic step with an uncertain estimate" chk step "$rec/st-f2.md" MEMORY 1 --of 1 --before 'H2 recorded'
+grep -v '^STRUCT owner start' "$rec/st-site.md" > "$rec/st-f3.md"
+t ST-f3 FAIL "is started by the owner" "a redeploy with no owner start line" chk step "$rec/st-f3.md" STRUCT 1 --of 1 --before 'deployment state: .+'
+swap "$rec/st-f3.md" "$rec/st-f3b.md" 's/certain; site change/certain; no site change/'
+t ST-f3b FAIL "changes the site" "a redeploy declared as leaving the site unchanged" chk step "$rec/st-f3b.md" STRUCT 1 --of 1
+{ echo "$mcap"; est MEMORY 1 0.20 'model call' openrouter 400 certain 'site change' h3; echo 'H3 recorded'; act MEMORY 1 0.20; } > "$rec/st-f3c.md"
+t ST-f3c FAIL "the step changes the site" "a cheap step declared as changing the site, with no owner start line" chk step "$rec/st-f3c.md" MEMORY 1 --of 1 --before 'H3 recorded'
+grep -v 'step 2 actual' "$rec/st-paid.md" > "$rec/st-f4.md"
+t ST-f4 FAIL "no actual line" "an automatic step without its actual line" chk step "$rec/st-f4.md" MEMORY 2 --of 2 --before 'H1 pool recall recorded'
+{ echo "$mcap"; echo 'H1 pool recall recorded'; est MEMORY 1 1.67 'model call' deepinfra+voyage 30789 certain 'no site change' h1; act MEMORY 1 1.61; } > "$rec/st-f5.md"
+t ST-f5 FAIL "lies above the estimate line" "the estimate written below the line that reports the step" chk step "$rec/st-f5.md" MEMORY 1 --of 1 --before 'H1 pool recall recorded'
+swap "$rec/st-run.md" "$rec/st-f6.md" 's/\$1\.50/$1.60/'
+t ST-f6 FAIL "the estimates of run 'h1' add up to \$3.00 or more" "one run split into two steps, each under USD 3.00, USD 3.00 together" chk step "$rec/st-f6.md" MEMORY 1 2 --of 2
+swap "$rec/st-f6.md" "$rec/st-lim.md" 's/items=30789; certain; no site change; run=h1)$/items=30789; certain; no site change; run=h1b)/; 1,3 s/run=h1b/run=h1/'
+t ST-lim PASS "ok step MEMORY 1=auto 2=auto" "LIMIT of the check: the same split under two run names is not added; the plan fixes the run names" chk step "$rec/st-lim.md" MEMORY 1 2 --of 2
+{ echo 'QUERY cap approved: $3.00 (2026-12-01)'; est QUERY 1 0.40 runner voyage 476 certain 'no site change' v1; run_line V1 r-v1 yes; act QUERY 1 0.38; } > "$rec/st-f7.md"
+t ST-f7 FAIL "a step of kind 'runner' is started by the owner" "a run of the runner declared automatic" chk step "$rec/st-f7.md" QUERY 1 --of 1
+{ est LIVE-16 1 0.30 'model call' openrouter 20 certain 'no site change' sample; act LIVE-16 1 0.30; } > "$rec/st-f8.md"
+t ST-f8 FAIL "a paid step needs an experiment label" "a paid automatic step under a live label" chk step "$rec/st-f8.md" LIVE-16 1 --of 1
+grep -v 'cap approved' "$rec/st-paid.md" > "$rec/st-f9.md"
+t ST-f9 FAIL "no cap line lies above the estimate line" "a paid automatic step with no cap line" chk step "$rec/st-f9.md" MEMORY 2 --of 2
+grep -v 'over the limit' "$rec/st-over.md" > "$rec/st-f10.md"
+t ST-f10 FAIL "without its line" "an actual of USD 3.00 or more with no report line" chk step "$rec/st-f10.md" MEMORY 1 --of 1
+{ cat "$rec/st-over.md"; est MEMORY 2 0.50 'model call' voyage 500 certain 'no site change' h4; act MEMORY 2 0.45; } > "$rec/st-f11.md"
+t ST-f11 FAIL "an earlier automatic step of the label ran over the limit" "an automatic step after a step of the label ran over the limit" chk step "$rec/st-f11.md" MEMORY 2 --of 2
+t ST-f12 FAIL "a step numbered above 1" "a step line the plan did not register" chk step "$rec/st-paid.md" MEMORY 1 --of 1
+{ cat "$rec/st-read.md"; est LIVE-02 1 0.00 read supabase 3 certain read-only inventory; } > "$rec/st-f13.md"
+t ST-f13 FAIL "two 'estimate' lines" "two estimate lines for one step" chk step "$rec/st-f13.md" LIVE-02 1 --of 1
+swap "$rec/st-read.md" "$rec/st-f14.md" '1 s/\$0\.00/$0.10/'
+t ST-f14 FAIL "a read-only step is a free read" "a read-only step with a cost in its estimate" chk step "$rec/st-f14.md" LIVE-02 1 --of 1
+swap "$rec/st-paid.md" "$rec/st-f15.md" 's/^MEMORY step 1 actual: \$0\.00/MEMORY step 1 actual: $0.05/'
+t ST-f15 FAIL "a read-only step with a cost" "a read-only step whose actual is not zero" chk step "$rec/st-f15.md" MEMORY 1 --of 2
+swap "$rec/st-paid.md" "$rec/st-f16.md" 's/^MEMORY spend: \$1\.61/MEMORY spend: $1.60/'
+t ST-f16 FAIL "add up to more than the spend line" "actual lines that add up to more than the spend line" chk spend "$rec/st-f16.md" MEMORY
+swap "$rec/st-paid.md" "$rec/st-f17.md" 's/(model call; /(batch job; /'
+t ST-f17 FAIL "unregistered command kind" "a command kind the rule does not register" chk step "$rec/st-f17.md" MEMORY 2 --of 2
+swap "$rec/st-paid.md" "$rec/st-f18.md" 's/; run=h1)/)/'
+t ST-f18 FAIL "malformed estimate line" "an estimate line that names no run" chk step "$rec/st-f18.md" MEMORY 2 --of 2
+swap "$rec/st-paid.md" "$rec/st-f18b.md" 's/\$1\.67 (/$1.7 (/'
+t ST-f18b FAIL "malformed estimate line" "an estimate that is not a plain decimal with two places" chk step "$rec/st-f18b.md" MEMORY 2 --of 2
+{ echo "$mcap"; est MEMORY 1 4.20 'model call' openrouter 20350 certain 'no site change' h2; echo 'H2 recorded'; echo 'MEMORY owner start: 2026-12-02'; act MEMORY 1 3.90; } > "$rec/st-f19.md"
+t ST-f19 FAIL "lies above the owner start line" "a step of USD 3.00 or more whose result line lies above the owner start" chk step "$rec/st-f19.md" MEMORY 1 --of 1 --before 'H2 recorded'
+{ echo "$mcap"; est MEMORY 1 4.20 'model call' openrouter 20350 certain 'no site change' h2; act MEMORY 1 3.90; echo 'MEMORY owner start: 2026-12-02'; } > "$rec/st-f19b.md"
+t ST-f19b FAIL "the step's actual line lies above the owner start line" "the owner start written after the step ran" chk step "$rec/st-f19b.md" MEMORY 1 --of 1
+{ echo "$mcap"; act MEMORY 1 1.61; est MEMORY 1 1.67 'model call' voyage 30789 certain 'no site change' h1; } > "$rec/st-f20.md"
+t ST-f20 FAIL "the actual line lies above the estimate line" "the actual written before the estimate" chk step "$rec/st-f20.md" MEMORY 1 --of 1
+t ST-f21 FAIL "no estimate line" "a listed step with no line at all" chk step "$rec/st-read.md" LIVE-02 1 2 --of 2
+t ST-f22 FAIL "usage" "no --of" chk step "$rec/st-read.md" LIVE-02 1
+printf 'MEMORY cap approved: $5.00 (2026-12-01)\n' > "$rec/st-dec2.md"
+t ST-f23 FAIL "not a copy of the decisions record's cap line" "a paid automatic step whose cap is not the decisions record's" chk step "$rec/st-paid.md" MEMORY 2 --of 2 --decisions "$rec/st-dec2.md"
+{ cat "$rec/st-paid.md"; echo 'MEMORY step 2 over the limit: reported to the owner (2026-12-02)'; } > "$rec/st-f24.md"
+t ST-f24 FAIL "without an actual of \$3.00 or more" "a report line next to an actual under the limit" chk step "$rec/st-f24.md" MEMORY 2 --of 2
+{ echo "$mcap"; echo 'MEMORY spend: $1.61'; est MEMORY 1 1.67 'model call' voyage 30789 certain 'no site change' h1; act MEMORY 1 1.61; } > "$rec/st-f25.md"
+t ST-f25 FAIL "the spend line lies above the estimate line" "the spend line written before the step's estimate" chk step "$rec/st-f25.md" MEMORY 1 --of 1
+{ echo "$mcap"; echo 'MEMORY step 1 actual: $0.10'; echo 'MEMORY spend: $0.10'; } > "$rec/st-f26.md"
+{ grep -v "^MEMORY spend" "$rec/st-owner.md"; est MEMORY 2 0.50 'model call' voyage 500 certain 'no site change' h4; act MEMORY 2 0.45; } > "$rec/st-t11.md"
+t ST-t11 PASS "ok step MEMORY 2=auto" "a cheap step after an owner-started step that cost more than USD 3.00" chk step "$rec/st-t11.md" MEMORY 2 --of 2
+t ST-f26 FAIL "without the step's estimate line" "an actual line with no estimate line (spend)" chk spend "$rec/st-f26.md" MEMORY
 
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"
