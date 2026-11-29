@@ -31,8 +31,8 @@ This phase writes no product code. Its checks are on record files, registration 
 
 - **After every task commit:** the task's `<automated>` line, `test -z "$(git ls-files eval/golden/private)"` and `test -z "$(git status --porcelain -- src scripts supabase config eval/src eval/config rag-sidecar tests package.json package-lock.json eval/pyproject.toml eval/uv.lock)"`
 - **After every plan wave:** all record-line checks of the wave, the registration proof `python3 -I checks/phase10_checks.py pushed` (gates, `configs/` and `checks/` committed, unchanged and on the remote-tracking branch), validation of the configuration files
-- **Before every owner-started step (revision 3):** the owner's first command is `preflight` (registration proof, decisions, egress lines, price file); its saved output is read by `owner-started --preflight-dir`.
-- **Before every owner-started step (revision 2, rule V-13):** the registration proof; **after it:** the helper checks of the step's outputs (`owner-started`, then `run`, `spend`, `bm25`, `isolation`, `iso-runs`, `term-iso`, `train-only`, `scorecard-runs` as the task names them)
+- **Before every paid or live step (rule V-12):** the first command is `preflight`, run by the session for an automatic step and by the owner for an owner-started step (registration proof, the decisions that approve the cap, egress lines, price file, the estimate of an automatic step, the recorded cost of the earlier steps of the plan); its saved output is read by `auto-step` and by `owner-started --preflight-dir`.
+- **After every paid or live step:** the helper checks of the step's outputs (`auto-step --usage` or `owner-started`, then `run`, `spend`, `bm25`, `isolation`, `iso-runs`, `term-iso`, `train-only`, `scorecard-runs` as the task names them).
 - **Before the scorecard verdict is recorded (plan 10-23):** registration re-check, hashes of both frozen sets, ledger validation, every report equal to the manifest of plan 10-21, both `ship_check` result files present with `gate_population: real`
 - **Max feedback latency:** 60 seconds
 
@@ -45,7 +45,7 @@ The planner fills one row per task from the kinds below; every task has an autom
 | Kind of task | Requirement | Threat | Automated check | Status |
 |--------------|-------------|--------|-----------------|--------|
 | Record line written | all | — | fixed line or `Gn-m: (PASS\|FAIL)` present in the record file | ⬜ pending |
-| Owner-started step (revision 2, rule V-13) | all paid or live steps | a session starts a paid call, a live evaluation or a deployment on its own | task type `checkpoint:human-action`; `owner-started` needs the line `owner started <step id>: <UTC time>`, no `owner-start breach` line, and the step id in OWNER-STEPS Part 6 | ⬜ pending |
+| Paid or live step (rule V-13 as amended) | all 34 steps | a session starts a step that is the owner's, or a step runs without its estimate, its preflight or a counted cost | automatic step (List 1 of OWNER-STEPS Part 6; an `auto` task, or a task that is a checkpoint only for the owner's decision-41 part): `auto-step --usage` needs the passed preflight, the estimate under $3.00 in the price file at the starting commit, a usage line with a quantity and the line `actual <step id>` equal to it. Owner-started step (List 2; task type `checkpoint:human-action`): `owner-started` needs the line `owner started <step id>: <UTC time>` with a passed preflight and no `owner-start breach` line. A step with a registered not-run reading needs neither and must have no start line and no usage line | ⬜ pending |
 | Registration proof (revision 2, rule V-12) | DOM-04 | a run starts before its gates, arm file or registration file is on the remote | `pushed` before the run; `run` and `scorecard-runs` compare the run's starting commit with the registration | ⬜ pending |
 | Count against an independent expected count (revision 2) | DOM-01, DOM-13 | `0 of 0`, a partial load or an empty set passes | `run --items --count-record`, `nofn --need-expected`, `atleast`, `train-only --min`, `public-ids`, `real-freeze`, `golden-freeze` | ⬜ pending |
 | Owner decision answered (revision 2) | SITE-01, DOM-14 | a session picks an option because a decision line reads `open` | `decisions <numbers>` fails on a missing line and on any wording that is not an answer | ⬜ pending |
@@ -115,7 +115,7 @@ Each task's `<automated>` line greps a fixed record line that its action names, 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
 | Projects, environment values, redeploys, caps, vendor decisions | SITE-01, DOM-08, DOM-14 | only the owner may do them | OWNER-STEPS Part 1 and Part 3; the owner's reply is recorded |
-| Every paid or live step (revision 2, rule V-13): model, embedding and reranker calls, harness runs and probes, ingests and the rechunk, fine-tune generation and training, deployments | DOM-14 and every measured requirement | the owner's order of 2026-11-29: the owner starts everything that costs money | OWNER-STEPS Part 6 lists the commands by plan with their caps; the session prepares, stops at the checkpoint, and afterwards only reads; the helper checks the outputs |
+| Every owner-started step (rule V-13 as amended; List 2 of OWNER-STEPS Part 6): model, embedding and reranker calls, harness runs and probes, ingests and the rechunk, fine-tune generation and training, deployments | DOM-14 and every measured requirement | the owner's order of 2026-11-29 as amended that day: the owner starts every step estimated at $3.00 or more or whose cost only a provider's report can state, every deployment, the consent grant and every step on the owner's own account or computer (18 steps); the session runs the 16 automatic steps | OWNER-STEPS Part 6 lists the commands by plan with their caps; the session prepares, stops at the checkpoint, and afterwards only reads; the helper checks the outputs |
 | The review station of plan 10-13 (owner decision 43) | DOM-06 | the review panel is not served by the deployed site | OWNER-STEPS Part 1 step 10; the route check is recorded before any question is written |
 | Golden v1 review, the real set, the abbreviation table, the dictionary sample, the prompt and notice | DOM-06, SITE-13, SITE-16 | needs a lawyer | the reviewer's own input through the review path; counts and hashes recorded |
 | Reading a `no_gain` verdict and deciding what ships | DOM-05 | owner decision | the scorecard record carries the owner's decision |
@@ -138,7 +138,7 @@ Each task's `<automated>` line greps a fixed record line that its action names, 
 | Property | Plans | Check that can fail |
 |----------|-------|---------------------|
 | Pre-send checks run before the first paid command of a step, whoever starts it | every plan with a paid or live step | saved `preflight` output; `owner-started --preflight-dir` or `auto-step` |
-| Amended rule V-13: an automatic step has an estimate under $3.00 in the commit it started from, an actual line from provider-reported usage, and a flag when the actual is $3.00 or more; otherwise the owner's yes | 10-03, 10-05, 10-11, 10-12, 10-14, 10-15, 10-17, 10-19 | `auto-step` (with `--usage` in the plan's closing task) |
+| Amended rule V-13: an automatic step has an estimate under $3.00 in the commit it started from, an actual line recomputed from usage the session can read itself, and a flag when the actual is $3.00 or more; otherwise the owner's yes | 10-03, 10-05, 10-11, 10-12, 10-14, 10-17, 10-19 | `auto-step --usage` in the task of each step (revision 4: no longer only in the closing task) |
 | Spend from provider-reported usage, prices from the committed price file, no usage from a vendor row that is not allowed | 10-03, 10-05, 10-06, 10-07, 10-11 to 10-19, 10-21 | `spend --prices --head` (and `--runs-under` for application runs) |
 | Each run records its own starting commit | 10-03, 10-06, 10-07, 10-11, 10-21 (in-memory runs); harness runs by `run.json` | `pushed --run-head` per run file |
 | G5-8 and G5-9 | 10-02, 10-03 | `tiers`, `exp1-subset` |
@@ -151,6 +151,25 @@ Each task's `<automated>` line greps a fixed record line that its action names, 
 | G13-3: subset size | 10-16 | `prompt-subset` |
 | G14-2: the reviewer can attach evidence; the check item is not promoted | 10-13 | `review-route`, `real-freeze` |
 | G16-7, G16-8, manifest | 10-21, 10-23 | `scorecard-runs` (not-run arms), `verdict` (manifest, public kind runs as committed) |
-| A file pushed to `ops/orchestrator-briefs` is there | 10-02, 10-08, 10-10, 10-11, 10-18, 10-22 | `git fetch` and `git cat-file -e` in the verify |
+| A file pushed to `ops/orchestrator-briefs` is there | 10-02, 10-08, 10-10, 10-11, 10-18, 10-22 | the action ends with `git fetch`; the verify reads the remote-tracking ref with `git cat-file -e` (no verify opens a network connection) |
+
+## Revision 4 additions (plan check iteration 4, 2026-11-29)
+
+| Property | Plans | Check that can fail |
+|----------|-------|---------------------|
+| A step is automatic only when List 1 names it and owner-started only when List 2 names it | all 15 paying plans | `auto-step`, `owner-started`, `preflight` read the two lists of OWNER-STEPS Part 6 |
+| The decision that approves a cap is answered before the first send under it | every paying plan | `preflight --decisions` (12 for D-14 caps, 25 for V-11 caps, 45 with 12 for the review station) |
+| After an automatic step cost $3.00 or more the next paid step waits for the owner before it is sent | 10-03, 10-05, 10-12, 10-14, 10-17, 10-19 | `preflight --prior <earlier steps> --usage <usage file>` |
+| A step that ran did not cost nothing, and a cost its traces do not carry has its own usage line | every paying plan | `spend --steps` (a step that ran needs a line with a quantity), `spend --need <step>:<kind>`, `spend --runs-under` (a `query_bytes` line per run directory) |
+| A computed quantity is the registered bound of the files it names | 10-05, 10-12, 10-14, 10-15, 10-17, 10-19, 10-16, 10-21 | `spend` recomputes `query_bytes`, `jsonl_bytes`, `sql_bytes`, `file_bytes`, `tool_tokens` |
+| One provider report is counted toward one cap | 10-05, 10-13, 10-15, 10-16, 10-18, 10-21 | `spend` (report hash and key window against every other usage file under the private root) |
+| An empty usage file is accepted only when no paid arm ran | 10-07 | `spend --allow-none --paid-results` |
+| A database read that decides a reading is a registered query whose saved answer the helper reads | 10-05, 10-12, 10-13, 10-14, 10-19 | `sql` (prints the text), `index-state`, `expert-grant`, `profile-served --query-dir`, `spend` (basis `sql_bytes`) |
+| The register verdict a plan needs is read by a command | 10-02, 10-09, 10-11, 10-15 | `register` |
+| G6-8: second round per stratum above 10%, sample sizes from the build before the review, rejected sets absent from the final files | 10-22 | `term-review --before-dir --final-dir` |
+| G6-11: one attribute row with a `doc_key` per manifest key | 10-10 | `attributes --manifest` |
+| G14-2: the station log entry over several lines; the check item's key from the stored question | 10-13 | `review-route`, `real-freeze` |
+| G16-7: the public-kind reading follows the registered statistic | 10-21, 10-23 | `public-kind`, `verdict` (recomputed from the ranking files of the manifest) |
+| Each registered reading that ends a plan early passes the task that writes it and the later tasks of the plan | 10-13, 10-14, 10-15, 10-16, 10-17, 10-18, 10-19, 10-21 | the not-run table of the helper (`auto-step`, `owner-started`, `preflight`, `spend --steps`) and the branch of each verify; listed in `10-REVISION-4-LEDGER.md` |
 
 Manual-only (unchanged in kind): who typed a command and where the review station runs cannot be read from a file; the checks read the owner's reply lines (`owner started ...`, `review station: the owner's own computer`, `station closed: ...`) and the saved outputs.

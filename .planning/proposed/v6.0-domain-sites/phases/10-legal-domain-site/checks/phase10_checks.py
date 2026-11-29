@@ -7,13 +7,24 @@ otherwise it prints the failed checks and exits 1. Standard library only, except
 `uv run --directory eval python`). No command writes a file or opens a network connection.
 Paths are relative to the repository root unless absolute.
 
-Usage lines read by `spend` (one JSON object per line): `provider`, `model`, `unit`, `quantity`, `reported_by`.
-`reported_by` is `response` (the provider's API response reported the quantity; a line of an application run also
-names `run`, its run directory, and `component`: `answer_input`, `answer_output` or `rerank:<count key>`, and the
-quantity is recomputed from that run's traces) or `provider_report` (the provider's own usage report for the key and
-the time window, saved by the owner; the line names the file as `source` with its `source_sha256`). Prices are never
-read from a usage line: they come from the lines `price <row id> <provider> <model> <unit>: <usd per unit>` of the
-plan's price file as it stood in the starting commit of each run.
+Usage lines read by `spend` (one JSON object per line; rule V-11 as restated in revision 4): `step`, `provider`,
+`model`, `unit`, `quantity`, `reported_by`. `reported_by` is one of three words.
+`response`: the provider's API response reported the quantity. A script writes one such line per call. A line of an
+application run also names `run`, its run directory, and `component` (`answer_input`, `answer_output` or
+`rerank:<count key>`), and the quantity is recomputed from that run's traces. A line of a repository tool's report
+names `report`, `report_sha256` and `field`, and the quantity is read again from that JSON file.
+`computed`: no response of the calling code carries the quantity, so it is recomputed from files, as an upper bound or
+an exact count, by its `basis`: `query_bytes` (`run`: the UTF-8 bytes of the question of every trace of the run, an
+upper bound of the tokens its question embeddings sent), `jsonl_bytes` (`source`, `source_sha256`, `field`: the UTF-8
+bytes of one field over a JSON Lines file), `sql_bytes` (`request`, `response`, `source_sha256`: the registered read
+query `embed-bytes`, the bytes of the stored embedding texts of one organisation), `file_bytes` (`files`: four times the
+byte size of the files of ingest jobs that did not end `ready`) and `tool_tokens` (`source`, `source_sha256`,
+`invocations`: the token total of a rechunk dry-run report times the number of rechunk invocations).
+`provider_report`: the provider's own usage report, saved by the owner at the checkpoint of an owner-started step; the
+line names the file as `source` with its `source_sha256`, the `key_label` and the UTC window `window_start` to
+`window_end`. One report and one key window belong to one step of one plan.
+Prices are never read from a usage line: they come from the lines `price <row id> <provider> <model> <unit>: <usd per
+unit>` of the plan's price file as it stood in the starting commit of each run.
 """
 import argparse
 import csv
@@ -58,7 +69,8 @@ def finish(name):
         for line in FAILS:
             print('  ' + line, file=sys.stderr)
         sys.exit(1)
-    print('ok ' + name)
+    # `sql` and `run-usage` print text that is redirected into a file, so their closing word goes to the error stream.
+    print('ok ' + name, file=sys.stderr if name in ('sql', 'run-usage') else sys.stdout)
 
 
 def git(*args):
@@ -177,8 +189,85 @@ def listed_step(step, owner_steps):
     return re.search(r'(?<![0-9A-Za-z-])' + re.escape(step) + r'(?![0-9A-Za-z-])', text(owner_steps)) is not None
 
 
+def step_lists(owner_steps):
+    """The two lists of OWNER-STEPS.md Part 6: automatic steps (List 1) and owner-started steps (List 2)."""
+    body = text(owner_steps)
+    first, second = re.search(r'^\*\*List 1\.', body, re.M), re.search(r'^\*\*List 2\.', body, re.M)
+    if not first or not second or second.start() < first.start():
+        fail(f'{owner_steps}: Part 6 does not hold "**List 1." followed by "**List 2."')
+        return set(), set()
+    bullets = lambda part: set(re.findall(r'^- (OS-[0-9]{2}-[0-9]):', part, re.M))
+    after = body[second.end():].split('\n', 1)[-1]
+    tail = re.split(r'^(?![-\s]).+$', after, maxsplit=1, flags=re.M)[0]
+    return bullets(body[first.end():second.start()]), bullets(tail)
+
+
+def check_listed(step, kind, owner_steps):
+    """A step is automatic only when List 1 names it and owner-started only when List 2 names it (rule V-13)."""
+    automatic, owner = step_lists(owner_steps)
+    wanted = automatic if kind == 'automatic' else owner
+    if step not in wanted:
+        where = 'List 1 (automatic steps)' if kind == 'automatic' else 'List 2 (owner-started steps)'
+        fail(f'step {step} is not in {where} of {owner_steps}, Part 6')
+    return automatic, owner
+
+
+# Registered readings of 10-GATES.md that mean a step was never started. Per step: alternatives; every line of one
+# alternative must stand in the record. A step with such a reading needs no preflight, estimate, start line or usage.
+NOT_RUN = {
+    'OS-12-3': [[r'leader second run: not run \(cap\)']],
+    'OS-13-1': [[r'G14: not met: no review route', r'review station: not started']],
+    'OS-15-1': [[r'fine-tune data: not run \((owner decision 32|no consent)\)']],
+    'OS-15-2': [[r'fine-tune data: not run \((owner decision 32|no consent)\)'],
+                [r'fine-tune data: not run \(pilot failed, G12-3\)', r'pilot: not started \(projection above the cap\)']],
+    'OS-15-3': [[r'fine-tune data: not run \((owner decision 32|no consent|pilot failed, G12-3)\)']],
+    'OS-16-1': [[r'prompt arm: not run \(owner decision 32\)']],
+    'OS-16-2': [[r'prompt arm: not run \(owner decision 32\)'], [r'judge pass: not run \(cap\)']],
+    'OS-17-1': [[r'terminology arms: not run \((G6-8 not met|no importable source)\)']],
+    'OS-17-2': [[r'terminology arms: not run \((G6-8 not met|no importable source)\)']],
+    'OS-17-3': [[r'terminology arms: not run \((G6-8 not met|no importable source)\)'], [r'terminology dense: not run \((no source kept|cap)\)']],
+    'OS-18-1': [[r'training: not run \((owner decision 32|owner|no fine-tune data)\)']],
+    'OS-19-2': [[r'stemming: not run \((cap|BM25 serving not proven)\)', r'lexical dictionary: not run \((no source kept|cap|BM25 serving not proven)\)']],
+    'OS-21-1': [[r'Reference A: not servable on this corpus'], [r'read l0-default\.real: not run \((cap|owner decision 32)\)']],
+    'OS-21-2': [[r'read l1-production\.real: not run \((cap|owner decision 32)\)']],
+    'OS-21-3': [[r'legal candidate: none'], [r'read legal-candidate\.real: not run \((cap|owner decision 32)\)']],
+    'OS-21-4': [[r'public kind runs: not run \((cap|owner decision 32)\)']],
+    'OS-21-5': [[r'restore: not needed \(no deployment was made\)']],
+}
+LINE = r'^(?:[-*] )?`?'
+
+
+def has_line(body, pattern):
+    return re.search(LINE + pattern, body, re.M) is not None
+
+
+def not_run(body, step):
+    """The registered reading that says the step never started, or None."""
+    for alternative in NOT_RUN.get(step, []):
+        if all(has_line(body, pattern) for pattern in alternative):
+            return alternative[0]
+    return None
+
+
+def owner_line(body, step):
+    return has_line(body, r'owner started ' + re.escape(step) + r': [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}')
+
+
+def step_actual(body, step):
+    found = re.findall(LINE + r'actual ' + re.escape(step) + r': \$([0-9]+\.[0-9]{2})', body, re.M)
+    return float(found[-1]) if found else None
+
+
+def usage_amount(usage, table, step):
+    """The cost of one step recomputed from its usage lines and the price table; (amount, lines with a positive quantity)."""
+    mine = [line for line in usage if line.get('step') == step and isinstance(line.get('quantity'), (int, float)) and not isinstance(line.get('quantity'), bool)]
+    amount = sum(line['quantity'] * table.get((line.get('provider'), line.get('model'), line.get('unit')), (None, 0.0))[1] for line in mine)
+    return amount, sum(1 for line in mine if line['quantity'] > 0)
+
+
 def cmd_preflight(args):
-    """The owner's first command of an owner-started step (rules V-12, V-13, G5-10): every check that must hold before anything is sent."""
+    """The first command of every paid or live step (rules V-12, V-13, G5-10): every check that must hold before anything is sent."""
+    record = text(args.record) if os.path.isfile(args.record) else ''
     check_pushed(list(args.registered or []) + ([args.prices] if args.prices else []), [])
     if args.prices and not price_table(text(args.prices)):
         fail(f'{args.prices}: no line "price <row id> <provider> <model> <unit>: <usd per unit>"')
@@ -186,10 +275,38 @@ def cmd_preflight(args):
         check_decisions(args.decision_file, args.decisions)
     if args.egress:
         check_egress(args.record, args.egress_file, args.egress_decision_file or args.decision_file, args.egress, args.must_allow)
-    if not listed_step(args.step, args.owner_steps):
-        fail(f'step {args.step} is not listed in {args.owner_steps}, Part 6')
-    if os.path.isfile(args.record) and re.search(r'^(?:[-*] )?`?owner-start breach ' + re.escape(args.step) + r'\b', text(args.record), re.M):
+    automatic, owner = step_lists(args.owner_steps)
+    if args.step not in automatic | owner:
+        fail(f'step {args.step} is in neither list of {args.owner_steps}, Part 6')
+    if has_line(record, r'owner-start breach ' + re.escape(args.step) + r'\b'):
         fail(f'{args.record}: step {args.step} carries an owner-start breach')
+    if not_run(record, args.step):
+        fail(f'{args.record}: step {args.step} is recorded as not run; it is not started')
+    # Rule V-13 (3), before the send: after an automatic step of the plan cost USD 3.00 or more, every later paid step waits for the owner.
+    usage = [line for path in args.usage or [] for line in rows(path)]
+    table = price_table(text(args.prices)) if args.prices else {}
+    waits = None
+    for prior in args.prior or []:
+        if not_run(record, prior):
+            continue
+        said = step_actual(record, prior)
+        if said is None:
+            fail(f'{args.record}: no line "actual {prior}: $<amount>": the cost of the earlier step is recorded before the next step is sent')
+            continue
+        amount, positive = usage_amount(usage, table, prior)
+        if args.usage and (abs(said - amount) > 0.011 or not positive):
+            fail(f'{args.record}: "actual {prior}: ${said:.2f}" differs from the usage file, which gives ${amount:.2f} over {positive} line(s) with a quantity')
+        if prior in automatic and (max(said, amount) >= AUTO_LIMIT or has_line(record, r'auto step over estimate ' + re.escape(prior) + r': \$')):
+            waits = prior
+    if args.step in automatic:
+        if not args.prices:
+            fail(f'step {args.step} is an automatic step: its preflight needs the price file with its estimate lines')
+        state, amount = step_estimate(text(args.prices), args.step) if args.prices else ('missing', None)
+        if state in ('missing', 'unpriced', 'inconsistent'):
+            fail(f'step {args.step}: no usable estimate in {args.prices} ({state}): the estimate lines are written, committed and pushed before the preflight')
+        elif (state == 'uncertain' or amount >= AUTO_LIMIT or waits) and not owner_line(record, args.step):
+            why = f'the automatic step {waits} cost USD 3.00 or more' if waits else ('its estimate is uncertain' if state == 'uncertain' else f'its estimate is ${amount:.2f}')
+            fail(f'step {args.step} waits for the owner ({why}): no line "owner started {args.step}: <UTC time>" (rule V-13); nothing is sent')
     code, head = git('rev-parse', 'HEAD')
     if code != 0:
         fail('the starting commit cannot be read')
@@ -366,11 +483,12 @@ def cmd_probe_a(args):
 
 
 def check_decisions(record, numbers):
-    body = text(record)
-    for number in numbers:
-        found = re.findall(r'^(?:[-*] )?`?decision ' + re.escape(number) + r': (.*)$', body, re.M)
+    """Each decision has an answered line in the README, or, written `<number>@<record file>`, in the record of the plan that asked it."""
+    for token in numbers:
+        number, _, where = token.partition('@')
+        found = re.findall(r'^(?:[-*] )?`?decision ' + re.escape(number) + r': (.*)$', text(where or record), re.M)
         if not found:
-            fail(f'decision {number} has no line in {record}')
+            fail(f'decision {number} has no line in {where or record}')
         elif UNANSWERED.match(found[-1].strip().strip('`').strip()):
             fail(f'decision {number} is open: the owner has not answered it')
 
@@ -611,7 +729,7 @@ def cmd_real_freeze(args):
         fail('a recorded hash differs from the promoted files')
     # Rule G14-2: the check item of the review route is not part of the set.
     check_item = value(args.record, 'route check item key')
-    if check_item and any(question_key(item.get('question', '')) == check_item for item in items):
+    if check_item and any(question_key(str(item.get('question', '')).strip()) == check_item for item in items):
         fail('the check item of the review route was promoted into the real set (G14-2)')
 
 
@@ -726,11 +844,231 @@ def trace_usage(run_dir):
     return {name: amount for name, amount in sums.items() if amount}
 
 
+QUERY_FLOOR, DENSE_FACTOR, DENSE_ALLOWANCE, RETRY_FACTOR = 256, 3, 2048, 4
+
+
+def run_env(run_dir):
+    """The registered `env` of the arm a run names in its run.json (a twin `<arm>-twin` reads its arm's file)."""
+    try:
+        with open(os.path.join(run_dir, 'run.json'), encoding='utf-8') as handle:
+            name = (json.load(handle).get('run_config') or {}).get('name') or ''
+        for candidate in (name, name[:-5] if name.endswith('-twin') else None):
+            path = os.path.join(CONFIGS, f'{candidate}.json')
+            if candidate and os.path.isfile(path):
+                with open(path, encoding='utf-8') as handle:
+                    return json.load(handle)['env']
+    except (OSError, ValueError, KeyError, AttributeError):
+        pass
+    fail(f'{run_dir}: run.json names no registered arm file, so the question embeddings of the run cannot be bounded')
+    return None
+
+
+def query_bytes(run_dir):
+    """Rule V-11, basis `query_bytes`: an upper bound of the tokens a run sent to the embedding host for its questions.
+
+    One request embeds its question once (one text per dense variant; the registered arms keep the query layer off), and
+    with RAG_TERMINOLOGY_DENSE=true one more text, the normalised question with at most 8 matched terms replaced by
+    canonical forms of at most 64 characters. A token of the embedding model's byte-level encoding covers at least one
+    byte, so bytes bound tokens. A request counts at least 256 bytes (the fixed overview query of the legacy pipeline)."""
+    env = run_env(run_dir)
+    if env is None:
+        return None
+    if env.get('RAG_QUERY_LAYER') == 'true':
+        fail(f'{run_dir}: the arm runs the query layer, whose rewrites are not on the trace; its embedding and query-model usage needs a provider_report line')
+        return None
+    dense = env.get('RAG_TERMINOLOGY_DENSE') == 'true'
+    total = 0
+    for trace in rows(os.path.join(run_dir, 'traces.jsonl')):
+        size = max(len(str(trace.get('query') or '').encode('utf-8')), QUERY_FLOOR)
+        total += size * (DENSE_FACTOR if dense else 1) + (DENSE_ALLOWANCE if dense else 0)
+    return total
+
+
+TENANT = r'(?:s:default|[uo]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'
+UUID = r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+# Registered read queries (rule V-12). `sql` prints the exact text to send; the saved request must hold exactly it.
+SQL = {
+    'embed-bytes': "select count(*) as chunks, coalesce(sum(b.bytes), 0) as stored_bytes, coalesce(sum(b.bytes * (1 + coalesce(j.retries, 0))), 0) as embedding_bytes_bound, "
+                   "(select count(*) from public.ingestion_jobs n where n.tenant_key = '{tenant}' and n.kind = 'ingest' and n.status not in ('ready', 'skipped_duplicate')) as jobs_not_ready "
+                   "from (select c.document_id, octet_length(c.content) + octet_length(array_to_string(c.section_path, ' > ')) + 8 as bytes from public.document_chunks c "
+                   "where c.tenant_key = '{tenant}' and c.chunking_profile_id = 'legacy') b "
+                   "left join (select i.document_id, max(i.retries) as retries from public.ingestion_jobs i where i.tenant_key = '{tenant}' and i.kind = 'ingest' group by i.document_id) j "
+                   "on j.document_id = b.document_id",
+    'chunk-profiles': "select c.id as chunk_id, c.chunking_profile_id from public.document_chunks c where c.id in ({ids})",
+    'index-state': "select count(*) as chunks, min(c.lexical_version) as lexical_min, max(c.lexical_version) as lexical_max from public.document_chunks c where c.tenant_key = '{tenant}'",
+    'expert-grant': "select count(*) filter (where e.tenant_key = '{tenant}') as on_tenant, count(*) filter (where e.tenant_key <> '{tenant}') as elsewhere "
+                    "from public.rag_domain_experts e where e.user_id = '{user}'",
+}
+SQL_PARTS = {'tenant': TENANT, 'user': UUID, 'ids': r"'" + UUID + r"'(?:, '" + UUID + r"')*"}
+
+
+def sql_pattern(name):
+    pattern, seen = re.escape(SQL[name]), set()
+    for key, part in SQL_PARTS.items():
+        marker = re.escape('{' + key + '}')
+        while marker in pattern:
+            pattern = pattern.replace(marker, f'(?P={key})' if key in seen else f'(?P<{key}>{part})', 1)
+            seen.add(key)
+    return pattern
+
+
+def sql_rows(name, request_path, response_path):
+    """A registered read query: the saved request body must hold exactly the registered text; returns (parameters, rows)."""
+    try:
+        sent = json.loads(text(request_path) or '{}')
+        query = ' '.join(str(sent.get('query') if isinstance(sent, dict) else '').split()).rstrip(';').strip()
+    except ValueError:
+        query = ''
+    match = re.fullmatch(sql_pattern(name), query)
+    if not match:
+        fail(f'{request_path}: the saved request does not hold the registered read query "{name}" (rule V-12; `sql --name {name}` prints it)')
+        return {}, []
+    try:
+        got = json.loads(text(response_path) or '[]')
+    except ValueError:
+        got = None
+    if isinstance(got, dict):
+        got = got.get('result') if isinstance(got.get('result'), list) else got.get('rows')
+    if not isinstance(got, list) or not all(isinstance(row, dict) for row in got):
+        fail(f'{response_path}: the saved response is not a list of rows')
+        return match.groupdict(), []
+    return match.groupdict(), got
+
+
+def number(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def run_candidates(run_dir):
+    return sorted({str(c.get('chunk_id')).lower() for trace in rows(os.path.join(run_dir, 'traces.jsonl')) for c in trace.get('candidates') or [] if c.get('chunk_id')})
+
+
+def cmd_sql(args):
+    """Prints the exact text of a registered read query (rule V-12); it sends nothing."""
+    values = {'tenant': args.tenant or '', 'user': args.user or ''}
+    if args.name == 'chunk-profiles':
+        ids = run_candidates(args.run) if args.run else []
+        part = ids[(args.batch - 1) * args.size:args.batch * args.size]
+        if not part:
+            fail(f'batch {args.batch} of the candidate chunk ids of {args.run} is empty ({len(ids)} distinct ids)')
+        values['ids'] = ', '.join(f"'{one}'" for one in part)
+    query = SQL[args.name]
+    for key, part in values.items():
+        query = query.replace('{' + key + '}', part)
+    if not re.fullmatch(sql_pattern(args.name), query):
+        fail(f'query {args.name} needs its parameters in their registered form (--tenant <tenant key>, --user <user id>, or --run for the chunk ids)')
+        return
+    print(query)
+
+
+def cmd_run_usage(args):
+    """Prints the usage lines of one application run for a plan's usage file (rule V-11): the quantities its traces carry
+    (`response`) and the bound of its question embeddings (`computed`, basis `query_bytes`). It writes nothing."""
+    run_dir = os.path.normpath(args.run)
+    pair = lambda text_: tuple(text_.split(':', 1)) if text_ and ':' in text_ else None
+    out = []
+    env = run_env(run_dir) or {}
+    if env.get('RAG_QUERY_LAYER') != 'true':
+        embedding, bound = pair(args.embedding), query_bytes(run_dir)
+        if not embedding or not bound:
+            fail('run-usage needs --embedding <provider>:<model> and a run with traces')
+        else:
+            out.append({'step': args.step, 'provider': embedding[0], 'model': embedding[1], 'unit': 'token', 'quantity': bound, 'reported_by': 'computed', 'basis': 'query_bytes', 'run': run_dir})
+    for component, amount in sorted(trace_usage(run_dir).items()):
+        who = pair(args.rerank if component.startswith('rerank:') else args.answer)
+        if not who:
+            fail(f'{run_dir}: its traces carry {component}; name the model with ' + ('--rerank' if component.startswith('rerank:') else '--answer') + ' <provider>:<model>')
+            continue
+        # The hosted reranker of the site arms reports `total_tokens`; another billed unit keeps its own name (for example `search_units`).
+        unit = ('token' if component.endswith('tokens') else component.split('usage_', 1)[-1]) if component.startswith('rerank:') else ('input_token' if component == 'answer_input' else 'output_token')
+        out.append({'step': args.step, 'provider': who[0], 'model': who[1], 'unit': unit, 'quantity': amount, 'reported_by': 'response', 'run': run_dir, 'component': component})
+    if not re.fullmatch(r'OS-[0-9]{2}-[0-9]', args.step):
+        fail('run-usage needs --step <step id>')
+    if not FAILS:
+        for line in out:
+            print(json.dumps(line, sort_keys=True))
+
+
+def computed_quantity(line):
+    """The quantity of a `computed` usage line, recomputed from the files it names (rule V-11): (quantity or None, ingest jobs not ready)."""
+    basis = line.get('basis')
+    if basis == 'query_bytes':
+        return (query_bytes(os.path.normpath(line['run'])) if line.get('run') else None), 0
+    if basis == 'jsonl_bytes':
+        if sha(line.get('source', '')) != line.get('source_sha256') or not line.get('field'):
+            fail('a jsonl_bytes line does not name its source file with its SHA-256 and a field')
+            return None, 0
+        return sum(len(str(row.get(line['field']) or '').encode('utf-8')) for row in rows(line['source'])), 0
+    if basis == 'sql_bytes':
+        if sha(line.get('response', '')) != line.get('source_sha256'):
+            fail('a sql_bytes line does not name the saved response of its read query with its SHA-256')
+            return None, 0
+        _, got = sql_rows('embed-bytes', line.get('request', ''), line['response'])
+        bound = number(got[0].get('embedding_bytes_bound')) if len(got) == 1 else None
+        if bound is None or number(got[0].get('chunks')) in (None, 0):
+            fail(f'{line.get("response")}: the read query returned no chunk or no bound')
+            return None, 0
+        return bound, number(got[0].get('jobs_not_ready')) or 0
+    if basis == 'file_bytes':
+        files = line.get('files') or []
+        if not files or not all(isinstance(path, str) and os.path.isfile(path) for path in files) or len(set(files)) != len(files):
+            fail('a file_bytes line does not list existing, distinct files')
+            return None, 0
+        return RETRY_FACTOR * sum(os.path.getsize(path) for path in files), -len(files)
+    if basis == 'tool_tokens':
+        if sha(line.get('source', '')) != line.get('source_sha256'):
+            fail('a tool_tokens line does not name the saved dry-run report with its SHA-256')
+            return None, 0
+        total = re.findall(r'\[RAG Rechunk\] total: documents [0-9]+, children [0-9]+, tokens ([0-9]+), estimated cost', text(line['source']))
+        runs = line.get('invocations') or []
+        started = [path for path in runs if isinstance(path, str) and re.search(r'\[RAG Rechunk\] [a-z_]+: run ' + UUID, text(path))]
+        if len(total) != 1 or not runs or len(started) != len(runs) or len(set(runs)) != len(runs):
+            fail('a tool_tokens line needs one dry-run report with its total line and the saved output of every rechunk invocation')
+            return None, 0
+        return int(total[0]) * len(runs), 0
+    fail(f'a computed usage line has no registered basis: {basis!r}')
+    return None, 0
+
+
+def stamp(value):
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+
+
+def other_reports(usage_path, root):
+    """provider_report lines of every other usage file under the private root (rule V-11: one report, one key window, one step)."""
+    found, mine = [], os.path.realpath(usage_path)
+    for base, _, names in os.walk(root):
+        for name in names:
+            path = os.path.join(base, name)
+            if name.startswith('usage') and name.endswith('.jsonl') and os.path.realpath(path) != mine:
+                for raw in text(path).splitlines():
+                    try:
+                        line = json.loads(raw)
+                    except ValueError:
+                        continue
+                    if isinstance(line, dict) and line.get('reported_by') == 'provider_report':
+                        found.append((path, line))
+    return found
+
+
 def cmd_spend(args):
-    """Spend recomputed from provider-reported quantities and the price table recorded before the first call (V-11, V-12)."""
-    lines = rows(args.usage)
+    """Spend recomputed from provider-reported or registered computed quantities and the price table recorded before the first call (V-11, V-12)."""
+    lines = rows(args.usage) if os.path.isfile(args.usage) else []
     table = price_table(text(args.prices))
-    heads = [commit_of(path) for path in args.head or []]
+    record = text(args.record)
+    steps = list(args.steps or [])
+    ran = [step for step in steps if not not_run(record, step)]
+    head_files = list(args.head or [])
+    if args.preflight_dir:
+        head_files += [os.path.join(args.preflight_dir, f'preflight-{step}.txt') for step in ran]
+    heads = [commit_of(path) for path in head_files]
     at_head = []
     for head in heads:
         code, body = git('show', f'{head}:{args.prices}')
@@ -738,25 +1076,61 @@ def cmd_spend(args):
             fail(f'{args.prices} is not in the starting commit {str(head)[:12]}: the price table was not recorded before that run')
         at_head.append(price_table(body) if code == 0 else {})
     if lines and not heads:
-        fail('spend needs the starting commit of each run (--head): the price table must be shown to precede the first call')
+        fail('spend needs the starting commit of each run (--head or --preflight-dir with --steps): the price table must be shown to precede the first call')
     register = text(args.egress_file).splitlines() if lines else []
     allowed = '\n'.join(text(path) for path in (args.egress_record or [args.record])) if lines else ''
-    total, covered = 0.0, {}
+    total, covered, bounded, by_step, seen_kinds, failed_files = 0.0, {}, set(), {}, set(), {}
+    others = other_reports(args.usage, args.usage_root) if any(line.get('reported_by') == 'provider_report' for line in lines) else []
     for line in lines:
         key = (line.get('provider'), line.get('model'), line.get('unit'))
         quantity = line.get('quantity')
         if not all(isinstance(part, str) and part for part in key) or isinstance(quantity, bool) or not isinstance(quantity, (int, float)) or quantity < 0:
             fail('a usage line lacks its provider, model, unit or a quantity')
             break
-        if line.get('reported_by') == 'response':
+        step, kind = line.get('step'), line.get('reported_by')
+        if not isinstance(step, str) or not re.fullmatch(r'OS-[0-9]{2}-[0-9]', step):
+            fail('a usage line names no step (rule V-11: every usage line names the step that spent it)')
+            break
+        if steps and step not in steps:
+            fail(f'a usage line names step {step}, which is not a step of this check ({", ".join(steps)})')
+        if not_run(record, step):
+            fail(f'a usage line names step {step}, which the record registers as not run')
+        if kind == 'response':
             if line.get('run'):
                 covered[(os.path.normpath(line['run']), line.get('component'))] = quantity
-        elif line.get('reported_by') == 'provider_report':
+            elif line.get('report'):
+                try:
+                    told = json.loads(text(line['report']) or '{}').get(line.get('field'))
+                except (ValueError, AttributeError):
+                    told = None
+                if sha(line['report']) != line.get('report_sha256') or told != quantity:
+                    fail(f'a response line of {key[0]} names the report {line["report"]}, whose hash or field {line.get("field")!r} does not give its quantity')
+        elif kind == 'computed':
+            again, not_ready = computed_quantity(line)
+            if again is None or again != quantity:
+                fail(f'a computed line of {key[0]} ({line.get("basis")}) carries {quantity}; the files it names give {again}')
+            if line.get('basis') == 'query_bytes' and line.get('run'):
+                bounded.add(os.path.normpath(line['run']))
+            failed_files[step] = failed_files.get(step, 0) + not_ready
+        elif kind == 'provider_report':
+            start, end = stamp(line.get('window_start')), stamp(line.get('window_end'))
             if not line.get('source') or sha(line['source']) != line.get('source_sha256'):
                 fail(f'a provider_report line of {key[0]} does not name the saved report file with its SHA-256')
+            if not line.get('key_label') or not start or not end or start > end:
+                fail(f'a provider_report line of {key[0]} does not name its key (`key_label`) and its UTC window (`window_start`, `window_end`)')
+            for path, other in others:
+                if other.get('source_sha256') == line.get('source_sha256'):
+                    fail(f'the provider report {line.get("source")} is also counted by {path}: one report is counted toward one cap (rule V-11)')
+                else:
+                    a, b = stamp(other.get('window_start')), stamp(other.get('window_end'))
+                    if other.get('key_label') == line.get('key_label') and start and end and a and b and start <= b and a <= end:
+                        fail(f'the window of key {line.get("key_label")} overlaps a provider report counted by {path} (rule V-11)')
         else:
-            fail('a usage line does not carry a quantity the provider reported (reported_by must be response or provider_report)')
+            fail('a usage line does not carry a quantity the provider reported or a registered computed one (reported_by must be response, computed or provider_report)')
             break
+        seen_kinds.add((step, kind, key[0]))
+        if quantity > 0:
+            by_step[step] = by_step.get(step, 0) + 1
         if key not in table:
             fail(f'no price line for {key[0]} {key[1]} {key[2]} in {args.prices}')
             continue
@@ -772,6 +1146,9 @@ def cmd_spend(args):
         if len(entry) != 1 or key[0].lower() not in entry[0].lower():
             fail(f'vendor row {row} of {args.egress_file} does not name the provider {key[0]}')
         total += quantity * price
+    for step, left in failed_files.items():
+        if left != 0:
+            fail(f'step {step}: the read query counts ingest jobs that did not end ready, and the file_bytes line does not list exactly their files (rule V-11)')
     run_dirs = {os.path.normpath(path) for path in args.run_dir or []}
     for parent in args.runs_under or []:
         for base, _, names in os.walk(parent):
@@ -781,11 +1158,44 @@ def cmd_spend(args):
         for component, amount in trace_usage(run_dir).items():
             if covered.get((run_dir, component)) != amount:
                 fail(f'{run_dir}: the usage file has no line with the {component} quantity its traces report ({amount})')
+        layered = (run_env(run_dir) or {}).get('RAG_QUERY_LAYER') == 'true'
+        if layered and not any(kind == 'provider_report' for _, kind, _ in seen_kinds):
+            fail(f'{run_dir}: the arm runs the query layer; its embedding and query-model usage needs a provider_report line')
+        if not layered and run_dir not in bounded:
+            fail(f'{run_dir}: the usage file has no computed line (basis query_bytes) for the question embeddings of this run')
     for (run_dir, component), quantity in covered.items():
         if run_dir not in run_dirs or trace_usage(run_dir).get(component) != quantity:
             fail(f'a usage line names {run_dir} {component}, which no checked run reports with that quantity')
-    if not lines and not (args.allow_none and value(args.record, args.label, need=False) == '$0.00'):
-        fail(args.usage + ' has no usage line')
+    for run_dir in bounded - run_dirs:
+        fail(f'a computed line names {run_dir}, which is not among the checked runs')
+    for need in args.need or []:
+        step, _, rest = need.partition(':')
+        kind, _, provider = rest.partition(':')
+        if not_run(record, step):
+            continue
+        if not any(s == step and k == kind and (not provider or p.lower() == provider.lower()) for s, k, p in seen_kinds):
+            fail(f'no {kind} usage line of step {step}' + (f' for provider {provider}' if provider else '') + ': a cost the step incurred has no usage line')
+    free = False
+    if not lines:
+        said_zero = value(args.record, args.label, need=False) == '$0.00'
+        if steps and not ran and said_zero:
+            free = True
+        elif args.allow_none and said_zero:
+            # An empty usage file is accepted only when the results list no paid arm as run (rule V-11).
+            try:
+                arms = json.loads(text(args.paid_results) or '{}').get('arms') if args.paid_results else None
+            except (ValueError, AttributeError):
+                arms = None
+            shaped = isinstance(arms, list) and arms and all(isinstance(arm, dict) and arm.get('paid') in (True, False) and str(arm.get('status', '')).startswith(('run', 'not run')) for arm in arms)
+            if not shaped or any(arm['paid'] and arm['status'] == 'run' for arm in arms):
+                fail(f'{args.paid_results}: a paid arm is listed as run, or the arm list cannot be read, so an empty usage file is not accepted (--allow-none needs --paid-results)')
+            free = True
+        else:
+            fail(args.usage + ' has no usage line')
+    if not free:
+        for step in ran:
+            if not by_step.get(step):
+                fail(f'step {step} ran and has no usage line with a quantity: a step that ran did not cost nothing (rule V-11)')
     if total > args.cap + 1e-9:
         fail(f'recomputed spend ${total:.2f} is above the cap ${args.cap:.2f}')
     raw = value(args.record, args.label)
@@ -793,15 +1203,15 @@ def cmd_spend(args):
     if raw is not None and (not match or abs(float(match.group(1)) - total) > 0.011):
         fail(f'"{args.label}: {raw}" differs from the recomputed ${total:.2f}')
     if args.shared_cap is not None:
-        others = 0.0
+        others_sum = 0.0
         for pair in args.shared or []:
-            record, _, label = pair.partition('::')
-            found = re.match(r'^\$([0-9]+\.[0-9]{2})', value(record, label) or '')
+            other_record, _, label = pair.partition('::')
+            found = re.match(r'^\$([0-9]+\.[0-9]{2})', value(other_record, label) or '')
             if not found:
-                fail(f'{record}: "{label}" is not an amount')
-            others += float(found.group(1)) if found else 0.0
-        if total + others > args.shared_cap + 1e-9:
-            fail(f'${total:.2f} with the ${others:.2f} already recorded is above the shared cap ${args.shared_cap:.2f}')
+                fail(f'{other_record}: "{label}" is not an amount')
+            others_sum += float(found.group(1)) if found else 0.0
+        if total + others_sum > args.shared_cap + 1e-9:
+            fail(f'${total:.2f} with the ${others_sum:.2f} already recorded is above the shared cap ${args.shared_cap:.2f}')
 
 
 def cmd_isolation(args):
@@ -854,25 +1264,36 @@ def cmd_iso_runs(args):
             fail(f'probe {trace.get("item_id")}: the empty organisation returned a candidate or ended in an error ({", ".join(broken) or "no stage status"})')
 
 
+def preflight_head(preflight_dir, step):
+    """The starting commit a step's saved preflight output names, when that output ends with `ok preflight`; else None."""
+    path = os.path.join(preflight_dir, f'preflight-{step}.txt')
+    said = [line.strip() for line in text(path).splitlines() if line.strip()]
+    head = re.search(r'^preflight ' + re.escape(step) + r' head=([0-9a-f]{40})$', '\n'.join(said), re.M)
+    if not head or said[-1] != 'ok preflight' or any(line.startswith('FAIL') for line in said):
+        fail(f'{path}: no passed preflight of step {step} (the registration, decision and egress checks precede every send)')
+        return None
+    if not is_ancestor(last_commit(GATES), head.group(1)):
+        fail(f'{path}: step {step} started from a checkout without the registered gates')
+    return head.group(1)
+
+
 def cmd_owner_started(args):
-    body, listed = text(args.record), text(args.owner_steps)
+    body = text(args.record)
     for step in args.steps:
         mark = re.escape(step)
-        if not re.search(r'^(?:[-*] )?`?owner started ' + mark + r': [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}', body, re.M):
-            fail(f'{args.record}: no line "owner started {step}: <UTC time>" (rule V-13: the owner starts every paid or live step)')
-        if re.search(r'^(?:[-*] )?`?owner-start breach ' + mark + r'\b', body, re.M):
+        check_listed(step, 'owner', args.owner_steps)
+        if has_line(body, r'owner-start breach ' + mark + r'\b'):
             fail(f'{args.record}: step {step} carries an owner-start breach; its result is not accepted (rule V-13)')
-        if not re.search(r'(?<![0-9A-Za-z-])' + mark + r'(?![0-9A-Za-z-])', listed):
-            fail(f'step {step} is not listed in {args.owner_steps}, Part 6')
+        reading = not_run(body, step)
+        if reading:
+            # A registered not-run reading: the step has no start line and no preflight, and a start line beside it is a contradiction.
+            if owner_line(body, step):
+                fail(f'{args.record}: step {step} is recorded as not run and carries an "owner started" line')
+            continue
+        if not owner_line(body, step):
+            fail(f'{args.record}: no line "owner started {step}: <UTC time>" (rule V-13: the owner starts this step)')
         if args.preflight_dir:
-            # The owner's first command of the step: its saved output shows the pre-send checks passed and names the starting commit.
-            path = os.path.join(args.preflight_dir, f'preflight-{step}.txt')
-            said = [line.strip() for line in text(path).splitlines() if line.strip()]
-            head = re.search(r'^preflight ' + mark + r' head=([0-9a-f]{40})$', '\n'.join(said), re.M)
-            if not head or said[-1] != 'ok preflight' or any(line.startswith('FAIL') for line in said):
-                fail(f'{path}: no passed preflight of step {step} (the registration, decision and egress checks run before the owner\'s first paid command)')
-            elif not is_ancestor(last_commit(GATES), head.group(1)):
-                fail(f'{path}: step {step} started from a checkout without the registered gates')
+            preflight_head(args.preflight_dir, step)
 
 
 ESTIMATE = re.compile(r'^(?:[-*] )?`?estimate (OS-[0-9]{2}-[0-9]) (\S+) (\S+) (\S+): ([0-9][0-9.eE+]*)\b', re.M)
@@ -900,46 +1321,46 @@ def step_estimate(body, step):
 
 
 def cmd_auto_step(args):
-    """Rule V-13 as amended in revision 3: a step estimated under USD 3.00 runs without the owner; the estimate precedes the run."""
+    """Rule V-13 as amended: a step estimated under USD 3.00 runs without the owner; the estimate precedes the run and the actual cost follows it."""
     record = text(args.record)
     flagged = False
     usage = [line for path in args.usage or [] for line in rows(path)]
     if args.usage and any(not line.get('step') for line in usage):
         fail('a usage line names no step: the actual cost of each step cannot be recomputed')
+    table = price_table(text(args.prices))
     for step in args.steps:
         mark = re.escape(step)
-        path = os.path.join(args.preflight_dir, f'preflight-{step}.txt')
-        said = [line.strip() for line in text(path).splitlines() if line.strip()]
-        head = re.search(r'^preflight ' + mark + r' head=([0-9a-f]{40})$', '\n'.join(said), re.M)
-        if not head or said[-1] != 'ok preflight' or any(line.startswith('FAIL') for line in said):
-            fail(f'{path}: no passed preflight of step {step} (the registration, decision and egress checks precede every send)')
-            continue
-        if not is_ancestor(last_commit(GATES), head.group(1)):
-            fail(f'{path}: step {step} started from a checkout without the registered gates')
-        code, body = git('show', f'{head.group(1)}:{args.prices}')
-        state, amount = step_estimate(body if code == 0 else '', step)
-        owner = re.search(r'^(?:[-*] )?`?owner started ' + mark + r': [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}', record, re.M) is not None
-        if re.search(r'^(?:[-*] )?`?owner-start breach ' + mark + r'\b', record, re.M):
+        check_listed(step, 'automatic', args.owner_steps)
+        if has_line(record, r'owner-start breach ' + mark + r'\b'):
             fail(f'{args.record}: step {step} carries an owner-start breach')
-        if not listed_step(step, args.owner_steps):
-            fail(f'step {step} is not listed in {args.owner_steps}, Part 6')
+        if not_run(record, step):
+            if any(line.get('step') == step for line in usage):
+                fail(f'{args.record}: step {step} is recorded as not run, yet the usage file holds a line for it')
+            continue
+        head = preflight_head(args.preflight_dir, step)
+        if not head:
+            continue
+        code, body = git('show', f'{head}:{args.prices}')
+        state, amount = step_estimate(body if code == 0 else '', step)
+        owner = owner_line(record, step)
         automatic = state == 'estimated' and amount < AUTO_LIMIT and not flagged
         if state in ('missing', 'unpriced', 'inconsistent'):
-            fail(f'step {step}: no usable estimate in {args.prices} at its starting commit {head.group(1)[:12]} ({state}): the estimate is written, committed and pushed before the run')
+            fail(f'step {step}: no usable estimate in {args.prices} at its starting commit {head[:12]} ({state}): the estimate is written, committed and pushed before the run')
         elif not automatic and not owner:
             why = 'an earlier automatic step of this plan cost USD 3.00 or more' if flagged else ('its estimate is uncertain' if state == 'uncertain' else f'its estimate is ${amount:.2f}')
             fail(f'step {step} needs the owner\'s yes ({why}): no line "owner started {step}: <UTC time>" (rule V-13)')
         if args.usage:
-            table = price_table(text(args.prices))
-            actual = sum(line['quantity'] * table.get((line.get('provider'), line.get('model'), line.get('unit')), (None, 0.0))[1] for line in usage if line.get('step') == step and isinstance(line.get('quantity'), (int, float)))
-            said_actual = re.findall(r'^(?:[-*] )?`?actual ' + mark + r': \$([0-9]+\.[0-9]{2})', record, re.M)
-            if not said_actual or abs(float(said_actual[-1]) - actual) > 0.011:
+            actual, positive = usage_amount(usage, table, step)
+            said = step_actual(record, step)
+            if not positive:
+                fail(f'step {step} ran and the usage file holds no line with a quantity for it: its actual cost cannot be $0.00 for want of a usage line')
+            if said is None or abs(said - actual) > 0.011:
                 fail(f'{args.record}: the line "actual {step}: $<amount>" is missing or differs from the recomputed ${actual:.2f}')
             over = actual >= AUTO_LIMIT and automatic
-            if over and not re.search(r'^(?:[-*] )?`?auto step over estimate ' + mark + r': \$', record, re.M):
+            if over and not has_line(record, r'auto step over estimate ' + mark + r': \$'):
                 fail(f'{args.record}: step {step} ran automatically and cost ${actual:.2f}; the line "auto step over estimate {step}: $<amount>" is required, and the later paid steps of the plan are owner-started')
             flagged = flagged or over
-        flagged = flagged or re.search(r'^(?:[-*] )?`?auto step over estimate ' + mark + r': \$', record, re.M) is not None
+        flagged = flagged or has_line(record, r'auto step over estimate ' + mark + r': \$')
 
 
 def cmd_term_iso(args):
@@ -1080,6 +1501,44 @@ def cmd_scorecard_runs(args):
             fail(f'{arm}: {gated} gated items on population {report.gate_population}; the sealed gated count is {sealed_gated} (G16-3)')
 
 
+def public_reading(priv, arms):
+    """Rule G16-7 by the common definitions of 10-GATES.md: per query the doc@10 hit of the legal stack minus that of a gating
+    reference's stack, mean over the queries, 95% interval by paired bootstrap (10,000 resamples of the query indices,
+    percentile bounds, `random.Random(20261128)` started anew for each reference, references in the order A, B).
+    `shown worse` when the upper bound is below 0 against any gating reference; otherwise `not shown worse`."""
+    import random
+    def hits(arm):
+        path = os.path.join(priv, 'public', 'test', 'rankings', arm + '.jsonl')
+        found = {str(line.get('query_id')): line.get('hit_at_10') for line in rows(path)}
+        if not found or any(hit not in (0, 1) or isinstance(hit, bool) for hit in found.values()):
+            fail(f'{path}: no ranking line, or a `hit_at_10` that is not 0 or 1')
+        return found
+    legal, worse = hits(arms[-1]), False
+    for reference in arms[:-1]:
+        other = hits(reference)
+        if set(other) != set(legal):
+            fail(f'the public-test rankings of {reference} and {arms[-1]} do not hold the same queries')
+            continue
+        diffs = [legal[query] - other[query] for query in sorted(legal)]
+        generator, count, means = random.Random(20261128), len(diffs), []
+        for _ in range(10000):
+            means.append(sum(diffs[generator.randrange(count)] for _ in range(count)) / count)
+        means.sort()
+        low, high = means[int(0.025 * 10000)], means[int(0.975 * 10000) - 1]
+        print(f'public kind, {arms[-1]} minus {reference}: mean {sum(diffs) / count:.4f}, 95% interval [{low:.4f}, {high:.4f}] over {count} queries')
+        worse = worse or high < 0
+    return 'shown worse' if worse else 'not shown worse'
+
+
+def cmd_public_kind(args):
+    """Prints the public-kind reading of rule G16-7 from the public-test rankings; the record line of plan 10-23 must equal it."""
+    arms, _ = scorecard_arms(args.rec, args.configs)
+    if 'legal-candidate' not in arms:
+        fail('without a candidate there is no public-kind reading to compute (G15-9)')
+        return
+    print('public kind (probe S, derived, retriever stack only): ' + public_reading(args.priv, arms))
+
+
 def cmd_verdict(args):
     record = os.path.join(args.rec, 'scorecard.md')
     arms, _ = scorecard_arms(args.rec, args.configs)
@@ -1087,22 +1546,25 @@ def cmd_verdict(args):
     # T-10-103: the files the verdict reads are the ones plan 10-21 listed, hashed and pushed.
     manifest_path = os.path.join(args.priv, 'scorecard', 'MANIFEST.sha256')
     listed = manifest_files(args.priv)
-    if not listed or recorded_by_runs(record, 'scorecard reports manifest sha256') != sha(manifest_path):
-        fail('MANIFEST.sha256 is empty or is not the manifest whose hash plan 10-21 committed')
+    nothing_ran = all(not_run_state(record, arm) in ('cap', 'owner decision 32') for arm in arms)
+    if recorded_by_runs(record, 'scorecard reports manifest sha256') != sha(manifest_path) or (not listed and not nothing_ran):
+        fail('MANIFEST.sha256 is not the manifest whose hash plan 10-21 committed, or it is empty although an arm ran')
     for rel, digest in sorted(listed.items()):
         if sha(os.path.join(args.priv, rel)) != digest:
             fail(f'{rel} differs from its manifest line')
     for arm in arms:
         if not real_reads(record, arm) and os.path.normpath(f'scorecard/{arm}/real/report.json') not in listed:
             fail(f'{arm}: its real-set report is not listed in the manifest')
-    # G16-7: the public-kind line follows what plan 10-21 recorded about the public-test runs.
+    # G16-7: the public-kind line follows what plan 10-21 recorded about the public-test runs, and a scored kind is recomputed.
     runs = recorded_by_runs(record, 'public kind runs') or ''
     public = value(record, 'public kind (probe S, derived, retriever stack only)') or ''
     if runs == 'scored':
-        if public not in ('not shown worse', 'shown worse', 'not run (failed)'):
-            fail(f'public kind line "{public}" is none of the readings of a scored public kind')
-        if public != 'not run (failed)' and not any(rel.startswith('public' + os.sep + 'test' + os.sep) for rel in listed):
-            fail('the public kind is read, yet the manifest lists no public-test ranking file')
+        for arm in arms:
+            if os.path.normpath(f'public/test/rankings/{arm}.jsonl') not in listed:
+                fail(f'the public kind is scored, yet the manifest does not list the public-test ranking of {arm}')
+        wanted = public_reading(args.priv, arms) if 'legal-candidate' in arms and not FAILS else None
+        if 'legal-candidate' in arms and public != wanted:
+            fail(f'public kind line "{public}" does not follow the public-test rankings, which give "{wanted}" (G16-7)')
     elif runs in ('not run (cap)', 'not run (failed)', 'not run (owner decision 32)'):
         if public != runs:
             fail(f'plan 10-21 recorded "public kind runs: {runs}", so the public kind line must read "{runs}", not "{public}" (G16-7)')
@@ -1136,7 +1598,6 @@ def cmd_verdict(args):
         passed = passed and result.get('passed') is True
     if labels.get(arms[0]) != 'A' and (value(record, 'ship check vs reference A', need=False) or '') not in ('', 'not read (not servable)'):
         fail('reference A is recorded as not servable, yet a verdict read against it is recorded')
-    public = value(record, 'public kind (probe S, derived, retriever stack only)') or ''
     better = passed and public == 'not shown worse'
     if verdict.startswith('better') != better or not (verdict.startswith('better') or verdict.startswith('no_gain')):
         fail(f'verdict "{verdict}" does not follow rule G16-6: every gating read passed is {passed}, public kind reads "{public}"')
@@ -1274,6 +1735,20 @@ def cmd_attributes(args):
         fail(f'{len(keys)} definitions and {len(lines)} rows: {args.definitions} definitions and at least one row are needed')
     if invalid or integer(args.record, 'attribute rows invalid') != invalid:
         fail(f'{invalid} rows do not validate against the contract or name a key outside the schema, or the record line differs')
+    # Rule G6-11 (D-30): every manifest source_key has exactly one row, and that row carries a doc_key.
+    wanted = {row['source_key'] for row in csv_rows(args.manifest)}
+    seen = {}
+    for line in lines:
+        if isinstance(line, dict):
+            seen.setdefault(line.get('source_key'), []).append(line)
+    doubled = sorted(str(key) for key, found in seen.items() if len(found) > 1)
+    missing = sorted(wanted - set(seen))
+    extra = sorted(str(key) for key in set(seen) - wanted)
+    keyless = sorted(str(key) for key, found in seen.items() if any(not str((one.get('attributes') or {}).get('doc_key') or '').strip() for one in found))
+    if not wanted or doubled or missing or extra or keyless:
+        fail(f'manifest source keys: {len(wanted)}; without a row: {len(missing)}; with two rows: {len(doubled)}; rows outside the manifest: {len(extra)}; rows without a doc_key: {len(keyless)} (G6-11)')
+    if integer(args.record, 'attribute rows') != len(wanted):
+        fail('"attribute rows" differs from the number of distinct manifest source keys')
 
 
 def cmd_chunking_status(args):
@@ -1290,28 +1765,42 @@ def cmd_chunking_status(args):
 
 
 def cmd_profile_served(args):
-    """Rules G8-3 and G11-2: which chunking profile the candidates of a run belong to, from the saved read query; decides the structure reading."""
-    profiles = {str(line.get('chunk_id')).lower(): line.get('chunking_profile_id') for line in rows(args.profiles)}
+    """Rules G8-3 and G11-2: which chunking profile the candidates of a run belong to, from the saved registered read query; decides the structure reading."""
+    names = sorted(n[:-len('.request.json')] for n in (os.listdir(args.query_dir) if os.path.isdir(args.query_dir) else []) if n.endswith('.request.json'))
+    profiles, asked, digest = {}, set(), hashlib.sha256()
+    for name in names:
+        request, response = os.path.join(args.query_dir, name + '.request.json'), os.path.join(args.query_dir, name + '.response.json')
+        found, got = sql_rows('chunk-profiles', request, response)
+        batch = set(re.findall(UUID, found.get('ids', '')))
+        asked |= batch
+        for row in got:
+            chunk = str(row.get('chunk_id')).lower()
+            if chunk not in batch:
+                fail(f'{response}: a returned row is not among the chunk ids its request asked for')
+            profiles[chunk] = row.get('chunking_profile_id')
+        digest.update((sha(request) + sha(response)).encode())
+    wanted = set(run_candidates(args.run))
     traces = rows(os.path.join(args.run, 'traces.jsonl'))
-    total = other = unknown = 0
+    if not names or not wanted or wanted - asked:
+        fail(f'{len(wanted - asked)} of {len(wanted)} candidate chunk ids of the run were not asked by the saved read queries (or the run has no candidate)')
+        return
+    if value(args.record, args.sha_label) != digest.hexdigest():
+        fail(f'the saved read queries are not the files recorded as "{args.sha_label}" (the SHA-256 over the hashes of every request and response file, in name order)')
+    total = other = gone = 0
     for trace in traces:
         for candidate in trace.get('candidates') or []:
             total += 1
             found = profiles.get(str(candidate.get('chunk_id')).lower())
-            unknown += 1 if found is None else 0
+            gone += 1 if found is None else 0
             other += 1 if found is not None and found != args.profile else 0
     first = [profiles.get(str(c.get('chunk_id')).lower()) for c in (traces[0].get('candidates') or [])] if traces else []
-    if unknown or not total:
-        fail(f'{unknown} of {total} candidate chunk ids of the run are not in the saved read query (or the run has no candidate)')
-        return
-    if value(args.record, args.sha_label) != sha(args.profiles):
-        fail(f'the saved read query is not the file recorded as "{args.sha_label}"')
     differs = True
     if args.base:
         base = first_trace(args.base).get('retrieval_config_hash')
         differs = bool(base) and first_trace(args.run).get('retrieval_config_hash') not in (None, base)
-    served = bool(first) and all(found == args.profile for found in first) and other == 0 and differs
-    print(f'candidates of profile {args.profile}: {total - other} of {total}; first trace: {sum(1 for f in first if f == args.profile)} of {len(first)}; override reached retrieval: {differs}')
+    # A candidate the table no longer holds cannot be shown to belong to the profile: it counts against the served reading (G11-2).
+    served = bool(first) and all(found == args.profile for found in first) and other == 0 and gone == 0 and differs
+    print(f'candidates of profile {args.profile}: {total - other - gone} of {total}; of another profile: {other}; no longer in the table: {gone}; first trace: {sum(1 for f in first if f == args.profile)} of {len(first)}; override reached retrieval: {differs}')
     reading = value(args.record, args.label) or ''
     if served and reading not in ('kept', 'not kept'):
         fail(f'the run was served from profile {args.profile}, so "{args.label}" must read kept or not kept, not "{reading}"')
@@ -1319,6 +1808,8 @@ def cmd_profile_served(args):
         fail(f'the run was not served from profile {args.profile} alone, so "{args.label}" must read "not run (profile not servable per request)", not "{reading}"')
     if integer(args.record, 'candidates of another profile in the structure run') != other:
         fail('"candidates of another profile in the structure run" differs from the recomputed count')
+    if integer(args.record, 'candidates missing from the profile query') != gone:
+        fail('"candidates missing from the profile query" differs from the recomputed count')
 
 
 def cmd_prompt_subset(args):
@@ -1336,17 +1827,37 @@ def cmd_prompt_subset(args):
 
 
 def cmd_review_route(args):
-    """Rule G14-2: the route check of the review station is one evidence search that returned a passage, read from the station's own log line."""
-    counts = re.findall(r'\[Review\] search\b.*?count: ([0-9]+)', text(args.log))
+    """Rule G14-2: the route check of the review station is one evidence search that returned a passage, read from the station's own log entry.
+
+    The application logs `console.log('[Review] search', { expert, item, count })`; with a real account id Node prints the
+    object over several lines, so the entry is read through its closing brace (the one-line form is read too)."""
+    body = text(args.log)
+    counts = re.findall(r'\[Review\] search \{[^{}]*?\bcount: ([0-9]+)[^{}]*?\}', body, re.S)
     if not counts or int(counts[-1]) < 1:
-        fail(f'{args.log}: no "[Review] search" line with a count of at least 1: the evidence search of the station did not return a passage')
+        fail(f'{args.log}: no "[Review] search" entry with a count of at least 1: the evidence search of the station did not return a passage')
     elif integer(args.record, 'review route check: evidence search passages') != int(counts[-1]):
-        fail('"review route check: evidence search passages" differs from the station log line')
-    if re.search(r'(?i)(sk-|eyJ|service_role|secret)', text(args.log)):
-        fail(f'{args.log}: holds something that looks like a key; only the "[Review] search" line belongs in it')
+        fail('"review route check: evidence search passages" differs from the station log entry')
+    if re.search(r'(?i)(sk-|eyJ|service_role|secret)', body):
+        fail(f'{args.log}: holds something that looks like a key; only the "[Review] search" entry belongs in it')
 
 
 REVIEW_SIZES = {'1': 150, '2': 250}
+DEPRECATED_SIZE = 50
+
+
+def review_key(canonical, note):
+    """The key of a built set in the review pack: the first 16 hexadecimal characters of the SHA-256 of `<canonical>|<note>` of its build row."""
+    return hashlib.sha256(f'{canonical}|{note}'.encode('utf-8')).hexdigest()[:16]
+
+
+def build_keys(directory, prefixes):
+    keys = {}
+    names = sorted(n for n in (os.listdir(directory) if os.path.isdir(directory) else []) if n.endswith('.csv') and 'candidates' not in n and n.startswith(prefixes))
+    for name in names:
+        for row in term_rows(os.path.join(directory, name))[1:]:
+            if len(row) >= 7:
+                keys.setdefault(review_key(row[0], row[6]), set()).add(name)
+    return names, keys
 
 
 def cmd_term_review(args):
@@ -1368,35 +1879,92 @@ def cmd_term_review(args):
     unmarked = [row for row in pack if row.get('review_key') not in marks]
     if not pack or unmarked:
         fail(f'{len(unmarked)} of {len(pack)} sampled rows carry no mark of the reviewer (G6-8: every sampled row is read)')
+    # The sets as plan 10-09 built them (a hashed copy): the pack samples only built sets, and the sample sizes follow these files, not a typed count.
+    before_names, before = build_keys(args.before_dir, ('s1', 's2'))
+    for name in before_names:
+        if f'build file sha256: {name} {sha(os.path.join(args.before_dir, name))}' not in text(args.build_record or record):
+            fail(f'{name}: the copy of the build before the review is not the file plan 10-09 recorded ("build file sha256: {name} <hash>")')
+    built = {source: sum(1 for names in before.values() if any(n.startswith('s' + source) for n in names)) for source in '12'}
     strata = {}
     for row in pack:
         key = (row.get('source'), row.get('round') or '1', row.get('stratum'))
         seen = strata.setdefault(key, [0, 0])
         seen[0] += 1
         seen[1] += 1 if marks.get(row.get('review_key')) == 'reject' else 0
+        if row.get('source') in ('1', '2') and not any(n.startswith('s' + row['source']) for n in before.get(row.get('review_key'), ())):
+            fail(f'a sampled row of source {row.get("source")} is not a set of the build before the review (its review key matches no build row)')
     for (source, rnd, stratum), (size, rejected) in sorted(strata.items(), key=str):
         print(f'source {source} round {rnd} stratum {stratum}: {rejected} of {size} rejected')
     approved = sum(1 for row in (csv_rows(args.table) if args.table else []) if row.get('mark') in ('approve', 'added'))
+    deprecated = re.search(LINE + r'decision 35: \(a\)', text(args.decision_file), re.M) is not None
+    over = lambda seen: seen[1] * 10 > seen[0]
     for source in ('1', '2'):
         if lines[source].startswith('not used (owner decision 34)') and source == '2':
             if any(key[0] == '2' for key in strata):
                 fail('IATE is recorded as not used, yet the pack samples it')
             continue
-        first = {key: seen for key, seen in strata.items() if key[0] == source and key[1] == '1'}
-        again = {key: seen for key, seen in strata.items() if key[0] == source and key[1] == '2'}
-        size = sum(seen[0] for seen in first.values())
-        built = integer(record, f'source {source} sets before review')
-        wanted = min(REVIEW_SIZES[source] + (50 if any(key[2] == 'deprecated' for key in first) else 0), built or 0)
+        first = {key[2]: seen for key, seen in strata.items() if key[0] == source and key[1] == '1'}
+        again = {key[2]: seen for key, seen in strata.items() if key[0] == source and key[1] == '2'}
+        size = len({row.get('review_key') for row in pack if row.get('source') == source and (row.get('round') or '1') == '1'})
+        wanted = min(REVIEW_SIZES[source] + (DEPRECATED_SIZE if source == '2' and deprecated else 0), built[source])
         if size < wanted:
-            fail(f'source {source}: {size} sampled rows, the registered sample is {wanted} (G6-8)')
-        over = lambda found: any(seen[1] * 10 > seen[0] for seen in found.values())
-        importable = bool(first) and (not over(first) or (bool(again) and not over(again)))
+            fail(f'source {source}: {size} sampled sets in the first round, the registered sample is {wanted} of the {built[source]} built sets (G6-8)')
+        if source == '2' and deprecated != ('deprecated' in first):
+            fail('the deprecated stratum of source 2 is sampled exactly when decision 35 reads (a)')
+        too_many = {stratum for stratum, seen in first.items() if over(seen)}
+        if too_many - set(again):
+            fail(f'source {source}: stratum {sorted(too_many - set(again))[0]} is above 10% rejected in the first round and was not sampled once more (G6-8)')
+        importable = bool(first) and too_many <= set(again) and not any(over(seen) for seen in again.values())
         if lines[source] != ('importable' if importable else 'not importable'):
             fail(f'"source {source} reviewed: {lines[source]}" does not follow the returned marks, which give "{"importable" if importable else "not importable"}" (G6-8)')
     if lines['3'] != ('importable' if approved else 'not importable'):
         fail(f'"source 3 reviewed: {lines["3"]}" does not follow the returned table, which approves {approved} row(s) (G6-8)')
     if integer(record, 'sample rows marked') != len(pack) - len(unmarked):
         fail('"sample rows marked" differs from the returned file')
+    # A rejected entry is removed (G6-8): no final build file may hold a set whose review key the reviewer rejected.
+    _, final = build_keys(args.final_dir, ('s1', 's2', 'union'))
+    kept = sorted(key for key, mark in marks.items() if mark == 'reject' and key in final)
+    if kept:
+        fail(f'{len(kept)} rejected set(s) are still in the final build files, e.g. in {sorted(final[kept[0]])[0]} (G6-8: a rejected entry is removed)')
+
+
+def cmd_register(args):
+    """Rules G5-2 and G5-4: the register rows a plan needs read the verdict it needs before the resource is opened."""
+    register = text(args.file).splitlines()
+    for row in args.rows:
+        found = [line for line in register if line.startswith(f'| {row} |')]
+        cells = [cell.strip() for cell in found[0].strip().strip('|').split('|')] if len(found) == 1 else []
+        if len(found) != 1:
+            fail(f'{args.file}: register row {row} is missing or doubled')
+        elif not cells[-1].startswith(args.verdict):
+            fail(f'{args.file}: the verdict of row {row} reads "{cells[-1][:60]}", not "{args.verdict}": the resource is not opened (G5-2)')
+
+
+def cmd_index_state(args):
+    """Rule G8-5: the chunk count and lexical version of an organisation, read by the registered query before and after a plan, are equal."""
+    states = []
+    for label, request, response in ((args.before_label, args.before_request, args.before_response), (args.after_label, args.after_request, args.after_response)):
+        found, got = sql_rows('index-state', request, response)
+        row = got[0] if len(got) == 1 else {}
+        chunks, low, high = number(row.get('chunks')), number(row.get('lexical_min')), number(row.get('lexical_max'))
+        if not chunks or low is None or low != high:
+            fail(f'{response}: the read query gives no chunk, or chunks of more than one lexical version')
+        said = value(args.record, label) or ''
+        if not re.match(rf'^{chunks} chunks, lexical version {low}\b', said):
+            fail(f'{args.record}: "{label}: {said}" differs from the read query, which gives "{chunks} chunks, lexical version {low}"')
+        states.append((found.get('tenant'), chunks, low, high))
+    if len(states) == 2 and states[0] != states[1]:
+        fail('the organisation changed between the two reads (another tenant key, chunk count or lexical version): rule G8-5')
+
+
+def cmd_expert_grant(args):
+    """Rule G14-2: the reviewer is a domain expert of one organisation and of no other, by the registered read query."""
+    _, got = sql_rows('expert-grant', args.request, args.response)
+    row = got[0] if len(got) == 1 else {}
+    if number(row.get('on_tenant')) != 1 or number(row.get('elsewhere')) != 0:
+        fail(f'{args.response}: the reviewer holds {row.get("on_tenant")} grant(s) on the organisation and {row.get("elsewhere")} elsewhere; exactly one and none are needed (G14-2)')
+    if not has_line(text(args.record), re.escape(args.label)):
+        fail(f'{args.record}: no line "{args.label}"')
 
 
 def main():
@@ -1440,17 +2008,27 @@ def main():
             path('--returned', required=True), path('--record', required=True), path('--min', type=int, default=150), *draft)
     command('real-freeze', cmd_real_freeze, path('--golden', required=True), path('--split-manifest', required=True), path('--record', required=True))
     command('terms', cmd_terms, path('--dir', required=True), path('--table'), path('--sha-record'), path('--source-record'), path('--review-record'))
-    command('term-review', cmd_term_review, path('--pack', required=True), path('--returned', required=True), path('--table'), path('--record', required=True))
+    command('term-review', cmd_term_review, path('--pack', required=True), path('--returned', required=True), path('--table'), path('--record', required=True),
+            path('--before-dir', required=True), path('--final-dir', required=True), path('--build-record'), path('--decision-file', default=REC + '/README.md'))
     command('tiers', cmd_tiers, path('--manifest', required=True), path('--overlap', required=True), path('--public', required=True),
             path('--draw', required=True), path('--record', required=True))
     command('exp1-subset', cmd_exp1_subset, path('--subset', required=True), path('--questions'), path('--manifest', required=True),
             path('--overlap', required=True), path('--record', required=True))
     command('miss-causes', cmd_miss_causes, path('--ranks', required=True), path('--misses', required=True), path('--record', required=True))
     command('attributes', cmd_attributes, path('--schema', required=True), path('--rows', required=True), path('--record', required=True),
-            path('--definitions', type=int, default=11))
+            path('--definitions', type=int, default=11), path('--manifest', required=True))
+    command('register', cmd_register, path('--file', default=REC + '/resources.md'), path('--verdict', default='admitted'), path('rows', nargs='+'))
+    command('sql', cmd_sql, path('--name', required=True, choices=sorted(SQL)), path('--tenant'), path('--user'), path('--run'),
+            path('--batch', type=int, default=1), path('--size', type=int, default=1000))
+    command('run-usage', cmd_run_usage, path('--run', required=True), path('--step', required=True), path('--embedding'), path('--answer'), path('--rerank'))
+    command('index-state', cmd_index_state, path('--before-request', required=True), path('--before-response', required=True),
+            path('--after-request', required=True), path('--after-response', required=True), path('--record', required=True),
+            path('--before-label', default='R before'), path('--after-label', default='R after'))
+    command('expert-grant', cmd_expert_grant, path('--request', required=True), path('--response', required=True), path('--record', required=True),
+            path('--label', default='reviewer granted on R (role only)'))
     command('chunking-status', cmd_chunking_status, path('--before', required=True), path('--after', required=True), path('--profile', required=True),
             path('--allow-missing', action='store_true'))
-    command('profile-served', cmd_profile_served, path('--run', required=True), path('--profiles', required=True), path('--profile', required=True),
+    command('profile-served', cmd_profile_served, path('--run', required=True), path('--query-dir', required=True), path('--profile', required=True),
             path('--record', required=True), path('--label', default='structure'), path('--sha-label', default='candidate profile query sha256'),
             path('--base'))
     command('prompt-subset', cmd_prompt_subset, path('--file', required=True), path('--record', required=True), path('--size', type=int, default=100),
@@ -1461,11 +2039,12 @@ def main():
     command('spend', cmd_spend, path('--usage', required=True), path('--cap', type=float, required=True), path('--record', required=True), path('--label', required=True),
             path('--allow-none', action='store_true'), path('--prices', required=True), path('--head', action='append'),
             path('--egress-record', action='append'), path('--egress-file', default=REC + '/egress.md'), path('--run-dir', action='append'),
-            path('--runs-under', action='append'), path('--shared-cap', type=float), path('--shared', action='append'))
+            path('--runs-under', action='append'), path('--shared-cap', type=float), path('--shared', action='append'),
+            path('--steps', nargs='*'), path('--need', action='append'), path('--preflight-dir'), path('--paid-results'), path('--usage-root', default=PRIV))
     command('preflight', cmd_preflight, path('--step', required=True), path('--record', required=True), path('--registered', action='append'),
             path('--prices'), path('--decisions', nargs='*'), path('--egress', nargs='*'), path('--must-allow', nargs='*'),
             path('--egress-file', default=REC + '/egress.md'), path('--decision-file', default=REC + '/README.md'),
-            path('--egress-decision-file'), path('--owner-steps', default=OWNER_STEPS))
+            path('--egress-decision-file'), path('--owner-steps', default=OWNER_STEPS), path('--prior', nargs='*'), path('--usage', action='append'))
     command('term-iso', cmd_term_iso, path('--l', required=True), path('--e', required=True))
     command('isolation', cmd_isolation, path('--file', required=True), path('--full', required=True), path('--empty', default='E'),
             path('--min', type=int, default=5), path('--full-outcome', default='answered'),
@@ -1476,7 +2055,7 @@ def main():
             path('--usage', action='append'), path('--owner-steps', default=OWNER_STEPS), path('steps', nargs='+'))
     command('owner-started', cmd_owner_started, path('--record', required=True), path('--owner-steps', default=OWNER_STEPS),
             path('--preflight-dir'), path('steps', nargs='+'))
-    for name, function in (('scorecard-files', cmd_scorecard_files), ('scorecard-runs', cmd_scorecard_runs), ('verdict', cmd_verdict)):
+    for name, function in (('scorecard-files', cmd_scorecard_files), ('scorecard-runs', cmd_scorecard_runs), ('verdict', cmd_verdict), ('public-kind', cmd_public_kind)):
         command(name, function, path('--rec', default=REC), path('--priv', default=PRIV), path('--configs', default=CONFIGS),
                 path('--ledger', default='eval/decisions/test-split-ledger.jsonl'))
 

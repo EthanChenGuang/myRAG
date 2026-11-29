@@ -1,7 +1,7 @@
 # Legal domain site: owner steps and owner decisions
 
 **Status:** PROPOSED (planning branch `plan/legal-domain`; revised on `plan/legal-phase10-v2`). Nothing below has been done. No Supabase or Vercel project was created or touched by the planning session.
-**Date:** 2026-11-28 (v1); revised 2026-11-28 for v2 after the owner approved the domain briefs: Part 1 gains steps 6 to 9, Part 2 two rows, Part 3 marks decisions 2, 3, 7, 12 and 13 as decided and adds decisions 19 to 42. Revision 1 of the v2 plans (plan check, same day): the reviewer's dictionary pass is plan 10-22 and the scorecard's verdict and settings decision are plan 10-23 (plans 10-09 and 10-21 were split; nothing else moved), and decision 33 now says plainly that no embedding enters the go-live configuration in this phase.
+**Date:** 2026-11-28 (v1); revised 2026-11-28 for v2 after the owner approved the domain briefs: Part 1 gains steps 6 to 9, Part 2 two rows, Part 3 marks decisions 2, 3, 7, 12 and 13 as decided and adds decisions 19 to 42. Revision 1 of the v2 plans (plan check, same day): the reviewer's dictionary pass is plan 10-22 and the scorecard's verdict and settings decision are plan 10-23 (plans 10-09 and 10-21 were split; nothing else moved), and decision 33 now says plainly that no embedding enters the go-live configuration in this phase. Revision 4 (plan check iteration 4, 2026-11-29): Part 6 is rewritten (16 automatic steps, 18 owner-started steps, and for each how its actual cost is counted); decision 45 is marked decided (a); the wording of decision 43 option (a) and of step 10 point 5 is corrected; nothing you decided changed and no cap changed.
 
 **What the legal project is.** Legal is a future production site. The project created below is legal's **pre-launch environment**: corpus, golden set and settings are worked out there. At go-live the owner creates a second, clean project in the same organisation for production (built from the setup file and migrations, corpus ingested fresh), and this first project becomes **legal-staging**. The names `myrag-legal` and `rag-leg` are kept for the pre-launch pair; the production pair is named at go-live. Full model, go-live checklist and costs: `.planning/proposed/v6.0-domain-sites/ENVIRONMENT-TOPOLOGY.md`.
 
@@ -113,10 +113,10 @@ The review panel is part of the local configuration interface. The deployed site
 2. A checkout of the commit the session names, with a `.env.local` that holds the three Supabase values of `myrag-legal`, `NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE=multi-tenant`, the Italian language values (`RAG_SUPPORTED_LANGUAGES=it`, `RAG_PRIMARY_LANGUAGE=it`), `RAG_DOMAIN_EXPERT_REVIEW=true` and, revision 3, what the panel's evidence search needs: `RAG_PIPELINE=v2`, and `RAG_EMBEDDING_PROFILES`, `RAG_OPENAI_EMBEDDINGS_VIA` and, when the site sets one, `OPENAI_BASE_URL` at the values the session names, plus the embedding key that host needs (`OPENAI_API_KEY` or `OPENROUTER_API_KEY`). Make a key for the station alone and set its spending limit at the provider to $0.50 where the provider offers one. Without these the search answers "unavailable", the lawyer cannot attach evidence to a question and no real item can be promoted. The file is not committed.
 3. Run `npm run dev 2>&1 | tee station.log` and, in a second terminal, `npm run config`.
 4. Signed in at http://localhost:3000 as yourself, open http://localhost:3333 and grant the reviewer's account as domain expert of the eval organisation, in the experts section of the Feedback loop panel.
-5. The reviewer signs in at http://localhost:3000 with the reviewer's own account, opens the Review queue panel at http://localhost:3333, opens the one item in the list (a check item the session imported; it is not part of the set), types two words of the act's title into "Search the documents" and runs the search. Reply "panel opens for the reviewer" to the session together with the line of `station.log` that begins `[Review] search` (two hashes and a count, no text). If the search shows no passage, tell the session what the panel said.
-6. When the labelling is complete (plan 10-13 task 2): stop both processes, delete the station's `.env.local` and the station's embedding key, save the provider's usage report for that key under `eval/golden/private/legal/real/provider-usage/`, and reply "station closed".
+5. The reviewer signs in at http://localhost:3000 with the reviewer's own account, opens the Review queue panel at http://localhost:3333, opens the one item in the list (a check item the session imported; it is not part of the set), types two words of the act's title into "Search the documents" and runs the search. Reply "panel opens for the reviewer" to the session together with the entry of `station.log` that begins `[Review] search`: every line from that one through the closing brace (it holds the reviewer's account id, an item hash and a count, and no text; the session keeps it in a private file). If the search shows no passage, tell the session what the panel said.
+6. When the labelling is complete (plan 10-13 task 2): stop both processes, delete the station's `.env.local` and the station's embedding key, save the provider's usage report for that key (its whole life: the key was made for the station) under `eval/golden/private/legal/real/provider-usage/`, and reply "station closed" with the UTC times you made and deleted the key and the name of the saved file.
 
-Nothing is set on the deployed site and nothing is redeployed for the review. The station is needed again while the reviewer labels (plan 10-13 task 2). Cost: each evidence search is one small embedding call; all of them together are capped at $0.50 (decision 45 says which approved amount pays for it).
+Nothing is set on the deployed site and nothing is redeployed for the review. The station is needed again while the reviewer labels (plan 10-13 task 2). Cost: each evidence search is one small embedding call; all of them together are capped at $0.50, paid from what the baseline ingest left of its $3.00 (decision 45, which you decided on 2026-11-29: (a)).
 
 ## Part 2. Environment variable names for `rag-leg` (no values)
 
@@ -139,6 +139,8 @@ The values of the non-secret switches for each stage are in the plans (10-04 for
 ## Part 3. Decisions the owner must make
 
 Each has a recommendation. "Blocks" names the first plan that cannot run without it.
+
+**Decided on 2026-11-29 (about 14:06Z), by you in person in the orchestrator session and relayed to the planning session; recorded by plan 10-01 without being asked again:** decision 45, answer (a) (the review station's evidence searches are paid from the unspent part of the $3.00 baseline-ingest cap, at most $0.50; no total changes).
 
 **Decided on 2026-11-28 (about 22:00Z to 22:25Z); recorded by plan 10-01 without being asked again:** decision 2 (Micro compute), decision 3 (a) (Constitutional Court only), decision 7 (a) (an Italian-reading lawyer reviews at least 150 items), decision 12 (the caps of about $32 are approved; every new resource is reported separately, see decision 25), decision 13 (multi-tenant). Also decided then, with no row of their own: the site is Italian only; the public address is `rag-leg.laoxiang.app` (step 6); one shared codebase serves every site, so a legal-specific screen is proposed as a generic capability behind a per-site switch and never built as a fork; for Legal the go-live reference of the scorecard is general production's live configuration, and the legal configuration must be shown better than both references.
 
@@ -199,8 +201,8 @@ Opened by the v2 research (`10-RESEARCH.md` section R5, `TERMINOLOGY.md` section
 
 | # | Decision | Options | Recommendation | Blocks |
 |---|---|---|---|---|
-| 43 | How the lawyer reaches the review panel to label the real set. The panel is part of the local configuration interface and the deployed site does not serve it | (a) a local review station: you start the application and the configuration interface on a computer the reviewer can use, in person or by a screen share with control (Part 1 step 10) / (b) no station can be arranged: the real set cannot be labelled, G14 reads "not met: no review route", the scorecard cannot be read on real items and no legal production project is built until the review panels can be reached on a deployed site (a generic capability, `MILESTONE-DELTA.md` item 23) | (a) | 10-13 (asked by plan 10-01) |
-| 45 | Revision 3. The lawyer's evidence searches at the review station (step 10) call the embedding API: each search embeds a few words, and all of them together are expected to cost a few cents. No approved cap names this small resource | (a) pay it from what is left of the $3.00 baseline-ingest cap (decision 12), at most $0.50: no total changes / (b) a new cap of $0.50 (the new caps then total $142.00 instead of $141.50) / (c) no paid search: the lawyer cannot attach evidence, the real set cannot be labelled, and G14 reads "not met: no review route" | (a) | 10-13 (asked by plan 10-01) |
+| 43 | How the lawyer reaches the review panel to label the real set. The panel is part of the local configuration interface and the deployed site does not serve it | (a) a local review station: you start the application and the configuration interface on your own computer only (its settings file holds the service-role key and never leaves it), and the reviewer works at it in person or through a screen share with control (Part 1 step 10) / (b) no station can be arranged: the real set cannot be labelled, G14 reads "not met: no review route", the scorecard cannot be read on real items and no legal production project is built until the review panels can be reached on a deployed site (a generic capability, `MILESTONE-DELTA.md` item 23) | (a) | 10-13 (asked by plan 10-01) |
+| 45 | **DECIDED 2026-11-29: (a).** Revision 3. The lawyer's evidence searches at the review station (step 10) call the embedding API: each search embeds a few words, and all of them together are expected to cost a few cents. No approved cap names this small resource | (a) pay it from what is left of the $3.00 baseline-ingest cap (decision 12), at most $0.50: no total changes / (b) a new cap of $0.50 (the new caps then total $142.00 instead of $141.50) / (c) no paid search: the lawyer cannot attach evidence, the real set cannot be labelled, and G14 reads "not met: no review route" | (a) | 10-13 (asked by plan 10-01) |
 | 44 | Only if the register row of EUR-Lex-Sum (R-12) no longer reads `admitted` for evaluation on the day the scorecard is registered: a scorecard without a public kind | (a) register the scorecard without a public kind, with the recorded reason that none fits (D-45), by a new commit of `10-GATES.md` before the registration / (b) hold the registration until a public set is admitted | (a) | 10-20 |
 
 Decision 32 part (i), revision 2: it is recorded once per vendor row of the egress register, as `decision 32 (i) <row id>: yes` or `no`, for rows E-01 to E-06 and E-08 by plan 10-01 and for row E-07, the GPU host, by plan 10-18. A plan sends text to a vendor only when that line reads `yes` and the row is verified.
@@ -228,121 +230,119 @@ No staging database exists yet: `myrag-staging` has not been created, and nothin
 
 Never give any session a classic token for this account or connect this account's Supabase connector to an executor session: both reach production.
 
-## Part 6. Owner-started steps (revision 2, 2026-11-29; rule V-13 of `10-GATES.md`)
+## Part 6. Paid and live steps (rule V-13 of `10-GATES.md`; rewritten in revision 4, 2026-11-29)
 
-Your order of 2026-11-29: everything that costs money is started by you. You amended it later that day (about 13:55Z): a step estimated under $3.00 runs automatically; the amended rule and the two lists are below. No session starts a call to a model, embedding or reranker API, a live evaluation, a release-gate or nightly run, or a deployment. Each such step is a checkpoint in its plan:
+Your order of 2026-11-29: everything that costs money is started by you. You amended it that day (about 13:55Z, relayed by the orchestrator; confirmed when you approve the plan set): a paid or live step whose estimate is under $3.00 runs automatically. Revision 4 adds what the plan check found missing: a step can only be automatic when the session can also state afterwards what it cost, from a file the step's own commands wrote. Where the only source of the cost is a provider's usage page (the answers of the chat route, a judge pass, a GPU bill, the review station), the cost counts as uncertain in the sense of your rule, the step is yours, and saving the usage report is one of its commands. That moved two small steps to your list (OS-05-2 and OS-15-2). No cap changed, no step was split or made smaller to get under $3.00, and deployments, the consent grant and steps on your own account or computer are yours whatever they cost. No release-gate or nightly run is started by anyone in this phase.
 
-- The session prepares the command files without any paid call, checks that the rules and files are registered on the remote branch, prints the commands below with every path filled in, and stops.
-- You run the commands in a terminal on the prepared checkout, with the keys in your own environment or the proxy. No key value is written to a file or a chat. `$S` is the plan's scratch directory; `C` is `.planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/configs`; `G` is `eval/golden/private/legal`; `D` is `$G/golden/dev/golden-v1.dev.jsonl`.
-- You reply `<step id> done` (or paste the error line). The session then only reads the files the commands wrote, records `owner started <step id>: <UTC time>`, and runs the checks.
-- A result of a paid or live call that a session started is not accepted. The caps are the ones you approved (decisions 12 and 25); none changed. Each script refuses the call that would cross its cap.
-- Revision 3, first command of every step: the preflight. The session prints it with the step filled in; it has the form `mkdir -p eval/golden/private/legal/preflight && python3 -I .planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/checks/phase10_checks.py preflight --step <step id> --record <record> ... | tee eval/golden/private/legal/preflight/preflight-<step id>.txt`. It checks, before anything is sent, that the rules are registered on the remote branch, that the decisions the step needs are answered, that every vendor the step sends text to is allowed (decision 32) and that the plan's price file is committed. Run nothing else of the step unless its last line reads `ok preflight`; otherwise reply with the lines it printed.
-- Revision 3, last command of a plan's last step: save the usage report of each provider the plan called and whose usage its run files do not carry (the session names them: usually the embedding host, sometimes a judge model's host or the GPU host's bill). Use the provider's own usage page or usage API for the key and the days of the plan, one file per provider, in the directory the session names. The session recomputes the spend from it and from the prices it committed before your first command; a spend above the cap fails the plan's check.
+How an automatic step runs (List 1). Nothing for you to do. The session writes the estimate into the plan's price file (a count known before the run, times the price it recorded from the vendor's page), commits and pushes it, runs the preflight, runs the commands listed below itself, counts the usage from the files the commands wrote (what a response reported, or a registered upper bound computed from stored bytes), and records `actual <step id>: $<amount>`. It asks you only when the estimate it wrote is $3.00 or more, or when an earlier automatic step of the same plan turned out to cost $3.00 or more: the step then waits, and your yes is recorded as `owner started <step id>: <UTC time>`.
 
-### Revision 3: your amended rule (2026-11-29, about 13:55Z, relayed by the orchestrator; confirmed when you approve the plan set)
+How an owner-started step runs (List 2). The session prepares the command files without any paid call, checks that the rules and files are registered on the remote branch, prints the preflight and the commands with every path filled in, and stops. You run the preflight first and, only when its last line reads `ok preflight`, the commands, in a terminal on the prepared checkout, with the keys in your own environment or the proxy. No key value is written to a file or a chat. You reply `<step id> done` with the UTC times the step's text asks for (or paste the error line). The session then only reads the files the commands wrote and records. A result of an owner-started step that a session started is not accepted.
 
-A paid or live step whose estimate is under $3.00 now runs automatically: the session writes the estimate before the run (item count times the price it recorded), runs the same preflight, runs the commands listed below itself, and records the actual cost afterwards. If the estimate it writes is $3.00 or more, or it cannot compute one, it starts nothing and asks you. If an automatic step turns out to have cost $3.00 or more, you are told at once and every later paid step of that plan waits for you. Deployments, the consent grant and steps that need your own account or computer stay yours whatever they cost. No cap changed.
+- The preflight has the form `mkdir -p eval/golden/private/legal/preflight && python3 -I .planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/checks/phase10_checks.py preflight --step <step id> --record <record> ... | tee eval/golden/private/legal/preflight/preflight-<step id>.txt`. Before anything is sent it checks that the rules are registered on the remote branch, that the decisions the step needs are answered (the cap decisions 12 and 25 among them), that every vendor the step sends text to is allowed (decision 32), that the plan's price file is committed, and that the earlier steps of the plan have their cost recorded. The scripts and wrappers refuse to start without it.
+- Usage reports. Where a step's text says so, its last command is saving the provider's own usage report (usage page or usage export) for the key you used and for the window of that step, in the directory the session names. One report is counted toward one cap: use a key that no other plan uses inside that window, or a key made for the step. The session recomputes the spend from the report and from the prices it committed before your first command; a spend above the cap fails the plan's check.
+- `$S` is the plan's scratch directory; `C` is `.planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/configs`; `G` is `eval/golden/private/legal`; `D` is `$G/golden/dev/golden-v1.dev.jsonl`.
+- Three plans stop for you although their paid steps are automatic: plan 10-14 (your decision 39 on the storage projection; and decision 41 for the tenant data), plan 10-17 (decision 41 for every import of the dictionary) and plan 10-19 (decision 41 for the header template). With decision 41 answered (a) you read the list of admin-page calls the session prints and reply "go"; with (b) you make those calls yourself in the admin pages and reply with the numbers they show. The paid runs of those plans are started by the session.
 
-**List 1. Automatic steps (estimate under $3.00; the session runs them; nothing for you to do unless it asks):**
-- OS-03-1: $0.20: 150 questions at about $0.0013 each, the question-generation figure of EMBEDDING-EVAL.md
-- OS-03-2: $0.59: 2.1 M tokens x ($0.02 + $0.01 + $0.12 + $0.12 + $0.01) per 1 M over the five dense arms (EMBEDDING-EVAL.md)
-- OS-05-1: at most $0.40: at most 20 M corpus tokens (the stop rule of D-12; the manifest's `tokens` sum binds) x $0.02 per 1 M; the backfill's own dry-run projection is the binding estimate (G2-1)
-- OS-05-2: $0.13: 10 question embeddings (under $0.01) + 5 short answers x about $0.026
-- OS-11-1: at most $0.08: 500 documents x at most 8,192 tokens x $0.02 per 1 M, plus 20 queries
-- OS-12-1: under $0.01: 40 questions x about 40 tokens x $0.02 per 1 M
-- OS-12-2: about $0.61: 1,805 question embeddings (under $0.01) + 2 Voyage rerank runs x 300 questions x 20,000 tokens x $0.05 per 1 M ($0.30 each)
-- OS-12-3: at most $0.30: one run of the leader, 300 questions x 20,000 rerank tokens x $0.05 per 1 M when the leader uses the hosted reranker
-- OS-14-1: at most $0.40: at most 20 M corpus tokens x $0.02 per 1 M; the backfill's dry-run projection binds (G9-2); automatic after the owner accepted the storage projection (decision 39)
-- OS-14-2: at most $0.31: 300 questions x 20,000 rerank tokens x $0.05 per 1 M for the leader; its twin runs without a reranker
-- OS-14-3: at most $0.61: two arms x $0.30 with a hosted reranker, plus 10 probe requests
-- OS-15-2: about $1.20: 300 chunks x about $0.004 per chunk (stage 1 at $20 for 5,000 chunks, decision 26 (b)); the pipeline's free dry-run projection binds (G12-3)
-- OS-17-1: at most $0.31: 15 probe requests + the base run of 300 questions (20,000 rerank tokens x $0.05 per 1 M each when the base uses the hosted reranker)
-- OS-17-2: at most $1.20: up to four runs (three sources and the union) x $0.30
-- OS-17-3: at most $0.60: two runs x $0.30
-- OS-19-1: at most $1.00: the rechunk, at most 20 M tokens x $0.02 per 1 M ($0.40; its own dry-run report binds), + two scored runs x $0.30; the twin runs without a reranker
-- OS-19-2: at most $0.60: two arms x $0.30; their twins run without a reranker
-- OS-19-3: about $0.01: 10 probe requests x 20,000 rerank tokens x $0.05 per 1 M
+**List 1. Automatic steps (estimate under $3.00 and a cost the session can count itself; nothing for you to do unless it asks):**
+- OS-03-1: about $0.20 (150 questions at about $0.0013 each); cost counted from each response's own usage, written by the script
+- OS-03-2: about $0.59 (2.1 M tokens over the five dense arms); counted from each response's own usage
+- OS-05-1: an upper bound between $1.60 and $2.10 (1.15 times the bytes of the Markdown files to ingest, at the embedding price; the bill is expected near $0.40); counted afterwards as an upper bound from the bytes of the stored chunks, by a registered read query
+- OS-11-1: at most $0.08 (500 documents x at most 8,192 tokens, plus 20 queries); counted from each response's own usage
+- OS-12-1: under $0.01 (two runs of 20 questions); counted as an upper bound from the bytes of the questions
+- OS-12-2: about $0.61 (the probe and up to six ladder runs; two of them with the hosted reranker at about $0.30 each); the reranker's tokens are on the run's own traces, the question embeddings are bounded by their bytes
+- OS-12-3: at most $0.31 (one more run of the leader); counted as OS-12-2
+- OS-14-1: as OS-05-1, for the second index; it runs after your decision 39
+- OS-14-2: about $0.31 (the leader on the second index, and its twin); counted as OS-12-2
+- OS-14-3: about $0.61 (two arms and ten isolation requests); counted as OS-12-2
+- OS-17-1: about $0.31 (15 probe requests and the base run); counted as OS-12-2
+- OS-17-2: at most $1.20 (up to four runs); counted as OS-12-2
+- OS-17-3: at most $0.60 (two runs); counted as OS-12-2
+- OS-19-1: at most $1.00 (the rechunk, counted from its own free dry-run report, about $0.40; and up to three runs); the runs counted as OS-12-2
+- OS-19-2: at most $0.60 (up to four runs); counted as OS-12-2
+- OS-19-3: about $0.01 (ten isolation requests); counted as OS-12-2
 
-**List 2. Owner-started steps (you start them; estimate of $3.00 or more, uncertain, a deployment, or your own account or computer):**
-- OS-04-1: no metered spend; a deployment of the legal site is owner-started by rule
-- OS-04-2: under $0.01: 1 question x about 40 tokens x $0.02 per 1 M; owner-started because the owner asks it signed in with the owner's own account
-- OS-06-1: about $12: 690 drafted items (600 plus the 15% surplus) x about $0.0165 (3,000 input and 500 output tokens at $3 and $15 per 1 M) + 60 spot-check reads x about $0.012
-- OS-07-1: exp2 about $2.60 (about 10 M corpus tokens x $0.26 per 1 M over four candidates); exp3 uncertain (the prices of two rerankers are not recorded yet); the step as a whole is $3.00 or more or uncertain
-- OS-11-2: uncertain, up to the $6.00 cap: the tokens per document are first measured by the pilot, whose projection is the first usable count
-- OS-13-1: under $0.05: about 160 items x at most 30 searches x at most 500 tokens x $0.02 per 1 M; owner-started because the station runs on the owner's own computer
-- OS-15-1: no spend; the consent grant is the one irreversible write an owner decision gates
-- OS-15-3: about $20: 5,000 chunks x about $0.004 per chunk; query vectors under $0.01
-- OS-16-1: about $5.20: 2 runs x 100 items x about $0.026 per cited answer
-- OS-16-2: about $6 to $12: 200 judged answers x $0.03 to $0.06
-- OS-18-1: about $3.56: about 4 hours x $0.89 per hour (MODELS.md); also the owner's own host account
-- OS-21-1: a deployment of the legal site is owner-started by rule; the reads: retrieval under $1, answers and judging about 145 items x ($0.026 + $0.03 to $0.06)
-- OS-21-2: as OS-21-1 (deployment; about $8 to $12 for answers and judging)
-- OS-21-3: as OS-21-1 (deployment; about $8 to $12 for answers and judging)
-- OS-21-4: uncertain, up to the $4.00 cap: the token counts of the public-test documents are first measured by the run
-- OS-21-5: no metered spend; a deployment of the legal site is owner-started by rule
+**List 2. Owner-started steps (you start them: an estimate of $3.00 or more, a cost only a provider's report can state, a deployment, an irreversible write, or your own account or computer):**
+- OS-04-1: no metered spend; a deployment of the legal site
+- OS-04-2: under $0.01; you ask it signed in with your own account on the public address
+- OS-05-2: about $0.13 (ten chat requests, five short answers); yours although it is small, because the chat route reports no usage: you save the provider's usage report for the window
+- OS-06-1: about $12 (690 drafted items and 60 spot-check reads)
+- OS-07-1: exp2 about $2.60, exp3 uncertain until the reranker prices are recorded; $3.00 or more as a whole
+- OS-11-2: uncertain, up to the $6.00 cap (the tokens per document are first measured by the pilot)
+- OS-13-1: under $0.05; the review station runs on your own computer, and its cost is the usage report of the key you make for it
+- OS-15-1: no spend; the consent grant is irreversible
+- OS-15-2: about $1.20 by the generator's projection; yours because the judge calls of the filter write their usage in no file: you save the provider's usage report for the window
+- OS-15-3: about $20
+- OS-16-1: about $5.50 (two runs of 100 cited answers)
+- OS-16-2: about $6 to $12 (the judge pass); you save the judge provider's usage report for the window
+- OS-18-1: at most $25 of GPU rental on your own host account; you save the host's billing statement
+- OS-21-1: a deployment; reads about $5 to $15; you save the judge provider's usage report after the arm
+- OS-21-2: as OS-21-1
+- OS-21-3: as OS-21-1
+- OS-21-4: up to the $4.00 cap
+- OS-21-5: no metered spend; a deployment
 
-Steps in run order, with the commands of both lists. A step runs only when its plan reaches it; commands marked "when named" run only when the session says so. For a step of list 1, read "the session runs" where the text below says you run a command.
+Steps in run order, with the commands of both lists. A step runs only when its plan reaches it; commands marked "when named" run only when the session says so. The commands of a List 1 step are shown so that you can see what the session runs; you run only the commands of List 2 steps, each after its preflight.
 
-**Plan 10-03, first experiment (cap $1.00 in total).**
-- OS-03-1 (at most $0.20): `python3 -I "$S/exp1.py" providers`, then `python3 -I "$S/exp1.py" questions --budget 0.20`
-- OS-03-2 (the rest of the $1.00): `python3 -I "$S/exp1.py" arms --cap 1.00`
+**Plan 10-03, first experiment (cap $1.00 in total; both steps automatic).**
+- OS-03-1 (session): `python3 -I "$S/exp1.py" providers`, then `python3 -I "$S/exp1.py" questions --budget 0.20`
+- OS-03-2 (session): `python3 -I "$S/exp1.py" arms --cap 1.00`
 
 **Plan 10-04, the site.**
-- OS-04-1 (no spend cap; one production build): deploy the commit the session names to `rag-leg`: in the Vercel dashboard, **Deployments**, **Create Deployment**, that commit, Production; or `npx vercel link --yes --project rag-leg` and `npx vercel deploy --prod --yes` on a checkout of that commit.
-- OS-04-2 (below $0.01): signed in at https://rag-leg.laoxiang.app, ask one short question in Italian on the empty knowledge base and report what the site answered.
+- OS-04-1 (you; no spend cap; one production build): deploy the commit the session names to `rag-leg`: in the Vercel dashboard, **Deployments**, **Create Deployment**, that commit, Production; or `npx vercel link --yes --project rag-leg` and `npx vercel deploy --prod --yes` on a checkout of that commit.
+- OS-04-2 (you; below $0.01): signed in at https://rag-leg.laoxiang.app, ask one short question in Italian on the empty knowledge base and report what the site answered.
 
 **Plan 10-05, baseline ingest into organisation R (cap $3.00).** `B` is `$G/corpus/backfill`, `M` is `$G/corpus/md`.
-- OS-05-1: `source "$S/env.sh" && bash "$S/stack.sh" start` (revision 3: it starts the application with `npx next dev` and refuses to start when the checkout holds a `.env*` file); `npm run rag:backfill -- --tenant "$P10_TENANT_R" --source manifest:$B/rank-1.jsonl --root $M --dry-run | tee $B/dry-run.txt` (wait for the session's reading); the same command with `--budget 3 | tee $B/rank-1.txt` instead of `--dry-run`; then `rank-2-probe.jsonl` (wait for the session's version check) and each further rank file with `--budget <left>`.
-- OS-05-2 (a few cents, inside the $3.00): `source "$S/env.sh" && python3 -I "$S/probe_g25.py"`, then `bash "$S/stack.sh" stop`
+- OS-05-1 (session): `source "$S/env.sh" && bash "$S/stack.sh" start` (it starts the application with `npx next dev` and refuses to start when the checkout holds a `.env*` file); the backfill's sample dry run on `rank-1.jsonl`; the same with `--budget 3`; `rank-2-probe.jsonl` and each further rank file with `--budget <left>`; `bash "$S/stack.sh" stop`.
+- OS-05-2 (you; a few cents, inside the $3.00): `source "$S/env.sh" && bash "$S/stack.sh" start`; `python3 -I "$S/probe_g25.py"`; `bash "$S/stack.sh" stop`; save the provider's usage report for the key the stack used and the window of these commands under `$B/provider-usage/`. Reply with the UTC times of the first and the last command.
 
 **Plan 10-06, golden set draft (cap $15.00).**
-- OS-06-1: `python3 -I "$S/golden_draft.py" draft --budget 15`; when named, `python3 -I "$S/golden_draft.py" redraft --type <type>`; `python3 -I "$S/golden_draft.py" spotcheck --n 60`; when named, one more `redraft --type <type>`.
+- OS-06-1 (you): `python3 -I "$S/golden_draft.py" draft --budget 15`; when named, `python3 -I "$S/golden_draft.py" redraft --type <type>`; `python3 -I "$S/golden_draft.py" spotcheck --n 60`; when named, one more `redraft --type <type>`.
 
 **Plan 10-07, baseline evaluation (caps $3.00 and $10.00).**
-- OS-07-1: `python3 -I "$S/exp2.py" --cap 3.00`, then `python3 -I "$S/exp3.py" --cap 10.00`
+- OS-07-1 (you): `python3 -I "$S/exp2.py" --cap 3.00`, then `python3 -I "$S/exp3.py" --cap 10.00`
 
 **Plan 10-11, public-dev probes (cap $6.00).**
-- OS-11-1: `python3 -I "$S/probes.py" pilot --cap 6.00`
-- OS-11-2: `python3 -I "$S/probes.py" run --cap 6.00`
+- OS-11-1 (session): `python3 -I "$S/probes.py" pilot --cap 6.00`
+- OS-11-2 (you): `python3 -I "$S/probes.py" run --cap 6.00`
 
-**Plan 10-12, site ladder on R (this plan's share: $6.00 of the $10.00 site-arm cap).** Every run is `bash "$S/arm.sh" <arm file> <R, L or E> <item file> <run directory>`: the wrapper sets the arm's switches in a local process started without an environment file, runs the harness against it and stops it.
-- OS-12-1: `bash "$S/arm.sh" $C/l2-v2-dense.json R $G/runs/tracer/subset-20.jsonl $G/runs/tracer/l2-v2-dense` and the same for `l3-lexical`.
-- OS-12-2: the Reference A probe `bash "$S/arm.sh" $C/l0-default.json R $G/runs/probe-a/items-5.jsonl $G/runs/probe-a/l0-default`; then on `$D` into `$G/runs/ladder/<arm>`: `l2-v2-dense`, `l3-lexical`, `l4-bm25` (wait for the session's BM25 check), the two rerank arms the session names (`l5l-local-rerank` and `l5v-voyage-rerank`, or their `-ts` files), and `l5v-voyage-rerank-ts`.
-- OS-12-3: the leader once more: `bash "$S/arm.sh" $C/<leader>.json R $D $G/runs/ladder-repeat/<leader>`
+**Plan 10-12, site ladder on R (this plan's share: $6.00 of the $10.00 site-arm cap; all three steps automatic).** Every run is `bash "$S/arm.sh" <arm file> <R, L or E> <item file> <run directory>`: the wrapper sets the arm's switches in a local process started without an environment file, runs the harness against it and stops it; it refuses to start unless the step's preflight passed.
+- OS-12-1 (session): `l2-v2-dense` and `l3-lexical` on the 20-item subset.
+- OS-12-2 (session): the Reference A probe (`l0-default` on five questions); then on `$D`: `l2-v2-dense`, `l3-lexical`, `l4-bm25`, the two rerank arms on the base rule G8-8 names, and `l5v-voyage-rerank-ts`.
+- OS-12-3 (session): the leader once more, unless the plan's share cannot cover it.
 
-**Plan 10-13, the review station (cap $0.50 for the lawyer's evidence searches; source: your answer to decision 45).**
-- OS-13-1: the preflight, then Part 1 step 10 (start the station on your own computer; grant the reviewer; the reviewer runs one evidence search on the check item; reply with the `[Review] search` line of `station.log`). The station stays up while the reviewer labels; you close it as step 10 point 6 says.
+**Plan 10-13, the review station (cap $0.50 for the lawyer's evidence searches, paid from what the baseline ingest left of its $3.00: your decision 45, answer (a)).**
+- OS-13-1 (you): the preflight, then Part 1 step 10 (start the station on your own computer; grant the reviewer; the reviewer runs one evidence search on the check item; reply with the `[Review] search` entry of `station.log`). The station stays up while the reviewer labels; you close it as step 10 point 6 says and save the usage report of the station's key.
 
-**Plan 10-14, organisation L (ingest cap $3.00; runs: $2.00 of the site-arm cap).**
-- OS-14-1: as OS-05-1 with `"$P10_TENANT_L"` and report files `l-dry-run.txt`, `l-rank-<n>.txt`; then `bash "$S/stack.sh" stop`
-- OS-14-2: `bash "$S/arm.sh" $C/<leader>.json L $D $G/runs/l-index/leader/<leader>`; when named (a leader that scores with BM25), its twin into `$G/runs/l-index/twin/`.
-- OS-14-3: `bash "$S/arm.sh" $C/l6i-identifier-index.json L $D $G/runs/l-index/arms/l6i-identifier-index`; when named, the same for `l6f-identifier-filter`; then the isolation probes: `l6i-identifier-index.json` with `L` and with `E` on `$G/runs/l-index/iso-5.jsonl` into `$G/runs/l-index/iso/L` and `.../iso/E`.
+**Plan 10-14, organisation L (ingest cap $3.00; runs: $2.00 of the site-arm cap).** Yours: decision 39 on the storage projection (task 1) and, for the tenant data, your "go" or your admin-page calls under decision 41 (task 3).
+- OS-14-1 (session, after your decision 39): as OS-05-1 with `"$P10_TENANT_L"` and report files `l-dry-run.txt`, `l-rank-<n>.txt`.
+- OS-14-2 (session): the leader on L and, for a leader that scores with BM25, its twin.
+- OS-14-3 (session): `l6i-identifier-index`; when the index is kept, `l6f-identifier-filter`; then the isolation probes for L and for E.
 
 **Plan 10-15, fine-tune data (caps $3.00 pilot, $20.00 stage 1, $0.50 query vectors).** `F` is `$G/finetune`.
-- OS-15-1 (no spend; irreversible): `RAG_FINETUNE=on npm run rag:embedding -- ft-consent grant "$P10_TENANT_R" --ref <reference> --scope <scope of decision 28>`
-- OS-15-2: copy the golden file to `eval/golden/private/golden.jsonl`; `uv run --directory eval python -m rag_eval.finetune generate --bundle $F/pilot --budget-usd 2 --config "$S/finetune.legal.json"`; the same with `filter` and `--budget-usd 1`; remove the copy.
-- OS-15-3: the same copy; `generate --bundle $F/stage1 --budget-usd 11`; `filter --bundle $F/stage1 --budget-usd 8` (wait for the session's pair check); remove the copy; `RAG_FINETUNE=on npm run rag:finetune -- embed-queries --bundle $F/stage1`; `mine --bundle $F/stage1 --budget-usd 1`.
+- OS-15-1 (you; no spend; irreversible): `RAG_FINETUNE=on npm run rag:embedding -- ft-consent grant "$P10_TENANT_R" --ref <reference> --scope <scope of decision 28>`
+- OS-15-2 (you): copy the golden file to `eval/golden/private/golden.jsonl`; `uv run --directory eval python -m rag_eval.finetune generate --bundle $F/pilot --budget-usd 2 --config "$S/finetune.legal.json"`; the same with `filter` and `--budget-usd 1`; remove the copy; save the model provider's usage report for the window under `$F/provider-usage/pilot/`. Reply with the UTC times of the two paid commands.
+- OS-15-3 (you): the same copy; `generate --bundle $F/stage1 --budget-usd 11`; `filter --bundle $F/stage1 --budget-usd 8` (wait for the session's pair check and its bound of the query vectors); remove the copy; when named, `RAG_FINETUNE=on npm run rag:finetune -- embed-queries --bundle $F/stage1`; `mine --bundle $F/stage1 --budget-usd 1`; save the model provider's usage report for the window under `$F/provider-usage/stage1/`.
 
 **Plan 10-16, system prompt arm (cap $20.00).**
-- OS-16-1: `bash "$S/prompt-arm.sh" general $C/<leader>.json $G/prompt/subset.jsonl $G/runs/prompt/general` and the same with `legal`.
-- OS-16-2: `uv run --directory eval python -m rag_eval.judge.run --traces <run>/traces.jsonl --golden $G/prompt/subset.jsonl --manifest <run>/run.json --out <run>/judge` for both runs.
+- OS-16-1 (you): `export P10_STEP=OS-16-1`; `bash "$S/prompt-arm.sh" general $C/<leader>.json $G/prompt/subset.jsonl $G/runs/prompt/general` and the same with `legal`.
+- OS-16-2 (you): `uv run --directory eval python -m rag_eval.judge.run --traces <run>/traces.jsonl --golden $G/prompt/subset.jsonl --manifest <run>/run.json --out <run>/judge` for both runs; save the judge provider's usage report for the window under `$G/runs/prompt/provider-usage/`.
 
-**Plan 10-17, terminology arms on L (cap $5.00).** `T` is `$G/runs/terms`. The session makes each import first and then names the run.
-- OS-17-1: `bash "$S/cold.sh" $C/l7t-terms.json L $T/iso-5.jsonl $T/cold`; `arm.sh` with `l7t-terms.json` on `$T/iso-5.jsonl` for `L` and for `E`; `bash "$S/arm.sh" $C/l7b-terms-base.json L $D $T/base/l7b-terms-base`
-- OS-17-2: when named, per source `bash "$S/arm.sh" $C/l7t-terms.json L $D $T/s<n>/l7t-terms`, then `$T/union/l7t-terms`.
-- OS-17-3: when named, `l7t-terms.json` into `$T/dense-off/l7t-terms` and `l7d-terms-dense.json` into `$T/dense-on/l7d-terms-dense`.
+**Plan 10-17, terminology arms on L (cap $5.00; all three steps automatic).** `T` is `$G/runs/terms`. Yours: decision 41 for every import of the dictionary (a "go" per task with (a); the imports themselves with (b)).
+- OS-17-1 (session): five cold-load requests, the isolation probes for L and for E, the base run.
+- OS-17-2 (session): one run per importable source, then the union.
+- OS-17-3 (session): the dense pair, unless no source is kept or the cap cannot cover it.
 
 **Plan 10-18, fine-tune training (cap $25.00 of GPU rental).**
-- OS-18-1: in the host account create one pod (dedicated tier, automatic stop at the planned hours); copy only the kit `$G/finetune/kit-stage1` to it; in the image of `eval/finetune/Dockerfile.train` run the version check and once `python -m rag_eval.finetune train --kit /kit --out /out`; when named, the second kit and the side arm; copy the output back to `$G/finetune/models/`; delete the pod and its volume. The host credential stays with you.
+- OS-18-1 (you): in the host account create one pod (dedicated tier, automatic stop at the planned hours); copy only the kit `$G/finetune/kit-stage1` to it; in the image of `eval/finetune/Dockerfile.train` run the version check and once `python -m rag_eval.finetune train --kit /kit --out /out`; when named, the second kit and the side arm; copy `/out` back to `$G/finetune/models/stage1/` (the second base to `models/stage1-bge/`, the side arm to `models/side/`); delete the pod and its volume; save the host's billing statement for the pod under `$G/finetune/provider-usage/`. The host credential stays with you.
 
-**Plan 10-19, structure, stemming, dictionary on L ($2.00 of the site-arm cap).** `U` is `$G/runs/structure`.
-- OS-19-1: `bash "$S/arm.sh" $C/l8b-structure-base.json L $D $U/before/l8b-structure-base`; `npm run rag:rechunk -- --profile rules-768 --tenant "$P10_TENANT_L" --doc-type contract_legal --dry-run | tee $U/rechunk-dry-run.txt` (wait), then the same without `--dry-run`; `bash "$S/arm.sh" $C/l8s-structure.json L $D $U/arms/l8s-structure`; when named, its twin.
-- OS-19-2: when named, `l9m-stem.json` into `$U/arms/l9m-stem` and `l9d-lexical-dictionary.json` into `$U/arms/l9d-lexical-dictionary`, each with its twin for a base that scores with BM25.
-- OS-19-3: the final arm file the session names with `L` and with `E` on `$G/runs/l-index/iso-5.jsonl` into `$U/iso/L` and `$U/iso/E`.
+**Plan 10-19, structure, stemming, dictionary on L ($2.00 of the site-arm cap; all three steps automatic).** `U` is `$G/runs/structure`. Yours: decision 41 for the header template (task 1, which holds no paid step).
+- OS-19-1 (session): the before-state run; the rechunk into the candidate profile after its own dry-run report; the structure run and, for a base that scores with BM25, its twin.
+- OS-19-2 (session): the stemming run and the dictionary run, each after its relex and each with its twin for a base that scores with BM25.
+- OS-19-3 (session): the final arm file with `L` and with `E` on the five isolation items.
 
-**Plan 10-21, the scorecard (caps $45.00 for the site runs, $4.00 for the public-test probe).** After your go for the one-way TEST read: once `source "$S/score-env.sh"`, then per arm:
-- OS-21-1 (Reference A, `l0-default`, R; skipped when it is not servable), OS-21-2 (Reference B, `l1-production`, R), OS-21-3 (the legal candidate, `legal-candidate`, L): `bash "$S/score-arm.sh" deploy $C/<arm>.json`; `bash "$S/score-arm.sh" probe $C/<arm>.json <org>` (wait for the session's configuration check); `bash "$S/score-arm.sh" read $C/<arm>.json <org>`. A read is never started twice.
-- OS-21-4: `python3 -I "$S/probe_test.py" --cap 4.00`
-- OS-21-5 (no spend cap): `bash "$S/score-arm.sh" restore`
+**Plan 10-21, the scorecard (caps $45.00 for the site runs, $4.00 for the public-test probe).** After your go for the one-way TEST read: once `source "$S/score-env.sh"`, then per arm, after its preflight and `export P10_STEP=<step id>`:
+- OS-21-1 (Reference A, `l0-default`, R; skipped when it is not servable), OS-21-2 (Reference B, `l1-production`, R), OS-21-3 (the legal candidate, `legal-candidate`, L), each yours: `bash "$S/score-arm.sh" deploy $C/<arm>.json`; `bash "$S/score-arm.sh" probe $C/<arm>.json <org>` (wait for the session's configuration check); `bash "$S/score-arm.sh" read $C/<arm>.json <org>`; save the judge provider's usage report for the arm's window (and, when the session says the arm runs the query layer, those of the embedding host and the query model). A read is never started twice.
+- OS-21-4 (you): `python3 -I "$S/probe_test.py" --cap 4.00`
+- OS-21-5 (you; no spend cap): `bash "$S/score-arm.sh" restore`
 
-Plans 10-01, 10-02, 10-08, 10-09, 10-10, 10-20, 10-22 and 10-23 hold no owner-started step: they make no paid or live call. Your other steps in them are in Parts 1 and 3. Revision 3: in plans 10-10 and 10-22 you give a "go" before the session signs in as the operator account (decision 41 (a)), or make the calls yourself in the admin pages (decision 41 (b)); with (b) you also run the promotion command of plan 10-13.
+Plans 10-01, 10-02, 10-08, 10-09, 10-10, 10-20, 10-22 and 10-23 hold no paid or live step. Your other steps in them are in Parts 1 and 3. In plans 10-10 and 10-22, as in plans 10-14, 10-17 and 10-19, you give a "go" before the session signs in as the operator account (decision 41 (a)), or make the calls yourself in the admin pages (decision 41 (b)); with (b) you also run the promotion command of plan 10-13.
