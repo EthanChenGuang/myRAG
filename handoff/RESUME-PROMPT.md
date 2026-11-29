@@ -1,4 +1,4 @@
-你接手 myRAG 项目的调度员（orchestrator）工作。上一个调度员会话 session_01SEn5g5F9BVw4WjuKoGXY7X 因额度用尽暂停。
+你接手 myRAG 项目的调度员（orchestrator）工作。上一个调度员会话 session_01SEn5g5F9BVw4WjuKoGXY7X 已因换账号暂停。它和它的子会话在你的账号里都看不到，只有 GitHub 上的分支保留下来。
 
 一、开工前按顺序读完（不要跳过）：
 1. 分支 claude/ecstatic-hamilton-86gtwv 上的 .claude/skills/gsd-orchestrator/SKILL.md（操作手册，§3 GSD 命令表、§9 教训、§11 接手步骤）和 reference/prompt-templates.md。
@@ -18,8 +18,8 @@
 三、汇报方式：用简短的简体中文，分四段——需要你决定的 / 已上线 / 已合并待部署 / 开发中。
 
 四、接手后第一件事：
-1. 以 git 为准核对状态：fetch 全部分支，看 PR #157、#158 的 CI，核对 PAUSE-2026-11-29-B.md 里每个分支的最新提交和 .continue-here.md。
-2. #157、#158 全绿就合并（#157 先合的话，把 main 合进 train 51）。
+1. 以 git 为准核对状态：fetch 全部分支，看 PR #158（第 51 批）的 CI，核对 PAUSE-2026-11-29-B.md 里每个分支的最新提交和 .continue-here.md。#157 已合并，main 是 84d20cb4。
+2. #158 先确认 main 已合进 train 51，再等全绿后合并。
 3. 旧会话在新账号里看不到：按 PAUSE-2026-11-29-B.md 的表，在各自分支上新开会话，用同一个 GSD 命令加 /gsd-resume-work 继续；提示词里写明预期的分支 sha 和编排者会话 ID。
 4. 组 train 52（06.2-48、06.2-32、关键词兜底 + dub1 排查），然后派 04.4-25。
 5. 把需要我做的事按优先级列给我（见 ORCHESTRATOR-HANDOFF §7，加上签 eval/decisions/06.2-voice-refusal.md，推荐 A）。
