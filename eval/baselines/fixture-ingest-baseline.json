@@ -1,5 +1,5 @@
 {
-  "corpus_sha256": "7b45a21efe22c226f386cac5a0431dacc08f0722d7d192414e9987ce951f9d45",
+  "corpus_sha256": "67c2ffc13abad302aa229bb49a0c8c81020d11a700314014b0b6c1d5084758b7",
   "deployment_mode": "single-tenant",
   "embedder_id": "fixture-ngram",
   "embedder_source_sha256": "569156a98ef50469ce7ada4e6ee3c1c22182035c7ce6aa46b8d0bc5b200fc7ad",
@@ -11,9 +11,9 @@
       "approved"
     ]
   },
-  "golden_manifest_sha256": "1caecf22884f00d88739b7f136b6712f49a75427d14af45593cfb2e194c8eb10",
-  "golden_set_version": 14,
-  "golden_sha256": "5ef7f3f2ece42bbd3ac39372c589d4dab1fa0571aa28d68e4262d0f6af2d6698",
+  "golden_manifest_sha256": "19a65f0e4b77c81eb3539432aa692a0a0ac4699a89064015721cf6ae66c60828",
+  "golden_set_version": 15,
+  "golden_sha256": "58e8fca4f65958e0dd8ad76cbb51d4a8ea91583d1a993b4ed24a598d3c2fef52",
   "items": {
     "en-ambiguous-001": {
       "correct_refusal_rate": [
@@ -4663,6 +4663,147 @@
         0.0,
         0.0,
         0.0
+      ]
+    },
+    "en-version-compare-001": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "en-version-compare-002": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "en-version-compare-003": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
       ]
     },
     "ingest-clause-general-rule-zh": {
@@ -12696,6 +12837,147 @@
         0.0
       ]
     },
+    "it-version-compare-001": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "it-version-compare-002": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "it-version-compare-003": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
     "parse-cross-boundary-after-table": {
       "correct_refusal_rate": [
         null,
@@ -18398,6 +18680,147 @@
         1.0,
         1.0
       ]
+    },
+    "zh-version-compare-001": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "zh-version-compare-002": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "zh-version-compare-003": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
     }
   },
   "request_options": {
@@ -18422,25 +18845,25 @@
     "stage_timeouts_ms": null,
     "user_id": null
   },
-  "run_config_hash": "f6a97fb0bf910fb0cb3c5cbaf2080e07cc972653b0e38a4e6b838d969a87f5fd",
+  "run_config_hash": "56cdfa9ce6764f6f790e8277716387d77e5eb4faabc04bb4cd7d4488b56eed6a",
   "runs": [
     {
-      "created_at": "2026-11-28T16:05:23Z",
-      "git_sha": "708d11ef58b41a3c4c274127549bf7204b7dea3f",
-      "run_config_hash": "f6a97fb0bf910fb0cb3c5cbaf2080e07cc972653b0e38a4e6b838d969a87f5fd",
-      "run_id": "2a4b52b7-a387-4151-8c4a-667edf84292a"
+      "created_at": "2026-11-28T20:58:35Z",
+      "git_sha": "0dd79e09cd793f70208911cca418e17e60e468e7",
+      "run_config_hash": "56cdfa9ce6764f6f790e8277716387d77e5eb4faabc04bb4cd7d4488b56eed6a",
+      "run_id": "5aea5167-3409-4d4c-b443-b1847effdb54"
     },
     {
-      "created_at": "2026-11-28T16:07:31Z",
-      "git_sha": "708d11ef58b41a3c4c274127549bf7204b7dea3f",
-      "run_config_hash": "f6a97fb0bf910fb0cb3c5cbaf2080e07cc972653b0e38a4e6b838d969a87f5fd",
-      "run_id": "e7b2b83e-ef89-4f10-b551-ea566b942484"
+      "created_at": "2026-11-28T21:00:33Z",
+      "git_sha": "0dd79e09cd793f70208911cca418e17e60e468e7",
+      "run_config_hash": "56cdfa9ce6764f6f790e8277716387d77e5eb4faabc04bb4cd7d4488b56eed6a",
+      "run_id": "1f35dd63-ec2f-45c4-8933-3d0e3e013c97"
     },
     {
-      "created_at": "2026-11-28T16:09:38Z",
-      "git_sha": "708d11ef58b41a3c4c274127549bf7204b7dea3f",
-      "run_config_hash": "f6a97fb0bf910fb0cb3c5cbaf2080e07cc972653b0e38a4e6b838d969a87f5fd",
-      "run_id": "3d24588d-0113-4b59-8b66-136e5946e881"
+      "created_at": "2026-11-28T21:02:37Z",
+      "git_sha": "0dd79e09cd793f70208911cca418e17e60e468e7",
+      "run_config_hash": "56cdfa9ce6764f6f790e8277716387d77e5eb4faabc04bb4cd7d4488b56eed6a",
+      "run_id": "8fcbb86a-a538-4b6f-af0f-c70a04e37aa3"
     }
   ],
   "schema_version": 1,
@@ -19993,8 +20416,48 @@
         "spread": 0.0
       }
     },
-    "language:en": {
+    "category:version_compare": {
       "all_evidence_recall_at_10": {
+        "mean": 0.0,
+        "n": 2,
+        "runs": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "spread": 0.0
+      },
+      "all_evidence_recall_at_5": {
+        "mean": 0.0,
+        "n": 2,
+        "runs": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "spread": 0.0
+      },
+      "correct_refusal_rate": {
+        "mean": null,
+        "n": 0,
+        "runs": [
+          null,
+          null,
+          null
+        ],
+        "spread": 0.0
+      },
+      "false_refusal_rate": {
+        "mean": 0.0,
+        "n": 2,
+        "runs": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "spread": 0.0
+      },
+      "mrr": {
         "mean": 1.0,
         "n": 2,
         "runs": [
@@ -20004,13 +20467,65 @@
         ],
         "spread": 0.0
       },
-      "all_evidence_recall_at_5": {
-        "mean": 1.0,
+      "recall_at_10": {
+        "mean": 0.5,
         "n": 2,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.5,
+          0.5,
+          0.5
+        ],
+        "spread": 0.0
+      },
+      "recall_at_5": {
+        "mean": 0.5,
+        "n": 2,
+        "runs": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "spread": 0.0
+      },
+      "subq_coverage_at_10": {
+        "mean": 0.5,
+        "n": 4,
+        "runs": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "spread": 0.0
+      },
+      "subq_coverage_at_5": {
+        "mean": 0.5,
+        "n": 4,
+        "runs": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "spread": 0.0
+      }
+    },
+    "language:en": {
+      "all_evidence_recall_at_10": {
+        "mean": 0.5,
+        "n": 4,
+        "runs": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "spread": 0.0
+      },
+      "all_evidence_recall_at_5": {
+        "mean": 0.5,
+        "n": 4,
+        "runs": [
+          0.5,
+          0.5,
+          0.5
         ],
         "spread": 0.0
       },
@@ -20025,62 +20540,62 @@
         "spread": 0.0
       },
       "false_refusal_rate": {
-        "mean": 0.2230769230769231,
-        "n": 130,
+        "mean": 0.2196969696969697,
+        "n": 132,
         "runs": [
-          0.2230769230769231,
-          0.2230769230769231,
-          0.2230769230769231
+          0.2196969696969697,
+          0.2196969696969697,
+          0.2196969696969697
         ],
         "spread": 0.0
       },
       "mrr": {
-        "mean": 0.6451282051282051,
-        "n": 130,
+        "mean": 0.6505050505050505,
+        "n": 132,
         "runs": [
-          0.6451282051282051,
-          0.6451282051282051,
-          0.6451282051282051
+          0.6505050505050505,
+          0.6505050505050505,
+          0.6505050505050505
         ],
         "spread": 0.0
       },
       "recall_at_10": {
-        "mean": 0.7038461538461539,
-        "n": 130,
+        "mean": 0.7007575757575758,
+        "n": 132,
         "runs": [
-          0.7038461538461539,
-          0.7038461538461539,
-          0.7038461538461539
+          0.7007575757575758,
+          0.7007575757575758,
+          0.7007575757575758
         ],
         "spread": 0.0
       },
       "recall_at_5": {
-        "mean": 0.7038461538461539,
-        "n": 130,
+        "mean": 0.7007575757575758,
+        "n": 132,
         "runs": [
-          0.7038461538461539,
-          0.7038461538461539,
-          0.7038461538461539
+          0.7007575757575758,
+          0.7007575757575758,
+          0.7007575757575758
         ],
         "spread": 0.0
       },
       "subq_coverage_at_10": {
-        "mean": 1.0,
-        "n": 4,
+        "mean": 0.75,
+        "n": 8,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.75,
+          0.75,
+          0.75
         ],
         "spread": 0.0
       },
       "subq_coverage_at_5": {
-        "mean": 1.0,
-        "n": 4,
+        "mean": 0.75,
+        "n": 8,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.75,
+          0.75,
+          0.75
         ],
         "spread": 0.0
       }
@@ -20191,22 +20706,22 @@
     },
     "overall": {
       "all_evidence_recall_at_10": {
-        "mean": 1.0,
-        "n": 2,
+        "mean": 0.5,
+        "n": 4,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.5,
+          0.5,
+          0.5
         ],
         "spread": 0.0
       },
       "all_evidence_recall_at_5": {
-        "mean": 1.0,
-        "n": 2,
+        "mean": 0.5,
+        "n": 4,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.5,
+          0.5,
+          0.5
         ],
         "spread": 0.0
       },
@@ -20221,62 +20736,62 @@
         "spread": 0.0
       },
       "false_refusal_rate": {
-        "mean": 0.19161676646706588,
-        "n": 334,
+        "mean": 0.19047619047619047,
+        "n": 336,
         "runs": [
-          0.19161676646706588,
-          0.19161676646706588,
-          0.19161676646706588
+          0.19047619047619047,
+          0.19047619047619047,
+          0.19047619047619047
         ],
         "spread": 0.0
       },
       "mrr": {
-        "mean": 0.6544281566736657,
-        "n": 334,
+        "mean": 0.6564851319315606,
+        "n": 336,
         "runs": [
-          0.6544281566736657,
-          0.6544281566736657,
-          0.6544281566736657
+          0.6564851319315606,
+          0.6564851319315606,
+          0.6564851319315606
         ],
         "spread": 0.0
       },
       "recall_at_10": {
-        "mean": 0.7290419161676647,
-        "n": 334,
+        "mean": 0.7276785714285714,
+        "n": 336,
         "runs": [
-          0.7290419161676647,
-          0.7290419161676647,
-          0.7290419161676647
+          0.7276785714285714,
+          0.7276785714285714,
+          0.7276785714285714
         ],
         "spread": 0.0
       },
       "recall_at_5": {
-        "mean": 0.7230538922155688,
-        "n": 334,
+        "mean": 0.7217261904761905,
+        "n": 336,
         "runs": [
-          0.7230538922155688,
-          0.7230538922155688,
-          0.7230538922155688
+          0.7217261904761905,
+          0.7217261904761905,
+          0.7217261904761905
         ],
         "spread": 0.0
       },
       "subq_coverage_at_10": {
-        "mean": 1.0,
-        "n": 4,
+        "mean": 0.75,
+        "n": 8,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.75,
+          0.75,
+          0.75
         ],
         "spread": 0.0
       },
       "subq_coverage_at_5": {
-        "mean": 1.0,
-        "n": 4,
+        "mean": 0.75,
+        "n": 8,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.75,
+          0.75,
+          0.75
         ],
         "spread": 0.0
       }

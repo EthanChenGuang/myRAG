@@ -235,6 +235,8 @@ None yet.
 | 261128-wj6 | rag-release-gate runs only by manual dispatch (push trigger removed) | 2026-11-28 | f2de7b42 | [261128-wj6-release-gate-manual-only](./quick/261128-wj6-release-gate-manual-only/) |
 | 261128-wzt | nightly.yml manual-only (tier input, no schedule) | 2026-11-28 | 3222bb08 | [261128-wzt-nightly-yml-manual-only](./quick/261128-wzt-nightly-yml-manual-only/) |
 | 261129-h2b | judge-calibration workflow manual-only | 2026-11-29 | 8d3e2559 | [261129-h2b-judge-calibration-workflow-manual-only](./quick/261129-h2b-judge-calibration-workflow-manual-only/) |
+| 261128-ues | PROD add Italian: it baseline (fixture), plan/dry-run, owner-desk steps | 2026-11-28 | 679e30d1 | [261128-ues-prod-add-italian-language-baseline-plan-](./quick/261128-ues-prod-add-italian-language-baseline-plan-/) |
+| 261128-w5v | General-site test corpus research (public documents and questions) | 2026-11-28 | 01dc1466 | [261128-w5v-general-test-corpus-research-public-gene](./quick/261128-w5v-general-test-corpus-research-public-gene/) |
 
 ### Roadmap Evolution
 

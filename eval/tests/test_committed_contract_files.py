@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import BaseModel
-from rag_sidecar.contracts.baseline import Baseline, NoiseConfig
+from rag_sidecar.contracts.baseline import Baseline, BaselineMetricStat, NoiseConfig
 from rag_sidecar.contracts.feedback_loop import GatePopulationConfig
 from rag_sidecar.contracts.latency import LatencyBudgets
 from rag_sidecar.export_schemas import CONTRACTS
@@ -24,9 +24,35 @@ FIXED_FILES: list[tuple[str, type[BaseModel]]] = [
 ]
 
 
+LANGUAGE_BASELINE_DIR = REPO_ROOT / "eval" / "baselines" / "languages"
+
+# Keys written by recordBaseline in src/lib/rag/lang/cli.ts (rag:languages baseline): a language record, not a Baseline.
+LANGUAGE_BASELINE_KEYS = {
+    "schema_version",
+    "language",
+    "recorded_at",
+    "tool",
+    "fixture_mode",
+    "population",
+    "run_config_hash",
+    "golden_sha256",
+    "golden_manifest_sha256",
+    "golden_set_version",
+    "corpus_sha256",
+    "runs",
+    "slice",
+}
+
+
 def _baselines() -> list[str]:
     root = REPO_ROOT / "eval" / "baselines"
-    return sorted(str(path.relative_to(REPO_ROOT)) for path in root.rglob("*.json"))
+    return sorted(
+        str(path.relative_to(REPO_ROOT)) for path in root.rglob("*.json") if LANGUAGE_BASELINE_DIR not in path.parents
+    )
+
+
+def _language_baselines() -> list[str]:
+    return sorted(str(path.relative_to(REPO_ROOT)) for path in LANGUAGE_BASELINE_DIR.glob("*.json"))
 
 
 @pytest.mark.parametrize(("rel", "model_cls"), FIXED_FILES, ids=[rel for rel, _ in FIXED_FILES])
@@ -37,6 +63,19 @@ def test_committed_config_file_validates(rel: str, model_cls: type[BaseModel]):
 @pytest.mark.parametrize("rel", _baselines())
 def test_committed_baseline_validates(rel: str):
     Baseline.model_validate_json((REPO_ROOT / rel).read_bytes())
+
+
+@pytest.mark.parametrize("rel", _language_baselines())
+def test_committed_language_baseline_validates(rel: str):
+    raw = json.loads((REPO_ROOT / rel).read_text(encoding="utf-8"))
+    assert set(raw) == LANGUAGE_BASELINE_KEYS
+    assert raw["schema_version"] == 1
+    assert raw["tool"] == "rag_eval.baseline record"
+    assert raw["population"] in ("fixture", "live")
+    assert Path(rel).stem == raw["language"]
+    assert raw["slice"]
+    for stat in raw["slice"].values():
+        BaselineMetricStat.model_validate(stat)
 
 
 def test_committed_contract_samples_validate():
