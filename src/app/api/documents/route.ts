@@ -27,6 +27,9 @@ const BASE_COLUMNS =
   'id, filename, created_at, organization_id, user_id, metadata, source, source_provider, source_file_id, source_connection_id, lineage_id, version, is_current, status';
 const MAX_RULE_IDS = 20;
 const MAX_RULE_ID_LENGTH = 64;
+/** At most Supabase's default PostgREST max_rows; a project with a lower cap still pages correctly (see readAll). */
+const LIST_PAGE_SIZE = 1000;
+const LIST_MAX_PAGES = 200;
 
 function ruleIdsOf(row: Row): string[] {
   const ids = row.metadata?.quarantine?.rule_ids;
@@ -135,6 +138,27 @@ async function withAccessFields(
   });
 }
 
+/**
+ * Every row of a documents read. PostgREST caps each response at max_rows and still answers 200, so one unranged select silently
+ * drops rows past the cap. Pages by id (keyset, stable under concurrent writes) and stops only at an empty page, so a cap below
+ * LIST_PAGE_SIZE cannot end the loop early. A failed page fails the whole read: the list is never returned in part.
+ */
+async function readAll(build: () => any, signal: AbortSignal): Promise<{ data: Row[]; error: { message: string } | null }> {
+  const rows: Row[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < LIST_MAX_PAGES; page += 1) {
+    let query = build();
+    if (after !== null) query = query.gt('id', after);
+    const { data, error } = await query.order('id', { ascending: true }).limit(LIST_PAGE_SIZE).abortSignal(signal);
+    if (error) return { data: [], error };
+    const batch: Row[] = data ?? [];
+    if (batch.length === 0) return { data: rows, error: null };
+    rows.push(...batch);
+    after = String(batch[batch.length - 1].id);
+  }
+  return { data: [], error: { message: `more than ${LIST_MAX_PAGES * LIST_PAGE_SIZE} rows` } };
+}
+
 function isImageFilename(filename: unknown): boolean {
   const lower = typeof filename === 'string' ? filename.toLowerCase() : '';
   return IMAGE_EXTENSIONS.some((ext) => lower.endsWith(ext));
@@ -155,9 +179,12 @@ async function listDocuments(input: {
   const statusFixEnabled = process.env.CONFIG_UI_STATUS_FIX !== 'false';
 
   // Current versions, plus the non-current rows a first upload can be in. Superseded ready versions are not read.
-  const currentQuery = scope(admin.from('documents').select(columns).eq('is_current', true).neq('status', 'deleted'));
+  const currentQuery = readAll(() => scope(admin.from('documents').select(columns).eq('is_current', true).neq('status', 'deleted')), input.signal);
   const headQuery = statusFixEnabled
-    ? scope(admin.from('documents').select(columns).eq('is_current', false).in('status', ['processing', 'quarantined', 'failed']))
+    ? readAll(
+        () => scope(admin.from('documents').select(columns).eq('is_current', false).in('status', ['processing', 'quarantined', 'failed'])),
+        input.signal,
+      )
     : Promise.resolve({ data: [], error: null });
   const [current, head] = await Promise.all([currentQuery, headQuery]);
   for (const result of [current, head]) {
