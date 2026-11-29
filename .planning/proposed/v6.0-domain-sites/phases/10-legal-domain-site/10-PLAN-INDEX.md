@@ -1,4 +1,6 @@
-# Phase 10 Plan Index (PROPOSED, v2, revision 1)
+# Phase 10 Plan Index (PROPOSED, v2, revision 2)
+
+Revision 2 (plan check iteration 2, 2026-11-29; issue list `10-PLAN-CHECK-V2-ITER2-ISSUES.md`, progress ledger `10-REVISION-2-LEDGER.md`). No plan was added, removed or renumbered and no wave changed. What changed: the verifies call a shared check helper, `checks/phase10_checks.py` (rule V-12 of `10-GATES.md`), instead of greps over lines a session writes; the registration proof is the same in every plan; counts are tied to frozen files; owner decisions are checked for an answer; the egress rule G5-10 is applied before any text is sent; and, by the owner's order of 2026-11-29, every paid or live step is started by the owner (rule V-13; table "Owner-started steps" below). Two plans gained a dependency without changing wave (10-11 on 10-04, 10-15 on 10-11). Six plans are no longer autonomous because they now hold an owner-started step: 10-03, 10-05, 10-11, 10-12, 10-17, 10-19.
 
 23 plans in 10 waves (10-01 to 10-23). v1 wrote and checked plans 10-01 to 10-07; v2 (2026-11-28, after the owner approved the domain briefs) keeps their numbers, waves and gates G1 to G4, amends six of them where a v2 decision requires it, and appends plans 10-08 to 10-21. Revision 1 (plan check, 2026-11-28) renumbers nothing and changes no rule: it splits two plans that had four tasks (the reviewer pass and the dry-run imports of 10-09 are plan 10-22; the verdict and the close of 10-21 are plan 10-23), logs every call to the legal project (10-06, 10-07, 10-11 and 10-18 gained an operations file), gives each plan its own supply-chain threat id, and cites decisions D-00 to D-21 in the truths that honour them. Plans in the same wave share no file in `files_modified`; a file touched by two plans has a dependency path between them. No migration, no product code, no package added to the repository.
 
@@ -10,9 +12,13 @@ Rules for every plan:
 - One index state per organisation (D-58): R is the reference index and is never rebuilt; L takes every rebuild and all tenant data; E stays empty.
 - Every scored run through the application proves its configuration from its traces before it is read (D-59), and uses the direct harness with the organisation of its index (D-53).
 - Spend: every paid activity has its cap in `10-GATES.md` (rule V-11), counted before each call.
+- Owner-started steps (rule V-13, owner order of 2026-11-29): no session starts a call to a model, embedding or reranker API, a live evaluation (a harness run, an in-memory experiment or probe that calls a provider, an ingest or rechunk that embeds, a fine-tune step that calls a provider or a rented machine), a release-gate or nightly run, or a deployment. Each such step is a `checkpoint:human-action` task with a step id `OS-<plan>-<n>`: the session prepares the command files without any paid call, runs the registration proof, prints the exact commands with every path resolved and the cap, and stops; the owner starts the commands in a terminal on the prepared checkout, with keys in the owner's own environment or the proxy; afterwards the session only reads the files the commands wrote and records, with the line `owner started <step id>: <UTC time>`. A result of a paid or live call that a session started is not accepted (`owner-start breach <step id>`). `$S` in a plan stands for that plan's scratch directory outside the repository. The steps, in run order with their caps, are in `OWNER-STEPS.md` Part 6 and in the table below. Steps that cost nothing and call no provider stay with the session: reading files, hashing, git checks, local builds and comparisons, free public downloads, read queries and logged writes through the Management API or the site's admin routes, statistics, relex and identifier commands, dry runs that call no provider.
+- Check helper and registration proof (rule V-12): `checks/phase10_checks.py` holds the check commands the verifies call (`python3 -I <helper> <command>`; `scorecard-files` and `scorecard-runs` with `uv run --directory eval python`). It is read-only, makes no network call, and no plan edits it. Before a run, `pushed` shows that `10-GATES.md`, `configs/`, `checks/` and any registration file of the plan are committed, unchanged and on the remote-tracking branch; after a run, `run` shows from the run's own files that it proved its configuration (rule G8-2), scored exactly the expected items (rule G8-4) and started from a commit that holds the gates and its arm file. A count a session writes is accepted only beside an independent expected count and never when it is zero (`nofn`, `atleast`).
+- Owner decisions: a plan that needs a decision checks it with `decisions`, which fails on a missing line and on `open` or any other wording that is not an answer. No session picks an option for the owner; an unanswered decision stops the plan and is reported.
+- Egress (rule G5-10): before a step sends text to a vendor, the plan writes `egress <row id>: allowed` or `not allowed` from the register row and the README line `decision 32 (i) <row id>`, and the helper recomputes it (`egress`); an arm on a row that is not allowed is `not run (owner decision 32)`.
 - Operations log (D-02): every call to the legal project or its deployment is one line in an operations file that the orchestrator relays to the ledger: Management API calls (a storage key fetch for a bucket transfer included), bucket calls, Vercel connector calls and admin route calls. Plans 10-01, 10-04, 10-05 and 10-07 append to `eval/reports/phase-10-live/operations.md` (10-07 since revision 1, with the purpose prefix `10-07`). Every other plan that makes such a call writes its own file `operations-10-NN.md` with the same line format, so two plans of one wave never share the file: 10-06, 10-09 to 10-19 and 10-21 to 10-23. Plans 10-02, 10-03, 10-08 and 10-20 make no such call and say so.
 - Supply chain: no plan adds a package to the repository. Each plan's threat table carries its own row `T-10-SC-NN` (NN the plan number; the fixed row `T-10-SC` of v1 and of `10-PATTERNS.md` under a unique id), disposition `mitigate`: the product-path check of the plan's final verify lists `package.json`, `package-lock.json`, `eval/pyproject.toml` and `eval/uv.lock` and fails when one of them differs from HEAD. Threat ids are unique in the phase: T-10-01 to T-10-109 and T-10-SC-01 to T-10-SC-23.
-- Other branches: plans 10-02, 10-08, 10-10, 10-11, 10-18 and 10-22 also push scripts (and, for 10-02 and 10-08, identifier-only lists) to `ops/orchestrator-briefs` under `eval-legal/`. No text, no split column.
+- Other branches: plans 10-02, 10-08, 10-10, 10-11, 10-18 and 10-22 also push scripts (and, for 10-02 and 10-08, identifier-only lists) to `ops/orchestrator-briefs` under `eval-legal/`. No text, no split column. Pushes to that branch are serialised by the branch itself (revision 2, plan check F-2): every plan fetches `origin/ops/orchestrator-briefs` first, commits on top of the fetched tip, and repeats a refused (non-fast-forward) push after a new fetch and rebase, at most three times; each plan writes file names no other plan writes. Plans 10-11 and 10-22 are the pair of one wave (wave 4) that push there.
 - Secrets come from the proxy or the session environment and are never written to a file, a log or a commit.
 - Commit with plain `git commit` and explicit paths; the message ends with the attribution lines the executor's own session supplies. Hand-off notes go to `handoffs/10-<plan>-<topic>.md` in this directory.
 - Until the milestone is started, plan files live under `.planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/`; after `/gsd-new-milestone` they move to `.planning/phases/10-legal-domain-site/` and the paths in each plan (including the `configs/` paths in `files_modified` and in verify commands) move with them.
@@ -38,35 +44,77 @@ Rules for every plan:
 |------|------|------------|------------|--------------|----|---------|
 | 10-01 | 1 | (owner approval of the milestone) | no | SITE-01, DOM-14 | amended | Owner steps 1 to 3; decisions already made recorded as decided; new decisions 19 to 42 asked where they can be answered up front; access check |
 | 10-02 | 2 | 10-01, 10-08 | yes | SITE-04, SITE-05, DOM-13 | amended | Licence record, selection, download, conversion, manifest, split with the public identifier lists and the never-TRAIN reserve, Tier A and Tier C under decision 38, official document keys in the side files |
-| 10-03 | 3 | 10-02 | yes | SITE-06 | amended | First experiment in memory; subset from the Tier A acts assigned to TRAIN; rules G1 |
+| 10-03 | 3 | 10-02 | no | SITE-06 | amended | First experiment in memory; subset from the Tier A acts assigned to TRAIN; rules G1 |
 | 10-04 | 2 | 10-01 | no | SITE-02, SITE-03, ENV-08 | amended | Schema, grants check, three organisations (R, L, E), operator account by decision 41, public address `rag-leg.laoxiang.app`, deployment, smoke |
-| 10-05 | 3 | 10-02, 10-04 | yes | SITE-07 | note only | Baseline ingest into organisation R with the repository as it is; rules G2 |
+| 10-05 | 3 | 10-02, 10-04 | no | SITE-07 | note only | Baseline ingest into organisation R with the repository as it is; rules G2 |
 | 10-06 | 3 | 10-02, 10-04 | no | SITE-08 | amended | Golden set v1: draft, checks, lawyer review, salted ids and kept count, two half files, freeze; rules G3 with G3-7 |
 | 10-07 | 4 | 10-03, 10-05, 10-06 | no | SITE-09, SITE-10 | amended | Baseline evaluation on the DEV half file, dense and rerank comparisons, failure report, owner checkpoint on Phase 9; rules G4 |
 | 10-08 | 1 | none | yes | DOM-08, DOM-10, SITE-14 | new | Licence register (27 rows), suitability verdicts, public identifier lists, data-egress register; rules G5 |
 | 10-09 | 3 | 10-02, 10-04, 10-08 | no | SITE-13, DOM-13 | new, split in revision 1 | Terminology sources (EuroVoc, the owner's IATE export) and the build by rules fitted on TRAIN; abbreviation candidates only; rules G6-1 to G6-7, G6-9 |
 | 10-10 | 3 | 10-02, 10-04 | yes | SITE-09, DOM-07 | new | Attribute schema and document keys, identifier patterns tested on TRAIN text, rule set and header with a dry run, Phase 9 tenant files; rules G6-11, G6-12 |
-| 10-11 | 4 | 10-03, 10-08 | yes | SITE-14, DOM-11, DOM-14 | new | Public-dev probes S and T in memory, pilot first, cap $6; rules G7 |
-| 10-12 | 4 | 10-04, 10-05, 10-06 | yes | SITE-09, DOM-02, DOM-14 | new | 20-item tracer of the run route, Reference A probe, query-side ladder on R, leader, measured noise; rules G8 |
-| 10-13 | 4 | 10-04, 10-05, 10-06 | no | DOM-06, DOM-12 | new | The lawyer writes and labels the real set through the review path; promotion; composition checks; freeze; rules G14 |
+| 10-11 | 4 | 10-03, 10-04, 10-08 | no | SITE-14, DOM-11, DOM-14 | new | Public-dev probes S and T in memory, pilot first, cap $6; rules G7 |
+| 10-12 | 4 | 10-04, 10-05, 10-06 | no | SITE-09, DOM-02, DOM-14 | new | 20-item tracer of the run route, Reference A probe, query-side ladder on R, leader, measured noise; rules G8 |
+| 10-13 | 4 | 10-04, 10-05, 10-06 | no | DOM-06, DOM-12 | new | The lawyer writes and labels the real set through the review path, at a local review station (owner decision 43; the deployed site does not serve the review panel and is not changed); promotion; composition checks; freeze; rules G14 |
 | 10-14 | 5 | 10-05, 10-10, 10-12 | no | SITE-09, DOM-11 | new | Storage projection and owner acceptance, ingest of L, equivalence with R, tenant data, identifier index arm and the filter behind its gate; rules G9 |
-| 10-15 | 5 | 10-06, 10-07, 10-08 | no | SITE-15, DOM-13, DOM-14 | new | Consent, export, TRAIN-only bundle with assertions, pilot, stage-1 pairs, vectors, mining, kit; rules G12-1 to G12-3 |
+| 10-15 | 5 | 10-06, 10-07, 10-08, 10-11 | no | SITE-15, DOM-13, DOM-14 | new | Consent, export, TRAIN-only bundle with assertions, pilot, stage-1 pairs, vectors, mining, kit; rules G12-1 to G12-3 |
 | 10-16 | 5 | 10-06, 10-12 | no | SITE-16 | new | Legal system prompt read by the lawyer, two runs on a 100-item DEV subset, identity checks, judge pass; rules G13 |
-| 10-17 | 6 | 10-22, 10-14 | yes | SITE-13, SITE-09, DOM-11 | new | Dictionary imported as tenant data of L; load time; each source alone, the union, the dense variant; final layer; rules G10 |
+| 10-17 | 6 | 10-22, 10-14 | no | SITE-13, SITE-09, DOM-11 | new | Dictionary imported as tenant data of L; load time; each source alone, the union, the dense variant; final layer; rules G10 |
 | 10-18 | 6 | 10-11, 10-15 | no | SITE-15, DOM-11, DOM-14 | new | One training run on a rented GPU, in-memory scoring against the frozen base and the DEV reference, offline gate, owner checkpoint; rules G12-4 to G12-11 |
-| 10-19 | 7 | 10-10, 10-17 | yes | SITE-09, DOM-07, DOM-11 | new | Structure rules with the attribute header through the chunking-profile override, Italian stemming, lexical dictionary, final index state of L; rules G11 |
+| 10-19 | 7 | 10-10, 10-17 | no | SITE-09, DOM-07, DOM-11 | new | Structure rules with the attribute header through the chunking-profile override on the registered candidate profile `rules-768`, Italian stemming, lexical dictionary, final index state of L; rules G11 |
 | 10-20 | 8 | 10-07, 10-11, 10-16, 10-18, 10-19 | no | SITE-11, DOM-02, DOM-08, DOM-10 | new | Candidate table from the gate readings, Reference A check, Reference B from the owner's values, owner acceptance and vendor decisions, registers closed, scorecard files registered; rules G15 |
 | 10-21 | 9 | 10-13, 10-20 | no | DOM-01, DOM-04, DOM-12, SITE-14 | new, split in revision 1 | The legal scorecard, run part: registration re-check and the owner's go, three arms on the sealed real set with the refusal questions, the golden v1 TEST half and the public-test part, one ledger line per read, the site restored and the eval endpoint off, hashed manifest of the reports; rules G16-1 to G16-4, G16-8, G16-11 |
 | 10-22 | 4 | 10-09 | no | SITE-13 | revision 1 (from 10-09) | The lawyer's abbreviation table and sample review, rebuild by the same rules, dry-run imports with zero issues and nothing written, the single-letter check; rules G6-7, G6-8, G6-10 |
 | 10-23 | 10 | 10-21 | no | DOM-01, DOM-03, DOM-04, DOM-05, DOM-09, DOM-12, SITE-11, SITE-12 | revision 1 (from 10-21) | The legal scorecard, verdict part: reports checked against the manifest, two verdict reads, tables per kind, verdict `better` or `no_gain`, version in force, go-live notes, owner's settings decision; rules G16-2, G16-5 to G16-7, G16-9 to G16-11 |
 
+## Owner-started steps (rule V-13)
+
+Every paid or live step, by plan, in run order. The owner starts each one at its checkpoint; the commands are in the plan's task and in `OWNER-STEPS.md` Part 6. Caps are those of D-14 and rule V-11, unchanged. Plans 10-01, 10-02, 10-08, 10-09, 10-10, 10-13, 10-20, 10-22 and 10-23 hold no owner-started step: they make no paid or live call.
+
+| Plan | Step | Task | What the owner starts | Cap |
+|------|------|------|-----------------------|-----|
+| 10-03 | OS-03-1 | 2 | provider check and question generation of the first experiment | $0.20, inside the $1.00 of G1-2 |
+| 10-03 | OS-03-2 | 3 | the arms of the first experiment, in memory | the rest of the $1.00 of G1-2 |
+| 10-04 | OS-04-1 | 3 | the first deployment of `myrag-legal-eval` | no spend cap applies (one production build) |
+| 10-04 | OS-04-2 | 4 | one smoke question on the public address | below $0.01; no cap line |
+| 10-05 | OS-05-1 | 2 | local stack, sample dry run and the baseline backfill into R | $3.00 (G2-1, G2-2) |
+| 10-05 | OS-05-2 | 3 | ten isolation probes (R and E) | inside the $3.00 of G2-2 |
+| 10-06 | OS-06-1 | 1 | golden draft, 60-item spot check by a second model, redrafts | $15.00 (G3-6) |
+| 10-07 | OS-07-1 | 2 | exp2 and exp3 in memory | $3.00 (G4-3) and $10.00 (G4-5) |
+| 10-11 | OS-11-1 | 1 | pilot of the public-dev probes | inside the $6.00 of G7-8 |
+| 10-11 | OS-11-2 | 2 | full public-dev run | $6.00 with the pilot (G7-8) |
+| 10-12 | OS-12-1 | 1 | 20-item tracer, two harness runs | inside the $6.00 share of G8-13 |
+| 10-12 | OS-12-2 | 2 | Reference A probe and the ladder runs on R | $6.00 share of the $10.00 site-arm cap (G8-13) |
+| 10-12 | OS-12-3 | 3 | the leader's second run | what is left of the $6.00 share |
+| 10-14 | OS-14-1 | 1 | local stack and the ingest of L | $3.00 (G9-2) |
+| 10-14 | OS-14-2 | 2 | the leader on L (and its twin for a BM25 leader) | inside the $2.00 share of G8-13 |
+| 10-14 | OS-14-3 | 3 | identifier index arm, filter arm, isolation probes | $2.00 share of the site-arm cap (G8-13, G9-8) |
+| 10-15 | OS-15-1 | 1 | the fine-tune consent grant (irreversible write) | no spend |
+| 10-15 | OS-15-2 | 2 | pilot `generate` and `filter` | $3.00 (G12-3) |
+| 10-15 | OS-15-3 | 3 | stage 1 `generate`, `filter`, query vectors, `mine` | $20.00 and $0.50 (G12-3) |
+| 10-16 | OS-16-1 | 2 | the general and the legal prompt run | inside the $20.00 of G13-6 |
+| 10-16 | OS-16-2 | 3 | judge pass on both runs | $20.00 with the runs (G13-6) |
+| 10-17 | OS-17-1 | 1 | cold-load requests, isolation probes, base run | inside the $5.00 of G10-8 |
+| 10-17 | OS-17-2 | 2 | one run per source, then the union | inside the $5.00 of G10-8 |
+| 10-17 | OS-17-3 | 3 | the dense pair | $5.00 in total (G10-8) |
+| 10-18 | OS-18-1 | 1 | the GPU pod, one training run per base, pod deleted | $25.00 (G12-3) |
+| 10-19 | OS-19-1 | 1 | before-state run, rechunk into `rules-768`, structure run | inside the $2.00 share of G8-13 |
+| 10-19 | OS-19-2 | 2 | stemming run and dictionary run (with twins for a BM25 base) | inside the $2.00 share |
+| 10-19 | OS-19-3 | 3 | isolation probes after the rebuilds | $2.00 share in total (G8-13) |
+| 10-21 | OS-21-1 | 2 | Reference A: deployment, probe, the one read | inside the $45.00 of G16-11 |
+| 10-21 | OS-21-2 | 2 | Reference B: deployment, probe, the one read | inside the $45.00 |
+| 10-21 | OS-21-3 | 2 | the legal candidate: deployment, probe, the one read | $45.00 in total (G16-11) |
+| 10-21 | OS-21-4 | 2 | the public-test part of probe S, in memory | $4.00 (G16-7) |
+| 10-21 | OS-21-5 | 3 | the restore deployment | no spend cap applies |
+
 Notes on the wave layout:
 - Plan 10-08 has no dependency and needs no project, so it runs in wave 1 beside 10-01; that keeps plan 10-02 in wave 2 although it now waits for the identifier lists.
-- Plan 10-22 is wave 4 because it waits only for the build of 10-09; it shares no file with the other wave-4 plans, and plan 10-17 now waits for it instead of 10-09.
+- Plan 10-22 is wave 4 because it waits only for the build of 10-09; it shares no file with the other wave-4 plans, and plan 10-17 now waits for it instead of 10-09. It shares the branch `ops/orchestrator-briefs` with plan 10-11 of the same wave: both follow the fetch, rebase and retry rule above (revision 2, F-2).
 - Shared account, not a shared file: plans 10-13 and 10-22 are both in wave 4 and both sign in as the operator account (decision 41), whose password each session regenerates before it signs in. The orchestrator runs their operator steps one after the other (10-22 task 2 is short); a sign-in that fails because the other session regenerated the password is repeated after a new reset, and nothing else is shared between the two plans.
 - Plans 10-02, 10-04 and 10-07 keep the four tasks checked in v1; each states its reason in its objective (one chain on one record, each task the precondition of the next).
-- Plan 10-13 is long-running reviewer work. It overlaps waves 5 to 8 in time, shares no file with any arm plan, and nothing reads its items before plan 10-21. Its one deployment change (the review switch, on the owner's go) does not touch the arm plans, which run in local application processes.
-- Plans 10-12, 10-14, 10-16, 10-17 and 10-19 start local application processes against the legal database. Those of one wave name different organisations (10-14 works in L while 10-16 reads R).
+- Plan 10-13 is long-running reviewer work. It overlaps waves 5 to 8 in time, shares no file with any arm plan, and nothing reads its items before plan 10-21. Revision 2: it makes no deployment change. The review panel is not served by the deployed site, so the reviewer works at a local review station (owner decision 43) and `RAG_DOMAIN_EXPERT_REVIEW` is set only in that local process; no plan of wave 4 redeploys the site, plan 10-22 task 2 still compares the deployment id before and after its dry runs (F-3), and no arm depends on plan 10-13 (C-7).
+- Plans 10-12, 10-14, 10-16, 10-17 and 10-19 run local application processes against the legal database, started by the owner through the wrapper `arm.sh` (rule V-13). Those of one wave name different organisations (10-14 works in L while 10-16 reads R).
+- Wave 4 and organisation R (revision 2, C-8): plan 10-12 writes the lexical statistics of R while plans 10-07 and 10-13 read R. The statistics tables are read by BM25 scoring only; no chunk, document or vector changes, and plan 10-12 reads R's chunk count and lexical version before and after (rule G8-5).
+- Lexical statistics are per organisation: plan 10-12 builds them for R, plan 10-14 for L before the equivalence run when the leader scores with BM25 (rule G9-3), and plan 10-19 rebuilds them for L after its rechunk and after each relex.
 - The chain 10-12, 10-14, 10-17, 10-19 is ordered by dependencies because each arm's base is the result of the one before it.
 
 ## File ownership
@@ -92,12 +140,15 @@ Records under `eval/reports/phase-10-live/`:
 | `site-l-index.md` | 10-14 | none |
 | `finetune.md` | 10-15 | 10-18 (training and scoring part) |
 | `prompt-arm.md` | 10-16 | none |
+| `prompt-registration.md` | 10-16 (prompt hash, subset hash and item count; written once before the runs, never edited) | none |
 | `site-structure.md` | 10-19 | none |
 | `configuration.md` | 10-20 | none |
 | `scorecard.md` | 10-21 | 10-23 (verdict part) |
 | `operations-10-NN.md` | the plan of that number (06, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23) | none |
 
-Elsewhere: `eval/decisions/test-split-ledger.jsonl` is appended only by 10-21; plan 10-23 reads it and its verifies fail when it changed. Under `configs/`: the planner wrote the files of `configs/README.md` "Registered now" and the template; `l6*` by 10-14; `l7*` by 10-17; `l8s`, `l9m`, `l9d` by 10-19; `legal-candidate.json`, `l1-production.json`, `scorecard-plan.json`, `scorecard-arms.json` and the final `README.md` by 10-20.
+In the phase directory: `checks/phase10_checks.py` and `10-GATES.md` are registered files no plan edits (rule V-12); `handoffs/10-10-capability-gaps.md` is written by 10-10 and `handoffs/10-19-profile-override.md` by 10-19, each only when its condition is met.
+
+Elsewhere: `eval/decisions/test-split-ledger.jsonl` is appended only by 10-21; plan 10-23 reads it and its verifies fail when it changed. Under `configs/`: the planner wrote the files of `configs/README.md` "Registered now" and the template; `l6*` by 10-14; `l7*` by 10-17; `l8b`, `l8s`, `l9m`, `l9d` by 10-19; `legal-candidate.json`, `l1-production.json`, `scorecard-plan.json`, `scorecard-arms.json` and the final `README.md` by 10-20.
 
 ## Requirement coverage
 

@@ -93,17 +93,28 @@ The IATE terminology file can be taken only with an EU Login account, and no ses
 ### Step 8. The lawyer reviewer's account (v2; about 5 minutes of yours, for plans 10-06, 10-22, 10-13 and 10-16)
 
 1. Ask the reviewer to open https://rag-leg.laoxiang.app and sign up with email and password.
-2. Tell the orchestrator the first three characters of that email only. The session grants the account the reviewer role for the labelling organisation and nothing else.
+2. Tell the orchestrator the first three characters of that email only. Revision 2: you grant the account as domain expert of the eval organisation yourself, at the review station of step 10; the session checks with a read query that the grant covers that organisation and nothing else.
 3. Pass on to the reviewer, when each plan asks: the golden-set review pack (10-06), the terminology samples and the abbreviation table (10-22), the list of documents and the writing brief for the real set (10-13), and the prompt and notice wording (10-16). Everything the reviewer returns comes back through you.
 
-For plan 10-13 the session also asks for your "go" to turn the review panel on for the pre-launch site (one deployment value, one redeploy).
+Revision 2: the deployed site does not serve the review panel, so nothing is turned on there and nothing is redeployed for plan 10-13. The reviewer labels at the review station of step 10 (decision 43).
 
 ### Step 9. Fine-tuning access (v2; about 15 minutes, for plans 10-15 and 10-18; only if you approve the fine-tune caps in decision 25)
 
 1. **Anthropic key (plan 10-15).** The fine-tuning pipeline calls the Anthropic API directly. If the cloud environment has no network secret for `api.anthropic.com`, create a key at https://console.anthropic.com/settings/keys with a spend limit near the approved caps, and save it in the Claude cloud environment settings under **Network secrets** for the host `api.anthropic.com`. Never paste it into a chat.
-2. **GPU host (plan 10-18).** Create an account at the host you choose in decision 27 (recommended: RunPod, Secure Cloud tier, https://www.runpod.io/console), add a payment method with a balance of at most the $25 cap, and give the session access through the credential form. Do not use a community-hosted tier. The session starts one machine with an automatic stop, trains once, copies the result back and deletes the machine and its disk; you can confirm in the host's console that nothing is left running.
+2. **GPU host (plan 10-18).** Create an account at the host you choose in decision 27 (recommended: RunPod, Secure Cloud tier, https://www.runpod.io/console), add a payment method with a balance of at most the $25 cap. Do not use a community-hosted tier. Revision 2 (rule V-13): you start the machine yourself and the credential stays with you: one pod with an automatic stop, the kit copied to it, one training run, the result copied back, the machine and its disk deleted (Part 6, step OS-18-1). The session tells you the planned hours and the exact training command, and checks the result afterwards.
 
-Cost: at most the caps of decision 25 ($3 pilot, $20 stage 1, $0.50 query vectors, $25 GPU). Nothing is spent before your "go" in plan 10-18.
+Cost: at most the caps of decision 25 ($3 pilot, $20 stage 1, $0.50 query vectors, $25 GPU). Nothing is spent unless you start it (Part 6).
+
+### Step 10. The review station for the real set (revision 2; about 20 minutes, for plan 10-13; only if you answer decision 43 with (a))
+
+The review panel is part of the local configuration interface. The deployed site does not serve it, so the lawyer cannot label on https://rag-leg.laoxiang.app. The route that works without a product change:
+
+1. On a computer the reviewer can use, in person or by a screen share with control: a checkout of the commit the session names, with a `.env.local` that holds the three Supabase values of `myrag-legal`, `NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE=multi-tenant`, the Italian language values (`RAG_SUPPORTED_LANGUAGES=it`, `RAG_PRIMARY_LANGUAGE=it`) and `RAG_DOMAIN_EXPERT_REVIEW=true`. The file stays on that computer and is not committed.
+2. Run `npm run dev` and, in a second terminal, `npm run config`.
+3. Signed in at http://localhost:3000 as yourself, open http://localhost:3333 and grant the reviewer's account as domain expert of the eval organisation, in the experts section of the Feedback loop panel.
+4. The reviewer signs in at http://localhost:3000 with the reviewer's own account and opens the Review queue panel at http://localhost:3333. Reply "panel opens for the reviewer" to the session.
+
+Nothing is set on the deployed site and nothing is redeployed for the review. The station is needed again while the reviewer labels (plan 10-13 task 2).
 
 ## Part 2. Environment variable names for `myrag-legal-eval` (no values)
 
@@ -153,7 +164,7 @@ Each has a recommendation. "Blocks" names the first plan that cannot run without
 
 ### v2 decisions (19 to 42)
 
-Opened by the v2 research (`10-RESEARCH.md` section R5, `TERMINOLOGY.md` section 11, `BENCHMARKS.md` section C.8, `MODELS.md` section 11), merged so that each appears once. Plan 10-01 asks the ones that can be answered before any evidence exists (19, 24 to 29, 32, 34 to 36, 38, 41). The others are asked at the checkpoint of the plan in "Blocks" and recorded in that plan's record. Already settled by the planning decisions and not asked: the scorecard runs through the direct harness; the target metric is `recall_at_10` with `mrr` reported; the real set has at most three categories of at least 30 items; the JuriFindIT documents are reserved as never TRAIN; the descriptor probe is reported only and the public kind reads "not shown worse"; Constitutional Court text stays out of training pairs; TESEO is left out; the lawyer writes the abbreviation table; the identifier index runs first and the filter only behind its gate; the fine-tune run uses a scratch configuration; Gazzetta Ufficiale, LEXTREME tasks and exam sets are not used.
+Opened by the v2 research (`10-RESEARCH.md` section R5, `TERMINOLOGY.md` section 11, `BENCHMARKS.md` section C.8, `MODELS.md` section 11), merged so that each appears once. Plan 10-01 asks the ones that can be answered before any evidence exists (19, 24 to 29, 32, 34 to 36, 38, 41, and 43 of revision 2). The others are asked at the checkpoint of the plan in "Blocks" and recorded in that plan's record. Already settled by the planning decisions and not asked: the scorecard runs through the direct harness; the target metric is `recall_at_10` with `mrr` reported; the real set has at most three categories of at least 30 items; the JuriFindIT documents are reserved as never TRAIN; the descriptor probe is reported only and the public kind reads "not shown worse"; Constitutional Court text stays out of training pairs; TESEO is left out; the lawyer writes the abbreviation table; the identifier index runs first and the filter only behind its gate; the fine-tune run uses a scratch configuration; Gazzetta Ufficiale, LEXTREME tasks and exam sets are not used.
 
 | # | Decision | Options | Recommendation | Blocks |
 |---|---|---|---|---|
@@ -182,13 +193,22 @@ Opened by the v2 research (`10-RESEARCH.md` section R5, `TERMINOLOGY.md` section
 | 41 | An operator account on the pre-launch site for imports, reviewer grants and the promotion of the real set | (a) the session creates one operator admin account whose password is regenerated in each session and never stored; it is removed at go-live / (b) you run each import, grant and promotion yourself in the admin pages | (a) | 10-04 |
 | 42 | Only if the dictionary's load time is above the chat stage timeout and a terminology switch is selected | (a) set the stage timeout for the terminology stage on the legal deployment (`RAG_STAGE_TIMEOUTS`) / (b) leave terminology out of the legal configuration until the dictionary is loaded outside the time box (a Phase 9 capability) | (a) if the measured time is small; else (b) | 10-20 |
 
+### Revision 2 decisions (43 and 44; added on 2026-11-29 by the plan check, numbered after 42)
+
+| # | Decision | Options | Recommendation | Blocks |
+|---|---|---|---|---|
+| 43 | How the lawyer reaches the review panel to label the real set. The panel is part of the local configuration interface and the deployed site does not serve it | (a) a local review station: you start the application and the configuration interface on a computer the reviewer can use, in person or by a screen share with control (Part 1 step 10) / (b) no station can be arranged: the real set cannot be labelled, G14 reads "not met: no review route", the scorecard cannot be read on real items and no legal production project is built until the review panels can be reached on a deployed site (a generic capability, `MILESTONE-DELTA.md` item 23) | (a) | 10-13 (asked by plan 10-01) |
+| 44 | Only if the register row of EUR-Lex-Sum (R-12) no longer reads `admitted` for evaluation on the day the scorecard is registered: a scorecard without a public kind | (a) register the scorecard without a public kind, with the recorded reason that none fits (D-45), by a new commit of `10-GATES.md` before the registration / (b) hold the registration until a public set is admitted | (a) | 10-20 |
+
+Decision 32 part (i), revision 2: it is recorded once per vendor row of the egress register, as `decision 32 (i) <row id>: yes` or `no`, for rows E-01 to E-06 and E-08 by plan 10-01 and for row E-07, the GPU host, by plan 10-18. A plan sends text to a vendor only when that line reads `yes` and the row is verified.
+
 ## Part 4. What the sessions do without the owner
 
 - Read the licence pages in a browser tool and save the wording; download the corpus (free, polite, resumable); convert, count and estimate.
 - Operate `myrag-legal` through the Management API token (schema, migrations, grants check, tenant and admin rows), logging every operation in the ledger.
-- Set Vercel environment variables on `myrag-legal-eval`; ask before each deployment.
-- Run the experiments inside the approved caps and write the records.
-- v2: write the licence and data-egress registers from the primary pages; build the dictionary and tenant files privately; run the arms of plans 10-11 to 10-19 in memory or in local processes against the legal database, without changing the deployed site; register the scorecard's files before it runs. They ask for your "go" before each deployment change, before the GPU machine starts, and before the scorecard reads the sealed real set (plan 10-21); your settings decision is asked after the verdict (plan 10-23). They never read general production: its values for Reference B come from you (decision 22).
+- Set Vercel environment variables on `myrag-legal-eval`. Revision 2 (rule V-13): they create no deployment; you start each one (Part 6).
+- Revision 2 (rule V-13): they start no paid or live step. They write the scripts, registers and command files, stop at a checkpoint, and after your run they read the output files and write the records.
+- v2: write the licence and data-egress registers from the primary pages; build the dictionary and tenant files privately; prepare the arms of plans 10-11 to 10-19, which you start (in memory or in local processes against the legal database, without changing the deployed site; Part 6); register the scorecard's files before it runs. They ask for your "go" before the scorecard reads the sealed real set (plan 10-21), and every deployment, the GPU machine and every run is started by you; your settings decision is asked after the verdict (plan 10-23). They never read general production: its values for Reference B come from you (decision 22).
 
 They never touch production or the medical project, never commit corpus or golden text, and never change a default in the repository.
 
@@ -204,3 +224,75 @@ Not needed to start Legal. When a code-level live check first needs it:
 6. Tell the orchestrator the staging reference (not a secret). The session then runs the isolation test: the staging credentials must be refused for the production reference.
 
 Never give any session a classic token for this account or connect this account's Supabase connector to an executor session: both reach production.
+
+## Part 6. Owner-started steps (revision 2, 2026-11-29; rule V-13 of `10-GATES.md`)
+
+Your order of 2026-11-29: everything that costs money is started by you. No session starts a call to a model, embedding or reranker API, a live evaluation, a release-gate or nightly run, or a deployment. Each such step is a checkpoint in its plan:
+
+- The session prepares the command files without any paid call, checks that the rules and files are registered on the remote branch, prints the commands below with every path filled in, and stops.
+- You run the commands in a terminal on the prepared checkout, with the keys in your own environment or the proxy. No key value is written to a file or a chat. `$S` is the plan's scratch directory; `C` is `.planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/configs`; `G` is `eval/golden/private/legal`; `D` is `$G/golden/dev/golden-v1.dev.jsonl`.
+- You reply `<step id> done` (or paste the error line). The session then only reads the files the commands wrote, records `owner started <step id>: <UTC time>`, and runs the checks.
+- A result of a paid or live call that a session started is not accepted. The caps are the ones you approved (decisions 12 and 25); none changed. Each script refuses the call that would cross its cap.
+
+Steps in run order. A step runs only when its plan reaches it; commands marked "when named" run only when the session says so.
+
+**Plan 10-03, first experiment (cap $1.00 in total).**
+- OS-03-1 (at most $0.20): `python3 -I "$S/exp1.py" providers`, then `python3 -I "$S/exp1.py" questions --budget 0.20`
+- OS-03-2 (the rest of the $1.00): `python3 -I "$S/exp1.py" arms --cap 1.00`
+
+**Plan 10-04, the site.**
+- OS-04-1 (no spend cap; one production build): deploy the commit the session names to `myrag-legal-eval`: in the Vercel dashboard, **Deployments**, **Create Deployment**, that commit, Production; or `npx vercel link --yes --project myrag-legal-eval` and `npx vercel deploy --prod --yes` on a checkout of that commit.
+- OS-04-2 (below $0.01): signed in at https://rag-leg.laoxiang.app, ask one short question in Italian on the empty knowledge base and report what the site answered.
+
+**Plan 10-05, baseline ingest into organisation R (cap $3.00).** `B` is `$G/corpus/backfill`, `M` is `$G/corpus/md`.
+- OS-05-1: `source "$S/env.sh" && bash "$S/stack.sh" start`; `npm run rag:backfill -- --tenant "$P10_TENANT_R" --source manifest:$B/rank-1.jsonl --root $M --dry-run | tee $B/dry-run.txt` (wait for the session's reading); the same command with `--budget 3 | tee $B/rank-1.txt` instead of `--dry-run`; then `rank-2-probe.jsonl` (wait for the session's version check) and each further rank file with `--budget <left>`.
+- OS-05-2 (a few cents, inside the $3.00): `source "$S/env.sh" && python3 -I "$S/probe_g25.py"`, then `bash "$S/stack.sh" stop`
+
+**Plan 10-06, golden set draft (cap $15.00).**
+- OS-06-1: `python3 -I "$S/golden_draft.py" draft --budget 15`; when named, `python3 -I "$S/golden_draft.py" redraft --type <type>`; `python3 -I "$S/golden_draft.py" spotcheck --n 60`; when named, one more `redraft --type <type>`.
+
+**Plan 10-07, baseline evaluation (caps $3.00 and $10.00).**
+- OS-07-1: `python3 -I "$S/exp2.py" --cap 3.00`, then `python3 -I "$S/exp3.py" --cap 10.00`
+
+**Plan 10-11, public-dev probes (cap $6.00).**
+- OS-11-1: `python3 -I "$S/probes.py" pilot --cap 6.00`
+- OS-11-2: `python3 -I "$S/probes.py" run --cap 6.00`
+
+**Plan 10-12, site ladder on R (this plan's share: $6.00 of the $10.00 site-arm cap).** Every run is `bash "$S/arm.sh" <arm file> <R, L or E> <item file> <run directory>`: the wrapper sets the arm's switches in a local process started without an environment file, runs the harness against it and stops it.
+- OS-12-1: `bash "$S/arm.sh" $C/l2-v2-dense.json R $G/runs/tracer/subset-20.jsonl $G/runs/tracer/l2-v2-dense` and the same for `l3-lexical`.
+- OS-12-2: the Reference A probe `bash "$S/arm.sh" $C/l0-default.json R $G/runs/probe-a/items-5.jsonl $G/runs/probe-a/l0-default`; then on `$D` into `$G/runs/ladder/<arm>`: `l2-v2-dense`, `l3-lexical`, `l4-bm25` (wait for the session's BM25 check), the two rerank arms the session names (`l5l-local-rerank` and `l5v-voyage-rerank`, or their `-ts` files), and `l5v-voyage-rerank-ts`.
+- OS-12-3: the leader once more: `bash "$S/arm.sh" $C/<leader>.json R $D $G/runs/ladder-repeat/<leader>`
+
+**Plan 10-14, organisation L (ingest cap $3.00; runs: $2.00 of the site-arm cap).**
+- OS-14-1: as OS-05-1 with `"$P10_TENANT_L"` and report files `l-dry-run.txt`, `l-rank-<n>.txt`; then `bash "$S/stack.sh" stop`
+- OS-14-2: `bash "$S/arm.sh" $C/<leader>.json L $D $G/runs/l-index/leader/<leader>`; when named (a leader that scores with BM25), its twin into `$G/runs/l-index/twin/`.
+- OS-14-3: `bash "$S/arm.sh" $C/l6i-identifier-index.json L $D $G/runs/l-index/arms/l6i-identifier-index`; when named, the same for `l6f-identifier-filter`; then the isolation probes: `l6i-identifier-index.json` with `L` and with `E` on `$G/runs/l-index/iso-5.jsonl` into `$G/runs/l-index/iso/L` and `.../iso/E`.
+
+**Plan 10-15, fine-tune data (caps $3.00 pilot, $20.00 stage 1, $0.50 query vectors).** `F` is `$G/finetune`.
+- OS-15-1 (no spend; irreversible): `RAG_FINETUNE=on npm run rag:embedding -- ft-consent grant "$P10_TENANT_R" --ref <reference> --scope <scope of decision 28>`
+- OS-15-2: copy the golden file to `eval/golden/private/golden.jsonl`; `uv run --directory eval python -m rag_eval.finetune generate --bundle $F/pilot --budget-usd 2 --config "$S/finetune.legal.json"`; the same with `filter` and `--budget-usd 1`; remove the copy.
+- OS-15-3: the same copy; `generate --bundle $F/stage1 --budget-usd 11`; `filter --bundle $F/stage1 --budget-usd 8` (wait for the session's pair check); remove the copy; `RAG_FINETUNE=on npm run rag:finetune -- embed-queries --bundle $F/stage1`; `mine --bundle $F/stage1 --budget-usd 1`.
+
+**Plan 10-16, system prompt arm (cap $20.00).**
+- OS-16-1: `bash "$S/prompt-arm.sh" general $C/<leader>.json $G/prompt/subset.jsonl $G/runs/prompt/general` and the same with `legal`.
+- OS-16-2: `uv run --directory eval python -m rag_eval.judge.run --traces <run>/traces.jsonl --golden $G/prompt/subset.jsonl --manifest <run>/run.json --out <run>/judge` for both runs.
+
+**Plan 10-17, terminology arms on L (cap $5.00).** `T` is `$G/runs/terms`. The session makes each import first and then names the run.
+- OS-17-1: `bash "$S/cold.sh" $C/l7t-terms.json L $T/iso-5.jsonl $T/cold`; `arm.sh` with `l7t-terms.json` on `$T/iso-5.jsonl` for `L` and for `E`; `bash "$S/arm.sh" $C/l7b-terms-base.json L $D $T/base/l7b-terms-base`
+- OS-17-2: when named, per source `bash "$S/arm.sh" $C/l7t-terms.json L $D $T/s<n>/l7t-terms`, then `$T/union/l7t-terms`.
+- OS-17-3: when named, `l7t-terms.json` into `$T/dense-off/l7t-terms` and `l7d-terms-dense.json` into `$T/dense-on/l7d-terms-dense`.
+
+**Plan 10-18, fine-tune training (cap $25.00 of GPU rental).**
+- OS-18-1: in the host account create one pod (dedicated tier, automatic stop at the planned hours); copy only the kit `$G/finetune/kit-stage1` to it; in the image of `eval/finetune/Dockerfile.train` run the version check and once `python -m rag_eval.finetune train --kit /kit --out /out`; when named, the second kit and the side arm; copy the output back to `$G/finetune/models/`; delete the pod and its volume. The host credential stays with you.
+
+**Plan 10-19, structure, stemming, dictionary on L ($2.00 of the site-arm cap).** `U` is `$G/runs/structure`.
+- OS-19-1: `bash "$S/arm.sh" $C/l8b-structure-base.json L $D $U/before/l8b-structure-base`; `npm run rag:rechunk -- --profile rules-768 --tenant "$P10_TENANT_L" --doc-type contract_legal --dry-run | tee $U/rechunk-dry-run.txt` (wait), then the same without `--dry-run`; `bash "$S/arm.sh" $C/l8s-structure.json L $D $U/arms/l8s-structure`; when named, its twin.
+- OS-19-2: when named, `l9m-stem.json` into `$U/arms/l9m-stem` and `l9d-lexical-dictionary.json` into `$U/arms/l9d-lexical-dictionary`, each with its twin for a base that scores with BM25.
+- OS-19-3: the final arm file the session names with `L` and with `E` on `$G/runs/l-index/iso-5.jsonl` into `$U/iso/L` and `$U/iso/E`.
+
+**Plan 10-21, the scorecard (caps $45.00 for the site runs, $4.00 for the public-test probe).** After your go for the one-way TEST read: once `source "$S/score-env.sh"`, then per arm:
+- OS-21-1 (Reference A, `l0-default`, R; skipped when it is not servable), OS-21-2 (Reference B, `l1-production`, R), OS-21-3 (the legal candidate, `legal-candidate`, L): `bash "$S/score-arm.sh" deploy $C/<arm>.json`; `bash "$S/score-arm.sh" probe $C/<arm>.json <org>` (wait for the session's configuration check); `bash "$S/score-arm.sh" read $C/<arm>.json <org>`. A read is never started twice.
+- OS-21-4: `python3 -I "$S/probe_test.py" --cap 4.00`
+- OS-21-5 (no spend cap): `bash "$S/score-arm.sh" restore`
+
+Plans 10-01, 10-02, 10-08, 10-09, 10-10, 10-13, 10-20, 10-22 and 10-23 hold no owner-started step: they make no paid or live call. Your other steps in them are in Parts 1 and 3.

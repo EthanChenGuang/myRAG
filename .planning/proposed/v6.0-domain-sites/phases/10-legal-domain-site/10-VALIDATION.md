@@ -19,7 +19,7 @@ This phase writes no product code. Its checks are on record files, registration 
 
 | Property | Value |
 |----------|-------|
-| **Framework** | shell checks (`grep`, `git`, `sha256sum`, `python3 -c`) and the repository's own contract validators, run read-only |
+| **Framework** | the phase's check helper `checks/phase10_checks.py` (revision 2, rule V-12 of `10-GATES.md`: read-only, standard library, no network call; `scorecard-files` and `scorecard-runs` import the repository's own contracts), shell checks (`grep`, `git`, `python3 -c`) and the repository's own contract validators, run read-only |
 | **Config file** | none; the checks are the `<verify>` commands of each plan |
 | **Quick run command** | the task's own `<automated>` line |
 | **Full suite command** | every plan's `<automated>` lines in wave order, then the registration re-check and the ledger validation |
@@ -30,7 +30,8 @@ This phase writes no product code. Its checks are on record files, registration 
 ## Sampling Rate
 
 - **After every task commit:** the task's `<automated>` line, `test -z "$(git ls-files eval/golden/private)"` and `test -z "$(git status --porcelain -- src scripts supabase config eval/src eval/config rag-sidecar tests package.json package-lock.json eval/pyproject.toml eval/uv.lock)"`
-- **After every plan wave:** all record-line checks of the wave, `git diff --quiet <registered commit> -- 10-GATES.md configs/`, validation of the configuration files
+- **After every plan wave:** all record-line checks of the wave, the registration proof `python3 -I checks/phase10_checks.py pushed` (gates, `configs/` and `checks/` committed, unchanged and on the remote-tracking branch), validation of the configuration files
+- **Before every owner-started step (revision 2, rule V-13):** the registration proof; **after it:** the helper checks of the step's outputs (`owner-started`, then `run`, `spend`, `bm25`, `isolation`, `iso-runs`, `term-iso`, `train-only`, `scorecard-runs` as the task names them)
 - **Before the scorecard verdict is recorded (plan 10-23):** registration re-check, hashes of both frozen sets, ledger validation, every report equal to the manifest of plan 10-21, both `ship_check` result files present with `gate_population: real`
 - **Max feedback latency:** 60 seconds
 
@@ -43,6 +44,12 @@ The planner fills one row per task from the kinds below; every task has an autom
 | Kind of task | Requirement | Threat | Automated check | Status |
 |--------------|-------------|--------|-----------------|--------|
 | Record line written | all | — | fixed line or `Gn-m: (PASS\|FAIL)` present in the record file | ⬜ pending |
+| Owner-started step (revision 2, rule V-13) | all paid or live steps | a session starts a paid call, a live evaluation or a deployment on its own | task type `checkpoint:human-action`; `owner-started` needs the line `owner started <step id>: <UTC time>`, no `owner-start breach` line, and the step id in OWNER-STEPS Part 6 | ⬜ pending |
+| Registration proof (revision 2, rule V-12) | DOM-04 | a run starts before its gates, arm file or registration file is on the remote | `pushed` before the run; `run` and `scorecard-runs` compare the run's starting commit with the registration | ⬜ pending |
+| Count against an independent expected count (revision 2) | DOM-01, DOM-13 | `0 of 0`, a partial load or an empty set passes | `run --items --count-record`, `nofn --need-expected`, `atleast`, `train-only --min`, `public-ids`, `real-freeze`, `golden-freeze` | ⬜ pending |
+| Owner decision answered (revision 2) | SITE-01, DOM-14 | a session picks an option because a decision line reads `open` | `decisions <numbers>` fails on a missing line and on any wording that is not an answer | ⬜ pending |
+| Egress before text is sent (revision 2, rule G5-10) | DOM-08 | text reaches a vendor whose row is not verified or not allowed | `egress` recomputes allowed or not from the register row and `decision 32 (i) <row id>` | ⬜ pending |
+| Positive control beside an empty reading (revision 2) | SITE-07, DOM-11 | a broken pipeline counts as isolation | `isolation`, `iso-runs`, `term-iso` | ⬜ pending |
 | Rules registered before the run | DOM-04 | rules changed after results | gates file and `configs/` unchanged since the commit named in the record | ⬜ pending |
 | Configuration files valid and hashed | DOM-02 | wrong reference | each file validates against its contract; hash equals the recorded one | ⬜ pending |
 | Private data not tracked | DOM-07 | text committed | `git ls-files` on private paths is empty | ⬜ pending |
@@ -63,7 +70,7 @@ The planner fills one row per task from the kinds below; every task has an autom
 
 Besides the threats listed, every plan has its own supply-chain row `T-10-SC-NN` (NN the plan number), tied to the package-file part of its final verify. Threat ids are unique in the phase.
 
-Each task's `<automated>` line greps a fixed record line that its action names, so it fails at HEAD (the record does not exist yet). "T1 to T3" are the plan's tasks in order; the marker shown is the one the last task checks.
+Each task's `<automated>` line greps a fixed record line that its action names, so it fails at HEAD (the record does not exist yet). Revision 2: the lines that carry a property (registration, counts, configuration, spend, isolation, the verdict) are no longer trusted as written; the same `<automated>` line calls the check helper, which recomputes the property from the run files, the frozen files and git, and every `<fails_when>` names the helper's failure line (`FAIL <command>`). The owner-started steps of each plan and their caps are in `10-PLAN-INDEX.md`, table "Owner-started steps". "T1 to T3" are the plan's tasks in order; the marker shown is the one the last task checks.
 
 | Plan | Tasks | Requirements | Threats | Kinds of check used | Closing marker |
 |------|-------|--------------|---------|---------------------|----------------|
@@ -97,7 +104,8 @@ Each task's `<automated>` line greps a fixed record line that its action names, 
 
 - [x] `configs/` in the phase directory, written by the planner on 2026-11-28 and validated against the repository's contracts: Reference A (`l0-default.json`, equal to the incumbent plus strict mode), the gate-population file, the registered DEV plan file (`dev-arms-plan.json`, canonical hash in `10-GATES.md` rule V-6), the ladder arm files and the arm comparison spec. Reference B is a template until the owner supplies its values; plan 10-20 writes and registers `l1-production.json` and `scorecard-plan.json`.
 - [ ] `10-GATES.md` v2 groups registered and pushed before any governed run (written by the planner; the orchestrator commits and pushes)
-- [ ] A scratch helper kept with the corpus scripts (not in the repository) for salted ids, the kept-count check, the trace configuration check and ledger-line validation
+- [x] `checks/phase10_checks.py` in the phase directory (revision 2, 2026-11-29), registered with the gates (rule V-12): the check commands the plans' verifies call. It replaces the scratch helper planned earlier for the kept-count check, the trace configuration check and the ledger validation; the salted ids are still assigned by the scratch freeze step of plan 10-06 and re-checked by `golden-freeze`
+- [ ] The helper, `10-GATES.md` and `configs/` committed and pushed before the first governed run (`pushed` fails otherwise)
 
 ---
 
@@ -106,6 +114,8 @@ Each task's `<automated>` line greps a fixed record line that its action names, 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
 | Projects, environment values, redeploys, caps, vendor decisions | SITE-01, DOM-08, DOM-14 | only the owner may do them | OWNER-STEPS Part 1 and Part 3; the owner's reply is recorded |
+| Every paid or live step (revision 2, rule V-13): model, embedding and reranker calls, harness runs and probes, ingests and the rechunk, fine-tune generation and training, deployments | DOM-14 and every measured requirement | the owner's order of 2026-11-29: the owner starts everything that costs money | OWNER-STEPS Part 6 lists the commands by plan with their caps; the session prepares, stops at the checkpoint, and afterwards only reads; the helper checks the outputs |
+| The review station of plan 10-13 (owner decision 43) | DOM-06 | the review panel is not served by the deployed site | OWNER-STEPS Part 1 step 10; the route check is recorded before any question is written |
 | Golden v1 review, the real set, the abbreviation table, the dictionary sample, the prompt and notice | DOM-06, SITE-13, SITE-16 | needs a lawyer | the reviewer's own input through the review path; counts and hashes recorded |
 | Reading a `no_gain` verdict and deciding what ships | DOM-05 | owner decision | the scorecard record carries the owner's decision |
 

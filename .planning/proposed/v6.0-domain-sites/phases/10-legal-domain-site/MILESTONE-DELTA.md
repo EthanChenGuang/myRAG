@@ -65,6 +65,13 @@ Fine-tuning pipeline:
 20. Batch sizing by expected output, or a retry of a truncated batch in halves (DOM-07).
 21. `evaluate` takes a device and an external query file, so a checkpoint can be scored on a named item set by the pipeline itself (DOM-07).
 
+Found by the plan check of 2026-11-29 (revision 2 of the plan set; each is generic and none is built by Phase 10):
+22. A serving marker on the eval trace: a stage's detail code (for example which lexical scoring served a request, or that it fell back) is exported next to its status word, so an arm is proven per request from its traces. Today the eval trace carries only the status word and counts; Phase 10 proves BM25 serving per run by a statistics check, the process log and a ranking control (rule G8-3 of `10-GATES.md`), which cannot see a single request that fell back (DOM-07).
+23. The review panels reachable on a deployed site: the labelling panel and the expert administration, today part of the local configuration interface that a deployment does not serve, offered by the application behind the existing expert-review switch and the reviewer's own session, so a remote reviewer needs no local station (DOM-06, DOM-07). Until then Phase 10 uses a local review station (owner decision 43, plan 10-13).
+24. Candidate chunking profiles scoped to a tenant, or a registered way to seed one per doc type, so a side-by-side profile made for one arm is not a row of a table every organisation shares (DOM-07). Phase 10 registers one candidate profile by id and command (rule G11-2).
+25. An operator-run wrapper for a live evaluation run: one documented command that sets a run configuration's switches in a local process, starts it without an environment file, runs the harness against it for a named organisation, records the lexical-statistics checks and the process log, and stops it, with keys read from the operator's environment only (DOM-07, DOM-14). Phase 10 writes this wrapper as a scratch file in each plan, because every paid or live step is started by the owner (rule V-13).
+26. A per-request budget or usage total written by the harness next to each run, so a spend cap on a run through the application is checked from one file the tool wrote, as the in-memory experiments of this phase do with their usage files (DOM-14).
+
 Not needed: a bulk import of identifier patterns (six patterns are enough).
 
 Already proposed as CAP-01 to CAP-10 and unchanged: unit locators, import-supplied validity and point-in-time retrieval, reference keys. Phase 10 prepares their tenant files (plan 10-10) and registers their reading rules (G17 of `10-GATES.md`); their priority is still set by the failure report of plan 10-07.

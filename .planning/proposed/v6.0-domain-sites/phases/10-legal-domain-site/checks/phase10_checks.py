@@ -28,12 +28,14 @@ FIXED = {
     'RAG_PRIMARY_LANGUAGE': 'it', 'RAG_QUERY_TRANSLATE': 'false', 'RAG_LEXICAL_TRANSLATION': 'false',
     'RAG_DOC_TRANSLATION': 'off', 'RAG_SEMANTIC_CACHE': 'off',
 }
-RECORDED = {'RAG_OPENAI_EMBEDDINGS_VIA', 'RAG_PARSER', 'RAG_APP_INTERNAL_URL', 'RAG_DOMAIN_EXPERT_REVIEW'}
+RECORDED = {'RAG_OPENAI_EMBEDDINGS_VIA', 'RAG_PARSER', 'RAG_APP_INTERNAL_URL'}
 TERM_HEADER = 'canonical,variants,language,kind,mode,enabled,note,source_language,target_language'.split(',')
 CELEX = re.compile(r'^3[0-9]{4}[A-Z]{1,2}[0-9]{4}$')
 ID_RULE = re.compile(r'^lg1-(rl|nr|mu|pt|df|dc|pp|n[1-4])-([hm])-[0-9]{4}-[0-9a-f]+$')
 PUBLIC_FLOORS = {('multieurlex', 'dev'): 5000, ('multieurlex', 'test'): 5000, ('eurlex-sum', 'dev'): 187,
                  ('eurlex-sum', 'test'): 188, ('reserve', 'reserve'): 159}
+UNANSWERED = re.compile(r'^(|\(?(open|pending|tbd|todo|unanswered|not answered|not decided|undecided|asked later|later|none|n/a|\?+|-+)\b.*|\?+|-+)$', re.I)
+OWNER_STEPS = '.planning/research/legal/OWNER-STEPS.md'
 FAILS = []
 
 
@@ -120,19 +122,23 @@ def registered_paths():
 
 
 def cmd_pushed(args):
-    paths = registered_paths()
+    paths = registered_paths() + list(args.registered or [])
+    for extra in args.registered or []:
+        if not os.path.isfile(extra):
+            fail('missing registration file: ' + extra)
     commit = last_commit(*paths)
     code, branch = git('rev-parse', '--abbrev-ref', 'HEAD')
+    remote = 'refs/remotes/origin/' + branch
     if code != 0 or branch == 'HEAD':
         fail('no named branch is checked out')
-    elif git('fetch', '-q', 'origin', branch)[0] != 0:
-        fail(f'cannot fetch origin/{branch}: the branch is not on the remote')
-    elif not is_ancestor(commit, 'FETCH_HEAD'):
-        fail(f'registration commit {commit} is not on origin/{branch}: push before the run')
+    elif git('rev-parse', '--verify', '-q', remote)[0] != 0:
+        fail(f'no remote-tracking ref origin/{branch}: push the branch (or fetch it) before the run')
+    elif not is_ancestor(commit, remote):
+        fail(f'registration commit {commit} is not on origin/{branch} as last pushed or fetched: push (or fetch) before the run')
     if git('diff', '--quiet', 'HEAD', '--', *paths)[0] != 0:
-        fail('10-GATES.md, configs/ or checks/ differs from HEAD')
+        fail('10-GATES.md, configs/, checks/ or a registration file differs from HEAD')
     if git('status', '--porcelain', '--', *paths)[1]:
-        fail('uncommitted or untracked file under 10-GATES.md, configs/ or checks/')
+        fail('uncommitted or untracked file under 10-GATES.md, configs/, checks/ or a registration file')
     for head_file in args.run_head or []:
         head = text(head_file).strip()
         if not is_ancestor(last_commit(GATES), head):
@@ -170,6 +176,15 @@ def check_run(arm, run_dir, expected_items=None, prompt=EMPTY, order_paths=None)
     for key in ('RAG_PRE_CONTEXT', 'RAG_POST_CONTEXT'):
         if digests.get(key) != EMPTY:
             fail(f'{arm}: {key} is set, its digest is not that of the empty string (G8-2 d)')
+    with_candidates = [t for t in traces if t.get('candidates')]
+    if config['env'].get('RAG_LEXICAL_SEARCH') == 'true':
+        if not any('lexical:0' in (c.get('legs') or {}) for t in with_candidates for c in t['candidates']):
+            fail(f'{arm}: no candidate carries a lexical rank, the lexical leg did not serve (G8-3)')
+    if config['env'].get('RAG_RERANKER', 'none') != 'none':
+        served = sum(1 for t in with_candidates if (t.get('stage_status') or {}).get('rerank') == 'ok'
+                     and any(c.get('rerank_score') is not None for c in t['candidates']))
+        if not with_candidates or served * 2 < len(with_candidates):
+            fail(f'{arm}: the reranker status is ok with rerank scores on {served} of {len(with_candidates)} requests (G8-3)')
     recorded = manifest.get('run_config') or {}
     plain = lambda mapping: {k: v for k, v in (mapping or {}).items() if v is not None}
     if recorded.get('name') != arm or plain(recorded.get('overrides')) != plain(config.get('overrides')):
@@ -184,6 +199,11 @@ def check_run(arm, run_dir, expected_items=None, prompt=EMPTY, order_paths=None)
     if git('diff', '--quiet', 'HEAD', '--', config_path)[0] != 0:
         fail(f'{arm}: the arm file differs from HEAD')
     return len(traces)
+
+
+def first_trace(run_dir):
+    found = rows(os.path.join(run_dir, 'traces.jsonl'))
+    return found[0] if found else {}
 
 
 def count_lines(path):
@@ -207,8 +227,40 @@ def cmd_run(args):
         if value(args.items_sha_record, args.items_sha_label) != sha(args.items):
             fail(f'the item file hash differs from "{args.items_sha_label}"')
     prompt = value(args.prompt_record, args.prompt_label) if args.prompt_record else EMPTY
+    if args.prompt_record and not re.match(r'^[0-9a-f]{64}$', prompt or ''):
+        fail(f'"{args.prompt_label}" is not a SHA-256 in {args.prompt_record}')
+    other = first_trace(args.config_differs_from).get('retrieval_config_hash') if args.config_differs_from else None
+    if args.config_differs_from and not other:
+        fail('the off-side run has no retrieval configuration hash: ' + args.config_differs_from)
+    for extra in args.registered or []:
+        if not os.path.isfile(extra):
+            fail('missing registration file: ' + extra)
+    version = integer(args.terms_version_record, args.terms_version_label) if args.terms_version_record else None
+    if args.terms_version_record and version is None:
+        fail(f'no layer version "{args.terms_version_label}" in {args.terms_version_record}')
     for arm, run_dir in runs:
-        check_run(arm, run_dir, expected, prompt)
+        order = [GATES, os.path.join(CONFIGS, arm + '.json')] + list(args.registered or [])
+        check_run(arm, run_dir, expected, prompt, order_paths=order)
+        trace = first_trace(run_dir)
+        if args.terms_version_record:
+            seen = ((trace.get('stage_counts') or {}).get('terminology') or {}).get('workspace_version')
+            if (trace.get('stage_status') or {}).get('terminology') != 'ok' or seen != version:
+                fail(f'{arm}: the first trace shows terminology layer version {seen!r}, the import returned {version!r}, or the stage did not run (G8-3, G10-1)')
+        if args.trace_lexical_version is not None:
+            shown = (trace.get('retrieval_versions') or {}).get('lexical')
+            if str(shown) != str(args.trace_lexical_version):
+                fail(f'{arm}: the first trace shows lexical version {shown!r}, {args.trace_lexical_version} expected (G8-3)')
+        if args.bm25_check:
+            try:
+                with open(os.path.join(CONFIGS, arm + '.json'), encoding='utf-8') as handle:
+                    scoring = json.load(handle)['env'].get('RAG_LEXICAL_SCORING')
+            except (OSError, ValueError, KeyError):
+                scoring = None
+            if scoring == 'bm25':
+                bm25_parts(run_dir, os.path.join(run_dir, 'process.log'),
+                           [os.path.join(run_dir, 'lexstats-before.txt'), os.path.join(run_dir, 'lexstats-after.txt')])
+        if other and first_trace(run_dir).get('retrieval_config_hash') in (None, other):
+            fail(f'{arm}: the retrieval configuration hash equals the off side\'s, the added switch did not reach retrieval (G8-3)')
 
 
 def lexical_ranks(run_dir):
@@ -219,13 +271,25 @@ def lexical_ranks(run_dir):
     return out
 
 
-def cmd_bm25(args):
-    log = text(args.log)
+def bm25_parts(run_dir, log_path, stats_paths):
+    """Parts (a) and (b) of the BM25 check of rule G8-3."""
+    log = text(log_path)
     ready = re.findall(r'RAG_LEXICAL_SCORING=bm25: tenants with ready lexical statistics: ([0-9]+)', log)
     if not ready or int(ready[-1]) < 1:
-        fail('the process log lacks the startup line of BM25 scoring with at least one ready tenant (G8-3 b)')
+        fail(f'{log_path}: no startup line of BM25 scoring with at least one ready tenant (G8-3 b)')
     if 'rag_bm25_search_chunks failed' in log:
-        fail('the process log holds a failed BM25 call (G8-3 b)')
+        fail(f'{log_path}: a failed BM25 call (G8-3 b)')
+    if len(stats_paths or []) < 2:
+        fail('the statistics check before and after the run is needed (G8-3 a)')
+    for path in stats_paths or []:
+        if not re.search(r'^exit: 0\s*$', text(path), re.M):
+            fail(f'{path}: the lexical statistics check did not exit 0 (G8-3 a)')
+    if not rows(os.path.join(run_dir, 'traces.jsonl')):
+        fail(f'no trace in {run_dir}')
+
+
+def cmd_bm25(args):
+    bm25_parts(args.run, args.log, args.lexstats)
     if args.control:
         bm25, twin = lexical_ranks(args.run), lexical_ranks(args.control)
         both = [i for i in bm25 if i in twin and len(bm25[i]) >= args.min_chunks and len(twin[i]) >= args.min_chunks]
@@ -237,13 +301,25 @@ def cmd_bm25(args):
             fail(f'lexical ranking equals the ts_rank_cd twin on more than half of the items (G8-3 c)')
 
 
+def cmd_probe_a(args):
+    traces = rows(os.path.join(args.run, 'traces.jsonl'))
+    if len(traces) < args.min:
+        fail(f'{args.run}: {len(traces)} traces, the probe needs {args.min} (G8-7)')
+        return
+    served = all(len(t.get('candidates') or []) >= 1 for t in traces)
+    line = value(args.record, 'Reference A probe') or ''
+    wanted = 'served' if served else 'not servable on R'
+    if not line.startswith(wanted):
+        fail(f'{args.record}: "Reference A probe: {line}" does not follow the traces, which read "{wanted}" (G8-7)')
+
+
 def cmd_decisions(args):
     body = text(args.record)
     for number in args.numbers:
         found = re.findall(r'^(?:[-*] )?`?decision ' + re.escape(number) + r': (.*)$', body, re.M)
         if not found:
             fail(f'decision {number} has no line in {args.record}')
-        elif found[-1].strip().strip('`').lower().startswith('open') or not found[-1].strip():
+        elif UNANSWERED.match(found[-1].strip().strip('`').strip()):
             fail(f'decision {number} is open: the owner has not answered it')
 
 
@@ -278,9 +354,27 @@ def cmd_items(args):
 
 def cmd_nofn(args):
     raw = value(args.record, args.label)
-    match = re.match(r'^([0-9]+) of ([0-9]+)\b', raw or '')
-    if raw is not None and (not match or match.group(1) != match.group(2) or int(match.group(1)) < args.min):
+    match = re.match(r'^([0-9]+)()\b' if args.plain else r'^([0-9]+) of ([0-9]+)\b', raw or '')
+    if raw is not None and (not match or (not args.plain and match.group(1) != match.group(2)) or int(match.group(1)) < args.min):
         fail(f'{args.record}: "{args.label}: {raw}" must read N of N with N at least {args.min}')
+        return
+    if raw is None:
+        return
+    wanted = []
+    if args.expect is not None:
+        wanted.append(('the registered count', args.expect))
+    if args.expect_record:
+        wanted.append((f'"{args.expect_label}" in {args.expect_record}', integer(args.expect_record, args.expect_label)))
+    if args.expect_lines:
+        wanted.append(('the lines of ' + args.expect_lines, count_lines(args.expect_lines)))
+    if args.expect_first_trace_candidates:
+        wanted.append(('the candidates on the first trace of ' + args.expect_first_trace_candidates,
+                       len(first_trace(args.expect_first_trace_candidates).get('candidates') or [])))
+    if args.need_expected and not wanted:
+        fail('nofn was called without an independent expected count')
+    for name, number in wanted:
+        if number is None or number < 1 or int(match.group(1)) != number:
+            fail(f'{args.record}: "{args.label}: {raw}" differs from {name} ({number})')
 
 
 def cmd_atleast(args):
@@ -345,6 +439,9 @@ def cmd_overlap(args):
     eu_rows = [row for row in manifest if CELEX.match(row['source_key'])]
     if not eu_rows:
         fail('no manifest source_key is a CELEX number of sector 3: the key normalisation matches nothing')
+    unshaped = sum(1 for row in manifest if row.get('tier') == 'C' and not CELEX.match(row['source_key']))
+    if unshaped:
+        fail(f'{unshaped} Tier C rows have a source_key that is not a sector-3 CELEX number: they cannot be compared with the public lists')
     marked = {mark['group_id'] for mark in marks}
     test_marked = {mark['group_id'] for mark in marks if mark['part'] == 'test'}
     if not marks or not any(mark['set'] == 'reserve' for mark in marks):
@@ -456,7 +553,7 @@ def cmd_terms(args):
             table = [term_set(r['canonical'], r.get('variants', '')) for r in csv.DictReader(handle) if r.get('mark') in ('approve', 'added')]
         if not table:
             fail('the reviewer\'s abbreviation table has no approved row (G6-7)')
-    data = {'s1': 0, 'union': 0}
+    data = {'s1': 0, 's2': 0, 'union': 0}
     for name in files:
         path = os.path.join(args.dir, name)
         content = term_rows(path)
@@ -467,7 +564,7 @@ def cmd_terms(args):
             if len(row) != 9 or row[2] != 'it' or row[3] in ('translation', 'identifier', 'misspelling') or row[7] or row[8] or len(row[1].split('|')) > 16:
                 fail(f'{name}: a row is not an Italian equivalence inside the limits (G6-2)')
                 break
-            if row[3] == 'abbreviation' or 'workaround' in row[6]:
+            if row[3] == 'abbreviation' or 'workaround' in row[6] or name.startswith('s3'):
                 if not args.table:
                     fail(f'{name}: an abbreviation row before the reviewer\'s table exists (G6-7)')
                     break
@@ -481,6 +578,15 @@ def cmd_terms(args):
             fail(f'{name}: no line "final file sha256: {name} <hash>" with this file\'s hash (G6-10)')
     if not files or not data['s1'] or not data['union']:
         fail(f'no build file, or no entry in the EuroVoc file or in the union: {data} (G6-5)')
+    if args.source_record:
+        iate = value(args.source_record, 'IATE') or ''
+        has_file = any(name.startswith('s2') for name in files)
+        if iate.startswith('file sha256') and not data['s2']:
+            fail('the IATE export was taken and the IATE build file holds no entry (G6-5)')
+        if iate.startswith('not used') and has_file:
+            fail('IATE is recorded as not used and an IATE build file exists')
+        if not iate.startswith(('file sha256', 'not used')):
+            fail(f'{args.source_record}: the line "IATE: ..." reads neither "file sha256" nor "not used"')
 
 
 def cmd_train_only(args):
@@ -517,6 +623,68 @@ def cmd_spend(args):
     match = re.match(r'^\$([0-9]+\.[0-9]{2})', raw or '')
     if raw is not None and (not match or abs(float(match.group(1)) - total) > 0.011):
         fail(f'"{args.label}: {raw}" differs from the recomputed ${total:.2f}')
+
+
+def cmd_isolation(args):
+    lines = rows(args.file)
+    full = {str(line.get('probe')): line for line in lines if line.get('org') == args.full}
+    empty = {str(line.get('probe')): line for line in lines if line.get('org') == args.empty}
+    if len(full) < args.min or set(full) != set(empty):
+        fail(f'{args.file}: {len(full)} probes on {args.full} and {len(empty)} on {args.empty}; the same {args.min} or more are needed on both')
+    for probe in sorted(set(full) & set(empty)):
+        hits = full[probe].get('sources')
+        if not isinstance(hits, int) or isinstance(hits, bool) or hits < 1 or full[probe].get('outcome') != args.full_outcome:
+            fail(f'probe {probe}: organisation {args.full} did not return a source ("{args.full_outcome}"): no positive control')
+        if empty[probe].get('sources') != 0 or isinstance(empty[probe].get('sources'), bool) or empty[probe].get('outcome') != args.empty_outcome:
+            fail(f'probe {probe}: organisation {args.empty} did not end as "{args.empty_outcome}" with no source (an error is not an empty retrieval)')
+
+
+def cmd_prompt_identity(args):
+    wanted = rows(args.items)
+    general = {t.get('item_id'): t for t in rows(os.path.join(args.general, 'traces.jsonl'))}
+    legal = {t.get('item_id'): t for t in rows(os.path.join(args.legal, 'traces.jsonl'))}
+    ids = [item.get('id') for item in wanted]
+    refusals = [item.get('id') for item in wanted if item.get('answerable') is False]
+    if not ids or not refusals or set(general) != set(ids) or set(legal) != set(ids):
+        fail('the two runs do not hold exactly the items of the subset, or the subset has no no-answer item (G13-3)')
+        return
+    chunks = lambda trace: [c.get('chunk_id') for c in trace.get('candidates') or []]
+    same = sum(1 for i in ids if chunks(general[i]) == chunks(legal[i]))
+    outcome = lambda trace: (trace.get('refused'), trace.get('refusal'), trace.get('answer') if trace.get('refused') else None)
+    equal = sum(1 for i in refusals if outcome(general[i]) == outcome(legal[i]))
+    print(f'retrieval identical: {same} of {len(ids)} items')
+    print(f'refusals identical: {equal} of {len(refusals)} no-answer items')
+    if same != len(ids):
+        fail(f'retrieved chunk ids differ on {len(ids) - same} items (G13-4)')
+    if equal != len(refusals):
+        fail(f'the refusal outcome or text differs on {len(refusals) - equal} no-answer items (G13-4)')
+
+
+def cmd_iso_runs(args):
+    full, empty = rows(os.path.join(args.full, 'traces.jsonl')), rows(os.path.join(args.empty, 'traces.jsonl'))
+    ids = lambda traces: sorted(str(t.get('item_id')) for t in traces)
+    if len(full) < args.min or ids(full) != ids(empty):
+        fail(f'{len(full)} probes with the index and {len(empty)} from the empty organisation: the same {args.min} or more are needed')
+    for trace in full:
+        if not trace.get('candidates'):
+            fail(f'probe {trace.get("item_id")}: no candidate in the organisation that holds the index: no positive control')
+    for trace in empty:
+        status = trace.get('stage_status') or {}
+        broken = sorted(name for name, state in status.items() if state not in ('ok', 'skipped', 'disabled'))
+        if trace.get('candidates') or broken or not status or trace.get('answer_error'):
+            fail(f'probe {trace.get("item_id")}: the empty organisation returned a candidate or ended in an error ({", ".join(broken) or "no stage status"})')
+
+
+def cmd_owner_started(args):
+    body, listed = text(args.record), text(args.owner_steps)
+    for step in args.steps:
+        mark = re.escape(step)
+        if not re.search(r'^(?:[-*] )?`?owner started ' + mark + r': [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}', body, re.M):
+            fail(f'{args.record}: no line "owner started {step}: <UTC time>" (rule V-13: the owner starts every paid or live step)')
+        if re.search(r'^(?:[-*] )?`?owner-start breach ' + mark + r'\b', body, re.M):
+            fail(f'{args.record}: step {step} carries an owner-start breach; its result is not accepted (rule V-13)')
+        if not re.search(r'(?<![0-9A-Za-z-])' + mark + r'(?![0-9A-Za-z-])', listed):
+            fail(f'step {step} is not listed in {args.owner_steps}, Part 6')
 
 
 def cmd_term_iso(args):
@@ -600,15 +768,22 @@ def cmd_scorecard_runs(args):
         check_run(arm, run_dir, sealed, prompt if arm == 'legal-candidate' else EMPTY, order_paths=[])
         try:
             manifest = json.loads(Path(run_dir, 'run.json').read_text(encoding='utf-8'))
-            report = EvalReport.model_validate_json(Path(run_dir, 'real', 'report.json').read_bytes())
         except Exception as error:
-            fail(f'{arm}: run.json or real/report.json cannot be read ({error})')
+            fail(f'{arm}: run.json cannot be read ({error})')
             continue
         if not is_ancestor(registration, manifest.get('git_sha')):
             fail(f'{arm}: the run started before the registration commit')
         moment = lambda stamp: datetime.fromisoformat(str(stamp).replace('Z', '+00:00'))
-        if moment(line.used_at) >= moment(manifest['created_at']):
-            fail(f'{arm}: the ledger line is not earlier than its run (G16-8)')
+        try:
+            if moment(line.used_at) >= moment(manifest['created_at']):
+                fail(f'{arm}: the ledger line is not earlier than its run (G16-8)')
+        except (KeyError, ValueError, TypeError) as error:
+            fail(f'{arm}: the time of the ledger line or of the run cannot be read ({error})')
+        try:
+            report = EvalReport.model_validate_json(Path(run_dir, 'real', 'report.json').read_bytes())
+        except Exception as error:
+            fail(f'{arm}: real/report.json cannot be read as a report ({str(error)[:160]})')
+            continue
         gated = len(report_gate_items(report.items, report.golden_filter.gate_split, 'real', population))
         if report.gate_population != 'real' or gated != sealed_gated:
             fail(f'{arm}: {gated} gated items on population {report.gate_population}; the sealed gated count is {sealed_gated} (G16-3)')
@@ -663,18 +838,24 @@ def main():
             one.add_argument(*flags, **extra)
 
     path = lambda *flags, **extra: (flags, extra)
-    command('pushed', cmd_pushed, path('--run-head', action='append'))
+    command('pushed', cmd_pushed, path('--run-head', action='append'), path('--registered', action='append'))
     command('run', cmd_run, path('--run', action='append'), path('--runs-under', action='append'), path('--min-runs', type=int, default=1),
             path('--items'), path('--count-record'), path('--count-label', default='dev items'), path('--items-sha-record'),
-            path('--items-sha-label', default='dev file sha256'), path('--prompt-record'), path('--prompt-label', default='legal prompt sha256'))
+            path('--items-sha-label', default='dev file sha256'), path('--prompt-record'), path('--prompt-label', default='legal prompt sha256'),
+            path('--config-differs-from'), path('--registered', action='append'), path('--bm25-check', action='store_true'),
+            path('--terms-version-record'), path('--terms-version-label'), path('--trace-lexical-version', type=int))
     command('bm25', cmd_bm25, path('--run', required=True), path('--log', required=True), path('--control'),
-            path('--min-items', type=int, default=30), path('--min-chunks', type=int, default=5))
+            path('--lexstats', action='append'), path('--min-items', type=int, default=30), path('--min-chunks', type=int, default=5))
+    command('probe-a', cmd_probe_a, path('--run', required=True), path('--record', required=True), path('--min', type=int, default=5))
     command('decisions', cmd_decisions, path('--record', default=REC + '/README.md'), path('numbers', nargs='+'))
     command('egress', cmd_egress, path('--record', required=True), path('--egress-file', default=REC + '/egress.md'),
             path('--decision-file', default=REC + '/README.md'), path('--must-allow', nargs='*'), path('rows', nargs='+'))
     command('items', cmd_items, path('--file', required=True), path('--min', type=int, default=1), path('--split'),
             path('--sha-record'), path('--sha-label'), path('--count-record'), path('--count-label'))
-    command('nofn', cmd_nofn, path('--record', required=True), path('--label', required=True), path('--min', type=int, default=1))
+    command('nofn', cmd_nofn, path('--record', required=True), path('--label', required=True), path('--min', type=int, default=1),
+            path('--expect', type=int), path('--expect-record'), path('--expect-label'), path('--expect-lines'),
+            path('--need-expected', action='store_true'), path('--plain', action='store_true'),
+            path('--expect-first-trace-candidates'))
     command('atleast', cmd_atleast, path('--record', required=True), path('--label', required=True), path('--min', type=int, default=1))
     command('jsonl', cmd_jsonl, path('--file', required=True), path('--min', type=int, default=1))
     command('sha', cmd_sha, path('--file', required=True), path('--record', required=True), path('--label', required=True))
@@ -684,12 +865,19 @@ def main():
     command('golden-freeze', cmd_golden_freeze, path('--all', required=True), path('--dev', required=True), path('--test', required=True),
             path('--returned', required=True), path('--record', required=True), path('--min', type=int, default=150))
     command('real-freeze', cmd_real_freeze, path('--golden', required=True), path('--split-manifest', required=True), path('--record', required=True))
-    command('terms', cmd_terms, path('--dir', required=True), path('--table'), path('--sha-record'))
+    command('terms', cmd_terms, path('--dir', required=True), path('--table'), path('--sha-record'), path('--source-record'))
     command('train-only', cmd_train_only, path('--chunks', required=True), path('--doc-map', required=True), path('--manifest', required=True),
             path('--overlap', required=True), path('--min', type=int, default=1))
     command('spend', cmd_spend, path('--usage', required=True), path('--cap', type=float, required=True), path('--record', required=True), path('--label', required=True),
             path('--allow-none', action='store_true'))
     command('term-iso', cmd_term_iso, path('--l', required=True), path('--e', required=True))
+    command('isolation', cmd_isolation, path('--file', required=True), path('--full', required=True), path('--empty', default='E'),
+            path('--min', type=int, default=5), path('--full-outcome', default='answered'),
+            path('--empty-outcome', default='information_not_available'))
+    command('prompt-identity', cmd_prompt_identity, path('--general', required=True), path('--legal', required=True), path('--items', required=True))
+    command('iso-runs', cmd_iso_runs, path('--full', required=True), path('--empty', required=True), path('--min', type=int, default=5))
+    command('owner-started', cmd_owner_started, path('--record', required=True), path('--owner-steps', default=OWNER_STEPS),
+            path('steps', nargs='+'))
     for name, function in (('scorecard-files', cmd_scorecard_files), ('scorecard-runs', cmd_scorecard_runs), ('verdict', cmd_verdict)):
         command(name, function, path('--rec', default=REC), path('--priv', default=PRIV), path('--configs', default=CONFIGS),
                 path('--ledger', default='eval/decisions/test-split-ledger.jsonl'))
@@ -702,8 +890,8 @@ def main():
     os.chdir(top)
     try:
         args.function(args)
-    except (OSError, KeyError, ValueError, TypeError) as error:
-        fail(f'{type(error).__name__}: {error}')
+    except Exception as error:  # any error is a failed check, never a pass and never a bare traceback
+        fail(f'{type(error).__name__}: {str(error)[:300]}')
     finish(args.command)
 
 
