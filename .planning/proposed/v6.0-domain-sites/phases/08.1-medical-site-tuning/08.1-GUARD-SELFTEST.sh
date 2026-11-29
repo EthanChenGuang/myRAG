@@ -1177,7 +1177,7 @@ lic_full() { # the lines of the decisions log
   {
     printf '# licence register (fixture)\n\n| # | Resource | Verdict of the research | Decision and status | Planned use |\n|---|---|---|---|---|\n'
     printf '| T1 | listing | usable | use: pending owner decision | attributes |\n| T10 | classification | not verified | not used: not verified | none |\n'
-    printf '| C1 | corpus | usable with condition | use: yes for internal evaluation | corpus |\n| B1 | benchmark | usable with condition | use: yes, scoring only | benchmark |\n'
+    printf '| C1 | corpus | usable with condition | %s | corpus |\n| B1 | benchmark | usable with condition | use: yes, scoring only | benchmark |\n' "${c1cell:-use: yes for internal evaluation}"
     printf '| M8 | model | dropped | not used: dropped | none |\n\n## Decisions log\n\n- `<row id>: use: <yes|no|yes with condition> (<date>)`\n\n'
     printf '%s\n' "$@"
   } > "$base/$P/08.1-LICENCE-REGISTER.md"
@@ -1211,10 +1211,18 @@ lic_full "$t1" "$c1" "$b1" 'T1: use: yes (2026-12-01) condition names training'
 t LIC-f9 FAIL "not in the form" "the training ending after a plain 'yes'" chk licence "$rec/lic.md"
 lic_full "$t1" "$c1" "$b1"
 t LIC-f10 FAIL "C1: the row's decision does not name training" "training asked of a row decided for evaluation only" chk licence "$rec/lic.md" --training C1
-lic_full "$t1" "$c1" "$b1" "$c1t"
 { echo "$t1"; echo "$c1t"; echo "$b1"; } > "$rec/lic-t.md"
-t LIC-t4 PASS "checked=T1,C1" "the owner's later line for the corpus row names training" chk licence "$rec/lic-t.md" T1 --training C1
+lic_full "$t1" "$c1" "$b1" "$c1t"
+t LIC-f12 FAIL "C1: its last line names training, but the row's cell 'Decision and status' does not carry 'training use: owner decision (2026-12-02)'" "a line that names training while the row does not state the owner's decision (D-35)" chk licence "$rec/lic-t.md" T1 --training C1
+c1cell='use: yes for internal evaluation; training use: owner decision (2026-12-09), beyond the licence text'; lic_full "$t1" "$c1" "$b1" "$c1t"
+t LIC-f13 FAIL "does not carry 'training use: owner decision (2026-12-02)'" "the row states an owner decision of another day than the line" chk licence "$rec/lic-t.md" T1 --training C1
+c1owner='use: yes for internal evaluation; training use: owner decision (2026-12-02), beyond the licence text, given knowingly'
+c1cell="$c1owner"; lic_full "$t1" "$c1" "$b1" "$c1t"
+t LIC-t4 PASS "checked=T1,C1" "the owner's later line for the corpus row names training, and the row states the owner's decision" chk licence "$rec/lic-t.md" T1 --training C1
 t LIC-f11 FAIL "B1: the row's decision does not name training" "the benchmark row asked as training data" chk licence "$rec/lic-t.md" --training B1
+lic_full "$t1" "$c1" "$b1" "$c1t" 'T10: use: yes with condition (2026-12-02) condition names training'
+t LIC-f14 FAIL "T10: the register marks the row 'not used:'" "a row with neither a verified licence nor a place in the tables' open rows: the training ending does not open it" chk licence "$rec/lic-t.md" T1 --training C1
+c1cell=''
 
 ft() { echo "headroom: $1 (default pool recall at 50 = 0.912)"; shift; printf '%s\n' "$@"; }
 lic_full "$t1" "$c1" "$b1"
@@ -1232,7 +1240,7 @@ ft 'not shown' 'fine-tune arm: not run (owner decision)' > "$rec/ft-f4.md"
 t FT-f4 FAIL "stands exactly next to 'headroom: not shown'" "'headroom: not shown' with another reason" chk finetune "$rec/ft-f4.md" C1
 ft shown 'fine-tune arm: not run (no time)' > "$rec/ft-f5.md"
 t FT-f5 FAIL "at most one line 'fine-tune arm: not run" "a reason outside the closed list" chk finetune "$rec/ft-f5.md" C1
-lic_full "$t1" "$c1" "$b1" "$c1t"
+c1cell="$c1owner"; lic_full "$t1" "$c1" "$b1" "$c1t"
 t FT-f6 FAIL "stands exactly while a listed licence row does not name training" "'no licensed training corpus' although the owner's last line names training" chk finetune "$rec/ft-t2.md" C1
 ft shown 'fine-tune host: cloud GPU per run (2026-12-03)' "$c1t" > "$rec/ft-t3.md"
 t FT-t3 PASS "ok finetune: the arm runs" "the corpus row names training: the arm runs, with the copied line" chk finetune "$rec/ft-t3.md" C1
@@ -1241,6 +1249,44 @@ t FT-f7 FAIL "C1: the record's 'use:' line is not the last one" "the arm runs wi
 ft shown 'fine-tune arm: not run (egress decision)' "$c1t" > "$rec/ft-t4.md"
 t FT-t4 PASS "ok finetune: egress decision" "licensed, and stopped by the egress decision of the host" chk finetune "$rec/ft-t4.md" C1
 t FT-f8 FAIL "stands exactly while a listed licence row does not name training" "a second training row that does not name training" chk finetune "$rec/ft-t3.md" C1 B1
+# the outcomes registered with amendment paragraph 14: no headroom line at all, the training guard, the mining audit
+{ echo 'MEMORY: not run (owner decision)'; echo 'fine-tune arm: not run (headroom not measured)'; } > "$rec/ft-t5.md"
+t FT-t5 PASS "ok finetune: headroom not measured" "the in-memory record ended without a reading: the arm has its registered reason" chk finetune "$rec/ft-t5.md" C1
+{ echo 'MEMORY: not run (owner decision)'; echo 'fine-tune arm: not run (no headroom)'; } > "$rec/ft-f10.md"
+t FT-f10 FAIL "a record without a 'headroom:' line holds" "no headroom line, and the reason 'no headroom'" chk finetune "$rec/ft-f10.md" C1
+echo 'fine-tune arm: not run (headroom not measured)' > "$rec/ft-f11.md"
+t FT-f11 FAIL "a record without a 'headroom:' line holds" "'headroom not measured' without the copied line of the in-memory record" chk finetune "$rec/ft-f11.md" C1
+ft shown 'fine-tune arm: not run (headroom not measured)' "$c1t" > "$rec/ft-f12.md"
+t FT-f12 FAIL "stand only in a record without a 'headroom:' line" "'headroom not measured' next to a headroom line" chk finetune "$rec/ft-f12.md" C1
+ft shown 'MEMORY: not run (owner decision)' 'fine-tune host: cloud GPU per run (2026-12-03)' "$c1t" > "$rec/ft-f13.md"
+t FT-f13 FAIL "stand only in a record without a 'headroom:' line" "the in-memory not-run line next to a headroom line" chk finetune "$rec/ft-f13.md" C1
+guard3='train-role check: non-train documents in bundle train split = 3'; guard0='train-role check: non-train documents in bundle train split = 0'
+ft shown "$c1t" "$guard3" 'fine-tune arm: not run (training guard)' > "$rec/ft-t6.md"
+t FT-t6 PASS "ok finetune: training guard" "three non-train documents in the bundle: the arm stops with its registered reason" chk finetune "$rec/ft-t6.md" C1
+ft shown "$c1t" "$guard3" 'generated queries: 100' > "$rec/ft-f14.md"
+t FT-f14 FAIL "stands exactly next to a train-role check that reads a number other than 0" "three non-train documents in the bundle, and the arm goes on" chk finetune "$rec/ft-f14.md" C1
+ft shown "$c1t" "$guard3" 'fine-tune arm: not run (owner decision)' > "$rec/ft-f14b.md"
+t FT-f14b FAIL "stands exactly next to a train-role check that reads a number other than 0" "three non-train documents in the bundle, recorded under another reason" chk finetune "$rec/ft-f14b.md" C1
+ft shown "$c1t" "$guard0" 'fine-tune arm: not run (training guard)' > "$rec/ft-f15.md"
+t FT-f15 FAIL "stands exactly next to a train-role check that reads a number other than 0" "'training guard' next to a check that reads 0" chk finetune "$rec/ft-f15.md" C1
+ft shown "$c1t" 'fine-tune arm: not run (training guard)' > "$rec/ft-f16.md"
+t FT-f16 FAIL "stands exactly next to a train-role check that reads a number other than 0" "'training guard' without a train-role line" chk finetune "$rec/ft-f16.md" C1
+ft shown "$c1t" 'train-role check: none found' > "$rec/ft-f16b.md"
+t FT-f16b FAIL "at most one line 'train-role check: non-train documents in bundle train split = <n>'" "a train-role line outside its form" chk finetune "$rec/ft-f16b.md" C1
+audit='mining audit: above its limit (exit 6)'
+ft shown "$c1t" "$guard0" 'mining audit budget: $0.05' "$audit" 'fine-tune arm: not run (mining audit)' > "$rec/ft-t7.md"
+t FT-t7 PASS "ok finetune: mining audit" "the false-negative audit ended above its limit: the arm stops with its registered reason" chk finetune "$rec/ft-t7.md" C1
+ft shown "$c1t" "$guard0" "$audit" 'mined pairs: 3900' > "$rec/ft-f17.md"
+t FT-f17 FAIL "stands exactly next to the line 'mining audit: above its limit (exit 6)'" "the audit ended above its limit, and the arm goes on" chk finetune "$rec/ft-f17.md" C1
+ft shown "$c1t" "$guard0" 'fine-tune arm: not run (mining audit)' > "$rec/ft-f18.md"
+t FT-f18 FAIL "stands exactly next to the line 'mining audit: above its limit (exit 6)'" "'mining audit' without the line of the audit" chk finetune "$rec/ft-f18.md" C1
+ft shown "$c1t" "$guard0" 'mining audit: failed' 'fine-tune arm: not run (mining audit)' > "$rec/ft-f19.md"
+t FT-f19 FAIL "at most one line 'mining audit: above its limit (exit 6)'" "an audit line outside its form" chk finetune "$rec/ft-f19.md" C1
+c1cell=''; lic_full "$t1" "$c1" "$b1"
+ft shown "$c1" "$guard3" 'fine-tune arm: not run (training guard)' > "$rec/ft-f20.md"
+t FT-f20 FAIL "stands exactly while a listed licence row does not name training" "a training-guard stop on a corpus not licensed for training: nothing may have been exported" chk finetune "$rec/ft-f20.md" C1
+lic_full "$t1" "$c1" "$b1" "$c1t"
+t FT-f21 FAIL "does not carry 'training use: owner decision (2026-12-02)'" "the register's line names training, the row does not state the owner's decision" chk finetune "$rec/ft-t3.md" C1
 licence "$c1_not" "$c1_met"
 
 # refb (A2, G02-4): the twelve lines of reference (b) against the registered files
@@ -1291,6 +1337,72 @@ t SK-f1 FAIL "absent: found 1 line" "a not-run record that holds result lines of
 t SK-f2 FAIL "absent: found 1 line" "the full set next to the not-run line" bash -c "$skipf" "$base/$P/configs/check_record.sh" "$rec/sk-f2.md"
 { ready_full; echo ' READINESS:  not run (owner decision)'; } > "$rec/sk-f3.md"
 t SK-f3 FAIL "absent: found 1 line" "the full set next to a not-run line hidden by indent and spacing" bash -c "$skipf" "$base/$P/configs/check_record.sh" "$rec/sk-f3.md"
+
+# ---- sixth sitting of 2026-11-29 (amendment paragraph 14): the rented host of the in-memory check (D-36), the N10 values,
+# and the order of two first commits ----------------------------------------------------------------------------------
+
+# egress --no-customer-data (G08-3, D-36): a host that receives public documents and evaluation items only
+x_ok='E10 evaluation use: allowed (2026-11-29)'; x_cd='E10 customer data: refused (2026-11-29)'
+egress "$x_ok" "$x_cd" "$e3"
+{ echo "$x_ok"; echo "$x_cd"; echo "$e3"; } > "$rec/egx.md"
+t R4-t6 PASS "ok egress E10 (no customer data: E10)" "the rented host: evaluation use allowed, customer data refused, both copied" chk egress "$rec/egx.md" E10 --no-customer-data E10
+t R4-t7 PASS "ok egress E3 E10 (no customer data: E10)" "the same next to another row and with arms" chk egress "$rec/egx.md" E3 E10 --arms H1 --no-customer-data E10
+{ echo "$x_ok"; echo "$e3"; } > "$rec/egx-f7.md"
+t R4-f7 FAIL "the record's 'E10 customer data:' line is not the last one" "the record does not carry the host's customer-data line" chk egress "$rec/egx-f7.md" E10 --no-customer-data E10
+{ echo "$x_ok"; echo 'E10 customer data: allowed (2026-11-29)'; } > "$rec/egx-f8.md"
+t R4-f8 FAIL "the record's 'E10 customer data:' line is not the last one" "the record names customer data on the host, the register refuses it" chk egress "$rec/egx-f8.md" E10 --no-customer-data E10
+egress "$x_ok" "$x_cd" 'E10 customer data: allowed (2026-12-04)'
+t R4-f9 FAIL "E10: the egress register does not read 'customer data: refused'" "the register itself names customer data on the host" chk egress "$rec/egx-f8.md" E10 --no-customer-data E10
+egress "$x_ok" "$x_cd" 'E10 customer data: pending (2026-12-04)'
+t R4-f9b FAIL "E10: the egress register does not read 'customer data: refused'" "the register leaves customer data on the host pending" chk egress "$rec/egx.md" E10 --no-customer-data E10
+egress "$x_ok"
+t R4-f10 FAIL "has no 'E10 customer data:' line" "the register holds no customer-data line for the host" chk egress "$rec/egx-f7.md" E10 --no-customer-data E10
+egress "$x_cd" "$e3"
+{ echo "$x_cd"; echo "$e3"; } > "$rec/egx-f11.md"
+t R4-f11 FAIL "E10: the egress register does not read 'evaluation use: allowed'" "customer data refused, but evaluation use of the host was never allowed" chk egress "$rec/egx-f11.md" E10 --no-customer-data E10
+egress "$x_ok" "$x_cd" "$e3"
+t R4-f12 FAIL "usage: egress" "--no-customer-data for a row that is not listed" chk egress "$rec/egx.md" E3 --no-customer-data E10
+t R4-f13 FAIL "usage: egress" "--no-customer-data without a row" chk egress "$rec/egx.md" E10 --no-customer-data
+t R4-f14 FAIL "usage: egress" "--arms given twice" chk egress "$rec/egx.md" E10 --arms H1 --arms H2
+set_register "$e1_ok" "${all5[@]}"
+
+# refb --decisions (G02-4): the twelve lines carry what the owner desk gave under decision N10
+n10='N10: RAG_PIPELINE=v2; RAG_LEXICAL_SEARCH=true; RAG_RERANKER=voyage; RAG_SUPPORTED_LANGUAGES=en,zh,it; RAG_PRIMARY_LANGUAGE=en; RAG_CONTEXT_TAGGING=true; RAG_INJECTION_CHECK=drop; RAG_RERANK_TIER_CHAT=quality; RAG_RERANK_VOYAGE_MODEL_BY_LANG=unset; RAG_INGEST_PIPELINE=legacy; generator model family=family-x; system prompt set=no (2026-12-01)'
+{ echo 'N10: pending (2026-11-30)'; echo "$n10"; } > "$rec/dec-n10.md"
+t RB-t4 PASS "ok refb yes pending=0 n10=equal" "the twelve lines carry the values of the decisions record's last N10 line" chk refb "$rec/refb.md" --decisions "$rec/dec-n10.md"
+echo "$n10" | sed 's/RAG_RERANKER=voyage/RAG_RERANKER=cohere/' > "$rec/dec-n10-f.md"
+t RB-f10 FAIL "the 'reference (b)' line of RAG_RERANKER does not carry what the decisions record's last N10 line gives" "the owner desk gave another reranker than the inventory line says" chk refb "$rec/refb.md" --decisions "$rec/dec-n10-f.md"
+t RB-f11 FAIL "holds no well-formed 'N10:" "a decisions record without an N10 line" chk refb "$rec/refb.md" --decisions "$rec/dec.md"
+echo "$n10" | sed 's/; system prompt set=no//' > "$rec/dec-n10-f2.md"
+t RB-f12 FAIL "does not give every key of G02-4 once (missing: system prompt set)" "an N10 line with eleven keys" chk refb "$rec/refb.md" --decisions "$rec/dec-n10-f2.md"
+echo "$n10" | sed 's/system prompt set=no/system prompt set=pending/' > "$rec/dec-n10-f3.md"
+t RB-f13 FAIL "the 'reference (b)' line of system prompt set does not carry" "the owner desk has not answered a value the inventory line calls confirmed" chk refb "$rec/refb.md" --decisions "$rec/dec-n10-f3.md"
+t RB-t5 PASS "ok refb no (pending) pending=1 n10=equal" "one value pending in both records" chk refb "$rec/refb-t3.md" --decisions "$rec/dec-n10-f3.md"
+echo "$n10" | sed 's/RAG_PIPELINE=v2; /RAG_PIPELINE=v2; RAG_PIPELINE=v2; /' > "$rec/dec-n10-f4.md"
+t RB-f14 FAIL "is not '<KEY>=<value>; ...' over the twelve keys" "an N10 line that gives a key twice" chk refb "$rec/refb.md" --decisions "$rec/dec-n10-f4.md"
+refb_rec 'no (pending)' -e 's/: confirmed [^ ]* (2026-12-01)/: pending (2026-12-01)/' > "$rec/refb-allp.md"
+echo 'N10: pending (2026-11-30)' > "$rec/dec-n10-p.md"
+t RB-t6 PASS "ok refb no (pending) pending=12 n10=equal" "the owner desk has answered nothing yet: twelve pending lines" chk refb "$rec/refb-allp.md" --decisions "$rec/dec-n10-p.md"
+t RB-f15 FAIL "usage: refb" "--decisions without its record" chk refb "$rec/refb.md" --decisions
+
+# committed-before (G03-2): the split record was first committed before the review record, or the review record exists nowhere
+copy_repo cb; cbr="$work/cb/eval/reports"
+echo 'split record (fixture)' > "$cbr/03.md"
+t CB-t1 PASS "the later file does not exist" "the later record exists nowhere: nothing can have been written before the first" in_copy cb committed-before "$cbr/03.md" "$cbr/05.md"
+echo 'review record (fixture)' > "$cbr/05.md"
+t CB-f1 FAIL "05.md exists and is in no commit" "the later record lies in the working tree, uncommitted" in_copy cb committed-before "$cbr/03.md" "$cbr/05.md"
+g "$work/cb" add -f eval/reports/05.md; g "$work/cb" commit -q -m "review record"
+t CB-f2 FAIL "03.md is in no commit, and 05.md is" "the later record is committed, the first is not" in_copy cb committed-before "$cbr/03.md" "$cbr/05.md"
+g "$work/cb" add -f eval/reports/03.md; g "$work/cb" commit -q -m "split record"
+t CB-f3 FAIL "03.md was not first committed before 05.md" "the first record was committed after the later one" in_copy cb committed-before "$cbr/03.md" "$cbr/05.md"
+t CB-t2 PASS "ok committed-before" "the same two commits read in their true order" in_copy cb committed-before "$cbr/05.md" "$cbr/03.md"
+copy_repo cb2; cbr="$work/cb2/eval/reports"
+echo a > "$cbr/03.md"; echo b > "$cbr/05.md"; g "$work/cb2" add -f eval/reports/03.md eval/reports/05.md; g "$work/cb2" commit -q -m "both records"
+t CB-f4 FAIL "both files were first committed in one commit" "both records first committed together" in_copy cb2 committed-before "$cbr/03.md" "$cbr/05.md"
+rm "$cbr/05.md"; g "$work/cb2" add -A eval/reports; g "$work/cb2" commit -q -m "review record removed"
+t CB-f5 FAIL "both files were first committed in one commit" "the later record was deleted again: its first commit still counts" in_copy cb2 committed-before "$cbr/03.md" "$cbr/05.md"
+t CB-f6 FAIL "usage: committed-before" "one file only" in_copy cb2 committed-before "$cbr/03.md"
+t CB-f7 FAIL "does not lie inside the repository" "a file outside the repository" in_copy cb2 committed-before "$cbr/03.md" "$rec/reg.md"
 
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"
