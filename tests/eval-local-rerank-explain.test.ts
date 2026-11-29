@@ -24,6 +24,7 @@ import {
   idfFloorIndicated,
   parseCli,
   rebuildInput,
+  rerankQueryOf,
   type CauseEvidence,
   type Counterfactual,
 } from '../eval/harness/local-rerank-explain.mts';
@@ -395,5 +396,23 @@ describe('run config and classes output (04.4-25)', () => {
     expect(() =>
       buildClassesFile({ runConfig: 'x', fixtureMode: 'ingest', stats: 'tenant', goldenInForceSha256: 'a'.repeat(64), itemsScored: 1, explained: [{ item_id: 'en-x-001', all_zero: true, class: null }] }),
     ).toThrow(/class/);
+  });
+});
+
+describe('rerank query of a trace (04.4-25)', () => {
+  const question = 'which vespar does the quintessa name';
+  it('multi_turn under the query layer: the condensed standalone query is what the reranker scored', () => {
+    const trace = { query_transforms: [{ transform: 'condense', kind: 'condensed', status: 'ok', text: 'which vespar does the zorblatic quintessa name', reason: null }] };
+    expect(rerankQueryOf(trace, question)).toBe('which vespar does the zorblatic quintessa name');
+  });
+  it('falls back to the golden question when no condense step ran or it left the query as it was', () => {
+    expect(rerankQueryOf({}, question)).toBe(question);
+    expect(rerankQueryOf({ query_transforms: [] }, question)).toBe(question);
+    expect(rerankQueryOf({ query_transforms: [{ transform: 'condense', kind: 'none', status: 'ok', text: null }] }, question)).toBe(question);
+    for (const status of ['timeout', 'error', 'skipped', 'disabled']) {
+      expect(rerankQueryOf({ query_transforms: [{ transform: 'condense', kind: 'condensed', status, text: 'other words' }] }, question)).toBe(question);
+    }
+    expect(rerankQueryOf({ query_transforms: [{ transform: 'normalize_dates', kind: 'date_range', status: 'ok', text: 'other words' }] }, question)).toBe(question);
+    expect(rerankQueryOf({ query_transforms: [{ transform: 'condense', kind: 'condensed', status: 'ok', text: '  ' }] }, question)).toBe(question);
   });
 });

@@ -710,6 +710,11 @@ export function rankedCandidatesOf(trace: Pick<TraceLine, 'candidates' | 'voice_
   return trace.voice_rank_candidates ?? trace.candidates ?? [];
 }
 
+/** The query the reranker scored (04.4-25 skeleton). */
+export function rerankQueryOf(_trace: unknown, _question: string): string {
+  throw new Error('04.4-25 RED skeleton');
+}
+
 /** rag_eval.matching.normalize_text: NFKC, case-folded, whitespace and punctuation removed. */
 function normalizeSpanText(text: string): string {
   return text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]/gu, '');
