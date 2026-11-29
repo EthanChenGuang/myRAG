@@ -1,80 +1,19 @@
 {
-  "version": "1.0",
-  "timestamp": "2026-11-28T23:52:36Z",
-  "phase": "10",
-  "phase_name": "Legal Domain Site",
-  "phase_dir": ".planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site",
-  "plan": null,
-  "task": 5,
-  "total_tasks": 6,
-  "status": "paused",
-  "completed_tasks": [
-    {
-      "id": 1,
-      "name": "discuss / CONTEXT v2",
-      "status": "done",
-      "commit": "0d4764a0"
-    },
-    {
-      "id": 2,
-      "name": "research",
-      "status": "done",
-      "commit": "fca4d8c3"
-    },
-    {
-      "id": 3,
-      "name": "pattern map",
-      "status": "done",
-      "commit": "fca4d8c3"
-    },
-    {
-      "id": 4,
-      "name": "planning (23 plans, gates, configs, owner steps, milestone delta)",
-      "status": "done",
-      "commit": "66a50696"
-    },
-    {
-      "id": 5,
-      "name": "plan check loop",
-      "status": "in_progress",
-      "progress": "iteration 1 done (0 blockers, 3 warnings), revision 1 committed e20b2be4; iteration 2 started and stopped for the pause, no result"
-    }
+  "phase": "10-legal-domain-site (proposed v6.0, plan set v2)",
+  "paused_at": "2026-11-29T22:05Z",
+  "reason": "owner order relayed by the orchestrator: account switching",
+  "branch": "plan/legal-phase10-v2",
+  "base_head": "9bff58dc",
+  "status": "plan check v2 open: 1 blocker (E10-1); revision 10 not started (stopped with no edit)",
+  "owner_decision": "option 2: one small revision for E10-1 only, then one reader on 10-21",
+  "next": [
+    "gsd-planner (fable): revision 10, scope E10-1 only",
+    "verify, commit, push",
+    "gsd-plan-checker (opus): 10-21",
+    "zero blockers: v2 record in 10-PLAN-CHECK.md with carry list, 10-PLANNING-V2-REPORT.md, delete .continue-here.md and HANDOFF.json, push, final report; else report to orchestrator, no further revision"
   ],
-  "remaining_tasks": [
-    {
-      "id": 5,
-      "name": "plan check iteration 2 (full read) and fixes until pass",
-      "status": "in_progress"
-    },
-    {
-      "id": 6,
-      "name": "v2 record in 10-PLAN-CHECK.md, planning summary at the tip, push, report to orchestrator",
-      "status": "not_started"
-    }
-  ],
-  "blockers": [
-    {
-      "description": "Paused by owner order (resource limits, account handoff)",
-      "type": "human_action",
-      "workaround": ""
-    }
-  ],
-  "async_jobs": [],
-  "human_actions_pending": [
-    {
-      "action": "Owner answers decisions 19 to 42 in .planning/research/legal/OWNER-STEPS.md",
-      "context": "needed before execution, not before the plan check",
-      "blocking": false
-    }
-  ],
-  "decisions": [
-    {
-      "decision": "See 10-CONTEXT.md D-22 to D-63",
-      "rationale": "owner-approved Legal brief and research findings",
-      "phase": "10"
-    }
-  ],
-  "uncommitted_files": [],
-  "next_action": "Spawn gsd-plan-checker (opus) on the phase directory at HEAD as v2 iteration 2 with a full read; fix and re-check until it passes; then write the check record and the summary, push, report.",
-  "context_notes": "Handoff kept inside the phase directory because this session may edit only Phase 10 files and .planning/research/legal/."
+  "carry_list": "10-REVISION-9-LEDGER.md section 6",
+  "open_issues": "10-PLAN-CHECK-V2-ITER10-ISSUES.md",
+  "uncommitted": "none",
+  "details": ".continue-here.md"
 }
