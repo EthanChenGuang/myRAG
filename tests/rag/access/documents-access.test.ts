@@ -157,6 +157,15 @@ const admin = {
           error: null,
         };
       }
+      if (fn === 'rag_document_chunk_counts') {
+        const ids = args.p_document_ids as string[];
+        const counts = new Map<string, number>();
+        for (const chunk of state.tables.document_chunks ?? []) {
+          const docId = String(chunk.document_id);
+          if (ids.includes(docId) && read(chunk, 'is_current') === true && read(chunk, 'status') === 'ready') counts.set(docId, (counts.get(docId) ?? 0) + 1);
+        }
+        return { data: [...counts].map(([document_id, chunk_count]) => ({ document_id, chunk_count })), error: null };
+      }
       if (fn === 'rag_documents_visible') {
         const keys = (args.p_access_keys as string[] | undefined) ?? [];
         const ids = args.p_document_ids as string[];
@@ -331,7 +340,8 @@ describe('GET /api/documents (D-15, UI-SPEC decision 6)', () => {
       expect(doc).not.toHaveProperty('restricted');
       expect(doc).not.toHaveProperty('access_groups');
     }
-    expect(state.rpcCalls).toEqual([]);
+    // Only the batched chunk count (1017); no access RPC while the switch is off.
+    expect(state.rpcCalls).toEqual(['rag_document_chunk_counts']);
     expect(state.selects.filter((select) => select.table === 'documents').every((select) => !select.columns.includes('access_groups'))).toBe(true);
   });
 });

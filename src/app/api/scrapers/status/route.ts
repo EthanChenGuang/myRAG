@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from '@/lib/supabase';
 import { isHttpUrl, normalizeScrapedUrl } from '@/lib/scrapers/url-utils';
 import { isSingleTenant } from '@/lib/deployment-mode';
 import { verifyUserOrganizationAccess } from '@/lib/auth/organization-handler';
+import { countReadyChunks } from '@/lib/document-chunk-counts';
 import { requireSessionUser } from '@/lib/session-auth';
 import { accessGroupsEnabled, accessTableFilter, resolveAccessScope, resolveTenantScope, scopeAccessFilter } from '@/lib/rag';
 
@@ -110,16 +111,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const { count, error: countError } = await supabaseAdmin
-      .from('document_chunks')
-      .select('*', { count: 'exact', head: true })
-      .eq('document_id', document.id)
-      .eq('is_current', true)
-      .eq('status', 'ready');
-
-    if (countError) {
-      console.error('[Scraper Status API] Error counting chunks:', countError);
-    }
+    const count = (await countReadyChunks(supabaseAdmin, [String(document.id)], 'Scraper Status API')).get(String(document.id)) ?? null;
 
     return NextResponse.json({
       scraped: true,

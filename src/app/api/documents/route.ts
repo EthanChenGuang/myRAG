@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { isSingleTenant } from '@/lib/deployment-mode';
 import { verifyUserOrganizationAccess } from '@/lib/auth/organization-handler';
+import { countReadyChunks } from '@/lib/document-chunk-counts';
 import {
   accessGroupsEnabled,
   accessTableFilter,
@@ -170,51 +171,46 @@ async function listDocuments(input: {
   const rows: Row[] = [...(current.data ?? []), ...(head.data ?? [])].filter((row: Row) => statusFixEnabled || row.status === 'ready');
   const entries = pickEntries(rows, canSeeQuarantined);
 
-  const documents = await Promise.all(
-    entries.map(async (row): Promise<Row> => {
-      if (row.status === 'quarantined') {
-        // Whitelisted fields only: no content, snippet, preview or metadata of a quarantined document leaves the server.
-        return {
-          id: row.id,
-          filename: row.filename,
-          created_at: row.created_at,
-          ...(exposeOwner && { organization_id: row.organization_id ?? null, user_id: row.user_id }),
-          metadata: {},
-          source: row.source,
-          source_provider: row.source_provider,
-          version: row.version,
-          chunk_count: 0,
-          status: 'quarantined',
-          quarantine: { rule_ids: ruleIdsOf(row) },
-          ...(access && { access_groups: row.access_groups }),
-        };
-      }
+  const counted = entries.filter((row) => row.status !== 'quarantined').map((row) => String(row.id));
+  const counts = await countReadyChunks(admin, counted, 'Documents');
 
-      const { count, error: countError } = await admin
-        .from('document_chunks')
-        .select('*', { count: 'exact', head: true })
-        .eq('document_id', row.id)
-        .eq('is_current', true)
-        .eq('status', 'ready');
+  const documents = entries.map((row): Row => {
+    if (row.status === 'quarantined') {
+      // Whitelisted fields only: no content, snippet, preview or metadata of a quarantined document leaves the server.
+      return {
+        id: row.id,
+        filename: row.filename,
+        created_at: row.created_at,
+        ...(exposeOwner && { organization_id: row.organization_id ?? null, user_id: row.user_id }),
+        metadata: {},
+        source: row.source,
+        source_provider: row.source_provider,
+        version: row.version,
+        chunk_count: 0,
+        status: 'quarantined',
+        quarantine: { rule_ids: ruleIdsOf(row) },
+        ...(access && { access_groups: row.access_groups }),
+      };
+    }
 
-      const { lineage_id: _lineage, is_current: _current, status: _status, ...rest } = row;
-      const base: Row = rest;
-      if (!exposeOwner) {
-        delete base.user_id;
-        delete base.organization_id;
-      }
+    const count = counts.get(String(row.id)) ?? null;
 
-      if (countError) {
-        console.error(`Error counting chunks for document ${row.id}:`, countError);
-        return { ...base, chunk_count: 0, ...(statusFixEnabled && { status: 'unknown' as const }) };
-      }
+    const { lineage_id: _lineage, is_current: _current, status: _status, ...rest } = row;
+    const base: Row = rest;
+    if (!exposeOwner) {
+      delete base.user_id;
+      delete base.organization_id;
+    }
 
-      // The status comes from the column. A ready document with no current ready chunk is still being filled (today's rule);
-      // a chunk count never makes a document ready.
-      const status = row.status === 'ready' && !(count && count > 0) ? 'processing' : row.status;
-      return { ...base, chunk_count: count, ...(statusFixEnabled && { status }) };
-    }),
-  );
+    if (count === null) {
+      return { ...base, chunk_count: 0, ...(statusFixEnabled && { status: 'unknown' as const }) };
+    }
+
+    // The status comes from the column. A ready document with no current ready chunk is still being filled (today's rule);
+    // a chunk count never makes a document ready.
+    const status = row.status === 'ready' && !(count > 0) ? 'processing' : row.status;
+    return { ...base, chunk_count: count, ...(statusFixEnabled && { status }) };
+  });
 
   if (process.env.NODE_ENV === 'development') {
     const totalChunks = documents.reduce((sum, doc) => sum + (doc.chunk_count || 0), 0);
