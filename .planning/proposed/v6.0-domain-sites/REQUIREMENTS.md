@@ -101,13 +101,13 @@ How the ids map:
 | CAP-10 | Phase 9 | Proposed |
 | CAP-11 | Phase 9 (optional, deferred by default) | Proposed |
 | CAP-12 | Phase 9 (optional, owner decision) | Proposed |
-| SITE-01 | Medical: Phase 8.1 (carried, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
-| SITE-02 | Medical: Phase 8.1 (carried, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
-| SITE-03 | Medical: Phase 8.1 (carried, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
-| SITE-04 | Medical: Phase 8.1 (carried, and again for each corpus addition, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
-| SITE-05 | Medical: Phase 8.1 (carried, and again for each corpus addition, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
-| SITE-06 | Medical: Phase 8.1 (carried, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
-| SITE-07 | Medical: Phase 8.1 (carried, and again for each corpus addition, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-01 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-02 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-03 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-04 | Medical: Phase 8.1 (carried and recorded by the inventory, and again for each corpus addition; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-05 | Medical: Phase 8.1 (carried and recorded by the inventory, and again for each corpus addition; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-06 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-07 | Medical: Phase 8.1 (carried and recorded by the inventory, and again for each corpus addition; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
 | SITE-08 | Medical: Phase 8.1 (review and the real set). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
 | SITE-09 | Medical: Phase 8.1. Legal: Phase 10, partial in wave 4 (arms 0 to 2 and 4, plan 10-07), the rest in later waves. Finance: Phase 11 | Proposed (Finance: slot) |
 | SITE-10 | Medical: no instance (note 2). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
@@ -129,10 +129,10 @@ How the ids map:
 | DOM-14 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
 
 Notes:
-1. Medical, SITE-01 to SITE-07. The medical site was set up on 2026-11-26, before this milestone. Phase 8.1 does not redo that work: its inventory records what exists and names any gap, and a gap is closed in Phase 8.1. SITE-04, SITE-05 and SITE-07 apply again in Phase 8.1 to every corpus addition: a source with its licence row, document groups split before any question is written, and an ingest inside its cap.
+1. Medical, SITE-01 to SITE-07. The medical site was set up on 2026-11-26, before this milestone. Phase 8.1 does not redo that work, and no plan of it is written to close a gap of that set-up. Plan 08.1-02 records each of the seven as `in place` or as `gap: <kind>` and names every gap in its summary to the orchestrator (rule G02-2 of the phase's gates). A gap is not left open silently: plan 08.1-20 copies the seven lines, and each gap needs one recorded disposition before go-live precondition P6 can read `met` (rule G20-1): closed by a rule of the phase that already covers it and passed (for example the migration and grants rules of plan 08.1-04, or the rules of a corpus addition in plan 08.1-06), or sent by the owner to the Phase 8 go-live checklist, where it is an input, or to Phase 9. SITE-04, SITE-05 and SITE-07 apply again in Phase 8.1 to every corpus addition: a source with its licence row, document groups split before any question is written, and an ingest inside its cap.
 2. SITE-10 has no Medical instance. The baseline failure report that sets the Phase 9 priorities is Legal's. A capability need found in Phase 8.1 goes to Phase 9 by DOM-07.
 3. Legal, DOM-01 to DOM-14. The scorecard, the decision and the go-live are later waves of Phase 10. Plan 10-02 writes the licence record of the corpus sources. The other resources of Brief 2 (`briefs/DOMAIN-BRIEFS.md`) are planned by the `/gsd-plan-phase 10` run after the owner approves the briefs.
-4. Medical, DOM-01 to DOM-14. The plan mapping is written by `/gsd-plan-phase 8.1`; the seven free-form plans in the phase directory are its input.
+4. Medical, DOM-01 to DOM-14. The plan mapping is the table "Requirement coverage" of `phases/08.1-medical-site-tuning/08.1-PLAN-INDEX.md`, written by `/gsd-plan-phase 8.1` for the twenty plans 08.1-01 to 08.1-20.
 5. Finance. Every SITE and DOM instance is in Phase 11, which is a slot: nothing is planned.
 
 Coverage (PROPOSED), checked against the ids defined above:
