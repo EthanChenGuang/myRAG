@@ -1028,7 +1028,7 @@ test('scope-gate-reach: rag_scope_* names and centroid loading fail outside src/
   assert.deepEqual(onlyRule({ 'scripts/rag/x.mjs': held }, 'scope-gate-reach'), ['scripts/rag/x.mjs:scope-gate-reach']);
   const table = 'await db.from(`rag_scope_centroids`).select("id");\n';
   assert.deepEqual(onlyRule({ 'src/lib/x.ts': table }, 'scope-gate-reach'), ['src/lib/x.ts:scope-gate-reach']);
-  const load = "import { getCentroidSnapshot } from '@/lib/rag';\nconst s = getCentroidSnapshot(scope, profileId);\n";
+  const load = "import { getCentroidSnapshot } from '@/lib/rag';\n";
   assert.deepEqual(onlyRule({ 'src/app/api/y/route.ts': load }, 'scope-gate-reach'), ['src/app/api/y/route.ts:scope-gate-reach']);
   const refresh = "const { refreshCentroidSnapshot } = await import('@/lib/rag');\n";
   assert.deepEqual(onlyRule({ 'src/lib/z.ts': refresh }, 'scope-gate-reach'), ['src/lib/z.ts:scope-gate-reach']);
