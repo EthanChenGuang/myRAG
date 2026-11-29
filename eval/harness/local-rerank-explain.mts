@@ -700,7 +700,14 @@ interface GoldenLine {
 interface TraceLine {
   item_id: string;
   candidates?: Array<{ chunk_id: string; rerank_score?: number | null }>;
+  /** 04.4-25: voice-entry traces carry the reranked list here; `candidates` stays [] for voice. */
+  voice_rank_candidates?: Array<{ chunk_id: string; rerank_score?: number | null }>;
   stage_status?: Record<string, string>;
+}
+
+/** The reranked list of one trace: the voice field on voice-entry traces, else the candidates. */
+export function rankedCandidatesOf(trace: Pick<TraceLine, 'candidates' | 'voice_rank_candidates'>) {
+  return trace.voice_rank_candidates ?? trace.candidates ?? [];
 }
 
 /** rag_eval.matching.normalize_text: NFKC, case-folded, whitespace and punctuation removed. */
@@ -904,7 +911,7 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
     const unavailable: string[] = [];
     const servedBy: Record<string, number> = {};
     for (const trace of traces) {
-      const tracedScores = (trace.candidates ?? []).filter((c) => typeof c.rerank_score === 'number');
+      const tracedScores = rankedCandidatesOf(trace).filter((c) => typeof c.rerank_score === 'number');
       if (tracedScores.length === 0) continue;
       scored += 1;
       const scores = tracedScores.map((c) => c.rerank_score as number);
@@ -969,7 +976,7 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
           }),
         );
       }
-      const explained = explainItem({ itemId: trace.item_id, chunkIds, input, groups, traced, boundary: (trace.candidates ?? []).length, goldIndices });
+      const explained = explainItem({ itemId: trace.item_id, chunkIds, input, groups, traced, boundary: rankedCandidatesOf(trace).length, goldIndices });
       maxDiff = Math.max(maxDiff, explained.reproduced.max_abs_diff);
       reproduced += 1;
       explainLines.push(JSON.stringify({ ...explained, rerank_status: trace.stage_status?.rerank ?? null, served_by: servedTenant ? 'tenant' : 'pool' }));
