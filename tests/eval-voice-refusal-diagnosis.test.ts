@@ -194,12 +194,24 @@ describe('diagnoseRuns (06.2-48)', () => {
           chunk_id: `c${index}`,
           document_id: 'd1',
           content: 'SECRET_CHUNK_TEXT the blue widget is round.',
+          has_image: false,
+          rank: index + 1,
           similarity: candidate.similarity,
         })),
+        effective_config: {
+          deployment_mode: 'single',
+          embedding_model: 'fixture',
+          endpoint_version: '1',
+          generator_model: row.effective_config.generator_model,
+          rag_env: {},
+          rag_prompt_sha256: {},
+        },
         answer: 'SECRET_ANSWER_TEXT',
       }),
     );
     writeFileSync(join(dir, 'traces.jsonl'), `${lines.join('\n')}\n`);
+    const block = { correct_refusal_rate: { n: 2, value: 0.5 }, false_refusal_rate: { n: 1, value: 0 }, recall_at_5: { n: 1, value: 1 }, mrr: { n: 1, value: 1 } };
+    writeFileSync(join(dir, 'report.json'), JSON.stringify({ overall: block, by_language: { en: block } }));
     writeFileSync(join(dir, 'run.json'), JSON.stringify({ request_options: generator ? { generator_model: generator } : {} }));
     return dir;
   }
