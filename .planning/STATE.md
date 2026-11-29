@@ -234,6 +234,7 @@ None yet.
 | 261128-uxy | Release gate nightly_absolute in report mode (owner decision); judge_floors, pr_smoke stay enforced | 2026-11-28 | f22510a1 | [261128-uxy-nightly-absolute-release-gate-sub-gate-i](./quick/261128-uxy-nightly-absolute-release-gate-sub-gate-i/) |
 | 261128-wj6 | rag-release-gate runs only by manual dispatch (push trigger removed) | 2026-11-28 | f2de7b42 | [261128-wj6-release-gate-manual-only](./quick/261128-wj6-release-gate-manual-only/) |
 | 261128-ues | PROD add Italian: it baseline (fixture), plan/dry-run, owner-desk steps | 2026-11-28 | 679e30d1 | [261128-ues-prod-add-italian-language-baseline-plan-](./quick/261128-ues-prod-add-italian-language-baseline-plan-/) |
+| 261128-w5v | General-site test corpus research (public documents and questions) | 2026-11-28 | 01dc1466 | [261128-w5v-general-test-corpus-research-public-gene](./quick/261128-w5v-general-test-corpus-research-public-gene/) |
 
 ### Roadmap Evolution
 
