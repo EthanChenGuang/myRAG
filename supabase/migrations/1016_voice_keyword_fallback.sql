@@ -3,6 +3,9 @@
 --   * tenant: the chunk's indexed tenant_key (idx_document_chunks_tenant_key) plus the same document predicate the old document-id
 --     lookup applied (current, ready, the caller's access groups). 's:default' (single-tenant) keeps the old unfiltered read.
 --   * chunks: current and ready (D-08) and, with access keys, overlapping access_groups (D-11), as before.
+--   * access (Phase 4.3 FILTERED contract, as 0933): p_access_keys and p_access_all. No keys while public.rag_access_enforced() is true
+--     raises access_scope_required (42501); an empty key array or one holding NULL raises access_keys_empty (22023). Rows are restricted
+--     only with keys and p_access_all not true, so admin_all (['all'], true) and off (no keys) read what the old table reads returned.
 --   * each read keeps its old cap and predicate; rows come back ordered by chunk id.
 --   * p_timeout_ms: the stage timeout. A per-row guard raises 57014 once it has passed, so the database stops scanning when the stage
 --     gives up (PostgREST does not cancel a statement when the client goes away).
@@ -15,11 +18,15 @@
 
 BEGIN;
 
+-- An earlier draft of this file had no p_access_all; drop that overload so exactly one exists.
+DROP FUNCTION IF EXISTS public.rag_voice_keyword_candidates(text, text[], text[], integer, text, integer, text[], text[], integer, integer);
+
 DO $voice_keyword_precheck$
 BEGIN
   IF pg_catalog.to_regprocedure('public.rag_assert_tenant_key(text)') IS NULL
+     OR pg_catalog.to_regprocedure('public.rag_access_enforced()') IS NULL
      OR pg_catalog.to_regclass('public.idx_document_chunks_tenant_key') IS NULL THEN
-    RAISE EXCEPTION '1016: apply migrations 0407 and 0425 first' USING ERRCODE = '55000';
+    RAISE EXCEPTION '1016: apply migrations 0407, 0425 and 0922 first' USING ERRCODE = '55000';
   END IF;
 END
 $voice_keyword_precheck$;
@@ -77,7 +84,8 @@ CREATE OR REPLACE FUNCTION public.rag_voice_keyword_candidates(
   p_keyword_patterns text[] DEFAULT NULL,
   p_content_patterns text[] DEFAULT NULL,
   p_keyword_limit integer DEFAULT 50,
-  p_timeout_ms integer DEFAULT NULL
+  p_timeout_ms integer DEFAULT NULL,
+  p_access_all boolean DEFAULT false
 )
 RETURNS TABLE (query_kind text, id uuid, document_id uuid, content text, metadata jsonb)
 LANGUAGE plpgsql
@@ -89,8 +97,16 @@ DECLARE
   v_deadline timestamptz;
   v_base text;
   v_select text := 'SELECT %L::text, c.id, c.document_id, c.content, c.metadata ';
+  v_restrict boolean;
 BEGIN
   PERFORM public.rag_assert_tenant_key(p_tenant_key);
+  IF p_access_keys IS NULL AND public.rag_access_enforced() THEN
+    RAISE EXCEPTION 'access_scope_required' USING ERRCODE = '42501';
+  END IF;
+  IF p_access_keys IS NOT NULL AND (pg_catalog.cardinality(p_access_keys) = 0 OR pg_catalog.array_position(p_access_keys, NULL::text) IS NOT NULL) THEN
+    RAISE EXCEPTION 'access_keys_empty' USING ERRCODE = '22023';
+  END IF;
+  v_restrict := p_access_keys IS NOT NULL AND NOT COALESCE(p_access_all, false);
   IF p_timeout_ms IS NOT NULL THEN
     v_deadline := pg_catalog.clock_timestamp() + pg_catalog.make_interval(secs => GREATEST(p_timeout_ms, 0) / 1000.0);
   END IF;
@@ -101,11 +117,11 @@ BEGIN
     v_base := 'FROM public.document_chunks c JOIN public.documents d ON d.id = c.document_id'
       || ' WHERE c.tenant_key = $1 AND d.tenant_key = $1 AND d.is_current = true AND d.status = ''ready'''
       || ' AND c.is_current = true AND c.status = ''ready''';
-    IF p_access_keys IS NOT NULL THEN
+    IF v_restrict THEN
       v_base := v_base || ' AND d.access_groups && $2';
     END IF;
   END IF;
-  IF p_access_keys IS NOT NULL THEN
+  IF v_restrict THEN
     v_base := v_base || ' AND c.access_groups && $2';
   END IF;
   IF v_deadline IS NOT NULL THEN
@@ -143,10 +159,10 @@ END
 $fn$;
 
 REVOKE ALL ON FUNCTION public.rag_voice_keyword_deadline(timestamptz, uuid) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.rag_voice_keyword_candidates(text, text[], text[], integer, text, integer, text[], text[], integer, integer)
+REVOKE ALL ON FUNCTION public.rag_voice_keyword_candidates(text, text[], text[], integer, text, integer, text[], text[], integer, integer, boolean)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rag_voice_keyword_deadline(timestamptz, uuid) TO service_role;
-GRANT EXECUTE ON FUNCTION public.rag_voice_keyword_candidates(text, text[], text[], integer, text, integer, text[], text[], integer, integer)
+GRANT EXECUTE ON FUNCTION public.rag_voice_keyword_candidates(text, text[], text[], integer, text, integer, text[], text[], integer, integer, boolean)
   TO service_role;
 
 COMMIT;

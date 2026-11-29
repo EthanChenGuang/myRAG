@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
-import { accessTableFilter, withAccessGroups, type ScopeAccessFilter } from '../tenant/access-filter';
+import { accessRpcArgs, accessTableFilter, withAccessGroups, type ScopeAccessFilter } from '../tenant/access-filter';
 import { scopeKey, tenantPredicate, type TenantScope } from '../tenant/scope';
 
 export interface VoiceChunk {
@@ -188,7 +188,7 @@ function patterns(terms: string[]): string[] {
 async function candidatesByRpc(
   admin: SupabaseClient,
   scope: TenantScope,
-  keys: readonly string[] | null,
+  access: ScopeAccessFilter,
   plan: KeywordPlan,
   signal: AbortSignal,
   timeoutMs: number | undefined,
@@ -196,7 +196,6 @@ async function candidatesByRpc(
   const { data, error } = await admin
     .rpc('rag_voice_keyword_candidates', {
       p_tenant_key: scopeKey(scope),
-      p_access_keys: keys === null ? null : [...keys],
       p_image_patterns: plan.imagePatterns,
       p_image_limit: IMAGE_LIMIT,
       p_phrase_pattern: plan.phrasePattern,
@@ -205,6 +204,7 @@ async function candidatesByRpc(
       p_content_patterns: plan.contentPatterns.length > 0 ? plan.contentPatterns : null,
       p_keyword_limit: KEYWORD_LIMIT,
       p_timeout_ms: timeoutMs !== undefined && Number.isFinite(timeoutMs) ? Math.max(0, Math.floor(timeoutMs)) : null,
+      ...accessRpcArgs(access),
     })
     .abortSignal(signal);
   if (error) {
@@ -280,7 +280,7 @@ export async function voiceKeywordFallback(input: VoiceKeywordFallbackInput): Pr
     contentPatterns: patterns(searchKeywords.filter((kw) => CONTENT_MATCH_KEYWORDS.includes(kw))),
   };
 
-  let candidates = await candidatesByRpc(admin, scope, keys, plan, signal, input.timeoutMs);
+  let candidates = await candidatesByRpc(admin, scope, input.access, plan, signal, input.timeoutMs);
   if (candidates === 'missing') {
     if (!missingFunctionWarned) {
       missingFunctionWarned = true;

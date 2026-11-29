@@ -241,7 +241,6 @@ describe('voiceKeywordFallback with migration 1016 (one statement)', () => {
     expect(calls[0].signal).toBe(controller.signal);
     expect(rpcArgs(calls[0])).toEqual({
       p_tenant_key: tenantKey,
-      p_access_keys: null,
       p_image_patterns: ['%logo%', '%icon%', '%symbol%'],
       p_image_limit: 20,
       p_phrase_pattern: '%logo%',
@@ -266,10 +265,27 @@ describe('voiceKeywordFallback with migration 1016 (one statement)', () => {
     });
     const args = rpcArgs(calls[0]);
     expect(args.p_access_keys).toEqual(['all', 'g:x']);
+    expect(args.p_access_all).toBe(false);
     expect(args.p_image_patterns).toBeNull();
     expect(args.p_phrase_pattern).toBe('%pricing%carlos%notes%');
     expect(args.p_content_patterns).toEqual(['%carlos%']);
     expect(args.p_timeout_ms).toBeNull();
+  });
+
+  test('admin_all sends the access keys with p_access_all, so the guard passes and nothing is restricted', async () => {
+    quiet();
+    const { admin, calls } = recordingAdmin(() => ({ data: [], error: null }));
+    await voiceKeywordFallback({
+      access: { mode: 'admin_all' },
+      query: 'show me the logo',
+      scope: mintScope('org', USER_A, ORG_O),
+      admin,
+      signal: new AbortController().signal,
+      existing: [],
+    });
+    const args = rpcArgs(calls[0]);
+    expect(args.p_access_keys).toEqual(['all']);
+    expect(args.p_access_all).toBe(true);
   });
 
   test('patterns hold only word characters and wildcards', async () => {

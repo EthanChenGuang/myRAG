@@ -5,7 +5,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 import { startFakeEdge, type FakeEdge } from '../../eval/harness/fake-edge.mts';
-import { mintScope, type TenantScope } from '@/lib/rag/tenant/scope';
+import { mintScope, scopeKey, type TenantScope } from '@/lib/rag/tenant/scope';
 import type { ScopeAccessFilter } from '@/lib/rag/tenant/access-filter';
 import { voiceKeywordFallback, type VoiceChunk } from '@/lib/rag/voice/keyword-fallback';
 import { voiceKeywordFallback as referenceFallback } from '../helpers/voice-keyword-fallback-reference.ts';
@@ -48,6 +48,7 @@ const QUERIES = [
 
 const ACCESS: Array<[string, ScopeAccessFilter]> = [
   ['off', { mode: 'off' }],
+  ['admin all', { mode: 'admin_all' }],
   ['all only', { mode: 'keys', keys: ['all'], setHash: 'h1' }],
   ['all and group x', { mode: 'keys', keys: ['all', `g:${GROUP_X}`], setHash: 'h2' }],
 ];
@@ -240,6 +241,30 @@ for (const setup of MODES) {
         assert.ok(!names.includes(hidden), `${hidden} is not returned`);
       }
       assert.ok(found.length > 0);
+    });
+
+    test('while access enforcement is on, a call without keys raises access_scope_required and empty keys raise access_keys_empty', async () => {
+      const [, scope] = setup.scopes[0]!;
+      const tenantKey = scopeKey(scope);
+      const call = async (enforced: boolean, args: string): Promise<string> => {
+        await db.exec('BEGIN');
+        try {
+          await db.query('UPDATE public.rag_access_group_settings SET enforced = $1', [enforced]);
+          await db.exec('SET LOCAL ROLE service_role');
+          await db.query(`SELECT * FROM public.rag_voice_keyword_candidates($1, ${args}, p_phrase_pattern => '%logo%')`, [tenantKey]);
+          return 'accepted';
+        } catch (error) {
+          return error instanceof Error ? error.message : String(error);
+        } finally {
+          await db.exec('ROLLBACK');
+        }
+      };
+      assert.match(await call(true, 'p_access_keys => NULL'), /access_scope_required/);
+      assert.equal(await call(false, 'p_access_keys => NULL'), 'accepted');
+      assert.equal(await call(true, "p_access_keys => ARRAY['all'], p_access_all => true"), 'accepted');
+      assert.equal(await call(true, "p_access_keys => ARRAY['all']"), 'accepted');
+      assert.match(await call(true, "p_access_keys => '{}'::text[]"), /access_keys_empty/);
+      assert.match(await call(true, "p_access_keys => ARRAY[NULL::text]"), /access_keys_empty/);
     });
 
     test('one round trip per turn', async () => {
