@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
 import { bm25Scores, bm25ScoresWithStats, createLocalBm25Reranker } from '@/lib/rag/rerank/local-bm25';
 import { createTenantLocalStatsProvider } from '@/lib/rag/rerank/local-stats';
 import type { LocalStatsGroup } from '@/lib/rag/rerank/types';
@@ -7,6 +10,8 @@ import * as explain from '../eval/harness/local-rerank-explain.mts';
 import {
   CAUSE_CODES,
   CHANGES,
+  DEFAULT_RUN_CONFIG,
+  buildClassesFile,
   causeOf,
   censusRow,
   checkReproduction,
@@ -14,6 +19,7 @@ import {
   counterfactuals,
   decompose,
   explainItem,
+  harnessRunConfig,
   hasNegativeNormalized,
   idfFloorIndicated,
   parseCli,
@@ -298,5 +304,96 @@ describe('output and CLI (04.4-23)', () => {
     expect(() => parseCli(['--mode', 'ingest', '--stats', 'tenant', '--all-zero', '--out', 'eval/config/x'])).toThrow(/eval\/out/);
     const functions = Object.entries(explain).filter(([, value]) => typeof value === 'function').map(([name]) => name);
     expect(functions.filter((name) => /lucene|nonneg|floor(ed)?score|stillallzero|alt.*idf/i.test(name.replace(/_/g, '')))).toEqual([]);
+  });
+});
+
+describe('run config and classes output (04.4-25)', () => {
+  const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const scratch = path.join(REPO, 'eval/out', `04.4-25-explain-test-${process.pid}`);
+  const base = ['--mode', 'prechunked', '--stats', 'tenant', '--all-zero', '--out', 'eval/out/04.4-25-x'];
+  const voiceTenant = 'eval/config/runs/q62-voice-local-stats-tenant.json';
+  afterAll(() => fs.rmSync(scratch, { recursive: true, force: true }));
+  function writeConfig(name: string, body: Record<string, unknown>): string {
+    fs.mkdirSync(scratch, { recursive: true });
+    const file = path.join(scratch, name);
+    fs.writeFileSync(file, JSON.stringify(body));
+    return path.relative(REPO, file);
+  }
+
+  it('without --run-config the command keeps the default configuration and writes no classes file', () => {
+    const options = parseCli(base);
+    expect(options).toMatchObject({ command: 'explain', runConfig: null, classesOut: null });
+    expect(DEFAULT_RUN_CONFIG).toBe('eval/config/runs/v2-default.json');
+  });
+
+  it('--run-config takes a config under eval/config/runs/ or eval/out/ and nothing else', () => {
+    expect(parseCli([...base, '--run-config', voiceTenant])).toMatchObject({ runConfig: path.join(REPO, voiceTenant) });
+    const gateConfig = writeConfig('voice-pool-classic-prechunked.json', {
+      name: 'voice-pool-classic-prechunked',
+      entry_profile: 'voice',
+      env: { RAG_PIPELINE: 'v2', RAG_RERANKER: 'auto', COHERE_API_KEY: '', RAG_RERANK_LOCAL_STATS: 'pool', RAG_RERANK_LOCAL_IDF: 'classic' },
+      overrides: null,
+    });
+    expect(parseCli(['--mode', 'prechunked', '--stats', 'pool', '--all-zero', '--out', 'eval/out/04.4-25-y', '--inputs-from', 'eval/out/04.4-25-x', '--run-config', gateConfig])).toMatchObject({
+      runConfig: path.join(REPO, gateConfig),
+    });
+    for (const outside of ['package.json', 'eval/config/phase44-comparison.json', 'eval/baselines/fixture-baseline.json']) {
+      expect(() => parseCli([...base, '--run-config', outside])).toThrow(/eval\/config\/runs\/ or eval\/out\//);
+    }
+    expect(() => parseCli([...base, '--run-config', 'eval/config/runs/no-such-config.json'])).toThrow(/run config/);
+  });
+
+  it('refuses a config that names another RAG_RERANK_LOCAL_STATS than --stats or an idf other than classic', () => {
+    expect(() => parseCli(['--mode', 'prechunked', '--stats', 'pool', '--all-zero', '--out', 'eval/out/04.4-25-y', '--inputs-from', 'eval/out/04.4-25-x', '--run-config', voiceTenant])).toThrow(
+      /RAG_RERANK_LOCAL_STATS/,
+    );
+    const lucene = writeConfig('lucene.json', { name: 'lucene', env: { RAG_PIPELINE: 'v2', RAG_RERANK_LOCAL_IDF: 'lucene' }, overrides: null });
+    expect(() => parseCli([...base, '--run-config', lucene])).toThrow(/RAG_RERANK_LOCAL_IDF.*classic/);
+    const odd = writeConfig('odd.json', { name: 'odd', env: { RAG_PIPELINE: 'v2', RAG_RERANK_LOCAL_IDF: 'other' }, overrides: null });
+    expect(() => parseCli([...base, '--run-config', odd])).toThrow(/RAG_RERANK_LOCAL_IDF.*classic/);
+    const classic = writeConfig('classic.json', { name: 'classic', env: { RAG_PIPELINE: 'v2', RAG_RERANK_LOCAL_IDF: 'classic' }, overrides: null });
+    expect(parseCli([...base, '--run-config', classic])).toMatchObject({ runConfig: path.join(REPO, classic) });
+    const answered = writeConfig('answered.json', { name: 'answered', env: { RAG_PIPELINE: 'v2' }, overrides: null, generator_model: 'fake/x' });
+    expect(() => parseCli([...base, '--run-config', answered])).toThrow(/generator_model/);
+  });
+
+  it('--classes-out needs --all-zero and a file under eval/out/', () => {
+    expect(parseCli([...base, '--classes-out', 'eval/out/04.4-25-x.classes.json'])).toMatchObject({ classesOut: path.join(REPO, 'eval/out/04.4-25-x.classes.json') });
+    expect(() => parseCli(['--mode', 'prechunked', '--stats', 'tenant', '--items', 'en-x-001', '--out', 'eval/out/04.4-25-x', '--classes-out', 'eval/out/c.json'])).toThrow(/--all-zero/);
+    expect(() => parseCli([...base, '--classes-out', 'eval/config/c.json'])).toThrow(/eval\/out/);
+    for (const flag of ['--idf', '--classes', '--lucene']) expect(() => parseCli([...base, flag, 'lucene'])).toThrow();
+  });
+
+  it('a run config is handed to the harness as the harness serves it: entry profile and overrides kept, env applied when the session is prepared', async () => {
+    const { loadRunConfig } = await import('../eval/harness/run-config.mts');
+    const voice = loadRunConfig(path.join(REPO, voiceTenant));
+    const handed = harnessRunConfig(voice);
+    expect(handed).toEqual({ ...voice, env: {} });
+    expect(handed.entryProfile).toBe('voice');
+    expect(voice.env.RAG_RERANKER).toBe('auto');
+  });
+
+  it('the classes file holds ids and codes only, sorted per class', () => {
+    const file = buildClassesFile({
+      runConfig: 'eval/out/04.4-25-gate/configs/v2-default-tenant-classic-ingest.json',
+      fixtureMode: 'ingest',
+      stats: 'tenant',
+      goldenInForceSha256: 'a'.repeat(64),
+      itemsScored: 5,
+      explained: [
+        { item_id: 'zh-general-009', all_zero: true, class: 'mixed' },
+        { item_id: 'en-general-002', all_zero: true, class: 'no_term_overlap' },
+        { item_id: 'en-general-001', all_zero: true, class: 'mixed' },
+        { item_id: 'it-general-003', all_zero: false, class: null },
+      ],
+    });
+    expect(Object.keys(file).sort()).toEqual(['classes', 'fixture_mode', 'golden_in_force_sha256', 'idf', 'items_scored', 'run_config', 'schema_version', 'stats']);
+    expect(file).toMatchObject({ schema_version: 1, idf: 'classic', fixture_mode: 'ingest', stats: 'tenant', items_scored: 5 });
+    expect(Object.keys(file.classes).sort()).toEqual(['all_negative_idf', 'mixed', 'no_term_overlap']);
+    expect(file.classes).toEqual({ no_term_overlap: ['en-general-002'], all_negative_idf: [], mixed: ['en-general-001', 'zh-general-009'] });
+    for (const ids of Object.values(file.classes)) for (const id of ids) expect(typeof id === 'string' && id.length <= 64).toBe(true);
+    expect(() =>
+      buildClassesFile({ runConfig: 'x', fixtureMode: 'ingest', stats: 'tenant', goldenInForceSha256: 'a'.repeat(64), itemsScored: 1, explained: [{ item_id: 'en-x-001', all_zero: true, class: null }] }),
+    ).toThrow(/class/);
   });
 });

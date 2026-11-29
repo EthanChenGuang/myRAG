@@ -521,6 +521,36 @@ export function explainItem(args: {
   };
 }
 
+// ---------- classes file (plan 04.4-25)
+
+export const DEFAULT_RUN_CONFIG = 'eval/config/runs/v2-default.json';
+
+export interface ClassesFile {
+  schema_version: 1;
+  run_config: string;
+  fixture_mode: 'prechunked' | 'ingest';
+  stats: 'pool' | 'tenant';
+  idf: 'classic';
+  golden_in_force_sha256: string;
+  items_scored: number;
+  classes: Record<AllZeroClass, string[]>;
+}
+
+export function buildClassesFile(_args: {
+  runConfig: string;
+  fixtureMode: 'prechunked' | 'ingest';
+  stats: 'pool' | 'tenant';
+  goldenInForceSha256: string;
+  itemsScored: number;
+  explained: ReadonlyArray<Pick<ItemExplanation, 'item_id' | 'all_zero' | 'class'>>;
+}): ClassesFile {
+  throw new Error('04.4-25 RED skeleton');
+}
+
+export function harnessRunConfig<T extends { env: Record<string, string> }>(_config: T): T {
+  throw new Error('04.4-25 RED skeleton');
+}
+
 // ---------- CLI
 
 export type CliOptions =
