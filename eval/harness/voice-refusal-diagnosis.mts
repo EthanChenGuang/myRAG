@@ -227,10 +227,17 @@ function manifestGenerator(dir: string): string | null {
   return typeof model === 'string' && model !== '' ? model : null;
 }
 
-/** Null passes; a harness fake passes with the model-refusal exclusion; any other model is an error. */
-export function textGenerator(dir: string, traces: Map<string, TraceLite>): { model: string | null; fake: boolean } {
+/**
+ * Null passes; a harness fake passes with the model-refusal exclusion; any other model is an error. The manifest and the
+ * traces of the classified (no-answer) items are read (06.2-48-GATES.md, amendment 2).
+ */
+export function textGenerator(
+  dir: string,
+  traces: Map<string, TraceLite>,
+  classified: (itemId: string) => boolean,
+): { model: string | null; fake: boolean } {
   const models = new Set<string | null>([manifestGenerator(dir)]);
-  for (const row of traces.values()) models.add(row.effective_config.generator_model);
+  for (const row of traces.values()) if (classified(row.item_id)) models.add(row.effective_config.generator_model);
   const named = [...models].filter((m): m is string => m !== null);
   if (named.length === 0) return { model: null, fake: false };
   if (named.length === 1 && isFakeGeneratorModel(named[0])) return { model: named[0], fake: true };
@@ -314,7 +321,11 @@ export function diagnoseRuns(input: DiagnoseInput) {
   const text = readTraces(input.text);
   sameItems(voice, text, ['voice', 'text']);
   for (const id of voice.keys()) if (!golden.has(id)) throw new DiagnosisError('item_not_in_golden', `item ${id}`);
-  const generator = textGenerator(input.text, text);
+  const generator = textGenerator(input.text, text, (id) => golden.get(id) === false);
+  const answeredOutside = [...text.values()]
+    .filter((row) => golden.get(row.item_id) !== false && row.effective_config.generator_model !== null)
+    .map((row) => row.item_id)
+    .sort();
 
   const counts = emptyCounts();
   let excluded = 0;
@@ -354,6 +365,7 @@ export function diagnoseRuns(input: DiagnoseInput) {
     counts,
     excluded_model_refusal: excluded,
     text_generator_model: generator.model,
+    text_answered_outside_classes: { count: answeredOutside.length, item_ids: answeredOutside },
     arms: {
       voice: { ...refusalCounts(voice, golden), thresholds: thresholdsOf(voice) },
       text: { ...refusalCounts(text, golden), thresholds: thresholdsOf(text) },
@@ -373,7 +385,7 @@ export function renderMarkdown(d: Diagnosis, sources: { voice: string; text: str
   lines.push('# Voice refusal diagnosis (06.2-48)', '');
   lines.push(`Verdict: \`${d.verdict}\`${d.tie ? ' (tie)' : ''}`, '');
   lines.push(`Runs: voice \`${sources.voice}\`, text \`${sources.text}\`${sources.lever ? `, lever \`${sources.lever}\`` : ''}.`);
-  lines.push(`Text arm generator: ${d.text_generator_model === null ? 'null' : `\`${d.text_generator_model}\``}; excluded model refusals: ${d.excluded_model_refusal}.`, '');
+  lines.push(`Text arm generator: ${d.text_generator_model === null ? 'null' : `\`${d.text_generator_model}\``}; excluded model refusals: ${d.excluded_model_refusal}; answered text traces outside the classes (answerable items): ${d.text_answered_outside_classes.count}.`, '');
   lines.push('## Arms (no-answer items)', '', '| Arm | No-answer items | Refused | Correct refusal | Floor thresholds read |', '|---|---|---|---|---|');
   for (const [name, arm] of Object.entries(d.arms)) {
     lines.push(`| ${name} | ${arm.no_answer} | ${arm.refused} | ${fmt(arm.correct_refusal_rate)} | ${arm.thresholds.map((t) => String(t)).join(', ') || 'none'} |`);
