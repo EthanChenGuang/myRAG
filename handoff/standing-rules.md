@@ -128,3 +128,9 @@ Still requires the owner in person (queue these for the morning):
 # Permission prompts (owner, 2026-11-29 ~23:15Z, in person, orchestrator session_01Jf64a4whAqBZZohmEdvkMm)
 - Owner: "你刚才问我要许可的那几项，我也不懂什么意思。我无论如何都会点许可的，所以你可以自主进行。"
 - Orchestrator reading (owner may correct): tool permission prompts and technical choices need no explanation or prior question; proceed and report. Unchanged, because they are owner rules with money or production at stake: paid steps >= USD 3 or uncertain, release gate / nightly, PROD deploys and PROD env changes, DB writes on PROD or medical, signatures. For those, ask in one plain line with a recommendation.
+
+# Production authority (owner, 2026-11-29 ~23:18Z, in person, orchestrator session_01Jf64a4whAqBZZohmEdvkMm)
+- Owner: "写 Medical 的数据库和 Prod 的数据库，以及部署 Prod 或者改 Prod 的环境变量，目前由你来做。真正上线以后再说。"
+- Until real go-live, the orchestrator may without asking: write the medical DB (fsgaeysipkukqoocgzbx) and the PROD DB (ppvywaxrycaxrtrrditl), deploy PROD, change PROD env vars. Owner revisits this at go-live.
+- Safeguards kept by the orchestrator: PROD deploys still pass the interim gate (pr-smoke, HTTP smoke vs pre-deploy baseline, read-only DB smoke) and keep a rollback target; before any destructive DB statement (DELETE/DROP/TRUNCATE/UPDATE without a narrow key) write the rows or schema to a backup note first and log it in ledger/destructive-actions.md (PROD Free plan has no backups); migrations go in number order with verify queries; tell the owner after each such action.
+- Still ask the owner: paid steps >= USD 3 or uncertain; release gate / nightly; signatures; product decisions.
