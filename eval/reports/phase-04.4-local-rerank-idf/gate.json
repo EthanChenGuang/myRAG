@@ -1,0 +1,2264 @@
+{
+  "gates": [
+    {
+      "below_min_n": [],
+      "decision": "D-61 (a)",
+      "name": "off_identity",
+      "numbers": {
+        "command.characterization.exit_code": 0,
+        "off-ingest.nonzero_cells": 0,
+        "off-prechunked.nonzero_cells": 0,
+        "off-voice.nonzero_cells": 0
+      },
+      "offenders": [],
+      "passed": true,
+      "runs": [
+        "off-prechunked",
+        "off-ingest",
+        "off-voice"
+      ]
+    },
+    {
+      "below_min_n": [],
+      "decision": "D-61 (b)",
+      "name": "no_slice_drop",
+      "numbers": {
+        "v2-bm25-pool-classic-ingest.mrr": 0.6887896825396825,
+        "v2-bm25-pool-classic-ingest.recall_at_10": 0.7544642857142857,
+        "v2-bm25-pool-classic-ingest.recall_at_5": 0.7455357142857143,
+        "v2-bm25-pool-classic-prechunked.mrr": 0.6697111631537861,
+        "v2-bm25-pool-classic-prechunked.recall_at_10": 0.7418032786885246,
+        "v2-bm25-pool-classic-prechunked.recall_at_5": 0.7254098360655737,
+        "v2-bm25-pool-lucene-ingest.mrr": 0.6996775793650793,
+        "v2-bm25-pool-lucene-ingest.recall_at_10": 0.7723214285714286,
+        "v2-bm25-pool-lucene-ingest.recall_at_5": 0.7633928571428571,
+        "v2-bm25-pool-lucene-prechunked.mrr": 0.6792740046838407,
+        "v2-bm25-pool-lucene-prechunked.recall_at_10": 0.7561475409836066,
+        "v2-bm25-pool-lucene-prechunked.recall_at_5": 0.7438524590163934,
+        "v2-bm25-tenant-classic-ingest.mrr": 0.7025297619047619,
+        "v2-bm25-tenant-classic-ingest.recall_at_10": 0.7723214285714286,
+        "v2-bm25-tenant-classic-ingest.recall_at_5": 0.7663690476190477,
+        "v2-bm25-tenant-classic-prechunked.mrr": 0.6826893052302888,
+        "v2-bm25-tenant-classic-prechunked.recall_at_10": 0.7561475409836066,
+        "v2-bm25-tenant-classic-prechunked.recall_at_5": 0.7438524590163934,
+        "v2-bm25-tenant-lucene-ingest.mrr": 0.7023809523809523,
+        "v2-bm25-tenant-lucene-ingest.recall_at_10": 0.7723214285714286,
+        "v2-bm25-tenant-lucene-ingest.recall_at_5": 0.7663690476190477,
+        "v2-bm25-tenant-lucene-prechunked.mrr": 0.6826893052302888,
+        "v2-bm25-tenant-lucene-prechunked.recall_at_10": 0.7561475409836066,
+        "v2-bm25-tenant-lucene-prechunked.recall_at_5": 0.7438524590163934,
+        "v2-default-pool-classic-ingest.mrr": 0.6886160714285714,
+        "v2-default-pool-classic-ingest.recall_at_10": 0.7604166666666666,
+        "v2-default-pool-classic-ingest.recall_at_5": 0.7485119047619048,
+        "v2-default-pool-classic-prechunked.mrr": 0.6676619828259173,
+        "v2-default-pool-classic-prechunked.recall_at_10": 0.7438524590163934,
+        "v2-default-pool-classic-prechunked.recall_at_5": 0.7315573770491803,
+        "v2-default-pool-lucene-ingest.mrr": 0.6998015873015873,
+        "v2-default-pool-lucene-ingest.recall_at_10": 0.7752976190476191,
+        "v2-default-pool-lucene-ingest.recall_at_5": 0.7633928571428571,
+        "v2-default-pool-lucene-prechunked.mrr": 0.6772248243559719,
+        "v2-default-pool-lucene-prechunked.recall_at_10": 0.7561475409836066,
+        "v2-default-pool-lucene-prechunked.recall_at_5": 0.7438524590163934,
+        "v2-default-tenant-classic-ingest.mrr": 0.7021329365079365,
+        "v2-default-tenant-classic-ingest.recall_at_10": 0.7723214285714286,
+        "v2-default-tenant-classic-ingest.recall_at_5": 0.7663690476190477,
+        "v2-default-tenant-classic-prechunked.mrr": 0.68064012490242,
+        "v2-default-tenant-classic-prechunked.recall_at_10": 0.7561475409836066,
+        "v2-default-tenant-classic-prechunked.recall_at_5": 0.7438524590163934,
+        "v2-default-tenant-lucene-ingest.mrr": 0.701984126984127,
+        "v2-default-tenant-lucene-ingest.recall_at_10": 0.7723214285714286,
+        "v2-default-tenant-lucene-ingest.recall_at_5": 0.7663690476190477,
+        "v2-default-tenant-lucene-prechunked.mrr": 0.68064012490242,
+        "v2-default-tenant-lucene-prechunked.recall_at_10": 0.7561475409836066,
+        "v2-default-tenant-lucene-prechunked.recall_at_5": 0.7438524590163934,
+        "voice-pool-classic-prechunked.mrr": 0.8111338797814207,
+        "voice-pool-classic-prechunked.recall_at_10": 0.8975409836065574,
+        "voice-pool-classic-prechunked.recall_at_5": 0.8975409836065574,
+        "voice-pool-lucene-prechunked.mrr": 0.8111338797814207,
+        "voice-pool-lucene-prechunked.recall_at_10": 0.8995901639344263,
+        "voice-pool-lucene-prechunked.recall_at_5": 0.8995901639344263
+      },
+      "offenders": [],
+      "passed": true,
+      "runs": [
+        "v2-default-pool-lucene-prechunked",
+        "v2-default-pool-classic-prechunked",
+        "v2-default-pool-lucene-ingest",
+        "v2-default-pool-classic-ingest",
+        "v2-default-tenant-lucene-prechunked",
+        "v2-default-tenant-classic-prechunked",
+        "v2-default-tenant-lucene-ingest",
+        "v2-default-tenant-classic-ingest",
+        "v2-bm25-pool-lucene-prechunked",
+        "v2-bm25-pool-classic-prechunked",
+        "v2-bm25-pool-lucene-ingest",
+        "v2-bm25-pool-classic-ingest",
+        "v2-bm25-tenant-lucene-prechunked",
+        "v2-bm25-tenant-classic-prechunked",
+        "v2-bm25-tenant-lucene-ingest",
+        "v2-bm25-tenant-classic-ingest",
+        "voice-pool-lucene-prechunked",
+        "voice-pool-classic-prechunked"
+      ]
+    },
+    {
+      "below_min_n": [],
+      "decision": "D-61 (c)",
+      "name": "all_zero",
+      "numbers": {
+        "v2-bm25-pool-classic-ingest.all_zero": 89,
+        "v2-bm25-pool-classic-ingest.class.all_negative_idf": 2,
+        "v2-bm25-pool-classic-ingest.class.mixed": 1,
+        "v2-bm25-pool-classic-ingest.class.no_term_overlap": 86,
+        "v2-bm25-pool-classic-ingest.classes.items_scored": 681,
+        "v2-bm25-pool-classic-ingest.items_scored": 681,
+        "v2-bm25-pool-classic-prechunked.all_zero": 84,
+        "v2-bm25-pool-classic-prechunked.class.all_negative_idf": 0,
+        "v2-bm25-pool-classic-prechunked.class.mixed": 1,
+        "v2-bm25-pool-classic-prechunked.class.no_term_overlap": 83,
+        "v2-bm25-pool-classic-prechunked.classes.items_scored": 533,
+        "v2-bm25-pool-classic-prechunked.items_scored": 533,
+        "v2-bm25-pool-lucene-ingest.all_zero": 86,
+        "v2-bm25-pool-lucene-ingest.items_scored": 681,
+        "v2-bm25-pool-lucene-ingest.still_all_zero.all_negative_idf": 0,
+        "v2-bm25-pool-lucene-ingest.still_all_zero.mixed": 0,
+        "v2-bm25-pool-lucene-ingest.still_all_zero.no_term_overlap": 86,
+        "v2-bm25-pool-lucene-ingest~v2-bm25-pool-classic-ingest.measured": 1,
+        "v2-bm25-pool-lucene-prechunked.all_zero": 83,
+        "v2-bm25-pool-lucene-prechunked.items_scored": 533,
+        "v2-bm25-pool-lucene-prechunked.still_all_zero.all_negative_idf": 0,
+        "v2-bm25-pool-lucene-prechunked.still_all_zero.mixed": 0,
+        "v2-bm25-pool-lucene-prechunked.still_all_zero.no_term_overlap": 83,
+        "v2-bm25-pool-lucene-prechunked~v2-bm25-pool-classic-prechunked.measured": 1,
+        "v2-bm25-tenant-classic-ingest.all_zero": 111,
+        "v2-bm25-tenant-classic-ingest.class.all_negative_idf": 10,
+        "v2-bm25-tenant-classic-ingest.class.mixed": 15,
+        "v2-bm25-tenant-classic-ingest.class.no_term_overlap": 86,
+        "v2-bm25-tenant-classic-ingest.classes.items_scored": 681,
+        "v2-bm25-tenant-classic-ingest.items_scored": 681,
+        "v2-bm25-tenant-classic-prechunked.all_zero": 93,
+        "v2-bm25-tenant-classic-prechunked.class.all_negative_idf": 10,
+        "v2-bm25-tenant-classic-prechunked.class.mixed": 0,
+        "v2-bm25-tenant-classic-prechunked.class.no_term_overlap": 83,
+        "v2-bm25-tenant-classic-prechunked.classes.items_scored": 533,
+        "v2-bm25-tenant-classic-prechunked.items_scored": 533,
+        "v2-bm25-tenant-lucene-ingest.all_zero": 86,
+        "v2-bm25-tenant-lucene-ingest.items_scored": 681,
+        "v2-bm25-tenant-lucene-ingest.still_all_zero.all_negative_idf": 0,
+        "v2-bm25-tenant-lucene-ingest.still_all_zero.mixed": 0,
+        "v2-bm25-tenant-lucene-ingest.still_all_zero.no_term_overlap": 86,
+        "v2-bm25-tenant-lucene-ingest~v2-bm25-tenant-classic-ingest.measured": 1,
+        "v2-bm25-tenant-lucene-prechunked.all_zero": 83,
+        "v2-bm25-tenant-lucene-prechunked.items_scored": 533,
+        "v2-bm25-tenant-lucene-prechunked.still_all_zero.all_negative_idf": 0,
+        "v2-bm25-tenant-lucene-prechunked.still_all_zero.mixed": 0,
+        "v2-bm25-tenant-lucene-prechunked.still_all_zero.no_term_overlap": 83,
+        "v2-bm25-tenant-lucene-prechunked~v2-bm25-tenant-classic-prechunked.measured": 1,
+        "v2-default-pool-classic-ingest.all_zero": 89,
+        "v2-default-pool-classic-ingest.class.all_negative_idf": 2,
+        "v2-default-pool-classic-ingest.class.mixed": 1,
+        "v2-default-pool-classic-ingest.class.no_term_overlap": 86,
+        "v2-default-pool-classic-ingest.classes.items_scored": 681,
+        "v2-default-pool-classic-ingest.items_scored": 681,
+        "v2-default-pool-classic-prechunked.all_zero": 84,
+        "v2-default-pool-classic-prechunked.class.all_negative_idf": 0,
+        "v2-default-pool-classic-prechunked.class.mixed": 1,
+        "v2-default-pool-classic-prechunked.class.no_term_overlap": 83,
+        "v2-default-pool-classic-prechunked.classes.items_scored": 533,
+        "v2-default-pool-classic-prechunked.items_scored": 533,
+        "v2-default-pool-lucene-ingest.all_zero": 86,
+        "v2-default-pool-lucene-ingest.items_scored": 681,
+        "v2-default-pool-lucene-ingest.still_all_zero.all_negative_idf": 0,
+        "v2-default-pool-lucene-ingest.still_all_zero.mixed": 0,
+        "v2-default-pool-lucene-ingest.still_all_zero.no_term_overlap": 86,
+        "v2-default-pool-lucene-ingest~v2-default-pool-classic-ingest.measured": 1,
+        "v2-default-pool-lucene-prechunked.all_zero": 83,
+        "v2-default-pool-lucene-prechunked.items_scored": 533,
+        "v2-default-pool-lucene-prechunked.still_all_zero.all_negative_idf": 0,
+        "v2-default-pool-lucene-prechunked.still_all_zero.mixed": 0,
+        "v2-default-pool-lucene-prechunked.still_all_zero.no_term_overlap": 83,
+        "v2-default-pool-lucene-prechunked~v2-default-pool-classic-prechunked.measured": 1,
+        "v2-default-tenant-classic-ingest.all_zero": 111,
+        "v2-default-tenant-classic-ingest.class.all_negative_idf": 10,
+        "v2-default-tenant-classic-ingest.class.mixed": 15,
+        "v2-default-tenant-classic-ingest.class.no_term_overlap": 86,
+        "v2-default-tenant-classic-ingest.classes.items_scored": 681,
+        "v2-default-tenant-classic-ingest.items_scored": 681,
+        "v2-default-tenant-classic-prechunked.all_zero": 93,
+        "v2-default-tenant-classic-prechunked.class.all_negative_idf": 10,
+        "v2-default-tenant-classic-prechunked.class.mixed": 0,
+        "v2-default-tenant-classic-prechunked.class.no_term_overlap": 83,
+        "v2-default-tenant-classic-prechunked.classes.items_scored": 533,
+        "v2-default-tenant-classic-prechunked.items_scored": 533,
+        "v2-default-tenant-lucene-ingest.all_zero": 86,
+        "v2-default-tenant-lucene-ingest.items_scored": 681,
+        "v2-default-tenant-lucene-ingest.still_all_zero.all_negative_idf": 0,
+        "v2-default-tenant-lucene-ingest.still_all_zero.mixed": 0,
+        "v2-default-tenant-lucene-ingest.still_all_zero.no_term_overlap": 86,
+        "v2-default-tenant-lucene-ingest~v2-default-tenant-classic-ingest.measured": 1,
+        "v2-default-tenant-lucene-prechunked.all_zero": 83,
+        "v2-default-tenant-lucene-prechunked.items_scored": 533,
+        "v2-default-tenant-lucene-prechunked.still_all_zero.all_negative_idf": 0,
+        "v2-default-tenant-lucene-prechunked.still_all_zero.mixed": 0,
+        "v2-default-tenant-lucene-prechunked.still_all_zero.no_term_overlap": 83,
+        "v2-default-tenant-lucene-prechunked~v2-default-tenant-classic-prechunked.measured": 1,
+        "voice-pool-classic-prechunked.all_zero": 11,
+        "voice-pool-classic-prechunked.class.all_negative_idf": 0,
+        "voice-pool-classic-prechunked.class.mixed": 0,
+        "voice-pool-classic-prechunked.class.no_term_overlap": 11,
+        "voice-pool-classic-prechunked.classes.items_scored": 430,
+        "voice-pool-classic-prechunked.items_scored": 430,
+        "voice-pool-lucene-prechunked.all_zero": 11,
+        "voice-pool-lucene-prechunked.items_scored": 430,
+        "voice-pool-lucene-prechunked.still_all_zero.all_negative_idf": 0,
+        "voice-pool-lucene-prechunked.still_all_zero.mixed": 0,
+        "voice-pool-lucene-prechunked.still_all_zero.no_term_overlap": 11,
+        "voice-pool-lucene-prechunked~voice-pool-classic-prechunked.measured": 1
+      },
+      "offenders": [],
+      "passed": true,
+      "runs": [
+        "v2-default-pool-lucene-prechunked",
+        "v2-default-pool-classic-prechunked",
+        "v2-default-pool-lucene-ingest",
+        "v2-default-pool-classic-ingest",
+        "v2-default-tenant-lucene-prechunked",
+        "v2-default-tenant-classic-prechunked",
+        "v2-default-tenant-lucene-ingest",
+        "v2-default-tenant-classic-ingest",
+        "v2-bm25-pool-lucene-prechunked",
+        "v2-bm25-pool-classic-prechunked",
+        "v2-bm25-pool-lucene-ingest",
+        "v2-bm25-pool-classic-ingest",
+        "v2-bm25-tenant-lucene-prechunked",
+        "v2-bm25-tenant-classic-prechunked",
+        "v2-bm25-tenant-lucene-ingest",
+        "v2-bm25-tenant-classic-ingest",
+        "voice-pool-lucene-prechunked",
+        "voice-pool-classic-prechunked"
+      ]
+    },
+    {
+      "below_min_n": [],
+      "decision": "D-61 (d)",
+      "name": "latency",
+      "numbers": {
+        "v2-bm25-pool-lucene-ingest.rerank.p50_ms": 1.0,
+        "v2-bm25-pool-lucene-ingest.rerank.p95_ms": 3.0,
+        "v2-bm25-pool-lucene-prechunked.rerank.p50_ms": 1.0,
+        "v2-bm25-pool-lucene-prechunked.rerank.p95_ms": 3.0,
+        "v2-bm25-tenant-lucene-ingest.rerank.p50_ms": 14.0,
+        "v2-bm25-tenant-lucene-ingest.rerank.p95_ms": 26.0,
+        "v2-bm25-tenant-lucene-prechunked.rerank.p50_ms": 12.0,
+        "v2-bm25-tenant-lucene-prechunked.rerank.p95_ms": 26.0,
+        "v2-default-pool-lucene-ingest.rerank.p50_ms": 1.0,
+        "v2-default-pool-lucene-ingest.rerank.p95_ms": 3.0,
+        "v2-default-pool-lucene-prechunked.rerank.p50_ms": 1.0,
+        "v2-default-pool-lucene-prechunked.rerank.p95_ms": 4.0,
+        "v2-default-tenant-lucene-ingest.rerank.p50_ms": 14.0,
+        "v2-default-tenant-lucene-ingest.rerank.p95_ms": 29.0,
+        "v2-default-tenant-lucene-prechunked.rerank.p50_ms": 15.0,
+        "v2-default-tenant-lucene-prechunked.rerank.p95_ms": 29.0,
+        "voice-pool-lucene-prechunked.rerank.p50_ms": 1.0,
+        "voice-pool-lucene-prechunked.rerank.p95_ms": 2.0
+      },
+      "offenders": [],
+      "passed": true,
+      "runs": [
+        "v2-default-pool-lucene-prechunked",
+        "v2-default-pool-lucene-ingest",
+        "v2-default-tenant-lucene-prechunked",
+        "v2-default-tenant-lucene-ingest",
+        "v2-bm25-pool-lucene-prechunked",
+        "v2-bm25-pool-lucene-ingest",
+        "v2-bm25-tenant-lucene-prechunked",
+        "v2-bm25-tenant-lucene-ingest",
+        "voice-pool-lucene-prechunked"
+      ]
+    },
+    {
+      "below_min_n": [],
+      "decision": "D-61 (e)",
+      "name": "refusal",
+      "numbers": {
+        "v2-bm25-pool-classic-ingest.correct_refusal_rate": 1.0,
+        "v2-bm25-pool-classic-ingest.false_answer_rate": 0.0,
+        "v2-bm25-pool-classic-ingest.false_refusal_rate": 0.19345238095238096,
+        "v2-bm25-pool-classic-prechunked.correct_refusal_rate": 1.0,
+        "v2-bm25-pool-classic-prechunked.false_answer_rate": 0.0,
+        "v2-bm25-pool-classic-prechunked.false_refusal_rate": 0.21721311475409835,
+        "v2-bm25-pool-lucene-ingest.correct_refusal_rate": 1.0,
+        "v2-bm25-pool-lucene-ingest.false_answer_rate": 0.0,
+        "v2-bm25-pool-lucene-ingest.false_refusal_rate": 0.19345238095238096,
+        "v2-bm25-pool-lucene-prechunked.correct_refusal_rate": 1.0,
+        "v2-bm25-pool-lucene-prechunked.false_answer_rate": 0.0,
+        "v2-bm25-pool-lucene-prechunked.false_refusal_rate": 0.21721311475409835,
+        "v2-bm25-tenant-classic-ingest.correct_refusal_rate": 1.0,
+        "v2-bm25-tenant-classic-ingest.false_answer_rate": 0.0,
+        "v2-bm25-tenant-classic-ingest.false_refusal_rate": 0.19345238095238096,
+        "v2-bm25-tenant-classic-prechunked.correct_refusal_rate": 1.0,
+        "v2-bm25-tenant-classic-prechunked.false_answer_rate": 0.0,
+        "v2-bm25-tenant-classic-prechunked.false_refusal_rate": 0.21721311475409835,
+        "v2-bm25-tenant-lucene-ingest.correct_refusal_rate": 1.0,
+        "v2-bm25-tenant-lucene-ingest.false_answer_rate": 0.0,
+        "v2-bm25-tenant-lucene-ingest.false_refusal_rate": 0.19345238095238096,
+        "v2-bm25-tenant-lucene-prechunked.correct_refusal_rate": 1.0,
+        "v2-bm25-tenant-lucene-prechunked.false_answer_rate": 0.0,
+        "v2-bm25-tenant-lucene-prechunked.false_refusal_rate": 0.21721311475409835,
+        "v2-default-pool-classic-ingest.correct_refusal_rate": 1.0,
+        "v2-default-pool-classic-ingest.false_answer_rate": 0.0,
+        "v2-default-pool-classic-ingest.false_refusal_rate": 0.19345238095238096,
+        "v2-default-pool-classic-prechunked.correct_refusal_rate": 1.0,
+        "v2-default-pool-classic-prechunked.false_answer_rate": 0.0,
+        "v2-default-pool-classic-prechunked.false_refusal_rate": 0.21721311475409835,
+        "v2-default-pool-lucene-ingest.correct_refusal_rate": 1.0,
+        "v2-default-pool-lucene-ingest.false_answer_rate": 0.0,
+        "v2-default-pool-lucene-ingest.false_refusal_rate": 0.19345238095238096,
+        "v2-default-pool-lucene-prechunked.correct_refusal_rate": 1.0,
+        "v2-default-pool-lucene-prechunked.false_answer_rate": 0.0,
+        "v2-default-pool-lucene-prechunked.false_refusal_rate": 0.21721311475409835,
+        "v2-default-tenant-classic-ingest.correct_refusal_rate": 1.0,
+        "v2-default-tenant-classic-ingest.false_answer_rate": 0.0,
+        "v2-default-tenant-classic-ingest.false_refusal_rate": 0.19345238095238096,
+        "v2-default-tenant-classic-prechunked.correct_refusal_rate": 1.0,
+        "v2-default-tenant-classic-prechunked.false_answer_rate": 0.0,
+        "v2-default-tenant-classic-prechunked.false_refusal_rate": 0.21721311475409835,
+        "v2-default-tenant-lucene-ingest.correct_refusal_rate": 1.0,
+        "v2-default-tenant-lucene-ingest.false_answer_rate": 0.0,
+        "v2-default-tenant-lucene-ingest.false_refusal_rate": 0.19345238095238096,
+        "v2-default-tenant-lucene-prechunked.correct_refusal_rate": 1.0,
+        "v2-default-tenant-lucene-prechunked.false_answer_rate": 0.0,
+        "v2-default-tenant-lucene-prechunked.false_refusal_rate": 0.21721311475409835,
+        "voice-pool-classic-prechunked.correct_refusal_rate": 0.4166666666666667,
+        "voice-pool-classic-prechunked.false_answer_rate": 0.5833333333333334,
+        "voice-pool-classic-prechunked.false_refusal_rate": 0.03278688524590164,
+        "voice-pool-lucene-prechunked.correct_refusal_rate": 0.4166666666666667,
+        "voice-pool-lucene-prechunked.false_answer_rate": 0.5833333333333334,
+        "voice-pool-lucene-prechunked.false_refusal_rate": 0.03278688524590164
+      },
+      "offenders": [],
+      "passed": true,
+      "runs": [
+        "v2-default-pool-lucene-prechunked",
+        "v2-default-pool-classic-prechunked",
+        "v2-default-pool-lucene-ingest",
+        "v2-default-pool-classic-ingest",
+        "v2-default-tenant-lucene-prechunked",
+        "v2-default-tenant-classic-prechunked",
+        "v2-default-tenant-lucene-ingest",
+        "v2-default-tenant-classic-ingest",
+        "v2-bm25-pool-lucene-prechunked",
+        "v2-bm25-pool-classic-prechunked",
+        "v2-bm25-pool-lucene-ingest",
+        "v2-bm25-pool-classic-ingest",
+        "v2-bm25-tenant-lucene-prechunked",
+        "v2-bm25-tenant-classic-prechunked",
+        "v2-bm25-tenant-lucene-ingest",
+        "v2-bm25-tenant-classic-ingest",
+        "voice-pool-lucene-prechunked",
+        "voice-pool-classic-prechunked"
+      ]
+    }
+  ],
+  "noise_floor": 0.02,
+  "noise_k": 3.0,
+  "notes": [
+    "Fixture corpus only: every gate, band, arm and the outcome rule were committed and pushed before any lucene run was made or looked at (D-37, D-61). Reference runs are single fixture runs, so the noise band against a reference is the noise floor (spread 0), as in phase_compare. Gate (c) counts, per arm, the items whose rerank scores in traces.jsonl are all 0, and reads the classes of each classic arm from <reuse>/classes/<run>.json (written by eval/harness/local-rerank-explain.mts from classic inputs only).",
+    "Pre-registered by plan 04.4-25 before any eval run with RAG_RERANK_LOCAL_IDF=lucene was made or looked at (D-37 of Phase 4.2, D-61); the gate run checks that the commit adding this file is an ancestor of HEAD and that the file is unchanged since.",
+    "Outcome rule, fixed in advance: every gate passes: the decision record says `gates PASS, owner decision pending` and work stops; any gate fails: the record lists the failing cells as measured and work stops. No retry with other bands, parameters, items, formulas or runs. The default `RAG_RERANK_LOCAL_IDF=classic` is not changed in either case; a change needs the owner's signature, its own plan through the config sync, refusal cells for the new model ids where a deployment uses calibrated cells, and the ship check once the gate population is `real`.",
+    "This spec is its own registration. The 04.4-22 spec eval/config/phase44-local-rerank-stats-comparison.json (sha256 37054fc730f9a5a943a0c54841af356440cee8e8060f758f8e60450792fe6b2e) is neither edited nor reused; its noise bands, slice rule, budgets, baselines, refusal metrics and characterization command are copied here unchanged.",
+    "Plan 04.4-23 committed the class census of the four default-configuration classic arms (eval/config/runs/v2-default.json, both fixture modes, pool and tenant statistics) before this registration; no count of all-zero items under lucene exists.",
+    "Voice classes are captured on the reranked query: the condensed standalone query when the query layer's condense step ran (status ok, kind condensed), otherwise the golden question (eval/harness/local-rerank-explain.mts rerankQueryOf); the statistics-read term check and the 1e-9 reproduction check apply unchanged.",
+    "The runs are produced one harness run at a time into <reuse>/harness/<run> from the config local_idf_run_config builds (the run the gate would start, made once); the classes of the nine classic arms are written by the explain tool to <reuse>/classes/<run>.json (a pool arm takes the candidate ids of the tenant capture of the same configuration and mode; the voice pair, which has no tenant arm, takes them from one extra classic voice capture with tenant statistics that is not an arm); then the gate is called once with --reuse.",
+    "The voice arms carry RAG_RERANKER=auto and an empty COHERE_API_KEY, so they rerank with local_bm25 (the voice base config names no reranker); the off-voice run carries no such env.",
+    "No tool of this plan writes eval/config/retrieval-params.json, eval/config/refusal-thresholds.json, a baseline or a refusal threshold."
+  ],
+  "passed": true,
+  "phase": "04.4",
+  "registration_commit": "8a4a0ca9c633674bc9e92c9161dd458cdd3d0714",
+  "report_only": [
+    {
+      "moves": [],
+      "note": "The Phase 4.4 scanned item (ingest, tenant statistics, default v2 configuration): first hit rank under lucene and under classic. Reported, not a gate.",
+      "numbers": {
+        "v2-default-tenant-classic-ingest.en-scanned-001.first_hit_rank": null,
+        "v2-default-tenant-lucene-ingest.en-scanned-001.first_hit_rank": null
+      },
+      "reference": "v2-default-tenant-classic-ingest",
+      "run": "v2-default-tenant-lucene-ingest"
+    },
+    {
+      "moves": [],
+      "note": "The same item in the bm25 lexical configuration (ingest, tenant statistics), under lucene and under classic. Reported, not a gate.",
+      "numbers": {
+        "v2-bm25-tenant-classic-ingest.en-scanned-001.first_hit_rank": null,
+        "v2-bm25-tenant-lucene-ingest.en-scanned-001.first_hit_rank": null
+      },
+      "reference": "v2-bm25-tenant-classic-ingest",
+      "run": "v2-bm25-tenant-lucene-ingest"
+    }
+  ],
+  "runs": [
+    {
+      "env": {
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "off-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6717896174863388
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6766036417173935
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.579558599695586
+        }
+      },
+      "run_config_hash": "cc22fd9afbb0bf7699645c7f3536b2d903039f6fc9ba4776b6a95b28cba5f675"
+    },
+    {
+      "env": {
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "ingest",
+      "name": "off-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.19047619047619047
+        },
+        "false_refusal_upper_95": 0.22919356091495752,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 63.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.6564851319315606
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.6692754290035982
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.7276785714285714
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.7217261904761905
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 306,
+          "value": 0.46294271269761467
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "8d3e392afee461e726e6ea146d55f6b5998023afc7b12b305d89da6adb7122ae"
+    },
+    {
+      "env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_LAYER": "true",
+        "RAG_QUERY_VOICE_TRANSFORMS": "condense_history,normalize_dates",
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "off-voice",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 0.4166666666666667
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.5833333333333334
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.03278688524590164
+        },
+        "false_refusal_upper_95": 0.058379432798456206,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 8.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.7888661202185792
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.7983094695504512
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.8627049180327869
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.8627049180327869
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 278,
+          "value": 0.2
+        }
+      },
+      "run_config_hash": "820183c7be6339b192d0adcecce44b7e3921d8e8882139dfc9d0d4ab52d7a817"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-default-pool-classic-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6676619828259173
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6783737709279082
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7438524590163934
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7315573770491803
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.12926723200695803
+        }
+      },
+      "run_config_hash": "82d5cd93bb7368f8659fb68b4bbefe66cf8525042e0d902398997897756e278b"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-default-pool-classic-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.19345238095238096
+        },
+        "false_refusal_upper_95": 0.23235676236409158,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 64.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.6886160714285714
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.6954723790560182
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.7604166666666666
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.7485119047619048
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 305,
+          "value": 0.12581967213114753
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "9f35f8593b21f10d398eab31579356850b08b55ce9a498de5ed8a272495009e3"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "lucene",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-default-pool-lucene-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6772248243559719
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6887297971975939
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7561475409836066
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7438524590163934
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.12926723200695803
+        }
+      },
+      "run_config_hash": "da2781e185d9cf5719e074acd23cf89dcef52b8e21d138f07e9ecc05cc9c0e19"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "lucene",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-default-pool-lucene-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.19345238095238096
+        },
+        "false_refusal_upper_95": 0.23235676236409158,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 64.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.6998015873015873
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.7092665469544064
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.7752976190476191
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.7633928571428571
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 305,
+          "value": 0.12581967213114753
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "74978d4e2d3f9af40c43ceec6d76033ff235828c480e54bd96d2db727bb626c4"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-default-tenant-classic-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.68064012490242
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6928252226384025
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7561475409836066
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7438524590163934
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.12926723200695803
+        }
+      },
+      "run_config_hash": "553d2cb11c37de82a7380f7113fb259966c167e24b6eff4673c519196200a05d"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-default-tenant-classic-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.19345238095238096
+        },
+        "false_refusal_upper_95": 0.23235676236409158,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 64.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.7021329365079365
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.713180436708004
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.7723214285714286
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.7663690476190477
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 305,
+          "value": 0.12581967213114753
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "d3227c48d7414ca1cec6c640fa794dbb30c74f768986389d0e92bb71946a872b"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "lucene",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-default-tenant-lucene-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.68064012490242
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6935026413206652
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7561475409836066
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7438524590163934
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.12926723200695803
+        }
+      },
+      "run_config_hash": "3a968b6927aa000b1f9656c3bef6b65c30c850fea50de99c81504a1c23231e92"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "lucene",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-default-tenant-lucene-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.19345238095238096
+        },
+        "false_refusal_upper_95": 0.23235676236409158,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 64.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.701984126984127
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.7118986612375474
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.7723214285714286
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.7663690476190477
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 305,
+          "value": 0.12581967213114753
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "cdefc09661e77b2576f696cae3febe0654be37666d6f14b3362ef40b2cbf710e"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-bm25-pool-classic-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.5555555555555556
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6697111631537861
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.677934367011054
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7418032786885246
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7254098360655737
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.12926723200695803
+        }
+      },
+      "run_config_hash": "8bc5d659bd433bc751b397ddbeb8eb7be5f53e94579e0eca3a7ec1da0a1b14f7"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-bm25-pool-classic-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.19345238095238096
+        },
+        "false_refusal_upper_95": 0.23235676236409158,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 64.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.6887896825396825
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.6941905401041899
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.7544642857142857
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.7455357142857143
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 305,
+          "value": 0.12581967213114753
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "a962fa2a65964aa011dab8366c3feef31196d20f91b67fed749a141d3e5f2a0f"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "lucene",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-bm25-pool-lucene-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6792740046838407
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6902423801747601
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7561475409836066
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7438524590163934
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.12926723200695803
+        }
+      },
+      "run_config_hash": "0b26b356bca30ac0ff62acdb4b9a23ba704d9ce40ea3a0709822f5a5a4e5ef20"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "lucene",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-bm25-pool-lucene-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.19345238095238096
+        },
+        "false_refusal_upper_95": 0.23235676236409158,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 64.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.6996775793650793
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.7085339831601828
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.7723214285714286
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.7633928571428571
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 305,
+          "value": 0.12581967213114753
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "cbc82ed28f3b6ed516569c3102406c1ad034e4a37664e3b7930f0acd5eee6f90"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-bm25-tenant-classic-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6826893052302888
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6943378056155687
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7561475409836066
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7438524590163934
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.12926723200695803
+        }
+      },
+      "run_config_hash": "d6950f9a05690b79718fe5b469cf0888be700575b6ef472a9cec83afa307c9f5"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-bm25-tenant-classic-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.19345238095238096
+        },
+        "false_refusal_upper_95": 0.23235676236409158,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 64.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.7025297619047619
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.7123658366649412
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.7723214285714286
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.7663690476190477
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 305,
+          "value": 0.12581967213114753
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "04b779c5250d270b9b5fa6ccb9dfd4b3fac6657ae92c15f8eb119917b91720a9"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "lucene",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "prechunked",
+      "name": "v2-bm25-tenant-lucene-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6826893052302888
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6950152242978314
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7561475409836066
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7438524590163934
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.12926723200695803
+        }
+      },
+      "run_config_hash": "b6ee505a75525cf3978e62e39b5ac0500849e451507bbdf7a9cc1e34b97da3ca"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "lucene",
+        "RAG_RERANK_LOCAL_STATS": "tenant"
+      },
+      "fixture_mode": "ingest",
+      "name": "v2-bm25-tenant-lucene-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.19345238095238096
+        },
+        "false_refusal_upper_95": 0.23235676236409158,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 64.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.7023809523809523
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.7122354088350638
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0625
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.7723214285714286
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.7663690476190477
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 305,
+          "value": 0.12581967213114753
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6923076923076923
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "run_config_hash": "03e86c903512386043e4229127b60459a2690cb00b2449af2b9fc5606aaa9ee7"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_LAYER": "true",
+        "RAG_QUERY_VOICE_TRANSFORMS": "condense_history,normalize_dates",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "classic",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "voice-pool-classic-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 0.4166666666666667
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.5833333333333334
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.03278688524590164
+        },
+        "false_refusal_upper_95": 0.058379432798456206,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.5555555555555556
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 8.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.8111338797814207
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.8226774983762043
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.8975409836065574
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.8975409836065574
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 278,
+          "value": 0.2
+        }
+      },
+      "run_config_hash": "ab7a516e6fc4e6241e689848fb3690c9dadfd89fe85af84d3cc079e460ba1a78"
+    },
+    {
+      "env": {
+        "COHERE_API_KEY": "",
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_LAYER": "true",
+        "RAG_QUERY_VOICE_TRANSFORMS": "condense_history,normalize_dates",
+        "RAG_RERANKER": "auto",
+        "RAG_RERANK_LOCAL_IDF": "lucene",
+        "RAG_RERANK_LOCAL_STATS": "pool"
+      },
+      "fixture_mode": "prechunked",
+      "name": "voice-pool-lucene-prechunked",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 0.4166666666666667
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.5833333333333334
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.03278688524590164
+        },
+        "false_refusal_upper_95": 0.058379432798456206,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 8.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.8111338797814207
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.8238698694105318
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.8995901639344263
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.8995901639344263
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 278,
+          "value": 0.2
+        }
+      },
+      "run_config_hash": "bceea99d983720f3eed8fafd0a4b981f313c1ae7d67a0fd1a347ef4580ea922f"
+    }
+  ],
+  "schema_version": 1,
+  "spec": "eval/config/phase44-local-rerank-idf-comparison.json",
+  "spec_sha256": "7d6b59c2da5305507ccb9285bfef9397b4f7a6985af7416466be4aad33ab6b27",
+  "variant": "local_rerank_idf"
+}
