@@ -421,6 +421,18 @@ The local reranker (`local_bm25`, the no-key resolution of `RAG_RERANKER=auto` a
 - **Refusal cells**: `local_bm25` scores are relative, so the threshold gate never applies a cell to it, in either mode; a future cell for `bm25-v2` would be stale for `bm25-v3-tenant` until `python -m rag_eval.calibrate refusal` recalibrates it.
 - **Status**: not flipped (`eval/decisions/04.4-local-rerank-stats.md`). The fixture gate removed every rerank order flip between the two lexical arms but failed the no-slice-drop gate on the scanned slice in ingest mode; the default changes only with the owner's signature.
 
+### Local reranker idf (`RAG_RERANK_LOCAL_IDF`)
+
+The idf form of the local reranker (`local_bm25`). The switch is query-side and acts only under `RAG_PIPELINE=v2`; a hosted reranker ignores it.
+
+- **`classic` (default)**: `ln((N - df + 0.5) / (df + 0.5))`. A term found in half or more of the documents gets an idf of zero or below, so a request whose shared terms are all common reranks to all zeros. Models `bm25-v2` (pool) and `bm25-v3-tenant` (tenant statistics), unchanged.
+- **`lucene`**: `ln(1 + (N - df + 0.5) / (df + 0.5))`, the form the SQL lexical leg `rag_bm25_search_chunks` already uses, under pool and tenant statistics alike. K1, B, the df clamp, the tokenizer and the tenant-to-pool fallback are unchanged. A candidate that shares a query term always scores above zero.
+- **Model ids under lucene**: `bm25-v4-lucene` for pool statistics (also on a tenant-read fallback).
+  `bm25-v4-lucene-tenant` when tenant statistics served.
+- **Refusal cells**: a cell calibrated for `bm25-v2` or `bm25-v3-tenant` is stale for the lucene model ids and never applies to them until `python -m rag_eval.calibrate refusal` recalibrates it. Today no cell applies to `local_bm25` in either mode, because its scores are relative.
+- **Evidence**: the pre-registered fixture comparison (`eval/config/phase44-local-rerank-idf-comparison.json`, report `eval/reports/phase-04.4-local-rerank-idf/`) passed all five gates. Under lucene, every remaining all-zero item shares no query term with any candidate.
+- **Status**: not flipped (`eval/decisions/04.4-local-rerank-idf.md`). The default changes only with the owner's signature, its own plan through the config sync and the ship check.
+
 ## Evaluation workflow
 
 Every change to retrieval or answers is proven against a baseline before it ships. Commands run from `eval/` with `uv run python -m ...`, or from the root with `uv run --directory eval python -m ...`.

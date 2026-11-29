@@ -691,3 +691,28 @@ describe('AGENTS.md reflects the Phase 6.2 query layer additions (06.2-32)', () 
     }
   });
 });
+
+describe('AGENTS.md reflects the Phase 4.4 local reranker idf switch (04.4-25)', () => {
+  const start = AGENTS.indexOf('### True BM25 lexical scoring (Phase 4.4)');
+  const end = AGENTS.indexOf('\n### ', start + 1);
+  const block = start >= 0 ? AGENTS.slice(start, end) : '';
+  const line = block.split('\n').find((entry) => entry.startsWith('- Local reranker idf:')) ?? '';
+
+  test('the switch sits in the Phase 4.4 block, after the local statistics line', () => {
+    expect(line).not.toBe('');
+    expect(block.indexOf('- Local reranker statistics:')).toBeGreaterThan(-1);
+    expect(block.indexOf('- Local reranker idf:')).toBeGreaterThan(block.indexOf('- Local reranker statistics:'));
+  });
+
+  test.each([
+    '`RAG_RERANK_LOCAL_IDF=classic` (default; `lucene`',
+    'effective only under `RAG_PIPELINE=v2` and only for the `local_bm25` reranker',
+    '`ln(1 + (N - df + 0.5) / (df + 0.5))`',
+    '`bm25-v4-lucene` (pool)',
+    '`bm25-v4-lucene-tenant` (tenant statistics served)',
+    'stale for it until `python -m rag_eval.calibrate refusal` recalibrates it',
+    'Not flipped: `eval/decisions/04.4-local-rerank-idf.md`',
+  ])('states %s', (fragment) => {
+    expect(line).toContain(fragment);
+  });
+});
