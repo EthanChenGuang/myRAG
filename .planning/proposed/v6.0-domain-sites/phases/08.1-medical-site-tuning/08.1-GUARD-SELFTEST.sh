@@ -651,12 +651,19 @@ k1() { run_line CAND.K1 r-ck1 "${1:-yes}" "$hc" 120; run_line REF-B.K1 r-bk1 yes
 k2_none() { for r in CAND.K2 REF-B.K2 REF-A.K2; do echo "$r: not run (precondition)"; done; }
 k2_ran() { run_line CAND.K2 r-ck2 yes "$hb" 80; run_line REF-B.K2 r-bk2 yes "$hb" 80; run_line REF-A.K2 r-ak2 yes "$hb" 80; }
 read18() { cat "$rec/18-s0.md"; echo 'SCORECARD owner start: 2026-12-16'; }
-num18() { # verdict, exit code, passed, target_delta, reads...
-  local reads; reads="$(printf '%s, ' "${@:5}")"
-  printf '{"read": true, "verdict": "%s", "reads": [%s], "ship_check": {"vs_ref_b": {"exit_code": %s, "passed": %s, "target_delta": %s}}}\n' "$1" "${reads%, }" "$2" "$3" "$4"
+num18() { # verdict, exit code, passed, target_delta, reads...; the reason codes: none with exit 0, else $ship_reasons
+  local reads codes=''; reads="$(printf '%s, ' "${@:5}")"
+  [ "$2" = 0 ] || codes="${ship_reasons:-\"target_not_improved\"}"
+  printf '{"read": true, "verdict": "%s", "reads": [%s], "ship_check": {"vs_ref_b": {"exit_code": %s, "passed": %s, "target_delta": %s, "reasons": [%s]}}}\n' "$1" "${reads%, }" "$2" "$3" "$4" "$codes"
 }
-n_k1=("$(num_run CAND.K1 r-ck1 true "$hc" 120)" "$(num_run REF-B.K1 r-bk1 true "$hc" 120)" "$(num_run REF-A.K1 r-ak1 true "$hc" 120)")
-n_k2=("$(num_run CAND.K2 r-ck2 true "$hb" 80)" "$(num_run REF-B.K2 r-bk2 true "$hb" 80)" "$(num_run REF-A.K2 r-ak2 true "$hb" 80)")
+# the figures the rule lines follow from (amendment paragraph 15):
+# fk1 [faithfulness] [answer_relevance] [false answers on no_answer] [p50] [p95] [invalid citations]; fk2 [recall_at_5] [recall_at_10] [mrr] [false refusals]
+fk1() { printf '"faithfulness": %s, "answer_relevance": %s, "false_answer_rate_no_answer": %s, "p50_ms": %s, "p95_ms": %s, "invalid_citation_rate": %s' "${1:-0.90}" "${2:-0.85}" "${3:-0.03}" "${4:-700}" "${5:-1500}" "${6:-0}"; }
+fk2() { printf '"recall_at_5": %s, "recall_at_10": %s, "mrr": %s, "false_refusal_rate": %s' "${1:-0.70}" "${2:-0.80}" "${3:-0.60}" "${4:-0.05}"; }
+ck1() { num_run CAND.K1 r-ck1 true "$hc" 120 "$(fk1 "$@")"; }
+bk1() { num_run REF-B.K1 r-bk1 true "$hc" 120 "$(fk1 "$@")"; }
+n_k1=("$(ck1)" "$(bk1)" "$(num_run REF-A.K1 r-ak1 true "$hc" 120)")
+n_k2=("$(num_run CAND.K2 r-ck2 true "$hb" 80 "$(fk2)")" "$(num_run REF-B.K2 r-bk2 true "$hb" 80 "$(fk2)")" "$(num_run REF-A.K2 r-ak2 true "$hb" 80)")
 l_k1=("$(ledger_line v3-candidate r-ck1)" "$(ledger_line ref-b r-bk1)" "$(ledger_line ref-a r-ak1)")
 l_k2=("$(ledger_line v3-candidate.benchmark r-ck2)" "$(ledger_line ref-b.benchmark r-bk2)" "$(ledger_line ref-a.benchmark r-ak2)")
 na='not applicable (REF-B stable)'; nofit='not applicable (no fit)'
@@ -692,20 +699,22 @@ ledger "${l_k1[@]}" "${l_k2[@]}"
 t C5-t PASS "ok ledger after: 6 lines" "six reads, each with its line and its ledger line" chk ledger after "$rec/18-k2.md" "$rec/18-k2.json"
 t C4-t2 PASS "ok verdict better" "better with the benchmark read and passed" chk verdict "$rec/18-k2.md" "$rec/18-k2.json" "$rec/07.md"
 swap "$rec/18-k2.md" "$rec/18-k2-f1.md" 's/^K2: pass$/K2: fail (recall_at_10 beyond band)/'
-t C4-f1 FAIL "verdict is not what the rule lines give" "'better' next to 'K2: fail'" chk verdict "$rec/18-k2-f1.md" "$rec/18-k2.json" "$rec/07.md"
+num18 better 0 true 0.06 "${n_k1[@]}" "$(num_run CAND.K2 r-ck2 true "$hb" 80 "$(fk2 0.70 0.70)")" "${n_k2[1]}" "${n_k2[2]}" > "$rec/18-k2-low.json"
+t C4-f1 FAIL "verdict is not what the rule lines give" "'better' next to 'K2: fail'" chk verdict "$rec/18-k2-f1.md" "$rec/18-k2-low.json" "$rec/07.md"
 swap "$rec/18-k2.md" "$rec/18-k2-f2.md" 's/^K2: pass$/K2: not applicable (no fit)/'
 t C4-f2 FAIL "go together" "'K2: not applicable' although the benchmark reads ran" chk verdict "$rec/18-k2-f2.md" "$rec/18-k2.json" "$rec/07.md"
 { read18; k1; run_line CAND.K2 r-ck2 yes "$hb" 80; echo 'REF-B.K2: not run (cap)'; run_line REF-A.K2 r-ak2 yes "$hb" 80; rules18 'exit 0' pass pass "$na" pass pass pass pass pass pass; echo 'scorecard verdict: better'; } > "$rec/18-k2-f3.md"
 t C4-f3 FAIL "'K2: fail (not read)' holds exactly when" "'K2: pass' although REF-B's benchmark read did not run" chk verdict "$rec/18-k2-f3.md" "$rec/18-k2.json" "$rec/07.md"
 
 ledger "${l_k1[@]}"
-swap "$rec/18.md" "$rec/18-f1.md" 's/^S-4: pass$/S-4: fail (false answers 0.09)/'
-t C4-f4 FAIL "verdict is not what the rule lines give" "'better' next to 'S-4: fail'" chk verdict "$rec/18-f1.md" "$rec/18.json" "$rec/07.md"
+swap "$rec/18.md" "$rec/18-f1.md" 's/^S-5: pass$/S-5: fail (p95 2400)/'
+num18 better 0 true 0.06 "$(ck1 0.90 0.85 0.03 700 2400)" "${n_k1[1]}" "${n_k1[2]}" > "$rec/18-slow.json"
+t C4-f4 FAIL "verdict is not what the rule lines give" "'better' next to 'S-5: fail'" chk verdict "$rec/18-f1.md" "$rec/18-slow.json" "$rec/07.md"
 swap "$rec/18.md" "$rec/18-f2.md" 's/^S-2: pass$/S-2: fail/'
 t C4-f5 FAIL "go together" "'S-2: fail' next to a ship check that exited 0" chk verdict "$rec/18-f2.md" "$rec/18.json" "$rec/07.md"
 num18 better 1 false 0.06 "${n_k1[@]}" > "$rec/18-f3.json"
 t C4-f6 FAIL "is not the result in the number file" "the record says exit 0, the number file exit 1" chk verdict "$rec/18.md" "$rec/18-f3.json" "$rec/07.md"
-{ read18; k1; k2_none; rules18 'exit 1' pass 'fail (target_not_improved)' "$na" pass pass pass pass "$nofit" pass; echo 'scorecard verdict: no_gain'; } > "$rec/18-ng-f.md"
+{ read18; k1; k2_none; rules18 'exit 1' pass 'fail (target_not_improved)' "$na" pass pass pass pass "$nofit" pass; echo 'ledger lines appended: 3'; echo 'scorecard verdict: no_gain'; } > "$rec/18-ng-f.md"
 num18 no_gain 1 false 0.01 "${n_k1[@]}" > "$rec/18-ng.json"
 t C4-f7 FAIL "must name exactly: S-2" "no_gain without its 'failing rules:' line" chk verdict "$rec/18-ng-f.md" "$rec/18-ng.json" "$rec/07.md"
 { cat "$rec/18-ng-f.md"; echo 'failing rules: S-2'; } > "$rec/18-ng.md"
@@ -726,7 +735,7 @@ t C4-f10 FAIL "verdict is not what the rule lines give" "'better' next to 'S-2s:
 t C3-f3 FAIL "the ship check ran although" "'better' resting on a K1 read with valid=no" chk verdict "$rec/18-inv-f1.md" "$rec/18.json" "$rec/07.md"
 { read18; echo 'CAND.K1: not run (cap)'; run_line REF-B.K1 r-bk1 yes "$hc" 120; run_line REF-A.K1 r-ak1 yes "$hc" 120; k2_none; rules18 'exit 0' pass pass "$na" pass pass pass pass "$nofit" pass; echo 'scorecard verdict: better'; } > "$rec/18-inv-f2.md"
 t C3-f4 FAIL "the ship check ran although" "'better' resting on a K1 read that did not run" chk verdict "$rec/18-inv-f2.md" "$rec/18.json" "$rec/07.md"
-{ read18; k1 no; echo 'CAND.K1 invalid: incomplete run'; k2_none; rules18 'not run (invalid read)' pass fail "$na" 'fail (no answers)' 'fail (not read)' 'fail (not read)' pass "$nofit" 'fail (not read)'; echo 'scorecard verdict: no_gain'; echo 'failing rules: R0-7, S-2, S-3, S-4, S-5, K3'; } > "$rec/18-inv.md"
+{ read18; k1 no; echo 'CAND.K1 invalid: incomplete run'; k2_none; rules18 'not run (invalid read)' pass fail "$na" 'fail (no answers)' 'fail (not read)' 'fail (not read)' pass "$nofit" 'fail (not read)'; echo 'ledger lines appended: 3'; echo 'scorecard verdict: no_gain'; echo 'failing rules: R0-7, S-2, S-3, S-4, S-5, K3'; } > "$rec/18-inv.md"
 num18 no_gain 1 false 0.0 "$(num_run CAND.K1 r-ck1 false "$hc" 120)" "${n_k1[1]}" "${n_k1[2]}" > "$rec/18-inv.json"
 t C3-t2 PASS "ok verdict no_gain" "an invalid K1 read: no ship check, no_gain, R0-7 first" chk verdict "$rec/18-inv.md" "$rec/18-inv.json" "$rec/07.md"
 
@@ -1219,7 +1228,7 @@ t LIC-f13 FAIL "does not carry 'training use: owner decision (2026-12-02)'" "the
 c1owner='use: yes for internal evaluation; training use: owner decision (2026-12-02), beyond the licence text, given knowingly'
 c1cell="$c1owner"; lic_full "$t1" "$c1" "$b1" "$c1t"
 t LIC-t4 PASS "checked=T1,C1" "the owner's later line for the corpus row names training, and the row states the owner's decision" chk licence "$rec/lic-t.md" T1 --training C1
-t LIC-f11 FAIL "B1: the row's decision does not name training" "the benchmark row asked as training data" chk licence "$rec/lic-t.md" --training B1
+t LIC-f11 FAIL "B1: the row is never trained on" "the benchmark row asked as training data" chk licence "$rec/lic-t.md" --training B1
 lic_full "$t1" "$c1" "$b1" "$c1t" 'T10: use: yes with condition (2026-12-02) condition names training'
 t LIC-f14 FAIL "T10: the register marks the row 'not used:'" "a row with neither a verified licence nor a place in the tables' open rows: the training ending does not open it" chk licence "$rec/lic-t.md" T1 --training C1
 c1cell=''
@@ -1246,7 +1255,7 @@ ft shown 'fine-tune host: cloud GPU per run (2026-12-03)' "$c1t" > "$rec/ft-t3.m
 t FT-t3 PASS "ok finetune: the arm runs" "the corpus row names training: the arm runs, with the copied line" chk finetune "$rec/ft-t3.md" C1
 ft shown 'fine-tune host: cloud GPU per run (2026-12-03)' > "$rec/ft-f7.md"
 t FT-f7 FAIL "C1: the record's 'use:' line is not the last one" "the arm runs without the copied licence line" chk finetune "$rec/ft-f7.md" C1
-ft shown 'fine-tune arm: not run (egress decision)' "$c1t" > "$rec/ft-t4.md"
+ft shown 'fine-tune host: cloud GPU per run (2026-12-03)' 'fine-tune arm: not run (egress decision)' "$c1t" > "$rec/ft-t4.md"
 t FT-t4 PASS "ok finetune: egress decision" "licensed, and stopped by the egress decision of the host" chk finetune "$rec/ft-t4.md" C1
 t FT-f8 FAIL "stands exactly while a listed licence row does not name training" "a second training row that does not name training" chk finetune "$rec/ft-t3.md" C1 B1
 # the outcomes registered with amendment paragraph 14: no headroom line at all, the training guard, the mining audit
@@ -1261,7 +1270,8 @@ t FT-f12 FAIL "stand only in a record without a 'headroom:' line" "'headroom not
 ft shown 'MEMORY: not run (owner decision)' 'fine-tune host: cloud GPU per run (2026-12-03)' "$c1t" > "$rec/ft-f13.md"
 t FT-f13 FAIL "stand only in a record without a 'headroom:' line" "the in-memory not-run line next to a headroom line" chk finetune "$rec/ft-f13.md" C1
 guard3='train-role check: non-train documents in bundle train split = 3'; guard0='train-role check: non-train documents in bundle train split = 0'
-ft shown "$c1t" "$guard3" 'fine-tune arm: not run (training guard)' > "$rec/ft-t6.md"
+fthost='fine-tune host: cloud GPU per run (2026-12-03)'
+ft shown "$c1t" "$fthost" "$guard3" 'fine-tune arm: not run (training guard)' > "$rec/ft-t6.md"
 t FT-t6 PASS "ok finetune: training guard" "three non-train documents in the bundle: the arm stops with its registered reason" chk finetune "$rec/ft-t6.md" C1
 ft shown "$c1t" "$guard3" 'generated queries: 100' > "$rec/ft-f14.md"
 t FT-f14 FAIL "stands exactly next to a train-role check that reads a number other than 0" "three non-train documents in the bundle, and the arm goes on" chk finetune "$rec/ft-f14.md" C1
@@ -1274,7 +1284,7 @@ t FT-f16 FAIL "stands exactly next to a train-role check that reads a number oth
 ft shown "$c1t" 'train-role check: none found' > "$rec/ft-f16b.md"
 t FT-f16b FAIL "at most one line 'train-role check: non-train documents in bundle train split = <n>'" "a train-role line outside its form" chk finetune "$rec/ft-f16b.md" C1
 audit='mining audit: above its limit (exit 6)'
-ft shown "$c1t" "$guard0" 'mining audit budget: $0.05' "$audit" 'fine-tune arm: not run (mining audit)' > "$rec/ft-t7.md"
+ft shown "$c1t" "$fthost" "$guard0" 'mining audit budget: $0.05' "$audit" 'fine-tune arm: not run (mining audit)' > "$rec/ft-t7.md"
 t FT-t7 PASS "ok finetune: mining audit" "the false-negative audit ended above its limit: the arm stops with its registered reason" chk finetune "$rec/ft-t7.md" C1
 ft shown "$c1t" "$guard0" "$audit" 'mined pairs: 3900' > "$rec/ft-f17.md"
 t FT-f17 FAIL "stands exactly next to the line 'mining audit: above its limit (exit 6)'" "the audit ended above its limit, and the arm goes on" chk finetune "$rec/ft-f17.md" C1
@@ -1403,6 +1413,207 @@ rm "$cbr/05.md"; g "$work/cb2" add -A eval/reports; g "$work/cb2" commit -q -m "
 t CB-f5 FAIL "both files were first committed in one commit" "the later record was deleted again: its first commit still counts" in_copy cb2 committed-before "$cbr/03.md" "$cbr/05.md"
 t CB-f6 FAIL "usage: committed-before" "one file only" in_copy cb2 committed-before "$cbr/03.md"
 t CB-f7 FAIL "does not lie inside the repository" "a file outside the repository" in_copy cb2 committed-before "$cbr/03.md" "$rec/reg.md"
+
+# ---- amendment paragraph 15 (plan check, iteration 4) -------------------------------------------------------------------
+
+# B4-1: a keyed line stands alone. A truthful record, then the same record with one contradicting line (the ten false
+# records of the plan check), read by "one" as the plans read them.
+printf '%s\n' 'G04-1: pass' 'G04-2: pass' 're-apply: no error' 'stale chunks: 0' 'lexstats check: exit 0' 'G04-3: pass (1990 of 2000 ready)' 'G04-6: pass (0 candidates in 5 items)' 'G04-7: pass' \
+  'no group in two roles: yes' 'every file in one group: yes' 'golden v1 contract: valid' 'eval route ready' > "$rec/key.md"
+t KEY-t1 PASS "ok one (11 patterns)" "eleven pass lines, each alone for its key" chk one "$rec/key.md" 'G04-1: pass' 'G04-2: pass' 're-apply: no error' 'stale chunks: 0' 'lexstats check: exit 0' \
+  'G04-3: pass \([0-9]+ of [0-9]+ ready\)' 'G04-6: pass \(0 candidates in 5 items\)' 'G04-7: pass' 'no group in two roles: yes' 'every file in one group: yes' 'golden v1 contract: valid'
+key_f() { # id, the contradicting line, what, the pattern the plan reads
+  { cat "$rec/key.md"; echo "$2"; } > "$rec/key-$1.md"
+  t "$1" FAIL "with another value than the line the check reads" "$3" chk one "$rec/key-$1.md" "$4"
+}
+key_f KEY-f1 'G04-2: fail (3)' "'G04-2: pass' next to 'G04-2: fail (3)'" 'G04-2: pass'
+key_f KEY-f2 're-apply: error 42P07' "'re-apply: no error' next to 're-apply: error 42P07'" 're-apply: no error'
+key_f KEY-f3 'stale chunks: 12' "'stale chunks: 0' next to 'stale chunks: 12'" 'stale chunks: 0'
+key_f KEY-f4 'lexstats check: exit 1' "'lexstats check: exit 0' next to 'exit 1'" 'lexstats check: exit 0'
+key_f KEY-f5 'G04-3: fail (10 of 2000 ready)' "'G04-3: pass (...)' next to 'G04-3: fail (10 of 2000 ready)'" 'G04-3: pass \([0-9]+ of [0-9]+ ready\)'
+key_f KEY-f6 'G04-6: fail (3 candidates)' "'G04-6: pass' next to 'G04-6: fail (3 candidates)'" 'G04-6: pass \(0 candidates in 5 items\)'
+key_f KEY-f7 'G04-7: fail (switch changed)' "'G04-7: pass' next to 'G04-7: fail (switch changed)'" 'G04-7: pass'
+key_f KEY-f8 'no group in two roles: no' "'no group in two roles: yes' next to '...: no'" 'no group in two roles: yes'
+key_f KEY-f9 'every file in one group: no' "'every file in one group: yes' next to '...: no'" 'every file in one group: yes'
+key_f KEY-f10 'golden v1 contract: invalid (3 errors)' "'golden v1 contract: valid' next to 'invalid (3 errors)'" 'golden v1 contract: valid'
+key_f KEY-f11 ' G04-2 :fail' "the contradicting line hidden by indent and spacing" 'G04-2: pass'
+t KEY-f12 FAIL "with another value than the line the check reads" "the same through 'line'" chk line "$rec/key-KEY-f1.md" 'G04-2: pass'
+t KEY-f13 FAIL "with another value than the line the check reads" "the same through 'share': a pass share next to a fail line" chk share "$rec/key-KEY-f5.md" 'G04-3: pass \(([0-9]+) of ([0-9]+) ready\)' 0.99
+t KEY-f14 FAIL "with another value than the line the check reads" "the same through 'calc --line'" chk calc --line ready,total "$rec/key-KEY-f5.md" 'G04-3: pass \(([0-9]+) of ([0-9]+) ready\)' --assert 'ready <= total'
+t KEY-f15 FAIL "with another value than the line the check reads" "the same through 'each'" chk each "$rec/key-KEY-f7.md" 'G04-%L: pass' 7
+t KEY-f16 FAIL "with another value than the line the check reads" "the same through 'copied': the copy holds a second value for the key" chk copied "$rec/key-KEY-f3.md" "$rec/key.md" 'stale chunks: 0'
+t KEY-f17 FAIL "with another value than the line the check reads" "the same through 'implies ... has'" chk implies "$rec/key.md" 'G04-1: .+' 'G04-1: pass' has "$rec/key-KEY-f2.md" 're-apply: no error'
+printf '%s\n' 'READINESS: not run (owner decision)' 'READINESS: started after all' > "$rec/key-skip.md"
+t KEY-f18 FAIL "no skip: line 2 carries the key 'READINESS'" "a skip line next to a second line for its key" chk skipped "$rec/key-skip.md" --line 'READINESS: not run \(owner decision\)'
+t KEY-t2 PASS "ok calc (1 assertions)" "'calc --first' and '--last' read a key that repeats by their own meaning" chk calc --first a "$rec/key-KEY-f3.md" 'stale chunks: ([0-9]+)' --last b "$rec/key-KEY-f3.md" 'stale chunks: ([0-9]+)' --assert 'b >= a'
+# keys that repeat by rule: a cap approved again (R0-5), one owner start per day (R0-11), a new gates commit after an
+# amendment (R0-3), the lock taken and released (R0-6); steps, run lines and readings have a key each
+{ echo 'registered before run'; echo "gates commit: $first"; echo "gates commit: $gc"; echo "gates file sha256: $hc"; echo "gates file sha256: $gh"
+  echo 'BENCH cap approved: $3.00 (2026-12-01)'; echo 'BENCH cap approved: $4.00 (2026-12-05)'; echo 'BENCH owner start: 2026-12-02'; echo 'BENCH owner start: 2026-12-06'
+  echo 'BENCH step 1 estimate: $0.00 (read; supabase; items=1; certain; read-only; run=a)'; echo 'BENCH step 1 actual: $0.00'
+  echo 'BENCH step 2 estimate: $0.00 (download; agency; items=4; certain; read-only; run=b)'; echo 'BENCH step 2 actual: $0.00'
+  run_line V0 r-v0 yes; run_line L0 r-l0 yes; echo 'V0 vs REF-A recall_at_10: shown better'; echo 'V0 vs REF-B recall_at_10: no difference shown'
+  echo 'TRACER: not run (owner decision)'; echo 'tracer: pass'; echo 'deployment lock: taken'; echo 'deployment lock: released'; echo 'BENCH spend: $0.00'; } > "$rec/key-rep.md"
+t KEY-t3 PASS "ok one (10 patterns)" "lines the rules register as repeating, and one line per step, run and reading" chk one "$rec/key-rep.md" "gates commit: $gc" "gates file sha256: $gh" 'BENCH cap approved: \$3\.00 \(2026-12-01\)' \
+  'BENCH owner start: 2026-12-02' 'BENCH step 1 estimate: \$0\.00 \(read; .+\)' 'BENCH step 2 actual: \$0\.00' 'V0 vs REF-B recall_at_10: no difference shown' 'tracer: pass' 'deployment lock: taken' 'deployment lock: released'
+c1cell="$c1owner"; lic_full "$t1" "$c1" "$b1" "$c1t"
+t KEY-t4 PASS "ok one (2 patterns)" "a register's decisions log keeps every line of a row: both C1 lines are read" chk one "$base/$P/08.1-LICENCE-REGISTER.md" 'C1: use: yes with condition \(2026-11-28\)' 'C1: use: yes with condition \(2026-12-02\) condition names training'
+cp "$base/$P/08.1-LICENCE-REGISTER.md" "$rec/key-register-copy.md"
+t KEY-f19 FAIL "with another value than the line the check reads" "the same two lines in a file that is no register" chk one "$rec/key-register-copy.md" 'C1: use: yes with condition \(2026-11-28\)'
+{ echo 'slice below 51: colloquial n=35'; echo 'slice below 51: no_answer n=49'; } > "$rec/key-slice.md"
+t KEY-t5 PASS "ok calc (1 assertions)" "one slice line per category below 51 (G16-2): each is read beside the other" chk calc --line 'c=-1' "$rec/key-slice.md" 'slice below 51: colloquial n=([0-9]+)' --line 'n=-1' "$rec/key-slice.md" 'slice below 51: no_answer n=([0-9]+)' --line 'g=-1' "$rec/key-slice.md" 'slice below 51: general n=([0-9]+)' --assert 'c == 35 and n == 49 and g == -1'
+{ echo 'slice below 51: colloquial n=35'; echo 'slice below 51: colloquial n=40'; } > "$rec/key-slice-f.md"
+t KEY-f20 FAIL "calc:" "the same category on two slice lines" chk calc --line 'c=-1' "$rec/key-slice-f.md" 'slice below 51: colloquial n=([0-9]+)' --assert 'c == 35'
+
+# A4-1: precondition (3) of G15-1, the host decision
+ft7='E7 evaluation use: allowed (2026-12-04)'; ft6='E6 evaluation use: allowed (2026-12-04)'
+egress "$ft7" "$ft6"
+ft shown "$fthost" 'fine-tune arm: not run (owner decision)' "$c1t" > "$rec/ft-f22.md"
+t FT-f22 FAIL "is a step the owner did not start (R0-11)" "the host chosen, 'owner decision', and nothing of precondition (4) on the record" chk finetune "$rec/ft-f22.md" C1
+ft shown "$fthost" "$ft7" "$ft6" 'fine-tune arm: not run (owner decision)' "$c1t" > "$rec/ft-t8.md"
+t FT-t8 PASS "ok finetune: owner decision" "the host chosen, both egress rows allowed and copied: a step the owner did not start" chk finetune "$rec/ft-t8.md" C1
+egress 'E7 evaluation use: refused (2026-12-04)' "$ft6"
+ft shown "$fthost" 'E7 evaluation use: refused (2026-12-04)' "$ft6" 'fine-tune arm: not run (owner decision)' "$c1t" > "$rec/ft-f28.md"
+t FT-f28 FAIL "is a step the owner did not start (R0-11)" "the host chosen and refused by the egress register, recorded as an owner decision" chk finetune "$rec/ft-f28.md" C1
+egress "$ft7" "$ft6"
+ft shown 'fine-tune host: none (2026-12-03)' 'fine-tune arm: not run (owner decision)' "$c1t" > "$rec/ft-t9.md"
+t FT-t9 PASS "ok finetune: owner decision" "the owner chose no host" chk finetune "$rec/ft-t9.md" C1
+ft shown 'fine-tune arm: not run (owner decision)' "$c1t" > "$rec/ft-t10.md"
+t FT-t10 PASS "ok finetune: owner decision" "an owner decision before the host question: no host line" chk finetune "$rec/ft-t10.md" C1
+ft shown 'fine-tune host: none (2026-12-03)' "$c1t" > "$rec/ft-f23.md"
+t FT-f23 FAIL "'fine-tune host: none' stands exactly next to" "host none and the arm goes on" chk finetune "$rec/ft-f23.md" C1
+ft shown 'fine-tune host: none (2026-12-03)' 'fine-tune arm: not run (egress decision)' "$c1t" > "$rec/ft-f24.md"
+t FT-f24 FAIL "'fine-tune host: none' stands exactly next to" "host none with another reason" chk finetune "$rec/ft-f24.md" C1
+ft 'not shown' "$fthost" 'fine-tune arm: not run (no headroom)' > "$rec/ft-f25.md"
+t FT-f25 FAIL "read before the host question" "no headroom, and a host line: the owner was asked" chk finetune "$rec/ft-f25.md" C1
+ft shown "$c1t" > "$rec/ft-f26.md"
+t FT-f26 FAIL "an arm that runs needs the host decision" "an arm that runs without the host line" chk finetune "$rec/ft-f26.md" C1
+ft shown 'fine-tune arm: not run (cap)' "$c1t" > "$rec/ft-f27.md"
+t FT-f27 FAIL "needs the host decision" "a cap stop without the host line" chk finetune "$rec/ft-f27.md" C1
+ft shown "$fthost" 'fine-tune host: none (2026-12-04)' 'fine-tune arm: not run (owner decision)' "$c1t" > "$rec/ft-f29.md"
+t FT-f29 FAIL "at most one line 'fine-tune host:" "two host lines" chk finetune "$rec/ft-f29.md" C1
+ft shown 'fine-tune host: a friend (2026-12-04)' 'fine-tune arm: not run (owner decision)' "$c1t" > "$rec/ft-f30.md"
+t FT-f30 FAIL "at most one line 'fine-tune host:" "a host line outside its form" chk finetune "$rec/ft-f30.md" C1
+
+# A4-2, A4-3, W4-1: the licence register
+lic_full "$t1" "$c1" "$b1" "$c1t" 'B1: use: yes with condition (2026-12-02) condition names training'
+t LIC-f15 FAIL "B1: the row is never trained on" "the benchmark row with the training ending in the register's log" chk licence "$rec/lic-t.md" T1
+c1cell='use: yes for internal evaluation; no training use: owner decision (2026-12-02)'; lic_full "$t1" "$c1" "$b1" "$c1t"
+t LIC-f16 FAIL "does not carry 'training use: owner decision (2026-12-02)'" "the words inside another clause: 'no training use: owner decision (...)'" chk licence "$rec/lic-t.md" T1 --training C1
+c1cell='use: yes for internal evaluation (D-26). training use: owner decision (2026-12-02), beyond the licence text'; lic_full "$t1" "$c1" "$b1" "$c1t"
+t LIC-t5 PASS "checked=T1,C1" "the words at the start of a clause" chk licence "$rec/lic-t.md" T1 --training C1
+# a closed row stays closed when only its cell is edited: the register at the gates commit counts as well
+lic_at() { # repository copy, the cell of row T10, then the lines of the decisions log
+  { printf '# licence register (fixture)\n\n| # | Resource | Verdict of the research | Decision and status | Planned use |\n|---|---|---|---|---|\n'
+    printf '| T1 | listing | usable | use: pending owner decision | attributes |\n| T10 | classification | not verified | %s | none |\n' "$2"
+    printf '| C1 | corpus | usable with condition | use: yes for internal evaluation | corpus |\n\n## Decisions log\n\n'; printf '%s\n' "${@:3}"; } > "$work/$1/$P/08.1-LICENCE-REGISTER.md"
+}
+copy_repo lw; lic_at lw 'not used: not verified' "$t1" "$c1"
+printf '\nFixture amendment: the register as the gates commit holds it.\n' >> "$work/lw/$P/08.1-GATES.md"
+g "$work/lw" add -A; g "$work/lw" commit -q -m "amendment: a register with a closed row"
+lic_at lw 'use: pending owner decision' "$t1" "$c1" 'T10: use: yes (2026-12-01)'; { echo "$t1"; echo "$c1"; } > "$rec/lic-lw.md"
+t LIC-f17 FAIL "T10: the register marks the row 'not used:', on disk or at the gates commit" "a closed row opened by editing its cell, then decided 'use: yes'" in_copy lw licence "$rec/lic-lw.md" T1
+printf '\nFixture amendment: row T10 rewritten after a new reading of its primary page.\n' >> "$work/lw/$P/08.1-GATES.md"
+g "$work/lw" add -A; g "$work/lw" commit -q -m "amendment: row T10 read again"
+t LIC-t6 PASS "ok licence" "the same row once an amendment holds the rewritten row" in_copy lw licence "$rec/lic-lw.md" T1
+c1cell=''; lic_full "$t1" "$c1" "$b1"; licence "$c1_not" "$c1_met"
+
+# F2: the 95% Wilson interval; W4-4: distinct keys
+WL='golden v1 review ([a-z-]+): rejected ([0-9]+) of ([0-9]+) \[([01]\.[0-9]{3}), ([01]\.[0-9]{3})\]'
+wil() { echo "golden v1 review no-answer: rejected $1 of $2 [$3, $4]" > "$rec/wilson.md"; chk calc --line r,n,lo,hi "$rec/wilson.md" 'golden v1 review no-answer: rejected ([0-9]+) of ([0-9]+) \[([01]\.[0-9]+), ([01]\.[0-9]+)\]' --assert 'abs(lo - wilson_low(r, n)) <= 0.001' 'abs(hi - wilson_high(r, n)) <= 0.001'; }
+t WIL-t1 PASS "ok calc (2 assertions)" "5 of 50 with its Wilson bounds" wil 5 50 0.043 0.214
+t WIL-t2 PASS "ok calc (2 assertions)" "0 of 30: the lower bound is 0" wil 0 30 0.000 0.114
+t WIL-t3 PASS "ok calc (2 assertions)" "30 of 30: the upper bound is 1" wil 30 30 0.886 1.000
+t WIL-f1 FAIL "does not hold: abs(lo - wilson_low(r, n)) <= 0.001" "an interval that only contains the share: [0.0, 1.0]" wil 5 50 0.0 1.0
+t WIL-f2 FAIL "does not hold: abs(lo - wilson_low(r, n)) <= 0.001" "the share written twice: [0.10, 0.10]" wil 5 50 0.10 0.10
+t WIL-f3 FAIL "does not hold: abs(hi - wilson_high(r, n)) <= 0.001" "the upper bound of a normal interval, not Wilson's" wil 5 50 0.043 0.183
+t WIL-f4 FAIL "a Wilson interval takes whole numbers" "an interval of nothing" chk calc --count n "$rec/wilson.md" 'no such line' --assert 'wilson_low(n, n) >= 0'
+t CALC-f22 FAIL "calc: abs takes 1 number(s)" "a function with the wrong number of values" chk calc --count n "$rec/wilson.md" '.+' --assert 'abs(n, n) >= 0'
+t CALC-f23 FAIL "calc: a name is lower-case letters" "a source named like a function" chk calc --count abs "$rec/wilson.md" '.+' --assert 'abs >= 0'
+printf '%s\n' 'deployment variables: 41 names (RAG 3)' 'deployment value RAG_PIPELINE: legacy' 'deployment value RAG_EVAL_SECRET: not set' 'deployment value RAG_LEXICAL_SEARCH: unset' > "$rec/dist.md"
+dist() { chk calc --line rag "$1" 'deployment variables: [0-9]+ names \(RAG ([0-9]+)\)' --count listed "$1" 'deployment value RAG_[A-Z0-9_]+: (not set|\S+)' --distinct names "$1" 'deployment value (RAG_[A-Z0-9_]+): .*' --assert 'listed == rag' 'names == listed'; }
+t DIST-t1 PASS "ok calc (2 assertions)" "three variables, three names" dist "$rec/dist.md"
+swap "$rec/dist.md" "$rec/dist-f1.md" 's/^deployment value RAG_LEXICAL_SEARCH: unset/deployment value RAG_PIPELINE: v2/'
+t DIST-f1 FAIL "does not hold: names == listed" "one variable listed twice with two values, the count unchanged" dist "$rec/dist-f1.md"
+t DIST-f2 FAIL "--distinct needs a pattern with a group" "a pattern without a group" chk calc --distinct names "$rec/dist.md" 'deployment value .+' --assert 'names >= 0'
+
+# W4-7: an amendment is committed before the records that register against it
+copy_repo cl; clr="$work/cl/eval/reports"
+printf '\nFixture amendment: reference (b) corrected.\n' >> "$work/cl/$P/08.1-GATES.md"; echo first > "$clr/README.md"
+t CBL-f1 FAIL "README.md exists and is in no commit" "the record not committed yet: the order cannot be shown" in_copy cl committed-before --last "$work/cl/$P/08.1-GATES.md" "$clr/README.md"
+g "$work/cl" add -f "$P/08.1-GATES.md" eval/reports/README.md; g "$work/cl" commit -q -m "amendment and record in one commit"
+t CBL-f2 FAIL "the commit that last changed the first file also added the later file" "the amendment and the record in one commit" in_copy cl committed-before --last "$work/cl/$P/08.1-GATES.md" "$clr/README.md"
+echo inventory > "$clr/02-inventory.md"; g "$work/cl" add -f eval/reports/02-inventory.md; g "$work/cl" commit -q -m "a record after the amendment"
+t CBL-t1 PASS "ok committed-before" "a record first committed after the last change of the gates file" in_copy cl committed-before --last "$work/cl/$P/08.1-GATES.md" "$clr/02-inventory.md"
+printf '\nFixture amendment: a later one.\n' >> "$work/cl/$P/08.1-GATES.md"; g "$work/cl" add -A; g "$work/cl" commit -q -m "a later amendment"
+t CBL-f3 FAIL "08.1-GATES.md was not last changed before 02-inventory.md was first committed" "an amendment committed after the record" in_copy cl committed-before --last "$work/cl/$P/08.1-GATES.md" "$clr/02-inventory.md"
+t CBL-t2 PASS "ok committed-before" "without --last the first commits are compared, as before" in_copy cl committed-before "$work/cl/$P/08.1-GATES.md" "$clr/02-inventory.md"
+
+# F1, F7, F8: the lines of S-3, S-4, S-5, S-6, K2 and K3 follow from numbers
+set_register "$e1_ok" "${all5[@]}"; ledger "${l_k1[@]}"
+v15() { # id, PASS|FAIL, text, what, number file (the record is 18.md unless a sixth value names another)
+  t "$1" "$2" "$3" "$4" chk verdict "${6:-$rec/18.md}" "$5" "$rec/07.md"
+}
+j15() { num18 "${3:-better}" "${4:-0}" "${5:-true}" 0.06 "$1" "$2" "${n_k1[2]}" > "$rec/18-v15.json"; }
+j15 "$(ck1 0.80)" "$(bk1 0.90)"; v15 V15-f1 FAIL "the S-3 line does not follow from the figures" "'S-3: pass' with the candidate's faithfulness 0.10 below REF-B's" "$rec/18-v15.json"
+j15 "$(ck1 0.90 0.80)" "$(bk1 0.90 0.85)"; v15 V15-f2 FAIL "the S-3 line does not follow from the figures" "'S-3: pass' with the candidate's answer relevance 0.05 below REF-B's" "$rec/18-v15.json"
+j15 "$(ck1 0.90 0.85 0.03 700 1500 0.01)" "$(bk1)"; v15 V15-f3 FAIL "the S-3 line does not follow from the figures" "'S-3: pass' with an invalid citation rate of 0.01" "$rec/18-v15.json"
+j15 "$(num_run CAND.K1 r-ck1 true "$hc" 120 '"false_answer_rate_no_answer": 0.03, "p50_ms": 700, "p95_ms": 1500')" "$(bk1)"; v15 V15-f4 FAIL "the S-3 line does not follow from the figures" "'S-3: pass' with no judge figure in the number file" "$rec/18-v15.json"
+j15 "$(ck1 0.88 0.83)" "$(bk1 0.90 0.85)"; v15 V15-t1 PASS "ok verdict better" "both judge means 0.02 below REF-B's: inside the band" "$rec/18-v15.json"
+j15 "$(ck1 0.90 0.85 0.09)" "$(bk1 0.90 0.85 0.03)"; v15 V15-f5 FAIL "the S-4 line does not follow from the figures" "'S-4: pass' with a false-answer rate of 0.09 against REF-B's 0.03" "$rec/18-v15.json"
+j15 "$(ck1 0.90 0.85 0.09)" "$(bk1 0.90 0.85 0.08)"; v15 V15-t2 PASS "ok verdict better" "0.09 against REF-B's 0.08: not above it beyond the band" "$rec/18-v15.json"
+j15 "$(ck1 0.90 0.85 0.05)" "$(bk1 0.90 0.85 0.00)"; v15 V15-t3 PASS "ok verdict better" "a false-answer rate of exactly 0.05" "$rec/18-v15.json"
+j15 "$(ck1 0.90 0.85 0.03 700 2400)" "$(bk1)"; v15 V15-f6 FAIL "the S-5 line does not follow from the figures" "'S-5: pass' with a p95 of 2400 ms and no registered limit" "$rec/18-v15.json"
+j15 "$(ck1 0.90 0.85 0.03 1100 1500)" "$(bk1)"; v15 V15-f7 FAIL "the S-5 line does not follow from the figures" "'S-5: pass' with a p50 of 1100 ms" "$rec/18-v15.json"
+j15 "$(ck1 0.90 0.85 0.03 1600 1500)" "$(bk1)"; v15 V15-f8 FAIL "p50_ms is above p95_ms" "a p50 above the p95" "$rec/18-v15.json"
+j15 "$(ck1 1.90)" "$(bk1)"; v15 V15-f9 FAIL "is no number inside its range" "a mean above 1" "$rec/18-v15.json"
+swap "$rec/18.md" "$rec/18-lim.md" 's/^latency limit registered: .*/latency limit registered: p50 1200 ms p95 2600 ms/'
+j15 "$(ck1 0.90 0.85 0.03 700 2400)" "$(bk1)"; v15 V15-f10 FAIL "is not what the gates file registers" "a latency limit on the record that no amendment added to the gates file" "$rec/18-v15.json" "$rec/18-lim.md"
+swap "$rec/18.md" "$rec/18-s4.md" 's/^S-4: pass$/S-4: fail (false answers)/' 's/^scorecard verdict: better$/scorecard verdict: no_gain/'; echo 'failing rules: S-4' >> "$rec/18-s4.md"
+j15 "$(ck1 0.90 0.85 0.09)" "$(bk1 0.90 0.85 0.03)" no_gain; v15 V15-f11 FAIL "the K3 line does not follow from the figures" "'K3: pass' next to an S-4 that fails by its numbers" "$rec/18-v15.json" "$rec/18-s4.md"
+swap "$rec/18-s4.md" "$rec/18-s4k3.md" 's/^K3: pass$/K3: fail/' 's/^failing rules: S-4$/failing rules: S-4, K3/'
+v15 V15-t4 PASS "ok verdict no_gain" "S-4 and K3 fail by the numbers, and the verdict names both" "$rec/18-v15.json" "$rec/18-s4k3.md"
+{ read18; k1; k2_none; rules18 'exit 1' pass 'fail (slice)' "$na" pass pass pass pass "$nofit" pass; echo 'ledger lines appended: 3'; echo 'scorecard verdict: no_gain'; echo 'failing rules: S-2'; } > "$rec/18-k3.md"
+ship_reasons='"slice_regression_category_no_answer"'; j15 "$(ck1)" "$(bk1)" no_gain 1 false; ship_reasons=''
+v15 V15-f12 FAIL "the K3 line does not follow from the figures" "'K3: pass' although the ship check lists the slice category:no_answer" "$rec/18-v15.json" "$rec/18-k3.md"
+swap "$rec/18-k3.md" "$rec/18-k3t.md" 's/^K3: pass$/K3: fail (slice)/' 's/^failing rules: S-2$/failing rules: S-2, K3/'
+v15 V15-t5 PASS "ok verdict no_gain" "the same, with 'K3: fail' and both rules named" "$rec/18-v15.json" "$rec/18-k3t.md"
+printf '{"read": true, "verdict": "no_gain", "reads": [%s, %s, %s], "ship_check": {"vs_ref_b": {"exit_code": 1, "passed": false, "target_delta": 0.01, "reasons": []}}}\n' "$(ck1)" "$(bk1)" "${n_k1[2]}" > "$rec/18-v15r.json"
+v15 V15-f13 FAIL "ship_check.vs_ref_b.reasons is the list of the tool's reason codes" "exit 1 with no reason code in the number file" "$rec/18-v15r.json" "$rec/18-k3t.md"
+ledger "${l_k1[0]}" "${l_k1[1]}"
+v15 V15-f14 FAIL "the S-6 line does not follow from the figures" "'S-6: pass' while the ledger lacks the line of one read" "$rec/18.json"
+ledger "${l_k1[@]}" "${l_k2[@]}"
+num18 better 0 true 0.06 "${n_k1[@]}" "$(num_run CAND.K2 r-ck2 true "$hb" 80 "$(fk2 0.70 0.77)")" "${n_k2[1]}" "${n_k2[2]}" > "$rec/18-v15k.json"
+v15 V15-f15 FAIL "the K2 line does not follow from the figures" "'K2: pass' with the candidate's recall_at_10 0.03 below REF-B's on the benchmark file" "$rec/18-v15k.json" "$rec/18-k2.md"
+num18 better 0 true 0.06 "${n_k1[@]}" "$(num_run CAND.K2 r-ck2 true "$hb" 80 "$(fk2 0.70 0.80 0.60 0.08)")" "${n_k2[1]}" "${n_k2[2]}" > "$rec/18-v15k.json"
+v15 V15-f16 FAIL "the K2 line does not follow from the figures" "'K2: pass' with false refusals 0.03 above REF-B's" "$rec/18-v15k.json" "$rec/18-k2.md"
+num18 better 0 true 0.06 "${n_k1[@]}" "$(num_run CAND.K2 r-ck2 true "$hb" 80)" "${n_k2[1]}" "${n_k2[2]}" > "$rec/18-v15k.json"
+v15 V15-f17 FAIL "the K2 line does not follow from the figures" "'K2: pass' with no benchmark figure in the number file" "$rec/18-v15k.json" "$rec/18-k2.md"
+# a limit an amendment added to the gates file (G17-4): the record carries it, and S-5 reads it
+copy_repo lat; printf '\nFixture amendment (G17-4): S-5 latency limit: p50 1200 ms p95 2600 ms, given by the owner at the candidate checkpoint.\n' >> "$work/lat/$P/08.1-GATES.md"
+g "$work/lat" add -A; g "$work/lat" commit -q -m "amendment: a latency limit"; gh_lat="$(sha256sum "$work/lat/$P/08.1-GATES.md" | cut -d' ' -f1)"
+{ echo "$ledger_other"; for pair in v3-candidate:r-ck1 ref-b:r-bk1 ref-a:r-ak1; do ledger_line "${pair%%:*}" "${pair#*:}" "$gh_lat"; echo; done; } > "$work/lat/eval/decisions/test-split-ledger.jsonl"
+swap "$rec/18.md" "$rec/18-lat.md" "s/^gates file sha256: .*/gates file sha256: $gh_lat/" 's/^latency limit registered: .*/latency limit registered: p50 1200 ms p95 2600 ms/'
+j15 "$(ck1 0.90 0.85 0.03 1100 2400)" "$(bk1)"
+t V15-t6 PASS "ok verdict better" "a registered limit: p50 1100 and p95 2400 are inside it" in_copy lat verdict "$rec/18-lat.md" "$rec/18-v15.json" "$rec/07.md"
+swap "$rec/18-lat.md" "$rec/18-lat-f.md" 's/^latency limit registered: .*/latency limit registered: none (budgets apply)/'
+t V15-f18 FAIL "is not what the gates file registers (expected 'latency limit registered: p50 1200 ms p95 2600 ms'" "the gates file registers a limit and the record says none" in_copy lat verdict "$rec/18-lat-f.md" "$rec/18-v15.json" "$rec/07.md"
+j15 "$(ck1 0.90 0.85 0.03 1100 2700)" "$(bk1)"
+t V15-f19 FAIL "the S-5 line does not follow from the figures" "a p95 of 2700 ms above the registered limit" in_copy lat verdict "$rec/18-lat.md" "$rec/18-v15.json" "$rec/07.md"
+ledger "${l_k1[@]}"
+
+# W2 (slice F): a gap is closed only by a rule whose subject covers its requirement
+site_rec() { { p_lines met met met met met met; echo "$c1_met"; echo 'go-live preconditions: all met'; } | sed "s/^$1: in place/$1: gap: $2/"; echo "$1 disposition: closed by $3"; }
+site_rec SITE-04 'voice route' 'G04-2 (04-readiness.md)' > "$rec/20-m-f1.md"
+t SITE-f5 FAIL "SITE-04: 'closed by G04-2' names no rule whose subject covers a gap of this requirement" "a gap of the corpus requirement closed by the grants rule" chk preconditions "$rec/20-m-f1.md"
+site_rec SITE-03 'language settings' 'G04-1 (04-readiness.md)' > "$rec/20-m-f2.md"
+t SITE-f6 FAIL "SITE-03: 'closed by G04-1' names no rule" "a requirement no rule of the phase covers" chk preconditions "$rec/20-m-f2.md"
+site_rec SITE-02 'grants' 'G08-2 (08-in-memory.md)' > "$rec/20-m-f3.md"
+t SITE-f7 FAIL "SITE-02: 'closed by G08-2' names no rule" "a rule that closes no gap" chk preconditions "$rec/20-m-f3.md"
+site_rec SITE-07 'ingest incomplete' 'G04-3 (04-readiness.md)' > "$rec/20-m-t1.md"
+t SITE-t4 PASS "ok preconditions: all met" "an ingest gap closed by the ingest rule" chk preconditions "$rec/20-m-t1.md"
+site_rec SITE-05 'addition not split' 'G06-4 (06-benchmark.md)' > "$rec/20-m-t2.md"
+t SITE-t5 PASS "ok preconditions: all met" "a gap of the corpus addition closed by its rule" chk preconditions "$rec/20-m-t2.md"
 
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"
