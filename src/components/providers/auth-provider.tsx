@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { useOrganizationStore } from '@/lib/stores/organization-store';
 import type { AuthUser } from '@/lib/supabase-auth';
 import type { AuthChangeEvent, Session, SupabaseClient } from '@supabase/supabase-js'
 
@@ -29,6 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
+      useOrganizationStore.getState().bindUser(session?.user?.id ?? null);
       // Debug: Initial session check completed
       // Debug: Session existence check
       
@@ -72,6 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Debug: New session existence check
       
       const currentUser = session?.user as AuthUser | null;
+      useOrganizationStore.getState().bindUser(currentUser?.id ?? null);
       setUser(currentUser);
 
       if (currentUser) {
@@ -115,6 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       
       // Proceed with normal user logout
       await supabase.auth.signOut();
+      useOrganizationStore.getState().bindUser(null);
       setUser(null);
       // Debug: Signed out successfully
       // Redirect handled by onAuthStateChange listener
@@ -138,7 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Return a minimal loading indicator with theme-aware styling
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FFF1E5] dark:bg-[#1A1A1A]">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gray-900 dark:border-gray-100"></div>
+        <div role="status" aria-label="Loading" className="animate-spin motion-reduce:animate-none rounded-full h-12 w-12 border-t-2 border-b-2 border-gray-900 dark:border-gray-100"></div>
       </div>
     );
   }

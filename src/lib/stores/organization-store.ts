@@ -95,7 +95,11 @@ interface OrganizationState {
   // Error state
   error: string | null;
 
+  // Signed-in user the cached organization data belongs to
+  ownerUserId: string | null;
+
   // Actions
+  bindUser: (userId: string | null) => void;
   fetchOrganizations: () => Promise<void>;
   setCurrentOrganization: (orgId: string | null) => Promise<void>; // null = personal mode
   switchToPersonalWorkspace: () => void;
@@ -132,14 +136,33 @@ const initialState = {
   members: [],
   invitations: [],
   error: null,
+  ownerUserId: null as string | null,
 };
+
+const STORAGE_KEY = 'organization-storage';
 
 export const useOrganizationStore = create<OrganizationState>()(
   persist(
     (set, get) => ({
       ...initialState,
 
+      bindUser: (userId: string | null) => {
+        if (userId === null) {
+          set({ ...initialState });
+          try {
+            globalThis.localStorage?.removeItem(STORAGE_KEY);
+          } catch {
+            // storage unavailable
+          }
+          return;
+        }
+        if (get().ownerUserId === userId) return;
+        set({ ...initialState, ownerUserId: userId });
+      },
+
       fetchOrganizations: async () => {
+        let requestedFor = get().ownerUserId;
+        const isStale = () => get().ownerUserId !== requestedFor;
         set({ isLoading: true, error: null });
 
         try {
@@ -147,7 +170,15 @@ export const useOrganizationStore = create<OrganizationState>()(
           const { createClient } = await import('@/lib/supabase/client');
           const supabase = createClient();
           const { data: { session } } = await supabase.auth.getSession();
-          
+          if (isStale()) return;
+
+          const sessionUserId = session?.user?.id ?? null;
+          if (sessionUserId && sessionUserId !== requestedFor) {
+            get().bindUser(sessionUserId);
+            requestedFor = sessionUserId;
+            set({ isLoading: true, error: null });
+          }
+
           if (!session) {
             // User not authenticated, set to personal mode and skip API call
             set({
@@ -172,6 +203,7 @@ export const useOrganizationStore = create<OrganizationState>()(
           }
 
           const data = await response.json();
+          if (isStale()) return;
 
           // THREE-TIER WORKSPACE ARCHITECTURE
           // Separate personal projects from collaborative projects
@@ -223,6 +255,7 @@ export const useOrganizationStore = create<OrganizationState>()(
             }
           }
         } catch (error: any) {
+          if (isStale()) return;
           set({
             error: error.message || 'Failed to fetch organizations',
             isLoading: false,
@@ -569,8 +602,9 @@ export const useOrganizationStore = create<OrganizationState>()(
       reset: () => set(initialState),
     }),
     {
-      name: 'organization-storage',
+      name: STORAGE_KEY,
       partialize: (state) => ({
+        ownerUserId: state.ownerUserId,
         isPersonalMode: state.isPersonalMode,
         currentOrganization: state.currentOrganization,
         personalOrganizations: state.personalOrganizations,
