@@ -1008,6 +1008,117 @@ def run_local_stats_gates(
     return result
 
 
+# ---------- plan 04.4-25: the lucene idf of the local reranker (D-61, spec variant "local_rerank_idf")
+
+LOCAL_IDF_VAR = "RAG_RERANK_LOCAL_IDF"
+LOCAL_IDF_VARIANT = "local_rerank_idf"
+LOCAL_IDF_GATE_NAMES = ("off_identity", "no_slice_drop", "all_zero", "latency", "refusal")
+CLASSES_DIR = "classes"
+ALL_ZERO_CLASS_NAMES = ("no_term_overlap", "all_negative_idf", "mixed")
+GATED_ALL_ZERO_CLASSES = ("all_negative_idf", "mixed")
+IdfMode = Literal["classic", "lucene"]
+IdfStats = Literal["off", "pool", "tenant"]
+
+
+class LocalIdfRun(_Model):
+    name: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,63}$")
+    base: str | None = None
+    fixture_mode: FixtureMode
+    stats: IdfStats
+    idf: IdfMode
+    env: dict[str, str] = Field(default_factory=dict)
+
+
+class AllZeroGate(_Model):
+    decision: str = Field(min_length=1)
+    description: str
+    pairs: list[RunPair] = Field(min_length=1)
+    gated_classes: list[Literal["all_negative_idf", "mixed"]] = Field(min_length=1)
+
+
+class LocalIdfGates(_Model):
+    off_identity: LocalOffIdentityGate
+    no_slice_drop: PairsGate
+    all_zero: AllZeroGate
+    latency: LocalLatencyGate
+    refusal: RefusalGate
+
+
+class LocalIdfGateSpec(_Model):
+    schema_version: Literal[1] = 1
+    phase: Literal["04.4"]
+    variant: Literal["local_rerank_idf"]
+    noise: str
+    budgets: str = "eval/config/latency-budgets.json"
+    no_slice_drop_rule: SliceGateRule = Field(default_factory=SliceGateRule)
+    baselines: dict[BaselineKind, str]
+    classic_env: dict[str, str]
+    lucene_env: dict[str, str]
+    runs: list[LocalIdfRun] = Field(min_length=1)
+    gates: LocalIdfGates
+    report_only_items: list[ItemLine] = Field(default_factory=list)
+    commands: dict[str, list[str]] = Field(default_factory=dict)
+    notes: list[str] = Field(default_factory=list)
+
+
+class AllZeroClassIds(_Model):
+    no_term_overlap: list[str]
+    all_negative_idf: list[str]
+    mixed: list[str]
+
+
+class AllZeroClassesFile(_Model):
+    schema_version: Literal[1]
+    run_config: str
+    fixture_mode: FixtureMode
+    stats: Literal["pool", "tenant"]
+    idf: Literal["classic"]
+    golden_in_force_sha256: str
+    items_scored: int = Field(ge=0)
+    classes: AllZeroClassIds
+
+
+def is_local_idf_spec(path: Path) -> bool:
+    raise NotImplementedError("04.4-25 RED skeleton")
+
+
+def local_idf_run_config(spec: LocalIdfGateSpec, run: LocalIdfRun) -> dict[str, Any]:
+    raise NotImplementedError("04.4-25 RED skeleton")
+
+
+def check_local_idf_arms(spec: LocalIdfGateSpec, configs: Mapping[str, dict[str, Any]]) -> None:
+    raise NotImplementedError("04.4-25 RED skeleton")
+
+
+def all_zero_items(scores: Mapping[str, Mapping[str, float]]) -> tuple[int, list[str]]:
+    raise NotImplementedError("04.4-25 RED skeleton")
+
+
+def load_classes(root: Path | None, run: str) -> tuple[AllZeroClassesFile | None, str | None]:
+    raise NotImplementedError("04.4-25 RED skeleton")
+
+
+def all_zero_gate(
+    gate: AllZeroGate,
+    scores: Mapping[str, Mapping[str, Mapping[str, float]]],
+    classes: Mapping[str, tuple[AllZeroClassesFile | None, str | None]],
+    runs: Mapping[str, LocalIdfRun],
+) -> GateOutcome:
+    raise NotImplementedError("04.4-25 RED skeleton")
+
+
+def run_local_idf_gates(
+    spec_path: Path,
+    out: Path,
+    runner: Runner = default_runner,
+    *,
+    command_runner: CommandRunner = default_command_runner,
+    reuse: Path | None = None,
+    check_registration: bool = True,
+) -> LocalStatsResult:
+    raise NotImplementedError("04.4-25 RED skeleton")
+
+
 # ---------- command line
 
 
