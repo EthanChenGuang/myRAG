@@ -561,3 +561,31 @@ def test_main_maps_a_spec_error_of_the_idf_branch_to_the_usage_exit_code(tmp_pat
 
     monkeypatch.setattr(phase44_gate, "run_local_idf_gates", broken)
     assert main(["--spec", str(spec_path), "--out", str(tmp_path / "o")]) == phase44_gate.EXIT_USAGE
+
+
+# ---------- voice-entry traces (quick 261129-lgr: the reranked list is in voice_rank_candidates, candidates stays [])
+
+
+def _voice_scored(**kw) -> RunOutput:
+    """A voice-entry run: the rerank scores sit in voice_rank_candidates and candidates is empty, as the eval route writes them."""
+    plain = _scored(**kw)
+    traces = []
+    for trace in plain.traces:
+        raw = trace.model_dump(mode="json")
+        raw["voice_rank_candidates"], raw["candidates"] = raw["candidates"], []
+        traces.append(RagTrace.model_validate(raw))
+    return RunOutput(report=plain.report, traces=traces, golden=plain.golden)
+
+
+def test_the_idf_gate_reads_voice_rank_candidates_and_the_shared_reader_is_unchanged(tmp_path):
+    world = tmp_path / "w"
+    spec_path = _world(
+        world,
+        **{"voice-pool-classic": _voice_scored(scores=ZERO_SCORES), "voice-pool-lucene": _voice_scored(scores={"en-general-001": [0.0, 0.0]})},
+    )
+    assert phase44_gate.read_trace_scores(world / HARNESS_DIR / "voice-pool-classic", "voice-pool-classic") == {item: {} for item in ITEMS}
+    result = run_local_idf_gates(spec_path, tmp_path / "out", command_runner=lambda argv: 0, reuse=world, check_registration=False)
+    zero = next(g for g in result.gates if g.name == "all_zero")
+    assert zero.passed is True, zero.offenders
+    assert zero.numbers["voice-pool-classic.items_scored"] == 4 and zero.numbers["voice-pool-classic.all_zero"] == 2
+    assert zero.numbers["voice-pool-lucene.all_zero"] == 1
