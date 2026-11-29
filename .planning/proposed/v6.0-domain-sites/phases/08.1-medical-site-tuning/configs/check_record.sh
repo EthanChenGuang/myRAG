@@ -44,10 +44,12 @@
 #                                       label's run line in the other record (R0-8 across records); --probed: the last
 #                                       "<STATE> probe:" line above each run line is the one of the label's deployment
 #                                       state, the label up to its first point (R0-6)
-#   egress <record> <ROW>... [--arms <LABEL>...]
+#   egress <record> <ROW>... [--arms <LABEL>...] [--no-customer-data <ROW>...]
 #                                       R0-4: for each row the record's "<ROW> evaluation use:" line is the last one
 #                                       of the egress register's decisions log (none when the log has none); every
-#                                       row reads "allowed", or, with --arms, no listed label has a run line
+#                                       row reads "allowed", or, with --arms, no listed label has a run line;
+#                                       --no-customer-data (G08-3): the register's last "<ROW> customer data:" line
+#                                       of each such listed row reads "refused", and the record carries its copy
 #   runs <record> <json> <LABEL>...     the number file's "runs" holds exactly the listed labels that ran, each equal
 #                                       to its run line; the entry of one of the sixteen arms with valid=yes carries
 #                                       the seven figures of G13-3
@@ -58,11 +60,17 @@
 #                                       G01-1: the licence register's decisions log is well formed; no row the register
 #                                       marks "not used:" reads "use: yes" there or in the record; every "<ROW>: use:"
 #                                       line of the record is the register's last one; each listed row reads yes; each
-#                                       --training row carries the ending " condition names training"
-#   finetune <15 record> <ROW>...       G15-1: the outcome of the fine-tune arm follows from the headroom line and from
-#                                       the training decision of the listed licence rows
-#   refb <02 record>                    G02-4: the twelve lines of reference (b), and "confirmed by the owner desk: yes"
-#                                       only when none is pending and the registered files hold every value given
+#                                       --training row carries the ending " condition names training". A row whose
+#                                       last line has that ending carries, in its cell "Decision and status", the
+#                                       words "training use: owner decision (<the date of that line>)"
+#   finetune <15 record> <ROW>...       G15-1: the outcome of the fine-tune arm follows from the headroom line (or
+#                                       from "MEMORY: not run (owner decision)" where the record holds none), from
+#                                       the training decision of the listed licence rows, from the train-role check
+#                                       (G15-3) and from the line of the mining audit (G15-6)
+#   refb <02 record> [--decisions <01 record>]
+#                                       G02-4: the twelve lines of reference (b), and "confirmed by the owner desk: yes"
+#                                       only when none is pending and the registered files hold every value given;
+#                                       --decisions: each line carries what the last "N10:" line of that record gives
 #   items <json> <KEY> <MIN> [<FIELD>[=<number>]...]   the value at KEY ("." is the top level) is an array of at
 #                                       least MIN (1 or more) objects, each with every FIELD as a number (equal to
 #                                       the number given)
@@ -74,6 +82,8 @@
 #   copied [--last] <copy> <source> <PATTERN>...   one line in the copy, equal to the source's one (or last) line
 #   order <file> <PATTERN> <PATTERN>... each pattern matches a line, and every line of a pattern lies above every
 #                                       line of the next pattern
+#   committed-before <file> <later file>   the later file exists nowhere (working tree, history of HEAD), or each
+#                                       file was first added by a commit and the first file's lies before the other's
 #   share <file> <PATTERN> <MIN>        exactly one line matches; its two groups are whole numbers "part" and "total",
 #                                       part <= total, total >= 1 and part / total >= MIN (a decimal from 0 to 1)
 #   skipped <record> --line <PATTERN>... [--none-ran <LABEL>...] [--absent <PATTERN>...]
@@ -135,8 +145,12 @@ ARMS = ["V0", "V1", "V2C", "V2", "V3", "V4", "V5", "V9", "L0", "L1", "L2C", "L2"
 COMPONENTS = {"0": 0, "2C": 0, "1": 1, "2": 1, "3": 1, "4": 1, "5": 1}  # F9: the number of stacked components
 ARM_NUMBERS = ["recall_at_10", "correct_refusal_rate", "false_refusal_rate", "mean_diff_recall_at_10", "worst_slice_diff", "p50_ms", "p95_ms"]
 IGNORED_OK = ["__pycache__", ".venv", ".pytest_cache"]  # directories a git-ignored file may lie in under a product path (R0-9)
-FT_REASONS = ["no headroom", "no licensed training corpus", "owner decision", "egress decision", "cap"]
+FT_REASONS = ["headroom not measured", "no headroom", "no licensed training corpus", "owner decision", "egress decision", "cap", "training guard", "mining audit"]
+FT_MEMORY = "MEMORY: not run (owner decision)"  # the in-memory record without a headroom line (G08, G15-1)
+FT_GUARD = "train-role check:"  # G15-3
+FT_AUDIT = "mining audit: above its limit (exit 6)"  # G15-6
 TRAINING = " condition names training"
+OWNER_TRAINING = re.compile(r"training use: owner decision \((" + DATE + r")\)")  # the words of the row's cell (G01-1)
 REFB_ENV = [
     "RAG_PIPELINE", "RAG_LEXICAL_SEARCH", "RAG_RERANKER", "RAG_SUPPORTED_LANGUAGES", "RAG_PRIMARY_LANGUAGE", "RAG_CONTEXT_TAGGING",
     "RAG_INJECTION_CHECK", "RAG_RERANK_TIER_CHAT", "RAG_RERANK_VOYAGE_MODEL_BY_LANG", "RAG_INGEST_PIPELINE",
@@ -809,6 +823,43 @@ def mode_order(args):
     print("ok order (%d patterns)" % (len(args) - 1))
 
 
+def repo_path(path):
+    """A path as git names it, from the repository top level. A path outside the repository fails."""
+    rel = os.path.relpath(os.path.realpath(path), ctx()["root"])
+    if rel == "." or rel.startswith(".."):
+        fail("%s does not lie inside the repository" % path)
+    return rel
+
+
+def first_commit(rel):
+    """The commit of HEAD's history that first added the path, or None."""
+    out = git("log", "--diff-filter=A", "--format=%H", "--", rel)
+    if out.returncode != 0:
+        fail("git log failed")
+    return (out.stdout.split() or [None])[-1]
+
+
+def mode_committed_before(args):
+    usage = "committed-before <file> <later file>"
+    need(args, 2, usage, exact=True)
+    first, later = repo_path(args[0]), repo_path(args[1])
+    if first == later:
+        fail("usage: " + usage)
+    a, b = first_commit(first), first_commit(later)
+    if b is None and not os.path.lexists(os.path.join(ctx()["root"], later)):
+        print("ok committed-before (the later file does not exist: not in the working tree, not in the history)")
+        return
+    if b is None:
+        fail("committed-before: %s exists and is in no commit, so the order cannot be shown" % os.path.basename(later))
+    if a is None:
+        fail("committed-before: %s is in no commit, and %s is" % (os.path.basename(first), os.path.basename(later)))
+    if a == b:
+        fail("committed-before: both files were first committed in one commit (%s)" % a[:12])
+    if git("merge-base", "--is-ancestor", a, b).returncode != 0:
+        fail("committed-before: %s was not first committed before %s" % (os.path.basename(first), os.path.basename(later)))
+    print("ok committed-before %s %s" % (a[:12], b[:12]))
+
+
 def mode_share(args):
     usage = "share <file> <PATTERN with two numbers> <MIN>"
     need(args, 3, usage, exact=True)
@@ -1173,12 +1224,20 @@ def evaluation_use(row):
 
 
 def mode_egress(args):
-    usage = "egress <record> <ROW>... [--arms <LABEL>...]"
+    usage = "egress <record> <ROW>... [--arms <LABEL>...] [--no-customer-data <ROW>...]"
     need(args, 2, usage)
-    cut = args.index("--arms") if "--arms" in args else len(args)
-    rows, labels = args[1:cut], args[cut + 1:]
-    if not rows or (cut < len(args) and not labels) or any(not re.fullmatch(r"E[0-9]+", row) for row in rows):
+    groups, current = {"rows": [], "--arms": None, "--no-customer-data": None}, "rows"
+    for arg in args[1:]:
+        if arg in ("--arms", "--no-customer-data"):
+            if groups[arg] is not None:
+                fail("usage: " + usage)
+            groups[arg], current = [], arg
+        else:
+            groups[current].append(arg)
+    rows, labels, public = groups["rows"], groups["--arms"], groups["--no-customer-data"]
+    if not rows or labels == [] or public == [] or any(not re.fullmatch(r"E[0-9]+", row) for row in rows + (public or [])) or set(public or []) - set(rows):
         fail("usage: " + usage)
+    labels, public = labels or [], public or []
     lines, closed = lines_of(args[0], "record"), []
     for row in rows:
         last, allowed = evaluation_use(row)
@@ -1190,7 +1249,13 @@ def mode_egress(args):
         fail("%s: the egress register does not read 'evaluation use: allowed' (R0-4)" % ", ".join(closed))
     if closed and ran:
         fail("%s ran although %s does not read 'evaluation use: allowed' in the egress register (R0-4)" % (", ".join(ran), ", ".join(closed)))
-    print("ok egress %s%s" % (" ".join(rows), " (not allowed: %s; no listed arm ran)" % ", ".join(closed) if closed else ""))
+    for row in public:
+        last, status = customer_data(row)
+        if status != "refused":
+            fail("%s: the egress register does not read 'customer data: refused'; a host that receives public documents and evaluation items only carries that line (R0-4, G08-3)" % row)
+        if [line for _, line in prefixed(lines, row + " customer data:")] != [last]:
+            fail("the record's '%s customer data:' line is not the last one of the egress register's decisions log" % row)
+    print("ok egress %s%s%s" % (" ".join(rows), " (not allowed: %s; no listed arm ran)" % ", ".join(closed) if closed else "", " (no customer data: %s)" % ", ".join(public) if public else ""))
 
 
 def mode_candidate(args):
@@ -1664,6 +1729,11 @@ def licence_register():
             fail("the licence register's decisions log names %s, which is no row of its tables" % row)
         if row in closed and any(": use: yes" in line for line in found):
             fail("%s: the register marks the row 'not used:', so no 'use: yes' line can stand (G01-1)" % row)
+        named = USE_LINE.match(found[-1])
+        if named.group(4):
+            said = OWNER_TRAINING.search(status[row])
+            if not said or said.group(1) != named.group(3):
+                fail("%s: its last line names training, but the row's cell 'Decision and status' does not carry 'training use: owner decision (%s)' (G01-1: the owner's condition is written in the row)" % (row, named.group(3)))
     return status, closed, {row: found[-1] for row, found in log.items()}
 
 
@@ -1703,12 +1773,30 @@ def mode_finetune(args):
     if len(outcome) > 1 or any(line not in ["fine-tune arm: not run (%s)" % reason for reason in FT_REASONS] for line in outcome):
         fail("at most one line 'fine-tune arm: not run (<%s>)'" % "|".join(FT_REASONS))
     reason = outcome[0][len("fine-tune arm: not run ("):-1] if outcome else None
+    memory = [line for _, line in prefixed(lines, "MEMORY: not run")]
+    if not prefixed(lines, "headroom:"):
+        if memory != [FT_MEMORY] or reason != "headroom not measured":
+            fail("a record without a 'headroom:' line holds the copied line '%s' once and 'fine-tune arm: not run (headroom not measured)' (G15-1)" % FT_MEMORY)
+        print("ok finetune: headroom not measured")
+        return
+    if memory or reason == "headroom not measured":
+        fail("'fine-tune arm: not run (headroom not measured)' and the line '%s' stand only in a record without a 'headroom:' line (G15-1)" % FT_MEMORY)
     headroom = field(lines, r"headroom: (shown|not shown) \(default pool recall at 50 = [01]\.[0-9]+\)", "headroom line")
     licensed = all(row in status and row not in closed and last.get(row, "").endswith(TRAINING) for row in args[1:])
     if (reason == "no headroom") is not (headroom == "not shown"):
         fail("'fine-tune arm: not run (no headroom)' stands exactly next to 'headroom: not shown' (G15-1)")
     if headroom == "shown" and (reason == "no licensed training corpus") is licensed:
         fail("with headroom shown, 'fine-tune arm: not run (no licensed training corpus)' stands exactly while a listed licence row does not name training (G15-1, D-14)")
+    guard = [re.fullmatch(r" non-train documents in bundle train split = ([0-9]+)", line[len(FT_GUARD):]) for _, line in prefixed(lines, FT_GUARD)]
+    if len(guard) > 1 or None in guard:
+        fail("at most one line '%s non-train documents in bundle train split = <n>'" % FT_GUARD)
+    if (reason == "training guard") is not bool(guard and int(guard[0].group(1))):
+        fail("'fine-tune arm: not run (training guard)' stands exactly next to a train-role check that reads a number other than 0 (G15-3)")
+    audit = [line for _, line in prefixed(lines, "mining audit:")]
+    if len(audit) > 1 or any(line != FT_AUDIT for line in audit):
+        fail("at most one line '%s'" % FT_AUDIT)
+    if (reason == "mining audit") is not bool(audit):
+        fail("'fine-tune arm: not run (mining audit)' stands exactly next to the line '%s' (G15-6)" % FT_AUDIT)
     mine = use_lines(lines, "the record")
     for row in args[1:]:
         if (reason is None or row in mine) and mine.get(row) != [last.get(row)]:
@@ -1720,7 +1808,9 @@ def mode_finetune(args):
 
 
 def mode_refb(args):
-    need(args, 1, "refb <02 record>", exact=True)
+    usage = "refb <02 record> [--decisions <01 record>]"
+    args, decisions = take_decisions(args, usage)
+    need(args, 1, usage, exact=True)
     lines = lines_of(args[0], "record")
     config = json_of(os.path.join(ctx()["here"], "ref-b-general-production.json"))
     harness = json_of(os.path.join(ctx()["here"], "harness", "ref-b.json"))
@@ -1729,7 +1819,7 @@ def mode_refb(args):
         fail("the registered reference (b) files cannot be read")
     if config.get("overrides") != harness.get("overrides"):
         fail("harness/ref-b.json does not carry the overrides of ref-b-general-production.json")
-    pending, differing = [], []
+    pending, differing, values = [], [], {}
     for key in REFB_ENV + list(REFB_OTHER):
         prefix = "reference (b) %s:" % key
         found = prefixed(lines, prefix)
@@ -1737,6 +1827,7 @@ def mode_refb(args):
         m = re.fullmatch(tail, found[0][1][len(prefix):]) if len(found) == 1 else None
         if not m:
             fail("%s needs exactly one line '<confirmed|corrected> <value> (<date>)' or 'pending (<date>)'" % prefix[:-1])
+        values[key] = "pending" if m.group(3) else m.group(2)
         if m.group(3):
             pending.append(key)
         elif key in REFB_ENV and m.group(2) != env.get(key, REFB_DEFAULT.get(key)):
@@ -1746,7 +1837,32 @@ def mode_refb(args):
         fail("'confirmed by the owner desk: yes' stands exactly when none of the twelve lines reads 'pending' (pending: %s)" % (", ".join(pending) or "none"))
     if summary == "yes" and differing:
         fail("the registered reference (b) file does not hold the value the owner desk gave for %s: the amendment of G02-4 is missing" % ", ".join(differing))
-    print("ok refb %s pending=%d" % (summary, len(pending)))
+    if decisions is not None:
+        given = n10_values(decisions, list(values))
+        other = [key for key in values if given[key] != values[key]]
+        if other:
+            fail("the 'reference (b)' line of %s does not carry what the decisions record's last N10 line gives for it (G02-4)" % ", ".join(other))
+    print("ok refb %s pending=%d%s" % (summary, len(pending), "" if decisions is None else " n10=equal"))
+
+
+def n10_values(decisions, keys):
+    """The owner desk's value for each key of G02-4, from the last 'N10:' line of the decisions record: '<KEY>=<value>; ...
+    (<date>)' with every key once, a value without a blank ('unset', 'pending'), or 'N10: pending (<date>)' for all of them."""
+    found = [line for _, line in prefixed(decisions, "N10:")]
+    m = re.fullmatch(r" (.+) \(" + DATE + r"\)", found[-1][len("N10:"):]) if found else None
+    if not m:
+        fail("the decisions record holds no well-formed 'N10: <KEY>=<value>; ... (<date>)' line (G01-3, G02-4)")
+    if m.group(1) == "pending":
+        return {key: "pending" for key in keys}
+    given = {}
+    for part in m.group(1).split("; "):
+        key, sign, value = part.partition("=")
+        if not sign or key not in keys or key in given or not value or re.search(r"\s", value):
+            fail("the decisions record's N10 line is not '<KEY>=<value>; ...' over the twelve keys of G02-4 (at '%s')" % part[:40])
+        given[key] = value
+    if len(given) != len(keys):
+        fail("the decisions record's N10 line does not give every key of G02-4 once (missing: %s)" % ", ".join(key for key in keys if key not in given))
+    return given
 
 
 MODES = {
@@ -1769,6 +1885,7 @@ MODES = {
     "each": mode_each,
     "copied": mode_copied,
     "order": mode_order,
+    "committed-before": mode_committed_before,
     "share": mode_share,
     "egress": mode_egress,
     "skipped": mode_skipped,
