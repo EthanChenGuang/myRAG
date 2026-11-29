@@ -899,6 +899,12 @@ t ST-f25 FAIL "the spend line lies above the estimate line" "the spend line writ
 { echo "$mcap"; echo 'MEMORY step 1 actual: $0.10'; echo 'MEMORY spend: $0.10'; } > "$rec/st-f26.md"
 { grep -v "^MEMORY spend" "$rec/st-owner.md"; est MEMORY 2 0.50 'model call' voyage 500 certain 'no site change' h4; act MEMORY 2 0.45; } > "$rec/st-t11.md"
 t ST-t11 PASS "ok step MEMORY 2=auto" "a cheap step after an owner-started step that cost more than USD 3.00" chk step "$rec/st-t11.md" MEMORY 2 --of 2
+{ cat "$rec/st-paid.md"; est MEMORY 3 0.00 read usage 1 certain read-only usage-read; act MEMORY 3 0.00; } > "$rec/st-t12.md"
+t ST-t12 PASS "ok step MEMORY 3=auto" "a free read written below the label's spend line" chk step "$rec/st-t12.md" MEMORY 3 --of 3
+t ST-t13 PASS "ok step MEMORY 1=auto" "a free step with --decisions: the cap line is the decisions record's" chk step "$rec/st-paid.md" MEMORY 1 --of 2 --decisions "$rec/st-dec.md"
+t ST-f27 FAIL "not a copy of the decisions record's cap line" "a free step with --decisions and a cap that is not the decisions record's" chk step "$rec/st-paid.md" MEMORY 1 --of 2 --decisions "$rec/st-dec2.md"
+grep -v 'cap approved' "$rec/st-paid.md" | grep -v 'step 2' > "$rec/st-f28.md"
+t ST-f28 FAIL "not a copy of the decisions record's cap line" "a free step with --decisions in a record that holds no cap line" chk step "$rec/st-f28.md" MEMORY 1 --of 1 --decisions "$rec/st-dec.md"
 t ST-f26 FAIL "without the step's estimate line" "an actual line with no estimate line (spend)" chk spend "$rec/st-f26.md" MEMORY
 
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
