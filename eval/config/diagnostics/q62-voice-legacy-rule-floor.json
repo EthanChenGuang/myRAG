@@ -1,0 +1,11 @@
+{
+  "name": "q62-voice-legacy-rule-floor",
+  "entry_profile": "voice",
+  "env": {
+    "RAG_PIPELINE": "v2",
+    "RAG_QUERY_LAYER": "true",
+    "RAG_QUERY_VOICE_TRANSFORMS": "condense_history,normalize_dates",
+    "RAG_REFUSAL_FLOOR": "legacy_rule"
+  },
+  "overrides": null
+}
