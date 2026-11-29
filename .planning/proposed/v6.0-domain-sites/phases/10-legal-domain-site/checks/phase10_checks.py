@@ -47,6 +47,14 @@ probe is not run (`public kind runs: not run (no candidate)`). A usage file that
 of the real set are read before the promotion, while a relabel is still possible (`real-labels`). An apply of the
 terminology import follows its dry run and the mode order of its build (`term-applies`), and the final layer is the
 build the readings select (`layer-state --build-label`).
+
+Revision 8. A plan the owner ended with decision 46 (b) still undoes or closes what it created on the site, on a paid
+resource or on a machine that holds a key of the legal project (rule V-14): the leading branch of the plan's last task
+verify passes only while the record shows no such state (`stop-answers --ended ... --unless-step`, `--unless-label`), and
+with one it asks for the lines of the cleanup (`--closed-label`). Cleanup is never a start: the preflight of a cleanup
+step and the go of a write run reported as `cleanup` are not held by a phase outcome line. The reading `restore: not
+needed (no deployment was made)` does not stand beside the start line of an arm of the scorecard. A layer line can be
+compared with another layer line of the record (`layer-state --equals-label`).
 """
 import argparse
 import csv
@@ -331,6 +339,10 @@ def not_run(body, step):
             said = re.search(LINE + alternative[0], body, re.M).group(0)
             if 'cap not approved' in said and not cap_refused(step, said):
                 continue
+            # Revision 8 (rule G16-11): every arm's step starts with a deployment, so "no deployment was made" cannot
+            # stand beside the start line of an arm; the restore is then a step that has to run.
+            if step in CLEANUP_STEPS and any(started_line(body, opened) for opened in CLEANUP_STEPS[step]):
+                continue
             return alternative[0]
     return None
 
@@ -341,6 +353,33 @@ ISO_MINUTE = r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}'
 def owner_line(body, step):
     """The owner's start line; its time is written in UTC as `YYYY-MM-DDTHH:MM` (seconds and a closing `Z` are allowed)."""
     return has_line(body, r'owner started ' + re.escape(step) + r': ' + ISO_MINUTE)
+
+
+# Revision 8 (rules V-14 and G16-11). A cleanup step only undoes what other steps of its own plan opened: step OS-21-5
+# puts the deployment back after the arms' steps, each of which begins with a deployment. Cleanup is never a start in
+# the sense of rule G16-12, so the preflight of such a step is not held by a phase outcome line.
+CLEANUP_STEPS = {'OS-21-5': ('OS-21-1', 'OS-21-2', 'OS-21-3')}
+
+
+def started_line(body, step):
+    """A start line of the step in a record: the owner's (`owner started <step id>: <UTC time>`) or the session's
+    (`step <step id> started by the session: <UTC time>`)."""
+    return owner_line(body, step) or has_line(body, r'step ' + re.escape(step) + r' started by the session: ' + ISO_MINUTE)
+
+
+def step_opened(bodies, step, preflight_dir):
+    """Revision 8: may the step have started? True with a start line in one of the records, or with a saved preflight
+    output of the step that ends `ok preflight` (the first command of every step; nothing of a step is sent without it,
+    so a step without either was never started). Deliberately wider than "the step ran": a preflight that passed is
+    enough, because what the step opens (a deployment, a station, a pod, a local stack) comes right after it."""
+    if any(started_line(body, step) for body in bodies):
+        return True
+    path = os.path.join(preflight_dir, f'preflight-{step}.txt')
+    if not os.path.isfile(path):
+        return False
+    with open(path, encoding='utf-8-sig', errors='replace') as handle:
+        said = [line.strip() for line in handle.read().splitlines() if line.strip()]
+    return bool(said) and said[-1] == 'ok preflight'
 
 
 def write_ids(prefix, record, log):
@@ -371,7 +410,12 @@ def cmd_owner_go(args):
     id (a write run made again) cannot be left out of the check. Rule G16-12: a write run whose go is at or after the
     first `after outcome:` line of a record that carries a phase outcome line needs the owner's line `after outcome: run
     <plan ids> <UTC time>` naming its plan, written at or before that go; a go before that first line is a go before the
-    outcome."""
+    outcome.
+
+    Revision 8 (rule V-14). A write run that undoes a state its own plan created (the terminology layer put back after
+    the owner ended the plan) is reported as `<UTC time> report <write id> cleanup ...`. It is no start in the sense of
+    rule G16-12, so an outcome line does not hold it; everything else is asked of it as of any write run: its report,
+    one go of the owner after the report, its write lines after the go."""
     record, log = text(args.record), text(args.operations)
     wanted = list(args.writes or [])
     if args.all:
@@ -406,7 +450,9 @@ def cmd_owner_go(args):
         if not go:
             fail(f'{args.record}: no line "owner go {write}: <UTC time, YYYY-MM-DDTHH:MM>": the owner gives the go for each write run (decision 41 (a))')
             continue
-        for path, why in outcome_gate('10-' + write[2:4], go[-1], args.rec):
+        said = re.findall(r'^(?:[-*] )?`?' + ISO_MINUTE + r'\S* report ' + mark + r'(?![0-9A-Za-z-])[ \t]+([^\s:,]+)', log, re.M)
+        cleanup = bool(said) and all(word == 'cleanup' for word in said)
+        for path, why in ([] if cleanup else outcome_gate('10-' + write[2:4], go[-1], args.rec)):
             fail(f'{path} {why}: write run {write}, with its go of {go[-1]}, needs the owner\'s line "after outcome: run <plan ids> <UTC time>" naming plan 10-{write[2:4]} in that record, written at or before the go (rule G16-12)')
         if not reports or reports[0] > go[-1]:
             fail(f'{args.operations}: no line "<UTC time> report {write} ..." at or before the go of {go[-1]}: the report comes first')
@@ -523,6 +569,26 @@ def cmd_stop_answers(args):
         mark = LINE + OUTCOME + r'plan ' + re.escape(args.ended) + r' stopped: [^\n]*; owner decision 46\)'
         if not any(os.path.isfile(record) and re.search(mark, text(record), re.M) for record in args.record):
             fail(f'no record given carries the outcome line "legal scorecard: not built (plan {args.ended} stopped: ...; owner decision 46)": the plan was not ended by owner decision 46 (b)')
+        # Revision 8 (rule V-14, plan check E8-1): an ended plan still undoes or closes what it created. The leading
+        # branch of the plan's last task verify names what shows such a state (`--unless-step`: a step that may have
+        # started; `--unless-label`: a record line) and passes only without it; with a state the verify asks for the
+        # lines of the cleanup (`--closed-label`), and the plan is not complete before they stand.
+        bodies = [text(record) for record in args.record if os.path.isfile(record)]
+        for step in args.unless_step or []:
+            if not re.fullmatch(r'OS-[0-9]{2}-[0-9]', step):
+                fail(f'{step} is not a step id (OS-<plan>-<n>)')
+            elif step[3:5] != args.ended[3:5]:
+                fail(f'step {step} is no step of plan {args.ended}: a plan cleans up what its own steps opened')
+            elif step_opened(bodies, step, args.preflight_dir):
+                fail(f'step {step} of plan {args.ended} may have started (its start line stands, or its saved preflight under {args.preflight_dir} passed): the plan was ended by owner decision 46 (b), and what that step opened is still undone or closed before the plan ends (rule V-14, revision 8); this verify then asks for the lines of the cleanup')
+        for label in args.unless_label or []:
+            if any(has_line(body, label) for body in bodies):
+                fail(f'a record line "{label}" stands: the plan was ended by owner decision 46 (b), and the state that line shows is still undone or closed before the plan ends (rule V-14, revision 8); this verify then asks for the lines of the cleanup')
+        for label in args.closed_label or []:
+            if not any(has_line(body, label) for body in bodies):
+                fail(f'no record line "{label}": the plan was ended by owner decision 46 (b) after it created a state on the site, on a paid resource or on a machine that holds a key, and the cleanup of that state is not on record (rule V-14, revision 8: cleanup is never a start; the plan is not complete before it)')
+    elif args.unless_step or args.unless_label or args.closed_label:
+        fail('--unless-step, --unless-label and --closed-label qualify --ended')
 
 
 def step_actual(body, step):
@@ -571,7 +637,8 @@ def cmd_preflight(args):
     # after a phase outcome line in any record of the phase, a paid step starts only with the owner's line that names its plan.
     if record:
         check_stop_answers(args.record)
-    for path in outcome_records('10-' + args.step[3:5]):
+    # Revision 8 (rule V-14): a cleanup step only undoes what its own plan opened; it is no start, and an outcome line does not hold it.
+    for path in ([] if args.step in CLEANUP_STEPS else outcome_records('10-' + args.step[3:5])):
         fail(f'{path} carries a phase outcome line; step {args.step} is not started without the owner\'s line "after outcome: run <plan ids> <UTC time>" naming plan 10-{args.step[3:5]} in that record (rule G16-12)')
     # Rule V-13 (3), before the send: after an automatic step of the plan cost USD 3.00 or more, every later paid step waits for the owner.
     usage = usage_rows(args.usage)
@@ -1567,6 +1634,12 @@ def cmd_layer_state(args):
     print(f'{args.label}: {wanted}')
     if not (said == wanted or said.startswith(wanted + ' ') or said.startswith(wanted + ',')):
         fail(f'{args.record}: "{args.label}: {said[:80]}" differs from the saved answer of the versions route, which gives "{wanted}" (G10-9)')
+    if args.equals_label:
+        # Revision 8 (rules G10-1 and V-14): the layer was put back. Its entries hash, read from the saved answer, equals
+        # the hash of another layer line of the record (the line `layer before`): equal content gives an equal hash.
+        other = re.search(r'entries sha256 ([0-9a-f]{64})', value(args.record, args.equals_label) or '')
+        if not other or other.group(1) != layer['entries_sha256']:
+            fail(f'{args.record}: the layer of the line "{args.label}" does not carry the entries hash of the line "{args.equals_label}": the layer was not put back (G10-1: a restore is proved by an equal entries hash)')
     if args.build_label:
         # Revision 7 (G10-9, plan check D7-12): the layer is the build the readings select. The record names that build
         # by the label of its own import (`dense`, `union`, `s1` to `s3`) or reads `restored`; the entries hash of the
@@ -2917,7 +2990,8 @@ def main():
     command('owner-go', cmd_owner_go, path('--record', required=True), path('--operations', required=True), path('--all'), path('--rec', default=REC),
             path('writes', nargs='*'))
     command('stop-answers', cmd_stop_answers, path('--record', action='append', required=True), path('--plan'), path('--rec', default=REC),
-            path('--allow-missing', action='store_true'), path('--ended'))
+            path('--allow-missing', action='store_true'), path('--ended'), path('--unless-step', action='append'),
+            path('--unless-label', action='append'), path('--closed-label', action='append'), path('--preflight-dir', default=PRIV + '/preflight'))
     command('jsonl', cmd_jsonl, path('--file', required=True), path('--min', type=int, default=1))
     command('sha', cmd_sha, path('--file', required=True), path('--record', required=True), path('--label', required=True))
     command('public-ids', cmd_public_ids, path('--file', required=True), path('--sha-record'), path('--sha-label', default='public-ids.json sha256'),
@@ -2953,7 +3027,8 @@ def main():
     command('json-count', cmd_json_count, path('--file', nargs='+', required=True), path('--field', action='append'), path('--has', action='append'),
             path('--same'), path('--max', type=int), path('--min', type=int), path('--record'), path('--label'), path('--files-label'))
     command('layer-state', cmd_layer_state, path('--versions', required=True), path('--record', required=True), path('--label', default='final layer'),
-            path('--layer', default='workspace'), path('--build-label'), path('--imports'), path('--before-label', default='layer before'))
+            path('--layer', default='workspace'), path('--build-label'), path('--imports'), path('--before-label', default='layer before'),
+            path('--equals-label'))
     command('logged', cmd_logged, path('--file', action='append', required=True), path('--need', action='append'), path('--absent', action='append'),
             path('--exit', type=int, nargs='+'))
     command('rechunk-cut', cmd_rechunk_cut, path('--plain', required=True), path('--rules', required=True), path('--run', action='append'),

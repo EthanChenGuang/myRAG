@@ -257,4 +257,22 @@ Manual-only, added in revision 6: that the line `after outcome: ...` and the lin
 
 Carried to execution in revision 7 (each with the plan and task that handles it and the check that would catch it): the table "Carried to execution" of `10-REVISION-7-LEDGER.md`, which holds the complete current list, the rows of revisions 5 and 6 that still stand among them.
 
+## Revision 8 additions (plan check iteration 8, 2026-11-29)
+
+| Property | Plans | Check that can fail |
+|----------|-------|---------------------|
+| A plan the owner ended by decision 46 (b) after it created a state on the site, on a paid resource or on a machine that holds a key still undoes or closes that state before it ends (rule V-14, revision 8) | 10-05, 10-13, 10-14, 10-17, 10-18, 10-19, 10-21 (the last task of each) | the leading branch of the last task verify carries `--unless-step <step id>` (a start line of the step, or its saved preflight that ends `ok preflight`) or `--unless-label <record line>` and fails with such a state; the verify then passes on the ended path only with the cleanup lines (`--closed-label`) and the plan's own checks of the same thing. The fixture self-test (part 9, 102 cases) runs the seven verifies as written on a record ended after the state exists, without the cleanup (fails) and with it (passes), and ended before (passes) |
+| After decision 46 (b) that follows a deployment, the site is restored before plan 10-21 ends | 10-21 task 3 | `owner-started OS-21-5` (the owner's start line and the passed preflight), `grep` of a refused status in `restore-check.txt`, `--closed-label` for `environment restored: yes` and `eval endpoint disabled: yes`, the ledger clean and pushed; `restore: not needed (no deployment was made)` is refused beside the start line of an arm (`owner-started`, `preflight`) |
+| The restore can start after the outcome line | 10-21 task 3 | `preflight --step OS-21-5` is not held by a phase outcome line (a cleanup step); the preflight of every other step still is |
+| The review station is closed for every window | 10-13 task 3 | `--closed-label 'station closed: env file removed, station key deleted'` and equal counts of `station reopened` and `station closed again` lines, on the ended path and on the exit `G14: not met` |
+| The pod and its volume are deleted | 10-18 task 3 | `--closed-label 'pod and volume deleted: yes'` whenever step OS-18-1 may have started |
+| The terminology layer of L is put back | 10-17 task 3 | `layer-state --versions imports/versions-after-end.response.json --label 'layer after the end' --equals-label 'layer before'`; `owner-go --all W-17` (the cleanup write run has its report, its go and its write; only a report line that reads `cleanup` passes the outcome line) |
+| A relex of L whose arm no line reads as kept is rolled back | 10-19 task 3 | per saved relex output without a `kept` line: `logged --file relex-<arm>-rollback.txt` with the switches of its case and exit 0, and `--closed-label 'stemming rolled back: yes'` |
+| The local stack, the application process and the probe members are gone | 10-05 task 3, 10-14 task 3, 10-17 task 3 | `--closed-label 'local processes after the end: none running'`; in plan 10-05 also `--closed-label 'probe members left after the end: 0'` |
+| The two readings of plan 10-18 that were not registered are registered | 10-18 tasks 1 and 2 | rule G12-1 of `10-GATES.md` names `training: not run (owner)` and `scoring: not run (no model)` (D8-22) |
+
+Carried to execution in revision 8 (each with the plan and task that handles it and the check that would catch it): the table "Carried to execution" of `10-REVISION-8-LEDGER.md`, which holds the complete current list: the rows of revisions 5 to 7 that still stand and the warnings of iteration 8.
+
+Manual-only, added in revision 8: that the owner closed the station, deleted the key or deleted the pod cannot be read from a file; the checks read that the line taken from the owner's reply stands before the plan can end. That no local process is left is read from the line the session writes after `stack.sh stop`.
+
 Manual-only, added in revision 7: that the reviewer, and not a session, relabelled an item that the read before the promotion named cannot be read from a file; the checks read that the last saved answer of the export route passes both rules and that it was read before the station was closed.
