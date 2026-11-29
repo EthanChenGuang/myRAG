@@ -7,9 +7,9 @@
 
 **Where projects go.** Legal and, later, finance projects (pre-launch and production) go in the Pro organisation "ChenGuang's Org", the same account as `myrag-medical`. Only the shared code staging `myrag-staging` goes in the production account's Free organisation; its owner steps are in Part 5 and are done later, when it is first needed.
 
-Off limits throughout: production (`ppvywaxrycaxrtrrditl`, myrag.laoxiang.app) and the medical project (`fsgaeysipkukqoocgzbx`, myrag-medical-eval). No step here reads or writes either.
+Off limits throughout: production (`ppvywaxrycaxrtrrditl`, myrag.laoxiang.app) and the medical project (`fsgaeysipkukqoocgzbx`, `myrag-medical`, with its Vercel project `rag-med`). No step here reads or writes either.
 
-Note on the precedent: the ledger and `.planning/OWNER-LIVE-RUNBOOK.md` record that `myrag-medical-eval` exists and which database it uses, but not how it was created. The steps below are therefore written out in full rather than as "same as medical".
+Note on the precedent: the ledger and `.planning/OWNER-LIVE-RUNBOOK.md` record that the Vercel project `rag-med` (formerly `myrag-medical-eval`) exists and which database it uses, but not how it was created. The steps below are therefore written out in full rather than as "same as medical".
 
 ## Part 1. Steps only the owner can do
 
@@ -43,7 +43,7 @@ If the existing token already covers the whole organisation, skip 2 and 3 and sa
 
 ### Step 3. Create the Vercel project (about 10 minutes)
 
-1. Open https://vercel.com/new while signed in to the team that owns `myrag-medical-eval`.
+1. Open https://vercel.com/new while signed in to the team that owns `rag-med`.
 2. Under **Import Git Repository**, choose `EthanChenGuang/myRAG` and click **Import**.
 3. **Project Name:** `myrag-legal-eval`. **Framework Preset:** Next.js (detected). Root directory, build and output settings: leave as they are (`vercel.json` in the repository sets them).
 4. Open **Environment Variables** and add only these three for now, for all environments, so the first build does not fail. The values come from the `myrag-legal` Supabase project, **Project Settings → API**:
@@ -62,11 +62,11 @@ In the `myrag-legal` project, **Authentication → URL Configuration**:
 - **Site URL:** `https://myrag-legal-eval.vercel.app`
 - **Redirect URLs:** add `https://myrag-legal-eval.vercel.app/**`
 
-Sign-in for the eval site is email and password only (decision 10), so no OAuth provider needs to be set up. Create your own account on the site's sign-up page; the session then marks it as admin and creates the eval organisation (plan 10-04), and you confirm you can open the admin pages.
+Sign-in for the legal site is email and password only (decision 10), so no OAuth provider needs to be set up. Create your own account on the site's sign-up page; the session then marks it as admin and creates the eval organisation (plan 10-04), and you confirm you can open the admin pages.
 
 ### Step 5. Keys (only if you want them separate)
 
-Nothing to do if you accept decision 11. The cloud sessions already reach OpenRouter, Voyage, Cohere, DeepInfra and the Supabase API through the proxy. The Vercel deployment needs its own copies of the keys it uses at runtime; the recommended route copies the names and values from `myrag-medical-eval` inside Vercel (**Settings → Environment Variables → the menu on each variable**, or the session does it through the connector on your "go"), so no key passes through a chat.
+Nothing to do if you accept decision 11. The cloud sessions already reach OpenRouter, Voyage, Cohere, DeepInfra and the Supabase API through the proxy. The Vercel deployment needs its own copies of the keys it uses at runtime; the recommended route copies the names and values from `rag-med` inside Vercel (**Settings → Environment Variables → the menu on each variable**, or the session does it through the connector on your "go"), so no key passes through a chat.
 
 ## Part 2. Environment variable names for `myrag-legal-eval` (no values)
 
@@ -99,10 +99,10 @@ Each has a recommendation. "Blocks" names the first plan that cannot run without
 | 7 | Human review of the golden set: who and how much | (a) an Italian-reading reviewer with legal training, at least 150 items / (b) machine checks only / (c) full review of 600 items | (a). Without it the set has only model-checked items, which the medical spot check showed to be about 11% wrong before fixing | 10-06 |
 | 8 | Embedding candidates beyond those already in the repository | (a) the six arms in EMBEDDING-EVAL.md / (b) also a paid legal model with no stated Italian support ($0.35 per M tokens) | (a) | 10-03 |
 | 9 | Notice on the legal site that it does not give legal advice | add through the deployment's system prompt / no notice | Add. It is deployment configuration, not code | go-live (later wave) |
-| 10 | Sign-in on the eval site | email and password only / also GitHub OAuth | Email and password only; nothing to configure, and the preview OAuth redirect bug noted in the ledger is avoided | 10-04 |
-| 11 | Provider keys for the Vercel deployment | copy from `myrag-medical-eval` inside Vercel / new keys with their own spend limits | Copy now; new keys with limits before any customer use | 10-04 |
+| 10 | Sign-in on the legal site | email and password only / also GitHub OAuth | Email and password only; nothing to configure, and the preview OAuth redirect bug noted in the ledger is avoided | 10-04 |
+| 11 | Provider keys for the Vercel deployment | copy from `rag-med` inside Vercel / new keys with their own spend limits | Copy now; new keys with limits before any customer use | 10-04 |
 | 12 | Spend caps | in-memory experiment $1; baseline ingest $3; golden set drafting $15; exp2 $3; exp3 $10 | Approve as listed (about $32 in total, all through keys that already have limits) | 10-03, 10-05, 10-06, 10-07 |
-| 13 | Deployment mode of the legal database | multi-tenant (as medical) / single-tenant | Multi-tenant, so the two eval sites are built the same way and tenant isolation is exercised | 10-04 |
+| 13 | Deployment mode of the legal database | multi-tenant (as medical) / single-tenant | Multi-tenant, so the two domain sites are built the same way and tenant isolation is exercised | 10-04 |
 | 14 | Where the Docling sidecar runs, if an arm later needs PDF or HTML parsing | not needed now / decide with the pending sidecar-host decision | Not needed for Legal: the corpus is converted to Markdown by the corpus scripts | none |
 | 15 | Keep vectors for superseded versions on marked lineages (capability B3) | decide after B2 is measured / reject now | Decide later with evidence; it reverses an earlier design decision (D-58) for marked lineages only | Phase 9 |
 
