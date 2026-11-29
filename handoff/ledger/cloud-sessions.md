@@ -1406,3 +1406,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 23:15Z OWNER standing authority on permission prompts recorded in standing-rules.md (reading above).
 - 23:16Z Legal 10 plan set v2 PASS record pushed 1dba22ea (10-PLAN-CHECK.md v2 section, 10-PLANNING-V2-REPORT.md, carry list 69 rows; continue-here removed). Session archived. Owner approval list A-E sent to owner (A plan set; B relayed confirmations; C queued points 6-12; D rev-10 points 13-16; E asked by 10-01 at runtime incl. $141.50 new caps).
 - 23:18Z OWNER granted production authority until go-live (DB writes medical+PROD, PROD deploy, PROD env). Recorded with safeguards in standing-rules.md.
+- 23:20Z PROD dpl_5pjB46B4Rqt2QA8KP6AtnyuoQmqh (a41aac37) READY, alias myrag.laoxiang.app. HTTP smoke A1-A7 identical to pre-deploy baseline; runtime errors 15m: none. Awaiting owner signed-in check. Rollback dpl_3fZBuYSMhXywrdo1cQTPYXmtM3gm.
