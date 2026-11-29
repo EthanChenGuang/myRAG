@@ -139,3 +139,7 @@ Still requires the owner in person (queue these for the morning):
 - Owner: "我现在要去休息了。你就按照 Orchestrator 那个 Skill 里面写的，你现在自主进行吧。我明天早起才能回答你的问题。你所有问题都用你的判断来做最佳的选择。"
 - Orchestrator decides every open question by best judgment, records each as "DECISION on owner's behalf (owner may overturn)" in the ledger, and reports in the morning.
 - Kept even overnight (owner rules on money and the skill's signature rule): no paid step >= USD 3 or with an uncertain estimate; no release gate or nightly; no signatures written for the owner; Legal plan-set approval and Legal execution wait for the owner (they need rag-leg and myrag-legal, which do not exist yet).
+
+# Legal plan set approved (owner, 2026-11-29 ~23:33Z, in person, orchestrator session, "批准Legal")
+- Approves the Legal phase 10 plan set v2 (plan/legal-phase10-v2 1dba22ea): 23 plans, gates G1-G17 and V-1-V-15, carry list 69 rows, and the relayed items B1-B5, queued points C6-C12, revision-10 points D13-D16 as listed in the planner's approval list (ledger 23:16Z).
+- Orchestrator reading: this also answers OWNER-STEPS decision 1 (milestone) = approve. Still open and asked when 10-01 runs: D-01 project creation by the owner (myrag-legal in the Pro org, rag-leg on Vercel), decision 25 per cap (~$141.50 new caps), and rows 19-44 left open.
