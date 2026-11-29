@@ -2238,6 +2238,285 @@
         "text": "维斯玛站的天气雷达多久完成一次扫描？",
         "source_language": null
       }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-001",
+      "query": "How did the haul-out interval of a mooring buoy change from the 2024 edition to the 2025 edition of the Quillon mooring rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often was a mooring buoy hauled out for inspection under the 2024 edition of the Quillon mooring rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "How often is a mooring buoy hauled out for inspection under the 2025 edition of the Quillon mooring rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-002",
+      "query": "How did the length of a buoy's mooring chain change from the 2024 edition to the 2025 edition of the Quillon mooring rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How long was the mooring chain of a buoy under the 2024 edition of the Quillon mooring rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "How long is the mooring chain of a buoy under the 2025 edition of the Quillon mooring rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-003",
+      "query": "Which colour were buoy hulls painted under the 2024 edition of the Quillon mooring rules, and which colour under the 2025 edition?",
+      "output": {
+        "questions": [
+          {
+            "text": "Which colour were buoy hulls painted under the 2024 edition of the Quillon mooring rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "Which colour are buoy hulls painted under the 2025 edition of the Quillon mooring rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "zh-version-compare-001",
+      "query": "按照奎隆系泊规程，系泊浮标的起吊间隔从 2024 年版到 2025 年版有什么变化？",
+      "output": {
+        "questions": [
+          {
+            "text": "按照 2024 年版奎隆系泊规程，系泊浮标多久起吊检查一次？",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "按照 2025 年版奎隆系泊规程，系泊浮标多久起吊检查一次？",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "zh-version-compare-002",
+      "query": "按照奎隆系泊规程，浮标的系泊锚链长度从 2024 年版到 2025 年版有什么变化？",
+      "output": {
+        "questions": [
+          {
+            "text": "按照 2024 年版奎隆系泊规程，浮标的系泊锚链有多长？",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "按照 2025 年版奎隆系泊规程，浮标的系泊锚链有多长？",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "zh-version-compare-003",
+      "query": "按照 2024 年版和 2025 年版奎隆系泊规程，浮标外壳分别漆成什么颜色？",
+      "output": {
+        "questions": [
+          {
+            "text": "按照 2024 年版奎隆系泊规程，浮标外壳漆成什么颜色？",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "按照 2025 年版奎隆系泊规程，浮标外壳漆成什么颜色？",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "it-version-compare-001",
+      "query": "Come cambia l'intervallo di alaggio di una boa d'ormeggio dall'edizione 2024 all'edizione 2025 del regolamento di ormeggio Quillon?",
+      "output": {
+        "questions": [
+          {
+            "text": "Ogni quanto veniva alata una boa d'ormeggio secondo l'edizione 2024 del regolamento di ormeggio Quillon?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "Ogni quanto viene alata una boa d'ormeggio secondo l'edizione 2025 del regolamento di ormeggio Quillon?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "it-version-compare-002",
+      "query": "Come cambia la lunghezza della catena d'ormeggio di una boa dall'edizione 2024 all'edizione 2025 del regolamento di ormeggio Quillon?",
+      "output": {
+        "questions": [
+          {
+            "text": "Quanto era lunga la catena d'ormeggio di una boa secondo l'edizione 2024 del regolamento di ormeggio Quillon?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "Quanto è lunga la catena d'ormeggio di una boa secondo l'edizione 2025 del regolamento di ormeggio Quillon?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "it-version-compare-003",
+      "query": "Di che colore sono dipinti gli scafi delle boe secondo l'edizione 2024 e secondo l'edizione 2025 del regolamento di ormeggio Quillon?",
+      "output": {
+        "questions": [
+          {
+            "text": "Di che colore erano dipinti gli scafi delle boe secondo l'edizione 2024 del regolamento di ormeggio Quillon?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "Di che colore sono dipinti gli scafi delle boe secondo l'edizione 2025 del regolamento di ormeggio Quillon?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
     }
   ],
   "scenarios": {
