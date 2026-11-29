@@ -7,7 +7,8 @@
 #
 #   guards                              R0-9: no private file tracked; no product path differs from the commit that
 #                                       last changed the gates file or configs (committed, staged, unstaged,
-#                                       untracked); that commit itself changes no product path
+#                                       untracked); a git-ignored file under a product path lies in a directory named
+#                                       __pycache__, .venv or .pytest_cache; that commit itself changes no product path
 #   registration <record>               R0-3: the block; the last "gates commit:" line is well formed, an ancestor of
 #                                       HEAD and that same commit; the files under configs are SHA256SUMS and exactly
 #                                       its entries, on disk and at that commit, hashes equal; a hash line of the
@@ -17,7 +18,8 @@
 #                                       every run line of the record and above every line a pattern names; an
 #                                       experiment label has its cap line above it; --decisions as for "spend"
 #   step <record> <LABEL> <k>... --of <n> [--decisions <01 record>] [--before <PATTERN>...]
-#                                       R0-11, one label: every "<LABEL> step" line is well formed and numbered 1 to n;
+#                                       R0-11, one label: every "<LABEL> step" line is well formed and carries a number
+#                                       from 1 to n (a step that was not reached has no line);
 #                                       each listed step has one estimate line, above its one actual line, above every
 #                                       line a pattern names and, for a paid step, above the label's spend line. A step is automatic
 #                                       only with: certain; kind read, dry run, download or model call; class read-only
@@ -25,30 +27,48 @@
 #                                       earlier automatic step of the label over the limit. An automatic step: free under a
 #                                       LIVE label; a paid one has a cap line above its estimate; an actual of $3.00
 #                                       or more has its report line. Any other step needs the owner start as "start"
-#                                       checks it, above the lines a pattern names. --decisions: the label's first cap
+#                                       checks it: above every run line of the record, above the lines a pattern names
+#                                       and above the step's actual line. --decisions: the label's first cap
 #                                       line equals the decisions record's last one, whatever the step costs
 #   spend <record> <LABEL>... [--decisions <01 record>]
 #                                       R0-5: well-formed cap line(s) before the one spend line; spend <= last cap;
 #                                       the label's "step <k> actual" lines add up to at most the spend;
 #                                       --decisions: the label's first cap line equals the decisions record's last
 #                                       cap line of that label
-#   run|arm [--valid] [--injection] [--same] [--same-as <record> <LABEL>] <record> <LABEL>...
+#   run|arm [--valid] [--injection] [--same] [--probed] [--same-as <record> <LABEL>] <record> <LABEL>...
 #                                       one run line or one not-run line per label, never both; valid=no needs its
 #                                       "<LABEL> invalid: <kind>" line; "arm" needs both reading lines of a valid run;
 #                                       no reading line otherwise; --valid refuses not-run and valid=no; --injection
 #                                       needs the injection count line of a run; --same: one golden hash and count;
 #                                       --same-as: every run line carries the golden hash and the item count of that
-#                                       label's run line in the other record (R0-8 across records)
+#                                       label's run line in the other record (R0-8 across records); --probed: the last
+#                                       "<STATE> probe:" line above each run line is the one of the label's deployment
+#                                       state, the label up to its first point (R0-6)
 #   egress <record> <ROW>... [--arms <LABEL>...]
 #                                       R0-4: for each row the record's "<ROW> evaluation use:" line is the last one
 #                                       of the egress register's decisions log (none when the log has none); every
 #                                       row reads "allowed", or, with --arms, no listed label has a run line
 #   runs <record> <json> <LABEL>...     the number file's "runs" holds exactly the listed labels that ran, each equal
-#                                       to its run line
+#                                       to its run line; the entry of one of the sixteen arms with valid=yes carries
+#                                       the seven figures of G13-3
+#   calc (--line|--first|--last <NAMES> <file> <PATTERN> | --count <NAME> <file> <PATTERN> | --json <NAME> <json> <PATH>)...
+#        --assert <EXPR>...             numbers and dates taken from record lines and number files, and what must hold
+#                                       between them: comparisons, sums, products, shares, "and", "or", "not"
+#   licence <record> [<ROW>...] [--training <ROW>...]
+#                                       G01-1: the licence register's decisions log is well formed; no row the register
+#                                       marks "not used:" reads "use: yes" there or in the record; every "<ROW>: use:"
+#                                       line of the record is the register's last one; each listed row reads yes; each
+#                                       --training row carries the ending " condition names training"
+#   finetune <15 record> <ROW>...       G15-1: the outcome of the fine-tune arm follows from the headroom line and from
+#                                       the training decision of the listed licence rows
+#   refb <02 record>                    G02-4: the twelve lines of reference (b), and "confirmed by the owner desk: yes"
+#                                       only when none is pending and the registered files hold every value given
 #   items <json> <KEY> <MIN> [<FIELD>[=<number>]...]   the value at KEY ("." is the top level) is an array of at
 #                                       least MIN (1 or more) objects, each with every FIELD as a number (equal to
 #                                       the number given)
-#   line|one|absent <file> <PATTERN>... each pattern matches at least one | exactly one | no line
+#   line|one|absent <file> <PATTERN>... each pattern matches at least one | exactly one | no line. "absent", the
+#                                       --absent patterns of "skipped" and "lacks" of "implies" also count a line that
+#                                       matches only once its indent, case or spacing is put right
 #   each <file> <PATTERN with %L> <LABEL>...   exactly one line per label
 #   copied [--last] <copy> <source> <PATTERN>...   one line in the copy, equal to the source's one (or last) line
 #   order <file> <PATTERN> <PATTERN>... each pattern matches a line, and every line of a pattern lies above every
@@ -60,16 +80,19 @@
 #   implies <file> <FAMILY> <IF> (has|lacks <file> <PATTERN> | valid <file> <LABEL>)...
 #                                       exactly one FAMILY line; when it matches IF, every consequence must hold
 #   grants <json>                       G04-2
-#   stability <record> <REF>...         G07-8: the lines exist and the stability line follows from the spread line
-#   selection <13 record> <13 json> <run record>...   G13-3 (the tracer record is one of the run records)
+#   stability <record> <REF>...         G07-8: the lines exist, the spread values have six places, and the stability
+#                                       line follows from the spread line
+#   composition <13 record> <13 json> <run record>... --numbers <json>...   G13-1
+#   selection <13 record> <13 json> <run record>... --numbers <json>...     G13-1 and G13-3 (the tracer record is one
+#                                       of the run records; the number files are those of the arm plans)
 #   calibration <13 record>             G13-4
 #   candidate <18 record> <17 record> <14 record>   G17-2, against the egress register
 #   scorecard decision|no-read|read <18 record> [<18 json>]   G17-3, S-0 roles against the egress register
 #   ledger before <18 record> | ledger after <18 record> <18 json>   S-0, S-6
 #   verdict <18 record> <18 json> <07 record>   G18
-#   settings <19 record> <18 record>    G19-2, G19-4
+#   settings <19 record> <18 record>    G19-1 (the copied customer-data lines), G19-2, G19-4
 #   version <19 record> <18 record> <16 record>   G19-3
-#   preconditions <20 record>           G20-1, P1 against the licence register
+#   preconditions <20 record>           G20-1, P1 against the licence register, P6 against the seven SITE lines
 #   oneway <20 record> <19 record> <address>   G20-4
 set -euo pipefail
 
@@ -77,6 +100,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 command -v python3 >/dev/null 2>&1 || { echo "FAIL: python3 not found"; exit 1; }
 command -v git >/dev/null 2>&1 || { echo "FAIL: git not found"; exit 1; }
 CHECK_RECORD_HERE="$here" exec python3 -I - "$@" <<'PYTHON'
+import ast
+import datetime
 import hashlib
 import json
 import os
@@ -106,7 +131,19 @@ NOT_RUN = ["cap", "egress decision", "owner decision", "precondition", "in-memor
 INVALID = ["stage not served", "no expansion", "incomplete run"]
 READINGS = ["shown better", "shown worse", "no difference shown"]
 ARMS = ["V0", "V1", "V2C", "V2", "V3", "V4", "V5", "V9", "L0", "L1", "L2C", "L2", "L3", "L4", "L5", "L9"]
-COMPONENTS = {"0": (0,), "2C": (0,), "1": (1,), "2": (1,), "3": (1,), "4": (1,), "5": (1,), "9": (2, 3)}
+COMPONENTS = {"0": 0, "2C": 0, "1": 1, "2": 1, "3": 1, "4": 1, "5": 1}  # F9: the number of stacked components
+ARM_NUMBERS = ["recall_at_10", "correct_refusal_rate", "false_refusal_rate", "mean_diff_recall_at_10", "worst_slice_diff", "p50_ms", "p95_ms"]
+IGNORED_OK = ["__pycache__", ".venv", ".pytest_cache"]  # directories a git-ignored file may lie in under a product path (R0-9)
+FT_REASONS = ["no headroom", "no licensed training corpus", "owner decision", "egress decision", "cap"]
+TRAINING = " condition names training"
+REFB_ENV = [
+    "RAG_PIPELINE", "RAG_LEXICAL_SEARCH", "RAG_RERANKER", "RAG_SUPPORTED_LANGUAGES", "RAG_PRIMARY_LANGUAGE", "RAG_CONTEXT_TAGGING",
+    "RAG_INJECTION_CHECK", "RAG_RERANK_TIER_CHAT", "RAG_RERANK_VOYAGE_MODEL_BY_LANG", "RAG_INGEST_PIPELINE",
+]
+REFB_OTHER = {"generator model family": r"\S+", "system prompt set": "(?:yes|no)"}
+REFB_DEFAULT = {"RAG_RERANK_TIER_CHAT": "quality", "RAG_RERANK_VOYAGE_MODEL_BY_LANG": "unset"}  # a key the file leaves at its default
+SITE_IDS = ["SITE-0%d" % n for n in range(1, 8)]
+PROBE = re.compile(r"([A-Za-z0-9][A-Za-z0-9_-]*) probe: effective_config_hash=\S+ stages=\S+\Z")
 METRICS = ["recall_at_5", "recall_at_10", "mrr", "correct_refusal_rate", "false_refusal_rate"]
 ROLES = {"reranker": "E1", "query embedding": "E3", "generator": "E4", "judge model": "E4", "judge embeddings": "E[34]"}
 READS = ["CAND.K1", "REF-B.K1", "REF-A.K1", "CAND.K2", "REF-B.K2", "REF-A.K2"]
@@ -118,14 +155,15 @@ LIVE_LABEL = re.compile(r"LIVE-[0-9]{2}\Z")
 RUN_LINE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]* run: ")
 RUN_TAIL = re.compile(r"id=(\S+) golden_sha256=([a-f0-9]{64}) run_config_hash=\S+ effective_config_hash=\S+ items=([0-9]+) valid=(yes|no)\Z")
 INJECTION_TAIL = re.compile(r"traces checked=[0-9]+ chunks flagged=[0-9]+ chunks dropped=[0-9]+ traces with a drop=[0-9]+ refused injection_filtered=[0-9]+\Z")
-CAP_TAIL = re.compile(r" \$([0-9]+)\.([0-9]{2}) \((" + DATE + r")\)\Z")
-SPEND_TAIL = re.compile(r" \$([0-9]+)\.([0-9]{2})\Z")
+MONEY = r"\$(0|[1-9][0-9]*)\.([0-9]{2})"  # no leading zero, two places (R0-5)
+CAP_TAIL = re.compile(" " + MONEY + r" \((" + DATE + r")\)\Z")
+SPEND_TAIL = re.compile(" " + MONEY + r"\Z")
 AUTO_KINDS = ["read", "dry run", "download", "model call"]
 SITE_KINDS = ["deploy", "env change", "migration", "database write", "bucket write"]
 STEP_KINDS = AUTO_KINDS + ["runner", "training"] + SITE_KINDS
 STEP_LIMIT = 300  # cents: an automatic step, and the steps of one run together, stay under it (R0-11)
 STEP_HEAD = re.compile(r"([1-9][0-9]*) (estimate|actual|over the limit):(.*)\Z")
-STEP_EST = re.compile(r" \$([0-9]+)\.([0-9]{2}) \(([a-z]+(?: [a-z]+)*); ([a-z0-9][a-z0-9+._-]*); items=([0-9]+); (certain|uncertain); (read-only|no site change|site change); run=([a-z0-9][a-z0-9._-]*)\)\Z")
+STEP_EST = re.compile(" " + MONEY + r" \(([a-z]+(?: [a-z]+)*); ([a-z0-9][a-z0-9+._-]*); items=([0-9]+); (certain|uncertain); (read-only|no site change|site change); run=([a-z0-9][a-z0-9._-]*)\)\Z")
 STEP_OVER = re.compile(r" reported to the owner \(" + DATE + r"\)\Z")
 _ctx = {}
 
@@ -183,9 +221,55 @@ def whole(pattern):
         fail("bad pattern: %s" % pattern)
 
 
+def date_of(text):
+    try:
+        return datetime.date.fromisoformat(text)
+    except ValueError:
+        fail("'%s' is no calendar date" % text)
+
+
+def sound(line):
+    """A line a check reads: every date in it is a calendar date, and no amount has a leading zero."""
+    for token in re.findall(r"(?<![0-9])" + DATE + r"(?![0-9])", line):
+        date_of(token)
+    if re.search(r"\$0[0-9]", line):
+        fail("an amount with a leading zero: '%s'" % line[:60])
+    return line
+
+
 def hits(lines, pattern):
     rx = whole(pattern)
-    return [line for line in lines if rx.match(line)]
+    return [sound(line) for line in lines if rx.match(line)]
+
+
+def loose(pattern):
+    """The pattern as an absence check reads it: any indent and case, any spacing, no space needed after a colon."""
+    try:
+        return re.compile(r"(?i)\s*(?:%s)\s*\Z" % pattern.replace(": ", r":\s*").replace(" ", r"\s+"))
+    except re.error:
+        return whole(pattern)
+
+
+def present(lines, pattern):
+    """The lines an absence check counts: a match, or a match once indent, case or spacing is put right."""
+    exact, wide = whole(pattern), loose(pattern)
+    return [line for line in lines if exact.match(line) or wide.match(line)]
+
+
+def squash(text):
+    return re.sub(r"\s*:\s*", ":", re.sub(r"\s+", " ", text.lstrip())).casefold()
+
+
+def prefixed(lines, prefix):
+    """(row, line) of every line that starts with the prefix. A line that starts with it only once its indent, case
+    or spacing is put right fails: a registered line is written in its form or not at all."""
+    key, found = squash(prefix), []
+    for index, line in enumerate(lines):
+        if line.startswith(prefix):
+            found.append((index, sound(line)))
+        elif squash(line).startswith(key):
+            fail("line %d looks like '%s' but is not written in that form (indent, case or spacing)" % (index + 1, prefix.strip()))
+    return found
 
 
 def one_line(lines, pattern, what=None):
@@ -250,6 +334,12 @@ def guards():
     status = git("status", "--porcelain", "--untracked-files=all", "--", *PRODUCT)
     if status.returncode != 0 or any(line.startswith("??") for line in status.stdout.splitlines()):
         fail("an untracked file lies under a product path")
+    ignored = git("ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", *PRODUCT)
+    if ignored.returncode != 0:
+        fail("git ls-files failed")
+    stray = [name for name in ignored.stdout.split("\0") if name and not set(IGNORED_OK) & set(name.split("/")[:-1])]
+    if stray:
+        fail("a git-ignored file lies under a product path outside %s: %s" % (", ".join(IGNORED_OK), stray[0]))
     return force
 
 
@@ -316,12 +406,11 @@ def mode_registration(args):
 def money_rows(lines, label, kind, rx):
     """(row, cents, date or None) of every '<LABEL> <kind>:' line; a malformed one fails."""
     prefix, rows = "%s %s:" % (label, kind), []
-    for index, line in enumerate(lines):
-        if line.startswith(prefix):
-            m = rx.match(line[len(prefix):])
-            if not m:
-                fail("%s: malformed line '%s'" % (label, prefix))
-            rows.append((index, int(m.group(1)) * 100 + int(m.group(2)), m.group(3) if rx is CAP_TAIL else None))
+    for index, line in prefixed(lines, prefix):
+        m = rx.match(line[len(prefix):])
+        if not m:
+            fail("%s: malformed line '%s'" % (label, prefix))
+        rows.append((index, int(m.group(1)) * 100 + int(m.group(2)), m.group(3) if rx is CAP_TAIL else None))
     return rows
 
 
@@ -370,15 +459,15 @@ def mode_spend(args):
 def owner_start(lines, label, decisions, below):
     """R0-11: the label's first owner start line is well formed, has its cap above it, and lies above the rows given."""
     prefix = label + " owner start:"
-    rows = [index for index, line in enumerate(lines) if line.startswith(prefix)]
+    rows = [index for index, _ in prefixed(lines, prefix)]
     if not rows:
         fail("%s: no '%s <date>' line" % (label, prefix))
     dates = [re.fullmatch(" (" + DATE + ")", lines[index][len(prefix):]) for index in rows]
     if None in dates:
         fail("%s: malformed line '%s <date>'" % (label, prefix))
-    first, started = rows[0], dates[0].group(1)
+    first, started = rows[0], date_of(dates[0].group(1))
     if not LIVE_LABEL.match(label):
-        if not any(cap[0] < first and cap[2] <= started for cap in money_rows(lines, label, "cap approved", CAP_TAIL)):
+        if not any(cap[0] < first and date_of(cap[2]) <= started for cap in money_rows(lines, label, "cap approved", CAP_TAIL)):
             fail("%s: no cap line, dated on or before the start, lies above the owner start line" % label)
         if decisions is not None:
             cap_copy(lines, label, decisions)
@@ -410,9 +499,7 @@ def step_rows(lines, label):
     """The label's step lines by step number: 'estimate' (row, cents, kind, certain, class, run), 'actual' (row, cents),
     'over' (row). A malformed, repeated or inconsistent line fails."""
     prefix, steps = label + " step ", {}
-    for index, line in enumerate(lines):
-        if not line.startswith(prefix):
-            continue
+    for index, line in prefixed(lines, prefix):
         head = STEP_HEAD.match(line[len(prefix):])
         if not head:
             fail("%s: malformed step line '%s'" % (label, line[:len(prefix) + 24]))
@@ -469,6 +556,7 @@ def mode_step(args):
     if len(set(wanted)) != len(wanted) or [number for number in list(steps) + wanted if number > last]:
         fail("%s: a step numbered above %d, or a step listed twice" % (label, last))
     named = pattern_rows(lines, patterns)
+    ran = [(index, "a run line") for index, line in enumerate(lines) if RUN_LINE.match(line)]
     spends = [(row[0], "the spend line") for row in money_rows(lines, label, "spend", SPEND_TAIL)]
     caps = money_rows(lines, label, "cap approved", CAP_TAIL)
 
@@ -494,7 +582,7 @@ def mode_step(args):
         why = owners(step) + ["an earlier automatic step of the label ran over the limit"] * any(row < at_est for row in over)
         if why:
             try:
-                owner_start(lines, label, decisions, named + [(at_act, "the step's actual line")])
+                owner_start(lines, label, decisions, ran + named + [(at_act, "the step's actual line")])
             except Fail as problem:
                 fail("%s is not an automatic step (%s); %s" % (name, why[0], problem))
             result.append("%d=owner" % number)
@@ -520,8 +608,8 @@ def mode_step(args):
 
 def arm_state(lines, label):
     label_of(label)
-    runs = [line for line in lines if line.startswith(label + " run: ")]
-    nots = [line for line in lines if line.startswith(label + ": not run")]
+    runs = [line for _, line in prefixed(lines, label + " run: ")]
+    nots = [line for _, line in prefixed(lines, label + ": not run")]
     parsed = [RUN_TAIL.match(line[len(label + " run: "):]) for line in runs]
     if None in parsed:
         fail("%s: malformed run line" % label)
@@ -536,7 +624,19 @@ def arm_state(lines, label):
 
 
 def tails(lines, prefix):
-    return [line[len(prefix):] for line in lines if line.startswith(prefix)]
+    return [line[len(prefix):] for _, line in prefixed(lines, prefix)]
+
+
+def check_probed(lines, label):
+    """R0-6: the last probe line above each run line of the label is the one of its deployment state."""
+    state = label.split(".")[0]
+    if any(not PROBE.match(line) for _, line in prefixed(lines, state + " probe: ")):
+        fail("%s: a malformed '%s probe: effective_config_hash=<value> stages=<value>' line" % (label, state))
+    probes = [(index, m.group(1)) for index, m in ((index, PROBE.match(line)) for index, line in enumerate(lines)) if m]
+    for row, _ in prefixed(lines, label + " run: "):
+        above = [name for index, name in probes if index < row]
+        if not above or above[-1] != state:
+            fail("%s: the run line does not lie below the probe line of its deployment state '%s' (R0-6)" % (label, state))
 
 
 def check_arm(lines, label, readings=False, need_valid=False, injection=False):
@@ -569,9 +669,9 @@ def check_arm(lines, label, readings=False, need_valid=False, injection=False):
 
 
 def mode_arm(mode, args):
-    usage = "%s [--valid] [--injection] [--same] [--same-as <record> <LABEL>] <record> <LABEL>..." % mode
+    usage = "%s [--valid] [--injection] [--same] [--probed] [--same-as <record> <LABEL>] <record> <LABEL>..." % mode
     flags, same_as = set(), None
-    while args and args[0] in ("--valid", "--injection", "--same", "--same-as"):
+    while args and args[0] in ("--valid", "--injection", "--same", "--probed", "--same-as"):
         if args[0] == "--same-as":
             if len(args) < 3 or same_as is not None:
                 fail("usage: " + usage)
@@ -582,6 +682,9 @@ def mode_arm(mode, args):
     need(args, 2, usage)
     lines = lines_of(args[0], "record")
     states = [check_arm(lines, label, mode == "arm", "--valid" in flags, "--injection" in flags) for label in args[1:]]
+    if "--probed" in flags:
+        for label in args[1:]:
+            check_probed(lines, label)
     ran = {(s["golden"], s["items"]) for s in states if s["ran"]}
     if "--same" in flags and len(ran) > 1:
         fail("manifest_mismatch: the run lines carry different golden hashes or item counts")
@@ -592,6 +695,17 @@ def mode_arm(mode, args):
         if ran != {(other["golden"], other["items"])}:
             fail("manifest_mismatch: a run line does not carry the golden hash and the item count of %s in the reference record" % same_as[1])
     print("ok %s %s" % (mode, " ".join(args[1:])))
+
+
+def arm_numbers(row, label, where):
+    """The seven figures of an arm with a valid run (G13-3), as numbers inside their ranges."""
+    if any(not number(row.get(name)) for name in ARM_NUMBERS):
+        fail("%s: %s lacks one of %s as a number" % (label, where, ", ".join(ARM_NUMBERS)))
+    rates = [row[name] for name in ARM_NUMBERS[:3]]
+    low, worst = row["mean_diff_recall_at_10"], row["worst_slice_diff"]
+    if any(not 0 <= rate <= 1 for rate in rates) or not -1 <= worst <= low <= 1 or not 0 <= row["p50_ms"] <= row["p95_ms"]:
+        fail("%s: %s holds a figure outside its range (rates 0 to 1; -1 <= worst_slice_diff <= mean_diff_recall_at_10 <= 1; 0 <= p50_ms <= p95_ms)" % (label, where))
+    return {name: Decimal(row[name]) for name in ARM_NUMBERS}
 
 
 def match_rows(lines, rows, labels, key):
@@ -610,6 +724,8 @@ def match_rows(lines, rows, labels, key):
             same = row is not None and row.get("run_id") == state["id"] and row.get("golden_sha256") == state["golden"]
             if not same or not number(row.get("items")) or row["items"] != state["items"] or row.get("valid") is not state["valid"]:
                 fail("%s: the number file's entry does not equal the run line (run_id, golden_sha256, items, valid)" % label)
+            if key == "runs" and label in ARMS and state["valid"]:
+                arm_numbers(row, label, "the number file's entry")
             ran[label] = state
     if by:
         fail("the number file's '%s' holds entries for labels that were not listed: %s" % (key, ", ".join(sorted(by))))
@@ -651,7 +767,7 @@ def mode_line(mode, args):
     need(args, 2, "%s <file> <PATTERN>..." % mode)
     lines = lines_of(args[0])
     for pattern in args[1:]:
-        count = len(hits(lines, pattern))
+        count = len(present(lines, pattern) if mode == "absent" else hits(lines, pattern))
         if (mode == "line" and count < 1) or (mode == "one" and count != 1) or (mode == "absent" and count):
             fail("%s: found %d line(s): %s" % (mode, count, pattern))
     print("ok %s (%d patterns)" % (mode, len(args) - 1))
@@ -719,8 +835,8 @@ def mode_skipped(args):
     if not groups["--line"]:
         fail("usage: " + usage)
     why = ["the skip line is not present exactly once: " + p for p in groups["--line"] if len(hits(lines, p)) != 1]
-    why += ["%s has a run line" % x for x in groups["--none-ran"] if any(line.startswith(label_of(x) + " run: ") for line in lines)]
-    why += ["a line of the full branch is present: " + p for p in groups["--absent"] if hits(lines, p)]
+    why += ["%s has a run line" % x for x in groups["--none-ran"] if prefixed(lines, label_of(x) + " run: ")]
+    why += ["a line of the full branch is present: " + p for p in groups["--absent"] if present(lines, p)]
     if why:
         print("no skip: " + "; ".join(why))
         sys.exit(1)
@@ -741,7 +857,7 @@ def mode_implies(args):
             check_arm(other, value, need_valid=True)
         elif op not in ("has", "lacks"):
             fail("usage: " + usage)
-        elif bool(hits(other, value)) is not (op == "has"):
+        elif bool(hits(other, value) if op == "has" else present(other, value)) is not (op == "has"):
             fail("'%s' %s a line in %s: %s" % (line, "needs" if op == "has" else "excludes", os.path.basename(path), value))
     print("ok implies")
 
@@ -776,7 +892,11 @@ def mode_grants(args):
 
 
 def spread_of(lines, ref):
-    pattern = re.escape(ref) + " spread: " + " ".join("%s=([0-9]+\\.[0-9]{3,})" % metric for metric in METRICS)
+    if len(hits(lines, re.escape(ref) + " spread: .+")) != 1:
+        fail("%s spread line: expected exactly one line" % ref)
+    pattern = re.escape(ref) + " spread: " + " ".join("%s=([0-9]+\\.[0-9]{6})" % metric for metric in METRICS)
+    if not hits(lines, pattern):
+        fail("%s spread line: the five values are written with exactly six decimal places (G07-8)" % ref)
     return dict(zip(METRICS, map(Decimal, whole(pattern).match(one_line(lines, pattern, ref + " spread line")).groups())))
 
 
@@ -820,17 +940,120 @@ def pick(pool, rows):
     return {arm for arm in order if order[arm] == min(order.values())}
 
 
-def mode_selection(args):
-    need(args, 3, "selection <13 record> <13 json> <run record>...")
-    lines = lines_of(args[0], "record")
-    files = [lines] + [lines_of(path, "run record") for path in args[2:]]
-    data = json_of(args[1])
+def selection_inputs(args, usage):
+    """The plan 13 record, the selection table, the run or not-run line of each of the sixteen arms, and the run entries
+    of the arm plans' number files."""
+    if "--numbers" not in args:
+        fail("usage: " + usage)
+    cut = args.index("--numbers")
+    head, number_files = need(args[:cut], 3, usage), args[cut + 1:]
+    if not number_files or "" in number_files:
+        fail("usage: " + usage)
+    lines = lines_of(head[0], "record")
+    files = [lines] + [lines_of(name, "run record") for name in head[2:]]
+    data = json_of(head[1])
     table = data.get("selection") if isinstance(data, dict) else None
-    if not isinstance(table, list) or any(not isinstance(row, dict) or not isinstance(row.get("kept"), bool) for row in table):
-        fail("the number file has no array 'selection' whose rows carry a boolean 'kept'")
+    if not isinstance(table, list) or any(not isinstance(row, dict) for row in table):
+        fail("the number file has no array 'selection' of rows")
     rows = {row.get("label"): row for row in table}
     if len(rows) != len(table) or sorted(rows, key=str) != sorted(ARMS):
         fail("the selection table does not hold each of the sixteen arm labels once")
+    entries = {}
+    for name in number_files:
+        found = json_of(name)
+        runs = found.get("runs") if isinstance(found, dict) else None
+        for entry in runs if isinstance(runs, list) else []:
+            if isinstance(entry, dict) and entry.get("label") in ARMS:
+                if entry["label"] in entries:
+                    fail("%s: two run entries in the number files given with --numbers" % entry["label"])
+                entries[entry["label"]] = entry
+    states, sources = {}, {}
+    for arm in ARMS:
+        found = [(source, state) for source, state in ((source, arm_state(source, arm)) for source in files) if state is not None]
+        if len(found) != 1:
+            fail("%s: the given records hold %d run or not-run lines for it, not one" % (arm, len(found)))
+        sources[arm], states[arm] = found[0]
+        check_arm(sources[arm], arm)
+    return lines, files, rows, entries, states, sources
+
+
+def arm_figures(rows, entries, states, arms):
+    """The seven figures of each arm with a valid run: on its selection row, and equal to the run entry of the arm
+    plan's number file. An arm without a valid run has none."""
+    figures = {}
+    for arm in arms:
+        if not states[arm]["valid"]:
+            if any(name in rows[arm] for name in ARM_NUMBERS):
+                fail("%s: no run with valid=yes, but its selection row carries figures" % arm)
+            continue
+        figures[arm] = arm_numbers(rows[arm], arm, "the selection row")
+        entry = entries.get(arm)
+        if entry is None:
+            fail("%s: no number file given with --numbers holds its run entry" % arm)
+        if entry.get("run_id") != states[arm]["id"] or arm_numbers(entry, arm, "the run entry of its number file") != figures[arm]:
+            fail("%s: the selection row does not equal the run entry of the arm's number file" % arm)
+    return figures
+
+
+def compositions(family, figures):
+    """G13-1: the component lists the rule gives for a family (more than one only when structure arms tie on recall_at_10)."""
+    base = figures.get(family + "0")
+
+    def stacked(arm):
+        own = figures.get(arm)
+        return bool(base and own) and (
+            own["recall_at_10"] > base["recall_at_10"] + BAND
+            and own["correct_refusal_rate"] >= base["correct_refusal_rate"] - BAND
+            and own["false_refusal_rate"] <= base["false_refusal_rate"] + BAND
+        )
+
+    structure = [family + digit for digit in "234" if family + digit in figures]
+    best = [arm for arm in structure if figures[arm]["recall_at_10"] == max(figures[other]["recall_at_10"] for other in structure)]
+    found = []
+    for chosen in best or [None]:
+        parts = ["bm25"] * stacked(family + "1") + ["structure (%s)" % chosen] * bool(chosen and stacked(chosen)) + ["terminology"] * stacked(family + "5")
+        if parts not in found:
+            found.append(parts)
+    return found
+
+
+def check_composition(lines, family, figures, state):
+    """The family's composition line is one the rule gives from the figures. Fewer than two components: the arm is
+    'not run (precondition)' with its note line. Two or more: neither."""
+    label = family + "9"
+    line = one_line(lines, re.escape(label) + r" composition: .+", label + " composition line")
+    allowed = compositions(family, figures)
+    parts = [parts for parts in allowed if line == "%s composition: %s" % (label, ", ".join(parts) or "none")]
+    if not parts:
+        fail("%s: the composition line is not the one G13-1 gives from the figures (%s)" % (label, " or ".join(", ".join(p) or "none" for p in allowed)))
+    parts, notes = parts[0], tails(lines, label + " note: ")
+    precondition = not state["ran"] and state["reason"] == "precondition"
+    if len(parts) >= 2:
+        if precondition or notes:
+            fail("%s: %d components are stacked, so the arm is not 'not run (precondition)' and has no note line (G13-1)" % (label, len(parts)))
+    else:
+        equal = {"bm25": family + "1", "terminology": family + "5"}
+        want = "equals %s" % (equal.get(parts[0]) or parts[0][len("structure ("):-1]) if parts else "no component beyond the band"
+        if not precondition or notes != [want]:
+            fail("%s: with fewer than two components the record holds '%s: not run (precondition)' and '%s note: %s' (G13-1)" % (label, label, label, want))
+    return parts
+
+
+def mode_composition(args):
+    usage = "composition <13 record> <13 json> <run record>... --numbers <json>..."
+    lines, _, rows, entries, states, _ = selection_inputs(args, usage)
+    figures = arm_figures(rows, entries, states, [arm for arm in ARMS if not arm.endswith("9")])
+    found = ["%s9=%s" % (family, "+".join(check_composition(lines, family, figures, states[family + "9"])) or "none") for family in "VL"]
+    print("ok composition %s" % " ".join(found))
+
+
+def mode_selection(args):
+    usage = "selection <13 record> <13 json> <run record>... --numbers <json>..."
+    lines, files, rows, entries, states, sources = selection_inputs(args, usage)
+    if any(not isinstance(row.get("kept"), bool) for row in rows.values()):
+        fail("a row of the selection table lacks a boolean 'kept'")
+    figures = arm_figures(rows, entries, states, ARMS)
+    stacked = {family + "9": len(check_composition(lines, family, figures, states[family + "9"])) for family in "VL"}
     tracer = [found for found in files if hits(found, r"REF-B stability: .+")]
     if len(tracer) != 1:
         fail("exactly one of the given records must hold the 'REF-B stability:' line (the tracer record)")
@@ -847,27 +1070,30 @@ def mode_selection(args):
         choice = field(lines, re.escape(arm) + r" selection: (kept|not kept \((?:rule 1|rule 2|rule 3|invalid|not run)\))", arm + " selection line")
         if (choice == "kept") is not rows[arm]["kept"]:
             fail("%s: the selection line and the number file disagree" % arm)
-        found = [(source, state) for source, state in ((source, arm_state(source, arm)) for source in files) if state is not None]
-        if len(found) != 1:
-            fail("%s: the given records hold %d run or not-run lines for it, not one" % (arm, len(found)))
-        source, state = found[0]
-        check_arm(source, arm)
-        if (choice == "not kept (not run)") is not (not state["ran"]) or (choice == "not kept (invalid)") is not (state["ran"] and not state["valid"]):
-            fail("%s: the selection line does not fit its run or not-run line" % arm)
-        if choice != "kept":
-            continue
-        row = rows[arm]
-        if tails(source, arm + " vs REF-B recall_at_10: ") != ["shown better"]:
-            fail("%s: kept without the reading 'shown better' against REF-B (rule 1)" % arm)
-        if any(not number(row.get(name)) for name in ("recall_at_10", "mean_diff_recall_at_10", "p50_ms", "p95_ms", "components")):
-            fail("%s: kept, but its row lacks recall_at_10, mean_diff_recall_at_10, p50_ms, p95_ms or components as numbers" % arm)
-        if row["components"] not in COMPONENTS[arm[1:]]:
-            fail("%s: the component count is not the one G13-1 gives" % arm)
-        if minimum is not None and not row["mean_diff_recall_at_10"] > minimum:
-            fail("%s: kept with a gain not above 3 times REF-B's spread (rule 1, G07-8)" % arm)
-        if row["p50_ms"] > BUDGET_P50 or row["p95_ms"] > BUDGET_P95:
-            fail("%s: kept outside the text-chat latency budgets (rule 3)" % arm)
-        kept.append(arm)
+        if not states[arm]["ran"]:
+            expected = "not kept (not run)"
+        elif not states[arm]["valid"]:
+            expected = "not kept (invalid)"
+        else:
+            own, count = figures[arm], stacked.get(arm, COMPONENTS.get(arm[1:]))
+            reading = tails(sources[arm], arm + " vs REF-B recall_at_10: ")
+            if len(reading) != 1:
+                fail("%s: a run with valid=yes needs its one reading against REF-B" % arm)
+            gain = own["mean_diff_recall_at_10"]
+            if (reading[0] == "shown better" and not gain > 0) or (reading[0] == "shown worse" and not gain < 0):
+                fail("%s: the reading against REF-B and the sign of mean_diff_recall_at_10 disagree" % arm)
+            if not number(rows[arm].get("components")) or rows[arm]["components"] != count:
+                fail("%s: the component count is not the one G13-1 gives (%s)" % (arm, count))
+            rules = (
+                reading[0] == "shown better" and (minimum is None or gain > minimum),
+                own["worst_slice_diff"] >= -BAND,
+                own["p50_ms"] <= BUDGET_P50 and own["p95_ms"] <= BUDGET_P95,
+            )
+            expected = "kept" if all(rules) else "not kept (rule %d)" % (rules.index(False) + 1)
+        if choice != expected:
+            fail("%s: the selection line is not the one G13-3 gives from its lines and figures (expected '%s selection: %s')" % (arm, arm, expected))
+        if choice == "kept":
+            kept.append(arm)
     confirmed, pending = candidates(lines)
     if confirmed not in pick(kept, rows):
         fail("the 'E1 confirmed' candidate is not the arm the selection order gives (%s)" % " or ".join(sorted(pick(kept, rows))))
@@ -917,7 +1143,7 @@ def mode_calibration(args):
 def customer_data(row):
     """The last customer-data line of a row in the egress register's decisions log, and its status."""
     prefix = row + " customer data:"
-    log = [line for line in register(EGRESS) if line.startswith(prefix)]
+    log = [line for _, line in prefixed(register(EGRESS), prefix)]
     for line in log:
         m = re.fullmatch(r" (allowed|refused|pending) \(" + DATE + r"\)( opt-out confirmed " + DATE + ")?", line[len(prefix):])
         if not m or bool(m.group(2)) is not (row == "E1" and m.group(1) == "allowed"):
@@ -931,7 +1157,7 @@ def copied_customer_data(lines, rows):
     status = {}
     for row in rows:
         last, status[row] = customer_data(row)
-        if [line for line in lines if line.startswith(row + " customer data:")] != [last]:
+        if [line for _, line in prefixed(lines, row + " customer data:")] != [last]:
             fail("the record's '%s customer data:' line is not the last one of the egress register's decisions log" % row)
     return status
 
@@ -939,7 +1165,7 @@ def copied_customer_data(lines, rows):
 def evaluation_use(row):
     """The last evaluation-use line of a row in the egress register's decisions log (None when it has none), and whether it reads allowed."""
     prefix = row + " evaluation use:"
-    log = [line for line in register(EGRESS) if line.startswith(prefix)]
+    log = [line for _, line in prefixed(register(EGRESS), prefix)]
     for line in log:
         if not re.fullmatch(r" (allowed|refused) \(" + DATE + r"\)", line[len(prefix):]):
             fail("the egress register holds a malformed '%s' line" % prefix)
@@ -956,10 +1182,10 @@ def mode_egress(args):
     lines, closed = lines_of(args[0], "record"), []
     for row in rows:
         last, allowed = evaluation_use(row)
-        if [line for line in lines if line.startswith(row + " evaluation use:")] != ([last] if last else []):
+        if [line for _, line in prefixed(lines, row + " evaluation use:")] != ([last] if last else []):
             fail("the record's '%s evaluation use:' line is not the last one of the egress register's decisions log" % row)
         closed += [] if allowed else [row]
-    ran = [label for label in map(label_of, labels) if any(line.startswith(label + " run: ") for line in lines)]
+    ran = [label for label in map(label_of, labels) if prefixed(lines, label + " run: ")]
     if closed and not labels:
         fail("%s: the egress register does not read 'evaluation use: allowed' (R0-4)" % ", ".join(closed))
     if closed and ran:
@@ -987,7 +1213,7 @@ def mode_candidate(args):
 
 def recorded_gates_hash(lines, what):
     """The last 'gates file sha256:' line of a record counts (an amendment adds a new one)."""
-    named = [line for line in lines if line.startswith("gates file sha256:")]
+    named = [line for _, line in prefixed(lines, "gates file sha256:")]
     m = re.fullmatch(r"gates file sha256: ([a-f0-9]{64})", named[-1]) if named else None
     if not m:
         fail("%s: the last 'gates file sha256: <64 hex>' line is missing or malformed" % what)
@@ -1154,8 +1380,8 @@ def mode_settings(args):
     hosted = customer_data("E1")[1] == "allowed"
     proposed = field(lines, r"proposed settings: (candidate values|general configuration \((?:reference \(b\) values|reference \(a\) values|owner to choose)\))", "proposed settings")
     values = [proposed.replace("general configuration (", "").rstrip(")")]
-    decided = [line for line in lines if line.startswith("settings decided:")]
-    recorded = [line for line in lines if line.startswith("owner decision recorded")]
+    decided = [line for _, line in prefixed(lines, "settings decided:")]
+    recorded = [line for _, line in prefixed(lines, "owner decision recorded")]
     if decided or recorded:
         values.append(field(lines, r"settings decided: (candidate values|reference \(b\) values|reference \(a\) values|none) \(" + DATE + r"\)", "settings decided"))
         if len(recorded) != 1 or not re.fullmatch(r"owner decision recorded: " + DATE, recorded[0]):
@@ -1165,6 +1391,10 @@ def mode_settings(args):
             fail("candidate values are written only after 'scorecard verdict: better' from a read")
         if (value == "reference (b) values" or (value == "candidate values" and candidate.startswith("V"))) and not hosted:
             fail("settings with the hosted reranker need the E1 row at 'customer data: allowed' (D-28)")
+    if any(squash(line).startswith("third party e") for line in lines):
+        fail("the decision per third party is the copied '<row> customer data:' line of the egress register (G01-2, G19-1), in no other form")
+    needs_e1 = any(value == "reference (b) values" or (value == "candidate values" and candidate.startswith("V")) for value in values)
+    copied_customer_data(lines, ("E3", "E4") + (("E1",) if needs_e1 or prefixed(lines, "E1 customer data:") else ()))
     print("ok settings proposed=%s decided=%s" % (values[0], values[1] if len(values) == 2 else "not yet"))
 
 
@@ -1184,13 +1414,22 @@ def mode_version(args):
 
 def preconditions(lines):
     status = {"P%d" % n: field(lines, "P%d %s: (met|not met) \\(.+\\)" % (n, name), "P%d line" % n) for n, name in enumerate(P_NAMES, 1)}
-    licence = [line for line in register(LICENCE) if line.startswith("C1 go-live precondition:")]
+    licence = [line for _, line in prefixed(register(LICENCE), "C1 go-live precondition:")]
     if not licence or not re.fullmatch(r"C1 go-live precondition: (met|not met) \(" + DATE + r"\)", licence[-1]):
         fail("the licence register has no well-formed last line 'C1 go-live precondition: <met|not met> (<date>)'")
-    if [line for line in lines if line.startswith("C1 go-live precondition:")] != [licence[-1]]:
+    if [line for _, line in prefixed(lines, "C1 go-live precondition:")] != [licence[-1]]:
         fail("the record's C1 line is not the last one of the licence register")
     if status["P1"] != licence[-1].split(": ")[1].split(" (")[0]:
         fail("P1 does not read what the C1 line of the licence register reads")
+    open_gaps = []
+    for site in SITE_IDS:
+        state = field(lines, re.escape(site) + r": (in place|gap: .+)", site + " line")
+        closed = hits(lines, re.escape(site) + r" disposition: (?:closed by [A-Z][A-Za-z0-9-]* \(.+\)|phase 8 checklist \(owner, " + DATE + r"\)|phase 9 request [0-9]+ \(owner, " + DATE + r"\))")
+        if len(prefixed(lines, site + " disposition:")) != len(closed) or len(closed) > 1 or (closed and state == "in place"):
+            fail("%s: at most one disposition line, in one of its three forms, and only for a gap (G20-1)" % site)
+        open_gaps += [site] * (state != "in place" and not closed)
+    if open_gaps and status["P6"] == "met":
+        fail("P6 reads 'met' although %s is a gap without a disposition line (G20-1)" % ", ".join(open_gaps))
     unmet = [key for key in status if status[key] != "met"]
     expected = "go-live preconditions: " + ("not met: " + ", ".join(unmet) if unmet else "all met")
     if one_line(lines, r"go-live preconditions: .+", "go-live preconditions line") != expected:
@@ -1230,6 +1469,286 @@ def mode_oneway(args):
     print("ok oneway done=%s" % (",".join(done) or "nothing"))
 
 
+# ---- calc: numbers and dates of record lines and number files -------------------------------------------------------------------
+
+
+def calc_value(text, what):
+    if re.fullmatch(DATE, text):
+        return Decimal(date_of(text).toordinal())
+    if re.fullmatch(r"[+-]?[0-9]+(\.[0-9]+)?", text):
+        return Decimal(text)
+    fail("calc: %s is neither a number nor a date: '%s'" % (what, text))
+
+
+def calc_json(data, where, what):
+    """A number at a path: keys separated by '/'; 'name=value' takes the one entry of an array whose 'name' is that
+    text; a last part '@count', '@sum:<field>', '@min:<field>' or '@max:<field>' reads an array of objects."""
+    parts = [part for part in where.split("/") if part not in ("", ".")]
+    for at, part in enumerate(parts):
+        m = re.fullmatch(r"@(count|sum|min|max)(?::([A-Za-z0-9_]+))?", part)
+        if m:
+            if at != len(parts) - 1 or not isinstance(data, list) or (m.group(1) == "count") is bool(m.group(2)):
+                fail("calc: %s: '%s' reads an array, as the last part of the path" % (what, part))
+            if m.group(1) == "count":
+                return Decimal(len(data))
+            values = [entry.get(m.group(2)) if isinstance(entry, dict) else None for entry in data]
+            if not values or any(not number(value) for value in values):
+                fail("calc: %s: the array is empty or an entry has no number '%s'" % (what, m.group(2)))
+            return {"sum": sum, "min": min, "max": max}[m.group(1)](Decimal(value) for value in values)
+        if "=" in part:
+            name, _, wanted = part.partition("=")
+            found = [entry for entry in data if isinstance(entry, dict) and entry.get(name) == wanted] if isinstance(data, list) else []
+            if len(found) != 1:
+                fail("calc: %s: not exactly one entry with %s" % (what, part))
+            data = found[0]
+        else:
+            data = data.get(part) if isinstance(data, dict) else None
+    if not number(data):
+        fail("calc: %s: no number at '%s'" % (what, where))
+    return Decimal(data)
+
+
+def calc_eval(node, names):
+    """Arithmetic on numbers, comparisons, and 'and', 'or', 'not' on their results. Nothing else."""
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        return Decimal(repr(node.value))
+    if isinstance(node, ast.Name):
+        if node.id not in names:
+            fail("calc: unknown name '%s'" % node.id)
+        return names[node.id]
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd, ast.Not)):
+        value = calc_eval(node.operand, names)
+        if isinstance(value, bool) is not isinstance(node.op, ast.Not):
+            fail("calc: 'not' takes a comparison, a sign takes a number")
+        return (not value) if isinstance(node.op, ast.Not) else -value if isinstance(node.op, ast.USub) else value
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+        left, right = calc_eval(node.left, names), calc_eval(node.right, names)
+        if isinstance(left, bool) or isinstance(right, bool):
+            fail("calc: arithmetic takes numbers")
+        if isinstance(node.op, ast.Div):
+            if right == 0:
+                fail("calc: division by zero")
+            return left / right
+        return left + right if isinstance(node.op, ast.Add) else left - right if isinstance(node.op, ast.Sub) else left * right
+    if isinstance(node, ast.BoolOp):
+        values = [calc_eval(value, names) for value in node.values]
+        if any(not isinstance(value, bool) for value in values):
+            fail("calc: 'and' and 'or' take comparisons")
+        return all(values) if isinstance(node.op, ast.And) else any(values)
+    if isinstance(node, ast.Compare):
+        values, result = [calc_eval(node.left, names)] + [calc_eval(value, names) for value in node.comparators], True
+        for op, left, right in zip(node.ops, values, values[1:]):
+            if isinstance(left, bool) is not isinstance(right, bool) or (isinstance(left, bool) and not isinstance(op, (ast.Eq, ast.NotEq))):
+                fail("calc: a comparison takes two numbers, or '==' and '!=' two comparisons")
+            if isinstance(op, ast.Eq):
+                result = result and left == right
+            elif isinstance(op, ast.NotEq):
+                result = result and left != right
+            elif isinstance(op, ast.Lt):
+                result = result and left < right
+            elif isinstance(op, ast.LtE):
+                result = result and left <= right
+            elif isinstance(op, ast.Gt):
+                result = result and left > right
+            elif isinstance(op, ast.GtE):
+                result = result and left >= right
+            else:
+                fail("calc: unsupported comparison")
+        return result
+    fail("calc: unsupported expression")
+
+
+def mode_calc(args):
+    usage = "calc (--line|--first|--last <NAMES> <file> <PATTERN> | --count <NAME> <file> <PATTERN> | --json <NAME> <json> <PATH>)... --assert <EXPR>..."
+    if "--assert" not in args or "" in args:
+        fail("usage: " + usage)
+    cut = args.index("--assert")
+    sources, checks = args[:cut], args[cut + 1:]
+    if not checks or len(sources) % 4 or not sources:
+        fail("usage: " + usage)
+    names, texts = {}, {}
+
+    def bind(name, value, text):
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", name) or name in ("and", "or", "not") or name in names:
+            fail("calc: a name is lower-case letters, digits and '_', and is given once: '%s'" % name)
+        names[name], texts[name] = value, text
+
+    def filled(text):
+        """A pattern or path with %{name} put in place by the text an earlier source gave."""
+        for name in re.findall(r"%\{([a-z][a-z0-9_]*)\}", text):
+            if name not in texts:
+                fail("calc: %%{%s} names no earlier source" % name)
+        return text
+
+    for kind, wanted, source, where in zip(sources[0::4], sources[1::4], sources[2::4], sources[3::4]):
+        if kind == "--json":
+            where = re.sub(r"%\{([a-z][a-z0-9_]*)\}", lambda m: texts[m.group(1)], filled(where))
+            value = calc_json(json_of(source), where, wanted)
+            bind(wanted, value, str(value))
+            continue
+        if kind not in ("--line", "--first", "--last", "--count"):
+            fail("usage: " + usage)
+        pattern = re.sub(r"%\{([a-z][a-z0-9_]*)\}", lambda m: re.escape(texts[m.group(1)]), filled(where))
+        found = hits(lines_of(source), pattern)
+        if kind == "--count":
+            bind(wanted, Decimal(len(found)), str(len(found)))
+            continue
+        pairs = [item.partition("=") for item in wanted.split(",")]
+        defaults = [default if equals else None for _, equals, default in pairs]
+        if whole(pattern).groups != len(pairs):
+            fail("calc: the pattern has %d groups for %d names: %s" % (whole(pattern).groups, len(pairs), wanted))
+        if not found or (kind == "--line" and len(found) != 1):
+            if found or None in defaults:
+                fail("calc: %s: found %d line(s): %s" % (wanted, len(found), pattern))
+            groups = defaults
+        else:
+            taken = whole(pattern).match(found[0] if kind != "--last" else found[-1]).groups()
+            groups = [default if text is None else text for text, default in zip(taken, defaults)]
+        for (name, _, _), text in zip(pairs, groups):
+            if text is None:
+                fail("calc: %s: its group took part in no match" % name)
+            bind(name, calc_value(text, name), text)
+    for check in checks:
+        try:
+            tree = ast.parse(check, mode="eval")
+        except SyntaxError:
+            fail("calc: not an expression: %s" % check)
+        result = calc_eval(tree.body, names)
+        if result is not True:
+            used = sorted({node.id for node in ast.walk(tree) if isinstance(node, ast.Name)})
+            if not isinstance(result, bool):
+                fail("calc: an assertion is a comparison: %s" % check)
+            fail("calc: does not hold: %s (%s)" % (check, ", ".join("%s=%s" % (name, texts[name]) for name in used)))
+    print("ok calc (%d assertions)" % len(checks))
+
+
+# ---- G01-1, G15-1: the licence register ---------------------------------------------------------------------------------------------
+
+USE_HEAD = re.compile(r"\s*([A-Za-z]+[0-9]+)\s*:\s*use\s*:", re.I)
+USE_LINE = re.compile(r"([A-Z][0-9]+): use: (yes|no|yes with condition) \((" + DATE + r")\)(" + TRAINING + r")?\Z")
+
+
+def use_lines(lines, what):
+    """The '<row id>: use:' lines of a file by row, in order. A line that begins like one and is not in the form fails."""
+    found = {}
+    for number_, line in enumerate(lines, 1):
+        if USE_HEAD.match(line):
+            m = USE_LINE.match(sound(line))
+            if not m or (m.group(4) and m.group(2) != "yes with condition"):
+                fail("%s, line %d: not in the form '<row id>: use: <yes|no|yes with condition> (<date>)' (the ending '%s' only after 'yes with condition')" % (what, number_, TRAINING.strip()))
+            found.setdefault(m.group(1), []).append(line)
+    return found
+
+
+def licence_register():
+    """Rows of the licence register that it marks 'not used:', and the 'use:' lines of its decisions log by row."""
+    lines, status, column, width = register(LICENCE), {}, None, None
+    for line in lines:
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if cells[0] == "#":
+            if "Decision and status" not in cells:
+                fail("a table of the licence register has no column 'Decision and status'")
+            column, width = cells.index("Decision and status"), len(cells)
+        elif re.fullmatch(r"[A-Z][0-9]+", cells[0]):
+            if column is None or len(cells) != width or cells[0] in status or not cells[column].startswith(("use:", "not used:")):
+                fail("the licence register's row %s cannot be read (cells, a repeated id, or a status that begins neither 'use:' nor 'not used:')" % cells[0])
+            status[cells[0]] = cells[column]
+    if not status:
+        fail("the licence register holds no row")
+    closed = {row for row, cell in status.items() if cell.startswith("not used:")}
+    log = use_lines(lines, "the licence register")
+    for row, found in log.items():
+        if row not in status:
+            fail("the licence register's decisions log names %s, which is no row of its tables" % row)
+        if row in closed and any(": use: yes" in line for line in found):
+            fail("%s: the register marks the row 'not used:', so no 'use: yes' line can stand (G01-1)" % row)
+    return status, closed, {row: found[-1] for row, found in log.items()}
+
+
+def mode_licence(args):
+    usage = "licence <record> [<ROW>...] [--training <ROW>...]"
+    need(args, 1, usage)
+    cut = args.index("--training") if "--training" in args else len(args)
+    rows, training = args[1:cut], args[cut + 1:]
+    if (cut < len(args) and not training) or any(not re.fullmatch(r"[A-Z][0-9]+", row) for row in rows + training):
+        fail("usage: " + usage)
+    status, closed, last = licence_register()
+    mine = use_lines(lines_of(args[0], "record"), "the record")
+    for row, found in mine.items():
+        if row not in status:
+            fail("%s: the record names a row the licence register does not hold" % row)
+        if row in closed and any(": use: yes" in line for line in found):
+            fail("%s: the register marks the row 'not used:', so no 'use: yes' line can stand (G01-1)" % row)
+        if found != [last.get(row)]:
+            fail("%s: the record's 'use:' line is not the last one of the licence register's decisions log" % row)
+    for row in rows + training:
+        if row not in mine or ": use: yes" not in mine[row][0]:
+            fail("%s: the record holds no copied 'use: yes' or 'use: yes with condition' line (G01-1)" % row)
+    for row in training:
+        if not mine[row][0].endswith(TRAINING):
+            fail("%s: the row's decision does not name training (the ending '%s'; G15-1, D-14)" % (row, TRAINING.strip()))
+    print("ok licence rows=%d not used=%d checked=%s" % (len(status), len(closed), ",".join(rows + training) or "none"))
+
+
+def mode_finetune(args):
+    usage = "finetune <15 record> <ROW>..."
+    need(args, 2, usage)
+    if any(not re.fullmatch(r"[A-Z][0-9]+", row) for row in args[1:]):
+        fail("usage: " + usage)
+    lines = lines_of(args[0], "record")
+    status, closed, last = licence_register()
+    outcome = [line for _, line in prefixed(lines, "fine-tune arm: not run")]
+    if len(outcome) > 1 or any(line not in ["fine-tune arm: not run (%s)" % reason for reason in FT_REASONS] for line in outcome):
+        fail("at most one line 'fine-tune arm: not run (<%s>)'" % "|".join(FT_REASONS))
+    reason = outcome[0][len("fine-tune arm: not run ("):-1] if outcome else None
+    headroom = field(lines, r"headroom: (shown|not shown) \(default pool recall at 50 = [01]\.[0-9]+\)", "headroom line")
+    licensed = all(row in status and row not in closed and last.get(row, "").endswith(TRAINING) for row in args[1:])
+    if (reason == "no headroom") is not (headroom == "not shown"):
+        fail("'fine-tune arm: not run (no headroom)' stands exactly next to 'headroom: not shown' (G15-1)")
+    if headroom == "shown" and (reason == "no licensed training corpus") is licensed:
+        fail("with headroom shown, 'fine-tune arm: not run (no licensed training corpus)' stands exactly while a listed licence row does not name training (G15-1, D-14)")
+    mine = use_lines(lines, "the record")
+    for row in args[1:]:
+        if (reason is None or row in mine) and mine.get(row) != [last.get(row)]:
+            fail("%s: the record's 'use:' line is not the last one of the licence register's decisions log" % row)
+    print("ok finetune: %s" % (reason or "the arm runs"))
+
+
+# ---- G02-4: reference (b) ----------------------------------------------------------------------------------------------------------
+
+
+def mode_refb(args):
+    need(args, 1, "refb <02 record>", exact=True)
+    lines = lines_of(args[0], "record")
+    config = json_of(os.path.join(ctx()["here"], "ref-b-general-production.json"))
+    harness = json_of(os.path.join(ctx()["here"], "harness", "ref-b.json"))
+    env = config.get("env") if isinstance(config, dict) else None
+    if not isinstance(env, dict) or not isinstance(harness, dict):
+        fail("the registered reference (b) files cannot be read")
+    if config.get("overrides") != harness.get("overrides"):
+        fail("harness/ref-b.json does not carry the overrides of ref-b-general-production.json")
+    pending, differing = [], []
+    for key in REFB_ENV + list(REFB_OTHER):
+        prefix = "reference (b) %s:" % key
+        found = prefixed(lines, prefix)
+        tail = r" (?:(confirmed|corrected) (%s)|(pending)) \(%s\)" % (REFB_OTHER.get(key, r"\S+"), DATE)
+        m = re.fullmatch(tail, found[0][1][len(prefix):]) if len(found) == 1 else None
+        if not m:
+            fail("%s needs exactly one line '<confirmed|corrected> <value> (<date>)' or 'pending (<date>)'" % prefix[:-1])
+        if m.group(3):
+            pending.append(key)
+        elif key in REFB_ENV and m.group(2) != env.get(key, REFB_DEFAULT.get(key)):
+            differing.append(key)
+    summary = field(lines, r"reference \(b\) confirmed by the owner desk: (yes|no \(pending\))", "reference (b) confirmed by the owner desk")
+    if (summary == "yes") is bool(pending):
+        fail("'confirmed by the owner desk: yes' stands exactly when none of the twelve lines reads 'pending' (pending: %s)" % (", ".join(pending) or "none"))
+    if summary == "yes" and differing:
+        fail("the registered reference (b) file does not hold the value the owner desk gave for %s: the amendment of G02-4 is missing" % ", ".join(differing))
+    print("ok refb %s pending=%d" % (summary, len(pending)))
+
+
 MODES = {
     "guards": mode_guards,
     "registration": mode_registration,
@@ -1240,6 +1759,10 @@ MODES = {
     "arm": lambda a: mode_arm("arm", a),
     "runs": mode_runs,
     "items": mode_items,
+    "calc": mode_calc,
+    "licence": mode_licence,
+    "finetune": mode_finetune,
+    "refb": mode_refb,
     "line": lambda a: mode_line("line", a),
     "one": lambda a: mode_line("one", a),
     "absent": lambda a: mode_line("absent", a),
@@ -1252,6 +1775,7 @@ MODES = {
     "implies": mode_implies,
     "grants": mode_grants,
     "stability": mode_stability,
+    "composition": mode_composition,
     "selection": mode_selection,
     "calibration": mode_calibration,
     "candidate": mode_candidate,

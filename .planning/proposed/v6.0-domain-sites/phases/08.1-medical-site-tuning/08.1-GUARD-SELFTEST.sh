@@ -259,21 +259,28 @@ branch='bash "$0" guards && { bash "$0" skipped "$1" --line "benchmark kind: no 
 t B3-t PASS "ok skipped" "the no-fit branch with clean guards" bash -c "$branch" "$base/$P/configs/check_record.sh" "$rec/skip06.md"
 t B3-f FAIL "a product path differs" "the no-fit branch with a committed product change" bash -c "$branch" "$work/a4a/$P/configs/check_record.sh" "$rec/skip06.md"
 
-num_run() { printf '{"label": "%s", "run_id": "%s", "golden_sha256": "%s", "items": %s, "valid": %s}' "$1" "$2" "${4:-$ha}" "${5:-300}" "$3"; }
+num_run() { printf '{"label": "%s", "run_id": "%s", "golden_sha256": "%s", "items": %s, "valid": %s%s}' "$1" "$2" "${4:-$ha}" "${5:-300}" "$3" "${6:+, $6}"; }
+# the seven figures of an arm with a valid run (G13-3): recall_at_10, correct_refusal_rate, false_refusal_rate, mean_diff_recall_at_10, worst_slice_diff, p50_ms, p95_ms
+figs() { printf '"recall_at_10": %s, "correct_refusal_rate": %s, "false_refusal_rate": %s, "mean_diff_recall_at_10": %s, "worst_slice_diff": %s, "p50_ms": %s, "p95_ms": %s' "$@"; }
+f_arm="$(figs 0.80 0.90 0.05 0.01 -0.01 600 1500)"
 { run_line V1 r-v1 yes; echo 'V1 vs REF-A recall_at_10: shown better'; echo 'V1 vs REF-B recall_at_10: no difference shown'; run_line L0 r-l0 no; echo 'L0 invalid: incomplete run'; echo 'L1: not run (egress decision)'; } > "$rec/arms09.md"
 t B4-t1 PASS "ok arm V1 L0 L1" "valid with readings, invalid with its line, not run with its reason" chk arm "$rec/arms09.md" V1 L0 L1
-printf '{"runs": [%s, %s]}\n' "$(num_run V1 r-v1 true)" "$(num_run L0 r-l0 false)" > "$rec/arms09.json"
+printf '{"runs": [%s, %s]}\n' "$(num_run V1 r-v1 true "" "" "$f_arm")" "$(num_run L0 r-l0 false)" > "$rec/arms09.json"
 t B4-t2 PASS "ok runs ran=2 of 3" "the number file holds the two runs of the record" chk runs "$rec/arms09.md" "$rec/arms09.json" V1 L0 L1
 { run_line V1 r-v1 yes; echo 'V1 vs REF-A recall_at_10: shown better'; echo 'V1 vs REF-B recall_at_10: no difference shown'; run_line L0 r-l0 no; echo 'L1: not run (egress decision)'; } > "$rec/arms09-f1.md"
 t B4-f1 FAIL "valid=no without its line" "an arm with valid=no and no reading or outcome" chk arm "$rec/arms09-f1.md" V1 L0 L1
-printf '{"runs": [%s]}\n' "$(num_run V1 r-v1 true)" > "$rec/arms09-f2.json"
+printf '{"runs": [%s]}\n' "$(num_run V1 r-v1 true "" "" "$f_arm")" > "$rec/arms09-f2.json"
 t B4-f2 FAIL "does not equal the run line" "the number file lacks a run of the record" chk runs "$rec/arms09.md" "$rec/arms09-f2.json" V1 L0 L1
-printf '{"runs": [%s, %s]}\n' "$(num_run V1 r-v1 true)" "$(num_run L0 r-l0 true)" > "$rec/arms09-f3.json"
+printf '{"runs": [%s, %s]}\n' "$(num_run V1 r-v1 true "" "" "$f_arm")" "$(num_run L0 r-l0 true)" > "$rec/arms09-f3.json"
 t B4-f3 FAIL "does not equal the run line" "the number file calls an invalid run valid" chk runs "$rec/arms09.md" "$rec/arms09-f3.json" V1 L0 L1
 echo '{"runs": "three"}' > "$rec/arms09-f4.json"
 t B4-f4 FAIL "no array 'runs'" "the number file's runs is a string" chk runs "$rec/arms09.md" "$rec/arms09-f4.json" V1 L0 L1
-printf '{"runs": [%s, %s, %s]}\n' "$(num_run V1 r-v1 true)" "$(num_run L0 r-l0 false)" "$(num_run L7 r-l7 true)" > "$rec/arms09-f5.json"
+printf '{"runs": [%s, %s, %s]}\n' "$(num_run V1 r-v1 true "" "" "$f_arm")" "$(num_run L0 r-l0 false)" "$(num_run L7 r-l7 true)" > "$rec/arms09-f5.json"
 t B4-f5 FAIL "labels that were not listed" "the number file holds a run the record does not" chk runs "$rec/arms09.md" "$rec/arms09-f5.json" V1 L0 L1
+printf '{"runs": [%s, %s]}\n' "$(num_run V1 r-v1 true)" "$(num_run L0 r-l0 false)" > "$rec/arms09-f6.json"
+t B4-f6 FAIL "lacks one of recall_at_10" "the run entry of a valid arm without its figures" chk runs "$rec/arms09.md" "$rec/arms09-f6.json" V1 L0 L1
+printf '{"runs": [%s, %s]}\n' "$(num_run V1 r-v1 true "" "" "$(figs 0.80 0.90 0.05 0.01 0.03 600 1500)")" "$(num_run L0 r-l0 false)" > "$rec/arms09-f7.json"
+t B4-f7 FAIL "a figure outside its range" "a worst slice difference above the overall mean difference" chk runs "$rec/arms09.md" "$rec/arms09-f7.json" V1 L0 L1
 
 t B5-f FAIL "a product path differs" "a committed change under config/rag (the copy of A4-f1)" in_copy a4a guards
 
@@ -314,7 +321,7 @@ t B8-t3 PASS "ok items imports n=2" "every entry with the count 0" chk items "$r
 # ---- W3 / G07-8 stability ----------------------------------------------------------------------------------------------
 
 stab() { # ref run-to-run recall_at_10 spread, stability line
-  printf '%s run-to-run: %s\n%s spread: recall_at_5=0.000 recall_at_10=%s mrr=0.000 correct_refusal_rate=0.000 false_refusal_rate=0.000\n%s items differing between runs: %s of 300\n%s stability: %s\n' "$1" "$2" "$1" "$3" "$1" "$4" "$1" "$5"
+  printf '%s run-to-run: %s\n%s spread: recall_at_5=0.000000 recall_at_10=%s000 mrr=0.000000 correct_refusal_rate=0.000000 false_refusal_rate=0.000000\n%s items differing between runs: %s of 300\n%s stability: %s\n' "$1" "$2" "$1" "$3" "$1" "$4" "$1" "$5"
 }
 { stab REF-A identical 0.000 0 stable; stab REF-B differs 0.004 3 stable; } > "$rec/stab.md"
 t W3-t1 PASS "ok stability REF-A REF-B" "identical runs, and a spread inside the floor" chk stability "$rec/stab.md" REF-A REF-B
@@ -328,6 +335,17 @@ grep -v 'items differing' "$rec/stab.md" > "$rec/stab-f3.md"
 t W3-f3 FAIL "items line" "no line of the items differing between runs" chk stability "$rec/stab-f3.md" REF-A
 grep -v 'spread:' "$rec/stab.md" > "$rec/stab-f4.md"
 t W3-f4 FAIL "spread line" "no spread line (the baseline built without a recorded spread)" chk stability "$rec/stab-f4.md" REF-B
+# S7: the reading does not depend on the places the writer chose
+stab REF-B differs 0.006666 3 stable | sed 's/recall_at_10=0.006666000/recall_at_10=0.006666/' > "$rec/stab-s7.md"
+t S7-t1 PASS "ok stability REF-B" "a spread of 0.006666: three times it is inside the floor" chk stability "$rec/stab-s7.md" REF-B
+swap "$rec/stab-s7.md" "$rec/stab-s7-f1.md" 's/recall_at_10=0.006666/recall_at_10=0.006667/'
+t S7-f1 FAIL "does not follow from the spread line" "a spread of 0.006667 recorded stable" chk stability "$rec/stab-s7-f1.md" REF-B
+swap "$rec/stab-s7-f1.md" "$rec/stab-s7-t2.md" 's/stability: stable/stability: unstable (recall_at_10)/'
+t S7-t2 PASS "ok stability REF-B" "the same spread recorded unstable" chk stability "$rec/stab-s7-t2.md" REF-B
+swap "$rec/stab-s7.md" "$rec/stab-s7-f2.md" 's/recall_at_10=0.006666/recall_at_10=0.0066/'
+t S7-f2 FAIL "exactly six decimal places" "the spread written with four places (0.0066, which read stable)" chk stability "$rec/stab-s7-f2.md" REF-B
+swap "$rec/stab-s7.md" "$rec/stab-s7-f3.md" 's/recall_at_10=0.006666/recall_at_10=0.007/'
+t S7-f3 FAIL "exactly six decimal places" "the same spread written with three places (0.007, which read unstable)" chk stability "$rec/stab-s7-f3.md" REF-B
 
 # ---- C. plans 11 to 20 ---------------------------------------------------------------------------------------------------
 
@@ -347,7 +365,8 @@ t C8-f1 FAIL "no skip" "V5 not run while L5 ran" chk skipped "$rec/terms-f1.md" 
 { cat "$rec/terms-skip.md"; echo 'import: batches applied=2 create=40 update=0 unchanged=0 layer_version=3 entries_sha256='"$hc"; } > "$rec/terms-f2.md"
 t C8-f2 FAIL "a line of the full branch is present" "both arms not run although an import was applied" chk skipped "$rec/terms-f2.md" "${terms[@]}"
 
-# selection (C9, C10): the tracer record, one record with the other arms, the plan 13 record and its number file
+# composition and selection (C9, C10, SEL, CMP): the tracer record, one record with the other arms, the plan 13 record, its
+# number file and the number file of the arm plans
 tracer() { { reg_block; run_line V0 r-v0 yes; echo 'V0 vs REF-A recall_at_10: shown better'; echo 'V0 vs REF-B recall_at_10: no difference shown'; stab REF-A identical 0.000 0 stable; stab REF-B differs "$1" 3 "$2"; }; }
 tracer 0.004 stable > "$rec/07.md"
 tracer 0.010 'unstable (recall_at_10)' > "$rec/07-u.md"
@@ -360,7 +379,8 @@ valid_arm() { run_line "$1" "r-$1" yes; echo "$1 vs REF-A recall_at_10: shown be
 } > "$rec/arms.md"
 sel_record() { # confirmed pending stability-at-selection
   reg_block
-  echo 'V9: not run (precondition)'; echo 'L9: not run (precondition)'
+  echo 'V9 composition: structure (V3)'; echo 'V9: not run (precondition)'; echo 'V9 note: equals V3'
+  echo 'L9 composition: structure (L3)'; echo 'L9: not run (precondition)'; echo 'L9 note: equals L3'
   echo 'V0 selection: not kept (rule 1)'; echo 'V1 selection: kept'; echo 'V2C selection: not kept (not run)'; echo 'V2 selection: not kept (invalid)'
   echo 'V3 selection: kept'; echo 'V4 selection: not kept (not run)'; echo 'V5 selection: not kept (rule 1)'; echo 'V9 selection: not kept (not run)'
   echo 'L0 selection: not kept (rule 1)'; echo 'L1 selection: kept'; echo 'L2C selection: not kept (not run)'; echo 'L2 selection: not kept (rule 2)'
@@ -368,45 +388,98 @@ sel_record() { # confirmed pending stability-at-selection
   echo "REF-B stability at selection: ${3:-stable}"
   echo "candidate if E1 confirmed: $1"; echo "candidate if E1 pending: $2"
 }
-row() { printf '{"label": "%s", "kept": %s%s}' "$1" "$2" "${3:+, $3}"; }
-nums() { printf '"recall_at_10": %s, "mean_diff_recall_at_10": %s, "p50_ms": %s, "p95_ms": %s, "components": %s' "$1" "$2" "$3" "$4" "$5"; }
-sel_json() { # numbers of V1, V3, L1
-  printf '{"selection": [%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s]}\n' \
-    "$(row V0 false)" "$(row V1 true "$1")" "$(row V2C false)" "$(row V2 false)" "$(row V3 true "$2")" "$(row V4 false)" "$(row V5 false)" "$(row V9 false)" \
-    "$(row L0 false)" "$(row L1 true "$3")" "$(row L2C false)" "$(row L2 false)" "$(row L3 false)" "$(row L4 false)" "$(row L5 false)" "$(row L9 false)"
+# one figure set per valid arm; V1 and L1 lose false-refusal ground against their base, so each family stacks one component
+F_V0="$(figs 0.75 0.90 0.05 0.00 -0.01 600 1500)"; F_V1="$(figs 0.80 0.90 0.10 0.05 -0.01 600 1500)"; F_V3="$(figs 0.83 0.90 0.05 0.08 -0.01 700 1600)"
+F_V5="$(figs 0.76 0.90 0.05 0.01 -0.01 600 1500)"; F_L0="$(figs 0.70 0.90 0.05 -0.05 -0.06 400 900)"; F_L1="$(figs 0.82 0.90 0.10 0.07 -0.01 400 900)"
+F_L2="$(figs 0.78 0.90 0.05 0.04 -0.05 400 900)"; F_L3="$(figs 0.79 0.90 0.05 0.04 -0.01 400 2400)"; F_L5="$(figs 0.71 0.90 0.05 0.00 -0.01 400 900)"
+srow() { printf '{"label": "%s", "kept": %s%s}' "$1" "$2" "${3:+, $3, \"components\": $4}"; }
+sel_json() { # one row per line, so that a scenario can change one row
+  printf '{"selection": [\n'
+  printf '%s,\n' "$(srow V0 false "$F_V0" 0)" "$(srow V1 true "$F_V1" 1)" "$(srow V2C false)" "$(srow V2 false)" "$(srow V3 true "$F_V3" 1)" "$(srow V4 false)" "$(srow V5 false "$F_V5" 1)" "$(srow V9 false)" \
+    "$(srow L0 false "$F_L0" 0)" "$(srow L1 true "$F_L1" 1)" "$(srow L2C false)" "$(srow L2 false "$F_L2" 1)" "$(srow L3 false "$F_L3" 1)" "$(srow L4 false)" "$(srow L5 false "$F_L5" 1)"
+  printf '%s\n]}\n' "$(srow L9 false)"
 }
-n_v1="$(nums 0.80 0.05 600 1500 1)"; n_v3="$(nums 0.83 0.08 700 1600 1)"; n_l1="$(nums 0.82 0.07 400 900 1)"
+runs_json() { # the run entries of the arm plans' number files, in one file
+  printf '{"runs": [\n'
+  printf '%s,\n' "$(num_run V0 r-v0 true "" "" "$F_V0")" "$(num_run V1 r-V1 true "" "" "$F_V1")" "$(num_run V3 r-V3 true "" "" "$F_V3")" "$(num_run V5 r-V5 true "" "" "$F_V5")" \
+    "$(num_run L0 r-L0 true "" "" "$F_L0")" "$(num_run L1 r-L1 true "" "" "$F_L1")" "$(num_run L2 r-L2 true "" "" "$F_L2")" "$(num_run L3 r-L3 true "" "" "$F_L3")"
+  printf '%s\n]}\n' "$(num_run L5 r-L5 true "" "" "$F_L5")"
+}
 sel_record L1 L1 > "$rec/13.md"
-sel_json "$n_v1" "$n_v3" "$n_l1" > "$rec/13.json"
-t C9-t1 PASS "confirmed=L1 pending=L1" "three kept arms; the tied L arm is the candidate" chk selection "$rec/13.md" "$rec/13.json" "$rec/07.md" "$rec/arms.md"
+sel_json > "$rec/13.json"
+runs_json > "$rec/arms.json"
+sel() { chk selection "$1" "$2" "${4:-$rec/07.md}" "$rec/arms.md" --numbers "${3:-$rec/arms.json}"; }
+t C9-t1 PASS "confirmed=L1 pending=L1" "three kept arms; the tied L arm is the candidate" sel "$rec/13.md" "$rec/13.json"
 sel_record V3 L1 > "$rec/13-f1.md"
-t C9-f1 FAIL "not the arm the selection order gives" "the best V arm named although an L arm is tied with it" chk selection "$rec/13-f1.md" "$rec/13.json" "$rec/07.md" "$rec/arms.md"
+t C9-f1 FAIL "not the arm the selection order gives" "the best V arm named although an L arm is tied with it" sel "$rec/13-f1.md" "$rec/13.json"
 sel_record L2 L2 > "$rec/13-f2.md"
-t C9-f2 FAIL "not the arm the selection order gives" "an arm that is not kept named as candidate" chk selection "$rec/13-f2.md" "$rec/13.json" "$rec/07.md" "$rec/arms.md"
+t C9-f2 FAIL "not the arm the selection order gives" "an arm that is not kept named as candidate" sel "$rec/13-f2.md" "$rec/13.json"
 swap "$rec/13.md" "$rec/13-f3.md" 's/^V2 selection: not kept (invalid)/V2 selection: kept/'
-swap "$rec/13.json" "$rec/13-f3.json" 's/{"label": "V2", "kept": false}/{"label": "V2", "kept": true, '"$n_v3"'}/'
-t C9-f3 FAIL "does not fit its run or not-run line" "an arm kept whose run reads valid=no" chk selection "$rec/13-f3.md" "$rec/13-f3.json" "$rec/07.md" "$rec/arms.md"
+swap "$rec/13.json" "$rec/13-f3.json" 's/{"label": "V2", "kept": false}/{"label": "V2", "kept": true, '"$F_V3"', "components": 1}/'
+t C9-f3 FAIL "no run with valid=yes" "an arm kept whose run reads valid=no" sel "$rec/13-f3.md" "$rec/13-f3.json"
 swap "$rec/13.md" "$rec/13-f4.md" 's/^V4 selection: not kept (not run)/V4 selection: kept/'
-swap "$rec/13.json" "$rec/13-f4.json" 's/{"label": "V4", "kept": false}/{"label": "V4", "kept": true, '"$n_v3"'}/'
-t C9-f4 FAIL "does not fit its run or not-run line" "an arm kept that never ran" chk selection "$rec/13-f4.md" "$rec/13-f4.json" "$rec/07.md" "$rec/arms.md"
+swap "$rec/13.json" "$rec/13-f4.json" 's/{"label": "V4", "kept": false}/{"label": "V4", "kept": true, '"$F_V3"', "components": 1}/'
+t C9-f4 FAIL "no run with valid=yes" "an arm kept that never ran" sel "$rec/13-f4.md" "$rec/13-f4.json"
 grep -v '^L3 selection' "$rec/13.md" > "$rec/13-f5.md"
-t C9-f5 FAIL "L3 selection line" "an arm without its selection line" chk selection "$rec/13-f5.md" "$rec/13.json" "$rec/07.md" "$rec/arms.md"
+t C9-f5 FAIL "L3 selection line" "an arm without its selection line" sel "$rec/13-f5.md" "$rec/13.json"
 swap "$rec/13.md" "$rec/13-f6.md" 's/^V5 selection: not kept (rule 1)/V5 selection: kept/'
-swap "$rec/13.json" "$rec/13-f6.json" 's/{"label": "V5", "kept": false}/{"label": "V5", "kept": true, '"$n_v1"'}/'
-t C9-f6 FAIL "kept without the reading 'shown better'" "an arm kept whose reading against REF-B is not 'shown better'" chk selection "$rec/13-f6.md" "$rec/13-f6.json" "$rec/07.md" "$rec/arms.md"
-t C9-f7 FAIL "exactly one of the given records" "the tracer record not given" chk selection "$rec/13.md" "$rec/13.json" "$rec/arms.md"
-sel_json "$n_v1" "$n_v3" "$(nums 0.82 0.07 400 2400 1)" > "$rec/13-f8.json"
-t C9-f8 FAIL "outside the text-chat latency budgets" "an arm kept with a p95 above the budget" chk selection "$rec/13.md" "$rec/13-f8.json" "$rec/07.md" "$rec/arms.md"
+swap "$rec/13.json" "$rec/13-f6.json" '/"label": "V5"/ s/"kept": false/"kept": true/'
+t C9-f6 FAIL "expected 'V5 selection: not kept (rule 1)'" "an arm kept whose reading against REF-B is not 'shown better'" sel "$rec/13-f6.md" "$rec/13-f6.json"
+t C9-f7 FAIL "V0: the given records hold 0 run or not-run lines" "the tracer record not given" chk selection "$rec/13.md" "$rec/13.json" "$rec/arms.md" --numbers "$rec/arms.json"
+swap "$rec/13.md" "$rec/13-f8.md" 's/^L3 selection: not kept (rule 3)/L3 selection: kept/'
+swap "$rec/13.json" "$rec/13-f8.json" '/"label": "L3"/ s/"kept": false/"kept": true/'
+t C9-f8 FAIL "expected 'L3 selection: not kept (rule 3)'" "an arm kept with a p95 above the budget" sel "$rec/13-f8.md" "$rec/13-f8.json"
 sel_record L1 L1 'unstable (minimum gain 0.030)' > "$rec/13-u.md"
-t W3-t3 PASS "confirmed=L1" "REF-B unstable: every kept arm gains more than 3 times the spread" chk selection "$rec/13-u.md" "$rec/13.json" "$rec/07-u.md" "$rec/arms.md"
-t W3-f5 FAIL "'REF-B stability at selection:' line does not follow" "REF-B unstable on the tracer record, 'stable' at selection" chk selection "$rec/13.md" "$rec/13.json" "$rec/07-u.md" "$rec/arms.md"
-sel_json "$(nums 0.80 0.02 600 1500 1)" "$n_v3" "$n_l1" > "$rec/13-u-f.json"
-t W3-f6 FAIL "not above 3 times REF-B's spread" "REF-B unstable: an arm kept with a gain below the minimum" chk selection "$rec/13-u.md" "$rec/13-u-f.json" "$rec/07-u.md" "$rec/arms.md"
+t W3-t3 PASS "confirmed=L1" "REF-B unstable: every kept arm gains more than 3 times the spread" sel "$rec/13-u.md" "$rec/13.json" "" "$rec/07-u.md"
+t W3-f5 FAIL "'REF-B stability at selection:' line does not follow" "REF-B unstable on the tracer record, 'stable' at selection" sel "$rec/13.md" "$rec/13.json" "" "$rec/07-u.md"
+swap "$rec/13.json" "$rec/13-u-f.json" '/"label": "V1"/ s/"mean_diff_recall_at_10": 0.05/"mean_diff_recall_at_10": 0.02/'
+swap "$rec/arms.json" "$rec/arms-u-f.json" '/"label": "V1"/ s/"mean_diff_recall_at_10": 0.05/"mean_diff_recall_at_10": 0.02/'
+t W3-f6 FAIL "expected 'V1 selection: not kept (rule 1)'" "REF-B unstable: an arm kept with a gain below the minimum" sel "$rec/13-u.md" "$rec/13-u-f.json" "$rec/arms-u-f.json" "$rec/07-u.md"
 swap "$rec/13.md" "$rec/13-f9.md" 's/^candidate if E1 confirmed: L1$/candidate if E1 confirmed: L1 (see table)/'
-t C10-f1 FAIL "candidate if E1 confirmed" "a candidate line with text after the label" chk selection "$rec/13-f9.md" "$rec/13.json" "$rec/07.md" "$rec/arms.md"
-swap "$rec/13.json" "$rec/13-f10.json" 's/, {"label": "V9", "kept": false}//'
-t C10-f2 FAIL "each of the sixteen arm labels once" "a selection table with fifteen rows" chk selection "$rec/13.md" "$rec/13-f10.json" "$rec/07.md" "$rec/arms.md"
+t C10-f1 FAIL "candidate if E1 confirmed" "a candidate line with text after the label" sel "$rec/13-f9.md" "$rec/13.json"
+grep -v '"label": "V9"' "$rec/13.json" > "$rec/13-f10.json"
+t C10-f2 FAIL "each of the sixteen arm labels once" "a selection table with fifteen rows" sel "$rec/13.md" "$rec/13-f10.json"
 t C10-f3 FAIL "found 0 line" "the same line through a whole-line pattern" chk one "$rec/13-f9.md" 'candidate if E1 confirmed: (none|[VL][0-9]C?)'
+
+# S1, C2, C6: every arm's selection line is 'kept' or the first rule it does not meet; the figures trace to the number files
+swap "$rec/13.md" "$rec/13-s1.md" 's/^V1 selection: kept/V1 selection: not kept (rule 1)/'
+swap "$rec/13.json" "$rec/13-s1.json" '/"label": "V1"/ s/"kept": true/"kept": false/'
+t SEL-f1 FAIL "expected 'V1 selection: kept'" "a valid arm that meets every rule marked 'not kept (rule 1)'; the candidate does not change" sel "$rec/13-s1.md" "$rec/13-s1.json"
+swap "$rec/13.md" "$rec/13-s2.md" 's/^L3 selection: not kept (rule 3)/L3 selection: not kept (rule 2)/'
+t SEL-f2 FAIL "expected 'L3 selection: not kept (rule 3)'" "'not kept (rule 2)' for an arm with no slice beyond the band" sel "$rec/13-s2.md" "$rec/13.json"
+swap "$rec/13.md" "$rec/13-s3.md" 's/^V3 selection: kept/V3 selection: not kept (rule 3)/'
+swap "$rec/13.json" "$rec/13-s3.json" '/"label": "V3"/ s/"kept": true/"kept": false/'
+t SEL-f3 FAIL "expected 'V3 selection: kept'" "'not kept (rule 3)' for an arm inside the latency budgets" sel "$rec/13-s3.md" "$rec/13-s3.json"
+swap "$rec/13.json" "$rec/13-s4.json" '/"label": "L1"/ s/"recall_at_10": 0.82/"recall_at_10": 0.86/'
+t SEL-f4 FAIL "does not equal the run entry of the arm's number file" "a recall changed in the selection table only" sel "$rec/13.md" "$rec/13-s4.json"
+swap "$rec/13.json" "$rec/13-s5.json" 's/{"label": "V5", "kept": false, .*}/{"label": "V5", "kept": false}/'
+t SEL-f5 FAIL "V5: the selection row lacks one of" "a valid arm whose row carries no figures" sel "$rec/13.md" "$rec/13-s5.json"
+t SEL-f6 FAIL "usage: selection" "no number file given" chk selection "$rec/13.md" "$rec/13.json" "$rec/07.md" "$rec/arms.md"
+grep -v '"label": "L5"' "$rec/arms.json" | sed 's/\("label": "L3".*\),$/\1/' > "$rec/arms-s7.json"
+t SEL-f7 FAIL "L5: no number file given with --numbers holds its run entry" "a valid arm with no run entry in the number files" sel "$rec/13.md" "$rec/13.json" "$rec/arms-s7.json"
+swap "$rec/13.json" "$rec/13-s8.json" '/"label": "V3"/ s/"mean_diff_recall_at_10": 0.08, "worst_slice_diff": -0.01/"mean_diff_recall_at_10": -0.01, "worst_slice_diff": -0.01/'
+swap "$rec/arms.json" "$rec/arms-s8.json" '/"label": "V3"/ s/"mean_diff_recall_at_10": 0.08, "worst_slice_diff": -0.01/"mean_diff_recall_at_10": -0.01, "worst_slice_diff": -0.01/'
+t SEL-f8 FAIL "the sign of mean_diff_recall_at_10 disagree" "'shown better' next to a negative mean difference" sel "$rec/13.md" "$rec/13-s8.json" "$rec/arms-s8.json"
+swap "$rec/13.json" "$rec/13-s9.json" '/"label": "V1"/ s/"components": 1/"components": 0/'
+t SEL-f9 FAIL "V1: the component count is not the one G13-1 gives" "a single arm counted with no component" sel "$rec/13.md" "$rec/13-s9.json"
+
+# G13-1: the composition follows from the figures
+cmp() { chk composition "$1" "${2:-$rec/13.json}" "$rec/07.md" "$rec/arms.md" --numbers "${3:-$rec/arms.json}"; }
+t CMP-t1 PASS "ok composition V9=structure (V3) L9=structure (L3)" "one stackable component per family: not run, with its note" cmp "$rec/13.md"
+swap "$rec/13.json" "$rec/13-c2.json" '/"label": "V1"/ s/"false_refusal_rate": 0.10/"false_refusal_rate": 0.05/'
+swap "$rec/arms.json" "$rec/arms-c2.json" '/"label": "V1"/ s/"false_refusal_rate": 0.10/"false_refusal_rate": 0.05/'
+t CMP-f1 FAIL "V9: the composition line is not the one G13-1 gives" "two stackable components, the composition written with one" cmp "$rec/13.md" "$rec/13-c2.json" "$rec/arms-c2.json"
+swap "$rec/13.md" "$rec/13-c2.md" 's/^V9 composition: .*/V9 composition: bm25, structure (V3)/'
+t CMP-f2 FAIL "V9: 2 components are stacked" "two stackable components, the arm recorded 'not run (precondition)'" cmp "$rec/13-c2.md" "$rec/13-c2.json" "$rec/arms-c2.json"
+t CMP-f3 FAIL "V9: 2 components are stacked" "the same through the selection check" sel "$rec/13-c2.md" "$rec/13-c2.json" "$rec/arms-c2.json"
+grep -v '^V9 note' "$rec/13-c2.md" | sed 's/^V9: not run (precondition)/V9: not run (owner decision)/' > "$rec/13-c2-t.md"
+t CMP-t2 PASS "V9=bm25+structure (V3)" "two stackable components, the arm not started by the owner" cmp "$rec/13-c2-t.md" "$rec/13-c2.json" "$rec/arms-c2.json"
+swap "$rec/13.md" "$rec/13-c3.md" 's/^V9 note: .*/V9 note: no component beyond the band/'
+t CMP-f4 FAIL "'V9 note: equals V3'" "one component, the note of no component" cmp "$rec/13-c3.md"
+swap "$rec/13.md" "$rec/13-c4.md" 's/^L9 composition: .*/L9 composition: none/' 's/^L9 note: .*/L9 note: no component beyond the band/'
+t CMP-f5 FAIL "L9: the composition line is not the one G13-1 gives" "a stackable component left out of the composition" cmp "$rec/13-c4.md"
+grep -v '^L9 note' "$rec/13.md" > "$rec/13-c5.md"
+t CMP-f6 FAIL "'L9 note: equals L3'" "fewer than two components without the note line" cmp "$rec/13-c5.md"
 
 # calibration (G13-4)
 cal() { # subject line, then the lines of reading (b)
@@ -660,7 +733,7 @@ t C3-t2 PASS "ok verdict no_gain" "an invalid K1 read: no ship check, no_gain, R
 # plan 19 (C16)
 echo "verdict file sha256: $hv" > "$rec/16.md"
 version_line="scorecard version in force: gates $(printf '%s' "$gh" | cut -c1-12) real-set $(printf '%s' "$hv" | cut -c1-12) verdict better"
-{ echo "$version_line"; echo 'proposed settings: candidate values'; echo 'RAG_EVAL_ENDPOINT_ENABLED=false'; echo 'decision record drafted'; echo 'settings decided: candidate values (2026-12-20)'; echo 'owner decision recorded: 2026-12-20'; } > "$rec/19.md"
+{ echo "$version_line"; echo 'proposed settings: candidate values'; echo 'RAG_EVAL_ENDPOINT_ENABLED=false'; echo "$e1_ok"; e34; echo 'decision record drafted'; echo 'settings decided: candidate values (2026-12-20)'; echo 'owner decision recorded: 2026-12-20'; } > "$rec/19.md"
 t C16-t1 PASS "ok version" "the version line equals the scorecard record and the real-set record" chk version "$rec/19.md" "$rec/18.md" "$rec/16.md"
 t C16-t2 PASS "ok settings proposed=candidate values decided=candidate values" "candidate values after 'better' from a read" chk settings "$rec/19.md" "$rec/18.md"
 swap "$rec/19.md" "$rec/19-f1.md" 's/ verdict better$/ verdict no_gain/'
@@ -674,8 +747,17 @@ grep -v '^owner decision recorded' "$rec/19.md" > "$rec/19-f6.md"
 t C16-f6 FAIL "owner decision recorded: <date>" "settings decided without the dated owner decision line" chk settings "$rec/19-f6.md" "$rec/18.md"
 printf 'RAG_EVAL_ENDPOINT_ENABLED=false is not set yet\n' > "$rec/19-f7.md"
 t C16-f7 FAIL "found 0 line" "the endpoint value only inside another sentence" chk line "$rec/19-f7.md" 'RAG_EVAL_ENDPOINT_ENABLED=false'
-{ echo 'proposed settings: general configuration (reference (b) values)'; echo 'settings decided: reference (b) values (2026-12-20)'; echo 'owner decision recorded: 2026-12-20'; } > "$rec/19-b.md"
+{ echo 'proposed settings: general configuration (reference (b) values)'; echo "$e1_ok"; e34; echo 'settings decided: reference (b) values (2026-12-20)'; echo 'owner decision recorded: 2026-12-20'; } > "$rec/19-b.md"
 t C16-t3 PASS "decided=reference (b) values" "no_gain: reference (b) values with the hosted reranker's row allowed" chk settings "$rec/19-b.md" "$rec/18-ng.md"
+# S8, G19-1: one form for the customer-data line, the copy of the register's last line
+grep -v '^E3 customer data' "$rec/19-b.md" > "$rec/19-b-f1.md"
+t SET-f1 FAIL "'E3 customer data:' line is not the last one of the egress register" "a decision record without the copied line of a row the settings depend on" chk settings "$rec/19-b-f1.md" "$rec/18-ng.md"
+{ grep -v ' customer data' "$rec/19-b.md"; echo 'third party E1: customer data allowed (2026-12-15) opt-out confirmed 2026-12-14'; echo 'third party E3: customer data allowed (2026-12-15)'; echo 'third party E4: customer data allowed (2026-12-15)'; } > "$rec/19-b-f2.md"
+t SET-f2 FAIL "in no other form" "the decision per third party written in another form than the register's" chk settings "$rec/19-b-f2.md" "$rec/18-ng.md"
+grep -v '^E1 customer data' "$rec/19-b.md" > "$rec/19-b-f3.md"
+t SET-f3 FAIL "'E1 customer data:' line is not the last one of the egress register" "reference (b) values without the copied E1 line" chk settings "$rec/19-b-f3.md" "$rec/18-ng.md"
+{ echo 'proposed settings: general configuration (reference (a) values)'; e34; echo 'settings decided: reference (a) values (2026-12-20)'; echo 'owner decision recorded: 2026-12-20'; } > "$rec/19-a.md"
+t SET-t1 PASS "decided=reference (a) values" "reference (a) values: the E1 line is not needed" chk settings "$rec/19-a.md" "$rec/18-ng.md"
 set_register "$e1_pending" "${all5[@]}"
 t D28-f4 FAIL "need the E1 row at 'customer data: allowed'" "reference (b) values while the hosted reranker's row is pending" chk settings "$rec/19-b.md" "$rec/18-ng.md"
 t D28-f5 FAIL "need the E1 row at 'customer data: allowed'" "a V candidate's values while that row is pending" chk settings "$rec/19.md" "$rec/18.md"
@@ -687,6 +769,7 @@ p_lines() { # status of P1..P6
   for name in 'corpus licence' 'scorecard verdict on record' 'owner decision recorded' 'third parties' 'notice' 'checklist inputs complete'; do
     i=$((i + 1)); echo "P$i $name: $(eval "echo \${$i}") (fixture evidence)"
   done
+  for i in 1 2 3 4 5 6 7; do echo "SITE-0$i: in place"; done
 }
 c1_met='C1 go-live precondition: met (2026-12-18)'; c1_not='C1 go-live precondition: not met (2026-11-28)'
 licence "$c1_not" "$c1_met"
@@ -707,6 +790,21 @@ t C17-f5 FAIL "P1 does not read what the C1 line" "P1 met next to the C1 line 'n
 { p_lines 'not met' met met met met met; echo "$c1_not"; echo 'go-live preconditions: not met: P1'; } > "$rec/20-p-t3.md"
 t C17-t3 PASS "not met: P1" "no permission on record: P1 not met and named" chk preconditions "$rec/20-p-t3.md"
 licence "$c1_not" "$c1_met"
+# P1 of the plan check: a SITE gap of the inventory blocks P6 until it has a disposition
+swap "$rec/20-p.md" "$rec/20-s-f1.md" 's/^SITE-02: in place/SITE-02: gap: grants not checked/'
+t SITE-f1 FAIL "P6 reads 'met' although SITE-02 is a gap without a disposition line" "all met with an open SITE gap" chk preconditions "$rec/20-s-f1.md"
+{ cat "$rec/20-s-f1.md"; echo 'SITE-02 disposition: closed by G04-2 (04-readiness.md)'; } > "$rec/20-s-t1.md"
+t SITE-t1 PASS "ok preconditions: all met" "a gap closed by a rule of this phase" chk preconditions "$rec/20-s-t1.md"
+{ p_lines met met met met met 'not met'; echo "$c1_met"; echo 'go-live preconditions: not met: P6'; } | sed 's/^SITE-05: in place/SITE-05: gap: addition not split/' > "$rec/20-s-t2.md"
+t SITE-t2 PASS "not met: P6" "an open gap: P6 not met and named" chk preconditions "$rec/20-s-t2.md"
+{ cat "$rec/20-s-f1.md"; echo 'SITE-02 disposition: phase 8 checklist (owner, 2026-12-19)'; } > "$rec/20-s-t3.md"
+t SITE-t3 PASS "ok preconditions: all met" "a gap the owner sends to the Phase 8 checklist" chk preconditions "$rec/20-s-t3.md"
+{ cat "$rec/20-p.md"; echo 'SITE-03 disposition: phase 9 request 21 (owner, 2026-12-19)'; } > "$rec/20-s-f2.md"
+t SITE-f2 FAIL "SITE-03: at most one disposition line" "a disposition line for a line that reads 'in place'" chk preconditions "$rec/20-s-f2.md"
+{ cat "$rec/20-s-f1.md"; echo 'SITE-02 disposition: later'; } > "$rec/20-s-f3.md"
+t SITE-f3 FAIL "SITE-02: at most one disposition line" "a disposition outside its three forms" chk preconditions "$rec/20-s-f3.md"
+grep -v '^SITE-07' "$rec/20-p.md" > "$rec/20-s-f4.md"
+t SITE-f4 FAIL "SITE-07 line" "a SITE line missing" chk preconditions "$rec/20-s-f4.md"
 
 twenty() { # P3 status, summary, owner go, live checks, applied line, address line
   p_lines met met "$1" met met met; echo "$c1_met"; echo "go-live preconditions: $2"
@@ -906,6 +1004,286 @@ t ST-f27 FAIL "not a copy of the decisions record's cap line" "a free step with 
 grep -v 'cap approved' "$rec/st-paid.md" | grep -v 'step 2' > "$rec/st-f28.md"
 t ST-f28 FAIL "not a copy of the decisions record's cap line" "a free step with --decisions in a record that holds no cap line" chk step "$rec/st-f28.md" MEMORY 1 --of 1 --decisions "$rec/st-dec.md"
 t ST-f26 FAIL "without the step's estimate line" "an actual line with no estimate line (spend)" chk spend "$rec/st-f26.md" MEMORY
+
+# ---- stage 5 (amendment paragraph 13): plan check iteration 3 -----------------------------------------------------------
+# S2 to S6, the probe order of R0-6, the modes calc, licence, finetune and refb, and the two obligations of a skip branch.
+
+# S2: "step" asks of an owner-started step what "start" asks: the owner start lies above every run line
+{ echo "$mcap"; run_line V1 r-v1 yes; echo 'MEMORY owner start: 2026-12-02'; est MEMORY 1 4.20 'model call' openrouter 20350 certain 'no site change' h2; act MEMORY 1 3.90; echo 'MEMORY step 1 over the limit: reported to the owner (2026-12-02)'; } > "$rec/s2-f1.md"
+t S2-f1 FAIL "a run line lies above the owner start line" "an owner-started step whose owner start lies below a run line (step)" chk step "$rec/s2-f1.md" MEMORY 1 --of 1
+t S2-f2 FAIL "a run line lies above the owner start line" "the same record through start" chk start "$rec/s2-f1.md" MEMORY
+{ echo "$mcap"; echo 'MEMORY owner start: 2026-12-02'; run_line V1 r-v1 yes; est MEMORY 1 4.20 'model call' openrouter 20350 certain 'no site change' h2; act MEMORY 1 3.90; } > "$rec/s2-t1.md"
+t S2-t1 PASS "ok step MEMORY 1=owner" "the owner start above the run line" chk step "$rec/s2-t1.md" MEMORY 1 --of 1
+
+# S3: a git-ignored file under a product path
+copy_repo s3a; echo 'src/ign.ts' >> "$work/s3a/.gitignore"; echo x > "$work/s3a/src/ign.ts"
+t S3-f1 FAIL "a git-ignored file lies under a product path" "an ignored source file under src" in_copy s3a guards
+copy_repo s3b; printf '__pycache__/\n.venv/\n.pytest_cache/\n' >> "$work/s3b/.gitignore"
+mkdir -p "$work/s3b/eval/src/pkg/__pycache__" "$work/s3b/rag-sidecar/.venv/lib" "$work/s3b/rag-sidecar/.pytest_cache"
+echo x > "$work/s3b/eval/src/pkg/__pycache__/a.pyc"; echo x > "$work/s3b/rag-sidecar/.venv/lib/b.py"; echo x > "$work/s3b/rag-sidecar/.pytest_cache/c"
+t S3-t1 PASS "ok guards" "ignored files in __pycache__, .venv and .pytest_cache under product paths" in_copy s3b guards
+copy_repo s3c; echo '*.env' >> "$work/s3c/.gitignore"; echo x > "$work/s3c/scripts/local.env"
+t S3-f2 FAIL "a git-ignored file lies under a product path" "an ignored file under scripts, outside the three directories" in_copy s3c guards
+copy_repo s3d; mkdir -p "$work/s3d/.git/info"; echo 'config/rag/extra.json' >> "$work/s3d/.git/info/exclude"; echo '{}' > "$work/s3d/config/rag/extra.json"
+t S3-f3 FAIL "a git-ignored file lies under a product path" "a file hidden through the repository's own exclude list" in_copy s3d guards
+
+# S4, S5: calendar dates, amounts without a leading zero
+{ echo 'QUERY cap approved: $3.00 (2026-12-01)'; echo 'QUERY owner start: 2026-13-45'; } > "$rec/s4-f1.md"
+t S4-f1 FAIL "is no calendar date" "an owner start on 2026-13-45" chk start "$rec/s4-f1.md" QUERY
+{ echo 'QUERY cap approved: $3.00 (2026-02-30)'; echo 'QUERY owner start: 2026-03-02'; } > "$rec/s4-f2.md"
+t S4-f2 FAIL "is no calendar date" "a cap approved on 2026-02-30" chk start "$rec/s4-f2.md" QUERY
+echo 'owner reply received: 2026-00-10' > "$rec/s4-f3.md"
+t S4-f3 FAIL "is no calendar date" "a date of month 00 read through a pattern" chk one "$rec/s4-f3.md" 'owner reply received: 20[0-9]{2}-[0-9]{2}-[0-9]{2}'
+{ echo 'QUERY cap approved: $3.00 (2026-11-30)'; echo 'QUERY owner start: 2026-12-01'; } > "$rec/s4-t1.md"
+t S4-t1 PASS "ok start QUERY" "a cap of 30 November and a start of 1 December" chk start "$rec/s4-t1.md" QUERY
+printf 'TRACER cap approved: $200.00 (2026-12-01)\nTRACER spend: $03.00\n' > "$rec/s5-f1.md"
+t S5-f1 FAIL "an amount with a leading zero" "a spend of \$03.00" chk spend "$rec/s5-f1.md" TRACER
+printf 'TRACER cap approved: $0200.00 (2026-12-01)\nTRACER spend: $3.00\n' > "$rec/s5-f2.md"
+t S5-f2 FAIL "an amount with a leading zero" "a cap of \$0200.00" chk spend "$rec/s5-f2.md" TRACER
+echo 'measured cost per run: embeddings $00.01 rerank $0.02' > "$rec/s5-f3.md"
+t S5-f3 FAIL "an amount with a leading zero" "a leading zero in a line read through a pattern" chk one "$rec/s5-f3.md" 'measured cost per run: embeddings \$[0-9]+\.[0-9]{2} rerank \$[0-9]+\.[0-9]{2}'
+printf 'TRACER cap approved: $200.00 (2026-12-01)\nTRACER spend: $0.07\n' > "$rec/s5-t1.md"
+t S5-t1 PASS "ok spend" "a spend of \$0.07" chk spend "$rec/s5-t1.md" TRACER
+
+# S6: a line that looks like a registered line and is not written in its form
+near() { run_line V1 r-v1 yes | sed "$1"; }
+near 's/^/  /' > "$rec/s6-f1.md"
+t S6-f1 FAIL "looks like 'V1 run:'" "an indented run line" chk run "$rec/s6-f1.md" V1
+near 's/^V1 run/V1  run/' > "$rec/s6-f2.md"
+t S6-f2 FAIL "looks like 'V1 run:'" "a run line with two spaces" chk run "$rec/s6-f2.md" V1
+near 's/^V1 run/v1 Run/' > "$rec/s6-f3.md"
+t S6-f3 FAIL "looks like 'V1 run:'" "a run line in another case" chk run "$rec/s6-f3.md" V1
+near 's/^V1 run: /V1 run:/' > "$rec/s6-f4.md"
+t S6-f4 FAIL "looks like 'V1 run:'" "a run line with no space after the colon" chk run "$rec/s6-f4.md" V1
+{ echo 'STRUCT: not run (precondition)'; near 's/^/ /'; } > "$rec/s6-f5.md"
+t S6-f5 FAIL "looks like 'V1 run:'" "a skip branch next to an indented run line of an arm that must not have run" chk skipped "$rec/s6-f5.md" --line 'STRUCT: not run \(precondition\)' --none-ran V1
+printf 'TRACER cap approved: $200.00 (2026-12-01)\nTRACER spend: $10.00\n tracer Spend: $900.00\n' > "$rec/s6-f6.md"
+t S6-f6 FAIL "looks like 'TRACER spend:'" "a second spend line hidden by its indent and case" chk spend "$rec/s6-f6.md" TRACER
+printf 'full set recorded\nSTRUCT:  not run (precondition)\n' > "$rec/s6-f7.md"
+t S6-f7 FAIL "absent: found 1 line" "a not-run line with two spaces, asked absent" chk absent "$rec/s6-f7.md" 'STRUCT: not run \(.+\)'
+printf 'V5: not run (in-memory reading)\nL5: not run (in-memory reading)\nImport:batches applied=2\n' > "$rec/s6-f8.md"
+t S6-f8 FAIL "a line of the full branch is present" "a result line in another case and without its space, next to a skip" chk skipped "$rec/s6-f8.md" "${terms[@]}"
+printf 'reference (b) confirmed by the owner desk: yes\n  Reference (b) RAG_RERANKER:  pending (2026-12-01)\n' > "$rec/s6-f9.md"
+t S6-f9 FAIL "excludes a line" "a pending line hidden by indent, case and spacing from 'lacks'" chk implies "$rec/s6-f9.md" 'reference \(b\) confirmed by the owner desk: (yes|no \(pending\))' 'reference \(b\) confirmed by the owner desk: yes' lacks "$rec/s6-f9.md" 'reference \(b\) [A-Za-z_ ]+: pending \(20[0-9]{2}-[0-9]{2}-[0-9]{2}\)'
+printf 'full set recorded\nstructure notes: nothing was skipped\n' > "$rec/s6-t1.md"
+t S6-t1 PASS "ok absent" "a line that only shares words with the pattern" chk absent "$rec/s6-t1.md" 'STRUCT: not run \(.+\)'
+
+# R0-6 (E5): each run line lies below the probe line of its deployment state
+probe() { echo "$1 probe: effective_config_hash=ec-$1 stages=dense,lexical"; }
+{ probe REF-A; for r in REF-A.1 REF-A.2 REF-A.3; do run_line "$r" "r-$r" yes; done; probe REF-B; for r in REF-B.1 REF-B.2 REF-B.3; do run_line "$r" "r-$r" yes; done; probe V0; valid_arm V0 'no difference shown'; } > "$rec/probe.md"
+t PRB-t1 PASS "ok run REF-A.1" "three runs below the probe of their state, for each state" chk run --valid --probed "$rec/probe.md" REF-A.1 REF-A.2 REF-A.3 REF-B.1 REF-B.2 REF-B.3 V0
+{ run_line REF-A.1 r-a1 yes; probe REF-A; run_line REF-A.2 r-a2 yes; } > "$rec/probe-f1.md"
+t PRB-f1 FAIL "REF-A.1: the run line does not lie below the probe line" "a run line above the probe line of its state" chk run --probed "$rec/probe-f1.md" REF-A.1 REF-A.2
+{ probe V1; probe L0; run_line V1 r-v1 yes; run_line L0 r-l0 yes; } > "$rec/probe-f2.md"
+t PRB-f2 FAIL "V1: the run line does not lie below the probe line" "a run made after the deployment moved to another state" chk run --probed "$rec/probe-f2.md" V1 L0
+{ echo 'V1 probe: done'; run_line V1 r-v1 yes; } > "$rec/probe-f3.md"
+t PRB-f3 FAIL "V1: a malformed 'V1 probe:" "a probe line without its hash and stages" chk run --probed "$rec/probe-f3.md" V1
+run_line V1 r-v1 yes > "$rec/probe-f4.md"
+t PRB-f4 FAIL "V1: the run line does not lie below the probe line" "a run with no probe line at all" chk run --probed "$rec/probe-f4.md" V1
+{ probe CAND; run_line CAND.K1 r-ck1 yes "$hc" 120; run_line CAND.K2 r-ck2 yes "$hb" 80; echo 'V4: not run (cap)'; } > "$rec/probe-t2.md"
+t PRB-t2 PASS "ok run CAND.K1 CAND.K2 V4" "two reads of one deployment state, and a label that did not run" chk run --probed "$rec/probe-t2.md" CAND.K1 CAND.K2 V4
+
+# calc: numbers and dates of record lines and number files
+pop='verdict population: items=([0-9]+) general=([0-9]+) colloquial=([0-9]+) no_answer=([0-9]+)'
+d16() { # the freeze check of plan 16 (D1, D2, D3)
+  chk calc --line items,general,colloquial,no_answer "$1" "$pop" --line reserve "$1" 'reserve: items=([0-9]+)' --line promoted "$1" 'promoted: items=([0-9]+)' \
+    --count low_g "$1" 'slice below 51: general n=%{general}' --count low_c "$1" 'slice below 51: colloquial n=%{colloquial}' --count low_n "$1" 'slice below 51: no_answer n=%{no_answer}' \
+    --count low "$1" 'slice below 51: .+' --count none "$1" 'slices below 51: none' \
+    --assert 'items >= 100' 'no_answer >= 25' 'items == general + colloquial + no_answer' 'promoted == items + reserve' \
+    '(general < 51) == (low_g == 1)' '(colloquial < 51) == (low_c == 1)' '(no_answer < 51) == (low_n == 1)' 'low == low_g + low_c + low_n' '(none == 1) == (low == 0)'
+}
+freeze() { echo "verdict population: items=$1 general=$2 colloquial=$3 no_answer=$4"; echo "reserve: items=$5"; echo "promoted: items=$6"; shift 6; printf '%s\n' "$@"; }
+freeze 168 56 56 56 72 240 'slices below 51: none' > "$rec/d16.md"
+t CALC-t1 PASS "ok calc (9 assertions)" "a verdict population above floor and target, with its reserve" d16 "$rec/d16.md"
+freeze 120 40 52 28 60 180 'slice below 51: general n=40' 'slice below 51: no_answer n=28' > "$rec/d16-t2.md"
+t CALC-t2 PASS "ok calc (9 assertions)" "between floor and target: each slice below 51 has its line" d16 "$rec/d16-t2.md"
+freeze 099 37 37 025 60 159 'slice below 51: general n=37' 'slice below 51: colloquial n=37' 'slice below 51: no_answer n=025' > "$rec/d16-f1.md"
+t CALC-f1 FAIL "does not hold: items >= 100" "99 verdict items written with three digits" d16 "$rec/d16-f1.md"
+freeze 100 50 50 000 60 160 'slice below 51: general n=50' 'slice below 51: colloquial n=50' 'slice below 51: no_answer n=000' > "$rec/d16-f2.md"
+t CALC-f2 FAIL "does not hold: no_answer >= 25" "no must-refuse item in a population of 100" d16 "$rec/d16-f2.md"
+freeze 120 10 10 28 60 180 'slice below 51: general n=10' 'slice below 51: colloquial n=10' 'slice below 51: no_answer n=28' > "$rec/d16-f3.md"
+t CALC-f3 FAIL "does not hold: items == general + colloquial + no_answer" "categories that do not add up to the items" d16 "$rec/d16-f3.md"
+freeze 120 10 10 100 60 180 'slices below 51: none' > "$rec/d16-f4.md"
+t CALC-f4 FAIL "does not hold: (general < 51) == (low_g == 1)" "two slices of 10 items recorded 'slices below 51: none'" d16 "$rec/d16-f4.md"
+freeze 120 40 52 28 60 180 'slice below 51: general n=45' 'slice below 51: no_answer n=28' > "$rec/d16-f5.md"
+t CALC-f5 FAIL "does not hold: (general < 51) == (low_g == 1)" "a slice line with another count than the population line" d16 "$rec/d16-f5.md"
+freeze 168 56 56 56 72 300 'slices below 51: none' > "$rec/d16-f6.md"
+t CALC-f6 FAIL "does not hold: promoted == items + reserve" "promoted items that are not the verdict items plus the reserve" d16 "$rec/d16-f6.md"
+freeze 168 56 56 56 72 240 'slices below 51: none' 'slice below 51: other n=3' > "$rec/d16-f7.md"
+t CALC-f7 FAIL "does not hold: low == low_g + low_c + low_n" "a slice line of a category outside the three" d16 "$rec/d16-f7.md"
+
+residue() { chk calc --json removed "$1" '@sum:true_removals' --json missed "$1" '@sum:missed' --json false_max "$1" '@max:false_removals' --json files "$1" '@count' --assert 'files >= 5' 'false_max == 0' 'removed >= 0.8 * (removed + missed)'; }
+res_row() { printf '{"pages": 10, "true_removals": %s, "false_removals": %s, "missed": %s}' "$1" "$2" "$3"; }
+printf '[%s, %s, %s, %s, %s]\n' "$(res_row 40 0 5)" "$(res_row 30 0 5)" "$(res_row 20 0 5)" "$(res_row 50 0 10)" "$(res_row 60 0 5)" > "$rec/res.json"
+t CALC-t3 PASS "ok calc (3 assertions)" "200 of 230 counted repeated lines removed, no false removal" residue "$rec/res.json"
+printf '[%s, %s, %s, %s, %s]\n' "$(res_row 2 0 48)" "$(res_row 2 0 48)" "$(res_row 2 0 48)" "$(res_row 2 0 48)" "$(res_row 2 0 48)" > "$rec/res-f1.json"
+t CALC-f8 FAIL "does not hold: removed >= 0.8 * (removed + missed)" "4% of the counted repeated lines removed" residue "$rec/res-f1.json"
+printf '[%s, %s, %s, %s, %s]\n' "$(res_row 40 0 5)" "$(res_row 30 1 5)" "$(res_row 20 0 5)" "$(res_row 50 0 10)" "$(res_row 60 0 5)" > "$rec/res-f2.json"
+t CALC-f9 FAIL "does not hold: false_max == 0" "one document with a false removal" residue "$rec/res-f2.json"
+printf '[%s, %s]\n' "$(res_row 40 0 5)" "$(res_row 30 0 5)" > "$rec/res-f3.json"
+t CALC-f10 FAIL "does not hold: files >= 5" "two residue files where five are asked" residue "$rec/res-f3.json"
+
+ans_row() { printf '{"label": "%s", "faithfulness": %s, "answer_relevance": %s, "context_recall": 0.80, "invalid_citation_rate": %s, "correct_refusal_rate": %s, "false_refusal_rate": %s, "false_answer_rate": 0.02}' "$@"; }
+adopt14() { # G14-6 on the numbers of the answers number file (C3)
+  chk calc --json pf "$2" 'arms/label=A-CAND-P/faithfulness' --json cf "$2" 'arms/label=A-CAND/faithfulness' --json pr "$2" 'arms/label=A-CAND-P/answer_relevance' --json cr "$2" 'arms/label=A-CAND/answer_relevance' \
+    --json pi "$2" 'arms/label=A-CAND-P/invalid_citation_rate' --json ci "$2" 'arms/label=A-CAND/invalid_citation_rate' --json pc "$2" 'arms/label=A-CAND-P/correct_refusal_rate' --json cc "$2" 'arms/label=A-CAND/correct_refusal_rate' \
+    --json px "$2" 'arms/label=A-CAND-P/false_refusal_rate' --json cx "$2" 'arms/label=A-CAND/false_refusal_rate' --count adopted "$1" 'prompt with notice: adopted' \
+    --assert '(adopted == 1) == (px <= cx + 0.02 and pc >= cc - 0.02 and pf >= cf - 0.02 and pr >= cr - 0.02 and pi <= ci + 0.02)'
+}
+printf '{"arms": [%s, %s]}\n' "$(ans_row A-CAND 0.90 0.85 0.00 0.90 0.05)" "$(ans_row A-CAND-P 0.89 0.85 0.00 0.90 0.06)" > "$rec/14-ans.json"
+echo 'prompt with notice: adopted' > "$rec/14-ad.md"
+t CALC-t4 PASS "ok calc (1 assertions)" "the prompt arm within the band on the five figures: adopted" adopt14 "$rec/14-ad.md" "$rec/14-ans.json"
+printf '{"arms": [%s, %s]}\n' "$(ans_row A-CAND 0.90 0.85 0.00 0.90 0.05)" "$(ans_row A-CAND-P 0.89 0.85 0.00 0.90 0.90)" > "$rec/14-ans-f.json"
+t CALC-f11 FAIL "does not hold: (adopted == 1)" "'adopted' with a false-refusal rate of 0.90 against 0.05" adopt14 "$rec/14-ad.md" "$rec/14-ans-f.json"
+echo 'prompt with notice: not adopted (false_refusal_rate)' > "$rec/14-nad.md"
+t CALC-t5 PASS "ok calc (1 assertions)" "the same figures recorded not adopted" adopt14 "$rec/14-nad.md" "$rec/14-ans-f.json"
+t CALC-f12 FAIL "does not hold: (adopted == 1)" "'not adopted' although every figure is within the band" adopt14 "$rec/14-nad.md" "$rec/14-ans.json"
+printf '{"arms": [%s]}\n' "$(ans_row A-CAND 0.90 0.85 0.00 0.90 0.05)" > "$rec/14-ans-f2.json"
+t CALC-f13 FAIL "not exactly one entry with label=A-CAND-P" "the figures of an arm the number file does not hold" adopt14 "$rec/14-ad.md" "$rec/14-ans-f2.json"
+
+h2() { # G08-3 from the H2 lines (E7): a model that did not run has no difference
+  local n='[+-][01]\.[0-9]{3,}'
+  chk calc --line 'a=-9' "$1" "H2 M13: recall@10 difference to hosted ($n) \[$n, $n\]" --line 'b=-9' "$1" "H2 M14: recall@10 difference to hosted ($n) \[$n, $n\]" --line 'c=-9' "$1" "H2 M15: recall@10 difference to hosted ($n) \[$n, $n\]" \
+    --count yes "$1" 'open reranker close to hosted: yes' --count ran "$1" 'H2 M1[345]: recall@10 difference to hosted .+' --count met "$1" 'phase 9 request 9: met in H2' \
+    --assert '(yes == 1) == (a >= -0.02 or b >= -0.02 or c >= -0.02)' '(met == 1) == (ran >= 1)'
+}
+{ echo 'H2 M13: recall@10 difference to hosted -0.015 [-0.040, +0.010]'; echo 'H2 M14: not run (egress decision)'; echo 'H2 M15: recall@10 difference to hosted -0.060 [-0.090, -0.030]'; echo 'open reranker close to hosted: yes'; echo 'phase 9 request 9: met in H2'; } > "$rec/h2.md"
+t CALC-t6 PASS "ok calc (2 assertions)" "one open reranker within 0.02 of the hosted lists" h2 "$rec/h2.md"
+swap "$rec/h2.md" "$rec/h2-f1.md" 's/hosted -0.015 /hosted -0.035 /'
+t CALC-f14 FAIL "does not hold: (yes == 1)" "'yes' with every difference below -0.02" h2 "$rec/h2-f1.md"
+{ for m in M13 M14 M15; do echo "H2 $m: not run (egress decision)"; done; echo 'open reranker close to hosted: no'; echo 'phase 9 request 9: met in H2'; } > "$rec/h2-f2.md"
+t CALC-f15 FAIL "does not hold: (met == 1) == (ran >= 1)" "the request line 'met in H2' although no model ran" h2 "$rec/h2-f2.md"
+
+{ echo 'REVIEW owner start: 2026-12-03'; echo 'REVIEW owner start: 2026-12-05'; echo 'review packs delivered: 2026-12-04'; } > "$rec/dates.md"
+dates() { chk calc --first started "$1" 'REVIEW owner start: (20[0-9]{2}-[0-9]{2}-[0-9]{2})' --line delivered "$1" 'review packs delivered: (20[0-9]{2}-[0-9]{2}-[0-9]{2})' --assert 'delivered >= started'; }
+t CALC-t7 PASS "ok calc (1 assertions)" "a delivery the day after the first owner start" dates "$rec/dates.md"
+swap "$rec/dates.md" "$rec/dates-f1.md" 's/delivered: 2026-12-04/delivered: 2026-11-30/'
+t CALC-f16 FAIL "does not hold: delivered >= started" "a delivery dated before the owner start" dates "$rec/dates-f1.md"
+t CALC-f17 FAIL "calc: unknown name" "an assertion over a name no source gives" chk calc --count n "$rec/dates.md" 'REVIEW owner start: .+' --assert 'n == m'
+t CALC-f18 FAIL "calc: unsupported expression" "an assertion that is no arithmetic" chk calc --count n "$rec/dates.md" 'REVIEW owner start: .+' --assert '__import__("os").getpid() > 0'
+t CALC-f19 FAIL "calc: an assertion is a comparison" "an assertion that is a number" chk calc --count n "$rec/dates.md" 'REVIEW owner start: .+' --assert 'n + 1'
+t CALC-f20 FAIL "found 2 line(s)" "a line asked once and written twice" chk calc --line started "$rec/dates.md" 'REVIEW owner start: (20[0-9]{2}-[0-9]{2}-[0-9]{2})' --assert 'started > 0'
+t CALC-f21 FAIL "usage: calc" "no assertion" chk calc --count n "$rec/dates.md" 'REVIEW owner start: .+'
+
+# licence (A1, G01-1) and finetune (P2, G15-1): the licence register with its tables
+lic_full() { # the lines of the decisions log
+  {
+    printf '# licence register (fixture)\n\n| # | Resource | Verdict of the research | Decision and status | Planned use |\n|---|---|---|---|---|\n'
+    printf '| T1 | listing | usable | use: pending owner decision | attributes |\n| T10 | classification | not verified | not used: not verified | none |\n'
+    printf '| C1 | corpus | usable with condition | use: yes for internal evaluation | corpus |\n| B1 | benchmark | usable with condition | use: yes, scoring only | benchmark |\n'
+    printf '| M8 | model | dropped | not used: dropped | none |\n\n## Decisions log\n\n- `<row id>: use: <yes|no|yes with condition> (<date>)`\n\n'
+    printf '%s\n' "$@"
+  } > "$base/$P/08.1-LICENCE-REGISTER.md"
+}
+t1='T1: use: yes (2026-12-01)'; c1='C1: use: yes with condition (2026-11-28)'; b1='B1: use: yes with condition (2026-11-28)'; c1t='C1: use: yes with condition (2026-12-02) condition names training'
+lic_full "$t1" "$c1" "$b1"
+{ echo "$t1"; echo "$c1"; echo "$b1"; } > "$rec/lic.md"
+t LIC-t1 PASS "ok licence rows=5 not used=2 checked=T1,C1,B1" "three decided rows, copied into the record" chk licence "$rec/lic.md" T1 C1 B1
+t LIC-t2 PASS "checked=none" "the register alone: every line well formed, no unused row decided yes" chk licence "$rec/reg.md"
+lic_full "$t1" "$c1" "$b1" 'T10: use: yes (2026-12-01)'
+t LIC-f1 FAIL "T10: the register marks the row 'not used:'" "a row the research could not verify, decided 'use: yes' in the register" chk licence "$rec/lic.md" T1
+lic_full "$t1" "$c1" "$b1" 'M8: use: yes with condition (2026-12-01)'
+t LIC-f2 FAIL "M8: the register marks the row 'not used:'" "a dropped row decided 'yes with condition'" chk licence "$rec/reg.md"
+lic_full "$t1" "$c1" "$b1" 'M8: use: no (2026-12-01)'
+t LIC-t3 PASS "ok licence" "a dropped row decided 'no'" chk licence "$rec/lic.md" T1
+lic_full "$t1" "$c1" "$b1"
+{ cat "$rec/lic.md"; echo 'T10: use: yes (2026-12-01)'; } > "$rec/lic-f3.md"
+t LIC-f3 FAIL "T10: the register marks the row 'not used:'" "the same line in a record only" chk licence "$rec/lic-f3.md" T1
+swap "$rec/lic.md" "$rec/lic-f4.md" 's/^T1: use: yes (2026-12-01)/T1: use: yes (2026-12-09)/'
+t LIC-f4 FAIL "T1: the record's 'use:' line is not the last one" "a copy that differs from the register's last line" chk licence "$rec/lic-f4.md" T1
+grep -v '^T1' "$rec/lic.md" > "$rec/lic-f5.md"
+t LIC-f5 FAIL "T1: the record holds no copied 'use: yes'" "a row a plan uses, with no copy in its record" chk licence "$rec/lic-f5.md" T1
+lic_full 'T1: use: no (2026-12-01)' "$c1" "$b1"
+{ echo 'T1: use: no (2026-12-01)'; echo "$c1"; } > "$rec/lic-f6.md"
+t LIC-f6 FAIL "T1: the record holds no copied 'use: yes'" "a row a plan uses, decided 'no'" chk licence "$rec/lic-f6.md" T1
+lic_full "$t1" "$c1" "$b1" ' t1 : Use: yes (2026-12-05)'
+t LIC-f7 FAIL "not in the form" "a register line hidden by indent, case and spacing" chk licence "$rec/lic.md" T1
+lic_full "$t1" "$c1" "$b1" 'Z9: use: yes (2026-12-01)'
+t LIC-f8 FAIL "Z9, which is no row of its tables" "a decision for a row the tables do not hold" chk licence "$rec/lic.md" T1
+lic_full "$t1" "$c1" "$b1" 'T1: use: yes (2026-12-01) condition names training'
+t LIC-f9 FAIL "not in the form" "the training ending after a plain 'yes'" chk licence "$rec/lic.md"
+lic_full "$t1" "$c1" "$b1"
+t LIC-f10 FAIL "C1: the row's decision does not name training" "training asked of a row decided for evaluation only" chk licence "$rec/lic.md" --training C1
+lic_full "$t1" "$c1" "$b1" "$c1t"
+{ echo "$t1"; echo "$c1t"; echo "$b1"; } > "$rec/lic-t.md"
+t LIC-t4 PASS "checked=T1,C1" "the owner's later line for the corpus row names training" chk licence "$rec/lic-t.md" T1 --training C1
+t LIC-f11 FAIL "B1: the row's decision does not name training" "the benchmark row asked as training data" chk licence "$rec/lic-t.md" --training B1
+
+ft() { echo "headroom: $1 (default pool recall at 50 = 0.912)"; shift; printf '%s\n' "$@"; }
+lic_full "$t1" "$c1" "$b1"
+ft 'not shown' 'fine-tune arm: not run (no headroom)' > "$rec/ft-t1.md"
+t FT-t1 PASS "ok finetune: no headroom" "no headroom: the arm does not run" chk finetune "$rec/ft-t1.md" C1
+ft shown 'fine-tune arm: not run (no licensed training corpus)' "$c1" > "$rec/ft-t2.md"
+t FT-t2 PASS "ok finetune: no licensed training corpus" "headroom shown, the corpus row decided for evaluation only" chk finetune "$rec/ft-t2.md" C1
+ft shown 'fine-tune host: cloud GPU per run (2026-12-03)' "$c1" > "$rec/ft-f1.md"
+t FT-f1 FAIL "stands exactly while a listed licence row does not name training" "the arm runs on a corpus not licensed for training" chk finetune "$rec/ft-f1.md" C1
+ft shown 'fine-tune arm: not run (owner decision)' > "$rec/ft-f2.md"
+t FT-f2 FAIL "stands exactly while a listed licence row does not name training" "another reason written where the corpus is not licensed for training" chk finetune "$rec/ft-f2.md" C1
+ft shown 'fine-tune arm: not run (no headroom)' > "$rec/ft-f3.md"
+t FT-f3 FAIL "stands exactly next to 'headroom: not shown'" "'no headroom' next to 'headroom: shown'" chk finetune "$rec/ft-f3.md" C1
+ft 'not shown' 'fine-tune arm: not run (owner decision)' > "$rec/ft-f4.md"
+t FT-f4 FAIL "stands exactly next to 'headroom: not shown'" "'headroom: not shown' with another reason" chk finetune "$rec/ft-f4.md" C1
+ft shown 'fine-tune arm: not run (no time)' > "$rec/ft-f5.md"
+t FT-f5 FAIL "at most one line 'fine-tune arm: not run" "a reason outside the closed list" chk finetune "$rec/ft-f5.md" C1
+lic_full "$t1" "$c1" "$b1" "$c1t"
+t FT-f6 FAIL "stands exactly while a listed licence row does not name training" "'no licensed training corpus' although the owner's last line names training" chk finetune "$rec/ft-t2.md" C1
+ft shown 'fine-tune host: cloud GPU per run (2026-12-03)' "$c1t" > "$rec/ft-t3.md"
+t FT-t3 PASS "ok finetune: the arm runs" "the corpus row names training: the arm runs, with the copied line" chk finetune "$rec/ft-t3.md" C1
+ft shown 'fine-tune host: cloud GPU per run (2026-12-03)' > "$rec/ft-f7.md"
+t FT-f7 FAIL "C1: the record's 'use:' line is not the last one" "the arm runs without the copied licence line" chk finetune "$rec/ft-f7.md" C1
+ft shown 'fine-tune arm: not run (egress decision)' "$c1t" > "$rec/ft-t4.md"
+t FT-t4 PASS "ok finetune: egress decision" "licensed, and stopped by the egress decision of the host" chk finetune "$rec/ft-t4.md" C1
+t FT-f8 FAIL "stands exactly while a listed licence row does not name training" "a second training row that does not name training" chk finetune "$rec/ft-t3.md" C1 B1
+licence "$c1_not" "$c1_met"
+
+# refb (A2, G02-4): the twelve lines of reference (b) against the registered files
+refb_rec() { # summary, then sed expressions over the twelve lines
+  {
+    for pair in RAG_PIPELINE=v2 RAG_LEXICAL_SEARCH=true RAG_RERANKER=voyage RAG_SUPPORTED_LANGUAGES=en,zh,it RAG_PRIMARY_LANGUAGE=en RAG_CONTEXT_TAGGING=true RAG_INJECTION_CHECK=drop RAG_RERANK_TIER_CHAT=quality RAG_RERANK_VOYAGE_MODEL_BY_LANG=unset RAG_INGEST_PIPELINE=legacy; do
+      echo "reference (b) ${pair%%=*}: confirmed ${pair#*=} (2026-12-01)"
+    done
+    echo 'reference (b) generator model family: confirmed family-x (2026-12-01)'; echo 'reference (b) system prompt set: confirmed no (2026-12-01)'
+  } | sed "${@:2}"
+  echo "reference (b) confirmed by the owner desk: $1"
+}
+refb_rec yes -e '' > "$rec/refb.md"
+t RB-t1 PASS "ok refb yes pending=0" "twelve values confirmed, each equal to the registered files" chk refb "$rec/refb.md"
+refb_rec yes -e 's/RAG_RERANKER: confirmed voyage/RAG_RERANKER: corrected/' > "$rec/refb-f1.md"
+t RB-f1 FAIL "reference (b) RAG_RERANKER needs exactly one line" "a corrected line without its value" chk refb "$rec/refb-f1.md"
+refb_rec yes -e 's/RAG_RERANKER: confirmed voyage/RAG_RERANKER: corrected cohere/' > "$rec/refb-f2.md"
+t RB-f2 FAIL "the amendment of G02-4 is missing" "a corrected value, the registered file unchanged, 'yes'" chk refb "$rec/refb-f2.md"
+copy_repo rb; sed -i 's/"RAG_RERANKER": "voyage"/"RAG_RERANKER": "cohere"/' "$work/rb/$P/configs/ref-b-general-production.json"
+t RB-t2 PASS "ok refb yes" "the same record once the registered file carries the corrected value" in_copy rb refb "$rec/refb-f2.md"
+refb_rec 'no (pending)' -e 's/system prompt set: confirmed no/system prompt set: pending/' > "$rec/refb-t3.md"
+t RB-t3 PASS "ok refb no (pending) pending=1" "one value still pending" chk refb "$rec/refb-t3.md"
+refb_rec yes -e 's/system prompt set: confirmed no/system prompt set: pending/' > "$rec/refb-f3.md"
+t RB-f3 FAIL "stands exactly when none of the twelve lines reads 'pending'" "'yes' next to a pending value" chk refb "$rec/refb-f3.md"
+refb_rec 'no (pending)' -e '' > "$rec/refb-f4.md"
+t RB-f4 FAIL "stands exactly when none of the twelve lines reads 'pending'" "'no (pending)' with nothing pending" chk refb "$rec/refb-f4.md"
+refb_rec yes -e 's/RAG_RERANK_TIER_CHAT: confirmed quality/RAG_RERANK_TIER_CHAT: corrected fast/' > "$rec/refb-f5.md"
+t RB-f5 FAIL "the amendment of G02-4 is missing" "a value the file leaves at its default, corrected without the amendment" chk refb "$rec/refb-f5.md"
+refb_rec yes -e 's/system prompt set: confirmed no/system prompt set: confirmed perhaps/' > "$rec/refb-f6.md"
+t RB-f6 FAIL "reference (b) system prompt set needs exactly one line" "a value outside yes and no" chk refb "$rec/refb-f6.md"
+refb_rec yes -e '/RAG_INJECTION_CHECK/d' > "$rec/refb-f7.md"
+t RB-f7 FAIL "reference (b) RAG_INJECTION_CHECK needs exactly one line" "eleven lines" chk refb "$rec/refb-f7.md"
+refb_rec yes -e 's/RAG_PRIMARY_LANGUAGE: confirmed en (2026-12-01)/RAG_PRIMARY_LANGUAGE: confirmed en (2026-12-32)/' > "$rec/refb-f8.md"
+t RB-f8 FAIL "is no calendar date" "a confirmation dated 2026-12-32" chk refb "$rec/refb-f8.md"
+copy_repo rb2; sed -i 's/"rerank_model": "rerank-3"/"rerank_model": "rerank-9"/' "$work/rb2/$P/configs/harness/ref-b.json"
+t RB-f9 FAIL "harness/ref-b.json does not carry the overrides" "the runner file names another reranker model than the registered values" in_copy rb2 refb "$rec/refb.md"
+
+# a skip branch (A3, A4, E14): the not-run record holds no result line, and the full branch holds no not-run line
+skipf='S="READINESS: not run \(owner decision\)"; A=("READINESS owner start: .+" "G04-[0-9]: .+" "(trunk commit|migrations applied|re-apply): .+" "eval route ready"); bash "$0" guards && { bash "$0" skipped "$1" --line "$S" --absent "${A[@]}" || { bash "$0" absent "$1" "$S" && bash "$0" one "$1" "G04-1: pass" "re-apply: no error"; }; }'
+ready_full() { echo 'READINESS cap approved: $5.00 (2026-12-01)'; echo 'READINESS owner start: 2026-12-02'; echo 'migrations applied: 1001'; echo 're-apply: no error'; echo 'G04-1: pass'; }
+echo 'READINESS: not run (owner decision)' > "$rec/sk-t1.md"
+t SK-t1 PASS "ok skipped" "the not-run line alone" bash -c "$skipf" "$base/$P/configs/check_record.sh" "$rec/sk-t1.md"
+ready_full > "$rec/sk-t2.md"
+t SK-t2 PASS "ok one" "the full set alone" bash -c "$skipf" "$base/$P/configs/check_record.sh" "$rec/sk-t2.md"
+{ echo 'READINESS: not run (owner decision)'; echo 'migrations applied: 1001'; echo 're-apply: no error'; echo 'eval route ready'; } > "$rec/sk-f1.md"
+t SK-f1 FAIL "absent: found 1 line" "a not-run record that holds result lines of a site-changing step" bash -c "$skipf" "$base/$P/configs/check_record.sh" "$rec/sk-f1.md"
+{ ready_full; echo 'READINESS: not run (owner decision)'; } > "$rec/sk-f2.md"
+t SK-f2 FAIL "absent: found 1 line" "the full set next to the not-run line" bash -c "$skipf" "$base/$P/configs/check_record.sh" "$rec/sk-f2.md"
+{ ready_full; echo ' readiness:  not run (owner decision)'; } > "$rec/sk-f3.md"
+t SK-f3 FAIL "absent: found 1 line" "the full set next to a not-run line hidden by indent, case and spacing" bash -c "$skipf" "$base/$P/configs/check_record.sh" "$rec/sk-f3.md"
 
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"

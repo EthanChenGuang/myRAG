@@ -13,7 +13,8 @@ from rag_sidecar.contracts.retrieval import RetrievalOverrides
 d = pathlib.Path(sys.argv[1])
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 
-arm_files = sorted(p for p in d.glob("*.json") if p.name not in {"gate-population.medical.json", "noise.medical.json"})
+FINETUNE = "finetune.medical.json"  # the fine-tune tool configuration of G15-0; absent until an amendment adds it
+arm_files = sorted(p for p in d.glob("*.json") if p.name not in {"gate-population.medical.json", "noise.medical.json", FINETUNE})
 for p in arm_files:
     cfg = RegressionRunConfig.model_validate_json(p.read_text())
     assert cfg.name == p.stem, p.name
@@ -73,6 +74,22 @@ for family in ("v", "l"):
         allowed = set(base.env.items()).union(*(g.items() for g in groups))
         assert set(cfg.env.items()) <= allowed and all(k in cfg.env for k in base.env), combined.name
         assert cfg.overrides == base.overrides, combined.name
+
+# The fine-tune tool configuration (G15-0), once an amendment has added it: the repository's file with the token prices
+# of its generator and its judge filled in, and nothing else changed.
+if (d / FINETUNE).exists():
+    from rag_sidecar.contracts.finetune import FinetuneConfig
+
+    mine = json.loads((d / FINETUNE).read_text())
+    repo = json.loads(pathlib.Path("config/finetune.json").read_text())
+    FinetuneConfig.model_validate(mine)
+    assert {k: v for k, v in mine.items() if k != "prices"} == {k: v for k, v in repo.items() if k != "prices"}, FINETUNE
+    assert set(mine["prices"]) == set(repo["prices"]), FINETUNE
+    for role, value in mine["prices"].items():
+        if role in ("generator", "judge"):
+            assert set(value) == set(repo["prices"][role]) and all(type(v) in (int, float) and v > 0 for v in value.values()), role
+        else:
+            assert value == repo["prices"][role], role
 
 harness = sorted((d / "harness").glob("*.json"))
 for p in harness:
