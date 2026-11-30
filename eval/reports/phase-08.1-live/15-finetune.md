@@ -38,3 +38,19 @@ E3 evaluation use: allowed (2026-11-30)
 E4 evaluation use: allowed (2026-11-30)
 
 The embeddings of the training tenant's ingest and of the query vectors go through OpenRouter (row E4), as the medical site's deployment value `RAG_OPENAI_EMBEDDINGS_VIA=openrouter` routes them; row E3 names the same model. Orchestrator decision of 2026-11-30, open to the owner's correction.
+
+## Task 2: the tool configuration, the subset, and the commands of label FT-DATA
+
+After the gates amendment of 2026-11-30 that registers the fine-tune tool configuration (paragraph 22, G15-0):
+gates commit: 3d7355c0631fdb427f577f2f9869de698f4d6542
+fine-tune tool configuration: finetune.medical.json sha256 d6ead51fbc65eb2b3ea9db800f1ebb092434206f4bd0018f085af9eff98bac2f
+
+FT-DATA cap approved: $10.00 (2026-11-30)
+FT-DATA credit allowance approved: $100.00 until 2026-12-03 (2026-11-30)
+
+The allowance is the owner's decision D-45 of 2026-11-30 (about 15:11Z, original word "放宽", relayed by the orchestrator): steps 2, 3 and 6 of this label, started by the owner on 2026-12-02 at the latest, are paid from the API credit of the owner's Anthropic organization (row E6, model claude-sonnet-5, D-47); the cash cap is unchanged.
+
+The draw was made once, before anything was ingested, from the `TRAIN` list of plan 08.1-03 (504 documents, sha256 11c32755…) and the groups of its split record; the file-to-group map is the manifest v1 metadata (790 files), and the groups it gives match the `TRAIN` list exactly. No group was left out for missing chunk rows. Each group's estimate uses the chunk rows of plan 08.1-08's private export (25039 chunks, sha256 3ccec073…), the tools' own estimators (`generate.estimate_batch_usage` and `plan_batches`; the filter and the audit as the plan states them) and the research table's prices. The drawn subset manifest is private (sha256 0de63a71248942065a5c6b1793a3c2068fb9d48d5eef798904799b7c66856c9a). The whole `TRAIN` part would come to about $81.71 locally; the next group in the order would have added about $0.78 and crossed the limit.
+
+training subset limit: $66.00 (60 percent of cap $10.00 + credit $100.00; 2026-11-30)
+training subset: seed=20261130 groups=49 of 64 documents=386 chunks=11878 local estimate=$65.37 projected pairs=35634 minimum pairs=1280
