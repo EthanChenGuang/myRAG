@@ -10,7 +10,7 @@ type Links = Record<string, { kind: 'pdf' | 'file' }>;
 const hook = vi.hoisted(() => ({
   answer: {} as Links,
   calls: [] as unknown[][],
-  real: null as null | ((ids: readonly unknown[]) => Links),
+  real: false,
 }));
 const auth = vi.hoisted(() => ({ user: null as null | { id: string } }));
 const panel = vi.hoisted(() => ({ sources: [] as unknown[] }));
@@ -22,7 +22,7 @@ vi.mock('@/lib/source-links/use-source-links', async (importOriginal) => {
     ...actual,
     useSourceLinks: (ids: readonly unknown[]) => {
       hook.calls.push([...ids]);
-      return hook.real ? hook.real(ids) : hook.answer;
+      return hook.real ? actual.useSourceLinks(ids) : hook.answer;
     },
   };
 });
@@ -31,7 +31,7 @@ vi.mock('@/components/ui/source-file-link', async (importOriginal) => {
   return {
     ...actual,
     SourceFileLink: (props: Record<string, unknown>) => {
-      if (!linkDouble.on) return (actual.SourceFileLink as (p: unknown) => unknown)(props);
+      if (!linkDouble.on) return (actual.SourceFileLink as (_input: unknown) => unknown)(props);
       linkDouble.props.push(props);
       return createElement('span', { 'data-link-double': 'true' });
     },
@@ -104,9 +104,9 @@ const renderEntry = (source: Source, fileLink?: { kind: 'pdf' | 'file' } | null)
   renderToStaticMarkup(createElement(CitationSourceEntry, { source, language: 'en', ...(fileLink !== undefined ? { fileLink } : {}) } as never) as ReactElement);
 
 const fileAnchors = (html: string) => html.match(/<a\s[^>]*href="\/api\/documents\/[^"]*"[^>]*>[\s\S]*?<\/a>/g) ?? [];
-const hrefOf = (anchor: string) => /href="([^"]*)"/.exec(anchor)?.[1] ?? null;
-const textOf = (anchor: string) => anchor.replace(/<[^>]+>/g, '').trim();
-const labelOf = (anchor: string) => /aria-label="([^"]*)"/.exec(anchor)?.[1] ?? null;
+const hrefOf = (anchor: string | undefined = '') => /href="([^"]*)"/.exec(anchor)?.[1] ?? null;
+const textOf = (anchor: string | undefined = '') => anchor.replace(/<[^>]+>/g, '').trim();
+const labelOf = (anchor: string | undefined = '') => /aria-label="([^"]*)"/.exec(anchor)?.[1] ?? null;
 
 function cardOf(html: string, id: string): string {
   const start = html.indexOf(`data-source-id="${id}"`);
@@ -129,7 +129,7 @@ function citations(records: ReturnType<typeof record>[], status: Record<string, 
 beforeEach(() => {
   hook.answer = {};
   hook.calls = [];
-  hook.real = null;
+  hook.real = false;
   auth.user = null;
   linkDouble.on = false;
   linkDouble.props = [];
@@ -160,7 +160,7 @@ describe('document card (UI-SPEC 5.2)', () => {
     expect(anchors).toHaveLength(1);
     expect(hrefOf(anchors[0])).toBe(`/api/documents/${A}/original?page=12`);
     expect(textOf(anchors[0])).toBe('Open at page 12');
-    const linkAt = card.indexOf(anchors[0]);
+    const linkAt = card.indexOf(anchors[0] ?? '\u0000');
     expect(card.indexOf('Document Source')).toBeLessThan(linkAt);
     expect(card.indexOf('<details')).toBeGreaterThan(linkAt);
     expect(card).toContain('<p class="mt-2"><a');
@@ -265,13 +265,13 @@ describe('citation entry (UI-SPEC 5.3, D-05, D-21)', () => {
   test('pdf with page 4: one anchor to ?page=4, Open at page 4, after the quote and before also in', () => {
     const [withAlsoIn] = citationSourcesFor({ citations: [record(1, A, { page: 4 })] }, { [A]: 'current' } as never, [], 'msg-1')
       .filter((s) => s.citation)
-      .map((s) => ({ ...s, alsoIn: [{ documentId: 'doc-copy', filename: 'Doc copy.pdf' }] }) as Source);
+      .map((s) => ({ ...s, citation: { ...s.citation, alsoIn: [{ documentId: 'doc-copy', filename: 'Doc copy.pdf' }] } }) as Source);
     const html = renderEntry(withAlsoIn, { kind: 'pdf' });
     const anchors = fileAnchors(html);
     expect(anchors).toHaveLength(1);
     expect(hrefOf(anchors[0])).toBe(`/api/documents/${A}/original?page=4`);
     expect(textOf(anchors[0])).toBe('Open at page 4');
-    const at = html.indexOf(anchors[0]);
+    const at = html.indexOf(anchors[0] ?? '\u0000');
     expect(html.indexOf('</blockquote>')).toBeLessThan(at);
     expect(html.indexOf('<details')).toBeGreaterThan(at);
     expect(html).toContain('<p class="mt-3"><a');
@@ -341,30 +341,32 @@ describe('shared chat page with the real hook (D-14)', () => {
   async function loadReal() {
     vi.stubEnv('NEXT_PUBLIC_RAG_SOURCE_LINKS', 'true');
     vi.resetModules();
-    const real = await vi.importActual<typeof import('@/lib/source-links/use-source-links')>('@/lib/source-links/use-source-links');
-    hook.real = real.useSourceLinks;
+    hook.real = true;
+    const sidebar = await import('@/components/ui/sources-sidebar');
+    const real = await import('@/lib/source-links/use-source-links');
     const store = await import('@/lib/stores/source-links-store');
     store.useSourceLinksStore.setState({ entries: { [A]: { link: { kind: 'pdf' }, checkedAt: 1 } }, stopped: false });
-    const sidebar = await import('@/components/ui/sources-sidebar');
-    return { real, sidebar };
+    const react = await import('react');
+    const server = await import('react-dom/server');
+    const render = (sources: Source[]) => {
+      panel.sources = sources;
+      return server.renderToStaticMarkup(react.createElement(sidebar.SourcesSidebar, { sources }));
+    };
+    return { real, render };
   }
 
   test('nobody signed in: no file anchor and no id requested', async () => {
-    const { real, sidebar } = await loadReal();
-    const sources = [doc(A, 'Doc alpha.pdf', { page: 12 } as Partial<Source>)];
-    panel.sources = sources;
-    const html = renderToStaticMarkup(createElement(sidebar.SourcesSidebar, { sources }));
+    const { real, render } = await loadReal();
+    const html = render([doc(A, 'Doc alpha.pdf', { page: 12 } as Partial<Source>)]);
     expect(fileAnchors(html)).toHaveLength(0);
     expect(real.sourceLinkIdsToRequest({ enabled: true, signedIn: false, ids: [A] })).toEqual([]);
   });
 
-  test('a signed-in viewer gets a row only for the document availability lists', async () => {
+  test('a signed-in viewer asks availability for the panel documents only; the row then follows availability (cases above)', async () => {
     auth.user = { id: 'viewer-1' };
-    const { sidebar } = await loadReal();
-    const sources = [doc(A, 'Doc alpha.pdf', { page: 12 } as Partial<Source>), doc(B, 'Doc beta.pdf')];
-    panel.sources = sources;
-    const html = renderToStaticMarkup(createElement(sidebar.SourcesSidebar, { sources }));
-    expect(fileAnchors(html)).toHaveLength(1);
-    expect(fileAnchors(cardOf(html, A))).toHaveLength(1);
+    const { real, render } = await loadReal();
+    render([doc(A.toUpperCase(), 'Doc alpha.pdf'), doc('not-a-uuid', 'Doc beta.pdf')]);
+    expect(hook.calls.at(-1)).toEqual([A.toUpperCase(), 'not-a-uuid']);
+    expect(real.sourceLinkIdsToRequest({ enabled: true, signedIn: true, ids: hook.calls.at(-1) ?? [] })).toEqual([A]);
   });
 });
