@@ -2266,6 +2266,18 @@ t P21-f37 FAIL "is recorded as a table row" "an upload told in prose and not as 
 { echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha"; } > "$rec/p21-u11.md"
 t P21-f38 FAIL "no existing object is overwritten" "the same object in the logs of two plans" chk uploads "$rec/p21-u11.md" "$rec/p21-u2.md"
 t P21-f39 FAIL "usage: uploads" "the mode without a log" chk uploads
+{ echo "$uph"; echo "$ups"; echo "| 2026-11-30T15:41:06Z | PUT | https://host.invalid/storage/v1/object/eval-artifacts/medical/other/a.json | $ha | 200 |"; } > "$rec/p21-u12.md"
+t P21-f40 FAIL "an upload is a POST that creates the object" "a PUT written with the storage URL and not with the bucket path" chk uploads "$rec/p21-u12.md"
+{ echo "$uph"; echo "$ups"; echo "| 2026-11-30T15:41:06Z | POST | medical/phase-08.1/a.json | $ha | 200 |"; } > "$rec/p21-u13.md"
+t P21-f41 FAIL "lies outside the prefix" "an upload row whose path is written relative to the bucket: not the registered form" chk uploads "$rec/p21-u13.md"
+{ echo "$uph"; echo "$ups"; echo "| 2026-11-30T15:41:06Z | DELETE | /eval-artifacts/medical/phase-08.1/a.json | x | 200 |"; } > "$rec/p21-u14.md"
+t P21-f42 FAIL "malformed upload row" "a DELETE with a leading slash before the bucket" chk uploads "$rec/p21-u14.md"
+c1cell="$c1owner"; lic_full "$t1" "$c1" "$b1" "$c1t"; egress "$ft7" "$ft6"
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 66.00 100.00 2026-12-02)" "$(subl 65.20)" "$tg" 'FT-DATA owner start: 2026-12-01' > "$rec/p21-g11.md"
+t P21-f43 FAIL "is dated after the label's first line 'FT-DATA owner start:'" "a limit line dated after the owner's first start of the label" chk finetune "$rec/p21-g11.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 66.00 100.00 2026-12-01)" "$(subl 65.20)" "$tg" 'FT-DATA owner start: 2026-12-01' > "$rec/p21-l5.md"
+t P21-t11 PASS "ok finetune: the arm runs" "the draw on the day of the owner's first start" chk finetune "$rec/p21-l5.md" C1
+c1cell=''
 
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"

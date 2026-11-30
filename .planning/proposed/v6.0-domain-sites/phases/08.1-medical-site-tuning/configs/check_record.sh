@@ -153,10 +153,11 @@
 #                                       credit is counted exactly when the line is dated before 2026-12-03 and the
 #                                       allowance line stands above it; the amount is 60 percent, rounded down; the
 #                                       local estimate of the subset line is at most it; a record with the
-#                                       allowance line and a subset line has the limit line
+#                                       allowance line and a subset line has the limit line; the limit line is not
+#                                       dated after the first "FT-DATA owner start:" line
 #   uploads <operations log>...         R0-11, owner decision D-46 (amendment paragraph 21): every table row that
-#                                       names an object of the eval-artifacts bucket with a method other than GET or
-#                                       HEAD reads "| <UTC time> | POST | <object path> | <sha256> | <HTTP status> |",
+#                                       names the eval-artifacts bucket, the prefix medical/phase-08.1 or a storage
+#                                       object path, with a method other than GET or HEAD (a header row apart), reads "| <UTC time> | POST | <object path> | <sha256> | <HTTP status> |",
 #                                       its path under eval-artifacts/medical/phase-08.1/; no object has two rows
 #                                       with a 2xx status, in one log or across the logs given
 #   provisional <record> --decisions <01 record>
@@ -406,6 +407,7 @@ FT_LIMIT = re.compile(r" \$([0-9]+\.[0-9]{2}) \(60 percent of cap \$([0-9]+\.[0-
 # Amendment paragraph 21 (owner decision D-46): a row of an operations log that records an upload to the private
 # eval-artifacts bucket of the medical site, under the one prefix the decision names.
 UPLOAD_BUCKET, UPLOAD_PREFIX = "eval-artifacts/", "eval-artifacts/medical/phase-08.1/"
+UPLOAD_NAMES = ["eval-artifacts", "medical/phase-08.1", "/object/"]  # what makes a line name an object of the bucket
 UPLOAD_TIME = re.compile(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\Z")
 UPLOAD_PATH = re.compile(r"eval-artifacts/medical/phase-08\.1/[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*\Z")
 READ_METHODS = ["GET", "HEAD"]
@@ -2648,6 +2650,9 @@ def subset_limit(lines, subset):
     if len(rows) > 1 or None in found:
         fail("at most one line '%s $<n>.<nn> (60 percent of cap $<n>.<nn>[ + credit $<n>.<nn>]; <date>)' (G15-3)" % key)
     allowance = credit_allowance(lines)
+    days = label_days(lines, CREDIT_LABEL)
+    if rows and days and date_of(found[0].group(4)) > days[0][1]:
+        fail("'%s' is dated after the label's first line '%s owner start:': the draw is made and sized before the owner starts anything of the label (G15-3)" % (key, CREDIT_LABEL))
     if not rows:
         if subset and allowance is not None:
             fail("a record with the credit allowance and the line 'training subset:' holds the line '%s' (G15-3; amendment paragraph 21)" % key)
@@ -2678,9 +2683,13 @@ def mode_uploads(args):
         for index, line in enumerate(lines_of(path, "operations log")):
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")] if line.strip().startswith("|") else []
             where = "%s line %d" % (os.path.basename(path), index + 1)
-            if not any(cell.startswith(UPLOAD_BUCKET) for cell in cells):
-                if UPLOAD_BUCKET in line and not cells and re.search(r"\b(POST|PUT|PATCH|DELETE)\b", line):
+            if not any(name in line for name in UPLOAD_NAMES):
+                continue
+            if not cells:
+                if re.search(r"\b(POST|PUT|PATCH|DELETE)\b", line):
                     fail("%s: a write to the bucket is recorded as a table row '| <UTC time> | POST | <object path> | <sha256> | <HTTP status> |' (R0-11, D-46)" % where)
+                continue
+            if set(line.strip()) <= set("|-: ") or cells[0] == "UTC time":
                 continue
             if len(cells) > 1 and cells[1] in READ_METHODS:
                 continue
