@@ -8,7 +8,8 @@
 # numbers only) and runs every scenario: a record that states something false must FAIL, a truthful one must PASS.
 # Prints one line per scenario (id, result, scenario, and in brackets the text the check printed) and exits 1 on any
 # unexpected result. Writes nothing outside the scratch directory, which must not lie inside a git working tree.
-# Needs bash, git, python3, sha256sum.
+# Needs bash, git, python3, sha256sum. The section of amendment paragraph 16 also reads the twenty plan files, the two
+# registers and plan-tests/chk5/ of this phase directory.
 set -u
 
 phase="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -202,7 +203,7 @@ t A8-t PASS "ok run REF-B.1" "label REF-B.1 against its own line" chk run "$rec/
 { reg_block; echo 'gates commit: pending'; } > "$rec/reg-a9a.md"
 t A9-f1 FAIL "missing or malformed" "a malformed last gates commit line after a good one" chk registration "$rec/reg-a9a.md"
 { reg_block; echo '  Gates commit: to be filled'; } > "$rec/reg-a9b.md"
-t A9-f2 FAIL "missing or malformed" "the same, indented and capitalised" chk registration "$rec/reg-a9b.md"
+t A9-f2 FAIL "looks like 'gates commit:'" "the same, indented and capitalised" chk registration "$rec/reg-a9b.md"
 echo "gates commit: $gc" > "$rec/reg-a9c.md"
 t A9-f3 FAIL "registered before run" "no 'registered before run' block" chk registration "$rec/reg-a9c.md"
 
@@ -1213,7 +1214,7 @@ lic_full 'T1: use: no (2026-12-01)' "$c1" "$b1"
 { echo 'T1: use: no (2026-12-01)'; echo "$c1"; } > "$rec/lic-f6.md"
 t LIC-f6 FAIL "T1: the record holds no copied 'use: yes'" "a row a plan uses, decided 'no'" chk licence "$rec/lic-f6.md" T1
 lic_full "$t1" "$c1" "$b1" ' t1 : Use: yes (2026-12-05)'
-t LIC-f7 FAIL "not in the form" "a register line hidden by indent, case and spacing" chk licence "$rec/lic.md" T1
+t LIC-f7 FAIL "looks like a line of the register's log" "a register line hidden by indent, case and spacing" chk licence "$rec/lic.md" T1
 lic_full "$t1" "$c1" "$b1" 'Z9: use: yes (2026-12-01)'
 t LIC-f8 FAIL "Z9, which is no row of its tables" "a decision for a row the tables do not hold" chk licence "$rec/lic.md" T1
 lic_full "$t1" "$c1" "$b1" 'T1: use: yes (2026-12-01) condition names training'
@@ -1614,6 +1615,451 @@ site_rec SITE-07 'ingest incomplete' 'G04-3 (04-readiness.md)' > "$rec/20-m-t1.m
 t SITE-t4 PASS "ok preconditions: all met" "an ingest gap closed by the ingest rule" chk preconditions "$rec/20-m-t1.md"
 site_rec SITE-05 'addition not split' 'G06-4 (06-benchmark.md)' > "$rec/20-m-t2.md"
 t SITE-t5 PASS "ok preconditions: all met" "a gap of the corpus addition closed by its rule" chk preconditions "$rec/20-m-t2.md"
+
+# ---- amendment paragraph 16 (plan check, iteration 5): a registered line is written in its form or not at all ------------
+#
+# The matrix: for each reading family one truthful record that passes, one line that makes it false, and that line in
+# each variant class (a list item, a quote, a heading, a table row, emphasis, another case, other spacing, look-alike
+# characters, a line break inside the line). Every false record must FAIL for a reason of the record. A family and a
+# class that cannot meet ("-" in 08.1-GUARD-TESTS.md) is run as well and must PASS: the line then states nothing.
+
+n16="$work/n16"; mkdir -p "$n16"
+# variants <directory> <line>: one file per variant class, holding the line as that class writes it; prints the classes
+variants() {
+  mkdir -p "$1"
+  python3 -I - "$1" "$2" <<'PY'
+import os
+import re
+import sys
+
+out, line = sys.argv[1], sys.argv[2]
+key, sep, value = line.partition(": ")
+dash = lambda ch: line.replace("-", ch) if "-" in line else ch + " " + line
+classes = [
+    ("bullet-dash", "- " + line), ("bullet-star", "* " + line), ("bullet-plus", "+ " + line), ("ordered", "1. " + line),
+    ("quote", "> " + line), ("heading", "## " + line), ("task-box", "- [x] " + line),
+    ("table-1", "| " + line + " |"), ("table-2", "| %s | %s |" % (key, value)),
+    ("bold-key", "**%s**: %s" % (key, value)), ("bold-line", "**" + line + "**"), ("underscore", "_%s_: %s" % (key, value)),
+    ("backticks", "`" + line + "`"), ("html-tag", "<b>%s</b>: %s" % (key, value)), ("html-comment", "<!-- " + line + " -->"),
+    ("upper", line.upper()), ("lower", line.lower()), ("title", line.title()),
+    ("indent", "   " + line), ("tab", "\t" + line), ("no-space", "%s:%s" % (key, value)), ("space-before", "%s : %s" % (key, value)),
+    ("nbsp", line.replace(" ", "\u00a0")), ("u2011", dash("\u2011")), ("u2013", dash("\u2013")), ("u2212", dash("\u2212")),
+    ("fullwidth-colon", line.replace(":", "\uff1a", 1)), ("u2236", line.replace(":", "\u2236", 1)),
+    ("zero-width", key[:1] + "\u200b" + key[1:] + ": " + value), ("escape", re.sub(r"([-:()$.])", r"\\\1", line)),
+    ("crlf", line + "\r"), ("u2028", "note\u2028" + line), ("empty-value", key + ":"),
+    ("combined", "- **%s**: %s" % (key.lower(), value)),
+    # further ways of writing the line that the normal form reads (not asked for by the plan check; each closes a neighbour)
+    ("label", "Correction: " + line), ("dated-label", "Update (2026-12-03): " + line),
+    ("quoted-key", '"%s": %s' % (key, value)), ("paren-key", "(%s): %s" % (key, value)), ("bracket-key", "[%s]: %s" % (key, value)),
+    ("quoted-line", '"' + line + '"'), ("tab-row", key + "\t" + value), ("numbered", "3 " + line), ("hash-numbered", "#3 " + line),
+    ("table-3", "| 3 | %s | %s |" % (key, value)), ("table-cell", "| check | " + line + " |"),
+    ("equals", key + " = " + value), ("arrow", key + " -> " + value), ("u2192", key + " \u2192 " + value), ("spaced-dash", key + " - " + value),
+    ("dot-leaders", key + " ..... " + value), ("double-colon", key + " :: " + value), ("emoji", "\u274c " + line),
+    ("entity", line.replace(":", "&#58;", 1)), ("fullwidth", "".join(chr(ord(ch) + 0xFEE0) if "!" <= ch <= "~" else ch for ch in line)),
+    ("period", line + "."),
+]
+for name, text in classes:
+    with open(os.path.join(out, name), "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
+print(" ".join(name for name, _ in classes))
+PY
+}
+REASONS="looks like|carries the key|found [0-9]+ line|no skip: |does not hold|malformed|not the last one|expected exactly one|lies above|is not the hash|differs from its source|together, or one of them twice|needs a cap line|at most one line|is not in the form|a variable of the secret class|a name of the secret class|is not the last commit|is not a copy|does not read|does not lie below the probe line|two '[a-z ]+' lines|stands exactly next to|the source holds|excludes a line|not in the form|unregistered reason|no well-formed"
+# tm <id> <PASS|FAIL> <what> <command...>: as t, and a FAIL counts only when the check gave a reason of the record
+tm() {
+  local id="$1" want="$2" what="$3" out code got
+  shift 3
+  out="$("$@" 2>&1)"; code=$?
+  if [ "$code" -eq 0 ]; then got=PASS; else got=FAIL; fi
+  total=$((total + 1))
+  if [ "$got" = "$want" ] && { [ "$got" = PASS ] || printf '%s' "$out" | grep -qE -- "$REASONS"; }; then
+    printf '%-22s %-4s as expected  %s  [%s]\n' "$id" "$got" "$what" "$(printf '%s' "$out" | tail -n 1 | cut -c1-90)"
+  else
+    unexpected=$((unexpected + 1))
+    printf '%-22s UNEXPECTED (got %s, expected %s)  %s\n       output: %s\n' "$id" "$got" "$want" "$what" "$out"
+  fi
+}
+# family <id> <does not apply: classes separated by a blank> <append|prepend> <the line that makes the record false> <command...>
+# The truthful record is the file $n16/<id>.base; the record a scenario reads is $n16/<id>.md, which the command names.
+family() {
+  local id="$1" skip=" $2 " where="$3" line="$4" class want
+  shift 4
+  cp "$n16/$id.base" "$n16/$id.md"
+  tm "N16-$id-t" PASS "$id: the truthful record" "$@"
+  { [ "$where" = prepend ] && printf '%s\n' "$line"; cat "$n16/$id.base"; [ "$where" = prepend ] || printf '%s\n' "$line"; } > "$n16/$id.md"
+  tm "N16-$id-f" FAIL "$id: the line as registered ('$line')" "$@"
+  for class in $(variants "$n16/$id.v" "$line"); do
+    { [ "$where" = prepend ] && { cat "$n16/$id.v/$class"; echo; }; cat "$n16/$id.base"; [ "$where" = prepend ] || { cat "$n16/$id.v/$class"; echo; }; } > "$n16/$id.md"
+    want=FAIL; case "$skip" in *" $class "*) want=PASS ;; esac
+    tm "N16-$id-$class" "$want" "$id: the line as $class" "$@"
+  done
+}
+b() { printf '%s\n' "${@:2}" > "$n16/$1.base"; }
+NOVALUE='empty-value'  # a key with a colon and no value is no line of the pattern, and no check of the family binds its key
+PROSE='label dated-label'  # in a register, a sentence that names a log line behind other words is prose and is not read
+
+b one 'G04-1: pass' 'G04-2: pass'
+family one '' append 'G04-2: fail (3)' chk one "$n16/one.md" 'G04-2: pass'
+b line 'G04-1: pass' 'G04-2: pass'
+family line '' append 'G04-2: fail (3)' chk line "$n16/line.md" 'G04-2: pass'
+b each 'G04-1: pass' 'G04-2: pass'
+family each '' append 'G04-2: fail (3)' chk each "$n16/each.md" 'G04-%L: pass' 1 2
+b share 'G04-3: pass (1990 of 2000 ready)'
+family share '' append 'G04-3: fail (10 of 2000 ready)' chk share "$n16/share.md" 'G04-3: pass \(([0-9]+) of ([0-9]+) ready\)' 0.99
+b skipline 'STRUCT: not run (precondition)'
+family skipline '' append 'STRUCT: not run (cap)' chk skipped "$n16/skipline.md" --line 'STRUCT: not run \(precondition\)'
+b skipabsent 'STRUCT: not run (precondition)'
+family skipabsent "$NOVALUE" append 'V2 vs REF-B recall_at_10: shown better' chk skipped "$n16/skipabsent.md" --line 'STRUCT: not run \(precondition\)' --absent 'structure arm recorded' 'V2 vs REF-B recall_at_10: .+'
+b absent 'headroom: shown (default pool recall at 50 = 0.912)' 'fine-tune bundle reading: within band'
+family absent "$NOVALUE" append 'fine-tune arm: not run (cap)' chk absent "$n16/absent.md" 'fine-tune arm: not run \(.+\)'
+b copied 'stale chunks: 0'; printf 'stale chunks: 0\n' > "$n16/copied.src"
+family copied '' append 'stale chunks: 12' chk copied "$n16/copied.md" "$n16/copied.src" 'stale chunks: [0-9]+'
+b copysrc 'stale chunks: 0'; printf 'stale chunks: 0\n' > "$n16/copysrc.copy"
+family copysrc '' append 'stale chunks: 12' chk copied "$n16/copysrc.copy" "$n16/copysrc.md" 'stale chunks: [0-9]+'
+b has 're-apply: no error'; printf 'G04-1: pass\n' > "$n16/has.family"
+family has '' append 're-apply: error 42P07' chk implies "$n16/has.family" 'G04-1: .+' 'G04-1: pass' has "$n16/has.md" 're-apply: no error'
+b lacks 'reference (b) confirmed by the owner desk: yes' 'reference (b) RAG_PIPELINE: confirmed v2 (2026-12-02)'
+family lacks "$NOVALUE" append 'reference (b) RAG_RERANKER: pending (2026-12-02)' chk implies "$n16/lacks.md" 'reference \(b\) confirmed by the owner desk: (yes|no \(pending\))' 'reference \(b\) confirmed by the owner desk: yes' lacks "$n16/lacks.md" 'reference \(b\) [A-Za-z_ ]+: pending \(20[0-9]{2}-[0-9]{2}-[0-9]{2}\)'
+b calcline 'stale chunks: 0'
+family calcline '' append 'stale chunks: 12' chk calc --line n "$n16/calcline.md" 'stale chunks: ([0-9]+)' --assert 'n == 0'
+b calccount 'cli route: available'
+family calccount '' append 'cli route blocked kind: exit 3 refused' chk calc --count n "$n16/calccount.md" 'cli route blocked kind.*' --assert 'n == 0'
+b calcdistinct 'deployment value RAG_PIPELINE: v2' 'deployment value RAG_LEXICAL_SEARCH: true'
+family calcdistinct '' append 'deployment value RAG_PIPELINE: legacy' chk calc --distinct d "$n16/calcdistinct.md" 'deployment value (RAG_[A-Z0-9_]+): .*' --count n "$n16/calcdistinct.md" 'deployment value .*' --assert 'd == 2' 'n == 2'
+b order 'arm table built' 'sensitivity read: same candidate' 'candidate record built'
+family order "$NOVALUE" prepend 'sensitivity read: different candidate (confirmed V3, pending L1)' chk order "$n16/order.md" 'arm table built' 'sensitivity read: .+' 'candidate record built'
+b spend 'TRACER cap approved: $200.00 (2026-12-01)' 'TRACER spend: $150.00'
+family spend '' append 'TRACER spend: $900.00' chk spend "$n16/spend.md" TRACER
+b arm "$(run_line V1 r-v1 yes)" 'V1 vs REF-A recall_at_10: shown better' 'V1 vs REF-B recall_at_10: no difference shown'
+family arm "$NOVALUE" append 'V1: not run (cap)' chk arm "$n16/arm.md" V1
+b reading "$(run_line V1 r-v1 yes)" 'V1 vs REF-A recall_at_10: shown better' 'V1 vs REF-B recall_at_10: shown better'
+family reading '' append 'V1 vs REF-B recall_at_10: shown worse' chk arm "$n16/reading.md" V1
+b start 'STRUCT cap approved: $8.00 (2026-12-01)' 'STRUCT owner start: 2026-12-02' "$(run_line V2 r-v2 yes)"
+family start "$NOVALUE" prepend "$(run_line V3 r-v3 yes)" chk start "$n16/start.md" STRUCT
+b step 'LIVE-02 step 1 estimate: $0.00 (read; supabase+vercel; items=14; certain; read-only; run=inventory)' 'documents ready: 1900' 'LIVE-02 step 1 actual: $0.00'
+family step "$NOVALUE" prepend 'chunks: 41000' chk step "$n16/step.md" LIVE-02 1 --of 2 --before '(documents ready|chunks): .+'
+b steplabel 'LIVE-02 step 1 estimate: $0.00 (read; supabase+vercel; items=14; certain; read-only; run=inventory)' 'documents ready: 1900' 'LIVE-02 step 1 actual: $0.00'
+family steplabel '' append 'LIVE-02 step 1 actual: $4.00' chk step "$n16/steplabel.md" LIVE-02 1 --of 2 --before 'documents ready: .+'
+b probe 'REF-B probe: effective_config_hash=ec-REF-B stages=dense,lexical' 'V1 probe: effective_config_hash=ec-V1 stages=dense,lexical' "$(run_line V1 r-v1 yes)" 'V1 vs REF-A recall_at_10: shown better' 'V1 vs REF-B recall_at_10: no difference shown'
+{ sed -n '1,2p' "$n16/probe.base"; echo '%%'; sed -n '3,$p' "$n16/probe.base"; } > "$n16/probe.tpl"
+# the probe line of another state between the arm's probe and its run line: the variant stands in the middle of the record
+cp "$n16/probe.base" "$n16/probe.md"; tm N16-probe-t PASS "probe: the truthful record" chk arm --probed "$n16/probe.md" V1
+for class in registered $(variants "$n16/probe.v" 'REF-B probe: effective_config_hash=ec-REF-B stages=dense,lexical'); do
+  [ "$class" != registered ] || printf '%s' 'REF-B probe: effective_config_hash=ec-REF-B stages=dense,lexical' > "$n16/probe.v/registered"
+  python3 -I - "$n16/probe.tpl" "$n16/probe.v/$class" > "$n16/probe.md" <<'PY'
+import sys
+template, variant = (open(name, encoding="utf-8", newline="").read() for name in sys.argv[1:3])
+sys.stdout.write(template.replace("%%\n", variant + "\n"))
+PY
+  want=FAIL; [ "$class" != empty-value ] || want=PASS
+  tm "N16-probe-$class" "$want" "probe: the probe line of another state above the run line, as $class" chk arm --probed "$n16/probe.md" V1
+done
+c1cell="$c1owner"; lic_full "$t1" "$c1" "$b1" "$c1t"; c1cell=''
+b finetune 'headroom: shown (default pool recall at 50 = 0.912)' 'fine-tune host: cloud GPU per run (2026-12-03)' "$c1t"
+family finetune "$NOVALUE" append 'fine-tune arm: not run (no headroom)' chk finetune "$n16/finetune.md" C1
+set_register "$e1_ok" "${all5[@]}"; ledger "${l_k1[@]}"; j15 "$(ck1)" "$(bk1)"
+cp "$rec/18.md" "$n16/verdict.base"
+family verdict '' append 'S-4: fail (false answers)' chk verdict "$n16/verdict.md" "$rec/18-v15.json" "$rec/07.md"
+licence "$c1_not" "$c1_met"
+{ p_lines met met met met met met; echo "$c1_met"; echo 'go-live preconditions: all met'; } > "$n16/preconditions.base"
+family preconditions '' append 'P3 owner decision recorded: not met (the owner has not decided)' chk preconditions "$n16/preconditions.md"
+cp "$n16/preconditions.base" "$n16/site.base"
+family site '' append 'SITE-02: gap: grants' chk preconditions "$n16/site.md"
+b closing 'query-side arms recorded' 'structure arm recorded'
+family closing '' append 'structure arm recorded: no' chk one "$n16/closing.md" 'structure arm recorded'
+reg_block > "$n16/registration.base"
+family registration '' append "gates commit: $first" chk registration "$n16/registration.md"
+{ reg_block; echo "gates file sha256: $gh"; } > "$n16/hashline.base"
+family hashline '' append "gates file sha256: $hc" chk registration "$n16/hashline.md"
+b capcopy 'TRACER cap approved: $200.00 (2026-12-01)' 'TRACER spend: $150.00'; printf '%s\n' 'TRACER cap approved: $200.00 (2026-12-01)' > "$n16/capcopy.dec"
+family capcopy '' prepend 'TRACER cap approved: $900.00 (2026-12-01)' chk spend "$n16/capcopy.md" TRACER --decisions "$n16/capcopy.dec"
+b settingsline 'settings decided: candidate values (2026-12-20)' 'owner decision recorded: 2026-12-20'
+family settingsline '' append 'settings decided: none (2026-12-21)' chk one "$n16/settingsline.md" 'settings decided: (candidate values|reference \(b\) values|reference \(a\) values|none) \(20[0-9]{2}-[0-9]{2}-[0-9]{2}\)'
+b inventory 'deployment variables: 41 names (RAG 3)' 'deployment value RAG_PIPELINE: v2' 'deployment value RAG_EVAL_SECRET: set' 'deployment value RAG_SYSTEM_PROMPT: sha256:'"$ha"
+family inventory '' append 'deployment value RAG_SIDECAR_SECRET: s3cr3tvalue' chk inventory "$n16/inventory.md"
+
+# a line of a register's decisions log is read with "the last one counts": a later line that reads as one only in its
+# normal form shadows nothing, it fails every check that reads the register (the registers of the scenarios are fixtures)
+shadow() { # id, classes that do not apply, register function, the lines of the log, the shadowing line, command...
+  local id="$1" skip=" $2 " fill="$3" log="$4" line="$5" class want
+  shift 5
+  "$fill" "$log"; tm "N16-$id-t" PASS "$id: the truthful register" "$@"
+  "$fill" "$log" "$line"; tm "N16-$id-f" FAIL "$id: a later line of the row as registered ('$line')" "$@"
+  for class in $(variants "$n16/$id.v" "$line"); do
+    "$fill" "$log" "$(cat "$n16/$id.v/$class")"
+    want=FAIL; case "$skip" in *" $class "*) want=PASS ;; esac
+    tm "N16-$id-$class" "$want" "$id: a later line of the row as $class" "$@"
+  done
+}
+printf '%s\n' 'C1: use: yes with condition (2026-11-28)' > "$n16/licence.md"
+shadow licence "$NOVALUE $PROSE" lic_full 'C1: use: yes with condition (2026-11-28)' 'C1: use: no (2026-12-05)' chk licence "$n16/licence.md" C1
+printf '%s\n' 'E1 evaluation use: allowed (2026-11-29)' > "$n16/egress.md"
+shadow egress "$PROSE" egress 'E1 evaluation use: allowed (2026-11-29)' 'E1 evaluation use: refused (2026-12-07)' chk egress "$n16/egress.md" E1
+printf '%s\n' 'E10 evaluation use: allowed (2026-11-29)' 'E10 customer data: refused (2026-11-29)' > "$n16/customer.md"
+shadow customer "$PROSE" egress $'E10 evaluation use: allowed (2026-11-29)\nE10 customer data: refused (2026-11-29)' 'E10 customer data: allowed (2026-12-07)' chk egress "$n16/customer.md" E10 --no-customer-data E10
+{ p_lines met met met met met met; echo "$c1_met"; echo 'go-live preconditions: all met'; } > "$n16/golive.md"
+shadow golive "$PROSE" licence "$c1_met" 'C1 go-live precondition: not met (2026-12-19)' chk preconditions "$n16/golive.md"
+# the same through a generic mode a plan calls on a register (plan 08.1-01 task 3)
+egress 'E1 evaluation use: allowed (2026-11-29)' '- E1 evaluation use: refused (2026-12-07)'
+t P5-f1 FAIL "looks like a line of the register's log" "'one' on the egress register next to a bulleted later line of the row" chk one "$base/$P/08.1-EGRESS-REGISTER.md" 'E1 evaluation use: allowed \(2026-11-29\)'
+egress 'E1 evaluation use: allowed (2026-11-29)' '| E3 | real-item evaluation (query embedding): refused (2026-12-16) |'
+t P5-f2 FAIL "looks like a line of the register's log" "a role line of the checkpoint written as a table row" chk absent "$base/$P/08.1-EGRESS-REGISTER.md" 'E[0-9]+ real-item evaluation .*'
+egress 'E1 evaluation use: allowed (2026-11-29)' 'L0 against REF-B: 2026-12-09, record eval/reports/phase-08.1-live/09-query-arms.md' 'L0 price of no egress: not measured (not run)' '> L0 price of no egress: recall_at_10 -0.200 [-0.300, -0.100] mrr -0.100 [-0.200, 0.000]'
+t P5-f3 FAIL "looks like a line of the register's log" "a quoted second copy of the L0 line in the egress register (G09-3)" chk one "$base/$P/08.1-EGRESS-REGISTER.md" 'L0 price of no egress: .+'
+# the tables and the prose of a register are no lines of its log: the real registers of this phase pass as they stand
+cp "$phase/08.1-EGRESS-REGISTER.md" "$base/$P/08.1-EGRESS-REGISTER.md"; cp "$phase/08.1-LICENCE-REGISTER.md" "$base/$P/08.1-LICENCE-REGISTER.md"
+printf 'reading\n' > "$n16/real.md"
+t P5-t1 PASS "ok egress E1 (not allowed: E1; no listed arm ran)" "the phase's own egress register: its table and its prose trip nothing" chk egress "$n16/real.md" E1 --arms V1
+t P5-t2 PASS "ok licence rows=" "the phase's own licence register: its tables and its prose trip nothing" chk licence "$n16/real.md"
+t P5-t3 PASS "ok absent (2 patterns)" "generic modes on the phase's own registers" chk absent "$base/$P/08.1-EGRESS-REGISTER.md" 'E[0-9]+ real-item evaluation .*' 'E[0-9]+ evaluation use: (?!(allowed|refused) \(20[0-9]{2}-[0-9]{2}-[0-9]{2}\)\Z).*'
+t P5-t4 PASS "ok absent (1 patterns)" "the same on the licence register" chk absent "$base/$P/08.1-LICENCE-REGISTER.md" '(?!C1: )[A-Z][0-9]+: use: .+ condition names training'
+egress; licence
+
+# ---- the false records of plan check iteration 5, as its reviewers wrote them (plan-tests/findings/check5-findings.md) ----
+# r5 <id> <the truthful line> <the false line> <what> <the pattern the plan reads>
+r5() {
+  printf '%s\n' "$2" "$3" > "$rec/r5-$1.md"
+  tm "R5-$1" FAIL "$4" chk one "$rec/r5-$1.md" "$5"
+}
+i=0
+for false in '- G04-2: fail (3)' 'g04-2: fail (3)' '* G04-2: fail (3)' '> G04-2: fail (3)' '1. G04-2: fail (3)' '| G04-2: fail (3) |' '| G04-2 | fail (3) |' '**G04-2**: fail' '`G04-2: fail`' $'G04\xe2\x80\x912: fail' $'G04-2\xef\xbc\x9a fail' 'G04-2 : fail (3)' 'G04-2:  fail (3)' 'G04-2:fail (3)' $'G04-2\t: fail' '**G04-2**: fail (3)'; do
+  i=$((i + 1)); r5 "A$i" 'G04-2: pass' "$false" "slice A and B: 'G04-2: pass' next to '$false'" 'G04-2: pass'
+done
+r5 A17 're-apply: no error' 'Re-apply: error 42P07' "slice A: 'Re-apply: error 42P07'" 're-apply: no error'
+r5 A18 're-apply: no error' '- re-apply: error 42P07' "slice B: '- re-apply: error 42P07'" 're-apply: no error'
+r5 A19 'stale chunks: 0' 'Stale chunks: 12' "slice A: 'Stale chunks: 12'" 'stale chunks: 0'
+r5 A20 'stale chunks: 0' '- stale chunks: 12' "slice B: '- stale chunks: 12'" 'stale chunks: 0'
+r5 A21 'lexstats check: exit 0' 'LEXSTATS check: exit 1' "slice A: 'LEXSTATS check: exit 1'" 'lexstats check: exit 0'
+r5 A22 'lexstats check: exit 0' '- lexstats check: exit 1' "slice B: '- lexstats check: exit 1'" 'lexstats check: exit 0'
+printf '%s\n' 'G04-3: pass (1990 of 2000 ready)' '- G04-3: fail (10 of 2000 ready)' > "$rec/r5-A23.md"
+tm R5-A23 FAIL "slice A: the same through 'calc --line'" chk calc --line ready,total "$rec/r5-A23.md" 'G04-3: pass \(([0-9]+) of ([0-9]+) ready\)' --assert 'ready <= total'
+printf '%s\n' 'G04-7: pass' 'g04-7: fail (switch changed)' > "$rec/r5-A24.md"
+tm R5-A24 FAIL "slice A: the same through 'each'" chk each "$rec/r5-A24.md" 'G04-%L: pass' 7
+# slice C: plans 08, 11 and 14 (the lines a truthful record of the task holds, and the line appended to it)
+H2IN='H2 rented host inputs: chunks=1900 questions=340 customer documents=0'
+r5 C1 "$H2IN" '- H2 rented host inputs: chunks=1900 questions=340 customer documents=3' "08-T3: customer documents on the rented host, in a list item (D-36)" 'H2 rented host inputs: chunks=[0-9]+ questions=[0-9]+ customer documents=0'
+r5 C2 'headroom: shown (default pool recall at 50 = 0.912)' '- headroom: not shown (default pool recall at 50 = 0.912)' "08-T3: '- headroom: not shown (...)'" 'headroom: (shown|not shown) \(default pool recall at 50 = [01]\.[0-9]+\)'
+r5 C3 'headroom: shown (default pool recall at 50 = 0.912)' 'Headroom: not shown' "08-T3: 'Headroom: not shown'" 'headroom: (shown|not shown) \(default pool recall at 50 = [01]\.[0-9]+\)'
+r5 C4 'H1 M10: recall@50=0.930 recall@100=0.950 vs default shown better' '- H1 M10: not run (cap)' "08-T3: '- H1 M10: not run (cap)' next to the model's reading" 'H1 M10: (recall@50=[01]\.[0-9]+ recall@100=[01]\.[0-9]+ vs default (shown better|shown worse|no difference shown)|not run \(.+\))'
+printf '%s\n' 'open reranker close to hosted: yes' '- open reranker close to hosted: no' > "$rec/r5-C5.md"
+tm R5-C5 FAIL "08-T3: '- open reranker close to hosted: no'" chk one "$rec/r5-C5.md" 'open reranker close to hosted: (yes|no)'
+V2C="$(run_line V2C r-v2c yes)"; V2R='V2C vs REF-B recall_at_10: shown better'
+for false in '- V2C vs REF-B recall_at_10: shown worse' '| V2C vs REF-B recall_at_10 | shown worse |' 'v2c vs REF-B recall_at_10: shown worse' 'V2C vs REF-B recall_at_10:shown worse' '  V2C  vs REF-B recall_at_10 : shown worse' '* V2C run: id=x valid=no'; do
+  i=$((i + 1)); printf '%s\n' "$V2C" 'V2C vs REF-A recall_at_10: shown better' "$V2R" "$false" > "$rec/r5-C$i.md"
+  tm "R5-C$i" FAIL "11-T3: a valid V2C arm next to '$false'" chk arm "$rec/r5-C$i.md" V2C
+done
+r5 C30 'deployment restored: yes' '- deployment restored: no' "11-T3: '- deployment restored: no'" 'deployment restored: yes'
+r5 C31 'deployment restored: yes' 'Deployment restored: no' "11-T3: 'Deployment restored: no'" 'deployment restored: yes'
+printf '%s\n' 'STRUCT cap approved: $8.00 (2026-12-01)' 'STRUCT spend: $3.40' '- STRUCT spend: $9.10' > "$rec/r5-C32.md"
+tm R5-C32 FAIL "11-T3: '- STRUCT spend: \$9.10' above the cap" chk spend "$rec/r5-C32.md" STRUCT
+r5 C33 'prompt with notice: adopted' '- prompt with notice: not adopted' "14-T3: '- prompt with notice: not adopted'" 'prompt with notice: (adopted|not adopted \(.+\))'
+AC='A-CAND answers: faithfulness 0.91 answer_relevance 0.88 invalid_citation_rate 0.00 false_answer_rate 0.02'; ACP='A-CAND answers: faithfulness [01]\.[0-9]+ answer_relevance [01]\.[0-9]+ invalid_citation_rate [01]\.[0-9]+ false_answer_rate [01]\.[0-9]+'
+r5 C34 "$AC" '- A-CAND answers: faithfulness 0.50 answer_relevance 0.88 invalid_citation_rate 0.30 false_answer_rate 0.30' "14-T3: a second answers line of the arm in a list item" "$ACP"
+r5 C35 "$AC" 'a-cand answers: faithfulness 0.50' "14-T3: 'a-cand answers: faithfulness 0.50'" "$ACP"
+r5 C36 'placeholder count: 1' '- placeholder count: 0' "14-T3: '- placeholder count: 0'" 'placeholder count: 1'
+r5 C37 'structure arm recorded' 'structure arm recorded: no' "C5-2: a closing line next to 'structure arm recorded: no'" 'structure arm recorded'
+r5 C38 'answers recorded' '- answers recorded: no' "C5-2: '- answers recorded: no'" 'answers recorded'
+r5 C39 'candidate recorded' '| candidate recorded | no |' "C5-2: '| candidate recorded | no |'" 'candidate recorded'
+# slice D: plan 15 (a truthful complete-arm record, and the not-run line appended in a list item or a table row)
+c1cell="$c1owner"; lic_full "$t1" "$c1" "$b1" "$c1t"; c1cell=''
+for pair in 'D1:- fine-tune arm: not run (cap)' 'D2:| fine-tune arm: not run (cap) |'; do
+  { ft shown 'fine-tune host: cloud GPU per run (2026-12-03)' "$c1t" 'fine-tune bundle reading: within band'; echo "${pair#*:}"; } > "$rec/r5-${pair%%:*}.md"
+  tm "R5-${pair%%:*}" FAIL "15-T2, 15-T4: a complete arm next to '${pair#*:}' (finetune)" chk finetune "$rec/r5-${pair%%:*}.md" C1
+  tm "R5-${pair%%:*}a" FAIL "the same through the 'absent' of the full branch" chk absent "$rec/r5-${pair%%:*}.md" 'fine-tune arm: not run \(.+\)'
+done
+licence
+# slice E: plan 18 (the truthful 'better' record, and a rule line or a verdict in another form)
+set_register "$e1_ok" "${all5[@]}"; ledger "${l_k1[@]}"; j15 "$(ck1)" "$(bk1)"
+i=0
+for false in '- S-4: fail' '| S-6: fail |' 's-4: fail' '> S-3: fail (faithfulness)' $'* scorecard verdict: no_gain\n* failing rules: S-4'; do
+  i=$((i + 1)); { cat "$rec/18.md"; printf '%s\n' "$false"; } > "$rec/r5-E$i.md"
+  tm "R5-E$i" FAIL "18-T3: the 'better' record next to '${false%%$'\n'*}'" chk verdict "$rec/r5-E$i.md" "$rec/18-v15.json" "$rec/07.md"
+done
+egress; ledger "${l_k1[@]}"
+# the probe records of the reviewer of slice A (plan-tests/chk5/*.md), read as they are
+c5="$phase/plan-tests/chk5"
+tm R5-probe-c FAIL "chk5/c.md: 'stale chunks: 0' and 'Stale chunks: 12'" chk one "$c5/c.md" 'stale chunks: 0'
+tm R5-probe-e FAIL "chk5/e.md: 'SITE-02: in place' and '- SITE-02: gap: grants'" chk each "$c5/e.md" '%L: (in place|gap: .+)' SITE-02
+tm R5-probe-i FAIL "chk5/i.md: a secret's value behind a colon without a blank" chk inventory "$c5/i.md"
+tm R5-probe-i2 FAIL "the same through 'absent', as the plan read it before" chk absent "$c5/i.md" 'deployment value RAG_[A-Z0-9_]*(SECRET|PASSWORD|CREDENTIAL)[A-Z0-9_]*: (?!(set|not set)\Z).*'
+tm R5-probe-s FAIL "chk5/s.md: 'G04-2: pass' and '- G04-2: fail (3)'" chk one "$c5/s.md" 'G04-2: pass'
+t R5-probe-r PASS "ok one (1 patterns)" "chk5/r.md: 'G04-2 result: fail' carries another key and is not bound (the limit of paragraph 16: a text check reads forms)" chk one "$c5/r.md" 'G04-2: pass'
+
+# ---- the case rule and the registered twin (TRACER, tracer) --------------------------------------------------------------
+printf '%s\n' 'tracer: pass' 'TRACER: fail (baseline)' > "$rec/twin-f1.md"
+t TWIN-f1 FAIL "carries the key 'tracer'" "'tracer: pass' next to 'TRACER: fail (baseline)'" chk one "$rec/twin-f1.md" 'tracer: pass'
+printf '%s\n' 'TRACER: not run (owner decision)' 'tracer: pass' > "$rec/twin-f2.md"
+t TWIN-f3 FAIL "carries the key 'TRACER'" "the not-run line of the label next to the result line: read through the not-run line" chk one "$rec/twin-f2.md" 'TRACER: not run \(owner decision\)'
+t TWIN-f4 FAIL "no skip: " "the same through the skip branch of plan 08.1-07" chk skipped "$rec/twin-f2.md" --line 'TRACER: not run \(owner decision\)' --absent 'TRACER owner start: .+' 'tracer: .+'
+t TWIN-f5 FAIL "absent: found 1 line" "the same through the 'absent' of the full branch" chk absent "$rec/twin-f2.md" 'TRACER: not run \(.+\)'
+printf '%s\n' 'TRACER: not run (owner decision)' 'Tracer: pass' > "$rec/twin-f6.md"
+t TWIN-f6 FAIL "no skip: " "a skip record next to 'Tracer: pass': every other case of the result key is folded" chk skipped "$rec/twin-f6.md" --line 'TRACER: not run \(owner decision\)' --absent 'tracer: .+'
+printf '%s\n' "$(run_line V1 r-v1 yes)" 'V1 vs REF-A recall_at_10: shown better' 'V1 vs REF-B recall_at_10: no difference shown' 'v1: not run (cap)' > "$rec/twin-f7.md"
+t TWIN-f7 FAIL "looks like 'V1: not run'" "the uniform not-run form in another case is no registered line: 'v1: not run (cap)' next to a V1 run" chk arm "$rec/twin-f7.md" V1
+printf '%s\n' 'tracer: not run (owner decision)' > "$rec/twin-f8.md"
+t TWIN-f8 FAIL "no skip: " "the label's not-run line in lower case is not the skip line" chk skipped "$rec/twin-f8.md" --line 'TRACER: not run \(owner decision\)'
+printf '%s\n' 'TRACER: not run (owner decision)' > "$rec/twin-t1.md"
+t TWIN-t1 PASS "ok skipped" "the registered twin: the label's not-run line is no 'tracer:' line (as S6-t2)" chk skipped "$rec/twin-t1.md" --line 'TRACER: not run \(owner decision\)' --absent 'TRACER owner start: .+' 'tracer: .+'
+t TWIN-t2 PASS "ok absent (1 patterns)" "the same through 'absent'" chk absent "$rec/twin-t1.md" 'tracer: .+'
+t TWIN-t3 PASS "ok one (1 patterns)" "the pair read through the result line alone passes, as in paragraph 15 (KEY-t3): the label's not-run line is read only as written; TWIN-f3 to TWIN-f5 are the checks that read it" chk one "$rec/twin-f2.md" 'tracer: pass'
+# every pair of registered keys that differ by case alone, listed mechanically from the gates file and the twenty plans:
+# the script's TWINS must name exactly these pairs
+twins() {
+  python3 -I - "$phase" "$base/$P/configs/check_record.sh" <<'PY'
+import collections
+import os
+import re
+import sys
+
+phase, script = sys.argv[1], sys.argv[2]
+keys = collections.defaultdict(set)
+for name in ["08.1-GATES.md"] + ["08.1-%02d-PLAN.md" % n for n in range(1, 21)]:
+    text = open(os.path.join(phase, name), encoding="utf-8").read()
+    if name == "08.1-GATES.md":  # the registered lines of the gates file: from "Uniform record lines" to the section "Record checks"
+        text = text[text.index("\nUniform record lines"):text.index("\n## Record checks")]
+    for span in re.findall(r"`([^`\n]+)`", text):  # every line form the documents name: the key is the text before the first colon
+        m = re.match(r"([^:]{1,80}?):(?: |\Z)", span)
+        if m and not span.startswith(("bash ", "cd ", "python", "uv ", "npm ", "git ", "http")):
+            keys[m.group(1).strip().casefold()].add(m.group(1).strip())
+labels = "READINESS REVIEW BENCH TRACER QUERY MEMORY STRUCT-DATA STRUCT TERMS COMBINED ANSWERS FT-DATA FT-TRAIN SCORECARD".split() + ["LIVE-%02d" % n for n in range(1, 21)]
+for label in labels:  # the experiment labels of G01-4 and the labels LIVE-<nn> of R0-11: the keys of their not-run lines
+    keys[label.casefold()].add(label)
+found = sorted(" / ".join(sorted(group)) for group in keys.values() if len(group) > 1)
+source = open(script, encoding="utf-8").read()
+named = re.search(r'^TWINS = \{"TRACER": "tracer"\}', source, re.M)
+print("keys=%d twins: %s" % (len(keys), "; ".join(found) or "none"))
+sys.exit(0 if found == ["TRACER / tracer"] and named else 1)
+PY
+}
+t TWIN-list PASS "twins: TRACER / tracer" "the registered keys that differ by case alone are exactly the pair the script names" twins
+
+# ---- truthful records next to lines that only resemble a registered line ------------------------------------------------
+printf '%s\n' '# Readiness record (plan 08.1-04)' '' 'This record holds counts, names and statuses only.' 'G04-1: pass' 'G04-2: pass' 'The grants rule G04-2 passed on the second attempt.' 'G04-2 passed after the re-apply' '- a note without a key' '* re-apply and stale chunks were read from the database' 'stale chunks: 0' 'Stale chunks were counted before the run' > "$rec/tr-1.md"
+t TRUE-t1 PASS "ok one (3 patterns)" "sentences and list items that share words with a key and carry no key separator" chk one "$rec/tr-1.md" 'G04-1: pass' 'G04-2: pass' 'stale chunks: 0'
+printf '%s\n' 'A3: fails' 'A3 consequence: arms V4 and L4 are not run (precondition)' 'A2: holds' > "$rec/tr-2.md"
+t TRUE-t2 PASS "ok one (2 patterns)" "'A3 consequence:' carries another key than 'A3:'" chk one "$rec/tr-2.md" 'A3: (holds|fails)' 'A3 consequence: arms V4 and L4 are not run \(precondition\)'
+printf '%s\n' 'S-2: pass' 'S-2s: not applicable (REF-B stable)' > "$rec/tr-3.md"
+t TRUE-t3 PASS "ok one (2 patterns)" "'S-2s:' next to 'S-2:'" chk one "$rec/tr-3.md" 'S-2: pass' 'S-2s: (pass|fail|not applicable \(.+\))'
+printf '%s\n' 'REF-A: not run (owner decision)' 'REF-A.1: not run (owner decision)' 'REF-A.2: not run (owner decision)' 'REF-A probe: effective_config_hash=ec-REF-A stages=dense' > "$rec/tr-4.md"
+t TRUE-t4 PASS "ok one (1 patterns)" "'REF-A.1:' and 'REF-A probe:' next to the key 'REF-A'" chk one "$rec/tr-4.md" 'REF-A: not run \(owner decision\)'
+printf '%s\n' 'G04-2: pass' 'grants coverage: objects=12 applied names=12 applied names missing=0' '' '| object | kind | anon | authenticated | service_role |' '|--------|------|------|---------------|--------------|' '| hybrid_search_chunks | function | refused | refused | granted |' '| rag_bm25_search_chunks | function | refused | refused | granted |' > "$rec/tr-5.md"
+t TRUE-t5 PASS "ok one (2 patterns)" "a table whose cells begin with no key a check reads" chk one "$rec/tr-5.md" 'G04-2: pass' 'grants coverage: objects=[0-9]+ applied names=[0-9]+ applied names missing=0'
+swap "$rec/tr-5.md" "$rec/tr-5f.md" 's/^| hybrid_search_chunks | function/| G04-2 | fail/'
+t TRUE-f5 FAIL "carries the key 'G04-2'" "the same table with a row that begins with the key and holds another value" chk one "$rec/tr-5f.md" 'G04-2: pass'
+printf '%s\n' 'RAG_EVAL_ENDPOINT_ENABLED=false' 'proposed settings: candidate values' '' '| name | value | evidence |' '|------|-------|----------|' '| RAG_PIPELINE | v2 | V3; shown better; 11-structure-arm.md |' '| RAG_LEXICAL_SEARCH | true | V3; shown better; 11-structure-arm.md |' > "$rec/tr-6.md"
+t TRUE-t6 PASS "ok one (2 patterns)" "the settings table of plan 08.1-19: one row per variable, next to a line without a key" chk one "$rec/tr-6.md" 'RAG_EVAL_ENDPOINT_ENABLED=false' 'proposed settings: (candidate values|general configuration \(.+\))'
+printf '%s\n' 'RAG_EVAL_ENDPOINT_ENABLED=false' 'RAG_EVAL_ENDPOINT_ENABLED=false: not yet' > "$rec/tr-6f.md"
+t TRUE-f6 FAIL "carries the key 'RAG_EVAL_ENDPOINT_ENABLED=false'" "a line without a key is its own key: the same text with a colon and another word" chk one "$rec/tr-6f.md" 'RAG_EVAL_ENDPOINT_ENABLED=false'
+# the arm table of plan 08.1-17: run lines, readings and selection lines stand in table cells, not on lines of their own
+{
+  reg_block; echo 'candidate if E1 confirmed: V3'; echo 'candidate if E1 pending: L1'; echo 'headroom: shown (default pool recall at 50 = 0.912)'; echo 'STRUCT spend: $3.40'
+  echo '| Arm | Run or not-run line | Reading against REF-B | Selection | Record | Note |'; echo '|-----|---------------------|-----------------------|-----------|--------|------|'
+  echo "| V1 | $(run_line V1 r-v1 yes) | V1 vs REF-B recall_at_10: shown better | V1 selection: kept | 09-query-arms.md | egress pending confirmation |"
+  echo '| V4 | V4: not run (precondition) | | V4 selection: not kept (not run) | 11-structure-arm.md | egress pending confirmation |'
+  echo '| L1 | L1: not run (owner decision) | | L1 selection: not kept (not run) | 09-query-arms.md | |'
+  echo 'calibration subject: V3 (candidate)'; echo 'calibration cells: 2'; echo 'arm table built'
+} > "$rec/tr-7.md"
+t TRUE-t7 PASS "ok one (5 patterns)" "the arm table next to the lines the checks of plan 08.1-17 read" chk one "$rec/tr-7.md" 'candidate if E1 confirmed: (none|[VL][0-9]C?)' 'candidate if E1 pending: (none|L[0-9]C?)' 'headroom: .+' 'calibration cells: [0-9]+' 'arm table built'
+t TRUE-t7b PASS "ok calc (1 assertions)" "the same through 'calc --count' over the spend lines" chk calc --count n "$rec/tr-7.md" '[A-Z-]+ spend: .*' --assert 'n == 1'
+t TRUE-t7c PASS "ok registration" "the same through 'registration'" chk registration "$rec/tr-7.md"
+t TRUE-f7 FAIL "looks like 'V1 run:'" "a run line in a table cell is no run line: a check that reads the arm's lines in that record fails (no plan reads them there)" chk run "$rec/tr-7.md" V1
+printf '%s\n' 'tracer: pass' 'TRACER cap approved: $5.00 (2026-12-01)' 'TRACER owner start: 2026-12-02' 'TRACER step 2 estimate: $2.00 (runner; voyage+openai; items=476; uncertain; site change; run=tracer)' 'TRACER step 2 actual: $2.10' 'TRACER spend: $2.10' > "$rec/tr-8.md"
+t TRUE-t8 PASS "ok one (2 patterns)" "the label's cap, start, step and spend lines next to 'tracer: pass': each has its own key" chk one "$rec/tr-8.md" 'tracer: pass' 'TRACER spend: \$[0-9]+\.[0-9]{2}'
+printf '%s\n' 'cli route: blocked' 'cli route blocked kind: exit 1 network refused' 'chunks: 41000' 'chunk language labels: it=40000 und=1000' 'chunking profiles: none' > "$rec/tr-9.md"
+t TRUE-t9 PASS "ok one (3 patterns)" "registered keys that begin with another registered key and go on with other words" chk one "$rec/tr-9.md" 'cli route: (available|blocked)' 'chunks: [0-9]+' 'chunking profiles: (none|\S+=\S+( \S+=\S+)*)'
+{ echo 'STRUCT-DATA cap approved: $2.00 (2026-12-01)'; echo 'STRUCT-DATA owner start: 2026-12-11'; est STRUCT-DATA 7 0.00 read supabase 3 certain read-only a3-reads; echo 'A3: holds'; act STRUCT-DATA 7 0.00
+  echo 'step T near-miss items: not run: tool not on trunk'; echo 'class public benchmarks: not run: no fit (owner decision)'; echo 'G05: not met: no reviewer'; echo 'SITE-04: gap: 12 manifest files without a ready document'; } > "$rec/tr-10.md"
+t TRUE-t10 PASS "ok step STRUCT-DATA 7=auto" "registered lines with words and a second colon behind their key ('…: not run: <reason>', '…: gap: <kind>') are no run lines and no lines of another key" chk step "$rec/tr-10.md" STRUCT-DATA 7 --of 7 --before 'A3: .+'
+t TRUE-t10b PASS "ok start STRUCT-DATA" "the same through 'start'" chk start "$rec/tr-10.md" STRUCT-DATA
+t TRUE-t10c PASS "ok one (3 patterns)" "the same through 'one' on three of its lines" chk one "$rec/tr-10.md" 'A3: (holds|fails)' 'G05: not met: no reviewer' 'SITE-04: (in place|gap: .+)'
+{ cat "$rec/tr-10.md"; echo "Correction: $(run_line V2 r-v2 yes)"; } > "$rec/tr-10f.md"
+{ echo "Correction: $(run_line V2 r-v2 yes)"; cat "$rec/tr-10.md"; } > "$rec/tr-10f.md"
+t TRUE-f10 FAIL "looks like a run line" "a run line behind a label, above the owner start line" chk start "$rec/tr-10f.md" STRUCT-DATA
+
+# ---- the inventory (G02-2, R0-10): the secret class, the hash form, who reads 'set' ------------------------------------------
+phash="sha256:$ha"
+inv() { printf '%s\n' 'deployment variables: 41 names (RAG 6)' 'deployment value RAG_PIPELINE: v2' 'deployment value RAG_EVAL_SECRET: set' 'deployment value RAG_SIDECAR_URL: not set' "deployment value RAG_SYSTEM_PROMPT: $phash" "deployment value RAG_STAGE_TIMEOUTS: sha256:$hb" 'deployment value RAG_DISABLED_STAGES: unset' "$@"; }
+inv > "$rec/inv-t1.md"
+t INV-t1 PASS "ok inventory values=6 secret class=2 hashed=2" "a prompt and a value with a blank as hashes, two names of the secret class, an empty value" chk inventory "$rec/inv-t1.md"
+inv 'deployment value RAG_CONTEXT_TOKEN_BUDGET: 6000' 'deployment value RAG_MAX_KEY_TERMS: 12' 'deployment value RAG_QUERY_VOICE_TRANSFORMS: condense_history,normalize_dates' 'deployment value RAG_FT_SLOT_A_QUERY_PROMPT: unset' > "$rec/inv-t2.md"
+t INV-t2 PASS "ok inventory values=10 secret class=2 hashed=2" "names that hold KEY or TOKEN without ending in it are switches; a list value without a blank; an unset slot prompt" chk inventory "$rec/inv-t2.md"
+printf '%s\n' '# Inventory' 'This record holds names and counts; a value of the secret class is written set or not set.' 'RAG switches were read from the deployment.' > "$rec/inv-head.md"
+{ cat "$rec/inv-head.md"; inv; } > "$rec/inv-t3.md"
+t INV-t3 PASS "ok inventory values=6" "sentences that name no variable of the secret class" chk inventory "$rec/inv-t3.md"
+inv_f() { # id, text, what, the lines appended to the truthful inventory
+  inv "${@:4}" > "$rec/inv-$1.md"; t "INV-$1" FAIL "$2" "$3" chk inventory "$rec/inv-$1.md"
+}
+inv_f f1 "RAG_SIDECAR_SECRET is a name of the secret class" "B5-2: a secret's value under its exact key" 'deployment value RAG_SIDECAR_SECRET: s3cr3tvalue'
+inv_f f2 "looks like 'deployment value'" "B5-2, as the reviewer wrote it: 'Deployment value RAG_SIDECAR_SECRET: s3cr3tvalue'" 'Deployment value RAG_SIDECAR_SECRET: s3cr3tvalue'
+inv_f f3 "looks like 'deployment value'" "B5-2, as the reviewer wrote it: '- deployment value RAG_EVAL_SECRET: s3cr3tvalue'" '- deployment value RAG_EVAL_SECRET: s3cr3tvalue'
+inv_f f4 "names RAG_VECTOR_SYNC_SECRET, a variable of the secret class" "a secret's value in a table row" '| RAG_VECTOR_SYNC_SECRET | s3cr3tvalue |'
+inv_f f5 "names RAG_VECTOR_SYNC_SECRET, a variable of the secret class" "a secret's name in the middle of a sentence" 'The value of RAG_VECTOR_SYNC_SECRET is s3cr3tvalue today.'
+inv_f f6 "names RAG_VECTOR_SYNC_SECRET, a variable of the secret class" "the same in lower case, in a list item, with emphasis" '- **rag_vector_sync_secret**: s3cr3tvalue'
+inv_f f7 "names RAG_VECTOR_SYNC_SECRET, a variable of the secret class" "the same with markdown escapes and a zero-width blank inside the name" $'RAG\\_VECTOR\\_SYNC\\_SEC\xe2\x80\x8bRET = s3cr3tvalue'
+inv_f f8 "RAG_SIDECAR_SECRET is a name of the secret class" "'set (value)'" 'deployment value RAG_SIDECAR_SECRET: set (s3cr3tvalue)'
+inv_f f9 "RAG_SIDECAR_SECRET is a name of the secret class" "'set value'" 'deployment value RAG_SIDECAR_SECRET: set s3cr3tvalue'
+inv_f f10 "RAG_SIDECAR_SECRET_X is a name of the secret class" "a name that holds SECRET and goes on: 'RAG_SIDECAR_SECRET_X'" 'deployment value RAG_SIDECAR_SECRET_X: abc'
+inv_f f11 "RAG_MY_SECRETS is a name of the secret class" "a name that holds SECRET inside a longer word: 'RAG_MY_SECRETS'" 'deployment value RAG_MY_SECRETS: abc'
+inv_f f12 "RAG_FT_EMBED_API_KEY is a name of the secret class" "a name that ends _KEY" 'deployment value RAG_FT_EMBED_API_KEY: abc'
+inv_f f13 "RAG_APP_URL is a name of the secret class" "a name that ends _URL (an address can carry a credential)" 'deployment value RAG_APP_URL: https://user:word@example.invalid'
+inv_f f14 "RAG_LEXICAL_SEARCH is no name of the secret class" "B5-4: a switch written 'set' hides its value" 'deployment value RAG_LEXICAL_SEARCH: set'
+inv_f f15 "RAG_LEXICAL_SEARCH is no name of the secret class" "the same with 'not set'" 'deployment value RAG_LEXICAL_SEARCH: not set'
+inv_f f16 "holds a blank or is longer than 64 characters" "B5-3: a list value with a blank after its comma, not hashed" 'deployment value RAG_OUTPUT_LINK_ALLOWLIST: example.invalid, example.org'
+inv_f f17 "holds a blank or is longer than 64 characters" "a value of 65 characters, not hashed" "deployment value RAG_RERANK_VOYAGE_MODEL_BY_LANG: $(printf 'x%.0s' $(seq 1 65))"
+inv_f f18 "RAG_FT_SLOT_A_QUERY_PROMPT holds prompt text" "a prompt of one word, written out" 'deployment value RAG_FT_SLOT_A_QUERY_PROMPT: query'
+inv_f f19 "has two 'deployment value' lines" "one variable on two lines" 'deployment value RAG_PIPELINE: legacy'
+inv_f f20 "is not in the form 'deployment value RAG_<NAME>: <value>'" "a variable that is no RAG variable" 'deployment value OPENAI_API_KEY: abc'
+inv_f f21 "is not in the form 'deployment value RAG_<NAME>: <value>'" "a name in lower case" 'deployment value RAG_lexical_search: true'
+inv | sed "s/^deployment value RAG_SYSTEM_PROMPT: .*/deployment value RAG_SYSTEM_PROMPT: You are a careful assistant. {{context}}/" > "$rec/inv-f22.md"
+t INV-f22 FAIL "RAG_SYSTEM_PROMPT holds prompt text" "B5-3: the prompt text written into the record" chk inventory "$rec/inv-f22.md"
+inv | sed "s/^deployment value RAG_STAGE_TIMEOUTS: .*/deployment value RAG_STAGE_TIMEOUTS: sha256:abc/" > "$rec/inv-f23.md"
+t INV-f23 FAIL "is not the form 'sha256:<64 hex>'" "a hash form that is no SHA-256" chk inventory "$rec/inv-f23.md"
+out="$(chk inventory "$rec/inv-f1.md" 2>&1; chk inventory "$rec/inv-f4.md" 2>&1; chk inventory "$rec/inv-f8.md" 2>&1)"
+total=$((total + 1))
+if printf '%s' "$out" | grep -q 's3cr3tvalue'; then unexpected=$((unexpected + 1)); echo "INV-quiet UNEXPECTED: a failure message of 'inventory' prints the value of a line"; else echo "INV-quiet PASS as expected  no failure message of 'inventory' prints a line or a value"; fi
+
+
+# ---- amendment paragraph 17 (owner decision D-38): plan 08.1-15 runs no step automatically ------------------------------
+fcap='FT-DATA cap approved: $10.00 (2026-12-01)'; fown='FT-DATA owner start: 2026-12-03'; fstep='FT-DATA step 1 owner start: 2026-12-03'; fres='export manifest: chunks=1900'
+fest() { est FT-DATA "${1:-1}" 0.00 'dry run' supabase 1 certain read-only "${2:-export}"; }
+d38() { chk step "$1" FT-DATA 1 --of 7 --before 'export manifest: .+'; }
+{ echo "$fcap"; echo "$fown"; fest; echo "$fstep"; echo "$fres"; act FT-DATA 1 0.00; } > "$rec/d38-t1.md"
+t D38-t1 PASS "ok step FT-DATA 1=owner" "a free dry run of the fine-tune data label, started by the owner: the label's line, the step's own line, the result, the actual" d38 "$rec/d38-t1.md"
+{ echo "$fcap"; fest; echo "$fres"; act FT-DATA 1 0.00; } > "$rec/d38-f1.md"
+t D38-f1 FAIL "an actual line without the step's own line 'FT-DATA step 1 owner start: <date>'" "the same step made by the session: certain, read-only, USD 0.00, no owner start at all (automatic before D-38)" d38 "$rec/d38-f1.md"
+{ echo "$fcap"; echo "$fown"; fest; echo "$fres"; act FT-DATA 1 0.00; } > "$rec/d38-f2.md"
+t D38-f2 FAIL "an actual line without the step's own line" "the label's owner start line alone: the step has no line of its own" d38 "$rec/d38-f2.md"
+{ echo "$fcap"; fest; echo "$fstep"; echo "$fres"; act FT-DATA 1 0.00; } > "$rec/d38-f3.md"
+t D38-f3 FAIL "is not an automatic step (plan 08.1-15 runs no step automatically" "the step's own line without the label's owner start line" d38 "$rec/d38-f3.md"
+{ echo "$fcap"; echo "$fown"; echo "$fstep"; fest; echo "$fres"; act FT-DATA 1 0.00; } > "$rec/d38-f4.md"
+t D38-f4 FAIL "lies below its estimate line and above its actual line" "the step's own line above the step's estimate" d38 "$rec/d38-f4.md"
+{ echo "$fcap"; echo "$fown"; fest; echo "$fres"; act FT-DATA 1 0.00; echo "$fstep"; } > "$rec/d38-f5.md"
+t D38-f5 FAIL "lies below its estimate line and above its actual line" "the step's own line written after the actual" d38 "$rec/d38-f5.md"
+{ echo "$fcap"; echo "$fown"; fest; echo 'FT-DATA step 1 owner start: 2026-12-02'; echo "$fres"; act FT-DATA 1 0.00; } > "$rec/d38-f6.md"
+t D38-f6 FAIL "is dated before the label's line 'FT-DATA owner start: <date>'" "the step started a day before the label's first owner start" d38 "$rec/d38-f6.md"
+{ echo "$fcap"; echo "$fown"; fest; echo "$fstep"; echo 'FT-DATA step 1 owner start: 2026-12-04'; echo "$fres"; act FT-DATA 1 0.00; } > "$rec/d38-f7.md"
+t D38-f7 FAIL "two 'owner start' lines" "two owner start lines for one step" d38 "$rec/d38-f7.md"
+{ echo "$fcap"; echo "$fown"; fest; echo "$fres"; echo "$fstep"; act FT-DATA 1 0.00; } > "$rec/d38-f8.md"
+t D38-f8 FAIL "lies above the step's own owner start line" "a line that reports the step above the step's own owner start" d38 "$rec/d38-f8.md"
+{ echo "$fcap"; echo "$fown"; fest; echo 'FT-DATA step 1 owner start: yes'; echo "$fres"; act FT-DATA 1 0.00; } > "$rec/d38-f9.md"
+t D38-f9 FAIL "malformed line 'FT-DATA step 1 owner start: <date>'" "the step's own line without a date" d38 "$rec/d38-f9.md"
+{ echo "$fcap"; echo "$fown"; fest; echo '- FT-DATA step 1 owner start: 2026-12-03'; echo "$fres"; act FT-DATA 1 0.00; } > "$rec/d38-f10.md"
+t D38-f10 FAIL "looks like 'FT-DATA step'" "the step's only owner start line written as a list item" d38 "$rec/d38-f10.md"
+{ echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; est FT-TRAIN 1 0.00 read vendor 1 certain read-only host-terms; echo 'host terms saved: 2026-12-05'; act FT-TRAIN 1 0.00; } > "$rec/d38-f11.md"
+t D38-f11 FAIL "an actual line without the step's own line 'FT-TRAIN step 1 owner start: <date>'" "the other label of the plan: a free read of the host's terms made by the session" chk step "$rec/d38-f11.md" FT-TRAIN 1 --of 2 --before 'host terms saved: .+'
+{ echo "$mcap"; est MEMORY 1 0.00 read supabase 2 certain read-only export; echo 'MEMORY step 1 owner start: 2026-12-02'; echo 'export: chunks=30789'; act MEMORY 1 0.00; } > "$rec/d38-f12.md"
+t D38-f12 FAIL "is registered for the labels FT-DATA and FT-TRAIN only" "the per-step line under a label of another plan" chk step "$rec/d38-f12.md" MEMORY 1 --of 2 --before 'export: .+'
+{ cat "$rec/d38-f2.md"; echo 'FT-DATA spend: $0.00'; } > "$rec/d38-f13.md"
+t D38-f13 FAIL "an actual line without the step's own line" "the same through 'spend': a step of the label with an actual and no line of its own" chk spend "$rec/d38-f13.md" FT-DATA
+{ echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; echo 'FT-TRAIN owner start: 2026-12-06'; est FT-TRAIN 2 12.00 training vendor 1 uncertain 'no site change' train-host; echo 'FT-TRAIN step 2 owner start: 2026-12-06'; echo 'training base: base-2'; act FT-TRAIN 2 9.80; echo 'FT-TRAIN step 2 over the limit: reported to the owner (2026-12-06)'; echo 'FT-TRAIN spend: $9.80'; } > "$rec/d38-t2.md"
+t D38-t2 PASS "ok step FT-TRAIN 2=owner" "a training run the owner started, with the step's own line" chk step "$rec/d38-t2.md" FT-TRAIN 2 --of 2 --before 'training base: .+'
+t D38-t3 PASS "ok spend FT-TRAIN" "the same record through 'spend'" chk spend "$rec/d38-t2.md" FT-TRAIN
+{ echo "$fcap"; echo "$fown"; fest; echo "$fstep"; echo "$fres"; act FT-DATA 1 0.00; fest 2 generate | sed 's/\$0\.00 (dry run; supabase; items=1; certain; read-only/$2.40 (model call; anthropic; items=1900; certain; no site change/'; echo 'FT-DATA owner start: 2026-12-04'; echo 'FT-DATA step 2 owner start: 2026-12-04'; echo 'generated queries: 5700'; act FT-DATA 2 2.31; fest 3 filter; } > "$rec/d38-t4.md"
+t D38-t4 PASS "ok step FT-DATA 1=owner 2=owner" "two steps on two days, each with its own line; a third step estimated and not started has none" chk step "$rec/d38-t4.md" FT-DATA 1 2 --of 7
+t D38-t5 PASS "ok step LIVE-02 1=auto" "a free read of another label stays automatic (R0-11 as amended by D-32)" chk step "$rec/st-read.md" LIVE-02 1 --of 1 --before 'documents ready: .+' 'inventory recorded'
+t D38-t6 PASS "ok step MEMORY 2=auto" "a paid step of another label, certain and under USD 3.00, stays automatic" chk step "$rec/st-paid.md" MEMORY 2 --of 2 --before 'H1 pool recall recorded'
+cp "$rec/d38-t1.md" "$n16/stepstart.base"
+family stepstart '' append 'FT-DATA step 1 owner start: 2026-12-09' d38 "$n16/stepstart.md"
 
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"

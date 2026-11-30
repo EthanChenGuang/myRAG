@@ -268,3 +268,15 @@ t F7-t1 PASS 18-1 "task 1 reads the form of the limit line only: the verdict of 
 mk18 better; ledger "${l_k1[0]}" "${l_k1[1]}"
 t F8-f1 FAIL 18-3 "F8: 'S-6: pass' while the ledger lacks the line of one read"
 mk18 better
+# plan check iteration 5, slice E (E5-B1): the truthful 'better' record next to a rule line or a verdict in another form
+mk18 better
+{ cat "$work/18-better.md"; echo '- S-4: fail'; } | rec 18-scorecard.md
+t E5-f9 FAIL 18-3 "a list item with a contradicting S-4 line"
+{ cat "$work/18-better.md"; echo '| S-6: fail |'; } | rec 18-scorecard.md
+t E5-f11 FAIL 18-3 "a table row with a contradicting S-6 line"
+{ cat "$work/18-better.md"; echo 's-4: fail'; } | rec 18-scorecard.md
+t E5-f13 FAIL 18-3 "lower-case contradicting s-4 line"
+{ cat "$work/18-better.md"; echo '* scorecard verdict: no_gain'; echo '* failing rules: S-4'; } | rec 18-scorecard.md
+t E5-f14 FAIL 18-3 "bulleted contradicting verdict and failing rules"
+{ cat "$work/18-better.md"; echo '> S-3: fail (faithfulness)'; } | rec 18-scorecard.md
+t E5-f15 FAIL 18-3 "quoted contradicting S-3"

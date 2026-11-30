@@ -152,3 +152,9 @@ t R4-11f2 FAIL 11-2 "A3 (R0-4): the record still copies the older allowed E1 lin
 { p11_head | e1_refused; p11_build; vals STRUCT 3; for x in V2C V2 V3 V4; do echo "$x: not run (egress decision)"; done; } | rec 11-structure-arm.md
 t R4-11t PASS 11-2 "E1 refused and copied: the four V arms did not run"
 egress
+# plan check iteration 5, slice C (C5-1): the truthful record of task 3 next to a line of one of its keys in another form
+base11() { p11_head; p11_build; p11_v; p11_l; p11_end; }
+for extra in 'V2C vs REF-B recall_at_10: shown worse' 'V2C vs REF-B recall_at_10:shown worse' '  V2C  vs REF-B recall_at_10 : shown worse' '- V2C vs REF-B recall_at_10: shown worse' '| V2C vs REF-B recall_at_10 | shown worse |' 'v2c vs REF-B recall_at_10: shown worse' '* V2C run: id=x valid=no' 'V2C run: id=r-V2C valid=no' 'L3: not run (precondition)' 'deployment restored: no' '- deployment restored: no' 'Deployment restored: no' 'STRUCT spend: $9.10' '- STRUCT spend: $9.10' 'structure arm recorded: no' 'attribution rules (V): not available'; do
+  { base11; echo "$extra"; } | rec 11-structure-arm.md; j11_full; lock 11
+  t "K11[$extra]" FAIL 11-3 "C5-1: a contradicting line appended"
+done

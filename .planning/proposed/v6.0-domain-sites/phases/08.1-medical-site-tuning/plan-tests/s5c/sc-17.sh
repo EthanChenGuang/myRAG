@@ -23,7 +23,20 @@ src17() {
 }
 SP17=('READINESS spend: $1.20' 'REVIEW spend: $0.00' 'TRACER spend: $2.10' 'MEMORY spend: $0.80' 'QUERY spend: $1.05' 'STRUCT-DATA spend: $0.00' 'STRUCT spend: $3.40' 'COMBINED spend: $0.90')
 # a1 [fine-tune outcome in the class line] [copied fine-tune line] [total]
-a1() { reg_block; echo 'class terminologies and classifications: ran'; echo 'class standard documents as corpus: ran'; echo 'class public benchmarks: not run: no fit (owner decision)'
+# the arm table of task 1 (stage 8a): every arm label with its run or not-run line, its reading against REF-B, its selection
+# line and its record, in table rows and not on lines of their own; the calibration cell lines of plan 13 stand in the row
+# of the subject. No check of plans 17 and 18 reads a run, reading or selection line in this record.
+tab17() {
+  echo '| Arm | Run or not-run line | Reading against REF-B | Selection | Record | Note |'; echo '|-----|---------------------|-----------------------|-----------|--------|------|'
+  echo "| REF-A | $(run_line REF-A.1 yes) | | | 07-tracer.md | |"; echo "| REF-B | $(run_line REF-B.1 yes) | | | 07-tracer.md | |"
+  echo "| V0 | $(run_line V0 yes) | V0 vs REF-B recall_at_10: no difference shown | V0 selection: not kept (rule 1) | 07-tracer.md | egress pending confirmation |"
+  echo "| V2 | $(run_line V2 yes) | V2 vs REF-B recall_at_10: shown better | V2 selection: kept | 11-structure-arm.md | egress pending confirmation |"
+  echo "| V3 | $(run_line V3 yes) | V3 vs REF-B recall_at_10: shown better | V3 selection: kept | 11-structure-arm.md | egress pending confirmation; calibration cell it\\|quality: fit fitted cell calibrated; calibration cell it\\|fast: fit cap_not_met cell uncalibrated |"
+  echo '| V5 | V5: not run (owner decision) | | V5 selection: not kept (not run) | 12-dictionary-arm.md | egress pending confirmation |'
+  echo "| L1 | $(run_line L1 yes) | L1 vs REF-B recall_at_10: no difference shown | L1 selection: kept | 09-query-arms.md | |"
+  echo '| A-CAND-P | A-CAND-P: not run (owner decision) | | | 14-answers.md | |'
+}
+a1() { reg_block; tab17; echo 'class terminologies and classifications: ran'; echo 'class standard documents as corpus: ran'; echo 'class public benchmarks: not run: no fit (owner decision)'
   echo "class domain models: ran (fine-tune arm: ${1:-not run (no licensed training corpus)})"
   echo 'candidate if E1 confirmed: V3'; echo 'candidate if E1 pending: L1'; printf '%s\n' "${CAL17[@]}"; echo "$PN17"; echo "${2:-$NLC}"; echo "$H17"; echo "$MAN"
   echo "$POP17"; echo 'slices below 51: none'; echo "$KN17"; printf '%s\n' "${SP17[@]}"; echo "spend total: \$${3:-9.45}"; echo 'capability requests met: 3, 7'; echo 'arm table built'; }

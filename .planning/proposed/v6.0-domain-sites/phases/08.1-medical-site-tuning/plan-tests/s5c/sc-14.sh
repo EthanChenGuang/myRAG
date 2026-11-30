@@ -150,3 +150,13 @@ t A3-14f4 FAIL 14-3 "A3 class: 'answer readings: none' although three arms have 
 j14 "$(arm_json A-REF-B)" "$(arm_json A-CAND)" "$(arm_json A-CAND-P)"
 t A4-14f2 FAIL 14-3 "A4 class: 'answer readings: none' next to the readings"
 { p14_head; p14_prompt; p14_probe; p14_runs; p14_read adopted; } | rec 14-answers.md
+# plan check iteration 5, slice C (C5-1): the truthful record of task 3 next to a line of one of its keys in another form.
+# Four records of the reviewer's list are not here: 'ANSWERS spend: $19.00', 'judge ran: arms=2 items=600', 'placeholder
+# count: 0' and '- placeholder count: 0' carry keys of tasks 1 and 2 that the command of task 3 does not read (finding
+# C5-2: every command of the plan is re-run on the finished record; the commands of tasks 1 and 2 fail on them).
+base14() { p14_head; p14_prompt; p14_probe; p14_runs; p14_read adopted; }
+for extra in 'prompt with notice: not adopted' '- prompt with notice: not adopted' 'A-CAND answers: faithfulness 0.50 answer_relevance 0.88 invalid_citation_rate 0.30 false_answer_rate 0.30' '- A-CAND answers: faithfulness 0.50 answer_relevance 0.88 invalid_citation_rate 0.30 false_answer_rate 0.30' 'a-cand answers: faithfulness 0.50' 'prompt approved: reviewer 2026-12-10' 'answers recorded: no'; do
+  { base14; echo "$extra"; } | rec 14-answers.md
+  j14 "$(arm_json A-REF-B)" "$(arm_json A-CAND)" "$(arm_json A-CAND-P 0.90 0.88 0 0.9 0.06)"
+  t "K14[$extra]" FAIL 14-3 "C5-1: a contradicting line appended"
+done

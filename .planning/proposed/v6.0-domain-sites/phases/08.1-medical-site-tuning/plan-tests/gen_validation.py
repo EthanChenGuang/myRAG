@@ -4,7 +4,7 @@ import re
 import sys
 
 PD = pathlib.Path(sys.argv[1])
-MODES = ["guards", "registration", "start", "step", "spend", "run", "arm", "runs", "items", "calc", "licence", "finetune", "refb", "line", "one", "absent", "each",
+MODES = ["guards", "registration", "start", "step", "spend", "run", "arm", "runs", "items", "calc", "licence", "finetune", "refb", "inventory", "line", "one", "absent", "each",
          "copied", "order", "committed-before", "share", "egress", "skipped", "implies", "grants", "stability", "composition", "selection", "calibration", "candidate",
          "scorecard", "ledger", "verdict", "settings", "version", "preconditions", "oneway"]
 CALL = re.compile(r'bash "\$(?:C|0)" ([a-z-]+)((?: (?:decision|no-read|read|before|after)\b)?)')

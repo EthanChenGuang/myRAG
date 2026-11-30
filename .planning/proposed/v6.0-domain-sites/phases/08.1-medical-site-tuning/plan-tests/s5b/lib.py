@@ -118,6 +118,9 @@ LICENCE_OK = [
     "M10: use: yes (2026-12-01)", "M13: use: yes (2026-12-01)", "M14: use: yes (2026-12-01)", "M15: use: yes (2026-12-01)",
 ]
 
+# what a check prints when a line stands in another form than its registered one, or beside a second line of its key
+# (amendment paragraph 16); a scenario that names this tuple passes with any of them
+FORM = ("looks like", "with another value than the line the check reads")
 results, failures = [], []
 DEFAULT_FILES = {"01-decisions.md": ["%s cap approved: $%s (2026-12-01)" % (label, PROPOSED[label]) for label in CAPS]}
 SHOW = "-v" in sys.argv
@@ -170,10 +173,11 @@ def scenario(ident, want, text, what, cmd, repo="base", files=None, egress=None,
         target.unlink()
     got = "PASS" if out.returncode == 0 else "FAIL"
     printed = (out.stdout + out.stderr).strip()
-    ok = got == want and text in printed
+    ok = got == want and (any(part in printed for part in text) if isinstance(text, tuple) else text in printed)
     results.append(ok)
     if not ok:
         failures.append(ident)
+    text = next((part for part in text if part in printed), text[0]) if isinstance(text, tuple) else text
     shown = text if ok else "UNEXPECTED: wanted %s with '%s'; output: %s" % (want, text, printed[-1500:])
     print("%-10s %-4s %s  %s  [%s]" % (ident, got, "as expected" if ok else "**********", what, shown))
     if SHOW and ok:

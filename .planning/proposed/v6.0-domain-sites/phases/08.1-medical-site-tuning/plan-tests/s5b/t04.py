@@ -113,6 +113,21 @@ def run4():
     scenario("B04.3-g6", "FAIL", key, "'G04-6: pass' next to 'G04-6: fail (3 candidates)'", c, files=f3(R4c[:-1] + ["G04-6: fail (3 candidates)", "eval route ready"]))
     scenario("B04.3-g7", "FAIL", key, "'G04-7: pass' next to 'G04-7: fail (switch changed)'", c, files=f3(R4c[:-1] + ["G04-7: fail (switch changed)", "eval route ready"]))
     scenario("B04.3-g5", "FAIL", key, "'G04-5: pass' next to 'G04-5: fail (no trace)'", c, files=f3(R4c[:-1] + ["G04-5: fail (no trace)", "eval route ready"]))
+    run5()
+
+
+def run5():
+    """Plan check, iteration 5 (the reviewer's file plan-tests/chk5/atk.py): a second line of a key the task reads, written
+    in another form. Every one of these records passed at gates commit 149158dc."""
+    c = command("04", 1)
+    f = lambda r: {"02-inventory.md": INV2, "04-readiness.md": r, "04-grants.json": grants(), **OPS("04")}
+    for i, x in enumerate(["G04-2: fail (3)", "- G04-2: fail (3)", "g04-2: fail (3)", "G04-2 : fail (3)", "| G04-2 | fail (3) |", "* G04-2: fail (3)", "G04-2:  fail (3)", "> G04-2: fail (3)",
+                           "**G04-2**: fail (3)", "G04\u20112: fail (3)", "Re-apply: error 42P07", "re-apply: error 42P07", "- re-apply: error 42P07", "G04-2:fail (3)", "G04-2\t: fail"]):
+        scenario("K4.1-%d" % i, "FAIL", FORM, "A5-1: the truthful record of task 1 next to %r" % x, c, files=f(R4a + [x]))
+    c = command("04", 2)
+    f = lambda r: {"02-inventory.md": INV2, "04-readiness.md": r}
+    for i, x in enumerate(["stale chunks: 12", "- stale chunks: 12", "Stale chunks: 12", "lexstats check: exit 1", "- lexstats check: exit 1", "LEXSTATS check: exit 1"]):
+        scenario("K4.2-%d" % i, "FAIL", FORM, "A5-1: the truthful record of task 2 next to %r" % x, c, files=f(R4b + [x]))
 
 
 if __name__ == "__main__":
