@@ -1477,3 +1477,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - ~14:58Z OWNER (bc-a06a04c1, D-38): 开始执行微调第 1 步准备和第 2 步 export. Scope: G15-1 prep + FT-DATA step 1 export only; no generate/filter/train/GPU; no tutor. Dispatched exec/08.1-15 executor.
 - Plan15 bc-9ffc0a4b CHECKPOINT: exec/08.1-15 84ee9e156; fine-tune arm: not run (headroom not measured); export skipped (no medical Supabase env). Next: P0 headroom via 08.1-08 live 08-in-memory + P0 medical URL/SERVICE_ROLE or mgmt token; then resume 08.1-15.
 - ~14:05Z OWNER: future dispatches use visible Cloud Agents (title `myRAG <slug>`), not background Task-only; recorded standing-rules.md.
+- Medical 8.1 planner bc-ce5103b1 PASS slice A: plan/v6-domain-tuning dfa6109aa; 08.1-PLAN-CHECK.md pass record + OWNER-POINTS (W14, D-39 readings for owner). Carry only; full drivers s5b/s5c before first paid/live.
