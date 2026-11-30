@@ -46,3 +46,5 @@ The first run of step 1 (2026-11-30, 19:38Z to about 19:49Z) stopped at the seco
 Owner report relayed by the orchestrator (2026-11-30, about 19:45Z, original words "OpenRouter 设置好了"), for the account settings that decision N2 attaches to row E4:
 
 M-6: training-use endpoints disabled; ZDR not enabled (shared account serves live sites) (2026-11-30)
+
+The owner started the rerun of step 1 with the corrected script on 2026-11-30 at about 19:55Z (original words "开始这一步", relayed by the orchestrator); the line of step 1 above covers the same step on the same day.
