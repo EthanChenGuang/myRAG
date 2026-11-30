@@ -1,0 +1,48 @@
+{
+ "h1": [
+  {
+   "label": "default",
+   "recall_at_50": 0.883,
+   "recall_at_100": 0.908
+  },
+  {
+   "label": "M10",
+   "recall_at_50": 0.908,
+   "recall_at_100": 0.936,
+   "diff_recall_at_50_vs_default": 0.024,
+   "ci95_low": 0.004,
+   "ci95_high": 0.047,
+   "reading": "shown better"
+  },
+  {
+   "label": "M2",
+   "recall_at_50": 0.898,
+   "recall_at_100": 0.919,
+   "diff_recall_at_50_vs_default": 0.015,
+   "ci95_low": 0.0,
+   "ci95_high": 0.034,
+   "reading": "no difference shown"
+  },
+  {
+   "label": "M1",
+   "recall_at_50": 0.887,
+   "recall_at_100": 0.904,
+   "diff_recall_at_50_vs_default": 0.004,
+   "ci95_low": -0.015,
+   "ci95_high": 0.023,
+   "reading": "no difference shown"
+  }
+ ],
+ "h1_method": {
+  "items": 266,
+  "unmatched_spans": 3,
+  "seed": 20261128,
+  "resamples": 10000,
+  "rrf_k": 60,
+  "depth_per_leg": 200,
+  "interval": "95 percent, paired bootstrap of the mean difference in recall at 50"
+ },
+ "h1_not_run": {
+  "M4": "owner decision"
+ }
+}
