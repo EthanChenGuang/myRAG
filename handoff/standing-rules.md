@@ -165,3 +165,8 @@ Still requires the owner in person (queue these for the morning):
 
 # Legal 10-01 decisions (owner, 2026-11-30 ~10:35Z, in person, orchestrator session, "按建议")
 - Given before the 10-01 checklist arrived. Orchestrator reading (owner may overturn): accept the recommendation for each 10-01 decision; for decision 25 the orchestrator's recommendation from 2026-11-29 ~23:35Z applies: approved = site-arms ($10), index-l ($3), scorecard ($45), public-test ($4), terminology ($5) = $67; not approved for now = public-dev, prompt, ft-pilot, ft-stage1, query-vectors, gpu. The checklist is still shown to the owner once it arrives, marked "applied by 按建议".
+
+# Legal 10-01 decisions 25 and 27 final (owner, 2026-11-30 12:24 Europe/Berlin = 11:24Z, in person, orchestrator chat, "按建议")
+- Decision 25 FINAL = USD 67: approved site-arms ($10), index-l ($3), scorecard ($45), public-test ($4), terminology ($5). Not approved: public-dev, prompt, ft-pilot, ft-stage1, query-vectors, gpu; each can be requested separately when its plan needs it. Replaces the "may overturn" reading of 10:35Z for decision 25; "全部批准" (USD 141.50) is no longer asked.
+- Decision 27 DEFERRED: no GPU provider chosen. Only when plan 10-18 actually needs the GPU run, and only if the gpu cap is approved, a session compares RunPod Secure Cloud vs Lambda with current quotes and the owner decides.
+- Plan 10-01 stays blocked on the rag-leg env vars + git link (orchestrator read 11:22Z: 0 env vars). Recorded in 10-01-CHECKPOINT.md and eval/reports/phase-10-live/README.md on exec/10-01 (b8b53e11).
