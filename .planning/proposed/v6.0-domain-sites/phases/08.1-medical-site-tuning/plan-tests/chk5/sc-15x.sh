@@ -11,7 +11,8 @@ fh="$hc"
 t1() { reg_block; echo "$HS"; echo "${1:-$C1T}"; MB; echo "$HOST"; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; act FT-TRAIN 1; ev E7 E6 E3; }
 # the lines of task 2: d_head (owner part, export), d_gen [projection] [estimate] [actual], d_rest [filter proj] [audit] ...
 d_cap() { echo 'FT-DATA cap approved: $10.00 (2026-12-01)'; echo "fine-tune tool configuration: finetune.medical.json sha256 $fh"; }
-d_head() { d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'
+oco() { echo "FT-DATA command $1 owner start: ${2:-2026-12-07}"; }
+d_head() { d_cap; echo 'FT-DATA owner start: 2026-12-07'; oco organisation; oco 'ingest dry run'; oco 'ingest batch'; echo 'training guard: training tenant (documents=700)'; oco 'consent grant'; echo 'consent recorded: scope deployment (2026-12-07)'
   est FT-DATA 1 0.00 read supabase 1 certain read-only export; echo "train-role check: non-train documents in bundle train split = ${2:-0}"; act FT-DATA 1; echo "generation projection: \$${1:-2.40}"; }
 d_gen() { est FT-DATA 2 "${1:-2.40}" 'model call' anthropic 5000 "${3:-certain}" 'no site change' generate; echo 'generated queries: 4800'; act FT-DATA 2 "${2:-2.31}"; }
 d_proj() { echo "filter projection: \$${1:-1.20}"; echo "mining audit budget: \$${2:-0.05}"; }

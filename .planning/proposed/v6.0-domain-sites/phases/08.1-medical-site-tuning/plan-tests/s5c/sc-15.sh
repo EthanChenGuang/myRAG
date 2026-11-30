@@ -10,13 +10,14 @@ fh="$hc"
 # owner decision D-38 (gates amendment paragraph 17): no step of the plan is automatic. os <LABEL> <k> [date] is a step's own owner
 # start line; h1 [cap] is the read of the host's terms (step 1 of label FT-TRAIN) as the owner starts it in task 1.
 os() { echo "$1 step $2 owner start: ${3:-2026-12-07}"; }
+oco() { echo "FT-DATA command $1 owner start: ${2:-2026-12-07}"; }
 h1() { echo "FT-TRAIN cap approved: \$${1:-15.00} (2026-12-01)"; echo 'FT-TRAIN owner start: 2026-12-06'; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; os FT-TRAIN 1 2026-12-06; act FT-TRAIN 1; }
 without() { grep -v "^$1"; }
 # the lines of task 1 on the runnable path: t1 [C1 line] [FT-TRAIN cap]
 t1() { reg_block; echo "$HS"; echo "${1:-$C1T}"; MB; echo "$HOST"; h1 "${2:-15.00}"; ev E7 E6 E3; }
 # the lines of task 2: d_head (owner part, export), d_gen [projection] [estimate] [actual], d_rest [filter proj] [audit] ...
 d_cap() { echo 'FT-DATA cap approved: $10.00 (2026-12-01)'; echo "fine-tune tool configuration: finetune.medical.json sha256 $fh"; }
-d_head() { d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'
+d_head() { d_cap; echo 'FT-DATA owner start: 2026-12-07'; oco organisation; oco 'ingest dry run'; oco 'ingest batch'; echo 'training guard: training tenant (documents=700)'; oco 'consent grant'; echo 'consent recorded: scope deployment (2026-12-07)'
   est FT-DATA 1 0.00 read supabase 1 certain read-only export; os FT-DATA 1; echo "train-role check: non-train documents in bundle train split = ${2:-0}"; act FT-DATA 1; echo "generation projection: \$${1:-2.40}"; }
 d_gen() { est FT-DATA 2 "${1:-2.40}" 'model call' anthropic 5000 "${3:-certain}" 'no site change' generate; os FT-DATA 2; echo 'generated queries: 4800'; act FT-DATA 2 "${2:-2.31}"; }
 d_proj() { echo "filter projection: \$${1:-1.20}"; echo "mining audit budget: \$${2:-0.05}"; }
@@ -153,7 +154,9 @@ t 15c2a PASS 15-1 'no price on record: the task 1 check'
 t 15c2c PASS 15-4 'no price on record: task 3 skipped'
 { t1; d_cap; nr 'owner decision'; } | rec 15-finetune.md
 t 15c3 PASS 15-2 'the owner did not start the first commands'
-{ t1; d_cap; nr 'owner decision'; echo 'training guard: training tenant (documents=700)'; } | rec 15-finetune.md
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; oco organisation; oco 'ingest dry run'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'; } | rec 15-finetune.md
+t 15cmd FAIL 15-2 'training guard and ingest batch without command owner start line'
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; oco organisation; oco 'ingest dry run'; echo 'training guard: training tenant (documents=700)'; echo "train-role check: non-train documents in bundle train split = 0"; act FT-DATA 1; echo 'consent recorded: scope deployment (2026-12-07)'; oco 'consent grant'; } | rec 15-finetune.md
 t 15c3b FAIL 15-2 'owner decision, and a training guard without an owner start'
 { t1; d_head 12.00; nr cap; d_end 0.40; } | rec 15-finetune.md
 t 15c4 PASS 15-2 'stop at the first projection: above the cap'
