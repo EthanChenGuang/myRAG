@@ -27,9 +27,27 @@ status: waiting
 - Task 2 verify: pass.
 - Task 3: re-read at 10:33Z, `rag-leg` still has no environment variables. Verify fails as expected; the plan waits (rule V-14).
 
-## Owner action
+## Update 2026-11-30 11:21Z (resume after the account switch)
 
-1. Vercel `rag-leg`: add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (Sensitive) from `myrag-legal` Project Settings → API (OWNER-STEPS Part 1 step 3.4), and link the repository with a non-existent production branch such as `legal-site-release` (steps 3.2 and 3.6). Never paste the values into a chat.
+- Status: still blocked. Nothing on `rag-leg` could be re-read: this session's Vercel connector is not authenticated (needsAuth), the Vercel API answers 403 without a token, and GitHub carries no Vercel status or deployment for any project (the sites deploy from the CLI), so a git link cannot be seen from GitHub either. No call was made to Vercel or the Management API, so the operations log is unchanged. Last real read: 10:33Z, no variables.
+
+## Owner checklist
+
+Vercel project `rag-leg` (`prj_AZnsLF0LGy83cIqWAv7lqfLVvsgw`), in the team that owns `rag-med`. Pages: `https://vercel.com/<team-slug>/rag-leg/settings/environment-variables` and `https://vercel.com/<team-slug>/rag-leg/settings/git`, where `<team-slug>` is the part after `vercel.com/` in the `rag-med` dashboard URL.
+
+1. [ ] Environment Variables: add for Production, Preview and Development, values from the Supabase dashboard → `myrag-legal` → Project Settings → API (never paste them into a chat):
+   - `NEXT_PUBLIC_SUPABASE_URL` (Project URL)
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (anon / publishable key)
+   - `SUPABASE_SERVICE_ROLE_KEY` (service role key, mark Sensitive)
+2. [ ] Git: Connect Git Repository → GitHub → `EthanChenGuang/myRAG`.
+3. [ ] Git, same page, right after step 2: Production Branch = `legal-site-release` (the branch must not exist; do not create it).
+4. [ ] Leave Deployment Protection → Vercel Authentication on. No deploy is needed for 10-01.
+5. [ ] So a session can do the re-check: connect the Vercel connector for the account that runs the next session (Cursor desktop IDE → MCP → Vercel → authenticate), then say "rag-leg 好了".
+
+## Questions for the owner
+
+- Decision 25: keep USD 67 (site-arms, index-l, scorecard, public-test, terminology), or 全部批准 USD 141.50 (adds public-dev, prompt, ft-pilot, ft-stage1, query-vectors, gpu)?
+- Decision 27: GPU host for the one training run (plan 10-18, inside the USD 25 `gpu` cap): RunPod Secure Cloud or Lambda? (Matters only if `gpu` is approved.)
 
 ## Resume
 
