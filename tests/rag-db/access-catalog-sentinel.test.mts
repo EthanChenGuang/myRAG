@@ -253,6 +253,10 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
     functions: ['rag_cache_resolve_sources', 'rag_cache_sources_current'],
   },
   {
+    reason: 'Document list helper (1017): integer counts of current ready chunks for document ids the list route already selected under its tenant and access filters; returns those ids and counts, no content.',
+    functions: ['rag_document_chunk_counts'],
+  },
+  {
     reason: 'Query-time helper: version labels of documents a filtered leg already returned; it takes only those ids and returns no content.',
     functions: ['rag_document_versions'],
   },
