@@ -233,7 +233,35 @@ def run4():
     scenario("B02.4-same", "FAIL", "the commit that last changed the first file also added the later file", "W4-7: the amendment and the registration record in one commit", c, repo="same", files=full("same"), commit=RM)
 
 
+def run8():
+    """Plan check, iteration 5 (stage 8b): C5-2 and the sentence on titles (tasks 1 and 4)."""
+    cmds = [("1", command("02", 1)), ("2", command("02", 2)), ("3", command("02", 3, 0)), ("4", command("02", 4, 0))]
+    done = lambda inv, repo="base", rm=None, ops=None: dict(repo=repo, commit=RM, files=with_n10({"02-inventory.md": inv, "README.md": readme(repo) if rm is None else rm, **(OPS("02") if ops is None else ops)}))
+    title = ["# Inventory of the medical project and its deployment (plan 08.1-02)", "", "This record holds counts, names and hashes only; a value of the secret class is written set or not set.", ""]
+    rm = ["# Phase 8.1 live records: the registration", "", "The records of this directory hold counts, names, hashes and dates only.", ""] + readme()
+    pend = refb("no (pending)", RAG_INJECTION_CHECK="pending")
+    finished("02", cmds, [("fin", "every value confirmed, the registration record committed", done(INV2 + refb())),
+                          ("doc", "each record with its header and its privacy sentence, the operations log with one line per call", done(title + INV2 + refb(), rm=rm, ops=ops_log("02"))),
+                          ("pend", "one value of reference (b) pending", done(INV2 + pend)),
+                          ("corr", "a corrected value after its amendment commit", done(INV2 + refb(RAG_RERANKER="corrected cohere"), "refb")),
+                          ("doct", "another doc type, the eight runner files amended", done(swap(INV2, "doc type: general", "doc type: leaflet") + refb(), "doct"))])
+    fin = INV2 + refb()
+    f = lambda lines: done(lines)["files"]
+    later("02", "1", cmds[0][1], [("chunks", fin, "- chunks: 7"), ("site", fin, "SITE-02: gap: grants"), ("closing", fin, "inventory recorded: no"), ("route", fin, "| cli route | blocked |")], f, commit=RM)
+    later("02", "2", cmds[1][1], [("contract", fin, "golden v1 contract: invalid (3 errors)"), ("sel", fin, "selection population: 1 (answerable 1, no-answer 0)"), ("closing", fin, "golden v1 recorded: no")], f, commit=RM)
+    later("02", "3", cmds[2][1], [("doc", fin, "doc type: leaflet"), ("closing", fin, "- reference (b) recorded: no")], f, commit=RM)
+    scenario("C02.3-refb", "FAIL", "reference (b) RAG_RERANKER needs exactly one line", "C5-2: the finished record next to a second line of a value of reference (b), under the command of task 3", cmds[2][1],
+             **done(fin + ["reference (b) RAG_RERANKER: pending (2026-12-03)"]))
+    later("02", "4", cmds[3][1], [("closing", fin, "reference (b) recorded: no")], f, commit=RM)
+    scenario("C02.4-push", "FAIL", KEYED, "the registration record next to 'registration pushed: no'", cmds[3][1], **done(fin, rm=readme() + ["registration pushed: no"]))
+    # the sentence of task 4: a title of the registration record that begins with a key the command reads
+    scenario("H02.4-commit", "FAIL", KEYED, "a title that begins with a key: '# Registration commit: see below'", cmds[3][1], **done(fin, rm=["# Registration commit: see below", ""] + readme()))
+    scenario("H02.4-ref", "FAIL", KEYED, "a sentence that begins with a key: 'Reference (a): and reference (b)'", cmds[3][1], **done(fin, rm=readme() + ["Reference (a): and reference (b)"]))
+    scenario("H02.4-block", "FAIL", "looks like", "a title that repeats the first line of the block: '# Registered before run'", cmds[3][1], **done(fin, rm=["# Registered before run", ""] + readme()))
+
+
 if __name__ == "__main__":
     run()
     run4()
+    run8()
     sys.exit(finish())

@@ -136,7 +136,51 @@ def run4():
     scenario("X07-id5", "FAIL", "no number at 'runs/label=V0/mean_diff_mrr'", "V0's entry lacks one of the five differences", c, files=f2(T7 + VERDICT7, nokey))
 
 
+def run8():
+    """Plan check, iteration 5 (stage 8b): C5-2, and the header, the table and the sentences of tasks 1 and 2."""
+    cmds = [("1a", command("07", 1, 0)), ("1b", command("07", 1, 1)), ("2", command("07", 2))]
+    f = lambda r, j=J7, ops=None: {"07-tracer.md": r, "07-tracer.json": j, **README7, **(OPS("07") if ops is None else ops)}
+    fin = T7 + VERDICT7
+    title = ["# One arm against both references, end to end (plan 08.1-07)", "", "This record holds hashes, counts and metrics only: no question, no answer and no corpus text.", ""]
+    head = ["| arm | recall_at_5 | recall_at_10 | mrr | all_evidence_recall_at_10 | correct_refusal_rate | false_answer_rate | false_refusal_rate | p50 ms (1000) | p95 ms (2000) | run-to-run |",
+            "|-----|------|------|------|------|------|------|------|------|------|------|"]
+    nums = " 0.710 | 0.800 | 0.620 | 0.550 | 0.900 | 0.040 | 0.050 | 600 | 1500 |"
+    table = lambda b="stable": head + ["| arm REF-A |" + nums + " stable |", "| arm REF-B (mean of its three runs) |" + nums + " %s |" % b, "| arm V0 |" + nums + " |"]
+    said = ["The first expectation written in advance held: the Italian-language arm equals reference (b) within the band.", "The second expectation held as well: reference (b) stands above reference (a)."]
+
+    def doc(lines=T7, b="stable", rows=None, extra=()):
+        """The record as tasks 1 and 2 describe it: title and privacy sentence, the lines of task 1, then the table, the
+        latency lines below it, the reading of REF-B.1, the two sentences and the verdict."""
+        return title + lines + VERDICT7[:2] + (table(b) if rows is None else rows) + VERDICT7[2:5] + list(extra) + VERDICT7[5:6] + said + VERDICT7[6:]
+
+    differs = after(swap(fin, "V0 identity with REF-B: equal within band", "V0 identity with REF-B: differs"), "V0 identity with REF-B", "V0 identity differing metrics: recall_at_10, mrr")
+    jd = {"runs": [dict(r, mean_diff_recall_at_10=-0.08, worst_slice_diff=-0.09, mean_diff_mrr=-0.03) if r["label"] == "V0" else r for r in J7["runs"]]}
+    unst = swap([l.replace("recall_at_10=0.004000", "recall_at_10=0.010000") if l.startswith("REF-B spread") else l for l in T7], "REF-B stability: stable", "REF-B stability: unstable (recall_at_10)")
+    finished("07", cmds, [("fin", "seven valid runs and the verdict", dict(files=f(fin))),
+                          ("doc", "with its title, the table, the latency lines below it and the two sentences", dict(files=f(doc(), ops=ops_log("07")))),
+                          ("unst", "REF-B unstable, said in words in its row of the table", dict(files=f(doc(unst, "unstable (recall_at_10)")))),
+                          ("diff", "the identity reading 'differs' with its metric line", dict(files=f(differs, jd))),
+                          ("skip", "the owner started nothing", dict(files=f(title + SKIP7, JEMPTY, ops_log("07"))))])
+    later("07", "1a", cmds[0][1], [("cost", fin, "measured cost per run: embeddings $0.00 rerank $0.00"), ("probe", fin, "- V0 probe: effective_config_hash=other stages=search:ok")], f)
+    scenario("C07.1a-spend", "FAIL", "needs a cap line and exactly one spend line", "C5-2: the finished record next to a second spend line, under the first command of task 1", cmds[0][1], files=f(fin + ["TRACER spend: $9.90"]))
+    later("07", "1b", cmds[1][1], [("values", fin, "deployment values recorded: 0 names sha256 " + HD), ("restore", fin, "- deployment restored: no"), ("base", fin, "| baseline ref-b sha256 | " + HD + " |"),
+                                   ("items", fin, "REF-A items differing between runs: 400 of 476")], f)
+    later("07", "2", cmds[2][1], [("verdict", fin, "- tracer: fail (restore)"), ("manifest", fin, "stable manifest: no"), ("lat", fin, "Latency V0: outside budgets")], f)
+    # the sentences of tasks 1 and 2
+    scenario("H07.2-title", "FAIL", "with another value than the line the check reads", "a title that begins with a key: '# Tracer: one arm against both references'", cmds[2][1],
+             files=f(["# Tracer: one arm against both references", ""] + doc()[2:]))
+    cell = table()[:2] + ["| arm REF-A |" + nums + " REF-A stability: stable |"] + table()[3:]
+    scenario("H07.1b-cell", "FAIL", "looks like", "the stability line of G07-8 repeated in a cell of the table", cmds[1][1], files=f(doc(rows=cell)))
+    scenario("H07.2-cell", "FAIL", "looks like", "the same under the command of task 2", cmds[2][1], files=f(doc(rows=cell)))
+    scenario("H07.2-twice", "FAIL", "REF-A stability line: expected exactly one line, found 2", "the stability line of G07-8 repeated on a line of its own below the table", cmds[2][1], files=f(doc(extra=["REF-A stability: stable"])))
+    lat = table()[:2] + ["| arm REF-A |" + nums + " latency REF-A: inside budgets |"] + table()[3:]
+    scenario("H07.2-lat", "FAIL", "looks like", "a latency line written in a cell of the table, not on a line of its own", cmds[2][1], files=f(title + T7 + VERDICT7[:2] + lat + VERDICT7[3:5] + VERDICT7[5:6] + said + VERDICT7[6:]))
+    row = table()[:2] + ["| REF-A stability | stable |"] + table()[2:]
+    scenario("H07.1b-row", "FAIL", "looks like", "a table row that begins with a key: '| REF-A stability | stable |'", cmds[1][1], files=f(doc(rows=row)))
+
+
 if __name__ == "__main__":
     run()
     run4()
+    run8()
     sys.exit(finish())

@@ -99,6 +99,53 @@ def run():
     s9("09.2-C6", "FAIL", "lacks one of recall_at_10", "C6 through task 2: no figures in the number file", Q_ALL + END, {"runs": [num(a, figures=False) for a in ("V1", "L0", "L1")]}, [PRICE])
 
 
+def run8():
+    """Plan check, iteration 5 (stage 8b): C5-2, and the table and the sentence of task 2."""
+    DEFAULT_FILES.update(T9)
+    cmds = [(str(n), command("09", n)) for n in (1, 2)]
+    reg_lines = lambda price: EGRESS_OK + ["L0 against REF-B: 2026-12-10, record eval/reports/phase-08.1-live/09-query-arms.md", price]
+    f = lambda r, j=J9, ops=None: {"09-query-arms.md": r, "09-query-arms.json": j, **(OPS("09") if ops is None else ops)}
+    title = ["# The query-side arms V1, L0 and L1 (plan 08.1-09)", ""]
+    head = ["| arm | recall_at_5 | recall_at_10 | mrr | all_evidence_recall_at_10 | correct_refusal_rate | false_answer_rate | false_refusal_rate | p50 ms | p95 ms |", "|-----|------|------|------|------|------|------|------|------|------|"]
+    nums = " 0.710 | 0.800 | 0.620 | 0.550 | 0.900 | 0.040 | 0.050 | 600 | 1500 |"
+    paired = ["| arm | slice | recall_at_5 | recall_at_10 | mrr | correct_refusal_rate | false_refusal_rate |", "|-----|-------|------|------|------|------|------|",
+              "| arm V1 | overall | +0.001 [-0.010, +0.012] | +0.002 [-0.010, +0.014] | +0.000 [-0.008, +0.008] | +0.000 [-0.010, +0.010] | +0.000 [-0.010, +0.010] |",
+              "| arm V1 | category:general | +0.001 [-0.012, +0.014] | +0.002 [-0.012, +0.016] | +0.000 [-0.010, +0.010] | +0.000 [-0.010, +0.010] | +0.000 [-0.010, +0.010] |",
+              "| arm L0 | overall | -0.030 [-0.055, -0.005] | -0.031 [-0.058, -0.004] | -0.022 [-0.047, +0.003] | +0.000 [-0.010, +0.010] | +0.000 [-0.010, +0.010] |"]
+    said = ["The expectation written in advance held: the local reranker arms stand below REF-B."]
+    all_rows = head + ["| arm V0 (from the tracer) |" + nums, "| arm V1 |" + nums, "| arm L0 |" + nums, "| arm L1 |" + nums] + paired
+    mix_rows = head + ["| arm V0 (from the tracer) |" + nums, "| arm V1 |" + nums, "| arm L0 | run not valid (stage not served) |", "| arm L1 | not run (cap) |"] + paired[:4]
+    end_all = lambda rows=all_rows, lat=LAT: Q_ALL + rows + lat + said + [PRICE, "query-side arms recorded"]
+    end_mix = lambda rows=mix_rows: Q_MIX + rows + LAT[:1] + said + [NM, "query-side arms recorded"]
+    plain = Q_ALL + LAT + [PRICE, "query-side arms recorded"]
+    q_eg = query(["V1: not run (egress decision)"] + arm_ok("L0", "shown worse") + arm_ok("L1", "shown worse"), e1=False)
+    no_e1 = [l for l in EGRESS_OK if not l.startswith("E1 evaluation")]
+    finished("09", cmds, [("all", "three valid arms, the price line copied to the register", dict(files=f(plain), egress=reg_lines(PRICE))),
+                          ("doc", "with a title, the table, the latency lines below it and the sentence", dict(files=f(title + end_all(), ops=ops_log("09")), egress=reg_lines(PRICE))),
+                          ("mix", "one arm not valid and one not run, each with a row that says so in words", dict(files=f(title + end_mix(), JMIX), egress=reg_lines(NM))),
+                          ("v1out", "V1 not run (egress decision), the two local arms ran",
+                           dict(files=f(q_eg + LAT[1:] + [PRICE, "query-side arms recorded"], {"runs": [num("L0"), num("L1")]}), egress=no_e1 + reg_lines(PRICE)[len(EGRESS_OK):])),
+                          ("skip", "the owner started nothing", dict(files=f(title + Q_SKIP, JEMPTY, ops_log("09")))),
+                          ("egress", "no arm may run: row E3 holds no allowed line", dict(files=f(Q_EGRESS, JEMPTY), egress=NO_E3))])
+    kw = dict(egress=reg_lines(PRICE))
+    later("09", "1", cmds[0][1], [("restore", plain, "deployment restored: no"), ("values", plain, "- deployment values recorded: 0 names sha256 " + HD), ("read", plain, "| L0 vs REF-B recall_at_10 | shown better |")], f, **kw)
+    scenario("C09.1-spend", "FAIL", "needs a cap line and exactly one spend line", "C5-2: the finished record next to a second spend line, under the command of task 1", cmds[0][1], files=f(plain + ["QUERY spend: $9.90"]), **kw)
+    scenario("C09.1-base", "FAIL", KEYED, "C5-2: the finished record next to a second baseline hash line, under the command of task 1", cmds[0][1], files=f(plain + ["baseline ref-b sha256: " + HC]), **kw)
+    later("09", "2", cmds[1][1], [("closing", plain, "query-side arms recorded: no"), ("lat", plain, "Latency V1: outside budgets"), ("price", plain, "- L0 price of no egress: not measured (not run)")], f, **kw)
+    # the sentences of task 2: what stands in the table and what stands on a line of its own
+    line_in_cell = [r.replace("| arm L1 | not run (cap) |", "| arm L1 | L1: not run (cap) |") for r in mix_rows]
+    scenario("H09.2-line", "FAIL", "looks like", "the registered not-run line of an arm repeated in a cell of the table", cmds[1][1], files=f(title + end_mix(line_in_cell), JMIX), egress=reg_lines(NM))
+    bare = [r.replace("| arm L1 | not run (cap) |", "| L1 | not run (cap) |") for r in mix_rows]
+    scenario("H09.1-row", "FAIL", "looks like", "a table row that begins with the arm's label and reads as its not-run line: '| L1 | not run (cap) |'", cmds[0][1], files=f(title + end_mix(bare), JMIX), egress=reg_lines(NM))
+    twice = Q_MIX + mix_rows + ["L1: not run (cap)"] + LAT[:1] + said + [NM, "query-side arms recorded"]
+    scenario("H09.2-twice", "FAIL", "L1: a run line and a not-run line together, or one of them twice", "the registered not-run line repeated on a line of its own below the table", cmds[1][1], files=f(twice, JMIX), egress=reg_lines(NM))
+    lat_cell = head + ["| arm V1 |" + nums + " latency V1: inside budgets |"]
+    scenario("H09.2-lat", "FAIL", "looks like", "a latency line written in a cell of the table, not on a line of its own", cmds[1][1], files=f(title + end_all(lat_cell, LAT[1:])), **kw)
+    scenario("H09.1-label", "FAIL", "with another value than the line the check reads", "a title that begins with the label, on a record that did not run: '# QUERY: the query-side arms'", cmds[0][1],
+             files=f(["# QUERY: the query-side arms", ""] + Q_SKIP, JEMPTY))
+
+
 if __name__ == "__main__":
     run()
+    run8()
     sys.exit(finish())

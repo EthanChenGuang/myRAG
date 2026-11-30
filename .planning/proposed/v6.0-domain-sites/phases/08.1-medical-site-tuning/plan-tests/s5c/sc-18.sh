@@ -280,3 +280,11 @@ t E5-f13 FAIL 18-3 "lower-case contradicting s-4 line"
 t E5-f14 FAIL 18-3 "bulleted contradicting verdict and failing rules"
 { cat "$work/18-better.md"; echo '> S-3: fail (faithfulness)'; } | rec 18-scorecard.md
 t E5-f15 FAIL 18-3 "quoted contradicting S-3"
+# gates amendment paragraph 16, "What follows for a record": the scorecard tables of task 3
+mk18 better
+tab18() { echo '| metric | arm REF-A | arm REF-B | arm CAND |'; echo '|---|---|---|---|'; echo '| metric recall_at_10 | 0.71 | 0.78 | 0.84 |'; echo '| stage retrieval_total p95 | 1400 | 1500 | 1450 |'; }
+{ cat "$work/18-better.md"; tab18; } | rec 18-scorecard.md
+t N16-18t PASS 18-3 "the record with scorecard tables whose rows begin with the words 'metric' and 'stage'"
+{ cat "$work/18-better.md"; tab18; echo '| S-4 | pass | 0.03 |'; } | rec 18-scorecard.md
+t N16-18f FAIL 18-3 "a table row that begins with a rule id and its reading"
+cp "$work/18-better.md" "$repo/$L/18-scorecard.md"

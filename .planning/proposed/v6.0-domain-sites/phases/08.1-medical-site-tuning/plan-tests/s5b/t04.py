@@ -130,7 +130,24 @@ def run5():
         scenario("K4.2-%d" % i, "FAIL", FORM, "A5-1: the truthful record of task 2 next to %r" % x, c, files=f(R4b + [x]))
 
 
+def run8():
+    """Plan check, iteration 5 (stage 8b): C5-2 and the sentence on titles."""
+    cmds = [(str(n), command("04", n)) for n in (1, 2, 3)]
+    f = lambda r, ops=None: {"02-inventory.md": INV2, "04-readiness.md": r, "04-grants.json": grants(), **(OPS("04") if ops is None else ops)}
+    title = ["# Readiness of the medical database and the deployment (plan 08.1-04)", ""]
+    finished("04", cmds, [("fin", "the three tasks' lines", dict(files=f(R4c))), ("doc", "with its header, the operations log with one line per call", dict(files=f(title + R4c, ops_log("04")))),
+                          ("skip", "the owner started nothing", dict(files={"04-readiness.md": title + NOTRUN, **ops_log("04")}))])
+    later("04", "1", cmds[0][1], [("g2", R4c, "G04-2: fail (3)"), ("reapply", R4c, "- re-apply: error 42P07"), ("g1", R4c, "| G04-1 | fail (0904) |"), ("cov", R4c, "grants coverage: objects=5 applied names=3 applied names missing=2")], f)
+    later("04", "2", cmds[1][1], [("stale", R4c, "stale chunks: 12"), ("g3", R4c, "| G04-3 | fail (10 of 2000 ready) |"), ("lex", R4c, "Lexstats check: exit 1"), ("before", R4c, "ready before the batch: 2000 of 2000")], f)
+    later("04", "3", cmds[2][1], [("closing", R4c, "eval route ready: no"), ("g6", R4c, "- G04-6: fail (3 candidates)")], f)
+    scenario("H04.1-label", "FAIL", "with another value than the line the check reads", "a title that begins with the label, on a record that did not run: '# READINESS: database and index'", cmds[0][1],
+             files={"04-readiness.md": ["# READINESS: database and index", ""] + NOTRUN, **OPS("04")})
+    scenario("H04.3-rule", "FAIL", "looks like", "a section title that begins with a rule id: '## G04-2: grants'", cmds[2][1], files=f(["## G04-2: grants"] + R4c))
+    scenario("H04.1-mig", "FAIL", "looks like", "a sentence that begins with a key: 'Migrations applied: see below'", cmds[0][1], files=f(["Migrations applied: see below"] + R4c))
+
+
 if __name__ == "__main__":
     run()
     run4()
+    run8()
     sys.exit(finish())

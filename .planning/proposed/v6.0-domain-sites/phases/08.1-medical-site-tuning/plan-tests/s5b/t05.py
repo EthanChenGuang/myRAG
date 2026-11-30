@@ -78,7 +78,24 @@ def run4():
     scenario("B05.2-norev-steps", "FAIL", "'G05: not met: no reviewer' excludes a line", "I4-2 on task 2: no reviewer, with a cap line and step lines", c, files={"05-review-setup.md": DECL[:-1] + NOREV})
 
 
+def run8():
+    """Plan check, iteration 5 (stage 8b): C5-2 and the sentence on titles."""
+    cmds = [(str(n), command("05", n)) for n in (1, 2)]
+    f = lambda r, ops=None: {"02-inventory.md": INV2, "05-review-setup.md": r, "03-split-record.md": S2, **(OPS("05") if ops is None else ops)}
+    title = ["# Reviewer set-up and the two packs (plan 08.1-05)", ""]
+    finished("05", cmds, [("works", "the review path works, the packs delivered", dict(files=f(R5b))), ("doc", "with a title, the operations log with one line per call", dict(files=f(title + R5b, ops_log("05")))),
+                          ("blocked", "the review path blocked, with its kind", dict(files=f(R5blk))), ("norev", "no reviewer: the one line", dict(files={"05-review-setup.md": NOREV})),
+                          ("decl", "the owner started nothing", dict(files={"05-review-setup.md": title + DECL, **ops_log("05")}))])
+    later("05", "1", cmds[0][1], [("switch", R5b, "review switches on: none (kept for the phase, owner decision M2)"), ("sample", R5b, "- sample: 10 (no-answer 5, multi-evidence 5, seeded 0)"),
+                                  ("values", R5b, "deployment values read: 0 names"), ("pack", R5b, "| golden v1 pack sha256 | " + HD + " |"), ("built", R5b, "review packs built: no")], f)
+    later("05", "2", cmds[1][1], [("deliv", R5b, "review packs delivered: never"), ("role", R5b, "- reviewer role: none (2026-12-07)"), ("path", R5b, "Review path: blocked")], f)
+    scenario("H05.1-label", "FAIL", "with another value than the line the check reads", "a title that begins with the label, on a record that did not run: '# REVIEW: reviewer set-up'", cmds[0][1],
+             files={"05-review-setup.md": ["# REVIEW: reviewer set-up", ""] + DECL})
+    scenario("H05.1-sample", "FAIL", "looks like", "a sentence that begins with a key: 'Sample: the golden v1 pack'", cmds[0][1], files=f(["Sample: the golden v1 pack"] + R5b))
+
+
 if __name__ == "__main__":
     run()
     run4()
+    run8()
     sys.exit(finish())

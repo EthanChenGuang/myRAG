@@ -106,3 +106,11 @@ mk18 better
 t W-f1 FAIL 19-1 "a decision record although the scorecard waits and has no verdict"
 t W-f1b FAIL 19-2 "the same on the task 2 check"
 mk18 better; { p19; p19d; } | rec 19-decision.md
+# gates amendment paragraph 16, "What follows for a record": the sections and the settings table of task 1
+mk18 better
+tab19() { echo '## Proposed settings in detail'; echo '| variable | value | evidence |'; echo '|---|---|---|'; echo "| ${1-variable }RAG_PIPELINE | v2 | arm L1, 13-candidate.md |"; echo "| ${1-variable }RAG_SYSTEM_PROMPT | approved text | 14-answers.md |"; }
+{ p19 | grep -v '^decision record drafted'; tab19; echo 'decision record drafted'; } | rec 19-decision.md
+t N16-19t PASS 19-1 "the record with a heading and a settings table whose rows begin with the word 'variable'"
+{ p19 | grep -v '^decision record drafted'; tab19 ''; echo 'decision record drafted'; } | rec 19-decision.md
+t N16-19f FAIL 19-1 "a table row that begins with the key of the prompt line"
+mk18 better; { p19; p19d; } | rec 19-decision.md

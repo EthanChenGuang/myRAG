@@ -64,7 +64,23 @@ def run4():
     scenario("B03.1-fixed", "FAIL", "with another value than the line the check reads", "'split record fixed before any new item: yes' next to '...: no'", c, files=f(S1 + ["split record fixed before any new item: no"]))
 
 
+def run8():
+    """Plan check, iteration 5 (stage 8b): C5-2 and the sentence on titles."""
+    cmds = [(str(n), command("03", n)) for n in (1, 2)]
+    f = lambda s: {"02-inventory.md": INV2, "03-split-record.md": s}
+    doc = (["# Split record of the medical corpus (plan 08.1-03)", "", "This record holds counts and hashes only: no group key, no document name, no question and no text.", ""] + S2[:-1]
+           + ["Selection on golden v1 has read questions about VERDICT documents (70 items, the count above); the real items are new questions.", S2[-1]])
+    finished("03", cmds, [("fin", "both tasks' lines", dict(files=f(S2))), ("doc", "with its header, the privacy sentence and the sentence on golden v1", dict(files=f(doc))),
+                          ("later", "a later re-run: the review record was committed after the split record", dict(repo="rev5a", files={**f(S2), **REVIEW}))])
+    later("03", "1", cmds[0][1], [("two", doc, "no group in two roles: no"), ("file", doc, "- every file in one group: no"), ("groups", doc, "groups: TRAIN=60 SELECT=20 VERDICT=20"),
+                                  ("hash", doc, "| split record sha256 | " + HD + " |")], f)
+    later("03", "2", cmds[1][1], [("closing", doc, "split record recorded: no"), ("list", doc, "train document list: 9 documents sha256 " + HD)], f)
+    scenario("H03.1-groups", "FAIL", KEYED, "a title that begins with a key: 'Groups: the three roles'", cmds[0][1], files=f(["Groups: the three roles"] + doc))
+    scenario("H03.2-docs", "FAIL", KEYED, "a sentence that begins with a key: 'Documents: counted per role'", cmds[1][1], files=f(doc[:-1] + ["Documents: counted per role", doc[-1]]))
+
+
 if __name__ == "__main__":
     run()
     run4()
+    run8()
     sys.exit(finish())

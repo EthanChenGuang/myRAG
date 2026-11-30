@@ -160,3 +160,50 @@ for extra in 'prompt with notice: not adopted' '- prompt with notice: not adopte
   j14 "$(arm_json A-REF-B)" "$(arm_json A-CAND)" "$(arm_json A-CAND-P 0.90 0.88 0 0.9 0.06)"
   t "K14[$extra]" FAIL 14-3 "C5-1: a contradicting line appended"
 done
+# plan check iteration 5, finding C5-2: the command of task 3 runs the commands of tasks 1 and 2 again, word for word, before its
+# own checks. (1) The text of the chain equals the two commands. (2) The four records of the reviewer's list that the command of
+# task 3 did not read now fail it, and each fails the command of the task that reads its key. (3) The truthful finished record of
+# every end state of task 2 passes the chained command.
+c14a="$(sed 's/ # \[HEAD=.*$//' "$S/cmds/14-1.sh")"; c14b="$(sed 's/ # \[HEAD=.*$//' "$S/cmds/14-2.sh")"
+total=$((total + 1))
+if grep -qF -- "( $c14a ) && ( $c14b ) && " "$S/cmds/14-3.sh"; then echo "C5-2-chain PASS ok   the command of task 3 begins with the commands of tasks 1 and 2, word for word"
+else bad=$((bad + 1)); echo "C5-2-chain UNEXPECTED the command of task 3 does not begin with the commands of tasks 1 and 2 as the plan holds them"; fi
+for extra in 'ANSWERS spend: $19.00' 'judge ran: arms=2 items=600' 'placeholder count: 0' '- placeholder count: 0'; do
+  { base14; echo "$extra"; } | rec 14-answers.md
+  j14 "$(arm_json A-REF-B)" "$(arm_json A-CAND)" "$(arm_json A-CAND-P 0.90 0.88 0 0.9 0.06)"
+  t "K14[$extra]" FAIL 14-3 "C5-2: a line of a key of task 1 or 2 appended; the chained command of task 3"
+done
+for extra in 'ANSWERS spend: $19.00' 'judge ran: arms=2 items=600'; do
+  { base14; echo "$extra"; } | rec 14-answers.md
+  t "K14b[$extra]" FAIL 14-2 "C5-2: the same record on the command of task 2, which reads the key"
+done
+for extra in 'placeholder count: 0' '- placeholder count: 0'; do
+  { base14; echo "$extra"; } | rec 14-answers.md
+  t "K14a[$extra]" FAIL 14-1 "C5-2: the same record on the command of task 1, which reads the key"
+done
+closing14() { none14; echo 'prompt with notice: not adopted (not measured)'; echo 'answers recorded'; }
+j14
+{ p14_head; p14_prompt; not4 'owner decision'; echo 'deployment restored: yes (unchanged)'; closing14; } | rec 14-answers.md
+t C5-2-t1 PASS 14-3 "end state: the label has its owner start, the owner started no answer step; readings none"
+{ p14_head; p14_prompt; vals ANSWERS 1; probe A-REF-B; echo 'judge family conflict'; echo 'ANSWERS: not run (precondition)'; not4 precondition; p14_end 0.40; closing14; } | rec 14-answers.md
+t C5-2-t2 PASS 14-3 "end state: judge family conflict after the probe run; readings none"
+{ p14_head; p14_prompt; p14_probe; echo 'answer set: full items=300'; probe A-REF-B; run_line A-REF-B no; inj_line A-REF-B; echo 'A-REF-B invalid: incomplete run'; not4 'owner decision' 'A-CAND A-CAND-L A-CAND-P'; echo 'judge ran: arms=0 items=0'; p14_end 1.10; closing14; } | rec 14-answers.md
+t C5-2-t3 PASS 14-3 "end state: the one run is invalid; readings none"
+{ p14_head; p14_prompt; p14_probe 0.20 32.00 12.50; p14_runs 4.50 4.40 | sed 's/answer set: full items=300/answer set: sample-150 items=150/; s/items=900/items=450/g'; p14_read adopted; } | other_manifest | sed 's/items=300 valid/items=150 valid/' | rec 14-answers.md
+j14 "$(arm_json A-REF-B)" "$(arm_json A-CAND)" "$(arm_json A-CAND-P 0.90 0.88 0 0.9 0.06)"
+t C5-2-t4 PASS 14-3 "end state: the 150-item sample, three valid arms, adopted"
+egress 'E4 evaluation use: refused (2026-12-07)'
+j14
+{ p14_head | sed 's/^E4 evaluation use: .*/E4 evaluation use: refused (2026-12-07)/'; p14_prompt; echo 'ANSWERS: not run (egress decision)'; not4 'egress decision'; echo 'deployment restored: yes (unchanged)'; closing14; } | rec 14-answers.md
+t C5-2-t5 PASS 14-3 "end state: E4 refused after the prompt was approved; readings none"
+egress
+# the table of task 3: a row begins with the word 'arm', never with a key that a check of the plan reads
+tab14() { echo '| arm | faithfulness | answer_relevance | context_recall | invalid_citation_rate | false_answer_rate |'; echo '|---|---|---|---|---|---|'; local x; for x in A-REF-B A-CAND A-CAND-P; do echo "| ${1-arm }$x${2:-} | 0.91 | 0.88 | 0.80 | 0.00 | 0.03 |"; done; echo 'These are differences of means; the tools give no interval for a judge score.'; }
+j14 "$(arm_json A-REF-B)" "$(arm_json A-CAND)" "$(arm_json A-CAND-P 0.90 0.88 0 0.9 0.06)"
+{ base14 | grep -v '^answers recorded'; tab14; echo 'answers recorded'; } | rec 14-answers.md
+t N16-14t PASS 14-3 "the record with its table of numbers, each row beginning with the word 'arm' (all three commands, chained)"
+{ base14 | grep -v '^answers recorded'; tab14 '' ' answers'; echo 'answers recorded'; } | rec 14-answers.md
+t N16-14f FAIL 14-3 "a table row that begins with the key of an answers line"
+{ base14 | grep -v '^answers recorded'; tab14 '' ' run'; echo 'answers recorded'; } | rec 14-answers.md
+t N16-14f2 FAIL 14-3 "a table row that begins with the key of a run line"
+{ p14_head; p14_prompt; p14_probe; p14_runs; p14_read adopted; } | rec 14-answers.md

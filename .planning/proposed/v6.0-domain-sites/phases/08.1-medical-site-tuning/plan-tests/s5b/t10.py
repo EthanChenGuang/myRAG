@@ -167,6 +167,33 @@ def run():
     scenario("10.3-A4", "FAIL", "a product path differs", "A4: a committed product change", c, repo="prod", files=h(t3(repo="prod")))
 
 
+def run8():
+    """Plan check, iteration 5 (stage 8b): C5-2 and the sentence on titles."""
+    cmds = [(str(n), command("10", n)) for n in (1, 2, 3)]
+    f = lambda r, res=None, ops=None: {"10-structure-data.md": r, "10-residue.json": residue() if res is None else res, "10-import.json": IMPORT, **(OPS("10") if ops is None else ops)}
+    title = ["# Tenant data of the structure arm (plan 08.1-10)", ""]
+    files_got = ["downloaded source file 1 sha256 %s (2026-12-10)" % HA, "downloaded source file 2 sha256 %s (2026-12-10)" % HB]
+    doc = title + after(t3(), act(L, 1), *files_got)
+    # not_trusted: the amendment commit, and the new 'gates commit:' line added to the record below the first one
+    nt = after(swap(t3(), "residue recorded: trusted", "residue recorded: not_trusted"), "residue recorded: not_trusted", "gates commit: " + gates_commit("amend"))
+    finished("10", cmds, [("full", "the tenant data imported, both assumptions hold", dict(files=f(t3()))),
+                          ("doc", "with a title, a line for each downloaded file, the operations log with one line per call", dict(files=f(doc, ops=ops_log("10")))),
+                          ("a3", "assumption A3 fails, with its consequence line", dict(files=f(t3(a3=A3BAD)))),
+                          ("nt", "residue not trusted: the amendment commit and the record's second 'gates commit:' line", dict(repo="amend", files=f(nt, residue(false_removals=1)))),
+                          ("skip1", "not run in task 1: the register's last T5 line reads no", dict(files={"10-structure-data.md": title + SKIP_T1, **ops_log("10")}, licence=T5_NO)),
+                          ("skip2", "not run in task 2: the owner did not start the test ingest", dict(files={"10-structure-data.md": title + SKIP_T2, **ops_log("10")}))])
+    fin = t3()
+    later("10", "1", cmds[0][1], [("dry", fin, "rules dry run: exit 1 invalid=3"), ("conf", fin, "- conformance sample: 0 of 40"), ("hash", fin, "| header template sha256 | " + HD + " |"),
+                                  ("rows", fin, "licence rows checked: none")], f)
+    later("10", "2", cmds[1][1], [("verdict", fin, "residue recorded: not_trusted"), ("est", fin, "- STRUCT-DATA step 4 estimate: $0.00 (read; supabase; items=1; certain; read-only; run=other)")], f)
+    later("10", "3", cmds[2][1], [("closing", fin, "import recorded: no"), ("a2", fin, "A2: fails"), ("restore", fin, "- deployment restored: no"), ("dry", fin, "Attributes dry run: exit 3 invalid=12")], f)
+    scenario("H10.1-label", "FAIL", "with another value than the line the check reads", "a title that begins with the label, on a record that did not run: '# STRUCT-DATA: tenant data'", cmds[0][1],
+             files={"10-structure-data.md": ["# STRUCT-DATA: tenant data", ""] + SKIP_T1, **OPS("10")}, licence=T5_NO)
+    scenario("H10.3-a2", "FAIL", "with another value than the line the check reads", "a sentence that begins with a key: 'A2: the trigger cost of the copy'", cmds[2][1], files=f(fin[:-1] + ["A2: the trigger cost of the copy"] + fin[-1:]))
+    scenario("H10.1-file", "FAIL", "looks like", "a line for a downloaded file that begins with a key: 'Rule file sha256: see the private directory'", cmds[0][1], files=f(["Rule file sha256: see the private directory"] + fin))
+
+
 if __name__ == "__main__":
     run()
+    run8()
     sys.exit(finish())

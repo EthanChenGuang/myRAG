@@ -7,22 +7,28 @@ HOST='fine-tune host: cloud GPU per run (2026-12-06)'
 nr() { echo "fine-tune arm: not run ($1)"; }
 mem() { echo "$1" | rec 08-in-memory.md; }
 fh="$hc"
-# the lines of task 1 on the runnable path
-t1() { reg_block; echo "$HS"; echo "${1:-$C1T}"; MB; echo "$HOST"; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; act FT-TRAIN 1; ev E7 E6 E3; }
+# owner decision D-38 (gates amendment paragraph 17): no step of the plan is automatic. os <LABEL> <k> [date] is a step's own owner
+# start line; h1 [cap] is the read of the host's terms (step 1 of label FT-TRAIN) as the owner starts it in task 1.
+os() { echo "$1 step $2 owner start: ${3:-2026-12-07}"; }
+h1() { echo "FT-TRAIN cap approved: \$${1:-15.00} (2026-12-01)"; echo 'FT-TRAIN owner start: 2026-12-06'; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; os FT-TRAIN 1 2026-12-06; act FT-TRAIN 1; }
+without() { grep -v "^$1"; }
+# the lines of task 1 on the runnable path: t1 [C1 line] [FT-TRAIN cap]
+t1() { reg_block; echo "$HS"; echo "${1:-$C1T}"; MB; echo "$HOST"; h1 "${2:-15.00}"; ev E7 E6 E3; }
 # the lines of task 2: d_head (owner part, export), d_gen [projection] [estimate] [actual], d_rest [filter proj] [audit] ...
 d_cap() { echo 'FT-DATA cap approved: $10.00 (2026-12-01)'; echo "fine-tune tool configuration: finetune.medical.json sha256 $fh"; }
 d_head() { d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'
-  est FT-DATA 1 0.00 read supabase 1 certain read-only export; echo "train-role check: non-train documents in bundle train split = ${2:-0}"; act FT-DATA 1; echo "generation projection: \$${1:-2.40}"; }
-d_gen() { est FT-DATA 2 "${1:-2.40}" 'model call' anthropic 5000 "${3:-certain}" 'no site change' generate; echo 'generated queries: 4800'; act FT-DATA 2 "${2:-2.31}"; }
+  est FT-DATA 1 0.00 read supabase 1 certain read-only export; os FT-DATA 1; echo "train-role check: non-train documents in bundle train split = ${2:-0}"; act FT-DATA 1; echo "generation projection: \$${1:-2.40}"; }
+d_gen() { est FT-DATA 2 "${1:-2.40}" 'model call' anthropic 5000 "${3:-certain}" 'no site change' generate; os FT-DATA 2; echo 'generated queries: 4800'; act FT-DATA 2 "${2:-2.31}"; }
 d_proj() { echo "filter projection: \$${1:-1.20}"; echo "mining audit budget: \$${2:-0.05}"; }
-d_rest() { est FT-DATA 3 "${1:-1.20}" 'model call' anthropic 4800 certain 'no site change' filter; echo "kept pairs: ${3:-3900} of ${4:-4800}"; act FT-DATA 3 1.10
-  est FT-DATA 4 0.00 read supabase 1 certain read-only export-vectors; act FT-DATA 4
-  est FT-DATA 5 0.04 'model call' openai 3900 "${5:-certain}" 'no site change' embed-queries; echo 'query vectors: 3900'; act FT-DATA 5 0.04
-  est FT-DATA 6 "${2:-0.05}" 'model call' anthropic 200 certain 'no site change' mine; echo 'mined pairs: 3900'; act FT-DATA 6 0.03; }
-d_end() { usage FT-DATA 7; echo "FT-DATA spend: \$${1:-3.60}"; }
+d3() { est FT-DATA 3 "${1:-1.20}" 'model call' anthropic 4800 certain 'no site change' filter; os FT-DATA 3; echo "kept pairs: ${2:-3900} of ${3:-4800}"; act FT-DATA 3 1.10; }
+d4() { est FT-DATA 4 0.00 read supabase 1 certain read-only export-vectors; os FT-DATA 4; act FT-DATA 4; }
+d5() { est FT-DATA 5 0.04 'model call' openai 3900 "${1:-certain}" 'no site change' embed-queries; os FT-DATA 5; echo 'query vectors: 3900'; act FT-DATA 5 0.04; }
+d6() { est FT-DATA 6 "${1:-0.05}" 'model call' anthropic 200 certain 'no site change' mine; os FT-DATA 6; echo 'mined pairs: 3900'; act FT-DATA 6 0.03; }
+d_rest() { d3 "${1:-1.20}" "${3:-3900}" "${4:-4800}"; d4; d5 "${5:-certain}"; d6 "${2:-0.05}"; }
+d_end() { est FT-DATA 7 0.00 read usage 1 certain read-only usage-read; os FT-DATA 7; act FT-DATA 7; echo "FT-DATA spend: \$${1:-3.60}"; }
 t2() { d_head; d_gen; d_proj; d_rest; d_end; }
 # the lines of task 3: h_start [estimate], h_zero z1 z2 z3, h_done base base_number tuned_number reading [created] [due]
-h_start() { echo "FT-TRAIN cap approved: \$${2:-15.00} (2026-12-01)"; echo 'FT-TRAIN owner start: 2026-12-09'; est FT-TRAIN 2 "${1:-9.00}" training gpuhost 1 uncertain 'no site change' train-host; }
+h_start() { echo 'FT-TRAIN owner start: 2026-12-09'; est FT-TRAIN 2 "${1:-9.00}" training gpuhost 1 uncertain 'no site change' train-host; os FT-TRAIN 2 2026-12-09; }
 h_zero() { echo "zero-shot base-1: recall_at_10 ${1:-0.61}"; echo "zero-shot base-2: recall_at_10 ${2:-0.58}"; echo "zero-shot base-3: recall_at_10 ${3:-0.55}"; }
 h_done() { echo "training base: base-${1:-1}"; echo "fine-tune bundle numbers: base ${2:-0.61} tuned ${3:-0.68} (recall_at_10)"; echo "fine-tune bundle reading: ${4:-better beyond band}"
   act FT-TRAIN 2 "${7:-7.80}"; echo "FT-TRAIN spend: \$${7:-7.80}"; echo 'serving: not done in this plan (later wave; phase 9 request 19)'; echo "bundle created: ${5:-2026-12-07}; prune due: ${6:-2027-01-06}"; echo 'fine-tune arm recorded'; }
@@ -96,9 +102,9 @@ t 15b13 FAIL 15-1 'host none and no not-run line'
 { reg_block; echo "$HS"; nr 'owner decision'; } | rec 15-finetune.md
 t 15b3n FAIL 15-1 'a later stop without the copied C1 line that names training'
 egress 'E7 evaluation use: refused (2026-12-06)'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; act FT-TRAIN 1; echo 'E7 evaluation use: refused (2026-12-06)'; ev E6 E3; nr 'egress decision'; } | rec 15-finetune.md
+{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; h1; echo 'E7 evaluation use: refused (2026-12-06)'; ev E6 E3; nr 'egress decision'; } | rec 15-finetune.md
 t 15b4 PASS 15-1 'the host is refused: egress decision'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; act FT-TRAIN 1; echo 'E7 evaluation use: refused (2026-12-06)'; ev E6 E3; } | rec 15-finetune.md
+{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; h1; echo 'E7 evaluation use: refused (2026-12-06)'; ev E6 E3; } | rec 15-finetune.md
 t 15b7 FAIL 15-1 'the host is refused and the arm goes on'
 { reg_block; echo "$HS"; echo "$C1T"; MB; nr 'egress decision'; } | rec 15-finetune.md
 t 15b5 FAIL 15-1 'egress decision without a host line'
@@ -109,7 +115,7 @@ t1 | grep -v '^E6 ' | rec 15-finetune.md
 t 15b8 FAIL 15-1 'the generator host row is not copied'
 t1 | grep -v '^FT-TRAIN step 1 ' | rec 15-finetune.md
 t 15b9 FAIL 15-1 'the read of the host terms has no step lines'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; ev E7 E6 E3; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; act FT-TRAIN 1; } | rec 15-finetune.md
+{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; echo 'FT-TRAIN owner start: 2026-12-06'; ev E7 E6 E3; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; os FT-TRAIN 1 2026-12-06; act FT-TRAIN 1; } | rec 15-finetune.md
 t 15b10 FAIL 15-1 'the E7 line lies above the estimate of the terms read'
 t1 | grep -v '^C1: ' | rec 15-finetune.md
 t 15b11 FAIL 15-1 'runnable without the copied C1 line'
@@ -183,7 +189,7 @@ t 15c14b FAIL 15-2 'the mining estimate is not the audit budget'
 t 15c15 FAIL 15-2 'the later steps ran although the three amounts are above the cap'
 { t1; d_head 2.40 3; d_gen; d_proj; d_rest; d_end; } | rec 15-finetune.md
 t 15c16 FAIL 15-2 'the train-role check reads 3'
-{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; est FT-DATA 1 0.00 read supabase 1 certain read-only export; echo 'train-role check: non-train documents in bundle train split = 0'; act FT-DATA 1; echo 'consent recorded: scope deployment (2026-12-07)'; echo 'generation projection: $2.40'; d_gen; d_proj; d_rest; d_end; } | rec 15-finetune.md
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; est FT-DATA 1 0.00 read supabase 1 certain read-only export; os FT-DATA 1; echo 'train-role check: non-train documents in bundle train split = 0'; act FT-DATA 1; echo 'consent recorded: scope deployment (2026-12-07)'; echo 'generation projection: $2.40'; d_gen; d_proj; d_rest; d_end; } | rec 15-finetune.md
 t 15c17 FAIL 15-2 'the consent line lies below the export'
 { t1; t2; } | grep -v '^FT-DATA owner start' | rec 15-finetune.md
 t 15c18 FAIL 15-2 'no owner start of the data part'
@@ -206,16 +212,16 @@ t 15c26b FAIL 15-2 'no usage read'
 { t1; t2; } | grep -v '^FT-DATA step 4 ' | rec 15-finetune.md
 t 15c26c FAIL 15-2 'no vector export step'
 { t1; d_head; d_gen 2.40 3.20; d_proj; d_rest; d_end 4.50; } | rec 15-finetune.md
-t 15c29 FAIL 15-2 'a session-started generation with an actual of 3.20 and no report line'
+t 15c29 PASS 15-2 'D-38: an owner-started generation with an actual of 3.20: no report line is asked of a step the owner started'
 { t1; d_head; d_gen 2.40 3.20; echo 'FT-DATA step 2 over the limit: reported to the owner (2026-12-07)'; d_proj; d_rest; d_end 4.50; } | rec 15-finetune.md
-t 15c29b PASS 15-2 'the same with its report line'
+t 15c29b PASS 15-2 'the same with a report line (registered for an actual of 3.00 or more; accepted)'
 egress "$E7R" 'E6 evaluation use: refused (2026-12-06)'
 { t1; t2; } | sed 's/^E6 evaluation use: .*/E6 evaluation use: refused (2026-12-06)/' | rec 15-finetune.md
 t 15c27 FAIL 15-2 'the generator host is refused and the data part ran'
 egress "$E7R"
-{ t1; t2; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; nr 'owner decision'; } | rec 15-finetune.md
+{ t1; t2; nr 'owner decision'; } | rec 15-finetune.md
 t 15c31 PASS 15-2 'the data part complete, the host never started (task 3 stop)'
-{ t1; t2; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; nr 'owner decision'; echo 'training base: base-1'; } | rec 15-finetune.md
+{ t1; t2; nr 'owner decision'; echo 'training base: base-1'; } | rec 15-finetune.md
 t 15c31b FAIL 15-2 'a not-run line next to a training base'
 { t1; t2; nr 'egress decision'; } | rec 15-finetune.md
 t 15c32 FAIL 15-2 'egress decision written after the data part ran'
@@ -225,9 +231,9 @@ t 15c32 FAIL 15-2 'egress decision written after the data part ran'
 t 15d1 PASS 15-4 'the whole arm: zero-shot, base by rule, reading from the numbers'
 t 15d1a PASS 15-1 'the whole arm on the task 1 check'
 t 15d1b PASS 15-2 'the whole arm on the task 2 check'
-{ t1; t2; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; nr 'owner decision'; } | rec 15-finetune.md
+{ t1; t2; nr 'owner decision'; } | rec 15-finetune.md
 t 15d2 PASS 15-4 'the owner did not start the host'
-{ t1; t2; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; nr cap; } | rec 15-finetune.md
+{ t1; t2; nr cap; } | rec 15-finetune.md
 t 15d3 PASS 15-4 'the host estimate is above the cap: no step made'
 { t1; t2; h_start; h_zero; nr 'owner decision'; act FT-TRAIN 2 1.10; echo 'FT-TRAIN spend: $1.10'; } | rec 15-finetune.md
 t 15d4 PASS 15-4 'stopped after the zero-shot evaluation'
@@ -259,7 +265,7 @@ t 15d10 FAIL 15-4 'the prune date is not 30 days after the creation'
 { t1; t2; h_start; h_zero; h_done 1 0.61 0.68 'better beyond band' 2026-12-07 2027-01-06 16.00; } | rec 15-finetune.md
 t 15d11 FAIL 15-4 'the training spend is above the cap'
 { t1; t2; t3; } | grep -v '^FT-TRAIN owner start' | rec 15-finetune.md
-t 15d12 FAIL 15-4 'no owner start of the host'
+t 15d12 FAIL 15-4 'no owner start line of the label at all'
 { t1; t2; t3; } | sed 's/(training; gpuhost; items=1; uncertain;/(model call; gpuhost; items=1; certain;/' | rec 15-finetune.md
 t 15d13 FAIL 15-4 'the rental written as a certain model call'
 { t1; t2; h_start 20.00; h_zero; h_done; } | rec 15-finetune.md
@@ -268,13 +274,13 @@ t 15d14 FAIL 15-4 'the host estimate is above the cap and the host was started'
 t 15d15 FAIL 15-4 'no zero-shot line of the third base'
 { t1; t2; h_start; h_done; h_zero; } | rec 15-finetune.md
 t 15d15b FAIL 15-4 'the zero-shot lines lie below the training base and the bundle numbers'
-{ t1; t2; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; h_zero; echo 'FT-TRAIN owner start: 2026-12-09'; est FT-TRAIN 2 9.00 training gpuhost 1 uncertain 'no site change' train-host; h_done; } | rec 15-finetune.md
-t 15d12b FAIL 15-4 'the zero-shot lines lie above the owner start'
+{ t1; t2; h_zero; h_start; h_done; } | rec 15-finetune.md
+t 15d12b FAIL 15-4 'the zero-shot lines lie above the estimate and the own owner start line of the rental'
 { t1; t2; t3; echo 'fine-tune bundle reading: within band'; } | rec 15-finetune.md
 t 15d18 FAIL 15-4 'two bundle readings'
 { t1; t2; t3; nr cap; } | rec 15-finetune.md
 t 15d19 FAIL 15-4 'the whole arm and a not-run line'
-{ t1; t2; h_start 9.00 20.00; h_zero; h_done; } | rec 15-finetune.md
+{ t1 "$C1T" 20.00; t2; t3; } | rec 15-finetune.md
 t 15d20 FAIL 15-4 'the training cap line is not the decisions record line'
 { t1; t2; t3; } | grep -v '^FT-DATA spend' | rec 15-finetune.md
 t 15d21 FAIL 15-4 'no data spend line'
@@ -311,7 +317,7 @@ t 15e6 FAIL 15-1 'headroom not measured although the in-memory record holds a he
 t 15e7 FAIL 15-1 'headroom not measured next to a copied headroom line'
 # the training guard (G15-3): the train-role check reads a number other than 0
 g_stop() { d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'
-  est FT-DATA 1 0.00 read supabase 1 certain read-only export; echo "train-role check: non-train documents in bundle train split = ${1:-3}"; act FT-DATA 1; }
+  est FT-DATA 1 0.00 read supabase 1 certain read-only export; os FT-DATA 1; echo "train-role check: non-train documents in bundle train split = ${1:-3}"; act FT-DATA 1; }
 { t1; g_stop; nr 'training guard'; d_end 0.00; } | rec 15-finetune.md
 t 15e10 PASS 15-2 'three non-train documents in the bundle: the arm ends with training guard, nothing generated'
 t 15e10a PASS 15-1 'training guard: the task 1 check'
@@ -330,7 +336,7 @@ t 15e15 FAIL 15-2 'training guard, and the generation on record'
 t 15e16 FAIL 15-2 'training guard without the usage read and the spend line'
 { t1 | grep -v '^fine-tune host'; g_stop; nr 'training guard'; d_end 0.00; } | rec 15-finetune.md
 t 15e17 FAIL 15-1 'training guard without a host line'
-{ t1; g_stop; nr 'training guard'; d_end 0.00; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; h_zero; } | rec 15-finetune.md
+{ t1; g_stop; nr 'training guard'; d_end 0.00; h_zero; } | rec 15-finetune.md
 t 15e18 FAIL 15-4 'training guard, and zero-shot lines'
 # the mining audit (G15-6): the false-negative audit ends above its limit (exit 6)
 AUD='mining audit: above its limit (exit 6)'
@@ -355,6 +361,164 @@ t 15e26 FAIL 15-4 'mining audit, and the training on record'
 t 15e27 FAIL 15-2 'an audit line outside its form'
 licence; egress
 mem "$HS"; { reg_block; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; } | rec 15-finetune.md
+
+# ---- K. owner decision D-38 (gates amendment paragraph 17): no step of the plan is automatic; each step that was made has its
+#         own line '<LABEL> step <k> owner start: <date>' below its estimate, above its actual and above the lines that report it
+licence "$C1T"; egress "$E7R"; mem "$HS"
+head1() { reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; }
+# task 1: the read of the host's terms (step 1 of label FT-TRAIN)
+{ head1; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; act FT-TRAIN 1; ev E7 E6 E3; } | rec 15-finetune.md
+t 15k1 FAIL 15-1 'D-38: the terms read made by the session (estimate and actual only: automatic before D-38)'
+t1 | without 'FT-TRAIN step 1 owner start' | rec 15-finetune.md
+t 15k2 FAIL 15-1 'D-38: the terms read without its own owner start line'
+t1 | without 'FT-TRAIN owner start' | rec 15-finetune.md
+t 15k3 FAIL 15-1 'D-38: the terms read with its own line and no owner start line of the label'
+t1 | without 'FT-TRAIN cap approved' | rec 15-finetune.md
+t 15k4 FAIL 15-1 'D-38: the owner start of the label without a cap line above it'
+{ head1; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; echo 'FT-TRAIN owner start: 2026-12-06'; os FT-TRAIN 1 2026-12-06; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; act FT-TRAIN 1; ev E7 E6 E3; } | rec 15-finetune.md
+t 15k5 FAIL 15-1 'D-38: the own line of the terms read above its estimate line'
+{ head1; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; echo 'FT-TRAIN owner start: 2026-12-06'; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; act FT-TRAIN 1; os FT-TRAIN 1 2026-12-06; ev E7 E6 E3; } | rec 15-finetune.md
+t 15k6 FAIL 15-1 'D-38: the own line of the terms read below its actual line'
+t1 | sed 's/^FT-TRAIN step 1 owner start: .*/FT-TRAIN step 1 owner start: 2026-12-05/' | rec 15-finetune.md
+t 15k7 FAIL 15-1 'D-38: the own line dated before the owner start line of the label'
+t1 | sed 's/^FT-TRAIN step 1 owner start: /- FT-TRAIN step 1 owner start: /' | rec 15-finetune.md
+t 15k8 FAIL 15-1 'D-38: the own line written as a list item'
+{ head1; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; echo 'FT-TRAIN owner start: 2026-12-06'; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; ev E7; os FT-TRAIN 1 2026-12-06; act FT-TRAIN 1; ev E6 E3; } | rec 15-finetune.md
+t 15k9 FAIL 15-1 'D-38: the egress line of the host above the own line of the read that it rests on'
+{ t1; os FT-TRAIN 1 2026-12-06; } | rec 15-finetune.md
+t 15k10 FAIL 15-1 'D-38: two own lines for the terms read'
+{ t1; echo 'FT-TRAIN owner start: 2026-12-20'; } | rec 15-finetune.md
+t 15k11 FAIL 15-1 'R0-11: an owner start line of the label for a day on which no step was started'
+t1 | sed 's/^FT-TRAIN step 1 owner start: .*/FT-TRAIN step 1 owner start: yes/' | rec 15-finetune.md
+t 15k12 FAIL 15-1 'D-38: the own line without a date'
+{ reg_block; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; nr 'owner decision'; os FT-TRAIN 1 2026-12-06; } | rec 15-finetune.md
+t 15k13 FAIL 15-1 'D-38 twin: the owner chose no host, and an own line of the terms read'
+t 15k13b FAIL 15-4 'the same record on the task 3 check'
+{ reg_block; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; nr 'owner decision'; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; echo 'FT-TRAIN owner start: 2026-12-06'; } | rec 15-finetune.md
+t 15k14 FAIL 15-1 'the owner chose no host, and the cap and owner start lines of the training label'
+{ reg_block; echo "$HS"; echo "$C1T"; MB; nr 'owner decision'; } | rec 15-finetune.md
+t 15k15 PASS 15-1 'decision N3 reads no fine-tune arm: owner decision, no host line and no line of the training label'
+t 15k15b PASS 15-2 'the same record: task 2 skipped'
+t 15k15c PASS 15-4 'the same record: task 3 skipped'
+{ t1; nr 'owner decision'; } | without 'FT-TRAIN step 1 owner start' | rec 15-finetune.md
+t 15k16 FAIL 15-1 'D-38: a later stop, the terms read without its own line'
+
+# task 2: the seven steps of label FT-DATA
+for k in 1 2 3 4 5 6 7; do
+  { t1; t2; } | without "FT-DATA step $k owner start" | rec 15-finetune.md
+  t "15k2$k" FAIL 15-2 "D-38: step $k of the data label with an actual line and no line of its own"
+done
+{ t1; t2 | without 'FT-DATA step 3 owner start'; t3; } | rec 15-finetune.md
+t 15k28 FAIL 15-4 "D-38: the whole arm, the filter without its own line (the task 3 check, through 'spend')"
+{ t1 | without 'FT-TRAIN step 1 owner start'; t2; t3; } | rec 15-finetune.md
+t 15k29 FAIL 15-4 "D-38: the whole arm, the terms read without its own line (the task 3 check, through 'spend')"
+t 15k29a FAIL 15-1 'the same record on the task 1 check'
+# the owner stops among the first commands, or does not start the export
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; nr 'owner decision'; d_end 0.00; } | rec 15-finetune.md
+t 15k30 PASS 15-2 'the owner stopped after the training organisation: owner decision, the usage read and the spend line'
+t 15k30a PASS 15-1 'the same record on the task 1 check'
+t 15k30c PASS 15-4 'the same record: task 3 skipped'
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; nr 'owner decision'; d_end 0.30; } | rec 15-finetune.md
+t 15k31 PASS 15-2 'the owner stopped before the consent grant: the guard line stands, no consent line'
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'; nr 'owner decision'; d_end 0.30; } | rec 15-finetune.md
+t 15k32 PASS 15-2 'the owner did not start the export: guard and consent on record, no line of step 1'
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'; nr 'owner decision'; os FT-DATA 1; d_end 0.30; } | rec 15-finetune.md
+t 15k33 FAIL 15-2 'D-38 twin: the export not started, and an own line of step 1'
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'; nr 'owner decision'; est FT-DATA 1 0.00 read supabase 1 certain read-only export; d_end 0.30; } | rec 15-finetune.md
+t 15k34 FAIL 15-2 'the export not started, and its estimate line (a step not started leaves no line)'
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; nr 'owner decision'; } | rec 15-finetune.md
+t 15k35 FAIL 15-2 'the owner stopped among the first commands, no usage read and no spend line'
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: tenant of 700 documents'; nr 'owner decision'; d_end 0.30; } | rec 15-finetune.md
+t 15k36 FAIL 15-2 'the owner stopped among the first commands, the guard line outside its form'
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'; nr cap; d_end 0.30; } | rec 15-finetune.md
+t 15k37 FAIL 15-2 'the export not started, written as cap'
+# the owner does not start a later step: one step at a time
+{ t1; d_head; d_gen; d_proj; d3; nr 'owner decision'; d_end 3.45; } | rec 15-finetune.md
+t 15k40 PASS 15-2 'the owner did not start the vector export: filter complete, no line of steps 4 to 6'
+t 15k40a PASS 15-1 'the same record on the task 1 check'
+t 15k40c PASS 15-4 'the same record: task 3 skipped'
+{ t1; d_head; d_gen; d_proj; d3; d4; nr 'owner decision'; d_end 3.45; } | rec 15-finetune.md
+t 15k41 PASS 15-2 'the owner did not start the query embeddings: vector export complete, no line of steps 5 and 6'
+{ t1; d_head; d_gen; d_proj; d3; d4; d5; nr 'owner decision'; d_end 3.50; } | rec 15-finetune.md
+t 15k42 PASS 15-2 'the owner did not start the mining: query vectors on record, no line of step 6'
+{ t1; d_head; d_gen; d_proj; d3; nr 'owner decision'; os FT-DATA 4; d_end 3.45; } | rec 15-finetune.md
+t 15k43 FAIL 15-2 'D-38 twin: the vector export not started, and an own line of step 4'
+{ t1; d_head; d_gen; d_proj; d3; d4; nr 'owner decision'; echo 'query vectors: 3900'; d_end 3.45; } | rec 15-finetune.md
+t 15k44 FAIL 15-2 'the query embeddings not started, and query vectors on record'
+{ t1; d_head; d_gen; d_proj; d3; d4; d5; nr cap; d_end 3.50; } | rec 15-finetune.md
+t 15k45 FAIL 15-2 'the mining not started, written as cap although the three amounts fit'
+{ t1; d_head; d_gen; d_proj; d3; d4; d5; nr 'owner decision'; os FT-DATA 6; d_end 3.50; } | rec 15-finetune.md
+t 15k46 FAIL 15-2 'D-38 twin: the mining not started, and an own line of step 6'
+{ t1; d_head; d_gen; d_proj; d3; d4; d5; nr 'owner decision'; echo 'mined pairs: 3900'; d_end 3.50; } | rec 15-finetune.md
+t 15k47 FAIL 15-2 'the mining not started, and mined pairs on record'
+{ t1; d_head 4.00; nr 'owner decision'; os FT-DATA 2; d_end 0.40; } | rec 15-finetune.md
+t 15k48 FAIL 15-2 'D-38 twin: stopped at the first projection, and an own line of the generation'
+{ t1; d_head; d_gen; d_proj; nr 'owner decision'; os FT-DATA 3; d_end 2.80; } | rec 15-finetune.md
+t 15k49 FAIL 15-2 'D-38 twin: stopped at the second projection, and an own line of the filter'
+# the place and the date of a step's own line
+{ t1; d_head; est FT-DATA 2 2.40 'model call' anthropic 5000 certain 'no site change' generate; echo 'generated queries: 4800'; os FT-DATA 2; act FT-DATA 2 2.31; d_proj; d_rest; d_end; } | rec 15-finetune.md
+t 15k50 FAIL 15-2 'D-38: the generated queries stand above the own line of the generation'
+{ t1; d_head; d_gen; d_proj; d_rest; d_end; } | sed 's/^FT-DATA step 5 owner start: .*/FT-DATA step 5 owner start: 2026-12-06/' | rec 15-finetune.md
+t 15k51 FAIL 15-2 'D-38: the own line of step 5 dated before the owner start line of the label'
+two_days() { t1; d_head; d_gen; d_proj; "$@"; d3 | sed 's/owner start: 2026-12-07/owner start: 2026-12-08/'; d4 | sed 's/owner start: 2026-12-07/owner start: 2026-12-08/'; d5 | sed 's/owner start: 2026-12-07/owner start: 2026-12-08/'; d6 | sed 's/owner start: 2026-12-07/owner start: 2026-12-08/'; d_end | sed 's/owner start: 2026-12-07/owner start: 2026-12-08/'; }
+two_days echo 'FT-DATA owner start: 2026-12-08' | rec 15-finetune.md
+t 15k52 PASS 15-2 'the steps of two days: a second owner start line of the label, the own lines of steps 3 to 7 dated that day'
+two_days true | rec 15-finetune.md
+t 15k53 FAIL 15-2 'R0-11: steps started on a second day and no owner start line of the label for that day'
+{ t1; g_stop; nr 'training guard'; d_end 0.00; } | without 'FT-DATA step 1 owner start' | rec 15-finetune.md
+t 15k54 FAIL 15-2 'D-38: stopped by the training guard, the export without its own line'
+{ t1; d_head; d_gen; d_proj; d_audit; nr 'mining audit'; d_end; } | without 'FT-DATA step 6 owner start' | rec 15-finetune.md
+t 15k55 FAIL 15-2 'D-38: stopped by the mining audit, the mining without its own line'
+{ t1; d_head; d_gen; d_proj; d_rest; d_end; } | sed 's/^FT-DATA step 4 owner start: /* FT-DATA step 4 owner start: /' | rec 15-finetune.md
+t 15k56 FAIL 15-2 'D-38: the own line of step 4 written as a list item'
+
+# task 3: the rental (step 2 of label FT-TRAIN)
+{ t1; t2; t3; } | without 'FT-TRAIN step 2 owner start' | rec 15-finetune.md
+t 15k60 FAIL 15-4 'D-38: the rental with an actual line and no line of its own'
+{ t1; t2; echo 'FT-TRAIN owner start: 2026-12-09'; est FT-TRAIN 2 9.00 training gpuhost 1 uncertain 'no site change' train-host; h_zero; os FT-TRAIN 2 2026-12-09; h_done; } | rec 15-finetune.md
+t 15k61 FAIL 15-4 'D-38: the zero-shot lines stand above the own line of the rental'
+{ t1; t2; nr 'owner decision'; os FT-TRAIN 2 2026-12-09; } | rec 15-finetune.md
+t 15k62 FAIL 15-4 'D-38 twin: the rental not started, and an own line of step 2'
+{ t1; t2; est FT-TRAIN 2 9.00 training gpuhost 1 uncertain 'no site change' train-host; os FT-TRAIN 2 2026-12-06; h_zero; h_done; } | rec 15-finetune.md
+t 15k63 PASS 15-4 'the rental started on the day of the terms read: one owner start line of the label, two own lines'
+t 15k63a PASS 15-1 'the same record on the task 1 check'
+{ t1; t2; est FT-TRAIN 2 9.00 training gpuhost 1 uncertain 'no site change' train-host; os FT-TRAIN 2 2026-12-09; h_zero; h_done; } | rec 15-finetune.md
+t 15k64 FAIL 15-4 'R0-11: the rental started on another day and no owner start line of the label for that day'
+t 15k64a FAIL 15-1 'the same record on the task 1 check'
+{ t1; t2; t3; echo 'FT-TRAIN owner start: 2026-12-20'; } | rec 15-finetune.md
+t 15k65 FAIL 15-4 'R0-11: a third owner start line of the label for a day on which no step was started'
+{ t1; t2; t3; } | sed 's/^FT-TRAIN step 2 owner start: .*/FT-TRAIN step 2 owner start: 2026-12-05/' | rec 15-finetune.md
+t 15k66 FAIL 15-4 'D-38: the own line of the rental dated before the first owner start line of the label'
+{ t1; t2; nr 'owner decision'; echo 'FT-TRAIN owner start: 2026-12-09'; } | rec 15-finetune.md
+t 15k67 FAIL 15-4 'the rental not started, and an owner start line of the label for that day'
+{ t1; t2; h_start; h_zero; nr 'owner decision'; act FT-TRAIN 2 1.10; echo 'FT-TRAIN spend: $1.10'; } | without 'FT-TRAIN step 2 owner start' | rec 15-finetune.md
+t 15k68 FAIL 15-4 'D-38: stopped after the zero-shot evaluation, the rental without its own line'
+
+{ t1 | without 'FT-TRAIN step 1 owner start'; t2; est FT-TRAIN 2 9.00 training gpuhost 1 uncertain 'no site change' train-host; os FT-TRAIN 2 2026-12-06; h_zero; h_done; } | rec 15-finetune.md
+t 15k69 FAIL 15-4 "D-38: the rental on the day of the terms read, the terms read without its own line (through 'spend')"
+
+# ---- X. plan check iteration 5, slice D (D5-1; plan-tests/chk5/sc-15x.sh): the truthful complete record next to a line of one of
+#         its keys in another form, or to a second line of a key, on the checks of tasks 3 and 2
+for extra in 'fine-tune arm:  not run (cap)' 'fine-tune arm: not run (Cap)' 'Fine-tune arm: not run (cap)' '- fine-tune arm: not run (cap)' ' fine-tune arm: not run (cap)' 'fine-tune arm: not run (cap) ' '| fine-tune arm: not run (cap) |' 'fine-tune host: none (2026-12-06)' 'fine-tune host:  none (2026-12-06)' 'train-role check: non-train documents in bundle train split = 4' 'train-role check:  non-train documents in bundle train split = 4' 'FT-DATA spend: $0.01' 'mining audit: above its limit (exit 6)' 'mining audit:  above its limit (exit 6)' '- FT-DATA step 2 owner start: 2026-12-07'; do
+  { t1; t2; t3; echo "$extra"; } | rec 15-finetune.md
+  t "X4[$extra]" FAIL 15-4 "D5-1: a contradicting line appended (task 3 check)"
+  t "X2[$extra]" FAIL 15-2 "D5-1: a contradicting line appended (task 2 check)"
+done
+# the keys of task 3 are read by the command of task 3 only (finding D5-2, accepted; C5-2: every command is re-run on the finished record)
+for extra in 'fine-tune bundle reading: worse beyond band' 'fine-tune bundle reading:  worse beyond band' 'fine-tune bundle numbers: base 0.70 tuned 0.50 (recall_at_10)' 'training base: base-3' 'zero-shot base-1: recall_at_10 0.10'; do
+  { t1; t2; t3; echo "$extra"; } | rec 15-finetune.md
+  t "X4[$extra]" FAIL 15-4 "D5-1: a contradicting line of a key of task 3 appended (task 3 check)"
+done
+# the lines of the training label's steps are read by the commands of tasks 1 and 3
+for extra in '| FT-TRAIN step 2 owner start | 2026-12-09 |' 'ft-train step 1 owner start: 2026-12-06' 'FT-TRAIN step 1 owner start = 2026-12-07'; do
+  { t1; t2; t3; echo "$extra"; } | rec 15-finetune.md
+  t "X4[$extra]" FAIL 15-4 "D-38: a second line of a step's own owner start in another form (task 3 check)"
+  t "X1[$extra]" FAIL 15-1 "D-38: a second line of a step's own owner start in another form (task 1 check)"
+done
+{ t1; t2; t3; } | rec 15-finetune.md
+t 15x0 PASS 15-4 'the base of the loops above: the truthful complete record'
+t 15x0a PASS 15-1 'the same record on the task 1 check'
+t 15x0b PASS 15-2 'the same record on the task 2 check'
 
 # ---- Y. plan check, iteration 4 (A4-1): precondition (3) of G15-1, the host decision
 licence "$C1T"; egress "$E7R"; mem "$HS"

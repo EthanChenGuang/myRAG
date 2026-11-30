@@ -133,7 +133,67 @@ def run4():
              licence=LIC01 + ["B1: use: yes with condition (2026-12-02) condition names training"])
 
 
+def sectioned():
+    """The record as tasks 1 and 3 describe it: a header (phase, date, the sentence on what the file holds), the five
+    sections of the sheet with the prose of "Owner starts", the owner's reply, and the section "Decisions"."""
+    lines, full = sheet(), decided()
+    a, o, w = len(ANSWERED), len(ANSWERED) + len(OPEN), len(ANSWERED) + len(OPEN) + 3
+    prose = ("A session starts a step itself only when it is a free read, or a paid step that leaves the medical site unchanged and whose estimate is certain and under USD 3.00 "
+             "for its whole run, and it writes an estimate line before and an actual line after; every other step waits for the owner: each later plan hands the owner a run sheet "
+             "with the step's estimate and its basis, the orchestrator assesses whether the step is necessary, and the owner starts it by hand.")
+    return (["# Phase 8.1, medical site tuning: owner decisions", "", "Date of the sheet: 2026-12-01", "This file holds decisions, counts and dates only.", "", "## Answered before this plan", ""] + lines[:a]
+            + ["", "## Open decisions", ""] + lines[a:o] + ["", "## Confirmations asked", ""] + lines[o:w] + ["", "## Caps", ""] + lines[w:-1] + ["", "## Owner starts", "", prose, "", lines[-1]]
+            + [full[len(lines)], "", "## Decisions", ""] + full[len(lines) + 1:])
+
+
+def rewritten(name, amend):
+    """A copy of the base repository in which the cell of the closed row T10 is rewritten and committed: alone, or in one
+    commit with an amendment paragraph of the gates file (the gates commit then holds the rewritten row)."""
+    root = REPOS / name
+    shutil.rmtree(root, ignore_errors=True)
+    shutil.copytree(REPOS / "base", root, symlinks=True)
+    reopen("T10")(root)
+    paths = [str(root / P / REGISTERS["licence"])]
+    if amend:
+        with open(root / P / "08.1-GATES.md", "a", encoding="utf-8") as handle:
+            handle.write("\namendment paragraph (fixture): row T10 rewritten after a new reading of its primary page\n")
+        paths.append(str(root / P / "08.1-GATES.md"))
+    git(root, "add", "-f", *paths)
+    git(root, "commit", "-q", "-m", "row T10 rewritten" + (" with its amendment" if amend else ""))
+
+
+def run8():
+    """Plan check, iteration 5 (stage 8b): A5-2, C5-2 and the sentence on titles."""
+    cmds = [(str(n), command("01", n)) for n in (1, 2, 3)]
+    f = lambda r: {"01-decisions.md": r}
+    k = dict(licence=LIC01)
+    finished("01", cmds, [("fin", "the three tasks' lines, nothing else", dict(files=f(decided()), **k)),
+                          ("doc", "with its header, its sections and the prose of 'Owner starts'", dict(files=f(sectioned()), **k)),
+                          ("pend", "N1 and N5 left open by the owner", dict(files=f(swap(decided(n5="N5: pending (2026-12-01)"), N1, "N1: pending (2026-12-01)")), **k))])
+    fin = sectioned()
+    later("01", "1", cmds[0][1], [("D27", fin, "D-27: training allowed (2026-11-28)"), ("D35", fin, "- D-35: training use of every licence row: allowed (2026-11-29)"),
+                                  ("cap", fin, "STRUCT cap proposed: $80.00"), ("capt", fin, "| ANSWERS cap proposed | $150.00 |"), ("open", fin, "M2 open: nothing to decide"),
+                                  ("built", fin, "decision sheet built: no")], f, **k)
+    later("01", "2", cmds[1][1], [("reply", fin, "owner reply received: none"), ("replyb", fin, "- Owner reply received: 2026-11-01")], f, **k)
+    later("01", "3", cmds[2][1], [("closing", fin, "decisions recorded: no"), ("m2", fin, "* M2: no reviewer (2026-12-02)")], f, **k)
+    # the sentence of tasks 1 and 3: a title that begins with a key a check of the plan reads
+    scenario("H01.3-m2", "FAIL", FORM, "a section title that begins with a decision id: '## M2: reviewer and workload'", cmds[2][1], files=f(after(fin, "## Open decisions", "## M2: reviewer and workload")), **k)
+    scenario("H01.3-rec", "FAIL", FORM, "a title that begins with the closing line: '## Decisions recorded: the answers'", cmds[2][1], files=f(swap(fin, "## Decisions", "## Decisions recorded: the answers")), **k)
+    scenario("H01.1-cap", "FAIL", FORM, "a title that begins with a cap line's key: '## READINESS cap proposed: see G01-4'", cmds[0][1], files=f(swap(fin, "## Caps", "## READINESS cap proposed: see G01-4")), **k)
+    # A5-2: a row closed at the gates commit is read at the gates commit
+    lic = LIC01 + ["T10: use: yes (2026-12-01)"]
+    rewritten("reopenA", False)
+    scenario("A5-2a", "FAIL", "T10: the register marks the row 'not used:', on disk or at the gates commit", "A5-2: the closed row rewritten and committed, no amendment commit of the gates set after it", cmds[2][1], repo="reopenA",
+             files=f(decided()), licence=lic, setup=reopen("T10"))
+    rewritten("reopenB", True)
+    scenario("A5-2b", "PASS", "ok absent (2 patterns)", "A5-2: the row rewritten and committed with an amendment paragraph of the gates file: the gates commit holds the rewritten row", cmds[2][1], repo="reopenB",
+             files=f(decided()), licence=lic, setup=reopen("T10"))
+    scenario("A5-2c", "FAIL", "T10: the register marks the row 'not used:', on disk or at the gates commit", "A5-2: after that amendment, the register on disk reads 'not used:' again", cmds[2][1], repo="reopenB",
+             files=f(decided()), licence=lic)
+
+
 if __name__ == "__main__":
     run()
     run4()
+    run8()
     sys.exit(finish())

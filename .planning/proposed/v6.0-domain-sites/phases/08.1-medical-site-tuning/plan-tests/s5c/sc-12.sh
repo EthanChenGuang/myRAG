@@ -96,3 +96,11 @@ j12 "$(num_run V5 true "" "$hc"), $(num_run L5 true "" "$hc")"
 t R8-12f FAIL 12-2 "A1 (R0-8): both dictionary arms with a manifest that is not the tracer's"
 { p12_head; p12_import; vals TERMS 2; p12_arm V5 'shown better'; p12_arm L5; p12_end; } | rec 12-dictionary-arm.md
 j12 "$(num_run V5 true "$(figs 0.80 0.90 0.05 0.03 -0.01 600 1500)"), $(num_run L5 true)"
+# gates amendment paragraph 16, "What follows for a record": the table of task 2
+b12() { p12_head; p12_import; vals TERMS 2; p12_arm V5 'shown better'; p12_arm L5; p12_end; }
+tab12() { echo '| arm | recall_at_10 | p95 ms |'; echo '|---|---|---|'; local x; for x in V0 V5 L0 L5; do echo "| ${1-arm }$x${2:-} | 0.78 | 1500 |"; done; }
+{ b12; tab12; } | rec 12-dictionary-arm.md
+t N16-12t PASS 12-2 "the record with a table whose rows begin with the word 'arm'"
+{ b12; tab12 '' ' run'; } | rec 12-dictionary-arm.md
+t N16-12f FAIL 12-2 "a table row that begins with the key of a run line"
+b12 | rec 12-dictionary-arm.md

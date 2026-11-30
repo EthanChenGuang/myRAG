@@ -170,3 +170,11 @@ t 13.3-t2 PASS 13-4 "task 3 truthful: no candidate, V0 stands in with one cell l
 { p13_head; p13_none; sel_lines L1 L1; cal_v 'L1 (candidate)' "$NA13" | cal_u | sed 's/COMBINED spend: \$0.90/COMBINED spend: $0.00/'; } | rec 13-candidate.md
 t 13.3-st2 FAIL 13-4 "st4: no combined arm was started, yet a step line of the label exists"
 { p13_head; p13_none; sel_lines L1 L1; cal_v 'L1 (candidate)' "$NA13"; } | rec 13-candidate.md
+# gates amendment paragraph 16, "What follows for a record": the table of the fitted values of task 3
+b13() { p13_head; p13_none; sel_lines none none | sed 's/selection: kept/selection: not kept (rule 2)/'; cal_v 'V0 (stand-in)' 'calibration cells: 1' 'calibration cell cell-a: fit no_separation cell uncalibrated'; }
+tab13() { echo '| cell | threshold | dev false refusal | holdout false refusal |'; echo '|---|---|---|---|'; echo "| ${1-cell }cell-a | 0.41 | 0.03 | 0.04 |"; echo '| floor | 0.62 | 0.05 | |'; }
+{ b13; tab13; } | rec 13-candidate.md
+t N16-13t PASS 13-4 "the record with the table of fitted values, its rows beginning with the words 'cell' and 'floor'"
+{ b13; tab13 'calibration cell '; } | rec 13-candidate.md
+t N16-13f FAIL 13-4 "a table row that begins with the key of a cell line"
+{ p13_head; p13_none; sel_lines L1 L1; cal_v 'L1 (candidate)' "$NA13"; } | rec 13-candidate.md

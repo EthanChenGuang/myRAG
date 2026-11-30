@@ -114,7 +114,29 @@ def run4():
     scenario("X06-ready", "FAIL", "", "more documents ready than were added (200 of 180)", c, files=f(swap(R6add, "added documents ready: 180 of 180", "added documents ready: 200 of 180")))
 
 
+def run8():
+    """Plan check, iteration 5 (stage 8b): C5-2 and the sentence on titles."""
+    cmds = [(str(n), command("06", n)) for n in (1, 2, 3)]
+    f = lambda r, ops=None: {"02-inventory.md": INV2, "06-benchmark.md": r, **(OPS("06") if ops is None else ops)}
+    title = ["# The public benchmark, internal scoring only (plan 08.1-06)", ""]
+    nocap = [l for l in DEFAULT_FILES["01-decisions.md"] if not l.startswith("BENCH cap")]
+    finished("06", cmds, [("add", "the addition ingested, the benchmark file built", dict(files=f(R6add))), ("doc", "with a title, the operations log with one line per call", dict(files=f(title + R6add, ops_log("06")))),
+                          ("noadd", "no addition, fewer than 51 fitting items", dict(files=f(R6no))), ("cap", "a cap stop before the download", dict(files=f(R6cap))),
+                          ("cap2", "a cap stop after the download, with the dry run's projection", dict(files=f(R6cap2))),
+                          ("nocap", "the decisions record holds no BENCH cap line", dict(files={**f(title + NOCAP), "01-decisions.md": nocap})),
+                          ("nofit", "the owner decided against the benchmark row", dict(files=f(["B1: use: no (2026-12-04)"] + LIC[1:] + NOFIT), licence=LICENCE_OK + ["B1: use: no (2026-12-04)"]))])
+    later("06", "1", cmds[0][1], [("cond", R6add, "B1 condition: training allowed (D-27)"), ("mark", R6add, "benchmark: not in model training data"), ("src", R6add, "- benchmark source sha256: " + HD),
+                                  ("add1", R6add, "split addendum 1 sha256: %s new groups=0" % HD), ("fit", R6add, "| fit on manifest v1 | kept=999 |")], f)
+    later("06", "2", cmds[1][1], [("dec", R6add, "corpus addition for the benchmark: no addition (2026-12-09)"), ("cand", R6add, "Addition candidates: none")], f)
+    later("06", "3", cmds[2][1], [("built", R6add, "benchmark file built: 0 items sha256 " + HD), ("ready", R6add, "- added documents ready: 1 of 180"), ("stale", R6add, "stale chunks: 40")], f)
+    scenario("H06.1-bench", "FAIL", "with another value than the line the check reads", "a title that begins with a key: '# Benchmark: internal scoring only'", cmds[0][1], files=f(["# Benchmark: internal scoring only", ""] + R6add))
+    scenario("H06.1-label", "FAIL", "with another value than the line the check reads", "a title that begins with the label, on a record that did not run: '# BENCH: the public benchmark'", cmds[0][1],
+             files={**f(["# BENCH: the public benchmark", ""] + NOCAP), "01-decisions.md": nocap})
+    scenario("H06.3-kind", "FAIL", "looks like", "a sentence that begins with a key: 'Benchmark kind: see below'", cmds[2][1], files=f(["Benchmark kind: see below"] + R6add))
+
+
 if __name__ == "__main__":
     run()
     run4()
+    run8()
     sys.exit(finish())

@@ -158,3 +158,11 @@ for extra in 'V2C vs REF-B recall_at_10: shown worse' 'V2C vs REF-B recall_at_10
   { base11; echo "$extra"; } | rec 11-structure-arm.md; j11_full; lock 11
   t "K11[$extra]" FAIL 11-3 "C5-1: a contradicting line appended"
 done
+# gates amendment paragraph 16, "What follows for a record": the table of task 3. A row begins with the word 'arm' in front of
+# the label; a row that begins with a key the checks read fails.
+tab11() { echo '| arm | recall_at_10 | mrr |'; echo '|---|---|---|'; local x; for x in V2C V2 L2; do echo "| ${1-arm }$x${2:-} | 0.78 | 0.61 |"; done; }
+{ base11; tab11; } | rec 11-structure-arm.md; j11_full; lock 11
+t N16-11t PASS 11-3 "the record with a table whose rows begin with the word 'arm'"
+{ base11; tab11 '' ' vs REF-B recall_at_10'; } | rec 11-structure-arm.md; j11_full; lock 11
+t N16-11f FAIL 11-3 "a table row that begins with the key of a reading line"
+base11 | rec 11-structure-arm.md; j11_full; lock 11

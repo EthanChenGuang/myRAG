@@ -232,3 +232,14 @@ src17
 { a1 | grep -v '^arm table built'; echo 'TERMS spend: $0.00'; echo 'arm table built'; } | rec 17-candidate-record.md
 t 17f19 FAIL 17-1 'F5: a spend line of 0.00 for a label whose record holds none'
 src17
+# gates amendment paragraph 16, "What follows for a record": the arm table of task 1 (tab17, above) begins each row with the arm's
+# label, which no check reads here. A row or a cell that begins with a key the checks of plans 17 and 18 read in this record fails.
+src17
+{ a1 | grep -v '^arm table built'; echo '| STRUCT spend | $3.40 | 11-structure-arm.md |'; echo 'arm table built'; } | rec 17-candidate-record.md
+t N16-17f1 FAIL 17-1 "a table row that begins with the key of a copied spend line"
+{ a1 | grep -v '^arm table built'; echo '| class domain models | ran | 07-tracer.md |'; echo 'arm table built'; } | rec 17-candidate-record.md
+t N16-17f2 FAIL 17-1 "a table row that begins with the key of a class line"
+{ a1 | grep -v '^arm table built'; echo '| V3 | candidate if E1 confirmed: V3 | 13-candidate.md |'; echo 'arm table built'; } | rec 17-candidate-record.md
+t N16-17f3 FAIL 17-1 "a table cell that holds a copied candidate line"
+a1 | rec 17-candidate-record.md
+t N16-17t PASS 17-1 "the truthful record with its arm table (rows begin with the arm's label)"

@@ -7,16 +7,21 @@ registers' decisions logs and restores them afterwards.
 """
 import hashlib
 import json
+import os
 import pathlib
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
-PD = pathlib.Path("/home/user/myRAG/.planning/proposed/v6.0-domain-sites/phases/08.1-medical-site-tuning")
-REPOS = HERE / "repos"
-P = ".planning/proposed/v6.0-domain-sites/phases/08.1-medical-site-tuning"
+PD = HERE.parents[1]  # the phase directory this driver lies in (plan-tests/s5b)
+# The scratch repositories are built outside every git working tree: under $S5B_WORK when it is set, else under the
+# system's temporary directory. run_all.py rebuilds them from the phase directory before it runs a scenario.
+WORK = pathlib.Path(os.environ.get("S5B_WORK") or tempfile.gettempdir()).resolve() / "s5b-08.1"
+REPOS = WORK / "repos"
+P = ".planning/proposed/v6.0-domain-sites/phases/08.1-medical-site-tuning"  # the path the plans' commands name
 D = "eval/reports/phase-08.1-live"
 TASK = re.compile(r"<task\b[^>]*>.*?</task>", re.S)
 AUTO = re.compile(r"<automated>(.*?)</automated>", re.S)
@@ -121,6 +126,13 @@ LICENCE_OK = [
 # what a check prints when a line stands in another form than its registered one, or beside a second line of its key
 # (amendment paragraph 16); a scenario that names this tuple passes with any of them
 FORM = ("looks like", "with another value than the line the check reads")
+# the same, and what a check that counts the lines of a key prints when a second line is written in the registered form
+KEYED = FORM + ("expected exactly one line, found 2", "found 2 line(s)")
+# Plan check, iteration 5 (stage 8b). The two sentences every plan 08.1-01..10 carries word for word: the last bullet of
+# its <verification> section (C5-2), and the sentence of each task that writes a title, prose or a table into a record.
+UNIFORM_V = ("- After the last task, every `<automated>` command of this plan is run again, unchanged and in task order, on the finished records; each exits 0. "
+             "A line written for a later task that contradicts a line an earlier task's command read fails that earlier command (a keyed line is read alone; gates amendment paragraph 16).")
+UNIFORM_T = "No title, sentence or table cell of the record begins with a key that a check of this plan reads; such text begins with another word."
 results, failures = [], []
 DEFAULT_FILES = {"01-decisions.md": ["%s cap approved: $%s (2026-12-01)" % (label, PROPOSED[label]) for label in CAPS]}
 SHOW = "-v" in sys.argv
@@ -187,3 +199,26 @@ def scenario(ident, want, text, what, cmd, repo="base", files=None, egress=None,
 def finish():
     print("\n%d scenarios, %d as expected, %d unexpected%s" % (len(results), sum(results), len(results) - sum(results), (": " + ", ".join(failures)) if failures else ""))
     return 0 if all(results) else 1
+
+
+def ops_log(n, *more):
+    """An operations log as the plan index describes it: a title, a sentence, the target line, one line per call, the lock lines."""
+    return {"operations-08.1-%s.md" % n: ["# Operations log of plan 08.1-%s" % n, "", "One line per call (owner exception of 2026-11-26 12:05Z): UTC time, method, endpoint kind, purpose, HTTP status.", "",
+                                           "target ref8: e9539992", "2026-12-03T10:00:00Z GET management-api read 200", "deployment lock: taken", "2026-12-03T10:05:00Z POST runner probe 200",
+                                           "deployment lock: released"] + list(more)}
+
+
+def finished(prefix, commands, states):
+    """C5-2, the truthful direction of the uniform <verification> sentence: after the last task every <automated> command of
+    the plan is run again, unchanged, on the finished records, and each exits 0.
+    commands: [(task, command)]. states: [(name, what the end state is, keyword arguments of scenario)]."""
+    for name, what, kw in states:
+        for task, cmd in commands:
+            scenario("F%s.%s-%s" % (prefix, task, name), "PASS", "ok ", "C5-2: the finished record (%s) under the command of task %s, run again" % (what, task), cmd, **kw)
+
+
+def later(prefix, task, cmd, cases, files, text=KEYED, **kw):
+    """C5-2, the false direction: a line written after the last task that contradicts a line the command of an earlier task
+    read fails that command. cases: [(name, the finished record's lines, the contradicting line)]; files: lines -> files."""
+    for name, lines, line in cases:
+        scenario("C%s.%s-%s" % (prefix, task, name), "FAIL", text, "C5-2: the finished record next to %r, under the command of task %s" % (line, task), cmd, files=files(lines + [line]), **kw)
