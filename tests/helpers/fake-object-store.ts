@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { OBJECT_KEY_PATTERN, ObjectStoreError, setObjectStoreForTests, type ObjectStore, type StoredObject } from '@/lib/rag/ingest/object-store';
 
 type Operation = 'put' | 'get' | 'remove' | 'exists' | 'list' | 'sign';
@@ -102,7 +103,7 @@ export function createFakeObjectStore(): FakeObjectStore {
       signCalls.push({ key, expiresIn: options.expiresIn, download });
       if (!objects.has(key)) return null;
       serial += 1;
-      const token = `t${serial}`;
+      const token = `fake-sign-token-${serial}-${randomUUID()}`;
       issued.set(token, { key, expiresAt: store.now() + options.expiresIn * 1000 });
       return `${storageOrigin()}${FAKE_SIGN_PATH}${encodeURIComponent(key)}?token=${token}${download ? '&download=' : ''}`;
     },
