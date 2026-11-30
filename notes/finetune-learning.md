@@ -13,3 +13,12 @@
 
 ## 前置条件（G15-1，按顺序）
 headroom（计划 08 的内存检查）→ 训练用语料许可（C1 行，D-35 已同意）→ owner 选主机 → 三个 egress 行（E7、E6、E3）→ 上限（cap）。
+
+## 基本 workflow（2026-11-30）
+
+阶段 0 前置检查（任务 1，不花钱）→ 阶段 1 造数据 FT-DATA（任务 2，上限 10 美元）→ 阶段 2 训练 FT-TRAIN（任务 3，上限 15 美元）→ 阶段 3 上线（不在计划 15 内，后面一波）。
+
+- 阶段 1 顺序：工具配置（填 token 价格）→ 训练组织 + 只导入 TRAIN 文档 → consent → step1 export（检查数=0）→ 生成预算 → step2 generate → 过滤预算 → step3 filter → step4 export-vectors → step5 embed-queries → step6 mine（假负例审计）。
+- 阶段 2 在租的 GPU 上一次租用：zero-shot 评测三个 base → 选最高的 → kit → train → evaluate（tuned 对 base，±0.02 误差带）→ card；关机。
+- 阶段 3（以后）：endpoint、ft-consent / ft-models register / ft-bind、reembed、profile comparison、EMB-05 证据、activate。
+- 数据去向：Supabase → 本地私有 bundle → Anthropic（E6）/ OpenAI（E3）→ GPU 主机（E7）→ 私有 bucket。bundle 文字 30 天后 prune。
