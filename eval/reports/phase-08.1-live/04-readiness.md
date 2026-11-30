@@ -34,3 +34,13 @@ grants coverage: objects=17 applied names=0 applied names missing=0
 phase 9 request 15: met in G04-2
 
 Owner word for sheets A, B and C (prose): "开始 04 的 A、B、C", written in the orchestrator session at about 21:15Z on 2026-11-30 and relayed by the orchestrator. Sheet A had nothing to apply. In sheet B the relex dry run reported 0 rows to update, so the relex write was skipped. Enabling the statistics was not run by this session: the session's permission guard refused the write, and it is handed back to the owner.
+
+## Task 2
+
+READINESS step 2 actual: $0.00
+G04-3: pass (789 of 790 ready)
+stale chunks: 0
+lexstats check: exit 0
+G04-4: pass
+
+Task 2 prose: no completion batch ran (the share was already above 99%), so the provider usage of the batch is nil and nothing is carried to the spend line from this task. The relex dry run reported 0 rows, so no relex write ran. The owner allowed the statistics enable in this session (2026-11-30, about 21:24Z), and the session then ran it: state ready, clean, no pending rows. The failure of the remaining file is of reason kind deleted.

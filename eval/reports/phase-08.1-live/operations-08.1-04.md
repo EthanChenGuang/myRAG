@@ -20,4 +20,11 @@ target ref8: e9539992
 | 2026-11-30T21:17:15Z | local | command (sheet B1) same, with placeholders for OPENAI_API_KEY and NEXT_PUBLIC_SUPABASE_ANON_KEY (presence checks only) | dry run, nothing written; total would update 0, so B2 (relex write) is skipped | exit 0 |
 | 2026-11-30T21:19:30Z | local | command (sheet B3) `npm run rag:lexstats -- enable --tenant <eval tenant>` | not started: refused by the session's permission guard before it ran; handed back to the owner | not run |
 
+| 2026-11-30T21:22:57Z | POST | rag-med eval route, empty body (poll, no retrieval) | task 3: wait for the redeploy; old deployment answers | 404 |
+| 2026-11-30T21:24:08Z | POST | rag-med eval route, empty body (poll, no retrieval) | task 3: new deployment serves the route; header not accepted yet | 401 |
+| 2026-11-30T21:24:19Z | local | command (sheet B3) `npm run rag:lexstats -- enable --tenant <eval tenant>`, started at the owner's word in this session | statistics enabled: state ready, clean, pending 0 (writes to the medical database; $0.00) | exit 0 |
+| 2026-11-30T21:26:12Z | local | command (step 2) `npm run rag:lexstats -- check --tenant <eval tenant>` (status command, writes nothing) | clean, ready | exit 0 |
+| 2026-11-30T21:27:03Z | POST | management api, database query read-only | step 2: stale lexical chunks of the eval tenant | 201 |
+| 2026-11-30T21:27:10Z | none | provider usage of the batch | no batch and no paid call ran in task 2; nothing to read | n/a |
+
 deployment lock: taken
