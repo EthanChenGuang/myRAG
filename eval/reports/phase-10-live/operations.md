@@ -15,5 +15,6 @@ Append-only. One line per Management API or Vercel call made by a session for Ph
 | 2026-11-30T10:31:14Z | GET | Supabase Management API: organisation | plan of the organisation that owns the legal project | 200 |
 | 2026-11-30T10:31:30Z | GET | Vercel connector: get_project `rag-leg` | framework, git link, production branch, protection | 200 |
 | 2026-11-30T10:31:30Z | GET | Vercel connector: filter_project_envs `rag-leg` (names only, no decrypt) | environment variable names | 200 |
+| 2026-11-30T10:33:20Z | GET | Vercel connector: filter_project_envs `rag-leg` (names only, no decrypt) | re-read after the owner answers: still no variables | 200 |
 
 No write call was made.

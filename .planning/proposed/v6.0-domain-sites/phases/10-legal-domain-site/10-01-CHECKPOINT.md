@@ -2,12 +2,12 @@
 phase: 10-legal-domain-site
 plan: 01
 checkpoint: human-action
-task: 1
-blocker: owner_decisions_pending
+task: 3
+blocker: vercel_supabase_variables_missing
 status: waiting
 ---
 
-# CHECKPOINT: human-action (10-01, Task 1 of 3)
+# CHECKPOINT: human-action (10-01, Task 3 of 3)
 
 **Progress:** the parts that need no owner answer are done: the operations log (`eval/reports/phase-10-live/operations.md`), the README structure with the project facts (`eval/reports/phase-10-live/README.md`), the access check (task 2) and the Vercel read (task 3). Task 1 waits for the owner's answers to the decisions listed below; task 3 also waits for the three Supabase variables on `rag-leg`.
 
@@ -21,11 +21,16 @@ status: waiting
 - Decisions recorded without asking: 1 = approve (owner, 2026-11-29 about 23:33Z, "批准Legal", relayed); 2, 3, 7, 12, 13 [decided 2026-11-28]; 41, 45 [decided 2026-11-29].
 - No paid call, no write call, no key read or printed, PROD and medical not touched.
 
+## Update 2026-11-30 10:34Z
+
+- Task 1 done: the owner answered "按建议" at 10:31Z in the dispatch session (relayed by the orchestrator). Every asked decision is recorded with the plan's recommendation, except decision 25, which follows the orchestrator's 2026-11-29 cap proposal ($67: site-arms, index-l, scorecard, public-test, terminology approved; the other six not approved), and decision 27, recorded `open` because the plan recommends two hosts. Task 1 verify: pass.
+- Task 2 verify: pass.
+- Task 3: re-read at 10:33Z, `rag-leg` still has no environment variables. Verify fails as expected; the plan waits (rule V-14).
+
 ## Owner action
 
-1. Answer the decisions sent to the orchestrator on 2026-11-30 (4, 6, 8, 10, 11, 19, 24, 25 per cap, 26 to 29, 32 (i) per vendor row, 34 to 36, 38, 43).
-2. Vercel `rag-leg`: add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (Sensitive) from `myrag-legal` Project Settings → API (OWNER-STEPS Part 1 step 3.4), and link the repository with a non-existent production branch such as `legal-site-release` (steps 3.2 and 3.6). Never paste the values into a chat.
+1. Vercel `rag-leg`: add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (Sensitive) from `myrag-legal` Project Settings → API (OWNER-STEPS Part 1 step 3.4), and link the repository with a non-existent production branch such as `legal-site-release` (steps 3.2 and 3.6). Never paste the values into a chat.
 
 ## Resume
 
-The continuation run writes each answer as `decision N: <option> [owner <UTC time>, relayed]` (decision 25 as eleven cap lines plus `decision 25: recorded per cap`; decision 32 (i) as seven row lines plus `decision 32: recorded per row`), removes the "Waiting for the owner" list, re-reads `rag-leg` and writes `supabase variables present: ...` and `vercel verified` once the names are there, runs the three task verifies and writes 10-01-SUMMARY.md.
+The continuation run (decisions already written) writes each answer as `decision N: <option> [owner <UTC time>, relayed]` (decision 25 as eleven cap lines plus `decision 25: recorded per cap`; decision 32 (i) as seven row lines plus `decision 32: recorded per row`), removes the "Waiting for the owner" list, re-reads `rag-leg` and writes `supabase variables present: ...` and `vercel verified` once the names are there, runs the three task verifies and writes 10-01-SUMMARY.md.

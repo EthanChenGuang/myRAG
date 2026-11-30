@@ -1,6 +1,6 @@
 # Phase 10 (Legal domain site): live record
 
-Plan 10-01 status: checkpoint (task 1 waits for the owner's answers; tasks 2 and 3 have run their read-only checks).
+Plan 10-01 status: checkpoint (tasks 1 and 2 done; task 3 waits for the three Supabase variables on `rag-leg`).
 
 ## Projects
 
@@ -45,9 +45,46 @@ decision 13: multi-tenant [decided 2026-11-28]
 decision 45: (a) [decided 2026-11-29]
 decision 41: (a) [decided 2026-11-29]
 
-## Waiting for the owner (asked 2026-11-30, through the orchestrator)
+## Owner answers of 2026-11-30
 
-Not yet answered; no line `decision N:` is written for them until the owner's words arrive: 4, 6, 8, 10, 11, 19, 24, 25 (eleven caps: public-dev, public-test, index-l, site-arms, terminology, prompt, ft-pilot, ft-stage1, query-vectors, gpu, scorecard), 26, 27, 28, 29, 32 part (i) (rows E-01, E-02, E-03, E-04, E-05, E-06, E-08), 34, 35, 36, 38, 43.
+decision 4: leave out [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 6: planner's list reviewed by the owner [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 8: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 10: email and password only [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 11: copy from rag-med [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 19: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 24: approve the first three (real set 10-13, dictionary samples and abbreviation table 10-22, prompt and notice 10-16); options (i) to (iii) decided later [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 25 (public-dev): not approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
+decision 25 (public-test): approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
+decision 25 (index-l): approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
+decision 25 (site-arms): approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
+decision 25 (terminology): approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
+decision 25 (prompt): not approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
+decision 25 (ft-pilot): not approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
+decision 25 (ft-stage1): not approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
+decision 25 (query-vectors): not approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
+decision 25 (gpu): not approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
+decision 25 (scorecard): approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
+decision 25: recorded per cap
+decision 26: (b) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 27: open (the plan's recommendation names two hosts, "RunPod Secure Cloud or Lambda", so "as recommended" picks none; asked again at plan 10-18)
+decision 28: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 29: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 32 (i) E-01: yes [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator] (recommendation: yes for verified rows; a row is used only when it is also verified in the egress register, G5-10)
+decision 32 (i) E-02: yes [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator] (recommendation: yes for verified rows; a row is used only when it is also verified in the egress register, G5-10)
+decision 32 (i) E-03: yes [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator] (recommendation: yes for verified rows; a row is used only when it is also verified in the egress register, G5-10)
+decision 32 (i) E-04: yes [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator] (recommendation: yes for verified rows; a row is used only when it is also verified in the egress register, G5-10)
+decision 32 (i) E-05: yes [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator] (recommendation: yes for verified rows; a row is used only when it is also verified in the egress register, G5-10)
+decision 32 (i) E-06: yes [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator] (recommendation: yes for verified rows; a row is used only when it is also verified in the egress register, G5-10)
+decision 32 (i) E-08: yes [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator] (recommendation: yes for verified rows; a row is used only when it is also verified in the egress register, G5-10)
+decision 32: recorded per row
+decision 34: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 35: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 36: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 38: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 43: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+
+Note: with `ft-pilot`, `ft-stage1` and `gpu` not approved, the fine-tune arms are recorded as not run (rule V-11), so decisions 26, 28 and 29 have no step to act on until those caps are approved; with `prompt` and `public-dev` not approved those arms are recorded as not run.
 
 ## Asked later
 
