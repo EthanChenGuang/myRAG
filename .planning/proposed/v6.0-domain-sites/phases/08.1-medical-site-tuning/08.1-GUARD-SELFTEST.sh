@@ -2153,6 +2153,132 @@ t P20-f29 FAIL "the decisions record holds no 'M2:' line" "a decisions record wi
 t P20-f30 FAIL "usage: provisional" "the mode without the decisions record" chk provisional "$rec/p20-p1.md"
 c1cell=''
 
+# ---- amendment paragraph 21 (owner decisions D-45 and D-46): the credit allowance of label FT-DATA, who pays a step, ----
+# the amount the subset is sized to, the upload rows of an operations log
+c1cell="$c1owner"; lic_full "$t1" "$c1" "$b1" "$c1t"; egress "$ft7" "$ft6"
+pal='FT-DATA credit allowance approved: $100.00 until 2026-12-03 (2026-11-30)'
+pcap='FT-DATA cap approved: $10.00 (2026-11-30)'; pown='FT-DATA owner start: 2026-12-01'
+# pst <k> <estimate> <kind> <party> <payer ending> <actual> [<day of the own start>]
+pst() { echo "FT-DATA step $1 estimate: \$$2 ($3; $4; items=10; certain; no site change; run=r$1)$5"; echo "FT-DATA step $1 owner start: ${7:-2026-12-01}"; echo "FT-DATA step $1 actual: \$$6$5"; }
+pcr=' paid from credit'; pca=' paid in cash'
+p21() { echo "$pcap"; echo "$pal"; echo "$pown"; pst 2 40.00 'model call' anthropic "$pcr" 38.10; pst 3 20.00 'model call' anthropic "$pcr" 19.00; pst 5 0.50 'model call' openai "$pca" 0.40; echo 'FT-DATA credit spend: $57.10'; echo 'FT-DATA spend: $0.40'; }
+p21 > "$rec/p21-t1.md"
+t P21-t1 PASS "ok spend FT-DATA" "two steps paid from credit inside the allowance, one in cash inside the cap, the two spend lines" chk spend "$rec/p21-t1.md" FT-DATA
+t P21-t2 PASS "ok step FT-DATA 2=owner 3=owner 5=owner" "the same record read by 'step': each step is the owner's, whoever pays" chk step "$rec/p21-t1.md" FT-DATA 2 3 5 --of 7
+{ echo "$pcap"; echo "$pown"; pst 2 4.00 'model call' anthropic '' 3.10; echo 'FT-DATA spend: $3.10'; } > "$rec/p21-t3.md"
+t P21-t3 PASS "ok spend FT-DATA" "a record without the allowance: lines without an ending are cash, as before the amendment" chk spend "$rec/p21-t3.md" FT-DATA
+{ echo "$pcap"; echo "$pal"; echo "$pown"; echo 'FT-DATA owner start: 2026-12-03'; pst 2 4.00 'model call' anthropic "$pca" 3.10 2026-12-03; echo 'FT-DATA spend: $3.10'; } > "$rec/p21-t4.md"
+t P21-t4 PASS "ok spend FT-DATA" "a step started on the day the allowance has ended, paid in cash inside the cap" chk spend "$rec/p21-t4.md" FT-DATA
+p21 | sed 's/credit spend: \$57.10/credit spend: $57.00/' > "$rec/p21-f1.md"
+t P21-f1 FAIL "paid from credit add up to more than the credit spend line" "the credit spend line below the sum of the steps paid from credit" chk spend "$rec/p21-f1.md" FT-DATA
+p21 | grep -v 'credit allowance' > "$rec/p21-f2.md"
+t P21-f2 FAIL "'paid from credit' without the line" "steps paid from credit and no allowance line" chk spend "$rec/p21-f2.md" FT-DATA
+p21 | sed 's/step 3 actual: \$19.00 paid from credit/step 3 actual: $19.00 paid in cash/' > "$rec/p21-f3.md"
+t P21-f3 FAIL "names another payer than the estimate line" "a step estimated on the credit and paid in cash: credit never becomes cash" chk spend "$rec/p21-f3.md" FT-DATA
+{ echo "$pcap"; echo "$pal"; echo "$pown"; echo 'FT-DATA owner start: 2026-12-03'; pst 3 20.00 'model call' anthropic "$pcr" 19.00 2026-12-03; echo 'FT-DATA credit spend: $19.00'; echo 'FT-DATA spend: $0.00'; } > "$rec/p21-f4.md"
+t P21-f4 FAIL "a step the owner started on 2026-12-03 or later is paid in cash" "a step started on 2026-12-03 and charged to the credit" chk spend "$rec/p21-f4.md" FT-DATA
+t P21-f5 FAIL "a step the owner started on 2026-12-03 or later is paid in cash" "the same record read by 'step'" chk step "$rec/p21-f4.md" FT-DATA 3 --of 7
+{ echo "$pcap"; echo "$pal"; echo "$pown"; pst 5 0.50 'model call' openai "$pcr" 0.40; echo 'FT-DATA credit spend: $0.40'; echo 'FT-DATA spend: $0.00'; } > "$rec/p21-f6.md"
+t P21-f6 FAIL "the credit pays a step of kind 'model call' whose only party is 'anthropic'" "the embeddings of another provider charged to the credit" chk spend "$rec/p21-f6.md" FT-DATA
+{ echo "$pcap"; echo "$pal"; echo "$pown"; pst 2 4.00 'model call' anthropic+openai "$pcr" 3.10; echo 'FT-DATA credit spend: $3.10'; echo 'FT-DATA spend: $0.00'; } > "$rec/p21-f7.md"
+t P21-f7 FAIL "whose only party is 'anthropic'" "a step with a second party charged to the credit" chk spend "$rec/p21-f7.md" FT-DATA
+p21 | sed 's/ paid in cash//' > "$rec/p21-f8.md"
+t P21-f8 FAIL "the estimate line and the actual line of a paid step end" "with the allowance on record, a paid step that does not say who pays" chk spend "$rec/p21-f8.md" FT-DATA
+{ echo "$pcap"; echo "$pal"; echo "$pown"; pst 2 70.00 'model call' anthropic "$pcr" 38.10; pst 3 40.00 'model call' anthropic "$pcr" 19.00; echo 'FT-DATA credit spend: $57.10'; echo 'FT-DATA spend: $0.00'; } > "$rec/p21-f9.md"
+t P21-f9 FAIL "the estimates paid from credit add up to more than the credit allowance" "credit estimates of USD 110.00 against the allowance of USD 100.00" chk spend "$rec/p21-f9.md" FT-DATA
+p21 | grep -v 'credit spend' > "$rec/p21-f10.md"
+t P21-f10 FAIL "has exactly one line 'FT-DATA credit spend: \$<n>.<nn>'" "actual lines paid from credit and no credit spend line" chk spend "$rec/p21-f10.md" FT-DATA
+{ p21; echo 'FT-DATA credit spend: $57.10'; } > "$rec/p21-f11.md"
+t P21-f11 FAIL "has exactly one line 'FT-DATA credit spend:" "two credit spend lines" chk spend "$rec/p21-f11.md" FT-DATA
+p21 | sed 's/\$100.00 until/$150.00 until/' > "$rec/p21-f12.md"
+t P21-f12 FAIL "at most one line of the credit allowance, and it reads" "an allowance line with a higher amount than the registered one" chk spend "$rec/p21-f12.md" FT-DATA
+p21 | sed 's/until 2026-12-03/until 2026-12-10/' > "$rec/p21-f13.md"
+t P21-f13 FAIL "at most one line of the credit allowance, and it reads" "an allowance line with a later last day" chk spend "$rec/p21-f13.md" FT-DATA
+{ echo "$pcap"; echo "$pown"; pst 2 40.00 'model call' anthropic "$pcr" 38.10; echo "$pal"; echo 'FT-DATA credit spend: $38.10'; echo 'FT-DATA spend: $0.00'; } > "$rec/p21-f14.md"
+t P21-f14 FAIL "the line of the credit allowance lies above the estimate line" "the allowance line written after the step it pays" chk spend "$rec/p21-f14.md" FT-DATA
+{ echo "$pcap"; echo "$pal"; echo "$pown"; pst 2 40.00 'model call' anthropic "$pca" 38.10; echo 'FT-DATA spend: $38.10'; } > "$rec/p21-f15.md"
+t P21-f15 FAIL "spend is above the cap" "a step paid in cash above the cash cap: the allowance does not widen the cap" chk spend "$rec/p21-f15.md" FT-DATA
+{ echo "$pcap"; echo "$pal"; echo "$pown"; pst 2 40.00 'model call' anthropic "$pca" 38.10; echo 'FT-DATA spend: $9.00'; } > "$rec/p21-f16.md"
+t P21-f16 FAIL "add up to more than the spend line" "cash actual lines above the cash spend line" chk spend "$rec/p21-f16.md" FT-DATA
+p21 | sed 's/FT-DATA/MEMORY/g' | grep -v 'credit allowance' > "$rec/p21-f17.md"
+t P21-f17 FAIL "is registered for the label FT-DATA only" "a payer ending on a step of another label" chk spend "$rec/p21-f17.md" MEMORY
+p21 | sed 's/^FT-DATA credit spend: \$57.10/FT-DATA credit spend: $100.01/' > "$rec/p21-f18.md"
+t P21-f18 FAIL "credit spend is above the credit allowance" "a credit spend one cent above the allowance" chk spend "$rec/p21-f18.md" FT-DATA
+p21 | sed 's/^FT-DATA credit allowance/  - ft-data Credit allowance/' > "$rec/p21-f19.md"
+t P21-f19 FAIL "looks like" "the allowance line hidden by indent, bullet and case" chk spend "$rec/p21-f19.md" FT-DATA
+# the amount the draw is sized to (G15-3)
+lim() { echo "training subset limit: \$$1 (60 percent of cap \$10.00${2:+ + credit \$$2}; ${3:-2026-12-01})"; }
+subl() { echo "training subset: seed=20261130 groups=12 of 80 documents=40 chunks=900 local estimate=\$$1 projected pairs=2700 minimum pairs=1280"; }
+tg='training guard: training tenant (documents=40)'
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 66.00 100.00)" "$(subl 65.20)" "$tg" > "$rec/p21-l1.md"
+t P21-t5 PASS "ok finetune: the arm runs" "before 2026-12-03: the draw sized to 60 percent of cap and credit together" chk finetune "$rec/p21-l1.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 6.00 '' 2026-12-03)" "$(subl 5.40)" "$tg" > "$rec/p21-l2.md"
+t P21-t6 PASS "ok finetune: the arm runs" "from 2026-12-03: the draw sized to 60 percent of the cash cap alone" chk finetune "$rec/p21-l2.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$(lim 6.00 '')" "$(subl 5.40)" "$tg" > "$rec/p21-l3.md"
+t P21-t7 PASS "ok finetune: the arm runs" "no allowance line in the record: the cash cap alone" chk finetune "$rec/p21-l3.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 66.00 100.00)" "$(subl 66.01)" "$tg" > "$rec/p21-g1.md"
+t P21-f20 FAIL "the local estimate of 'training subset:' is above the amount" "a local estimate one cent above the limit" chk finetune "$rec/p21-g1.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 66.00 100.00 2026-12-03)" "$(subl 65.20)" "$tg" > "$rec/p21-g2.md"
+t P21-f21 FAIL "counts the credit of \$100.00 exactly when it is dated before 2026-12-03" "a draw of 2026-12-03 sized with the credit" chk finetune "$rec/p21-g2.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$(lim 66.00 100.00)" "$(subl 65.20)" "$tg" > "$rec/p21-g3.md"
+t P21-f22 FAIL "counts the credit of \$100.00 exactly when" "a draw sized with a credit the record holds no allowance line for" chk finetune "$rec/p21-g3.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 6.00 '')" "$(subl 5.40)" "$tg" > "$rec/p21-g4.md"
+t P21-f23 FAIL "counts the credit of \$100.00 exactly when" "before 2026-12-03 with the allowance on record, and the line leaves the credit out" chk finetune "$rec/p21-g4.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 70.00 100.00)" "$(subl 65.20)" "$tg" > "$rec/p21-g5.md"
+t P21-f24 FAIL "reads 60 percent of the amounts it names" "a limit above 60 percent of the two amounts" chk finetune "$rec/p21-g5.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(subl 5.40)" "$tg" > "$rec/p21-g6.md"
+t P21-f25 FAIL "holds the line 'training subset limit:'" "the allowance and a subset line, and no line that says what the draw was sized to" chk finetune "$rec/p21-g6.md" C1
+ft shown "$fthost" "$c1t" "$pal" "$(lim 66.00 100.00)" "$(subl 65.20)" "$tg" > "$rec/p21-g7.md"
+t P21-f26 FAIL "names as its cap the amount of the last line 'FT-DATA cap approved:' above it" "a limit line without a cap line above it" chk finetune "$rec/p21-g7.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 66.00 100.00)" "$(lim 66.00 100.00)" "$(subl 65.20)" "$tg" > "$rec/p21-g8.md"
+t P21-f27 FAIL "at most one line 'training subset limit:" "two limit lines" chk finetune "$rec/p21-g8.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" 'training subset limit: $66.00 (sixty percent)' "$(subl 65.20)" "$tg" > "$rec/p21-g9.md"
+t P21-f28 FAIL "at most one line 'training subset limit:" "a limit line outside its form" chk finetune "$rec/p21-g9.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 66.00 100.00)" > "$rec/p21-g10.md"
+t P21-f29 FAIL "stands only next to the line 'training subset:'" "a limit line without the subset line" chk finetune "$rec/p21-g10.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 66.00 100.00)" "training subset: seed=20261130 groups=3 of 80 documents=9 chunks=300 local estimate=\$20.00 projected pairs=900 minimum pairs=1280" "$fts" > "$rec/p21-l4.md"
+t P21-t8 PASS "ok finetune: subset too small" "the minimum of 1280 pairs holds with the larger limit too" chk finetune "$rec/p21-l4.md" C1
+c1cell=''
+# the upload rows of an operations log (R0-11, D-46)
+uph='| UTC time | Method | Object path | SHA-256 | HTTP status |'; ups='|---|---|---|---|---|'
+upr() { echo "| ${4:-2026-11-30T15:41:06Z} | ${3:-POST} | $1 | $2 | ${5:-200} |"; }
+upp='eval-artifacts/medical/phase-08.1'
+{ echo '# operations log'; echo "$uph"; echo "$ups"; upr "$upp/split-record.v1.json" "$ha"; upr "$upp/golden/golden-v1.jsonl" "$hb"; upr "$upp/golden/golden-v1.jsonl" "$hb" GET; } > "$rec/p21-u1.md"
+t P21-t9 PASS "ok uploads rows=2 objects=2" "two uploads under the prefix and a read of one of them" chk uploads "$rec/p21-u1.md"
+{ echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" POST 2026-11-30T15:41:06Z 409; upr "$upp/a.json" "$ha"; } > "$rec/p21-u2.md"
+t P21-t10 PASS "ok uploads rows=2 objects=1" "a refused upload and the upload that succeeded: both rows are on record" chk uploads "$rec/p21-u2.md"
+{ echo "$uph"; echo "$ups"; upr "eval-artifacts/medical/other/a.json" "$ha"; } > "$rec/p21-u3.md"
+t P21-f30 FAIL "lies outside the prefix 'eval-artifacts/medical/phase-08.1/'" "an upload to another prefix of the bucket" chk uploads "$rec/p21-u3.md"
+{ echo "$uph"; echo "$ups"; upr "$upp/../../x.json" "$ha"; } > "$rec/p21-u4.md"
+t P21-f31 FAIL "lies outside the prefix" "a path that climbs out of the prefix" chk uploads "$rec/p21-u4.md"
+{ echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha"; upr "$upp/a.json" "$hb" POST 2026-11-30T16:00:00Z; } > "$rec/p21-u5.md"
+t P21-f32 FAIL "no existing object is overwritten" "the same object written twice" chk uploads "$rec/p21-u5.md"
+{ echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" PUT; } > "$rec/p21-u6.md"
+t P21-f33 FAIL "an upload is a POST that creates the object" "a PUT, which can replace an object" chk uploads "$rec/p21-u6.md"
+{ echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" DELETE; } > "$rec/p21-u7.md"
+t P21-f34 FAIL "an upload is a POST that creates the object" "a DELETE of an object" chk uploads "$rec/p21-u7.md"
+{ echo "$uph"; echo "$ups"; echo "| 2026-11-30T15:41:06Z | POST | $upp/a.json | 200 |"; } > "$rec/p21-u8.md"
+t P21-f35 FAIL "malformed upload row" "an upload row without its sha256" chk uploads "$rec/p21-u8.md"
+{ echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" POST '2026-11-30 15:41'; } > "$rec/p21-u9.md"
+t P21-f36 FAIL "malformed upload row" "an upload row without a UTC time in its form" chk uploads "$rec/p21-u9.md"
+echo "uploaded with POST to $upp/a.json, status 200" > "$rec/p21-u10.md"
+t P21-f37 FAIL "is recorded as a table row" "an upload told in prose and not as a row" chk uploads "$rec/p21-u10.md"
+{ echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha"; } > "$rec/p21-u11.md"
+t P21-f38 FAIL "no existing object is overwritten" "the same object in the logs of two plans" chk uploads "$rec/p21-u11.md" "$rec/p21-u2.md"
+t P21-f39 FAIL "usage: uploads" "the mode without a log" chk uploads
+{ echo "$uph"; echo "$ups"; echo "| 2026-11-30T15:41:06Z | PUT | https://host.invalid/storage/v1/object/eval-artifacts/medical/other/a.json | $ha | 200 |"; } > "$rec/p21-u12.md"
+t P21-f40 FAIL "an upload is a POST that creates the object" "a PUT written with the storage URL and not with the bucket path" chk uploads "$rec/p21-u12.md"
+{ echo "$uph"; echo "$ups"; echo "| 2026-11-30T15:41:06Z | POST | medical/phase-08.1/a.json | $ha | 200 |"; } > "$rec/p21-u13.md"
+t P21-f41 FAIL "lies outside the prefix" "an upload row whose path is written relative to the bucket: not the registered form" chk uploads "$rec/p21-u13.md"
+{ echo "$uph"; echo "$ups"; echo "| 2026-11-30T15:41:06Z | DELETE | /eval-artifacts/medical/phase-08.1/a.json | x | 200 |"; } > "$rec/p21-u14.md"
+t P21-f42 FAIL "malformed upload row" "a DELETE with a leading slash before the bucket" chk uploads "$rec/p21-u14.md"
+c1cell="$c1owner"; lic_full "$t1" "$c1" "$b1" "$c1t"; egress "$ft7" "$ft6"
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 66.00 100.00 2026-12-02)" "$(subl 65.20)" "$tg" 'FT-DATA owner start: 2026-12-01' > "$rec/p21-g11.md"
+t P21-f43 FAIL "is dated after the label's first line 'FT-DATA owner start:'" "a limit line dated after the owner's first start of the label" chk finetune "$rec/p21-g11.md" C1
+ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 66.00 100.00 2026-12-01)" "$(subl 65.20)" "$tg" 'FT-DATA owner start: 2026-12-01' > "$rec/p21-l5.md"
+t P21-t11 PASS "ok finetune: the arm runs" "the draw on the day of the owner's first start" chk finetune "$rec/p21-l5.md" C1
+c1cell=''
+
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"
 

@@ -24,7 +24,7 @@ d_end() { usage FT-DATA 7; echo "FT-DATA spend: \$${1:-3.60}"; }
 t2() { d_head; d_gen; d_proj; d_rest; d_end; }
 # the lines of task 3: h_start [estimate], h_zero z1 z2 z3, h_done base base_number tuned_number reading [created] [due]
 h_start() { echo "FT-TRAIN cap approved: \$${2:-15.00} (2026-12-01)"; echo 'FT-TRAIN owner start: 2026-12-09'; est FT-TRAIN 2 "${1:-9.00}" training gpuhost 1 uncertain 'no site change' train-host; }
-h_zero() { echo "zero-shot base-1: recall_at_10 ${1:-0.61}"; echo "zero-shot base-2: recall_at_10 ${2:-0.58}"; echo "zero-shot base-3: recall_at_10 ${3:-0.55}"; }
+h_zero() { echo "zero-shot base-1: recall_at_10 ${1:-0.61}"; echo "zero-shot base-2: recall_at_10 ${2:-0.58}"; echo "zero-shot base-3: recall_at_10 ${3:-0.55}"; echo "zero-shot production: recall_at_10 ${4:-0.59}"; }
 h_done() { echo "training base: base-${1:-1}"; echo "fine-tune bundle numbers: base ${2:-0.61} tuned ${3:-0.68} (recall_at_10)"; echo "fine-tune bundle reading: ${4:-better beyond band}"
   act FT-TRAIN 2 "${7:-7.80}"; echo "FT-TRAIN spend: \$${7:-7.80}"; echo 'serving: not done in this plan (later wave; phase 9 request 19)'; echo "bundle created: ${5:-2026-12-07}; prune due: ${6:-2027-01-06}"; echo 'fine-tune arm recorded'; }
 t3() { h_start; h_zero; h_done; }
