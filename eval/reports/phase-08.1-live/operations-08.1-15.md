@@ -422,3 +422,10 @@ Download of the 386 PDFs of the drawn subset from the agency's public open-data 
 | 2026-11-30T22:39:48Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/subset/pdf/052582_RCP.pdf | f9a39394fe0accffb15113ca9c31962fe74533976389cbc686ec579ff2e214cf | 200 |
 | 2026-11-30T22:39:49Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/subset/pdf/053086_FI.pdf | 20af67876bf0e25f988442264c5c2438212e63efb32e053f73b8cf0bba1b2717 | 200 |
 | 2026-11-30T22:39:50Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/subset/pdf/053086_RCP.pdf | 593a02c22522d69d0180620460047c10011a68105d845b91b09e58de74989cc0 | 200 |
+
+| UTC time | call | kind | hash or rows | status |
+|---|---|---|---|---|
+| 2026-11-30T22:49:14Z | GET rest/v1/ingestion_jobs (open jobs before the dry run) | read | rows 0 | 200 |
+| 2026-11-30T22:49:14Z | RPC rag_access_enforced | read | false | 200 |
+| 2026-11-30T22:50:56Z | rag:backfill --dry-run (training tenant, manifest of 386 files) | write: one batch row, 20 dry_run jobs; sample embeddings through OpenRouter | batch f1fade7e…; 20 ready | exit 2 |
+| 2026-11-30T23:01:00Z | GET rest/v1/ingestion_jobs (batch f1fade7e…) | read | rows 20 ready | 200 |

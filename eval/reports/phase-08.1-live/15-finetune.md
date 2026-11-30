@@ -61,3 +61,6 @@ FT-DATA owner start: 2026-11-30
 FT-DATA command organisation owner start: 2026-11-30
 
 The organisation was looked up read-only by its name: exactly one match, created 2026-11-30 22:28:15Z, one member with the role owner, no documents. Its id is the tenant key of this arm (training tenant `o:71bd9aa6…`; the full id is in the private sheet).
+FT-DATA command ingest dry run owner start: 2026-11-30
+
+The session ran the owner-started dry run on 2026-11-30 from 22:50:56Z to 23:00:48Z (local Docling sidecar with the ingest worker and a local app pointed at the medical project, access switch matched to the database flag `false`, embeddings through OpenRouter, row E4). Batch f1fade7e…: inventory 386 files, 129833320 bytes, about 4760 pages; duplicates 0 inside the source and 0 already in the knowledge base; 20 sample files parsed (20 dry-run jobs ready); projected cost $0.047598 (embeddings only, openai-3-small-1536; premium parse $0.00); projected wall time 76.3 minutes; exit 2 (report only). The worker was stopped after the report.
