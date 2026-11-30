@@ -1483,3 +1483,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - myRAG env verify bc-c2508808 DONE: orchestrator VM still missing all 4 secrets; Supabase MCP needsAuth on cloud VM despite owner desktop MCP. Ledger cross-check: Medical Team 1 org 83d6f698; members 9c3cc6b0 (chen.guang.regis) + e99adde7 (luciano_chen). No plan15 until env secrets bind to bc boot + Supabase Integrations for cloud.
 - ~14:30Z OWNER: confirmed Runtime secrets on env b2252f62 (NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY); orchestrator to self-decide next. Decision: fresh visible env verify then myRAG 08.1-08 MEMORY before plan15 export (headroom B1).
 - Dispatched visible Cloud VMs (env b2252f62): myRAG env verify medical bc-b177415f; myRAG 08.1-08 MEMORY bc-ccd79849 (headroom before plan15; no plan15 dispatch until 08-in-memory ready).
+- OWNER: 派 env verify. Spawned myRAG env verify medical (new_cloud_vm b2252f62); see Agents list / latest bc id in dispatch message.
