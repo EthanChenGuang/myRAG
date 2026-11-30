@@ -57,3 +57,7 @@ The export (26 read pages, 25039 chunks, equal to the inventory) is private; it 
 MEMORY step 2 estimate: $1.85 (model call; e4+e3+e1+e5+e4; items=101486; uncertain; no site change; run=h1)
 
 Basis of the step 2 estimate: local cl100k token counts of the export (9465701 tokens) and of the 266 answerable selection questions (8164 tokens), times the research table unit prices (text-embedding-3-small 0.02, voyage-4-large 0.12, Qwen3-Embedding-8B 0.01, BGE-M3 0.01, multilingual-e5-large 0.01 US dollars per million tokens), which gives 1.42, plus 30 percent because each provider counts with its own tokenizer; that is why it reads uncertain. The counter refuses any call above 1.85 or above what is left of the 4.00 cap.
+
+After the merge of planning revision 3 (amendment paragraph 21, revision gates commit 1cf875b6) into the branch of plan 08.1-08, the registration in force (R0-3):
+
+gates commit: 33328235f65edb71ec0a1a1115f09ac6f4ef76d8

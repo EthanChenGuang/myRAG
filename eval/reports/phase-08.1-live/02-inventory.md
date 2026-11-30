@@ -128,3 +128,7 @@ gates commit: 54cd855924e07ae31689b7035cfb8b5a3cbf864a
 After the gates amendment of 2026-11-30 that rebuilt the golden v1 conversion (plan 08.1-08):
 
 gates commit: a28c08dc41f532ba032568c5a7a2c60134b09e00
+
+After the merge of planning revision 3 (amendment paragraph 21, revision gates commit 1cf875b6) into the branch of plan 08.1-08, the registration in force (R0-3):
+
+gates commit: 33328235f65edb71ec0a1a1115f09ac6f4ef76d8
