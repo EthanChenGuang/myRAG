@@ -27,4 +27,6 @@ target ref8: e9539992
 | 2026-11-30T21:27:03Z | POST | management api, database query read-only | step 2: stale lexical chunks of the eval tenant | 201 |
 | 2026-11-30T21:27:10Z | none | provider usage of the batch | no batch and no paid call ran in task 2; nothing to read | n/a |
 
+| 2026-11-30T21:27:27Z | POST | rag-med eval route, empty body (poll, no retrieval) | task 3: retry after one minute; the injected header is still not accepted; runner not started | 401 |
+
 deployment lock: taken
