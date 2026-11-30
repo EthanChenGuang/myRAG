@@ -29,3 +29,12 @@ FT-TRAIN step 1 owner start: 2026-11-30
 The session ran the owner-started read at 2026-11-30T22:20:02Z: one public page, HTTP 200, archive sha256 b57cf1a2e56d476bb9c4fc26f14f2c2ddaa71e28dae379db86f30b4f66f179ed, kept in the git-ignored sheets directory and in the private bucket. Its wording on retention, use of customer content and deletion, with the page's date, is now in row E7 of the egress register.
 
 FT-TRAIN step 1 actual: $0.00
+
+Owner egress decision for the host, relayed by the orchestrator (2026-11-30, about 22:23Z, words "E7 allowed（已看过条款）"), given after the terms excerpts with their two conflict points were shown; the conditions stand in row E7 of the register (bundle only, no network volume, pod and volume deleted right after the run).
+
+E7 evaluation use: allowed (2026-11-30)
+E6 evaluation use: allowed (2026-11-30)
+E3 evaluation use: allowed (2026-11-30)
+E4 evaluation use: allowed (2026-11-30)
+
+The embeddings of the training tenant's ingest and of the query vectors go through OpenRouter (row E4), as the medical site's deployment value `RAG_OPENAI_EMBEDDINGS_VIA=openrouter` routes them; row E3 names the same model. Orchestrator decision of 2026-11-30, open to the owner's correction.
