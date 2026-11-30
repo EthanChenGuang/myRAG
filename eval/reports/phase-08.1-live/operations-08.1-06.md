@@ -253,6 +253,11 @@ target ref8: e9539992
 | 2026-11-30T22:32:40Z | CLI | `rag:backfill --resume 9d3052e3 --runner ray` (Part A, second run) | the Ray runner claimed the three sample jobs; each ended `worker_error` before any app callback (the preflight extra was missing); stopped by the session | stopped |
 | 2026-11-30T22:34:35Z | CLI | `rag:backfill --resume 9d3052e3 --runner ray` (Part A, third run, preflight and chunking extras installed from the lockfile) | the three sample jobs again ended `worker_error` with no app callback; their retries reached 3 of 3; the dry-run sample always runs with tiered routing, so the runner parses in process and needs the Docling parse extra, which this container does not have; stopped by the session at 22:35Z | stopped |
 | 2026-11-30T22:35:31Z | GET | rest, ingestion ledger (service role, read) | state after the stop: batch `sampling`, spent 0.000000; three sample jobs `queued`, retries 3, `worker_error`, none locked | 200 |
+| 2026-11-30T22:36:48Z | LOCAL | `uv sync --locked` of the sidecar with the extras ray, preflight, chunking and docling (orchestrator option a) | install from the lockfile only, no package added | 0 |
+| 2026-11-30T22:37:14Z | CLI | `rag:backfill --resume 9d3052e3 --runner ray` (Part A, fourth run) against the local app instance | sample of 12 files parsed by the runner (3 then 9), all 12 dry-run jobs `ready`; report printed: projected cost $0.030873 (embeddings only, premium parse $0, L3 $0), structured pages 3087, wall time 48.8 min; exit 2 (no budget, stopped after the report) | exit 2 |
+| 2026-11-30T22:48:13Z | LOCAL | runner, Ray instance and local app stopped; worker slot released to the orchestrator | — | stopped |
+| 2026-11-30T22:48:13Z | GET | rest, ingestion ledger (service role, read) | state after the stop: batch `pending`, spent 0.000000, budget none; 12 dry-run jobs `ready`, none locked | 200 |
+| 2026-11-30T22:48:30Z | GET | rest, documents (service role, read; three calls) | no document row exists for the first three sample files: the dry run published nothing | 200 |
 
 ## Uploads to the private eval bucket (D-46, prefix `medical/phase-08.1/`, no overwrite; Part 0 of the run sheet, allowed by the owner on 2026-11-30)
 
