@@ -1549,3 +1549,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 21:56Z MEMORY step 2 ran: provisional headroom SHOWN. default recall@50 0.883; M10 Voyage 0.908 (+0.024 CI [+0.004,+0.047]) shown better; M2 Qwen3-8B +0.015 n.d.; M1 BGE-M3 +0.004 n.d.; M4 e5 stopped at 18,378/25,305 (OpenRouter 521). Spend $1.39. Owner decision: M4 resume (~$0.02) or not run.
 - 22:00Z base/08.1-w4 cce6c187 pushed (08-v2 88b460e1 incl rev3+golden, + 04 b278c423; no conflicts; self-test 2956/0). 05 can start; 06 continues.
 - 22:01Z OWNER: "a" -> resume M4 in same step-2 run (~$0.02). Relayed.
+- 22:01Z Dispatched 08.1-15 fine-tune (opus) session_01Jf64a3NVs83s6PAJPqZ5YY: waits for 08.1-08 SUMMARY, then exec/08.1-15-v2 = base/08.1-w4 + exec/08.1-08-v2; first checkpoint = task 1 + N3 host/E7 options; credit steps deadline 12-02; parallel requests in one process.
