@@ -716,3 +716,60 @@ describe('AGENTS.md reflects the Phase 4.4 local reranker idf switch (04.4-25)',
     expect(line).toContain(fragment);
   });
 });
+
+describe('AGENTS.md reflects Phase 5.5 (source links)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section14 = AGENTS.slice(AGENTS.indexOf('## 14. Behaviour to Preserve'), AGENTS.indexOf('## 15. Quality Checklist'));
+  const start = section6.indexOf('### Source links (Phase 5.5)');
+  const subsection = start === -1 ? '' : section6.slice(start, section6.indexOf('### Prompt-injection defense (Phase 5.1)'));
+
+  test('the Source links block stands after Phase 5 and before Phase 5.1', () => {
+    const phase5 = section6.indexOf('### Verified citations and groundedness (Phase 5)');
+    const phase51 = section6.indexOf('### Prompt-injection defense (Phase 5.1)');
+    expect(phase5).toBeGreaterThan(-1);
+    expect(start).toBeGreaterThan(phase5);
+    expect(phase51).toBeGreaterThan(start);
+  });
+
+  test.each([
+    '### Source links (Phase 5.5)',
+    '`NEXT_PUBLIC_RAG_SOURCE_LINKS=false`',
+    '`sourceLinksEnabled()`',
+    '`GET /api/documents/[id]/original`',
+    '`POST /api/documents/source-links`',
+    '`config/rag/source-links.json`',
+    '`signed_url_ttl_seconds`',
+    '`/source-unavailable`',
+    '`scopeAccessFilter`',
+    '`rag-originals`',
+    '`[Source Links]`',
+    'no stored original',
+    'tests/rag/source-links/open-canary.test.ts',
+    'only a signed-in user opens a file',
+    'embed visitors, anonymous viewers of a shared chat, the voice agent and WhatsApp',
+    'get no link',
+    'inlined at build time',
+    'only after a rebuild',
+  ])('section 6 mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('section 14 has the Source links additive line', () => {
+    const line = section14.split('\n').find((l) => l.startsWith('- Source links are additive')) ?? '';
+    expect(line).not.toBe('');
+    for (const fragment of ['strict "information not available"', 'webSearch with Exa', '`source_images`', '`{{context}}` placeholder', 'voice and embed chat']) {
+      expect(line).toContain(fragment);
+    }
+  });
+
+  test('the documented names match the code', () => {
+    const read = (file: string) => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
+    expect(read('src/lib/env.ts')).toContain("NEXT_PUBLIC_RAG_SOURCE_LINKS: process.env.NEXT_PUBLIC_RAG_SOURCE_LINKS || 'false'");
+    expect(JSON.parse(read('config/rag/source-links.json')).signed_url_ttl_seconds).toBe(120);
+    expect(read('src/lib/rag/source-links/config.ts')).toContain('signed_url_ttl_seconds: [30, 600]');
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/app/api/documents/[id]/original/route.ts'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/app/api/documents/source-links/route.ts'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/app/source-unavailable/page.tsx'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, '../../tests/rag/source-links/open-canary.test.ts'))).toBe(true);
+  });
+});

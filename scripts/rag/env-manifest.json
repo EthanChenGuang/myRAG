@@ -377,6 +377,18 @@
       "ragAffecting": true
     },
     {
+      "name": "NEXT_PUBLIC_RAG_SOURCE_LINKS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "generation",
+      "label": "Source links",
+      "type": "bool",
+      "requires": [],
+      "default": "false",
+      "help": "Sources and citations in the web chat open the original file, a PDF at the cited page. Inlined at build time, so a change takes effect only after a rebuild."
+    },
+    {
       "name": "OPENAI_EMBEDDING_MODEL",
       "status": "legacy",
       "knownGaps": [],
