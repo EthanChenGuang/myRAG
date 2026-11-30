@@ -69,7 +69,8 @@ describe('parseSourceLinksLimits', () => {
   });
 
   test('rejects a missing key', () => {
-    const { max_page: _omit, ...rest } = valid;
+    const rest: Record<string, unknown> = { ...valid };
+    delete rest.max_page;
     expect(() => parseSourceLinksLimits(rest)).toThrow(SourceLinksConfigError);
   });
 
