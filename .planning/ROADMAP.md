@@ -707,7 +707,7 @@ Plans:
   6. No log line and no refusal response contains a file name, a title, an object key, a tenant key, a document id or a token; the app link holds only the document id and an optional page.
   7. The switch is in the five config locations with default `false`, and the gates G-01 to G-09 of `05.5-VALIDATION.md`, registered before execution, pass on local fixtures.
 **Live verification**: On a preview deployment with a non-production test tenant: a PDF opens at the cited page in Chrome, Firefox and Safari; the signed URL stops working after its lifetime; the bucket stays private; a non-PDF file downloads.
-**Plans:** 12 plans in 5 waves; no migration; the chat route changes only in plan 06; human checks are collected at the end of the phase (plans 07, 09, 10)
+**Plans:** 12 plans in 6 waves; no migration; the chat route changes only in plan 06; human checks are collected at the end of the phase (plans 07, 09, 10)
 **UI**: approved `05.5-UI-SPEC.md` (link row in the sources panel, link on the answer's Source line, notice page)
 **UI hint**: yes
 
@@ -729,10 +729,12 @@ Plans:
 - [ ] 05.5-08-PLAN.md — Security canaries in both tenant modes: refusal matrix, expired URL, no leak (wave 4)
 - [ ] 05.5-09-PLAN.md — Link row in the document cards and the citation entries of the sources panel (wave 4)
 - [ ] 05.5-10-PLAN.md — Link on the answer's Source line and the notice page `/source-unavailable` (wave 4)
-- [ ] 05.5-11-PLAN.md — Source links in `AGENTS.md` with its guide test (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 05.5-12-PLAN.md — Run and record the gates G-01 to G-09; the owner's live verification list (wave 5)
+- [ ] 05.5-11-PLAN.md — Source links in `AGENTS.md` with its guide test (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 05.5-12-PLAN.md — Run and record the gates G-01 to G-09; the owner's live verification list (wave 6)
 
 ### Phase 6: Query Layer (LlamaIndex & LangChain)
 **Goal**: Follow-up, vague and compound questions retrieve as well as standalone ones under either query framework, within their latency budgets, and voice stays fast
