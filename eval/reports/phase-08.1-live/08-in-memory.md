@@ -42,3 +42,7 @@ After the gates amendment of 2026-11-30 that rebuilt the golden v1 conversion (p
 gates commit: a28c08dc41f532ba032568c5a7a2c60134b09e00
 
 The first run of step 1 (2026-11-30, 19:38Z to about 19:49Z) stopped at the second taught stop point. It filtered on the documents but not on the chunks, so it also read chunk rows that are not current (more than 117000 rows from the 789 ready documents against 25039 in the inventory). The session stopped it, kept nothing (the partial file was deleted) and wrote no export line. Reads only, no write, nothing spent. The corrected script adds the chunk filters every retrieval function applies (current and ready); the rerun of step 1 waits for the owner's word.
+
+Owner report relayed by the orchestrator (2026-11-30, about 19:45Z, original words "OpenRouter 设置好了"), for the account settings that decision N2 attaches to row E4:
+
+M-6: training-use endpoints disabled; ZDR not enabled (shared account serves live sites) (2026-11-30)
