@@ -8,7 +8,7 @@
 # numbers only) and runs every scenario: a record that states something false must FAIL, a truthful one must PASS.
 # Prints one line per scenario (id, result, scenario, and in brackets the text the check printed) and exits 1 on any
 # unexpected result. Writes nothing outside the scratch directory, which must not lie inside a git working tree.
-# Needs bash, git, python3, sha256sum. The sections of amendment paragraphs 16 and 18 also read the twenty plan files, the two
+# Needs bash, git, python3, sha256sum. The sections of amendment paragraphs 16 and 18 also read the plan files 08.1-01 to 08.1-21, the two
 # registers and plan-tests/chk5/ of this phase directory.
 set -u
 
@@ -1904,7 +1904,7 @@ printf '%s\n' 'TRACER: not run (owner decision)' > "$rec/twin-t1.md"
 t TWIN-t1 PASS "ok skipped" "the registered twin: the label's not-run line is no 'tracer:' line (as S6-t2)" chk skipped "$rec/twin-t1.md" --line 'TRACER: not run \(owner decision\)' --absent 'TRACER owner start: .+' 'tracer: .+'
 t TWIN-t2 PASS "ok absent (1 patterns)" "the same through 'absent'" chk absent "$rec/twin-t1.md" 'tracer: .+'
 t TWIN-t3 PASS "ok one (1 patterns)" "the pair read through the result line alone passes, as in paragraph 15 (KEY-t3): the label's not-run line is read only as written; TWIN-f3 to TWIN-f5 are the checks that read it" chk one "$rec/twin-f2.md" 'tracer: pass'
-# every pair of registered keys that differ by case alone, listed mechanically from the gates file and the twenty plans:
+# every pair of registered keys that differ by case alone, listed mechanically from the gates file and the plans 08.1-01 to 08.1-21:
 # the script's TWINS must name exactly these pairs
 twins() {
   python3 -I - "$phase" "$base/$P/configs/check_record.sh" <<'PY'
@@ -1915,7 +1915,7 @@ import sys
 
 phase, script = sys.argv[1], sys.argv[2]
 keys = collections.defaultdict(set)
-for name in ["08.1-GATES.md"] + ["08.1-%02d-PLAN.md" % n for n in range(1, 21)]:
+for name in ["08.1-GATES.md"] + ["08.1-%02d-PLAN.md" % n for n in range(1, 22)]:
     text = open(os.path.join(phase, name), encoding="utf-8").read()
     if name == "08.1-GATES.md":  # the registered lines of the gates file: from "Uniform record lines" to the section "Record checks"
         text = text[text.index("\nUniform record lines"):text.index("\n## Record checks")]
@@ -2063,6 +2063,95 @@ t D38-t5 PASS "ok step LIVE-02 1=auto" "a free read of another label stays autom
 t D38-t6 PASS "ok step TRACER 1=auto" "a paid step of another label, certain and under USD 3.00, stays automatic" chk step "$rec/tracer-cheap.md" TRACER 1 --of 1
 cp "$rec/d38-t1.md" "$n16/stepstart.base"
 family stepstart '' append 'FT-DATA step 1 owner start: 2026-12-09' d38 "$n16/stepstart.md"
+
+# ---- amendment paragraph 20 (owner decisions D-41 and D-42): the provisional headroom reading, the seeded subset ----
+# of the training tenant, the two outcomes 'headroom overturned' and 'subset too small', the mode 'provisional'
+c1cell="$c1owner"; lic_full "$t1" "$c1" "$b1" "$c1t"; egress "$ft7" "$ft6"
+ovr='headroom confirmation: overturned (re-measured)'; fto='fine-tune arm: not run (headroom overturned)'; fts='fine-tune arm: not run (subset too small)'
+sub() { echo "training subset: seed=${4:-20261130} groups=$1 of 80 documents=40 chunks=900 local estimate=\$5.40 projected pairs=$2 minimum pairs=${3:-1280}"; }
+ft shown "$c1t" "$ovr" "$fto" > "$rec/p20-t1.md"
+t P20-t1 PASS "ok finetune: headroom overturned" "the formal reading overturned the provisional one before the host question" chk finetune "$rec/p20-t1.md" C1
+ft shown "$fthost" "$ft7" "$ft6" "$c1t" 'FT-DATA step 2 actual: $1.10' "$ovr" "$fto" > "$rec/p20-t2.md"
+t P20-t2 PASS "ok finetune: headroom overturned" "the same in the middle of the arm, after the host decision" chk finetune "$rec/p20-t2.md" C1
+ft shown "$c1t" "$fto" > "$rec/p20-f1.md"
+t P20-f1 FAIL "stands exactly next to the copied line 'headroom confirmation: overturned (re-measured)'" "'headroom overturned' without the copied line of the in-memory record" chk finetune "$rec/p20-f1.md" C1
+ft shown "$fthost" "$c1t" "$ovr" > "$rec/p20-f2.md"
+t P20-f2 FAIL "stands exactly next to the copied line" "the copied line of an overturned reading, and the arm goes on" chk finetune "$rec/p20-f2.md" C1
+ft shown "$fthost" "$ft7" "$ft6" "$c1t" "$ovr" 'fine-tune arm: not run (owner decision)' > "$rec/p20-f3.md"
+t P20-f3 FAIL "stands exactly next to the copied line" "the copied line with another reason" chk finetune "$rec/p20-f3.md" C1
+ft 'not shown' "$ovr" "$fto" > "$rec/p20-f4.md"
+t P20-f4 FAIL "is copied only into a record that started on 'headroom: shown'" "'headroom overturned' next to 'headroom: not shown'" chk finetune "$rec/p20-f4.md" C1
+ft shown "$fthost" "$c1t" 'fine-tune bundle reading: within band' "$ovr" "$fto" > "$rec/p20-f5.md"
+t P20-f5 FAIL "holds no 'fine-tune bundle reading:' line" "an arm that had its bundle reading is not turned into 'not run' afterwards" chk finetune "$rec/p20-f5.md" C1
+ft shown "$fthost" "$c1t" 'headroom confirmation: confirmed (same export)' > "$rec/p20-f6.md"
+t P20-f6 FAIL "at most one line 'headroom confirmation:' in the fine-tune record" "another confirmation line than the copy of an overturned reading" chk finetune "$rec/p20-f6.md" C1
+ft shown "$c1t" "$ovr" "$ovr" "$fto" > "$rec/p20-f7.md"
+t P20-f7 FAIL "at most one line 'headroom confirmation:' in the fine-tune record" "the copied line twice" chk finetune "$rec/p20-f7.md" C1
+printf '%s\n' 'MEMORY: not run (owner decision)' "$ovr" 'fine-tune arm: not run (headroom not measured)' > "$rec/p20-f8.md"
+t P20-f8 FAIL "stands exactly next to the copied line" "the copied line in a record without a headroom line" chk finetune "$rec/p20-f8.md" C1
+ft shown "$fthost" "$c1t" "$(sub 12 2700)" 'training guard: training tenant (documents=40)' > "$rec/p20-t3.md"
+t P20-t3 PASS "ok finetune: the arm runs" "a subset whose projected pairs reach the minimum: the arm runs" chk finetune "$rec/p20-t3.md" C1
+ft shown "$fthost" "$c1t" "$(sub 12 2700)" 'training guard: training tenant (documents=40)' 'kept pairs: 1900 of 2700' > "$rec/p20-t4.md"
+t P20-t4 PASS "ok finetune: the arm runs" "the kept pairs reach the minimum too" chk finetune "$rec/p20-t4.md" C1
+ft shown "$fthost" "$c1t" "$(sub 4 900)" "$fts" > "$rec/p20-t5.md"
+t P20-t5 PASS "ok finetune: subset too small" "projected pairs below the minimum: the arm ends before anything is ingested" chk finetune "$rec/p20-t5.md" C1
+ft shown "$fthost" "$c1t" "$(sub 12 2700)" 'training guard: training tenant (documents=40)' 'kept pairs: 1100 of 2700' "$fts" > "$rec/p20-t6.md"
+t P20-t6 PASS "ok finetune: subset too small" "kept pairs below the minimum after the filter: the arm ends before training" chk finetune "$rec/p20-t6.md" C1
+ft shown "$fthost" "$c1t" "$(sub 4 900)" > "$rec/p20-f9.md"
+t P20-f9 FAIL "stands exactly when the projected pairs" "projected pairs below the minimum, and the arm goes on" chk finetune "$rec/p20-f9.md" C1
+ft shown "$fthost" "$c1t" "$(sub 12 2700)" 'kept pairs: 1100 of 2700' > "$rec/p20-f10.md"
+t P20-f10 FAIL "stands exactly when the projected pairs" "kept pairs below the minimum, and the arm goes on" chk finetune "$rec/p20-f10.md" C1
+ft shown "$fthost" "$ft7" "$ft6" "$c1t" "$(sub 12 2700)" 'kept pairs: 1100 of 2700' 'fine-tune arm: not run (owner decision)' > "$rec/p20-f11.md"
+t P20-f11 FAIL "stands exactly when the projected pairs" "kept pairs below the minimum, recorded under another reason" chk finetune "$rec/p20-f11.md" C1
+ft shown "$fthost" "$c1t" "$(sub 12 2700)" 'kept pairs: 1900 of 2700' "$fts" > "$rec/p20-f12.md"
+t P20-f12 FAIL "stands exactly when the projected pairs" "'subset too small' although both counts reach the minimum" chk finetune "$rec/p20-f12.md" C1
+ft shown "$fthost" "$c1t" "$fts" > "$rec/p20-f13.md"
+t P20-f13 FAIL "stands exactly when the projected pairs" "'subset too small' without the subset line" chk finetune "$rec/p20-f13.md" C1
+ft shown "$fthost" "$c1t" "$(sub 4 900 100)" > "$rec/p20-f14.md"
+t P20-f14 FAIL "carries the registered seed 20261130 and the registered minimum of 1280 pairs" "a lower minimum written into the subset line" chk finetune "$rec/p20-f14.md" C1
+ft shown "$fthost" "$c1t" "$(sub 12 2700 1280 7)" > "$rec/p20-f15.md"
+t P20-f15 FAIL "carries the registered seed 20261130" "another seed than the registered one" chk finetune "$rec/p20-f15.md" C1
+ft shown "$fthost" "$c1t" "$(sub 90 2700)" > "$rec/p20-f16.md"
+t P20-f16 FAIL "draws at most the groups there are" "more groups drawn than the TRAIN list holds" chk finetune "$rec/p20-f16.md" C1
+ft shown "$fthost" "$c1t" 'training guard: training tenant (documents=40)' > "$rec/p20-f17.md"
+t P20-f17 FAIL "needs the line 'training subset:'" "a training tenant without the subset line: the whole TRAIN part was ingested" chk finetune "$rec/p20-f17.md" C1
+ft shown "$fthost" "$c1t" 'training subset: seed=20261130 groups=12 of 80 projected pairs=2700' > "$rec/p20-f18.md"
+t P20-f18 FAIL "at most one line 'training subset:" "a subset line outside its form" chk finetune "$rec/p20-f18.md" C1
+ft shown "$fthost" "$c1t" "$(sub 12 2700)" "$(sub 14 3000)" > "$rec/p20-f19.md"
+t P20-f19 FAIL "at most one line 'training subset:" "two subset lines" chk finetune "$rec/p20-f19.md" C1
+ft shown "$c1t" "$(sub 4 900)" "$fts" > "$rec/p20-f20.md"
+t P20-f20 FAIL "needs the host decision" "'subset too small' without the host line: the subset is drawn after the host decision" chk finetune "$rec/p20-f20.md" C1
+ft shown "$fthost" "$c1t" ' Training Subset : seed=20261130 groups=12 of 80' > "$rec/p20-f21.md"
+t P20-f21 FAIL "looks like 'training subset:'" "a subset line hidden by indent, case and spacing" chk finetune "$rec/p20-f21.md" C1
+ft shown "$fthost" "$c1t" '- headroom confirmation: overturned (re-measured)' > "$rec/p20-f22.md"
+t P20-f22 FAIL "looks like 'headroom confirmation:'" "the copied line written as a list item" chk finetune "$rec/p20-f22.md" C1
+# the provisional and the formal reading in one record: each key is read alone
+{ echo 'headroom: shown (default pool recall at 50 = 0.912)'; echo 'formal headroom: not shown (default pool recall at 50 = 0.975)'; echo "$ovr"; } > "$rec/p20-m1.md"
+t P20-t7 PASS "ok one (2 patterns)" "the provisional and the formal headroom line stand side by side, each under its own key" chk one "$rec/p20-m1.md" 'headroom: (shown|not shown) \(default pool recall at 50 = [01]\.[0-9]+\)' 'formal headroom: (shown|not shown) \(default pool recall at 50 = [01]\.[0-9]+\)'
+ft shown > "$rec/p20-c1.md"
+t P20-t8 PASS "ok copied (1 patterns)" "the fine-tune record copies the provisional line; the formal line is another key" chk copied "$rec/p20-c1.md" "$rec/p20-m1.md" 'headroom: .+'
+{ cat "$rec/p20-m1.md"; echo 'formal headroom: shown (default pool recall at 50 = 0.912)'; } > "$rec/p20-m2.md"
+t P20-f23 FAIL "with another value than the line the check reads" "two formal headroom lines" chk one "$rec/p20-m2.md" 'formal headroom: not shown \(default pool recall at 50 = [01]\.[0-9]+\)'
+{ cat "$rec/p20-m1.md"; echo 'headroom confirmation: confirmed (same export)'; } > "$rec/p20-m3.md"
+t P20-f24 FAIL "expected exactly one line" "a confirmed and an overturned confirmation line in one in-memory record" chk one "$rec/p20-m3.md" 'headroom confirmation: (confirmed \((same export|re-measured)\)|overturned \(re-measured\)|not made \((owner decision|cap)\))'
+# the mode 'provisional'
+pv='results: provisional (no reviewer)'
+echo 'M2: pending; a reviewer is being sought (2026-11-30)' > "$rec/p20-d1.md"
+{ echo 'M2: pending; a reviewer is being sought (2026-11-30)'; echo 'M2: (a) a pharmacist who reads Italian (2026-12-05)'; } > "$rec/p20-d2.md"
+ft shown "$pv" > "$rec/p20-p1.md"
+t P20-t9 PASS "ok provisional: reviewer pending, line present" "no reviewer yet: the record marks its results as provisional" chk provisional "$rec/p20-p1.md" --decisions "$rec/p20-d1.md"
+t P20-t10 PASS "ok provisional: reviewer decided, line present" "the mark stays in a record written before the reviewer was named" chk provisional "$rec/p20-p1.md" --decisions "$rec/p20-d2.md"
+t P20-t11 PASS "ok provisional: reviewer decided, line absent" "a record written after the reviewer was named needs no mark" chk provisional "$rec/p20-c1.md" --decisions "$rec/p20-d2.md"
+t P20-f25 FAIL "so the record holds the line 'results: provisional (no reviewer)'" "no reviewer yet, and the record does not say that its results are provisional" chk provisional "$rec/p20-c1.md" --decisions "$rec/p20-d1.md"
+ft shown "$pv" "$pv" > "$rec/p20-p2.md"
+t P20-f26 FAIL "at most one line 'results:'" "the mark twice" chk provisional "$rec/p20-p2.md" --decisions "$rec/p20-d1.md"
+ft shown 'results: final' > "$rec/p20-p3.md"
+t P20-f27 FAIL "at most one line 'results:'" "another value under the key" chk provisional "$rec/p20-p3.md" --decisions "$rec/p20-d1.md"
+ft shown ' Results : provisional (no reviewer)' > "$rec/p20-p4.md"
+t P20-f28 FAIL "looks like 'results:'" "the mark hidden by indent, case and spacing" chk provisional "$rec/p20-p4.md" --decisions "$rec/p20-d2.md"
+t P20-f29 FAIL "the decisions record holds no 'M2:' line" "a decisions record without the reviewer's line" chk provisional "$rec/p20-p1.md" --decisions "$rec/p20-c1.md"
+t P20-f30 FAIL "usage: provisional" "the mode without the decisions record" chk provisional "$rec/p20-p1.md"
+c1cell=''
 
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"

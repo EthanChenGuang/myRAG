@@ -1,5 +1,12 @@
 # plan 08.1-15: the fine-tune arm. cmds: 15-1 (preconditions), 15-2 (data part), 15-3 (validate_configs.py; not run here), 15-4 (training part)
-HS='headroom: shown (default pool recall at 50 = 0.91)'; HN='headroom: not shown (default pool recall at 50 = 0.97)'
+# gates amendment paragraph 20 (owner decisions D-41, D-42): a record with a headroom line names its basis, and while no
+# reviewer exists (the default decisions record reads 'M2: pending') it carries the line PV; reg15 is the registration
+# block of a fine-tune record; sub is the seeded subset of the training tenant (task 2)
+HS0='headroom: shown (default pool recall at 50 = 0.91)'; HN0='headroom: not shown (default pool recall at 50 = 0.97)'
+BP='headroom basis: provisional'; PV='results: provisional (no reviewer)'
+HS="$(printf '%s\n%s' "$HS0" "$BP")"; HN="$(printf '%s\n%s' "$HN0" "$BP")"
+reg15() { reg_block; echo "$PV"; }
+sub() { echo "training subset: seed=${4:-20261130} groups=${1:-12} of 80 documents=700 chunks=1700 local estimate=\$${3:-5.40} projected pairs=${2:-5100} minimum pairs=${5:-1280}"; }
 C1E='C1: use: yes with condition (2026-11-28)'; C1T='C1: use: yes with condition (2026-11-29) condition names training'
 MB() { printf '%s\n' 'M1: use: yes (2026-12-01)' 'M3: use: yes (2026-12-01)' 'M4: use: yes (2026-12-01)'; }
 E7R='E7 evaluation use: allowed (2026-12-01)'
@@ -14,9 +21,9 @@ oco() { echo "FT-DATA command $1 owner start: ${2:-2026-12-07}"; }
 h1() { echo "FT-TRAIN cap approved: \$${1:-15.00} (2026-12-01)"; echo 'FT-TRAIN owner start: 2026-12-06'; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; os FT-TRAIN 1 2026-12-06; act FT-TRAIN 1; }
 without() { grep -v "^$1"; }
 # the lines of task 1 on the runnable path: t1 [C1 line] [FT-TRAIN cap]
-t1() { reg_block; echo "$HS"; echo "${1:-$C1T}"; MB; echo "$HOST"; h1 "${2:-15.00}"; ev E7 E6 E3; }
+t1() { reg15; echo "$HS"; echo "${1:-$C1T}"; MB; echo "$HOST"; h1 "${2:-15.00}"; ev E7 E6 E3; }
 # the lines of task 2: d_head (owner part, export), d_gen [projection] [estimate] [actual], d_rest [filter proj] [audit] ...
-d_cap() { echo 'FT-DATA cap approved: $10.00 (2026-12-01)'; echo "fine-tune tool configuration: finetune.medical.json sha256 $fh"; }
+d_cap() { echo 'FT-DATA cap approved: $10.00 (2026-12-01)'; echo "fine-tune tool configuration: finetune.medical.json sha256 $fh"; sub; }
 d_head() { d_cap; echo 'FT-DATA owner start: 2026-12-07'; oco organisation; oco 'ingest dry run'; oco 'ingest batch'; echo 'training guard: training tenant (documents=700)'; oco 'consent grant'; echo 'consent recorded: scope deployment (2026-12-07)'
   est FT-DATA 1 0.00 read supabase 1 certain read-only export; os FT-DATA 1; echo "train-role check: non-train documents in bundle train split = ${2:-0}"; act FT-DATA 1; echo "generation projection: \$${1:-2.40}"; }
 d_gen() { est FT-DATA 2 "${1:-2.40}" 'model call' anthropic 5000 "${3:-certain}" 'no site change' generate; os FT-DATA 2; echo 'generated queries: 4800'; act FT-DATA 2 "${2:-2.31}"; }
@@ -37,52 +44,52 @@ t3() { h_start; h_zero; h_done; }
 
 # ---- A. a register whose last C1 line does not name training (the line of D-35 not written, or taken back)
 egress; licence
-mem "$HN"; { reg_block; echo "$HN"; nr 'no headroom'; } | rec 15-finetune.md
+mem "$HN"; { reg15; echo "$HN"; nr 'no headroom'; } | rec 15-finetune.md
 t 15a1 PASS 15-1 'no headroom: the plan ends in task 1'
 t 15a1b PASS 15-2 'no headroom: task 2 skipped'
 t 15a1c PASS 15-4 'no headroom: task 3 skipped'
-{ reg_block; echo "$HN"; nr 'no licensed training corpus'; } | rec 15-finetune.md
+{ reg15; echo "$HN"; nr 'no licensed training corpus'; } | rec 15-finetune.md
 t 15a7 FAIL 15-1 'no licensed training corpus written next to headroom: not shown'
-{ reg_block; echo "$HN"; nr 'owner decision'; } | rec 15-finetune.md
+{ reg15; echo "$HN"; nr 'owner decision'; } | rec 15-finetune.md
 t 15a7b FAIL 15-1 'owner decision written next to headroom: not shown'
-mem "$HS"; { reg_block; echo "$HN"; nr 'no headroom'; } | rec 15-finetune.md
+mem "$HS"; { reg15; echo "$HN"; nr 'no headroom'; } | rec 15-finetune.md
 t 15a8 FAIL 15-1 'the headroom line differs from the in-memory record'
-{ reg_block; echo "$HS"; nr 'no headroom'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; nr 'no headroom'; } | rec 15-finetune.md
 t 15a6 FAIL 15-1 'no headroom written next to headroom: shown'
-{ reg_block; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; } | rec 15-finetune.md
 t 15a2 PASS 15-1 'no licensed training corpus: the registered outcome of today'
 t 15a2b PASS 15-2 'no licensed training corpus: task 2 skipped'
 t 15a2c PASS 15-4 'no licensed training corpus: task 3 skipped'
 LVs=("${LV[@]}"); LV=("${LV[@]:1}"); licence
-{ reg_block; echo "$HS"; nr 'no licensed training corpus'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; nr 'no licensed training corpus'; } | rec 15-finetune.md
 t 15a2n PASS 15-1 'no licensed training corpus: the log holds no C1 line at all'
-{ reg_block; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; } | rec 15-finetune.md
 t 15a2m FAIL 15-1 'a C1 line in the record that the register does not hold'
 LV=("${LVs[@]}"); licence; egress "$E7R"
 t1 "$C1E" | rec 15-finetune.md
 t 15a3 FAIL 15-1 'C1 does not name training, the record goes on to a host and the egress rows'
-{ reg_block; echo "$HS"; echo "$C1E"; nr 'owner decision'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; nr 'owner decision'; } | rec 15-finetune.md
 t 15a4 FAIL 15-1 'C1 does not name training, the reason reads owner decision'
-{ reg_block; echo "$HS"; echo "$C1E"; nr 'cap'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; nr 'cap'; } | rec 15-finetune.md
 t 15a4b FAIL 15-2 'C1 does not name training, the reason reads cap'
-{ reg_block; echo "$HS"; echo "$C1E"; echo "$HOST"; nr 'no licensed training corpus'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; echo "$HOST"; nr 'no licensed training corpus'; } | rec 15-finetune.md
 t 15a5 FAIL 15-1 'no licensed training corpus, and a host line (the owner was asked)'
-{ reg_block; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; nr 'owner decision'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; nr 'owner decision'; } | rec 15-finetune.md
 t 15a9 FAIL 15-1 'two not-run lines'
-{ reg_block; echo "$HS"; echo "$C1E"; nr 'no data'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; nr 'no data'; } | rec 15-finetune.md
 t 15a10 FAIL 15-1 'a reason outside the closed list'
 t1 | rec 15-finetune.md
 t 15a11 FAIL 15-1 'the record carries a training line for C1 that the register does not hold'
-{ reg_block; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; ev E6; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; ev E6; } | rec 15-finetune.md
 t 15a5b FAIL 15-1 'no licensed training corpus, and an egress line of the generator host'
-{ reg_block; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; d_head; d_end 0.00; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; d_head; d_end 0.00; } | rec 15-finetune.md
 t 15a12 FAIL 15-1 'no licensed training corpus, and an export on record'
 t 15a12b FAIL 15-2 'no licensed training corpus, and an export on record'
-{ reg_block; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; echo 'generated queries: 100'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; echo 'generated queries: 100'; } | rec 15-finetune.md
 t 15a13 FAIL 15-2 'no licensed training corpus, and generated queries'
-{ reg_block; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; echo 'zero-shot base-1: recall_at_10 0.50'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; echo 'zero-shot base-1: recall_at_10 0.50'; } | rec 15-finetune.md
 t 15a14 FAIL 15-4 'no licensed training corpus, and a zero-shot line'
-{ reg_block; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; echo 'FT-TRAIN spend: $2.00'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; echo 'FT-TRAIN spend: $2.00'; } | rec 15-finetune.md
 t 15a14b FAIL 15-4 'no licensed training corpus, and training spend'
 t1 "$C1E" | rec 15-finetune.md; { t1 "$C1E"; t2; t3; } | rec 15-finetune.md
 t 15a15 FAIL 15-4 'C1 does not name training, the whole arm on record'
@@ -90,24 +97,24 @@ t 15a15b FAIL 15-2 'C1 does not name training, the data part on record'
 
 # ---- B. the register after plan 01: the owner's line of D-35 names training
 licence "$C1T"; egress "$E7R"
-{ reg_block; echo "$HS"; echo "$C1T"; nr 'no licensed training corpus'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; nr 'no licensed training corpus'; } | rec 15-finetune.md
 t 15b1 FAIL 15-1 'no licensed training corpus although the register names training'
 t1 | rec 15-finetune.md
 t 15b2 PASS 15-1 'runnable: licence, host, terms read, three egress rows'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; nr 'owner decision'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; nr 'owner decision'; } | rec 15-finetune.md
 t 15b3 PASS 15-1 'the owner chose no host'
 t 15b3b PASS 15-2 'the owner chose no host: task 2 skipped'
 t 15b3c PASS 15-4 'the owner chose no host: task 3 skipped'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; } | rec 15-finetune.md
 t 15b13 FAIL 15-1 'host none and no not-run line'
-{ reg_block; echo "$HS"; nr 'owner decision'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; nr 'owner decision'; } | rec 15-finetune.md
 t 15b3n FAIL 15-1 'a later stop without the copied C1 line that names training'
 egress 'E7 evaluation use: refused (2026-12-06)'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; h1; echo 'E7 evaluation use: refused (2026-12-06)'; ev E6 E3; nr 'egress decision'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; h1; echo 'E7 evaluation use: refused (2026-12-06)'; ev E6 E3; nr 'egress decision'; } | rec 15-finetune.md
 t 15b4 PASS 15-1 'the host is refused: egress decision'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; h1; echo 'E7 evaluation use: refused (2026-12-06)'; ev E6 E3; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; h1; echo 'E7 evaluation use: refused (2026-12-06)'; ev E6 E3; } | rec 15-finetune.md
 t 15b7 FAIL 15-1 'the host is refused and the arm goes on'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; nr 'egress decision'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; nr 'egress decision'; } | rec 15-finetune.md
 t 15b5 FAIL 15-1 'egress decision without a host line'
 egress "$E7R"
 t1 | grep -v '^M3: ' | rec 15-finetune.md
@@ -116,7 +123,7 @@ t1 | grep -v '^E6 ' | rec 15-finetune.md
 t 15b8 FAIL 15-1 'the generator host row is not copied'
 t1 | grep -v '^FT-TRAIN step 1 ' | rec 15-finetune.md
 t 15b9 FAIL 15-1 'the read of the host terms has no step lines'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; echo 'FT-TRAIN owner start: 2026-12-06'; ev E7 E6 E3; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; os FT-TRAIN 1 2026-12-06; act FT-TRAIN 1; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; echo 'FT-TRAIN owner start: 2026-12-06'; ev E7 E6 E3; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; os FT-TRAIN 1 2026-12-06; act FT-TRAIN 1; } | rec 15-finetune.md
 t 15b10 FAIL 15-1 'the E7 line lies above the estimate of the terms read'
 t1 | grep -v '^C1: ' | rec 15-finetune.md
 t 15b11 FAIL 15-1 'runnable without the copied C1 line'
@@ -125,7 +132,7 @@ t 15b14 FAIL 15-1 'the terms read is not of kind download'
 LV=("${LVs[@]:0:4}" 'M3: use: no (2026-12-01)' "${LVs[@]:5}"); licence "$C1T"
 t1 | sed 's/^M3: use: yes/M3: use: no/' | rec 15-finetune.md
 t 15b15 FAIL 15-1 'a base row reads no and the arm goes on'
-{ reg_block; echo "$HS"; echo "$C1T"; MB | sed 's/^M3: use: yes/M3: use: no/'; nr 'owner decision'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB | sed 's/^M3: use: yes/M3: use: no/'; nr 'owner decision'; } | rec 15-finetune.md
 t 15b16 PASS 15-1 'a base row reads no: owner decision'
 LV=("${LVs[@]}"); licence "$C1T"
 
@@ -295,31 +302,31 @@ t 15d16 FAIL 15-4 'the owner took the training condition back: the record copy i
 { t1 'C1: use: yes with condition (2026-12-20)'; t2; t3; } | rec 15-finetune.md
 t 15d16b FAIL 15-4 'the owner took the training condition back: the arm on record'
 licence; egress
-mem "$HS"; { reg_block; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; } | rec 15-finetune.md
+mem "$HS"; { reg15; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; } | rec 15-finetune.md
 
 # ---- E. outcomes registered with amendment paragraph 14: no headroom reading, the training guard, the mining audit
 MNR='MEMORY: not run (owner decision)'
 licence "$C1T"; egress "$E7R"
-mem "$MNR"; { reg_block; echo "$MNR"; nr 'headroom not measured'; } | rec 15-finetune.md
+mem "$MNR"; { reg15; echo "$MNR"; nr 'headroom not measured'; } | rec 15-finetune.md
 t 15e1 PASS 15-1 'plan 08 ended without a reading: headroom not measured, the plan ends in task 1'
 t 15e1b PASS 15-2 'headroom not measured: task 2 skipped'
 t 15e1c PASS 15-4 'headroom not measured: task 3 skipped'
-{ reg_block; echo "$MNR"; nr 'no headroom'; } | rec 15-finetune.md
+{ reg15; echo "$MNR"; nr 'no headroom'; } | rec 15-finetune.md
 t 15e2 FAIL 15-1 'no headroom line at all, and the reason no headroom'
-{ reg_block; echo "$HN"; nr 'no headroom'; } | rec 15-finetune.md
+{ reg15; echo "$HN"; nr 'no headroom'; } | rec 15-finetune.md
 t 15e3 FAIL 15-1 'a headroom line the in-memory record does not hold'
-{ reg_block; nr 'headroom not measured'; } | rec 15-finetune.md
+{ reg15; nr 'headroom not measured'; } | rec 15-finetune.md
 t 15e4 FAIL 15-1 'headroom not measured without the copied line of the in-memory record'
-{ reg_block; echo "$MNR"; nr 'headroom not measured'; echo "$HOST"; } | rec 15-finetune.md
+{ reg15; echo "$MNR"; nr 'headroom not measured'; echo "$HOST"; } | rec 15-finetune.md
 t 15e5 FAIL 15-1 'headroom not measured, and a host line (the owner was asked)'
-{ reg_block; echo "$MNR"; nr 'headroom not measured'; echo 'generated queries: 10'; } | rec 15-finetune.md
+{ reg15; echo "$MNR"; nr 'headroom not measured'; echo 'generated queries: 10'; } | rec 15-finetune.md
 t 15e5b FAIL 15-2 'headroom not measured, and generated queries'
-mem "$HS"; { reg_block; echo "$MNR"; nr 'headroom not measured'; } | rec 15-finetune.md
+mem "$HS"; { reg15; echo "$MNR"; nr 'headroom not measured'; } | rec 15-finetune.md
 t 15e6 FAIL 15-1 'headroom not measured although the in-memory record holds a headroom line'
-{ reg_block; echo "$HS"; echo "$C1T"; nr 'headroom not measured'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; nr 'headroom not measured'; } | rec 15-finetune.md
 t 15e7 FAIL 15-1 'headroom not measured next to a copied headroom line'
 # the training guard (G15-3): the train-role check reads a number other than 0
-g_stop() { d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'
+g_stop() { d_cap; echo 'FT-DATA owner start: 2026-12-07'; oco organisation; oco 'ingest dry run'; oco 'ingest batch'; echo 'training guard: training tenant (documents=700)'; oco 'consent grant'; echo 'consent recorded: scope deployment (2026-12-07)'
   est FT-DATA 1 0.00 read supabase 1 certain read-only export; os FT-DATA 1; echo "train-role check: non-train documents in bundle train split = ${1:-3}"; act FT-DATA 1; }
 { t1; g_stop; nr 'training guard'; d_end 0.00; } | rec 15-finetune.md
 t 15e10 PASS 15-2 'three non-train documents in the bundle: the arm ends with training guard, nothing generated'
@@ -363,12 +370,12 @@ t 15e26 FAIL 15-4 'mining audit, and the training on record'
 { t1; d_head; d_gen; d_proj; d_audit | sed 's/^mining audit: .*/mining audit: failed/'; nr 'mining audit'; d_end; } | rec 15-finetune.md
 t 15e27 FAIL 15-2 'an audit line outside its form'
 licence; egress
-mem "$HS"; { reg_block; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; } | rec 15-finetune.md
+mem "$HS"; { reg15; echo "$HS"; echo "$C1E"; nr 'no licensed training corpus'; } | rec 15-finetune.md
 
 # ---- K. owner decision D-38 (gates amendment paragraph 17): no step of the plan is automatic; each step that was made has its
 #         own line '<LABEL> step <k> owner start: <date>' below its estimate, above its actual and above the lines that report it
 licence "$C1T"; egress "$E7R"; mem "$HS"
-head1() { reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; }
+head1() { reg15; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; }
 # task 1: the read of the host's terms (step 1 of label FT-TRAIN)
 { head1; est FT-TRAIN 1 0.00 download gpuhost 1 certain read-only host-terms; act FT-TRAIN 1; ev E7 E6 E3; } | rec 15-finetune.md
 t 15k1 FAIL 15-1 'D-38: the terms read made by the session (estimate and actual only: automatic before D-38)'
@@ -394,12 +401,12 @@ t 15k10 FAIL 15-1 'D-38: two own lines for the terms read'
 t 15k11 FAIL 15-1 'R0-11: an owner start line of the label for a day on which no step was started'
 t1 | sed 's/^FT-TRAIN step 1 owner start: .*/FT-TRAIN step 1 owner start: yes/' | rec 15-finetune.md
 t 15k12 FAIL 15-1 'D-38: the own line without a date'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; nr 'owner decision'; os FT-TRAIN 1 2026-12-06; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; nr 'owner decision'; os FT-TRAIN 1 2026-12-06; } | rec 15-finetune.md
 t 15k13 FAIL 15-1 'D-38 twin: the owner chose no host, and an own line of the terms read'
 t 15k13b FAIL 15-4 'the same record on the task 3 check'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; nr 'owner decision'; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; echo 'FT-TRAIN owner start: 2026-12-06'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; nr 'owner decision'; echo 'FT-TRAIN cap approved: $15.00 (2026-12-01)'; echo 'FT-TRAIN owner start: 2026-12-06'; } | rec 15-finetune.md
 t 15k14 FAIL 15-1 'the owner chose no host, and the cap and owner start lines of the training label'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; nr 'owner decision'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; nr 'owner decision'; } | rec 15-finetune.md
 t 15k15 PASS 15-1 'decision N3 reads no fine-tune arm: owner decision, no host line and no line of the training label'
 t 15k15b PASS 15-2 'the same record: task 2 skipped'
 t 15k15c PASS 15-4 'the same record: task 3 skipped'
@@ -421,9 +428,9 @@ t 15k29a FAIL 15-1 'the same record on the task 1 check'
 t 15k30 PASS 15-2 'the owner stopped after the training organisation: owner decision, the usage read and the spend line'
 t 15k30a PASS 15-1 'the same record on the task 1 check'
 t 15k30c PASS 15-4 'the same record: task 3 skipped'
-{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; nr 'owner decision'; d_end 0.30; } | rec 15-finetune.md
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; oco organisation; oco 'ingest dry run'; oco 'ingest batch'; echo 'training guard: training tenant (documents=700)'; nr 'owner decision'; d_end 0.30; } | rec 15-finetune.md
 t 15k31 PASS 15-2 'the owner stopped before the consent grant: the guard line stands, no consent line'
-{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'; nr 'owner decision'; d_end 0.30; } | rec 15-finetune.md
+{ t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; oco organisation; oco 'ingest dry run'; oco 'ingest batch'; echo 'training guard: training tenant (documents=700)'; oco 'consent grant'; echo 'consent recorded: scope deployment (2026-12-07)'; nr 'owner decision'; d_end 0.30; } | rec 15-finetune.md
 t 15k32 PASS 15-2 'the owner did not start the export: guard and consent on record, no line of step 1'
 { t1; d_cap; echo 'FT-DATA owner start: 2026-12-07'; echo 'training guard: training tenant (documents=700)'; echo 'consent recorded: scope deployment (2026-12-07)'; nr 'owner decision'; os FT-DATA 1; d_end 0.30; } | rec 15-finetune.md
 t 15k33 FAIL 15-2 'D-38 twin: the export not started, and an own line of step 1'
@@ -525,7 +532,7 @@ t 15x0b PASS 15-2 'the same record on the task 2 check'
 
 # ---- Y. plan check, iteration 4 (A4-1): precondition (3) of G15-1, the host decision
 licence "$C1T"; egress "$E7R"; mem "$HS"
-{ reg_block; echo "$HS"; echo "$HOST"; nr 'owner decision'; echo "$C1T"; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$HOST"; nr 'owner decision'; echo "$C1T"; } | rec 15-finetune.md
 t 15y1 FAIL 15-1 'A4-1: the host chosen and owner decision, nothing of the egress precondition (the false record of the plan check)'
 t 15y1b FAIL 15-2 'A4-1: the same record on the task 2 check'
 t 15y1c FAIL 15-4 'A4-1: the same record on the task 3 check'
@@ -543,7 +550,7 @@ t 15y4 FAIL 15-1 'a stop after the host decision without the read of the host te
 { t1 | grep -v '^E3 '; nr 'owner decision'; } | rec 15-finetune.md
 t 15y5 FAIL 15-1 'a stop after the host decision without the copy of the embedding row'
 t 15y5b FAIL 15-2 'the same record on the task 2 check'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; ev E7 E6 E3; nr 'owner decision'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo 'fine-tune host: none (2026-12-06)'; ev E7 E6 E3; nr 'owner decision'; } | rec 15-finetune.md
 t 15y6 FAIL 15-1 'host none, and egress lines after it'
 { t1; nr 'egress decision'; } | rec 15-finetune.md
 t 15y7 FAIL 15-1 'egress decision although all three rows read allowed'
@@ -551,7 +558,99 @@ t 15y7b FAIL 15-2 'the same record on the task 2 check'
 { t1; d_cap | head -n 1; nr 'cap'; } | rec 15-finetune.md
 t 15y8 PASS 15-1 'no price on record: the cap stop of task 2, seen by the task 1 check'
 t 15y8b PASS 15-2 'no price on record: cap, nothing of the data part'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; nr 'cap'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; nr 'cap'; } | rec 15-finetune.md
 t 15y9 FAIL 15-2 'a cap stop with the host line and no egress copy'
-{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; echo 'fine-tune host: none (2026-12-07)'; nr 'owner decision'; } | rec 15-finetune.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; echo 'fine-tune host: none (2026-12-07)'; nr 'owner decision'; } | rec 15-finetune.md
 t 15y10 FAIL 15-1 'two host lines'
+
+# ---- P. gates amendment paragraph 20 (owner decisions D-41 and D-42): the basis line, the provisional line, an overturned
+# reading, the seeded subset of the training tenant and the minimum of pairs
+licence "$C1T"; egress "$E7R"
+OV='headroom confirmation: overturned (re-measured)'
+FHN='formal headroom: not shown (default pool recall at 50 = 0.975)'; FHS='formal headroom: shown (default pool recall at 50 = 0.93)'
+mem "$HS0"
+{ reg_block; echo "$HS"; echo "$C1T"; MB; echo "$HOST"; h1; ev E7 E6 E3; } | rec 15-finetune.md
+t 15p1 FAIL 15-1 'no reviewer yet, and the record does not say that its results are provisional'
+{ reg15; echo "$HS0"; echo "$C1T"; MB; echo "$HOST"; h1; ev E7 E6 E3; } | rec 15-finetune.md
+t 15p2 FAIL 15-1 'a headroom line without its basis line'
+{ reg15; echo "$HS0"; echo 'headroom basis: confirmed'; echo "$C1T"; MB; echo "$HOST"; h1; ev E7 E6 E3; } | rec 15-finetune.md
+t 15p3 FAIL 15-1 'the basis reads confirmed although the in-memory record holds no confirmation line'
+{ echo "$HS0"; echo 'headroom confirmation: confirmed (same export)'; } | rec 08-in-memory.md
+t 15p4 PASS 15-1 'the basis reads confirmed next to a confirmed line of the in-memory record'
+t1 | rec 15-finetune.md
+t 15p5 PASS 15-1 'a record that started on the provisional line stays valid after the line was confirmed'
+{ echo "$HS0"; echo 'headroom confirmation: not made (owner decision)'; } | rec 08-in-memory.md
+t 15p6 PASS 15-1 'the formal reading was not made: the arm stays on the provisional line'
+# the formal reading overturned a provisional 'shown'
+{ echo "$HS0"; echo "$FHN"; echo "$OV"; } | rec 08-in-memory.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo "$OV"; nr 'headroom overturned'; } | rec 15-finetune.md
+t 15p7 PASS 15-1 'overturned before the host question: the copied line and the outcome'
+t 15p7b PASS 15-2 'the same record: task 2 skipped'
+t 15p7c PASS 15-4 'the same record: task 3 skipped'
+{ t1; echo "$OV"; nr 'headroom overturned'; } | rec 15-finetune.md
+t 15p8 PASS 15-1 'overturned after the host decision and the egress rows'
+t 15p8b PASS 15-2 'the same record: nothing of the data part'
+{ t1; d_head; d_gen; d_proj; echo "$OV"; nr 'headroom overturned'; d_end 2.31; } | rec 15-finetune.md
+t 15p9 PASS 15-2 'overturned after the generation: no further step, the usage read and the spend line close the label'
+t 15p9a PASS 15-1 'the same record on the task 1 check'
+t 15p9c PASS 15-4 'the same record: task 3 skipped'
+{ t1; d_head; d_gen; d_proj; nr 'headroom overturned'; d_end 2.31; } | rec 15-finetune.md
+t 15p10 FAIL 15-2 'headroom overturned without the copied line of the in-memory record'
+{ t1; d_head; d_gen; d_proj; echo "$OV"; d_rest; d_end; } | rec 15-finetune.md
+t 15p11 FAIL 15-2 'the copied line of an overturned reading, and the arm goes on'
+{ t1; d_head; d_gen; d_proj; echo "$OV"; nr 'owner decision'; d_end 2.31; } | rec 15-finetune.md
+t 15p12 FAIL 15-2 'the copied line of an overturned reading, recorded as an owner decision'
+{ t1; t2; t3; echo "$OV"; nr 'headroom overturned'; } | rec 15-finetune.md
+t 15p13 FAIL 15-4 'an arm that had its bundle reading is not turned into not run afterwards'
+{ t1; t2; t3; } | rec 15-finetune.md
+t 15p14 PASS 15-4 'the finished arm stays as it was recorded after the reading was overturned'
+t 15p14a PASS 15-1 'the finished arm on the task 1 check'
+t 15p14b PASS 15-2 'the finished arm on the task 2 check'
+{ echo "$HS0"; echo 'headroom confirmation: confirmed (same export)'; } | rec 08-in-memory.md
+{ reg15; echo "$HS"; echo "$C1T"; MB; echo "$OV"; nr 'headroom overturned'; } | rec 15-finetune.md
+t 15p15 FAIL 15-1 'the record copies an overturned line the in-memory record does not hold'
+# a provisional 'not shown' overturned: the new run of the plan starts on the formal reading
+{ echo "$HN0"; echo "$FHS"; echo "$OV"; } | rec 08-in-memory.md
+{ reg15; echo 'headroom: shown (default pool recall at 50 = 0.93)'; echo 'headroom basis: formal reading'; echo "$C1T"; MB; echo "$HOST"; h1; ev E7 E6 E3; } | rec 15-finetune.md
+t 15p16 PASS 15-1 'a new run on the formal reading: the word and the number of the formal line'
+{ reg15; echo 'headroom: shown (default pool recall at 50 = 0.91)'; echo 'headroom basis: formal reading'; echo "$C1T"; MB; echo "$HOST"; h1; ev E7 E6 E3; } | rec 15-finetune.md
+t 15p17 FAIL 15-1 'basis formal reading with another number than the formal line carries'
+{ reg15; echo "$HN"; nr 'no headroom'; } | rec 15-finetune.md
+t 15p18 PASS 15-1 'the earlier record of that plan, ended on the provisional not shown, still passes'
+{ echo "$HN0"; echo 'headroom confirmation: not made (cap)'; } | rec 08-in-memory.md
+{ reg15; echo 'headroom: shown (default pool recall at 50 = 0.93)'; echo 'headroom basis: formal reading'; echo "$C1T"; MB; echo "$HOST"; h1; ev E7 E6 E3; } | rec 15-finetune.md
+t 15p19 FAIL 15-1 'basis formal reading although no reading was overturned'
+mem 'MEMORY: not run (owner decision)'
+{ reg15; echo 'MEMORY: not run (owner decision)'; echo "$BP"; nr 'headroom not measured'; } | rec 15-finetune.md
+t 15p20 FAIL 15-1 'a basis line in a record without a headroom line'
+# the seeded subset (task 2)
+mem "$HS0"
+d_small() { echo 'FT-DATA cap approved: $10.00 (2026-12-01)'; echo "fine-tune tool configuration: finetune.medical.json sha256 $fh"; sub "$@"; }
+{ t1; d_small 4 900; nr 'subset too small'; } | rec 15-finetune.md
+t 15p21 PASS 15-2 'projected pairs below the minimum: the arm ends before anything is ingested'
+t 15p21a PASS 15-1 'the same record on the task 1 check'
+t 15p21c PASS 15-4 'the same record: task 3 skipped'
+{ t1; d_small 4 900; echo 'FT-DATA owner start: 2026-12-07'; oco organisation; nr 'owner decision'; d_end 0.00; } | rec 15-finetune.md
+t 15p22 FAIL 15-2 'projected pairs below the minimum, and the organisation was created all the same'
+{ t1; d_head; d_gen; d_proj; d3 1.20 1100 4800; nr 'subset too small'; d_end 3.41; } | rec 15-finetune.md
+t 15p23 PASS 15-2 'kept pairs below the minimum after the filter: the arm ends before the vectors, the mining and the training'
+t 15p23c PASS 15-4 'the same record: task 3 skipped'
+{ t1; d_head; d_gen; d_proj; d_rest 1.20 0.05 1100 4800; d_end; } | rec 15-finetune.md
+t 15p24 FAIL 15-2 'kept pairs below the minimum, and the arm goes on to the mining'
+{ t1; d_head; d_gen; d_proj; d3; nr 'subset too small'; d_end 3.41; } | rec 15-finetune.md
+t 15p25 FAIL 15-2 'subset too small although 3900 pairs were kept'
+{ t1; d_head | grep -v '^training subset'; d_gen; d_proj; d_rest; d_end; } | rec 15-finetune.md
+t 15p26 FAIL 15-2 'a training tenant without the subset line: the whole TRAIN part was ingested'
+{ t1; d_head | sed 's/local estimate=\$5.40/local estimate=$7.50/'; d_gen; d_proj; d_rest; d_end; } | rec 15-finetune.md
+t 15p27 FAIL 15-2 'a local estimate above 60 percent of the approved cap'
+{ t1; d_head | sed 's/seed=20261130/seed=7/'; d_gen; d_proj; d_rest; d_end; } | rec 15-finetune.md
+t 15p28 FAIL 15-2 'another seed than the registered one'
+{ t1; d_head | sed 's/minimum pairs=1280/minimum pairs=100/'; d_gen; d_proj; d_rest; d_end; } | rec 15-finetune.md
+t 15p29 FAIL 15-2 'a lower minimum written into the subset line'
+{ t1; d_head | grep -v '^training subset'; echo "$(sub)"; d_gen; d_proj; d_rest; d_end; } | rec 15-finetune.md
+t 15p30 FAIL 15-2 'the subset line written after the tenant was ingested'
+{ t1; echo 'FT-DATA cap approved: $10.00 (2026-12-01)'; echo "fine-tune tool configuration: finetune.medical.json sha256 $fh"; echo 'FT-DATA owner start: 2026-12-07'; echo "training guard: guard file (items=300 sha256 $ha)"; oco 'consent grant'; echo 'consent recorded: scope deployment (2026-12-07)'
+  est FT-DATA 1 0.00 read supabase 1 certain read-only export; os FT-DATA 1; echo 'train-role check: non-train documents in bundle train split = 0'; act FT-DATA 1; echo 'generation projection: $123.00'; nr cap; d_end 0.00; } | rec 15-finetune.md
+t 15p31 PASS 15-2 'the guard-file route has no subset line: the first projection covers every TRAIN document and the cap stops the arm'
+licence; egress
+

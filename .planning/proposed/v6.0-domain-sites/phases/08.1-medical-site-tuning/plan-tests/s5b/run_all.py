@@ -1,4 +1,4 @@
-"""Stage 5b: every <automated> command of plans 08.1-01..10, read from the plan files, against truthful and false records.
+"""Stage 5b: every <automated> command of plans 08.1-01..10 and 08.1-21, read from the plan files, against truthful and false records.
 
     cd <phase directory>/plan-tests/s5b && python3 run_all.py [-v] [-j<N>] [<scenario id prefix>...]
 
@@ -32,6 +32,7 @@ if REAL in lib.WORK.parents or lib.WORK == REAL:
 GATES = subprocess.run(["git", "-C", str(REAL), "log", "-1", "--format=%H", "--", lib.P + "/08.1-GATES.md", lib.P + "/configs"], capture_output=True, text=True, check=True).stdout.strip()
 STAMP = "# [HEAD=absent EXPECT==present @%s]" % GATES[:8]
 problems = []
+PLANS = list(range(1, 11)) + [21]  # plan 08.1-21 holds the task that moved out of plan 08.1-08 (gates amendment paragraph 20)
 WORKER = int(os.environ.get("S5B_PLAN", "0"))  # set by the parent for a worker process: the one plan it runs
 
 # 0. the scratch repositories
@@ -93,10 +94,10 @@ if WORKER:
         json.dump({"counts": counts[WORKER], "failures": lib.failures, "ran": {cmd: sorted(wants) for cmd, wants in ran.items()}, "again": sorted(again)}, handle)
     sys.exit(0)
 if jobs <= 1:
-    for n in range(1, 11):
+    for n in PLANS:
         run_plan(n)
 else:
-    waiting, running, done = list(range(1, 11)), {}, {}
+    waiting, running, done = list(PLANS), {}, {}
     while waiting or running:
         while waiting and len(running) < jobs:
             n = waiting.pop(0)
@@ -113,7 +114,7 @@ else:
             log.close()
             done[n] = (process.returncode, home)
             del running[n]
-    for n in range(1, 11):
+    for n in PLANS:
         code, home = done[n]
         sys.stdout.write((home / "output.log").read_text(encoding="utf-8"))
         if code != 0 or not (home / "summary.json").is_file():
@@ -130,7 +131,7 @@ else:
 
 # 3 and 4. every command of the plan files
 total = annotated = 0
-for n in range(1, 11):
+for n in PLANS:
     for ti, autos in enumerate(lib.commands("%02d" % n), 1):
         for ai, cmd in enumerate(autos):
             total += 1
@@ -150,7 +151,7 @@ for n in range(1, 11):
                 problems.append(name + ": an <automated> command no scenario knows")
 
 # 5. the uniform sentences
-for n in range(1, 11):
+for n in PLANS:
     text = (lib.PD / ("08.1-%02d-PLAN.md" % n)).read_text(encoding="utf-8")
     blocks = lib.re.findall(r"\n<verification>\n((?:- .*\n)+)</verification>\n", text)
     if len(blocks) != 1 or blocks[0].rstrip("\n").split("\n")[-1] != lib.UNIFORM_V or text.count(lib.UNIFORM_V) != 1:
@@ -162,6 +163,6 @@ for n in range(1, 11):
 print()
 for n, (made, good) in counts.items():
     print("plan %02d: %3d scenarios, %3d as expected" % (n, made, good))
-print("commands in the ten plan files: %d (%d read records through check_record.sh; %d run validate_configs.py)" % (total, annotated, total - annotated))
+print("commands in the eleven plan files (08.1-01 to 08.1-10 and 08.1-21): %d (%d read records through check_record.sh; %d run validate_configs.py)" % (total, annotated, total - annotated))
 print("problems: %d%s" % (len(problems), "".join("\n  - " + p for p in problems)))
 sys.exit(1 if lib.finish() or problems else 0)

@@ -134,7 +134,7 @@ UNIFORM_V = ("- After the last task, every `<automated>` command of this plan is
              "A line written for a later task that contradicts a line an earlier task's command read fails that earlier command (a keyed line is read alone; gates amendment paragraph 16).")
 UNIFORM_T = "No title, sentence or table cell of the record begins with a key that a check of this plan reads; such text begins with another word."
 results, failures = [], []
-DEFAULT_FILES = {"01-decisions.md": ["%s cap approved: $%s (2026-12-01)" % (label, PROPOSED[label]) for label in CAPS]}
+DEFAULT_FILES = {"01-decisions.md": ["M2: pending; a reviewer is being sought (2026-11-30)"] + ["%s cap approved: $%s (2026-12-01)" % (label, PROPOSED[label]) for label in CAPS]}
 SHOW = "-v" in sys.argv
 ONLY = [a for a in sys.argv[1:] if not a.startswith("-")]
 

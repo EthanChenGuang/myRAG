@@ -68,7 +68,7 @@ stab() { printf '%s run-to-run: %s\n%s spread: recall_at_5=0.000000 recall_at_10
 tracer() { reg_block; echo "$MAN"; probe REF-B; run_line REF-B.1 yes; inj_line REF-B.1; valid_arm V0; stab REF-A identical 0.000000 0 stable; stab REF-B differs "$1" 3 "$2"; }
 
 # defaults: the decisions record (R0-5), the tracer record (R0-8, G07-8), the manifest line of plan 06, the registers
-for c in 'STRUCT 8.00' 'TERMS 3.00' 'COMBINED 4.00' 'ANSWERS 15.00' 'FT-DATA 10.00' 'FT-TRAIN 15.00' 'SCORECARD 10.00'; do printf '%s cap approved: $%s (2026-12-01)\n' "${c% *}" "${c#* }"; done | rec 01-decisions.md
+{ echo 'M2: pending; a reviewer is being sought (2026-11-30)'; for c in 'STRUCT 8.00' 'TERMS 3.00' 'COMBINED 4.00' 'ANSWERS 15.00' 'FT-DATA 10.00' 'FT-TRAIN 15.00' 'SCORECARD 10.00'; do printf '%s cap approved: $%s (2026-12-01)\n' "${c% *}" "${c#* }"; done; } | rec 01-decisions.md
 MAN="manifest in force: v1 sha256 $hb files=985"
 tracer 0.004000 stable | rec 07-tracer.md
 { echo "$MAN"; echo 'benchmark kind: no fit (owner decision)'; } | rec 06-benchmark.md
