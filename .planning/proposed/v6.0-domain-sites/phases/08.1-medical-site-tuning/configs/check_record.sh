@@ -5,14 +5,40 @@
 # found next to configs/. Needs git and python3 (standard library only). A PATTERN is a regular expression that must
 # match a WHOLE line. A LABEL is matched literally.
 #
-# A keyed line is read alone (gates amendment paragraph 15). The key of a line is its text up to the first colon that a
-# blank follows. Where a check reads a line by a pattern ("one", "line", "each", "share", "skipped --line", the copy of
-# "copied", the family and the "has" lines of "implies", "calc --line", and every mode that reads a line of a record),
-# no other line of that file may carry the same key with a value the pattern does not match: a record that holds
-# "G04-2: pass" and "G04-2: fail (3)" fails. Not bound by this: the lines the rules register as repeating ("<LABEL> cap
-# approved:", "<LABEL> owner start:", "gates commit:", "gates file sha256:", "SHA256SUMS sha256:", "deployment lock:",
-# "slice below 51:", one line per category),
-# and the two registers, whose decisions logs keep every line of a row (the last one counts).
+# A registered line is written in its form or not at all (gates amendment paragraph 16). Every check reads a line of a
+# record as written. A line that the check's pattern, label or prefix does not match as written, but matches in the
+# line's normal form and without regard to case, fails the check, with its line number; an absence check counts it as
+# present. The normal form (function nf, used by every read of a record line) resolves character references, folds
+# Unicode compatibility forms, takes out format characters, control characters and combining marks, reads every dash
+# as a hyphen, the listed colon look-alikes as a colon and every blank-like character as a blank, splits the line at a
+# carriage return or another line break inside it, takes out markup (HTML tags and comment marks, markdown links,
+# backslash escapes, emphasis and code marks) and what stands in front of the first letter or digit (indent, list
+# bullet, ordered marker, bare number, task box, quote mark, heading mark, cell boundary) and brackets or quotes around
+# a key, reads a table row ('|' or tabs) as its cells with the first cell boundary as the colon behind a key, reads
+# '=', an arrow, dot leaders or a dash between blanks behind a key as that colon, and reads a line of a record also
+# from behind a label ("Correction: G04-2: fail (3)"). One registered pair of keys differs by case alone, TRACER and
+# tracer: a line written exactly as "TRACER: not run (<reason>)" is read only as written.
+#
+# A keyed line is read alone (amendment paragraphs 15 and 16). The key of a line is its text up to the first colon that
+# a blank follows; a line without such a colon ("structure arm recorded") is its own key. Where a check reads a line
+# by a pattern ("one", "line", "each", "share", "skipped --line", the copy and the source of "copied", the family and
+# the "has" lines of "implies", "calc --line", and every mode that reads a line of a record), no other line of that
+# record may begin, in its normal form, with that key and a key separator (a colon, a cell boundary, '=', an arrow,
+# dot leaders, a dash between blanks) unless the pattern matches it as written: a record that holds "G04-2: pass" fails with
+# "G04-2: fail (3)", "- g04-2: fail" or "| G04-2 | fail |" beside it. Not bound by this: the lines the rules register
+# as repeating ("<LABEL> cap approved:", "<LABEL> owner start:", "gates commit:", "gates file sha256:",
+# "SHA256SUMS sha256:", "deployment lock:", "slice below 51:", one line per category).
+#
+# The two registers and the gates file are not records: their tables and prose are not read as lines. A decisions log
+# keeps every line of a row, and the last one counts; a register line that reads as a line of the log (or as one of the
+# two lines of G09-3) only in its normal form fails every check that reads the register; a register's sentence that
+# names such a line behind other words stays prose.
+#
+# What these checks cannot see: they read forms. A record that states the opposite in a sentence, under another key,
+# behind other words without a colon or without a key separator,
+# numbers that are invented and agree, a line written by another hand than it says, and characters made to look like
+# others beyond the folded classes are outside a text check; the reader of the record is the control (gates file,
+# section "Record checks", "What the record checks cannot see").
 #
 #   guards                              R0-9: no private file tracked; no product path differs from the commit that
 #                                       last changed the gates file or configs (committed, staged, unstaged,
@@ -38,10 +64,15 @@
 #                                       or more has its report line. Any other step needs the owner start as "start"
 #                                       checks it: above every run line of the record, above the lines a pattern names
 #                                       and above the step's actual line. --decisions: the label's first cap
-#                                       line equals the decisions record's last one, whatever the step costs
+#                                       line equals the decisions record's last one, whatever the step costs.
+#                                       Labels FT-DATA and FT-TRAIN (owner decision D-38, amendment paragraph 17): no
+#                                       step is automatic; a step with an actual line has its own line
+#                                       "<LABEL> step <k> owner start: <date>" below its estimate, above its actual and
+#                                       above the lines a pattern names, dated on or after the label's owner start
 #   spend <record> <LABEL>... [--decisions <01 record>]
 #                                       R0-5: well-formed cap line(s) before the one spend line; spend <= last cap;
-#                                       the label's "step <k> actual" lines add up to at most the spend;
+#                                       the label's "step <k> actual" lines add up to at most the spend, and each
+#                                       such step of FT-DATA or FT-TRAIN has its own owner start line (D-38);
 #                                       --decisions: the label's first cap line equals the decisions record's last
 #                                       cap line of that label
 #   run|arm [--valid] [--injection] [--same] [--probed] [--same-as <record> <LABEL>] <record> <LABEL>...
@@ -89,12 +120,19 @@
 #   items <json> <KEY> <MIN> [<FIELD>[=<number>]...]   the value at KEY ("." is the top level) is an array of at
 #                                       least MIN (1 or more) objects, each with every FIELD as a number (equal to
 #                                       the number given)
+#   inventory <02 record>               G02-2, R0-10: each "deployment value RAG_<NAME>: <value>" line in its form and
+#                                       each name once; a name of the secret class (it ends _SECRET, _KEY, _TOKEN,
+#                                       _PASSWORD or _URL, or holds SECRET, PASSWORD or CREDENTIAL) reads "set" or
+#                                       "not set" and no other name does; a name that ends _PROMPT reads "unset" or
+#                                       "sha256:<64 hex>"; any other value holds no blank and at most 64 characters, or
+#                                       is "unset" or its hash; a name of the secret class stands nowhere else in the
+#                                       record. A failure names a line number and a variable, never a line or a value
 #   line|one|absent <file> <PATTERN>... each pattern matches at least one | exactly one | no line. "absent", the
 #                                       --absent patterns of "skipped" and "lacks" of "implies" also count a line that
-#                                       matches only once its indent or spacing is put right (case stays as written:
-#                                       "TRACER: not run (...)" and "tracer: pass" are two registered lines)
+#                                       matches only in its normal form; "line" and "one" fail on such a line
 #   each <file> <PATTERN with %L> <LABEL>...   exactly one line per label
-#   copied [--last] <copy> <source> <PATTERN>...   one line in the copy, equal to the source's one (or last) line
+#   copied [--last] <copy> <source> <PATTERN>...   one line in the copy, equal to the source's one (or last) line;
+#                                       each stands alone for its key (the source's unless --last is given)
 #   order <file> <PATTERN> <PATTERN>... each pattern matches a line, and every line of a pattern lies above every
 #                                       line of the next pattern
 #   committed-before [--last] <file> <later file>   the later file exists nowhere (working tree, history of HEAD),
@@ -134,11 +172,13 @@ CHECK_RECORD_HERE="$here" exec python3 -I - "$@" <<'PYTHON'
 import ast
 import datetime
 import hashlib
+import html
 import json
 import os
 import re
 import subprocess
 import sys
+import unicodedata
 from decimal import Decimal
 
 
@@ -203,6 +243,37 @@ NO_ANSWER_REGRESSION = "slice_regression_category_no_answer"  # the ship check's
 # taken and released (R0-6).
 KEY_REPEATS = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9._-]* (?:cap approved|owner start)|gates commit|gates file sha256|SHA256SUMS sha256|deployment lock|slice below 51)\Z")
 _logs = []  # the line lists of the two registers: a decisions log keeps every line of a row (G01-1, G01-2)
+# The normal form of a line (amendment paragraph 16). Registered keys that differ by case alone: the experiment label
+# of the tracer, whose not-run line is 'TRACER: not run (<reason>)', and the key of its result line 'tracer: pass'.
+TWINS = {"TRACER": "tracer"}
+TWIN_LINES = frozenset("%s: not run (%s)" % (label, reason) for label in TWINS for reason in NOT_RUN)
+BREAKS = "\r\x0b\x0c\x1c\x1d\x1e\x85"  # characters that end a line inside a line (beside the categories Zl and Zp)
+BLANKS = "\x1f\u2800\u3164\u115f\u1160"  # characters that show as a blank (beside the category Zs)
+TAB = "\ue000"  # what a tab reads as: a blank, and a cell boundary of a row written with tabs
+DASHES = "\u2212\u02d7\u2043\u2796\u2500\u2501\u23af"  # beside every character of the category Pd
+COLONS = "\u2236\ua789\u02d0\u02f8\u0589\u05c3\u0703\u0704\u16ec\u1803\u1809\u205a\u2982\ua4fd\ua6f4"
+BARS = "\u2502\u2503\u2551\u00a6\u2223\u01c0\u23d0"
+EQUALS = "\u2550\ua78a"
+ARROWS = "\u2192\u21d2\u2794\u279c\u27f6\u27f9\u21a6"
+BOX = re.compile(r"[^\w\[]*\[(?:[ xX]?|![A-Za-z]+)\][+-]?\s*")  # a task box or a callout tag, behind any marks
+ORDERED = re.compile(r"(?:[0-9]{1,3}|[A-Za-z]|[ivxIVX]{1,4})[.)](?:\s+|\Z)")  # the marker of an ordered list
+NUMBER = re.compile(r"#?[0-9]{1,3}:?\s+(?=[^\W\d_])")  # a bare number in front of a line (not of a cell: a cell may be a number)
+WRAP = re.compile("((?:[^\\w(\\[{\"'\u201c\u2018]|_)*)[(\\[{\"'\u201c\u2018]([^:]*?)[)\\]}\"'\u201d\u2019](\\s*:)")  # a key in brackets or quotes: "key": value
+MARKS = re.compile(r"(?:[^\w]|_)+")  # characters in front of the first letter or digit: indent, bullet, quote, heading, cell boundary, emphasis
+ALT = re.compile(r"\s*(?:=>|->|=|\.{2,})\s*|\s+-(?:\s+|\Z)")  # what stands for the colon behind a key: '=', an arrow, dot leaders, a dash between blanks
+NOT_FORM = "is not written in that form (indent, case, spacing, markup or look-alike characters)"
+# The forms of the register lines a check reads (the last line of a row counts): how a line begins in its normal form,
+# and how it begins as written (G01-1, G01-2, G09-3, G20-1).
+REGISTER_FORMS = [
+    (re.compile(r"[a-z]+[0-9]+ (?:evaluation use|customer data|go-live precondition):"), re.compile(r"[A-Z][0-9]+ (?:evaluation use|customer data|go-live precondition): ")),
+    (re.compile(r"[a-z]+[0-9]+ real-item evaluation ?\("), re.compile(r"[A-Z][0-9]+ real-item evaluation \(")),
+    (re.compile(r"[a-z]+[0-9]+:use:"), re.compile(r"[A-Z][0-9]+: use: ")),
+    (re.compile(r"l0 (?:price of no egress|against ref-b):"), re.compile(r"L0 (?:price of no egress|against REF-B): ")),
+]
+SECRET_ENDS, SECRET_HOLDS = ("_SECRET", "_KEY", "_TOKEN", "_PASSWORD", "_URL"), ("SECRET", "PASSWORD", "CREDENTIAL")  # G02-2, R0-10
+VALUE_MAX = 64  # a longer value of a deployment variable is written as its hash (G02-2)
+VALUE_HASH = re.compile(r"sha256:[a-f0-9]{64}\Z")
+_nf = {}
 LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 LIVE_LABEL = re.compile(r"LIVE-[0-9]{2}\Z")
 RUN_LINE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]* run: ")
@@ -215,7 +286,11 @@ AUTO_KINDS = ["read", "dry run", "download", "model call"]
 SITE_KINDS = ["deploy", "env change", "migration", "database write", "bucket write"]
 STEP_KINDS = AUTO_KINDS + ["runner", "training"] + SITE_KINDS
 STEP_LIMIT = 300  # cents: an automatic step, and the steps of one run together, stay under it (R0-11)
-STEP_HEAD = re.compile(r"([1-9][0-9]*) (estimate|actual|over the limit):(.*)\Z")
+STEP_HEAD = re.compile(r"([1-9][0-9]*) (estimate|actual|over the limit|owner start):(.*)\Z")
+STEP_START = re.compile(" (" + DATE + r")\Z")
+# Owner decision D-38 (amendment paragraph 17): the fine-tune arm, plan 08.1-15, runs no step automatically. Each step of
+# these labels is started by the owner, one at a time, and has its own line '<LABEL> step <k> owner start: <date>'.
+OWNER_STEP_LABELS = ["FT-DATA", "FT-TRAIN"]
 STEP_EST = re.compile(" " + MONEY + r" \(([a-z]+(?: [a-z]+)*); ([a-z0-9][a-z0-9+._-]*); items=([0-9]+); (certain|uncertain); (read-only|no site change|site change); run=([a-z0-9][a-z0-9._-]*)\)\Z")
 STEP_OVER = re.compile(r" reported to the owner \(" + DATE + r"\)\Z")
 _ctx = {}
@@ -250,6 +325,7 @@ def lines_of(path, what="file"):
         fail("%s is not UTF-8: %s" % (what, path))
     if HERE and os.path.realpath(path) in [os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(HERE)), name)) for name in (EGRESS, LICENCE)]:
         _logs.append(lines)
+        register_forms(lines, os.path.basename(path))
     return lines
 
 
@@ -268,11 +344,11 @@ def number(value):
     return isinstance(value, (int, Decimal)) and not isinstance(value, bool)
 
 
-def whole(pattern):
+def whole(pattern, flags=0):
     if not pattern:
         fail("an empty pattern was given")
     try:
-        return re.compile(r"(?:%s)\Z" % pattern)
+        return re.compile(r"(?:%s)\Z" % pattern, flags)
     except re.error:
         fail("bad pattern: %s" % pattern)
 
@@ -293,22 +369,202 @@ def sound(line):
     return line
 
 
+# ---- the normal form of a line (amendment paragraph 16) ------------------------------------------------------------------
+#
+# A registered line is written in its form or not at all. Every check that reads a line of a record reads it as written;
+# a line that the check's pattern, label or prefix does not match as written, but matches in the line's normal form and
+# without regard to case, fails that check (an absence check counts it as present). The normal form of a line:
+#   1. HTML character references are resolved; Unicode compatibility forms are folded (NFKC); format characters
+#      (zero-width blanks and joiners, the soft hyphen, direction marks, the byte order mark), other control characters
+#      and combining marks are taken out; every dash is a hyphen, every colon look-alike a colon, every blank-like
+#      character and the tab a blank; a carriage return or another line-break character inside the line splits it into
+#      pieces, and each piece is read.
+#   2. Markup is taken out: HTML tags and comment marks, markdown links (the link text stays), backslash escapes,
+#      emphasis and code marks ('*', '`', '~~', an underscore that does not stand between two letters or digits).
+#   3. What stands in front of the first letter or digit is taken off, as often as it applies: indent, list bullets,
+#      the marker of an ordered list, a bare number in front of the line, a task box, a quote mark with its callout
+#      tag, a heading mark, a definition colon, a cell boundary. A trailing cell boundary or backslash goes too, and
+#      blanks are collapsed.
+#      Brackets or quotes around a key go ('"G04-2": fail', '(G04-2): fail', '[G04-2]: fail').
+#   4. A line with a cell boundary ('|', or a tab) is also read as its cells: each cell, each run of cells from one
+#      cell to the end of the row, and that run with its first cell boundary as the colon behind a key
+#      ('| G04-2 | fail |' reads 'G04-2: fail').
+#   5. Behind a key, '=', an arrow, dot leaders or a dash between blanks reads as the colon when no colon stands
+#      before it. A line of a record is also read from behind each of its first three colons that a blank follows:
+#      'Correction: G04-2: fail (3)' reads 'G04-2: fail (3)'.
+#   6. A reading is tried with its colons as written, with the spacing of every colon or of the first colon put right,
+#      and without sentence punctuation at its end. Keys and prefixes are compared with the spacing around colons taken
+#      out and without case.
+# One exception to "without case": a line written exactly as 'TRACER: not run (<one of the five reasons>)' is the
+# not-run line of the experiment label and never a look-alike (TWINS: the label and the result key 'tracer' differ by
+# case alone). The two registers and the gates file are not records: of a register, the lines of its decisions log and
+# the two lines of G09-3 are held to their forms (REGISTER_FORMS); its tables and its prose are not read as lines.
+
+
+def fold(text):
+    """Step 1 of the normal form."""
+    out = []
+    for ch in unicodedata.normalize("NFKD", html.unescape(text)):
+        kind = unicodedata.category(ch)
+        if ch == "\n" or ch in BREAKS or kind in ("Zl", "Zp"):
+            out.append("\n")
+        elif ch == "\t":
+            out.append(TAB)
+        elif ch in BLANKS or kind == "Zs":
+            out.append(" ")
+        elif kind in ("Cf", "Cc", "Mn", "Me"):
+            continue
+        elif kind == "Pd" or ch in DASHES:
+            out.append("-")
+        elif ch in COLONS:
+            out.append(":")
+        elif ch in BARS:
+            out.append("|")
+        elif ch in EQUALS:
+            out.append("=")
+        elif ch in ARROWS:
+            out.append("->")
+        else:
+            out.append(ch)
+    return unicodedata.normalize("NFKC", "".join(out))
+
+
+def plain(text, cell=False):
+    """Steps 2 and 3 of the normal form, for a piece of a line or a cell."""
+    text = text.replace("<!--", " ").replace("-->", " ")
+    text = re.sub(r"<(https?://[^<>\s]+)>", r"\1", text)
+    text = re.sub(r"<br\s*/?>", " ", text, flags=re.I)
+    text = re.sub(r"</?[A-Za-z][^<>]*>", "", text)
+    text = re.sub(r"!?\[([^\]\[]*)\]\([^()]*\)", r"\1", text)
+    text = re.sub(r"\[([^\]\[]*)\]\[[^\]\[]*\]", r"\1", text)
+    text = re.sub(r"\\([!-/:-@\[-`{-~])", r"\1", text)
+    text = re.sub(r"[*`]|~~", "", text)
+    text = re.sub(r"(?<![0-9A-Za-z])_+|_+(?![0-9A-Za-z])", "", text)
+    text = re.sub(r":(?:\s*:)+", ":", text)
+    m = WRAP.match(text)
+    if m:
+        text = m.group(1) + m.group(2) + m.group(3) + text[m.end():]
+    while True:
+        m = BOX.match(text) or ORDERED.match(text) or (None if cell else NUMBER.match(text)) or MARKS.match(text)
+        if not m or not m.end():
+            break
+        text = text[m.end():]
+    return re.sub(r"\s+", " ", re.sub(r"[\s\\|]+\Z", "", text))
+
+
+def readings(line, record):
+    """Steps 1 to 4 of the normal form: what a line reads as, piece by piece and cell by cell. In a record a line is also
+    read from behind each of its first three colons that a blank follows, so a registered line behind a label
+    ('Correction: G04-2: fail (3)') is read as that line; a register's sentences are not read so."""
+    out = []
+    for piece in fold(line).split("\n"):
+        found = [plain(piece.replace(TAB, " "))]
+        if "|" in piece or TAB in piece:
+            cells = [cell for cell in (plain(cell, True) for cell in re.split("[|%s]" % TAB, piece)) if cell]
+            for at in range(len(cells)):
+                rest = " ".join(cells[at + 1:])
+                found.append(" ".join(cells[at:]))
+                if rest:
+                    found.append(cells[at])
+                    if ":" not in cells[at]:
+                        found.append("%s: %s" % (cells[at], rest))
+        if record:
+            for text in list(found):
+                for cut in [m.end() for m in re.finditer(r": ", text)][:3]:
+                    found.append(plain(text[cut:]))
+        out += [text for text in found if text and text not in out]
+    return out
+
+
+def nf(line, record=True):
+    """The normal form of a line: the readings a pattern is tried on, and the same readings as keys and prefixes are
+    compared with them (the spacing around colons taken out, without case). record=False: a line of a register."""
+    if (line, record) not in _nf:
+        forms, short = [], []
+        for text in readings(line, record):
+            sep, colon = ALT.search(text), text.find(":")
+            other = [text[:sep.start()] + ": " + text[sep.end():]] if sep and sep.start() and (colon < 0 or sep.start() < colon) else []
+            for one in [text] + other:
+                spaced = [one, re.sub(r"\s*:\s*", ": ", one).strip(), re.sub(r"\s*:\s*", ": ", one, count=1).strip(), re.sub(r":(?=\S)", ": ", one)]
+                spaced += [re.sub("[\\s.;,!?\"'\u201d\u2019\u00bb]+\\Z", "", form) for form in spaced]
+                forms += [form for at, form in enumerate(spaced) if form and form not in forms and form not in spaced[:at]]
+                key = re.sub(r"\s*:\s*", ":", one).casefold()
+                short += [key] * (key not in short)
+        _nf[line, record] = (tuple(forms), tuple(short))
+    return _nf[line, record]
+
+
+def is_register(lines):
+    return any(lines is log for log in _logs)
+
+
+def like(line, rx):
+    """A line that a form matches in its normal form (rx is compiled without regard to case)."""
+    return line not in TWIN_LINES and any(rx.match(form) for form in nf(line)[0])
+
+
+def begins(line, key):
+    """A line whose normal form begins with a key or prefix (given as squash gives it)."""
+    return line not in TWIN_LINES and any(form.startswith(key) for form in nf(line)[1])
+
+
+def register_forms(lines, name):
+    """A register is no record, but a line of its decisions log is read with 'the last one counts': a line that reads as
+    one in its normal form and is not written in that form fails every check that reads the register."""
+    for index, line in enumerate(lines):
+        for folded, written in REGISTER_FORMS:
+            if not written.match(line) and any(folded.match(form) for form in nf(line, False)[1]):
+                fail("line %d of %s looks like a line of the register's log but %s: the last line of a row counts, so a line of the log is written in its form or not at all" % (index + 1, name, NOT_FORM))
+
+
+def stray(lines, pattern):
+    """Written in its form or not at all: a line of a record that the pattern does not match as written, and matches in
+    its normal form without regard to case, fails the check that reads the pattern."""
+    if is_register(lines):
+        return
+    rx, loose = whole(pattern), whole(pattern, re.I)
+    for index, line in enumerate(lines):
+        if not rx.match(line) and like(line, loose):
+            fail("line %d looks like a line the check reads (%s) but %s" % (index + 1, pattern[:80], NOT_FORM))
+
+
 def hits(lines, pattern):
     rx = whole(pattern)
-    return [sound(line) for line in lines if rx.match(line)]
+    found = [sound(line) for line in lines if rx.match(line)]
+    stray(lines, pattern)
+    return found
+
+
+def hit_rows(lines, pattern):
+    rx = whole(pattern)
+    found = [index for index, line in enumerate(lines) if rx.match(line)]
+    stray(lines, pattern)
+    return found
+
+
+def form_rows(lines, rx, what, like_form=None):
+    """Rows of the lines that begin in a form (a compiled expression). A line that begins so only in its normal form
+    fails; like_form narrows what counts as such a line (a run line goes on with 'id=': the words 'not run: <reason>'
+    behind a key are none)."""
+    found, loose = [], re.compile(like_form or rx.pattern, re.I)
+    for index, line in enumerate(lines):
+        if rx.match(line):
+            found.append(index)
+        elif not is_register(lines) and like(line, loose):
+            fail("line %d looks like %s but %s" % (index + 1, what, NOT_FORM))
+    return found
 
 
 def tidy(line):
-    """A line with its spacing put right: no indent, no trailing blank, one blank between words and after a colon.
-    Case stays as written, because two registered lines may differ by case alone."""
+    """A line with its spacing put right: no indent, no trailing blank, one blank between words and after a colon."""
     return re.sub(r":(?=\S)", ": ", re.sub(r"\s+", " ", line.strip()))
 
 
 def present(lines, pattern):
-    """The lines an absence check counts: a match, or a match once the line's indent and spacing are put right. The
-    pattern itself is never rewritten, so a pattern with a look-ahead keeps its meaning."""
-    rx = whole(pattern)
-    return [line for line in lines if rx.match(line) or rx.match(tidy(line))]
+    """The lines an absence check counts: a match as written, or a match of the line's normal form without regard to
+    case. The pattern itself is never rewritten, so a pattern with a look-ahead keeps its meaning."""
+    rx, loose, record = whole(pattern), whole(pattern, re.I), not is_register(lines)
+    return [line for line in lines if rx.match(line) or rx.match(tidy(line)) or (record and like(line, loose))]
 
 
 def squash(text):
@@ -316,14 +572,14 @@ def squash(text):
 
 
 def prefixed(lines, prefix):
-    """(row, line) of every line that starts with the prefix. A line that starts with it only once its indent, case
-    or spacing is put right fails: a registered line is written in its form or not at all."""
-    key, found = squash(prefix), []
+    """(row, line) of every line that starts with the prefix. A line that starts with it only in its normal form fails:
+    a registered line is written in its form or not at all."""
+    key, found, record = squash(prefix), [], not is_register(lines)
     for index, line in enumerate(lines):
         if line.startswith(prefix):
             found.append((index, sound(line)))
-        elif squash(line).startswith(key):
-            fail("line %d looks like '%s' but is not written in that form (indent, case or spacing)" % (index + 1, prefix.strip()))
+        elif squash(line).startswith(key) or (record and begins(line, key)):
+            fail("line %d looks like '%s' but %s" % (index + 1, prefix.strip(), NOT_FORM))
     return found
 
 
@@ -333,20 +589,24 @@ def keyform(text):
 
 
 def alone(lines, pattern, found):
-    """A keyed line is read alone (amendment paragraph 15). The key of a line is its text up to the first colon that a
-    blank follows. No other line of the file carries the key of a line the pattern matched with a value the pattern does
-    not match: 'G04-2: pass' next to 'G04-2: fail (3)' fails. Not bound: the keys the rules register as repeating, and
-    the decisions logs of the two registers."""
-    if any(lines is log for log in _logs):
+    """A keyed line is read alone (amendment paragraphs 15 and 16). The key of a line is its text up to the first colon
+    that a blank follows; a line without such a colon is its own key. No other line of the file begins, in its normal
+    form and without regard to case, with the key of a line the pattern matched and a key separator (a colon, '=', an
+    arrow, a dash between blanks, a cell boundary), unless the pattern matches that line as written: 'G04-2: pass' next
+    to 'G04-2: fail (3)', '- g04-2: fail' or '| G04-2 | fail |' fails. A line written exactly as the not-run line of
+    the label TRACER is read only as written and is not bound by the key 'tracer' (TWINS). Not bound: the keys the
+    rules register as repeating, and the two registers."""
+    if is_register(lines):
         return found
-    keys = {line.partition(": ")[0] for line in found if ": " in line}
-    forms = [keyform(key) + ":" for key in sorted(keys) if key.strip() and not KEY_REPEATS.match(keyform(key))]
-    if forms:
+    keys = sorted(key for key in {line.partition(": ")[0] for line in found} if key.strip() and not KEY_REPEATS.match(keyform(key)))
+    if keys:
         rx = whole(pattern)
         for index, line in enumerate(lines):
-            if not rx.match(line) and keyform(line).startswith(tuple(forms)):
-                key = [form for form in forms if keyform(line).startswith(form)][0]
-                fail("line %d carries the key '%s' with another value than the line the check reads (%s): a keyed line stands alone" % (index + 1, key[:-1], pattern[:80]))
+            if rx.match(line):
+                continue
+            for key in keys:
+                if keyform(line).startswith(keyform(key) + ":") or begins(line, (nf(key)[1] or (squash(key),))[0] + ":"):
+                    fail("line %d carries the key '%s' with another value than the line the check reads (%s): a keyed line stands alone" % (index + 1, key, pattern[:80]))
     return found
 
 
@@ -435,9 +695,10 @@ def mode_guards(args):
 def mode_registration(args):
     need(args, 1, "registration <record>", exact=True)
     c, lines = ctx(), lines_of(args[0], "record")
-    if "registered before run" not in lines:
+    if "registered before run" not in lines or not matched(lines, "registered before run"):
         fail("no 'registered before run' line")
     named = [line for line in lines if line.strip().lower().startswith("gates commit")]
+    prefixed(lines, "gates commit:")
     m = re.fullmatch(r"gates commit: ([0-9a-f]{7,40})", named[-1]) if named else None
     if not m:
         fail("the last 'gates commit: <sha>' line is missing or malformed")
@@ -476,7 +737,7 @@ def mode_registration(args):
         if git("diff", "--quiet", *extra, force, "--", c["gates"], c["configs"]).returncode != 0:
             fail("the gates file or configs changed since the gates commit")
     for prefix, path in (("gates file sha256:", os.path.join(c["root"], c["gates"])), ("SHA256SUMS sha256:", os.path.join(c["here"], "SHA256SUMS"))):
-        named = [line for line in lines if line.startswith(prefix)]
+        named = [line for _, line in prefixed(lines, prefix)]
         if named and named[-1] != "%s %s" % (prefix, sha256_file(path)):
             fail("the record's last '%s' line is not the hash of that file" % prefix)
     guards()
@@ -510,9 +771,9 @@ def take_decisions(args, usage):
 def cap_copy(lines, label, decisions):
     """R0-5: the label's first cap line is a copy of the decisions record's last cap line of that label."""
     prefix = label + " cap approved:"
-    theirs = [line for line in decisions if line.startswith(prefix)]
+    theirs = [line for _, line in prefixed(decisions, prefix)]
     money_rows(decisions, label, "cap approved", CAP_TAIL)
-    mine = [line for line in lines if line.startswith(prefix)]
+    mine = [line for _, line in prefixed(lines, prefix)]
     if not theirs:
         fail("%s: the decisions record holds no cap line" % label)
     if not mine or mine[0] != theirs[-1]:
@@ -540,7 +801,8 @@ def mode_spend(args):
 
 
 def owner_start(lines, label, decisions, below):
-    """R0-11: the label's first owner start line is well formed, has its cap above it, and lies above the rows given."""
+    """R0-11: the label's first owner start line is well formed, has its cap above it, and lies above the rows given.
+    Returns its date."""
     prefix = label + " owner start:"
     rows = [index for index, _ in prefixed(lines, prefix)]
     if not rows:
@@ -557,10 +819,11 @@ def owner_start(lines, label, decisions, below):
     late = [what for index, what in below + [(row[0], "the spend line") for row in money_rows(lines, label, "spend", SPEND_TAIL)] if index < first]
     if late:
         fail("%s: %s lies above the owner start line" % (label, late[0]))
+    return started
 
 
 def pattern_rows(lines, patterns):
-    return [(index, "a line of the step (%s)" % pattern) for pattern in patterns for index, line in enumerate(lines) if whole(pattern).match(line)]
+    return [(index, "a line of the step (%s)" % pattern) for pattern in patterns for index in hit_rows(lines, pattern)]
 
 
 def mode_start(args):
@@ -572,7 +835,7 @@ def mode_start(args):
     if not labels or (cut < len(args) and not patterns):
         fail("usage: " + usage)
     lines = lines_of(args[0], "record")
-    below = [(index, "a run line") for index, line in enumerate(lines) if RUN_LINE.match(line)] + pattern_rows(lines, patterns)
+    below = [(index, "a run line") for index in form_rows(lines, RUN_LINE, "a run line", RUN_LINE.pattern + "id=")] + pattern_rows(lines, patterns)
     for label in map(label_of, labels):
         owner_start(lines, label, decisions, below)
     print("ok start %s" % " ".join(labels))
@@ -580,15 +843,16 @@ def mode_start(args):
 
 def step_rows(lines, label):
     """The label's step lines by step number: 'estimate' (row, cents, kind, certain, class, run), 'actual' (row, cents),
-    'over' (row). A malformed, repeated or inconsistent line fails."""
+    'over' (row), 'start' (row, date; the step's own owner start line, labels of D-38 only). A malformed, repeated or
+    inconsistent line fails."""
     prefix, steps = label + " step ", {}
     for index, line in prefixed(lines, prefix):
         head = STEP_HEAD.match(line[len(prefix):])
         if not head:
             fail("%s: malformed step line '%s'" % (label, line[:len(prefix) + 24]))
         number, what, rest = int(head.group(1)), head.group(2), head.group(3)
-        step = steps.setdefault(number, {"estimate": None, "actual": None, "over": None})
-        key = "over" if what == "over the limit" else what
+        step = steps.setdefault(number, {"estimate": None, "actual": None, "over": None, "start": None})
+        key = {"over the limit": "over", "owner start": "start"}.get(what, what)
         if step[key] is not None:
             fail("%s step %d: two '%s' lines" % (label, number, what))
         if key == "estimate":
@@ -608,6 +872,13 @@ def step_rows(lines, label):
             if not m:
                 fail("%s step %d: malformed actual line" % (label, number))
             step[key] = (index, int(m.group(1)) * 100 + int(m.group(2)))
+        elif key == "start":
+            m = STEP_START.match(rest)
+            if label not in OWNER_STEP_LABELS:
+                fail("%s step %d: the line 'step <k> owner start' is registered for the labels %s only; another label has its line '%s owner start: <date>' (R0-11, D-38)" % (label, number, " and ".join(OWNER_STEP_LABELS), label))
+            if not m:
+                fail("%s step %d: malformed line '%s step %d owner start: <date>'" % (label, number, label, number))
+            step[key] = (index, date_of(m.group(1)))
         else:
             if not STEP_OVER.match(rest):
                 fail("%s step %d: malformed 'over the limit' line" % (label, number))
@@ -619,6 +890,10 @@ def step_rows(lines, label):
             fail("%s step %d: the actual line lies above the estimate line" % (label, number))
         if step["over"] is not None and (step["actual"] is None or step["actual"][1] < STEP_LIMIT or step["over"] < step["actual"][0]):
             fail("%s step %d: an 'over the limit' line without an actual of $3.00 or more above it" % (label, number))
+        if step["start"] is not None and (step["start"][0] < step["estimate"][0] or (step["actual"] is not None and step["actual"][0] < step["start"][0])):
+            fail("%s step %d: the step's own owner start line lies below its estimate line and above its actual line (R0-11, D-38)" % (label, number))
+        if label in OWNER_STEP_LABELS and step["actual"] is not None and step["start"] is None:
+            fail("%s step %d: an actual line without the step's own line '%s step %d owner start: <date>': plan 08.1-15 runs no step automatically, the owner starts each one (R0-11, D-38)" % (label, number, label, number))
     return steps
 
 
@@ -639,7 +914,7 @@ def mode_step(args):
     if len(set(wanted)) != len(wanted) or [number for number in list(steps) + wanted if number > last]:
         fail("%s: a step numbered above %d, or a step listed twice" % (label, last))
     named = pattern_rows(lines, patterns)
-    ran = [(index, "a run line") for index, line in enumerate(lines) if RUN_LINE.match(line)]
+    ran = [(index, "a run line") for index in form_rows(lines, RUN_LINE, "a run line", RUN_LINE.pattern + "id=")]
     spends = [(row[0], "the spend line") for row in money_rows(lines, label, "spend", SPEND_TAIL)]
     caps = money_rows(lines, label, "cap approved", CAP_TAIL)
 
@@ -663,11 +938,19 @@ def mode_step(args):
         if late:
             fail("%s: %s lies above the estimate line" % (name, late[0]))
         why = owners(step) + ["an earlier automatic step of the label ran over the limit"] * any(row < at_est for row in over)
+        why += ["plan 08.1-15 runs no step automatically: the owner starts each step of %s (D-38)" % label] * (label in OWNER_STEP_LABELS)
         if why:
+            own = step["start"]  # labels of D-38: never None beside an actual line (step_rows)
             try:
-                owner_start(lines, label, decisions, ran + named + [(at_act, "the step's actual line")])
+                started = owner_start(lines, label, decisions, ran + named + [(at_act, "the step's actual line")] + ([(own[0], "the step's own owner start line")] if own else []))
             except Fail as problem:
                 fail("%s is not an automatic step (%s); %s" % (name, why[0], problem))
+            if own is not None:
+                if own[1] < started:
+                    fail("%s: the step's own owner start line is dated before the label's line '%s owner start: <date>' (R0-11, D-38)" % (name, label))
+                late = [what for index, what in named if index < own[0]]
+                if late:
+                    fail("%s: %s lies above the step's own owner start line (R0-11, D-38)" % (name, late[0]))
             result.append("%d=owner" % number)
             continue
         if LIVE_LABEL.match(label):
@@ -715,7 +998,7 @@ def check_probed(lines, label):
     state = label.split(".")[0]
     if any(not PROBE.match(line) for _, line in prefixed(lines, state + " probe: ")):
         fail("%s: a malformed '%s probe: effective_config_hash=<value> stages=<value>' line" % (label, state))
-    probes = [(index, m.group(1)) for index, m in ((index, PROBE.match(line)) for index, line in enumerate(lines)) if m]
+    probes = [(index, PROBE.match(lines[index]).group(1)) for index in form_rows(lines, PROBE, "a probe line")]
     for row, _ in prefixed(lines, label + " run: "):
         above = [name for index, name in probes if index < row]
         if not above or above[-1] != state:
@@ -876,6 +1159,8 @@ def mode_copied(args):
         found = hits(source, pattern)
         if not found or (len(found) != 1 and not last):
             fail("the source holds %d line(s): %s" % (len(found), pattern))
+        if not last:
+            alone(source, pattern, found)
         if one_line(copy, pattern, "copy, " + pattern) != found[-1]:
             fail("the copied line differs from its source: %s" % pattern)
     print("ok copied (%d patterns)" % (len(args) - 2))
@@ -885,7 +1170,7 @@ def mode_order(args):
     need(args, 3, "order <file> <PATTERN> <PATTERN>...")
     lines, last, before = lines_of(args[0]), -1, None
     for pattern in args[1:]:
-        rows = [index for index, line in enumerate(lines) if whole(pattern).match(line)]
+        rows = hit_rows(lines, pattern)
         if not rows:
             fail("order: found 0 line(s): %s" % pattern)
         if rows[0] <= last:
@@ -965,7 +1250,12 @@ def mode_skipped(args):
             groups[current].append(arg)
     if not groups["--line"]:
         fail("usage: " + usage)
-    why = ["the skip line is not present exactly once: " + p for p in groups["--line"] if len(hits(lines, p)) != 1]
+    why = []
+    for p in groups["--line"]:
+        try:
+            why += ["the skip line is not present exactly once: " + p] * (len(hits(lines, p)) != 1)
+        except Fail as problem:
+            why.append(str(problem))
     if not why:
         for p in groups["--line"]:
             try:
@@ -1257,9 +1547,9 @@ def mode_calibration(args):
     ):
         if len(hits(lines, pattern)) != 1 or len(hits(lines, pattern.split(":")[0] + ":.*")) != 1:
             fail("G13-4 needs exactly one line: " + pattern)
-    cells = [line for line in lines if line.startswith("calibration cell ")]
-    count = [line for line in lines if line.startswith("calibration cells:")]
-    relative = [line for line in lines if line.startswith("calibration: not applicable")]
+    cells = [line for _, line in prefixed(lines, "calibration cell ")]
+    count = [line for _, line in prefixed(lines, "calibration cells:")]
+    relative = [line for _, line in prefixed(lines, "calibration: not applicable")]
     if subject.startswith("L"):
         if relative != ["calibration: not applicable (relative scores)"] or cells or count:
             fail("an L subject has the line 'calibration: not applicable (relative scores)' and no cell line")
@@ -1399,7 +1689,7 @@ def scorecard_state(lines):
         last = [line for line in log if re.match(r"E[0-9] real-item evaluation \(%s\):" % role, line)]
         if not last or not whole(row + tail).match(last[-1]):
             fail("the egress register's decisions log has no well-formed last line for the role '%s'" % role)
-        if [line for line in lines if re.match(r"E[0-9] real-item evaluation \(%s\):" % role, line)] != [last[-1]]:
+        if [lines[index] for index in form_rows(lines, re.compile(r"E[0-9] real-item evaluation \(%s\):" % role), "a real-item line of the role '%s'" % role)] != [last[-1]]:
             fail("the record's real-item line for the role '%s' is not the last one of the egress register's decisions log" % role)
         answers.append(whole(row + tail).match(last[-1]).group(1))
     if choice.startswith("later arm first"):
@@ -1436,7 +1726,7 @@ def mode_scorecard(args):
         fail("the record must hold exactly the state line '%s', and no read" % expected)
     if sorted(verdict_lines) != (["failing rules: no candidate", "scorecard verdict: no_gain"] if no_candidate else []):
         fail("without a read the record holds no verdict, except 'no_gain' with 'failing rules: no candidate' when no candidate exists")
-    if any(line.startswith(label + " run: ") for line in lines for label in READS):
+    if any(prefixed(lines, label + " run: ") for label in READS):
         fail("no read applies, but the record holds a read line")
     if ledger_lines(plan):
         fail("no read applies, but the ledger holds a line for this registration")
@@ -1603,7 +1893,7 @@ def mode_settings(args):
             fail("candidate values are written only after 'scorecard verdict: better' from a read")
         if (value == "reference (b) values" or (value == "candidate values" and candidate.startswith("V"))) and not hosted:
             fail("settings with the hosted reranker need the E1 row at 'customer data: allowed' (D-28)")
-    if any(squash(line).startswith("third party e") for line in lines):
+    if any(squash(line).startswith("third party e") or begins(line, "third party e") for line in lines):
         fail("the decision per third party is the copied '<row> customer data:' line of the egress register (G01-2, G19-1), in no other form")
     needs_e1 = any(value == "reference (b) values" or (value == "candidate values" and candidate.startswith("V")) for value in values)
     copied_customer_data(lines, ("E3", "E4") + (("E1",) if needs_e1 or prefixed(lines, "E1 customer data:") else ()))
@@ -1665,7 +1955,7 @@ def mode_oneway(args):
     met = preconditions(lines)[0]
     go = field(lines, r"owner go: (apply and move|apply only|move only|neither) \(" + DATE + r"\)", "owner go")
     finished = field(lines, r"v5\.0 live checks on the deployment: (finished|open) \(" + DATE + r"\)", "v5.0 live checks") == "finished"
-    settings = [line for line in decision if line.startswith("settings decided:")]
+    settings = [line for _, line in prefixed(decision, "settings decided:")]
     decided = len(settings) == 1 and bool(re.fullmatch(r"settings decided: (?:candidate values|reference \(b\) values|reference \(a\) values) \(" + DATE + r"\)", settings[0]))
     decided = decided and len(hits(decision, r"owner decision recorded: " + DATE)) == 1
     common = ["preconditions not met"] * (not met) + ["v5.0 live checks open"] * (not finished) + ["settings not decided"] * (not decided)
@@ -1874,9 +2164,9 @@ USE_LINE = re.compile(r"([A-Z][0-9]+): use: (yes|no|yes with condition) \((" + D
 
 def use_lines(lines, what):
     """The '<row id>: use:' lines of a file by row, in order. A line that begins like one and is not in the form fails."""
-    found = {}
+    found, record = {}, not is_register(lines)
     for number_, line in enumerate(lines, 1):
-        if USE_HEAD.match(line):
+        if USE_HEAD.match(line) or (record and any(USE_HEAD.match(form) for form in nf(line)[0])):
             m = USE_LINE.match(sound(line))
             if not m or (m.group(4) and m.group(2) != "yes with condition"):
                 fail("%s, line %d: not in the form '<row id>: use: <yes|no|yes with condition> (<date>)' (the ending '%s' only after 'yes with condition')" % (what, number_, TRAINING.strip()))
@@ -2094,6 +2384,51 @@ def n10_values(decisions, keys):
     return given
 
 
+# ---- G02-2, R0-10: the deployment values of the inventory ----------------------------------------------------------------------
+
+
+def secret_class(name):
+    """The fixed secret class (G02-2): a name that ends _SECRET, _KEY, _TOKEN, _PASSWORD or _URL, or holds SECRET,
+    PASSWORD or CREDENTIAL. Read without regard to case."""
+    name = name.upper()
+    return name.endswith(SECRET_ENDS) or any(word in name for word in SECRET_HOLDS)
+
+
+def mode_inventory(args):
+    need(args, 1, "inventory <02 record>", exact=True)
+    lines = lines_of(args[0], "record")
+    seen, secret, hashed = set(), 0, 0
+    for index, line in prefixed(lines, "deployment value "):
+        m = re.fullmatch(r"deployment value (RAG_[A-Z0-9_]+): (.*)", line)
+        if not m:
+            fail("line %d is not in the form 'deployment value RAG_<NAME>: <value>'" % (index + 1))
+        name, value = m.groups()
+        if name in seen:
+            fail("line %d: %s has two 'deployment value' lines" % (index + 1, name))
+        seen.add(name)
+        if secret_class(name):
+            secret += 1
+            if value not in ("set", "not set"):
+                fail("line %d: %s is a name of the secret class and reads 'set' or 'not set', nothing else (R0-10)" % (index + 1, name))
+        elif value in ("set", "not set"):
+            fail("line %d: %s is no name of the secret class, and only such a name reads 'set' or 'not set': write its value, 'unset' or 'sha256:<64 hex>' (G02-2)" % (index + 1, name))
+        elif value.startswith("sha256:"):
+            hashed += 1
+            if not VALUE_HASH.match(value):
+                fail("line %d: the value of %s begins 'sha256:' and is not the form 'sha256:<64 hex>' (G02-2)" % (index + 1, name))
+        elif name.endswith("_PROMPT") and value != "unset":
+            fail("line %d: %s holds prompt text and reads 'unset' or 'sha256:<64 hex>', nothing else (R0-10)" % (index + 1, name))
+        elif not re.fullmatch(r"\S+", value) or len(value) > VALUE_MAX:
+            fail("line %d: the value of %s is empty, holds a blank or is longer than %d characters: write 'unset' or 'sha256:<64 hex>' (G02-2)" % (index + 1, name, VALUE_MAX))
+    # A name of the secret class stands nowhere but on its own line, whatever the line looks like. The line is never printed.
+    for index, line in enumerate(lines):
+        for text in (line,) + nf(line)[0]:
+            for name in re.findall(r"RAG_[A-Za-z0-9_]+", text, re.I):
+                if secret_class(name) and not re.fullmatch(r"deployment value %s: (?:set|not set)" % re.escape(name), line):
+                    fail("line %d names %s, a variable of the secret class, outside its line 'deployment value %s: <set|not set>' (R0-10)" % (index + 1, name.upper(), name.upper()))
+    print("ok inventory values=%d secret class=%d hashed=%d" % (len(seen), secret, hashed))
+
+
 MODES = {
     "guards": mode_guards,
     "registration": mode_registration,
@@ -2108,6 +2443,7 @@ MODES = {
     "licence": mode_licence,
     "finetune": mode_finetune,
     "refb": mode_refb,
+    "inventory": mode_inventory,
     "line": lambda a: mode_line("line", a),
     "one": lambda a: mode_line("one", a),
     "absent": lambda a: mode_line("absent", a),
