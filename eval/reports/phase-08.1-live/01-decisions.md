@@ -195,3 +195,37 @@ Lower proposal for SCORECARD: from $10.00 to $6.00. Calls: six reads of the runn
 Totals: the caps proposed by G01-4 add up to $91.00; this lower proposal adds up to $54.00. The cash expected for the work that is estimable today (all labels except the time-billed rentals, the answer and judge runs, and the fine-tune data) is about $10.
 
 lower cap proposal written
+
+## Caps approved
+
+The owner approved the lower proposal on 2026-11-30 (about 14:49Z, relayed by the orchestrator): $54.00 in all, each amount at or below the amount G01-4 proposes.
+
+READINESS cap approved: $2.00 (2026-11-30)
+
+REVIEW cap approved: $0.50 (2026-11-30)
+
+BENCH cap approved: $1.00 (2026-11-30)
+
+TRACER cap approved: $3.00 (2026-11-30)
+
+QUERY cap approved: $1.00 (2026-11-30)
+
+MEMORY cap approved: $4.00 (2026-11-30)
+
+STRUCT-DATA cap approved: $1.00 (2026-11-30)
+
+STRUCT cap approved: $4.00 (2026-11-30)
+
+TERMS cap approved: $1.50 (2026-11-30)
+
+COMBINED cap approved: $2.00 (2026-11-30)
+
+ANSWERS cap approved: $8.00 (2026-11-30)
+
+FT-DATA cap approved: $10.00 (2026-11-30)
+
+FT-TRAIN cap approved: $10.00 (2026-11-30)
+
+SCORECARD cap approved: $6.00 (2026-11-30)
+
+decisions recorded
