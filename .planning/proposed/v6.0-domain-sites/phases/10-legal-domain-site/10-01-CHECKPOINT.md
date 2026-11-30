@@ -52,6 +52,14 @@ Owner in person in the orchestrator chat, 2026-11-30 12:24 Europe/Berlin (11:24Z
 - decision 27: deferred [owner 2026-11-30 11:24Z, relayed]: no provider chosen. Only when plan 10-18 actually needs the GPU run, and only if the `gpu` cap is approved, a session compares RunPod Secure Cloud and Lambda with current quotes and the owner decides.
 - Blocker unchanged: the orchestrator read `rag-leg` at 11:22Z, 0 environment variables. The owner checklist above is still open.
 
+## Update 2026-11-30 13:55Z (Cursor Cloud continuation, orchestrator bc-a06a04c1)
+
+- Status: **still blocked** on the owner checklist (three Supabase env names, GitHub link, Production Branch `legal-site-release`).
+- Re-check method: this session has no Vercel MCP auth (`needsAuth`); `VERCEL_TOKEN` is unset in the environment. `gh api` to `https://api.vercel.com/v9/projects/prj_AZnsLF0LGy83cIqWAv7lqfLVvsgw` returned HTTP 403 `missingToken:true` (not verified live; last recorded read remains 2026-11-30T10:33:20Z, zero env names). GitHub REST (`deployments`, Pages) does not expose Vercel git link for this repo (empty / 404).
+- Owner decisions: decision 25 final USD 67 and decision 27 deferred are already in `eval/reports/phase-10-live/README.md` at commit `b8b53e110`; no new owner input required.
+- **10-01-SUMMARY.md:** not written (blocker open; rule V-14).
+- Executor session: `bc-8ff541ee-8339-50c8-bbbf-777462df0c35` (https://cursor.com/agents/bc-8ff541ee-8339-50c8-bbbf-777462df0c35).
+
 ## Resume
 
 The continuation run (decisions already written) writes each answer as `decision N: <option> [owner <UTC time>, relayed]` (decision 25 as eleven cap lines plus `decision 25: recorded per cap`; decision 32 (i) as seven row lines plus `decision 32: recorded per row`), removes the "Waiting for the owner" list, re-reads `rag-leg` and writes `supabase variables present: ...` and `vercel verified` once the names are there, runs the three task verifies and writes 10-01-SUMMARY.md.

@@ -2,6 +2,8 @@
 
 Plan 10-01 status: checkpoint (tasks 1 and 2 done; task 3 waits for the three Supabase variables on `rag-leg`).
 
+Session status 2026-11-30T13:55Z: still waiting for `rag-leg` (owner checklist in `10-01-CHECKPOINT.md`). Live Vercel re-read not performed this session (no token; Vercel MCP needsAuth). Do not treat 10-01 as complete until the owner signals "rag-leg 好了" and a session with Vercel read access confirms the three variable names, git link, and production branch `legal-site-release`.
+
 ## Projects
 
 projects created by owner request: 2026-11-30 (both projects were created by the orchestrator session at the owner's in-person request in the dispatch session on 2026-11-30, not clicked by the owner; plan 10-01 assumed the owner would create them, deviation D-01 recorded in 10-01-CHECKPOINT.md)
