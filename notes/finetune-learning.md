@@ -88,3 +88,111 @@ owner 自己要启动的下一步：
 - 之后第一个真正执行的命令是 generate 的 dry run（估价，不真正调用 Claude，预计 0 美元）。执行前要先满足：计划 08 给出 headroom: shown、consent 完成、E6 egress 行已批准、FT-DATA 上限已登记。
 - 真正的 generate 和 filter 要等 dry run 的估价出来才能给费用；估价不确定的，或不低于 3 美元的，要先问 owner。现在没有可靠数字，不要自己猜。
 - 每一步都由 owner 说"开始这一步"，调度员派子会话去执行（D-38）。
+
+---
+
+## 第 3 课：合成问题（generate + filter）
+
+**编排者**：bc-a06a04c1 · **规则**：D-38 / D-39，本轮只教不跑（2026-11-30 续课）
+
+### 3.1 在计划 15 里排在哪
+
+| 顺序 | 标签 | 你已经学过的 | 本课讲的 | 还没上的 |
+| --- | --- | --- | --- | --- |
+| FT-DATA | step 1 | 导出 bundle、`train-role check = 0`（第 2 课） | — | — |
+| FT-DATA | step 2–3 | — | **generate → filter** | — |
+| FT-DATA | step 4–7 | — | — | 向量导出、query 向量、mine、usage-read（第 4 课） |
+
+本课只管 **FT-DATA step 2（generate）** 和 **FT-DATA step 3（filter）**。在这之前，记录里应有：`consent recorded`、`train-role check: … = 0`、`FT-DATA step 1` 已完成。在这之前还有一个**不是 step 编号**的环节：会话写好 `configs/finetune.medical.json`（填 generator/judge 的 token 单价），否则付费步会 `prices_unknown` 或 `fine-tune arm: not run (cap)`。
+
+### 3.2 generate 在做什么（概念）
+
+- **输入**：bundle 里 **train 划分**上的 chunk 正文（药品说明书片段）。
+- **输出**：每个合格 chunk 上若干条**合成查询**（模拟医生/药师/患者会怎么问），并记下它们来自哪个 chunk。
+- **模型**：`eval/config/finetune.json` 里 `generator_model` 为 `claude-sonnet-5-5`（egress **E6**，Anthropic API）。
+- **规模参数**（同一文件 `generation` 段）：每 chunk 默认 **3** 条；风格 **keyword / question / colloquial** 三种；过短 chunk（默认 < 40 token）跳过。
+- **训练意义**：微调要学的是「问法 ↔ 应被召回的段落」在向量空间里靠近；问题必须像真人会问的，不能只抄原文标题。
+
+### 3.3 filter 在做什么（概念）
+
+filter 是**两道筛子**，不是一次 API：
+
+1. **规则筛（本地、免费）**：长度、是否几乎照抄 chunk（n-gram / LCS）、是否与 golden 评测题撞车过密等（阈值在 `finetune.json` 的 `filters` 段）。
+2. **评委筛（E6，Anthropic）**：对规则放行的每条候选，让同一个 Sonnet 判断「仅凭该 chunk 能否诚实回答这个问题」；置信度低于 `judge_min_confidence`（默认 0.7）的丢掉。
+
+**输出**：`kept pairs: <保留> of <生成总数>`，写入 bundle；后面 embed-queries 只嵌入**保留**的问题。
+
+### 3.4 两次 projection（会话做、不是 step；教完你会在记录里看到什么）
+
+计划 15 **不允许会话替你点运行**；下面两条是执行阶段会话在**你启动 export 之后**、在你启动 generate/filter **之前**本地算的（`--dry-run`，**不调 API，$0**）：
+
+| 时机 | 命令（名） | 写入记录的行 | 停臂条件 |
+| --- | --- | --- | --- |
+| generate 前 | `rag_eval.finetune generate --bundle <dir> --dry-run` | `generation projection: $x.xx` | 若 **大于** `FT-DATA cap approved` → `fine-tune arm: not run (cap)` |
+| filter 前 | `rag_eval.finetune filter --bundle <dir> --dry-run` | `filter projection: $x.xx` 和 `mining audit budget: $x.xx` | 若 **generation + filter + audit budget 三者之和** 大于 cap → 同样 cap 停臂 |
+
+dry-run 终端里你会看到类似：`chunks=… eligible=… batches=… input_tokens=… output_tokens=… cost_usd=…`。**没有** `cost_usd` 时说明 medical 配置里还没填价，不能启动真 generate。
+
+**mining audit budget** 虽在第 6 步才花钱，但 filter 之后就要用「生成条数 × 审计样本比例」估出来，避免 generate+filter 花完 cap 后 mine 没预算。
+
+### 3.5 owner 执行时将遇到的命令（仅列名，本轮不运行）
+
+配置路径固定为计划目录下的 `configs/finetune.medical.json`（不是改 `eval/config/finetune.json`）。真执行时形态如下（占位符由 sheet 填好）：
+
+```bash
+# step 2 — 真跑（需你先口头「开始 FT-DATA step 2」；预算 = generation projection）
+uv run --directory eval --extra finetune-data python -m rag_eval.finetune generate \
+  --bundle <bundle 目录> --budget-usd <projection> \
+  --config <绝对路径>/configs/finetune.medical.json
+# 环境：RAG_FINETUNE=on；API：进程内读 ANTHROPIC_API_KEY（E6）
+
+# step 3 — 真跑（「开始 step 3」；预算 = filter projection）
+uv run --directory eval --extra finetune-data python -m rag_eval.finetune filter \
+  --bundle <bundle 目录> --budget-usd <projection> \
+  --config <绝对路径>/configs/finetune.medical.json
+```
+
+**先看懂、后动手的第一条真命令**其实是 generate 的 **dry run**（仍属「无 step 编号」的 projection，但需要你满足前置并说开始）：
+
+```bash
+uv run --directory eval --extra finetune-data python -m rag_eval.finetune generate \
+  --bundle <bundle 目录> --dry-run \
+  --config <绝对路径>/configs/finetune.medical.json
+```
+
+成功后记录里才会出现 `generation projection:`，然后才值得讨论是否启动 step 2。
+
+**成功时你会核对**：`generated queries: <n>`（step 2）、`kept pairs: <k> of <n>`（step 3，一般 k ≤ n 且 n 应与生成数一致）。**失败形态**：`budget` 停住、`prices_unknown`、或 filter 后保留数为 0（要回头查语料/规则，不能硬训）。
+
+### 3.6 与 Claude credit / 密钥
+
+- 只有 step 2、3（以及后面的 mine 审计）走 **E6**；本课两步都会把 **chunk + 合成问题文本** 发到 Anthropic。
+- Key 在环境变量 `ANTHROPIC_API_KEY`；**禁止**写进记录、聊天或 sheet。
+- Credit 多不抬高 cap；**12-03 前**若要做真 generate/filter，需先走完 plan 08 headroom、consent、E6 allowed、cap 登记。
+
+### 3.7 本地演示脚本（可选，你自己跑才算数）
+
+仓库 `eval/scripts/demo_finetune_local.py` 用 **fixture 假 LLM** 走通 export→generate→filter→…，**无网络、无付费**。适合理解输出文件长什么样；**不能**代替 medical 真 bundle 上的 projection 数字。
+
+```bash
+cd eval && uv sync --all-extras
+export RAG_FINETUNE=on
+uv run python scripts/demo_finetune_local.py --skip-run   # 只打印步骤说明
+# 真要跑 fixture 流水线：去掉 --skip-run（仍无 Anthropic 账单）
+```
+
+### 3.8 小测（请 owner 回复；批改后再进入「dry run」执行课）
+
+1. generate 默认每个 eligible chunk 产出几条查询？三种 `styles` 叫什么？
+2. `--dry-run` 的 generate/filter 会不会消耗 Anthropic credit？会不会调用外网 API？
+3. filter 的「规则筛」和「评委筛」各解决哪类坏题？评委用的模型 id 在哪份配置里？
+4. 记录里 `mining audit budget` 为什么在 filter 的 projection 阶段就出现？它和第 6 步 mine 的关系是什么？
+5. 若 `generation projection` alone 已超过 `FT-DATA cap approved`，会不会启动 step 2？记录里会出现哪条停臂行？
+
+**小测答案要点（教师用，owner 未答前勿泄）**：① 3 条；keyword / question / colloquial。② 不消耗、不调用（只读 bundle 本地估 token）。③ 规则：长度/抄袭/撞 golden；评委：可回答性；`generator_model` 与 `judge_model` 均在 finetune 配置。④ 提早核算三项总费用 ≤ cap。⑤ 不启动；`fine-tune arm: not run (cap)`。
+
+### 第 3 课进度（2026-11-30，bc-a06a04c1）
+
+- **讲到**：3.1–3.8 讲义已全部写出；小测 **未答**。
+- **停在哪**：停在 **3.8 小测**；尚未进入任何 dry run / generate / filter 执行。
+- **owner 下一步**：（1）在聊天里回答 3.8 五道题；（2）确认前置：plan 08 `headroom: shown`、consent、E6 allowed、FT-DATA cap、step 1 export 与 `train-role check = 0`；（3）口头 **「开始 generate dry run」** 后，由调度员派执行子会话跑上节命令（projection，$0），带回 `generation projection` 数字再教 filter dry run 与是否启动 step 2。
