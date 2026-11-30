@@ -1,9 +1,11 @@
 """Stage 5b: every <automated> command of plans 08.1-01..10, read from the plan files, against truthful and false records.
 
-    cd <phase directory>/plan-tests/s5b && python3 run_all.py [-v] [<scenario id prefix>...]
+    cd <phase directory>/plan-tests/s5b && python3 run_all.py [-v] [-j<N>] [<scenario id prefix>...]
 
 0. the scratch repositories are rebuilt from the phase directory (build_repos.sh), outside every git working tree:
-   under $S5B_WORK when it is set, else under the system's temporary directory;
+   under $S5B_WORK when it is set, else under the system's temporary directory. The ten plan modules run in up to N
+   worker processes at a time (default: the number of processors, at most 4; -j1 runs them one after the other in
+   this process), each worker on its own copy of the scratch repositories; the output is printed in plan order;
 1. the scratch repositories hold the CURRENT gates, configs and registers of the phase directory;
 2. every scenario of t01..t10 (a truthful record passes, a false record fails with the expected text);
 3. every annotated command carries the stamp of the commit that last changed the gates file or configs, and fails in
@@ -15,6 +17,8 @@
 """
 import filecmp
 import importlib
+import json
+import os
 import subprocess
 import sys
 
@@ -28,13 +32,15 @@ if REAL in lib.WORK.parents or lib.WORK == REAL:
 GATES = subprocess.run(["git", "-C", str(REAL), "log", "-1", "--format=%H", "--", lib.P + "/08.1-GATES.md", lib.P + "/configs"], capture_output=True, text=True, check=True).stdout.strip()
 STAMP = "# [HEAD=absent EXPECT==present @%s]" % GATES[:8]
 problems = []
+WORKER = int(os.environ.get("S5B_PLAN", "0"))  # set by the parent for a worker process: the one plan it runs
 
 # 0. the scratch repositories
 lib.WORK.mkdir(parents=True, exist_ok=True)
 built = subprocess.run(["bash", str(lib.HERE / "build_repos.sh"), str(lib.PD), str(lib.WORK)], capture_output=True, text=True)
 if built.returncode != 0:
     sys.exit("build_repos.sh failed: " + (built.stdout + built.stderr)[-2000:])
-print("scratch repositories: %s (gates commit of the real tree: %s)" % (lib.REPOS, GATES[:8]))
+if not WORKER:
+    print("scratch repositories: %s (gates commit of the real tree: %s)" % (lib.REPOS, GATES[:8]))
 
 # 1. fixtures are current
 base = lib.REPOS / "base" / lib.P
@@ -47,7 +53,8 @@ if committed != lib.ORIGINAL["egress"]:
 committed = subprocess.run(["git", "-C", str(lib.REPOS / "base"), "show", "HEAD:%s/08.1-LICENCE-REGISTER.md" % lib.P], capture_output=True, text=True).stdout
 if committed != lib.ORIGINAL["licence"]:
     problems.append("scratch licence register differs from the phase directory's")
-print("fixtures current: %s" % ("yes" if not problems else "NO"))
+if not WORKER:
+    print("fixtures current: %s" % ("yes" if not problems else "NO"))
 
 # 2. scenarios; the commands each scenario ran are collected by wrapping lib.scenario
 ran, again = {}, set()
@@ -65,7 +72,10 @@ def scenario(ident, want, text, what, cmd, *args, **kwargs):
 
 lib.scenario = scenario
 counts = {}
-for n in range(1, 11):
+
+
+def run_plan(n):
+    """The scenarios of one plan, in this process."""
     module = importlib.import_module("t%02d" % n)
     module.scenario = scenario
     before = len(lib.results)
@@ -73,6 +83,50 @@ for n in range(1, 11):
     getattr(module, "run4", lambda: None)()
     getattr(module, "run8", lambda: None)()
     counts[n] = (len(lib.results) - before, sum(lib.results[before:]))
+
+
+jobs = next((int(a[2:]) for a in sys.argv[1:] if a.startswith("-j") and a[2:].isdigit()), min(4, os.cpu_count() or 1))
+if WORKER:
+    # a worker: one plan on this process's own scratch repositories; the parent prints the output and adds up the summary
+    run_plan(WORKER)
+    with open(os.environ["S5B_SUMMARY"], "w", encoding="utf-8") as handle:
+        json.dump({"counts": counts[WORKER], "failures": lib.failures, "ran": {cmd: sorted(wants) for cmd, wants in ran.items()}, "again": sorted(again)}, handle)
+    sys.exit(0)
+if jobs <= 1:
+    for n in range(1, 11):
+        run_plan(n)
+else:
+    waiting, running, done = list(range(1, 11)), {}, {}
+    while waiting or running:
+        while waiting and len(running) < jobs:
+            n = waiting.pop(0)
+            home = lib.WORK / ("worker-%02d" % n)
+            home.mkdir(parents=True, exist_ok=True)
+            env = dict(os.environ, S5B_WORK=str(home), S5B_PLAN=str(n), S5B_SUMMARY=str(home / "summary.json"))
+            log = open(home / "output.log", "w", encoding="utf-8")
+            running[n] = (subprocess.Popen([sys.executable, str(lib.HERE / "run_all.py")] + sys.argv[1:], cwd=str(lib.HERE), env=env, stdout=log, stderr=subprocess.STDOUT), log, home)
+        for n, (process, log, home) in list(running.items()):
+            try:
+                process.wait(timeout=0.2)
+            except subprocess.TimeoutExpired:
+                continue
+            log.close()
+            done[n] = (process.returncode, home)
+            del running[n]
+    for n in range(1, 11):
+        code, home = done[n]
+        sys.stdout.write((home / "output.log").read_text(encoding="utf-8"))
+        if code != 0 or not (home / "summary.json").is_file():
+            problems.append("plan %02d: its worker did not finish (exit %s); see %s" % (n, code, home / "output.log"))
+            continue
+        summary = json.loads((home / "summary.json").read_text(encoding="utf-8"))
+        made, good = summary["counts"]
+        counts[n] = (made, good)
+        lib.results.extend([True] * good + [False] * (made - good))
+        lib.failures.extend(summary["failures"])
+        for cmd, wants in summary["ran"].items():
+            ran.setdefault(cmd, set()).update(wants)
+        again.update(summary["again"])
 
 # 3 and 4. every command of the plan files
 total = annotated = 0
