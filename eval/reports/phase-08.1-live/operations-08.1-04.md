@@ -29,4 +29,15 @@ target ref8: e9539992
 
 | 2026-11-30T21:27:27Z | POST | rag-med eval route, empty body (poll, no retrieval) | task 3: retry after one minute; the injected header is still not accepted; runner not started | 401 |
 
+| 2026-11-30T21:33:22Z | POST | rag-med eval route, empty body (poll, no retrieval) | task 3: wait for dpl_8bnnCprGk3XpKZhrG1JwA2w3qLVs (the 21:22Z deployment dpl_3MxNJsvsxykdU46PxJnv8rVy8EHw carried the unsaved secret) | 401 |
+| 2026-11-30T21:34:30Z | POST | rag-med eval route, empty body (poll, no retrieval) | task 3: wait | 401 |
+| 2026-11-30T21:35:31Z | POST | rag-med eval route, empty body (poll, no retrieval) | task 3: route accepts the injected header; empty body refused | 400 |
+| 2026-11-30T21:35:52Z | local | runner (sheet C4) probe item, eval organisation | the runner's fetch bypassed the proxy, so no header; nothing retrieved | exit 3 (401) |
+| 2026-11-30T21:36:16Z | local | runner (sheet C4) probe item, eval organisation, with NODE_USE_ENV_PROXY=1 | 1 trace written; started at the owner's word for sheet C | exit 0 |
+| 2026-11-30T21:36:48Z | local | runner (sheet C5) 5 isolation items, empty organisation | 5 traces, 0 candidates each | exit 0 |
+| 2026-11-30T21:37:00Z | GET | vercel, deployment | step 3: state, commit and aliases of dpl_8bnnCprGk3XpKZhrG1JwA2w3qLVs | 200 |
+| 2026-11-30T21:37:05Z | GET | vercel, project variables (not decrypted) | step 3 switch-read: variable names and plain values | 200 |
+| 2026-11-30T21:37:14Z | GET | openrouter, key usage (proxy-injected) | step 3: provider usage after the probe runs | 200 |
+
 deployment lock: taken
+deployment lock: released
