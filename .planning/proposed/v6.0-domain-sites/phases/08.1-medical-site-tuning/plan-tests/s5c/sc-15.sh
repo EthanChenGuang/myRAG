@@ -37,7 +37,7 @@ d_end() { est FT-DATA 7 0.00 read usage 1 certain read-only usage-read; os FT-DA
 t2() { d_head; d_gen; d_proj; d_rest; d_end; }
 # the lines of task 3: h_start [estimate], h_zero z1 z2 z3, h_done base base_number tuned_number reading [created] [due]
 h_start() { echo 'FT-TRAIN owner start: 2026-12-09'; est FT-TRAIN 2 "${1:-9.00}" training gpuhost 1 uncertain 'no site change' train-host; os FT-TRAIN 2 2026-12-09; }
-h_zero() { echo "zero-shot base-1: recall_at_10 ${1:-0.61}"; echo "zero-shot base-2: recall_at_10 ${2:-0.58}"; echo "zero-shot base-3: recall_at_10 ${3:-0.55}"; }
+h_zero() { echo "zero-shot base-1: recall_at_10 ${1:-0.61}"; echo "zero-shot base-2: recall_at_10 ${2:-0.58}"; echo "zero-shot base-3: recall_at_10 ${3:-0.55}"; echo "zero-shot production: recall_at_10 ${4:-0.59}"; }
 h_done() { echo "training base: base-${1:-1}"; echo "fine-tune bundle numbers: base ${2:-0.61} tuned ${3:-0.68} (recall_at_10)"; echo "fine-tune bundle reading: ${4:-better beyond band}"
   act FT-TRAIN 2 "${7:-7.80}"; echo "FT-TRAIN spend: \$${7:-7.80}"; echo 'serving: not done in this plan (later wave; phase 9 request 19)'; echo "bundle created: ${5:-2026-12-07}; prune due: ${6:-2027-01-06}"; echo 'fine-tune arm recorded'; }
 t3() { h_start; h_zero; h_done; }
@@ -652,5 +652,64 @@ t 15p30 FAIL 15-2 'the subset line written after the tenant was ingested'
 { t1; echo 'FT-DATA cap approved: $10.00 (2026-12-01)'; echo "fine-tune tool configuration: finetune.medical.json sha256 $fh"; echo 'FT-DATA owner start: 2026-12-07'; echo "training guard: guard file (items=300 sha256 $ha)"; oco 'consent grant'; echo 'consent recorded: scope deployment (2026-12-07)'
   est FT-DATA 1 0.00 read supabase 1 certain read-only export; os FT-DATA 1; echo 'train-role check: non-train documents in bundle train split = 0'; act FT-DATA 1; echo 'generation projection: $123.00'; nr cap; d_end 0.00; } | rec 15-finetune.md
 t 15p31 PASS 15-2 'the guard-file route has no subset line: the first projection covers every TRAIN document and the cap stops the arm'
+
+# ---- Q. gates amendment paragraph 21 (owner decision D-45): the credit allowance beside the cash cap, who pays a step,
+# the amount the subset is sized to. Dates before 2026-12-03 for the steps paid from credit.
+ALW='FT-DATA credit allowance approved: $100.00 until 2026-12-03 (2026-11-30)'
+cr=' paid from credit'; ca=' paid in cash'; qd=2026-12-02
+lim() { echo "training subset limit: \$${1:-66.00} (60 percent of cap \$10.00${2- + credit \$100.00}; ${3:-$qd})"; }
+q_cap() { echo 'FT-DATA cap approved: $10.00 (2026-12-01)'; echo "$ALW"; echo "fine-tune tool configuration: finetune.medical.json sha256 $fh"; lim; sub 40 17000 "${QE:-61.50}"; }
+q_head() { q_cap; echo "FT-DATA owner start: $qd"; oco organisation $qd; oco 'ingest dry run' $qd; oco 'ingest batch' $qd; echo 'training guard: training tenant (documents=700)'; oco 'consent grant' $qd; echo "consent recorded: scope deployment ($qd)"
+  est FT-DATA 1 0.00 read supabase 1 certain read-only export; os FT-DATA 1 $qd; echo 'train-role check: non-train documents in bundle train split = 0'; act FT-DATA 1; echo "generation projection: \$${QG:-24.00}"; }
+q_gen() { echo "$(est FT-DATA 2 "${QG:-24.00}" 'model call' anthropic 17000 certain 'no site change' generate)${1-$cr}"; os FT-DATA 2 "${2:-$qd}"; echo 'generated queries: 16800'; echo "$(act FT-DATA 2 23.10)${1-$cr}"; }
+q3() { echo "$(est FT-DATA 3 "${QF:-30.00}" 'model call' anthropic 16800 certain 'no site change' filter)${1-$cr}"; os FT-DATA 3 "${2:-$qd}"; echo 'kept pairs: 13900 of 16800'; echo "$(act FT-DATA 3 28.70)${1-$cr}"; }
+q4() { est FT-DATA 4 0.00 read supabase 1 certain read-only export-vectors; os FT-DATA 4 $qd; act FT-DATA 4; }
+q5() { echo "$(est FT-DATA 5 0.40 'model call' openai 13900 certain 'no site change' embed-queries)${1-$ca}"; os FT-DATA 5 $qd; echo 'query vectors: 13900'; echo "$(act FT-DATA 5 0.38)${1-$ca}"; }
+q6() { echo "$(est FT-DATA 6 0.50 'model call' anthropic 200 certain 'no site change' mine)${1-$cr}"; os FT-DATA 6 "${2:-$qd}"; echo 'mined pairs: 13900'; echo "$(act FT-DATA 6 0.31)${1-$cr}"; }
+q_end() { est FT-DATA 7 0.00 read usage 1 certain read-only usage-read; os FT-DATA 7 $qd; act FT-DATA 7; [ -z "${1-52.11}" ] || echo "FT-DATA credit spend: \$${1-52.11}"; echo "FT-DATA spend: \$${2:-0.38}"; }
+q2() { q_head; q_gen; d_proj "${QF:-30.00}" 0.50; q3; q4; q5; q6; q_end; }
+{ t1; q2; } | rec 15-finetune.md
+t 15q1 PASS 15-2 'generation, filter and audit paid from credit inside the allowance, the embeddings in cash inside the cap'
+{ t1; q2; t3; } | rec 15-finetune.md
+t 15q2 PASS 15-4 'the same record with the training part'
+{ t1; q_head; q_gen; d_proj 30.00 0.50; nr cap; q_end 23.10 0.00; } | rec 15-finetune.md
+t 15q3 PASS 15-2 'the date passed after the generation: the filter would be cash and does not fit the cash cap, so the cap stops the arm'
+{ t1; q_head; q_gen; d_proj 3.00 0.05; nr cap; q_end 23.10 0.00; } | rec 15-finetune.md
+t 15q4 FAIL 15-2 'a cap stop after the generation although filter and audit fit the cash cap'
+{ t1; q_head; q_gen; d_proj 30.00 0.50; echo 'FT-DATA owner start: 2026-12-03'; q3 "$cr" 2026-12-03; q4; q5; q6; q_end; } | rec 15-finetune.md
+t 15q5 FAIL 15-2 'a filter step started on 2026-12-03 and charged to the credit'
+{ t1; q_head; q_gen; d_proj 30.00 0.50; echo 'FT-DATA owner start: 2026-12-03'; q3 "$ca" 2026-12-03; q4; q5; q6 "$ca" 2026-12-03; q_end 23.10 29.39; } | rec 15-finetune.md
+t 15q6 FAIL 15-2 'a filter step started on 2026-12-03 and paid in cash above the cash cap'
+{ t1; q2; } | grep -v '^training subset limit' | rec 15-finetune.md
+t 15q7 FAIL 15-2 'the allowance on record and no line that says what the draw was sized to'
+{ t1; QE=66.01 q2; } | rec 15-finetune.md
+t 15q8 FAIL 15-2 'a local estimate one cent above the limit'
+{ t1; q2; } | grep -v '^FT-DATA credit spend' | rec 15-finetune.md
+t 15q9 FAIL 15-2 'steps paid from credit and no credit spend line'
+{ t1; q_head; q_gen; d_proj 30.00 0.50; q3; q4; q5 "$cr"; q6; q_end 52.49 0.00; } | rec 15-finetune.md
+t 15q10 FAIL 15-2 'the query embeddings of another provider charged to the credit'
+{ t1; q2; } | sed 's/^\(FT-DATA step 3 actual: .*\) paid from credit$/\1 paid in cash/' | rec 15-finetune.md
+t 15q11 FAIL 15-2 'a step estimated on the credit with an actual line paid in cash'
+{ t1; q2; } | grep -v '^FT-DATA credit allowance' | rec 15-finetune.md
+t 15q12 FAIL 15-2 'steps paid from credit and no allowance line'
+{ t1; q2; } | sed 's/^FT-DATA credit spend: .*/FT-DATA credit spend: $52.10/' | rec 15-finetune.md
+t 15q13 FAIL 15-2 'a credit spend line below the sum of the steps paid from credit'
+{ t1; QG=123.00 q_head; nr cap; q_end '' 0.00; } | rec 15-finetune.md
+t 15q14 PASS 15-2 'a generation projection above the allowance: the cap stops the arm before the generation'
+{ t1; QG=5.00 q_head; nr cap; q_end '' 0.00; } | rec 15-finetune.md
+t 15q15 FAIL 15-2 'a cap stop although the generation projection fits the cash cap'
+{ t1; QG=123.00 q_head; QG=123.00 q_gen; d_proj 30.00 0.50; q3; q4; q5; q6; q_end; } | rec 15-finetune.md
+t 15q16 FAIL 15-2 'estimates paid from credit above the allowance'
+q_cash() { { t1; t2; } | sed -E '/^FT-DATA step [2356] (estimate|actual):/ s/$/ paid in cash/' | awk -v a="$ALW" -v l="$(lim "$1" '' 2026-12-07)" '{print} /^FT-DATA cap approved/{print a; print l}'; }
+q_cash 6.00 | rec 15-finetune.md
+t 15q17 PASS 15-2 'from 2026-12-03: the draw sized to the cash cap alone, every step paid in cash inside the cap, the allowance unused'
+q_cash 6.00 | sed 's/^\(FT-DATA step 5 .*\) paid in cash$/\1/' | rec 15-finetune.md
+t 15q18 FAIL 15-2 'with the allowance on record, a paid step that does not say who pays'
+{ t1; t2; } | awk -v a="$ALW" -v l="$(lim 66.00 ' + credit $100.00' 2026-12-07)" '{print} /^FT-DATA cap approved/{print a; print l}' | sed -E '/^FT-DATA step [2356] (estimate|actual):/ s/$/ paid in cash/' | rec 15-finetune.md
+t 15q19 FAIL 15-2 'a draw of 2026-12-07 sized with the credit'
+{ t1; t2; t3; } | grep -v '^zero-shot production' | rec 15-finetune.md
+t 15q20 FAIL 15-4 'the zero-shot table without the production model (decision D-48)'
+{ t1; t2; t3; } | rec 15-finetune.md
+t 15q21 PASS 15-4 'the zero-shot table with the three bases and the production model'
 licence; egress
 
