@@ -45,7 +45,7 @@ type RetrievalPages = Pick<RetrievalResult, 'kept'> & { blocks?: ContextBlock[] 
 /** D-20: a per-request lookup of the page field of a document entry; empty for every id while the switch is off. */
 export function createSourcePageLookup(
   getRetrieval: () => RetrievalPages | null | undefined,
-): (documentId: string) => SourcePageField {
+): (_documentId: string) => SourcePageField {
   let pages: Map<string, number> | null = null;
   return (documentId: string) => {
     if (pages === null) {
