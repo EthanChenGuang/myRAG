@@ -48,3 +48,12 @@ Owner report relayed by the orchestrator (2026-11-30, about 19:45Z, original wor
 M-6: training-use endpoints disabled; ZDR not enabled (shared account serves live sites) (2026-11-30)
 
 The owner started the rerun of step 1 with the corrected script on 2026-11-30 at about 19:55Z (original words "开始这一步", relayed by the orchestrator); the line of step 1 above covers the same step on the same day.
+
+MEMORY step 1 actual: $0.00
+export: chunks=25039 sha256 3ccec073e8cdffe25cfef23516ab53263af2890fb8eddfa7b009d9fd8c8d6ade
+
+The export (26 read pages, 25039 chunks, equal to the inventory) is private; it is kept in the private bucket under `medical/phase-08.1/memory/chunks.v1/` as five gzip parts with a hash list, because the whole file is above the bucket limit.
+
+MEMORY step 2 estimate: $1.85 (model call; e4+e3+e1+e5+e4; items=101486; uncertain; no site change; run=h1)
+
+Basis of the step 2 estimate: local cl100k token counts of the export (9465701 tokens) and of the 266 answerable selection questions (8164 tokens), times the research table unit prices (text-embedding-3-small 0.02, voyage-4-large 0.12, Qwen3-Embedding-8B 0.01, BGE-M3 0.01, multilingual-e5-large 0.01 US dollars per million tokens), which gives 1.42, plus 30 percent because each provider counts with its own tokenizer; that is why it reads uncertain. The counter refuses any call above 1.85 or above what is left of the 4.00 cap.
