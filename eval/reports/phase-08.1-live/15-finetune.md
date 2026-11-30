@@ -64,3 +64,7 @@ The organisation was looked up read-only by its name: exactly one match, created
 FT-DATA command ingest dry run owner start: 2026-11-30
 
 The session ran the owner-started dry run on 2026-11-30 from 22:50:56Z to 23:00:48Z (local Docling sidecar with the ingest worker and a local app pointed at the medical project, access switch matched to the database flag `false`, embeddings through OpenRouter, row E4). Batch f1fade7e…: inventory 386 files, 129833320 bytes, about 4760 pages; duplicates 0 inside the source and 0 already in the knowledge base; 20 sample files parsed (20 dry-run jobs ready); projected cost $0.047598 (embeddings only, openai-3-small-1536; premium parse $0.00); projected wall time 76.3 minutes; exit 2 (report only). The worker was stopped after the report.
+
+Owner words relayed by the orchestrator (2026-11-30, about 23:05Z, original "开始 ingest 正式，开始导出"): the ingest batch and the export (step 1) are started; the batch runs with `--budget 0.10` (orchestrator decision, told to the owner: a cap stop at the projection's $0.05 would leave a partial tenant).
+
+FT-DATA command ingest batch owner start: 2026-11-30
