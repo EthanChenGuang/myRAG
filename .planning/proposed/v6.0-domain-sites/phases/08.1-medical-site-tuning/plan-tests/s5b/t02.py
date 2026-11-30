@@ -2,7 +2,8 @@ from lib import *
 
 # the system prompt and a list value with a blank stand as hashes (amendment paragraph 16: B5-3)
 RAGV = ["deployment value RAG_PIPELINE: legacy", "deployment value RAG_EVAL_SECRET: not set", "deployment value RAG_LEXICAL_SEARCH: unset",
-        "deployment value RAG_SYSTEM_PROMPT: sha256:" + HC, "deployment value RAG_STAGE_TIMEOUTS: sha256:" + HD]
+        "deployment value RAG_SYSTEM_PROMPT: sha256:" + HC,
+        "deployment value RAG_STAGE_TIMEOUTS: sha256:" + HD + " (blank)"]
 INV1 = [est("LIVE-02", 1, "0.00", "read", "supabase+vercel", 14, run="inventory"), "documents ready: 1900", "chunks: 41000", "median chunk tokens: 310", "doc type: general", "baseline ingest pipeline: legacy",
         "ingest fingerprints: 1 distinct", "chunk language labels: it=40000 und=1000", "effective lexical version: 2 (stale chunks 0)", "chunking profiles: none", "embedding profiles: default-1536=active bge-m3-1024=available",
         "trunk commit: c5308abc", "missing migration blocks: 0900-0906, 1001-1009", "cli route: available", "vercel route: owner desk", "deployment variables: 41 names (RAG 5)"] + RAGV + [
@@ -176,19 +177,19 @@ def run5(c, inv):
     scenario("B5-2e", "FAIL", secret, "a secret's name and value in a table row without the key", c, files=inv(INV1 + ["| RAG_VECTOR_SYNC_SECRET | s3cr3tvalue |"]))
     scenario("B5-2f", "FAIL", secret, "a secret's name in the middle of a sentence", c, files=inv(INV1 + ["The value of RAG_VECTOR_SYNC_SECRET is s3cr3tvalue today."]))
     scenario("B5-2g", "FAIL", secret, "the same in lower case, in a list item, with emphasis", c, files=inv(INV1 + ["- **rag_vector_sync_secret**: s3cr3tvalue"]))
-    scenario("B5-2h", "FAIL", "does not hold", "'set (value)' under a secret's exact key", c, files=one("deployment value RAG_EVAL_SECRET: not set", "deployment value RAG_EVAL_SECRET: set (s3cr3tvalue)"))
-    scenario("B5-2i", "FAIL", "does not hold", "'set value' under a secret's exact key", c, files=one("deployment value RAG_EVAL_SECRET: not set", "deployment value RAG_EVAL_SECRET: set s3cr3tvalue"))
+    scenario("B5-2h", "FAIL", "RAG_EVAL_SECRET is a name of the secret class", "'set (value)' under a secret's exact key", c, files=one("deployment value RAG_EVAL_SECRET: not set", "deployment value RAG_EVAL_SECRET: set (s3cr3tvalue)"))
+    scenario("B5-2i", "FAIL", "RAG_EVAL_SECRET is a name of the secret class", "'set value' under a secret's exact key", c, files=one("deployment value RAG_EVAL_SECRET: not set", "deployment value RAG_EVAL_SECRET: set s3cr3tvalue"))
     scenario("B5-2j", "FAIL", "RAG_SIDECAR_SECRET_X is a name of the secret class", "a name that holds SECRET and goes on", c, files=more("deployment value RAG_SIDECAR_SECRET_X: abc"))
     scenario("B5-2k", "FAIL", "RAG_MY_SECRETS is a name of the secret class", "a name that holds SECRET inside a longer word", c, files=more("deployment value RAG_MY_SECRETS: abc"))
     scenario("B5-2l", "FAIL", "RAG_VOICE_TOKEN_SECRET_V2 is a name of the secret class", "the reviewer's record S5: 'RAG_VOICE_TOKEN_SECRET_V2: abc'", c, files=more("deployment value RAG_VOICE_TOKEN_SECRET_V2: abc"))
-    scenario("B5-3t", "PASS", "ok inventory values=8 secret class=2 hashed=2", "B5-3 truthful: a prompt hash, a hashed list value, a list value without a blank, a switch that holds TOKEN, an unset slot prompt",
-             c, files=more("deployment value RAG_QUERY_VOICE_TRANSFORMS: condense_history,normalize_dates", "deployment value RAG_CONTEXT_TOKEN_BUDGET: 6000", "deployment value RAG_FT_EMBED_API_KEY: set"))
-    scenario("B5-3t2", "PASS", "ok inventory values=5 secret class=1 hashed=1", "B5-3 truthful: no system prompt set", c, files=one("deployment value RAG_SYSTEM_PROMPT: sha256:" + HC, "deployment value RAG_SYSTEM_PROMPT: unset"))
-    scenario("B5-3a", "FAIL", "does not hold", "the reviewer's record S1: the prompt text written into the record", c, files=one("deployment value RAG_SYSTEM_PROMPT: sha256:" + HC, "deployment value RAG_SYSTEM_PROMPT: You are a careful assistant. {{context}}"))
+    scenario("B5-3t", "PASS", "ok inventory values=8", "B5-3 truthful: a prompt hash, a hashed list value, a list value without a blank, a switch that holds TOKEN, an unset slot prompt",
+             c, files=more("deployment value RAG_QUERY_VOICE_TRANSFORMS: condense_history,normalize_dates", "deployment value RAG_MAX_OUTPUT_TOKENS: off", "deployment value RAG_FT_EMBED_API_KEY: set"))
+    scenario("B5-3t2", "PASS", "ok inventory values=5", "B5-3 truthful: no system prompt set", c, files=one("deployment value RAG_SYSTEM_PROMPT: sha256:" + HC, "deployment value RAG_SYSTEM_PROMPT: unset"))
+    scenario("B5-3a", "FAIL", "prompt text", "the reviewer's record S1: the prompt text written into the record", c, files=one("deployment value RAG_SYSTEM_PROMPT: sha256:" + HC, "deployment value RAG_SYSTEM_PROMPT: You are a careful assistant. {{context}}"))
     scenario("B5-3b", "FAIL", "RAG_SYSTEM_PROMPT holds prompt text", "a prompt of one word, written out", c, files=one("deployment value RAG_SYSTEM_PROMPT: sha256:" + HC, "deployment value RAG_SYSTEM_PROMPT: Answer"))
-    scenario("B5-3c", "FAIL", "does not hold", "the reviewer's record S2: a value with a blank, written out", c, files=one("deployment value RAG_STAGE_TIMEOUTS: sha256:" + HD, 'deployment value RAG_STAGE_TIMEOUTS: {"embed": 800}'))
+    scenario("B5-3c", "FAIL", "holds a blank", "the reviewer's record S2: a value with a blank, written out", c, files=one("deployment value RAG_STAGE_TIMEOUTS: sha256:" + HD, 'deployment value RAG_STAGE_TIMEOUTS: {"embed": 800}'))
     scenario("B5-3d", "FAIL", "holds a blank or is longer than 64 characters", "a value of 65 characters, written out", c, files=one("deployment value RAG_STAGE_TIMEOUTS: sha256:" + HD, "deployment value RAG_STAGE_TIMEOUTS: " + "x" * 65))
-    scenario("B5-3e", "FAIL", "is not the form 'sha256:<64 hex>'", "a hash form that is no SHA-256", c, files=one("deployment value RAG_STAGE_TIMEOUTS: sha256:" + HD, "deployment value RAG_STAGE_TIMEOUTS: sha256:abc"))
+    scenario("B5-3e", "FAIL", "sha256:<64 hex>", "a hash form that is no SHA-256", c, files=one("deployment value RAG_STAGE_TIMEOUTS: sha256:" + HD, "deployment value RAG_STAGE_TIMEOUTS: sha256:abc"))
     scenario("B5-3f", "FAIL", "RAG_FT_SLOT_A_QUERY_PROMPT holds prompt text", "a slot prompt of one word, written out", c, files=more("deployment value RAG_FT_SLOT_A_QUERY_PROMPT: query"))
     scenario("B5-4a", "FAIL", "RAG_LEXICAL_SEARCH is no name of the secret class", "B5-4: a switch written 'set' hides its value", c, files=one("deployment value RAG_LEXICAL_SEARCH: unset", "deployment value RAG_LEXICAL_SEARCH: set"))
     scenario("B5-4b", "FAIL", "RAG_LEXICAL_SEARCH is no name of the secret class", "the same with 'not set'", c, files=one("deployment value RAG_LEXICAL_SEARCH: unset", "deployment value RAG_LEXICAL_SEARCH: not set"))
@@ -203,13 +204,13 @@ def run4():
     """Plan check, iteration 4: B4-2, W4-3, W4-4, W4-7 and the class B4-1 on this plan's lines."""
     c = command("02", 1)
     inv = lambda lines: {"02-inventory.md": lines, **OPS("02")}
-    scenario("B02.1-t", "PASS", "ok inventory values=5 secret class=1 hashed=2", "the truthful inventory: a secret reads 'not set', the prompt and a list value with a blank stand as hashes, each variable once", c, files=inv(INV1))
+    scenario("B02.1-t", "PASS", "ok inventory values=5", "the truthful inventory: a secret reads 'not set', the prompt and a list value with a blank stand as hashes, each variable once", c, files=inv(INV1))
     leak = swap(INV1, "deployment value RAG_EVAL_SECRET: not set", "deployment value RAG_EVAL_SECRET: s3cretvalue1234567890abcdefghijkl")
     scenario("B02.1-secret", "FAIL", "RAG_EVAL_SECRET is a name of the secret class", "B4-2: a secret's value written into the inventory", c, files=inv(leak))
     scenario("B02.1-key", "FAIL", "RAG_INTERNAL_API_KEY is a name of the secret class", "B4-2: the value of a variable that ends _KEY", c, files=inv(swap(INV1, "deployment value RAG_LEXICAL_SEARCH: unset", "deployment value RAG_INTERNAL_API_KEY: abc123")))
     scenario("B02.1-url", "FAIL", "RAG_MONITOR_WEBHOOK_URL is a name of the secret class", "an address written out: it can carry a credential", c, files=inv(swap(INV1, "deployment value RAG_LEXICAL_SEARCH: unset", "deployment value RAG_MONITOR_WEBHOOK_URL: https://hooks.example.invalid/T0/B0/x")))
     scenario("B02.1-set", "PASS", "ok inventory", "the same three names as 'set'", c, files=inv(swap(swap(INV1, "RAG_EVAL_SECRET: not set", "RAG_EVAL_SECRET: set"), "deployment value RAG_LEXICAL_SEARCH: unset", "deployment value RAG_SIDECAR_URL: set")))
-    scenario("B02.1-switch", "PASS", "ok inventory", "a switch whose name holds TOKEN or KEY without ending in it keeps its value", c, files=inv(swap(swap(INV1, "deployment value RAG_LEXICAL_SEARCH: unset", "deployment value RAG_CONTEXT_TOKEN_BUDGET: 6000"), "deployment value RAG_PIPELINE: legacy", "deployment value RAG_MAX_KEY_TERMS: 8")))
+    scenario("B02.1-switch", "PASS", "ok inventory", "a switch whose name holds TOKEN or KEY without ending in it keeps its value", c, files=inv(swap(swap(INV1, "deployment value RAG_LEXICAL_SEARCH: unset", "deployment value RAG_MAX_OUTPUT_TOKENS: off"), "deployment value RAG_PIPELINE: legacy", "deployment value RAG_QUERY_LLM_MODEL: openai/gpt-4.1-nano")))
     dup = swap(INV1, "deployment value RAG_LEXICAL_SEARCH: unset", "deployment value RAG_PIPELINE: v2")
     scenario("B02.1-dup", "FAIL", "does not hold: distinct == listed", "W4-4: one variable listed twice with two values, the count unchanged", c, files=inv(dup))
     run5(c, inv)

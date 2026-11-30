@@ -6,21 +6,25 @@ ROWS = "M1 M2 M4 M10 M11 M13 M14 M15 T1".split()
 COPY_L = lambda log=LIC8, rows=ROWS: [l for r in rows for l in log if l.startswith(r + ": use:")][:len(rows)]
 COPY_E = lambda log=EGRESS_OK: [l for r in ("E1", "E3", "E4", "E5", "E10") for l in log if l.startswith(r + " evaluation use:")][-5:] + [l for l in log if l.startswith("E10 customer data:")][-1:]
 E2 = lambda amount="1.67", cert="certain", rows="e3+e1+e5+e4": est("MEMORY", 2, amount, "model call", rows, 41476, cert, "no site change", "h1")
+OL = lambda d="2026-12-08": "MEMORY owner start: %s" % d
+OSO = lambda k, d="2026-12-08": "MEMORY step %d owner start: %s" % (k, d)
 
 
 def t1(e2=None, lic=None, egr=None, repo="base"):
     return (reg(repo) + [GOLD, "manifest in force: v2 sha256 %s files=2180" % HC, "MEMORY cap approved: $6.00 (2026-12-01)"] + (COPY_L() if lic is None else lic) + (COPY_E() if egr is None else egr)
             + ["licence rows checked: M1, M2, M4, M10, M11, M13, M14, M15, T1", "egress rows checked: E1, E3, E4, E5, E10",
-               est("MEMORY", 1, "0.00", "read", "supabase", 42, run="export"), act("MEMORY", 1), "export: chunks=41000 sha256 " + HA, e2 or E2()])
+               est("MEMORY", 1, "0.00", "read", "supabase", 42, run="export"), OL(), OSO(1), act("MEMORY", 1), "export: chunks=41000 sha256 " + HA, e2 or E2()])
 
 
 H1X = lambda m, a, b, r: "H1 %s: recall@50=%s recall@100=%s vs default %s" % (m, a, b, r)
 H1ALL = [H1X("M10", "0.941", "0.970", "shown better"), H1X("M2", "0.915", "0.951", "no difference shown"), H1X("M1", "0.909", "0.948", "no difference shown"), H1X("M4", "0.880", "0.930", "shown worse")]
 
 
-def t2(default="0.912", head="shown", shown=None, models=None, start=None, actual="1.62", base=None):
-    return ((base or t1()) + ([start] if start else []) + [act("MEMORY", 2, actual), "H1 default: recall@50=%s recall@100=0.950" % default] + (H1ALL if models is None else models)
-            + ["headroom: %s (default pool recall at 50 = %s)" % (head, shown or default)])
+def t2(default="0.912", head="shown", shown=None, models=None, actual="1.62", base=None, day="2026-12-08"):
+    b = base or t1()
+    if not any(l.startswith("MEMORY owner start:") for l in b):
+        b = b + [OL(day)]
+    return b + [OSO(2, day), act("MEMORY", 2, actual), "H1 default: recall@50=%s recall@100=0.950" % default] + (H1ALL if models is None else models) + ["headroom: %s (default pool recall at 50 = %s)" % (head, shown or default)]
 
 
 def h1j(default=0.912, labels=("M10", "M2", "M1", "M4")):
@@ -30,13 +34,16 @@ def h1j(default=0.912, labels=("M10", "M2", "M1", "M4")):
 SKIP8 = t1(E2(cert="uncertain")) + ["MEMORY: not run (owner decision)"]
 DIFF = lambda m, d="-0.012 [-0.031, +0.007]": "H2 %s: recall@10 difference to hosted %s" % (m, d)
 ROUTE = lambda m, r="local": "H2 %s route: %s" % (m, r)
-E3L = [est("MEMORY", 3, "0.00", "read", "agency+supabase", 2, run="listing-reads"), act("MEMORY", 3)]
-E4L = lambda n=3: [est("MEMORY", 4, "0.00", "download", "e8", n, run="h2-weights"), act("MEMORY", 4)]
+def _mem3(day="2026-12-09"):
+    return [est("MEMORY", 3, "0.00", "read", "agency+supabase", 2, run="listing-reads"), OL(day), OSO(3, day), act("MEMORY", 3)]
+
+E3L = _mem3()
+E4L = lambda n=3, day="2026-12-09": [est("MEMORY", 4, "0.00", "download", "e8", n, run="h2-weights"), OSO(4, day), act("MEMORY", 4)]
 E5E = lambda rows="e1+e5", cert="uncertain", amount="0.40": est("MEMORY", 5, amount, "model call", rows, 16650, cert, "no site change", "h2-hosted")
 E6R = lambda cert="uncertain", amount="1.50": est("MEMORY", 6, amount, "model call", "e10", 6800, cert, "no site change", "h2-rented")
 INPUTS = lambda chunks=1900, docs=0: "H2 rented host inputs: chunks=%d questions=340 customer documents=%d" % (chunks, docs)
-E6L = [est("MEMORY", 7, "0.25", "model call", "e3", 41000, "certain", "no site change", "h3"), act("MEMORY", 7, "0.24")]
-E7L = [est("MEMORY", 8, "0.00", "read", "usage", 1, run="usage-read"), act("MEMORY", 8)]
+E6L = [est("MEMORY", 7, "0.25", "model call", "e3", 41000, "certain", "no site change", "h3"), OSO(7), act("MEMORY", 7, "0.24")]
+E7L = [est("MEMORY", 8, "0.00", "read", "usage", 1, run="usage-read"), OSO(8), act("MEMORY", 8)]
 SIM = ["header simulation: no difference shown", "dictionary simulation: shown better", "dictionary simulation, no-answer items with a top-10 expansion-only hit: 4 of 67"]
 END = lambda spend="1.90": E7L + ["MEMORY spend: $" + spend, "in-memory checks recorded"]
 
@@ -49,11 +56,11 @@ def t3(lists="reused", weights="M13, M14, M15", calls="none", step4=None, step5=
 
 NOT = lambda m, why="egress decision": "H2 %s: not run (%s)" % (m, why)
 # M13 local, M14 on the host the owner rents (row E10, D-36), M15 served by no route
-RENT = dict(weights="M13", step4=E4L(1), rented="M14", step6=[E6R(), "MEMORY owner start: 2026-12-09", INPUTS(), act("MEMORY", 6, "1.20")],
+RENT = dict(weights="M13", step4=E4L(1), rented="M14", step6=[E6R(), OL("2026-12-09"), OSO(6, "2026-12-09"), INPUTS(), act("MEMORY", 6, "1.20")],
             h2=[ROUTE("M13"), DIFF("M13"), ROUTE("M14", "rented E10"), DIFF("M14", "-0.040 [-0.066, -0.014]"), "H2 M15: not run (egress decision)"], spend="3.20")
 NONE3 = [NOT(m) for m in ("M13", "M14", "M15")]
 # M13 local, M14 on a hosted party (row E5), M15 served by neither route; the hosted reranker's lists are computed again (row M11 on row E1)
-MIXED = dict(lists="recomputed", weights="M13", calls="reference lists and models", step4=E4L(1), step5=[E5E(), "MEMORY owner start: 2026-12-09", act("MEMORY", 5, "0.38")],
+MIXED = dict(lists="recomputed", weights="M13", calls="reference lists and models", step4=E4L(1), step5=[E5E(), OL("2026-12-09"), OSO(5, "2026-12-09"), act("MEMORY", 5, "0.38")],
              h2=[ROUTE("M13"), DIFF("M13"), ROUTE("M14", "hosted E5"), DIFF("M14", "-0.040 [-0.066, -0.014]"), NOT("M15")], spend="2.30")
 
 
@@ -84,9 +91,9 @@ def run():
     scenario("08.1-A4", "FAIL", "a product path differs", "A4: a committed product change", c, repo="prod", files=f(t1(repo="prod")), **k)
 
     c = command("08", 2)
-    scenario("08.2-t", "PASS", "ok calc", "H1 started by the session (certain, under $3.00); headroom shown by a catalog model", c, files=f(t2(), h1j()), **k)
+    scenario("08.2-t", "PASS", "ok calc", "H1 started by the owner (D-39); headroom shown by a catalog model", c, files=f(t2(), h1j()), **k)
     scenario("08.2-t2", "PASS", "ok calc", "headroom not shown: the default pool reads 0.981", c, files=f(t2("0.981", "not shown"), h1j(0.981)), **k)
-    owner = t2(base=t1(E2("3.40", "uncertain")), start="MEMORY owner start: 2026-12-08", actual="2.95")
+    owner = t2(base=t1(E2("3.40", "uncertain")), actual="2.95")
     scenario("08.2-t3", "PASS", "ok calc", "H1 started by the owner: the estimate reads uncertain", c, files=f(owner, h1j()), **k)
     no_e4 = [l for l in EGRESS_OK if not l.startswith("E4 evaluation")] + ["E4 evaluation use: refused (2026-12-02)"]
     m4out = t2(base=t1(E2(rows="e3+e1+e5"), egr=COPY_E(no_e4)), head="not shown", models=[H1X("M10", "0.915", "0.951", "no difference shown")] + H1ALL[1:3] + ["H1 M4: not run (egress decision)"])
@@ -101,11 +108,12 @@ def run():
     scenario("08.2-B8a", "FAIL", "H1 default", "B8: a reading that is only a point", c, files=f(swap(t2(), "recall@50=0.912 recall@100=0.950", "recall@50=. recall@100=."), h1j()), **k)
     scenario("08.2-B8b", "FAIL", "not an array", "B8: h1 is a string", c, files=f(t2(), {"h1": "0.912"}), **k)
     scenario("08.2-B8c", "FAIL", "has no number", "B8: a reading in the number file that is a word", c, files=f(t2(), {"h1": [{"label": "default", "recall_at_50": "high", "recall_at_100": 0.95}]}), **k)
-    scenario("08.2-R11", "FAIL", "is not an automatic step (the estimate is uncertain)", "R0-11: an uncertain H1 run with no owner start", c, files=f(t2(base=t1(E2(cert="uncertain"))), h1j()), **k)
-    scenario("08.2-R11b", "FAIL", "add up to $3.00 or more", "R0-11: an H1 run estimated at $3.20 with no owner start", c, files=f(t2(base=t1(E2("3.20"))), h1j()), **k)
-    late = t2(base=t1(E2(cert="uncertain"))) + ["MEMORY owner start: 2026-12-08"]
-    scenario("08.2-R11c", "FAIL", "lies above the owner start line", "R0-11: the owner start line written below the H1 lines", c, files=f(late, h1j()), **k)
-    scenario("08.2-over", "FAIL", "an actual of $3.00 or more without its line", "an automatic H1 run that cost $3.40, with no report line", c, files=f(t2(actual="3.40"), h1j()), **k)
+    scenario("08.2-R11", "FAIL", "an actual line without the step's own line", "D-39: H1 run with no MEMORY step 2 owner start", c, files=f(drop(t2(base=t1(E2(cert="uncertain"))), "MEMORY step 2 owner start"), h1j()), **k)
+    scenario("08.2-R11b", "FAIL", "an actual line without the step's own line", "D-39: H1 run estimated at $3.20 with no step 2 owner start", c, files=f(drop(t2(base=t1(E2("3.20"))), "MEMORY step 2 owner start"), h1j()), **k)
+    late = drop(t2(base=t1(E2(cert="uncertain"))), "MEMORY step 2 owner start")
+    at = next(i for i, line in enumerate(late) if line.startswith("H1 default:"))
+    scenario("08.2-R11c", "FAIL", "lies above the step's own owner start line", "R0-11: the step 2 owner start written below the H1 lines", c, files=f(late[:at] + late[at:] + [OSO(2)]), **k)
+    scenario("08.2-over", "FAIL", "an actual of $3.00 or more without its line", "H1 over $3 with step 2 owner start but no over-the-limit line", c, files=f(t2(actual="3.40"), h1j()), **k)
     scenario("08.2-noact", "FAIL", "MEMORY step 2: no actual line", "H1 lines with no actual line of the run", c, files=f(drop(t2(), "MEMORY step 2 actual"), h1j()), **k)
     no_m10 = [l for l in LIC8 if not l.startswith("M10:")]
     scenario("08.2-lic", "FAIL", "needs a line in 08-in-memory.md: M10: use: yes", "M10 has numbers, the licence log holds no M10 line", c, files=f(t2(base=t1(lic=COPY_L(no_m10))), h1j()), licence=no_m10)
@@ -117,7 +125,7 @@ def run():
     scenario("08.2-A3b", "FAIL", "a line of the full branch is present: MEMORY step [3-8]", "class A3: not run, with the estimate line of a later step", c, files=f(SKIP8 + E3L[:1]), **k)
     scenario("08.2-A3c", "FAIL", "a line of the full branch is present: MEMORY spend", "class A3: not run, with a spend line", c, files=f(SKIP8 + ["MEMORY spend: $0.00"]), **k)
     scenario("08.2-A3d", "FAIL", "a line of the full branch is present: H1 ", "class A3: not run, with an H1 line", c, files=f(SKIP8 + ["H1 default: recall@50=0.912 recall@100=0.950"]), **k)
-    scenario("08.2-A3e", "FAIL", "a line of the full branch is present: MEMORY owner start", "class A3: not run, with an owner start line", c, files=f(SKIP8 + ["MEMORY owner start: 2026-12-08"]), **k)
+    scenario("08.2-A3e", "FAIL", "a line of the full branch is present: MEMORY step 2 owner start", "class A3: not run, with a step 2 owner start line", c, files=f(SKIP8 + ["MEMORY step 2 owner start: 2026-12-08"]), **k)
     scenario("08.2-A3f", "FAIL", "a line of the full branch is present: headroom", "class A3: not run, with an indented headroom line", c, files=f(SKIP8 + ["  headroom:shown (default pool recall at 50 = 0.912)"]), **k)
     scenario("08.2-A4", "FAIL", "a product path differs", "A4: a committed product change", c, repo="prod", files=f(t2(base=t1(repo="prod")), h1j()), **k)
 
@@ -145,8 +153,8 @@ def run():
     # D-36: the rented host (row E10)
     scenario("08.3-R1", "PASS", "ok calc", "M13 local, M14 on the host the owner rented: owner start, the two E10 copies, inputs without customer documents", c, files=f3(t3(**RENT)), **k)
     scenario("08.3-R2", "FAIL", "found 0 line(s): H2 rented host inputs", "D-36: the inputs line names two customer documents on the rented host", c, files=f3(swap(t3(**RENT), INPUTS(), INPUTS(docs=2))), **k)
-    scenario("08.3-R3", "FAIL", "MEMORY step 6 is not an automatic step (the estimate is uncertain)", "R0-11: a rental with no owner start", c, files=f3([l for l in t3(**RENT) if not l.startswith("MEMORY owner start")]), **k)
-    scenario("08.3-R4", "FAIL", "found 0 line(s): MEMORY step 6 estimate", "a rental estimated 'certain' and started by the session", c, files=f3([l for l in swap(t3(**RENT), E6R(), E6R("certain")) if not l.startswith("MEMORY owner start")]), **k)
+    scenario("08.3-R3", "FAIL", "an actual line without the step's own line", "D-39: a rental with no MEMORY step 6 owner start", c, files=f3([l for l in t3(**RENT) if not l.startswith("MEMORY step 6 owner start")]), **k)
+    scenario("08.3-R4", "FAIL", "an actual line without the step's own line", "D-39: a rental with no step 6 owner start even when estimated certain", c, files=f3(drop(swap(t3(**RENT), E6R(), E6R("certain")), "MEMORY step 6 owner start")), **k)
     scenario("08.3-R5", "FAIL", "E10: the egress register does not read 'evaluation use: allowed'", "R0-4: a rented route although the register holds no E10 decision", c, files=f3(t3(**RENT, base=t2(base=t1(egr=COPY_E(no_e10))))), egress=no_e10, **k)
     named = EGRESS_OK + ["E10 customer data: allowed (2026-12-03)"]
     scenario("08.3-R6", "FAIL", "E10: the egress register does not read 'customer data: refused'", "D-36: the register itself names customer data on the rented host", c, files=f3(t3(**RENT, base=t2(base=t1(egr=COPY_E(named))))), egress=named, **k)
@@ -175,11 +183,11 @@ def run():
     scenario("08.3-P5l", "FAIL", "does not hold: hcl == rec", "lists read 'recomputed' while the hosted call names models only", c, files=f3(t3(**dict(MIXED, calls="models"))), **k)
     scenario("08.3-dl", "FAIL", "does not hold: w13 + w14 + w15 == dl", "the download counts two models, the weights line names three", c, files=f3(t3(step4=E4L(2))), **k)
     scenario("08.3-dl2", "FAIL", "found 0 line(s): MEMORY step 4 estimate", "the weights download recorded as a paid model call", c, files=f3(t3(step4=[est("MEMORY", 4, "0.10", "model call", "e8", 3, "certain", "no site change", "h2-weights"), act("MEMORY", 4, "0.10")])), **k)
-    scenario("08.3-R11", "FAIL", "MEMORY step 5 is not an automatic step (the estimate is uncertain)", "R0-11: an uncertain hosted call with no owner start", c, files=f3([l for l in t3(**MIXED) if not l.startswith("MEMORY owner start")]), **k)
-    cheap = dict(MIXED, step5=[E5E(cert="certain"), act("MEMORY", 5, "0.38")])
-    scenario("08.3-unc", "FAIL", "does not hold: hos == 0 or e5unc == 1", "a hosted call that serves an open reranker estimated 'certain' and started by the session, though the table holds no price for it", c, files=f3(t3(**cheap)), **k)
-    lists_only = t3(lists="recomputed", calls="reference lists", step5=[E5E("e1", "certain", "0.02"), act("MEMORY", 5, "0.02")])
-    scenario("08.3-t6", "PASS", "ok calc", "the hosted reranker's lists computed again by the session (certain, a table price, under $3.00); the three open models local", c, files=f3(lists_only), **k)
+    scenario("08.3-R11", "FAIL", "an actual line without the step's own line", "D-39: a hosted call with no MEMORY step 5 owner start", c, files=f3([l for l in t3(**MIXED) if not l.startswith("MEMORY step 5 owner start")]), **k)
+    cheap = dict(MIXED, step5=[E5E(cert="certain"), OL("2026-12-09"), OSO(5, "2026-12-09"), act("MEMORY", 5, "0.38")])
+    scenario("08.3-unc", "FAIL", "does not hold: hos == 0 or e5unc == 1", "a hosted call that serves an open reranker estimated 'certain', though the table holds no price for it", c, files=f3(t3(**cheap)), **k)
+    lists_only = t3(lists="recomputed", calls="reference lists", step5=[E5E("e1", "certain", "0.02"), OL("2026-12-09"), OSO(5, "2026-12-09"), act("MEMORY", 5, "0.02")])
+    scenario("08.3-t6", "PASS", "ok calc", "the hosted reranker's lists recomputed after the owner started step 5; three open models local", c, files=f3(lists_only), **k)
     scenario("08.3-one5", "FAIL", "does not hold: e5any == e5form", "an estimate line of step 5 that is not the registered hosted call", c, files=f3(t3(step5=[est("MEMORY", 5, "0.40", "model call", "e5", 100, "uncertain", "no site change", "h2")])), **k)
     full = t3()
     at = full.index("MEMORY spend: $1.90")
@@ -219,7 +227,7 @@ def run8():
     refused = t3(lists="not available", weights="M13", step4=E4L(1), step5=[E5E("e1")], h2=[NOT(m, "owner decision") for m in ("M13", "M14", "M15")], close="no", met=False)
     declined = dict(RENT, rented="none", step6=[E6R()], h2=[ROUTE("M13"), DIFF("M13"), NOT("M14", "owner decision"), NOT("M15")], spend="1.90")
     lists_only = t3(lists="recomputed", calls="reference lists", step5=[E5E("e1", "certain", "0.02"), act("MEMORY", 5, "0.02")])
-    owner = t3(base=t2(base=t1(E2("3.40", "uncertain")), start="MEMORY owner start: 2026-12-08", actual="2.95"), spend="3.30")
+    owner = t3(base=t2(base=t1(E2("3.40", "uncertain")), actual="2.95"), spend="3.30")
     finished("08", cmds, [("local", "three open rerankers run locally", dict(files=f(t3()), **k)),
                           ("doc", "with a title, the list of scratch packages, the operations log with one line per call", dict(files=f(doc(t3()), ops=ops_log("08")), **k)),
                           ("mixed", "one model on a hosted party, the lists computed again, the owner started the hosted call", dict(files=f(t3(**MIXED)), **k)),
