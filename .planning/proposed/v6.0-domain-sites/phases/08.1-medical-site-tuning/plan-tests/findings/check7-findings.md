@@ -4,6 +4,8 @@ Gates commit: `b058a3342` (amendment paragraph 18, `configs/check_record.sh`, `c
 
 ## Verdict: PASS (slice A blockers cleared; residual warnings)
 
+**Note (2026-11-30, orchestrator bc-a06a04c1):** This file is provisional (fix-round author). Independent verification and the formal pass record are in `08.1-PLAN-CHECK.md` §Independent verification and §Slice A pass record. Stamp fix `@b058a334` applied after this file was written.
+
 ### Blockers from iteration 6 (slice A)
 
 | Id | Status | Evidence |
