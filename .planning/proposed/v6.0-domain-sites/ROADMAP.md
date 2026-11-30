@@ -63,7 +63,7 @@ Every name above is a candidate until the phase research has verified, on the au
 
 **Open questions for the phase research** (not facts): how a public-benchmark item enters the existing item contract and is reported as its own kind with no change under `eval/src/`; how the existing corpus split by document group, the harness's item split and the review path's split become one train, dev and test record (findings 1 and 2 and the unverified point of `08.1-PLAN-CHECK.md`); which candidate models the existing embedding profiles and fine-tune slots can serve.
 **Live verification**: The whole phase is live work on the medical project (Supabase `myrag-medical`, Vercel `rag-med`; never general production, never the legal project). Who starts a step is rule R0-11 of the gates as amended on 2026-11-29 (owner decision D-32). A session starts a step itself in two cases, each with an estimate line before it and an actual-cost line after it in the plan's record: a free read (Supabase, Vercel, the private bucket, provider usage, a dry run that writes nothing, a download of a public file), and a paid step that changes nothing on the medical site and whose estimate is certain and under USD 3.00 for the whole run. The owner starts every other step by hand from a run sheet the session prepares, and the session writes the record from the outputs: every step estimated at USD 3.00 or more or with an uncertain estimate, and, until `myrag-staging` exists, every step that changes the medical site whatever it costs (a redeploy, a deployment value, a migration, any write to the medical database or its buckets); the plans also put every run of the harness against the site and every training run on the owner's sheet. The limit is per step, a run is never split, and the spend caps bound the sum; no gate, cap, threshold or reading changed with the rule. No release gate and no nightly is run before the Phase 5.3 add-plans land. Human steps: the owner's start of each such step, the owner's decisions (resources by licence row, data egress, the reviewer, spend caps, M1 to M8, X1 to X3), the reviewer's review and real-set writing, the settings decision and the go-live.
-**Plans**: 20 plans in 15 waves written by `/gsd-plan-phase 8.1` (08.1-01 to 08.1-20, see `phases/08.1-medical-site-tuning/08.1-PLAN-INDEX.md`); they replace the seven free-form plans, and the index says where each finding of `08.1-PLAN-CHECK.md` is resolved. Gates: `08.1-GATES.md` with the registered files under `configs/`, among them `configs/check_record.sh`, the one tool the verify commands use to read a record. Every plan but 08.1-02, 08.1-03 and 08.1-17 has an owner decision or an owner-started step and is marked (human) below; the steps of plan 08.1-02 are free reads a session starts itself. Later waves (a served embedder, serving a fine-tuned model, the lexical dictionary arm, corpus additions, the go-live itself by the Phase 8 checklist) are declared in the index with the result each waits for.
+**Plans**: 21 plans in 15 waves written by `/gsd-plan-phase 8.1` (08.1-01 to 08.1-21; plan 08.1-21 was added by the revision of 2026-11-30 after owner decision D-41; see `phases/08.1-medical-site-tuning/08.1-PLAN-INDEX.md`); they replace the seven free-form plans, and the index says where each finding of `08.1-PLAN-CHECK.md` is resolved. Gates: `08.1-GATES.md` with the registered files under `configs/`, among them `configs/check_record.sh`, the one tool the verify commands use to read a record. Every plan but 08.1-02, 08.1-03 and 08.1-17 has an owner decision or an owner-started step and is marked (human) below; the steps of plan 08.1-02 are free reads a session starts itself. Later waves (a served embedder, serving a fine-tuned model, the lexical dictionary arm, corpus additions, the go-live itself by the Phase 8 checklist) are declared in the index with the result each waits for.
 
 Plans:
 **Wave 1**
@@ -76,9 +76,11 @@ Plans:
 **Wave 4**
 - [ ] 08.1-05-PLAN.md — Reviewer set-up: golden v1 sample pack, writing guide, access, trial item (human)
 - [ ] 08.1-06-PLAN.md — Public benchmark under its condition; owner decision on the corpus addition; benchmark file (human)
+- [ ] 08.1-08-PLAN.md — In-memory check, first part: embedder headroom, read early and marked provisional; it no longer waits for plan 08.1-06 (owner decision D-41 of 2026-11-30) (human)
 **Wave 5**
 - [ ] 08.1-07-PLAN.md — Tracer: both references and one arm measured end to end on the deployed site; baseline files (human)
-- [ ] 08.1-08-PLAN.md — In-memory checks: embedder headroom, open rerankers, header and dictionary simulations (human)
+- [ ] 08.1-15-PLAN.md — Fine-tune arm to the bundle evaluation, gated on headroom and the owner's host decision; beside the arm plans since owner decision D-40 of 2026-11-30, its reading reported on its own; it may start on the provisional headroom reading (D-41) and trains on a seeded subset of the train part sized to the approved cap (human)
+- [ ] 08.1-21-PLAN.md — In-memory checks, second part: the formal headroom reading after plan 08.1-06, which confirms or overturns the provisional one; open rerankers, header and dictionary simulations (human)
 **Wave 6**
 - [ ] 08.1-09-PLAN.md — Query-side arms: BM25 scoring and the local reranker; the price of the alternative without the hosted reranker (human)
 **Wave 7**
@@ -91,7 +93,6 @@ Plans:
 - [ ] 08.1-13-PLAN.md — Combined arms by the registered union rule; selection; refusal calibration measured, not applied (human)
 **Wave 11**
 - [ ] 08.1-14-PLAN.md — Answers, citations and judge; the prompt with the notice (human)
-- [ ] 08.1-15-PLAN.md — Fine-tune arm to the bundle evaluation, gated on headroom and the owner's host decision (human)
 - [ ] 08.1-16-PLAN.md — The real set: reviewer's work received, promotion, verdict population and reserve, freeze (human)
 **Wave 12**
 - [ ] 08.1-17-PLAN.md — Candidate record: every arm, the four resource classes, sensitivity read

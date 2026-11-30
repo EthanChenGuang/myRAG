@@ -84,7 +84,15 @@ if (d / FINETUNE).exists():
     mine = json.loads((d / FINETUNE).read_text())
     repo = json.loads(pathlib.Path("config/finetune.json").read_text())
     FinetuneConfig.model_validate(mine)
-    assert {k: v for k, v in mine.items() if k != "prices"} == {k: v for k, v in repo.items() if k != "prices"}, FINETUNE
+    # Gates amendment paragraph 20 (decision D-44): the tools force a tool call (eval/src/rag_eval/finetune/llm.py), and the
+    # provider's documentation, read on 2026-11-30, says the repository's configured model answers a forced tool call with
+    # an error. The registered file therefore names either the repository's model for both roles, or, for both roles,
+    # the one model below: the same provider, the same egress row (E6), prices in the research table. Nothing else differs.
+    MODELS = ("generator_model", "judge_model")
+    ALTERNATIVE = "claude-sonnet-5"
+    rest = lambda c: {k: v for k, v in c.items() if k != "prices" and k not in MODELS}
+    assert rest(mine) == rest(repo), FINETUNE
+    assert all(mine[k] == repo[k] for k in MODELS) or all(mine[k] == ALTERNATIVE for k in MODELS), FINETUNE
     assert set(mine["prices"]) == set(repo["prices"]), FINETUNE
     for role, value in mine["prices"].items():
         if role in ("generator", "judge"):

@@ -243,3 +243,24 @@ t N16-17f2 FAIL 17-1 "a table row that begins with the key of a class line"
 t N16-17f3 FAIL 17-1 "a table cell that holds a copied candidate line"
 a1 | rec 17-candidate-record.md
 t N16-17t PASS 17-1 "the truthful record with its arm table (rows begin with the arm's label)"
+
+# ---- gates amendment paragraph 20: the confirmation lines of plan 08.1-21 are copied next to the headroom line, and the
+# two new outcomes of the fine-tune arm are reported like the other eight
+
+src17
+FH17='formal headroom: not shown (default pool recall at 50 = 0.975)'; OV17='headroom confirmation: overturned (re-measured)'
+{ echo "$H17"; echo "$FH17"; echo "$OV17"; echo 'MEMORY spend: $0.80'; } | rec 08-in-memory.md
+{ reg_block; echo "$H17"; echo "$OV17"; echo 'fine-tune arm: not run (headroom overturned)'; } | rec 15-finetune.md
+{ a1 'not run (headroom overturned)' 'fine-tune arm: not run (headroom overturned)' | grep -v '^arm table built'; echo "$FH17"; echo "$OV17"; echo 'arm table built'; } | rec 17-candidate-record.md
+t 17p1 PASS 17-1 'an overturned headroom reading: both lines of plan 08.1-21 copied, the outcome in the class line'
+a1 'not run (headroom overturned)' 'fine-tune arm: not run (headroom overturned)' | rec 17-candidate-record.md
+t 17p2 FAIL 17-1 'the in-memory record holds a confirmation line and a formal line, and this record copies neither'
+{ a1 'not run (headroom overturned)' 'fine-tune arm: not run (headroom overturned)' | grep -v '^arm table built'; echo "$FH17"; echo 'headroom confirmation: confirmed (re-measured)'; echo 'arm table built'; } | rec 17-candidate-record.md
+t 17p3 FAIL 17-1 'the copied confirmation line reads confirmed where the in-memory record reads overturned'
+src17
+{ reg_block; echo "$H17"; echo 'fine-tune arm: not run (subset too small)'; } | rec 15-finetune.md
+a1 'not run (subset too small)' 'fine-tune arm: not run (subset too small)' | rec 17-candidate-record.md
+t 17p4 PASS 17-1 'subset too small: reported as an outcome of the fine-tune arm'
+{ a1 'not run (subset too small)' 'fine-tune arm: not run (subset too small)' | grep -v '^arm table built'; echo 'headroom confirmation: confirmed (same export)'; echo 'arm table built'; } | rec 17-candidate-record.md
+t 17p5 FAIL 17-1 'a confirmation line here that the in-memory record does not hold'
+src17
