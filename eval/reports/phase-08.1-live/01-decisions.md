@@ -118,7 +118,7 @@ owner reply received: 2026-11-30
 
 The owner's reply of 2026-11-30, relayed by the orchestrator: every open id as recommended, the approval of Brief 1 included, except the reviewer (M2, pending: the owner has no Italian-reading pharmacist yet) and the caps (not approved: the owner asks for lower caps and for the use of the Anthropic API credit that expires on 2026-12-03). Brief 1 is approved as the basis of Phase 8.1 (2026-11-30).
 
-M2: pending (2026-11-30)
+M2: pending; a reviewer is being sought (any Italian-reading health professional: a doctor, a nurse or a pharmacist) (2026-11-30)
 
 M5: (a) the operator's public corpus only at launch; no customer uploads at launch (2026-11-30)
 
@@ -128,7 +128,7 @@ M8: voice not offered at launch; the scorecard reads text chat only (2026-11-30)
 
 X1: (b) a small domain-neutral capability with threshold cells per deployment, planned in Phase 9; until then the calibrated threshold is measured and not applied (2026-11-30)
 
-X2: (a) each domain's reviewer writes and labels a real set; the verdict is read on the part the tools label dev (2026-11-30)
+X2: (a) each domain's reviewer writes and labels a real set; the verdict is read on the part the tools label dev; until a reviewer exists, provisional results on the public benchmark and the machine-drafted items are allowed for tuning decisions and the fine-tune experiment, and no go-live is decided on them (2026-11-30)
 
 N1: yes T1, T13, M1, M2, M3, M4; yes with condition T5, M10, M11, M13, M14, M15; no T2, T3, T12, C2, C3, C6, M5, M12; open none (2026-11-30)
 
@@ -151,6 +151,8 @@ W12: confirmed (2026-11-30)
 W13: confirmed (2026-11-30)
 
 W14: confirmed (2026-11-30)
+
+Owner decision of 2026-11-30 (about 14:46Z, relayed by the orchestrator), recorded with the lines M2 and X2 because the gates register no wording for it: the work proceeds now with provisional results, read on the public benchmark and the machine-drafted items and labelled provisional, until a reviewer exists; they serve tuning decisions and the fine-tune experiment, never a go-live. It changes no gate and no rule: no session writes, rewords, labels or approves a real item.
 
 Pending and what they stop: M2 stops plan 08.1-05 and every step that needs real items (the real set, plan 08.1-16, the scorecard read of plan 08.1-18); N5 keeps every Voyage arm from being the candidate; N10 waits for the owner desk to confirm the twelve values the orchestrator reads from the general site's dashboard, and stops plan 08.1-02 task 3 and every run from plan 08.1-07 on; the caps stop the first paid call of every plan.
 
