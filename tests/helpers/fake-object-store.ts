@@ -1,6 +1,6 @@
 import { OBJECT_KEY_PATTERN, ObjectStoreError, setObjectStoreForTests, type ObjectStore, type StoredObject } from '@/lib/rag/ingest/object-store';
 
-type Operation = 'put' | 'get' | 'remove' | 'exists' | 'list';
+type Operation = 'put' | 'get' | 'remove' | 'exists' | 'list' | 'sign';
 
 export interface FakeObjectStore extends ObjectStore {
   readonly objects: Map<string, { bytes: Uint8Array; contentType: string }>;
@@ -12,12 +12,31 @@ export interface FakeObjectStore extends ObjectStore {
   failIf(predicate: (op: Operation, key: string) => boolean): void;
   heal(): void;
   keys(): string[];
+  /** Every signedUrl call with its arguments. */
+  readonly signCalls: Array<{ key: string; expiresIn: number; download: boolean }>;
+  /** The store's clock in epoch milliseconds; a test moves it to expire issued URLs. */
+  now: () => number;
+  /** Whether a URL this store issued still opens: `ok` before its expiry, `expired` after, `unknown` for any other URL. */
+  redeem(url: string): 'ok' | 'expired' | 'unknown';
+}
+
+const FAKE_SIGN_PATH = '/storage/v1/object/sign/fake/';
+
+function storageOrigin(): string {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').origin;
+  } catch {
+    return 'http://storage.invalid';
+  }
 }
 
 /** An in-memory store that refuses every key Supabase Storage refuses, so a key that is not plain ASCII fails the test. */
 export function createFakeObjectStore(): FakeObjectStore {
   const objects = new Map<string, { bytes: Uint8Array; contentType: string }>();
   const calls: Array<{ op: Operation; key: string }> = [];
+  const signCalls: Array<{ key: string; expiresIn: number; download: boolean }> = [];
+  const issued = new Map<string, { key: string; expiresAt: number }>();
+  let serial = 0;
   let failing = new Set<Operation>();
   let failingWhen: ((op: Operation, key: string) => boolean) | null = null;
 
@@ -28,9 +47,17 @@ export function createFakeObjectStore(): FakeObjectStore {
     if (failing.has(op) || failingWhen?.(op, key)) throw new ObjectStoreError(op, 503);
   }
 
-  return {
+  const store: FakeObjectStore = {
     objects,
     calls,
+    signCalls,
+    now: () => Date.now(),
+    redeem(url) {
+      const token = new URL(url).searchParams.get('token');
+      const entry = token === null ? undefined : issued.get(token);
+      if (!entry || !url.startsWith(`${storageOrigin()}${FAKE_SIGN_PATH}`)) return 'unknown';
+      return store.now() < entry.expiresAt ? 'ok' : 'expired';
+    },
     failOn(...operations) {
       failing = new Set(operations);
     },
@@ -68,7 +95,19 @@ export function createFakeObjectStore(): FakeObjectStore {
       if (!prefix.endsWith('/')) throw new ObjectStoreError('list', 400);
       return [...objects.keys()].filter((key) => key.startsWith(prefix)).sort();
     },
+    async signedUrl(key, options) {
+      enter('sign', key, options.signal);
+      if (!Number.isInteger(options.expiresIn) || options.expiresIn < 1 || options.expiresIn > 3600) throw new ObjectStoreError('sign', 400);
+      const download = options.download === true;
+      signCalls.push({ key, expiresIn: options.expiresIn, download });
+      if (!objects.has(key)) return null;
+      serial += 1;
+      const token = `t${serial}`;
+      issued.set(token, { key, expiresAt: store.now() + options.expiresIn * 1000 });
+      return `${storageOrigin()}${FAKE_SIGN_PATH}${encodeURIComponent(key)}?token=${token}${download ? '&download=' : ''}`;
+    },
   };
+  return store;
 }
 
 export function installFakeObjectStore(): FakeObjectStore {
