@@ -11,4 +11,4 @@
 
 Open PRs: #166 (04.4 idf owner signature, docs only).
 Next: train 57 = chunk-count + pagination + google; merge on green; apply 1017 (and 1018 if used) to medical then PROD; deploy medical then PROD with the interim gate.
-Sites: PROD dpl_5pjB46B4 (a41aac37), rollback dpl_3fZBuYSM. Medical dpl_8TYpA42P (a41aac37), rollback dpl_86HvgCSv.
+Sites: PROD dpl_GxXMEfLyvY5rgVgUibzqVxCky7Go (ed1a6d7d), rollback dpl_5pjB46B4. Medical dpl_CBJifpHjEjSBrXm9EtdgAKkxubue (ed1a6d7d), rollback dpl_8TYpA42P. 1017 applied on both.
