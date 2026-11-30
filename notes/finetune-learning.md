@@ -50,3 +50,7 @@ headroom（计划 08 的内存检查）→ 训练用语料许可（C1 行，D-35
   - 能用 Anthropic 的：生成问题、过滤评委、挖掘审计（本来就是 claude-sonnet-5-5）。
   - 不能替换的：问题向量（Anthropic 没有 embedding API，且必须和库里向量同一个模型）、GPU 训练。
   - key 只放环境变量，不发聊天；改动外发或配置要走规划会话。
+
+## 时间提醒（调度员转达，2026-11-30）
+- ANTHROPIC_API_KEY 在 2026-12-03 过期。用 Claude 的 FT-DATA 步骤（generate、filter、mining audit，E6）要在 12-03 前做完，才能用上这笔 credit。
+- 前提：计划 08 先给出 headroom: shown；任务 1、consent 等也要先完成。每一步仍需 owner 说"开始这一步"（D-38）。
