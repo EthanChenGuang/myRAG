@@ -781,6 +781,15 @@ export { hashSystemPromptTemplate } from './cache/keys';
 export { cacheSourcesFromResult, scheduleCacheStore, storeCacheAnswerNow, type CacheStoreOutcome } from './cache/store-after';
 export { sourceDocumentFields, type SourceDocumentFields } from './context/source-fields';
 export { parseSourcePage, sourceLinksEnabled, sourceLinksLimits, type SourceLinksLimits } from './source-links/config';
+export {
+  originalKindOf,
+  resolveOpenableOriginals,
+  signOriginal,
+  type OpenableOriginal,
+  type OriginalKind,
+  type ResolveOpenableOriginalsInput,
+  type SourceLinksDb,
+} from './source-links/resolve';
 export type { CacheStoreFacts, CacheStoreSource, ScheduleCacheStoreInput } from './cache/store-after';
 export { cacheHitMetadata, streamCachedAnswer } from './cache/hit-stream';
 export { clearTenantSemanticCache, SEMANTIC_CACHE_ADMIN_TIMEOUT_MS } from './cache/admin';
