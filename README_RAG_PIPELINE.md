@@ -227,6 +227,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | --- | --- | --- | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | Anthropic API key | secret | (secret) | - | - |
 | `ANTHROPIC_BASE_URL` | Anthropic base URL | url | (empty) | - | - |
+| `NEXT_PUBLIC_RAG_SOURCE_LINKS` | Source links | bool | `false` | - | - |
 | `RAG_ANSWER_STYLE` | Answer style | enum | `classic` | `classic`, `concise` | - |
 | `RAG_CALC_CHECK` | Calculation check | bool | `false` | - | `RAG_PIPELINE=v2` |
 | `RAG_CALC_TOOL` | Calculation tool | bool | `false` | - | `RAG_PIPELINE=v2` |
