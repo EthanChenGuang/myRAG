@@ -38,6 +38,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 5.2: Grounded Answers & Output Safety** (INSERTED) - Partial-answer rule, a citation per factual sentence, claim-level grounding marks, LLM-judge groundedness for unsupported languages, output-length cap, per-language refusal texts, output link and credential guard, uploader tracing
 - [ ] **Phase 5.2.1: Calculation Tool & Prompt Budget** (INSERTED) - Deterministic calculation tool and numeric check, whole-prompt token budget that never trims the question (split from 5.2)
 - [ ] **Phase 5.3: Evaluation Gates & Online Monitoring** (INSERTED) - No-answer share and absolute false-answer gates, eval gate on Config UI changes, release gate on production promotion, LLM-judge agreement checks, daily drift alerts, representative and versioned test sets with drift monitoring
+- [ ] **Phase 05.5: Source links: open the cited file at its page** (INSERTED) - A signed-in reader opens the original file behind a source or a citation, a PDF at the cited page, through a per-request access check and a short-lived signed URL; one switch, default off; canaries for every access path in both tenant modes
 - [ ] **Phase 6: Query Layer (LlamaIndex & LangChain)** - History rewrite, multi-query fusion, HyDE and sub-questions with a router and budgets, in two switchable frameworks compared in eval
 - [ ] **Phase 06.1: Embedding fine-tuning pipeline: synthetic queries, hard negatives, MNRL training, re-embed and switch** (INSERTED) - Consent-gated per-tenant export, synthetic and mined pairs, hard negatives, CachedMNRL training, offline proof, fine-tune slots switched through the EMB-05 gate or 3.1.1 bindings
 - [ ] **Phase 6.2: Query Layer Additions** (INSERTED) - Complete decomposition, per-sub-question filters, comparison answers, translation glossary, query-language confidence, voice cross-language, speculative retrieval and Auto model routing behind switches
@@ -691,6 +692,47 @@ Plans:
 **Plans**: 59 plans in 16 waves (see `phases/05.3-evaluation-gates-and-online-monitoring/05.3-PLAN-INDEX.md`; plans 53 to 59, waves 13 to 16, are the add-plans for D-61 to D-67 with owner steps H-11..H-16, planned and not executed); every plan runs after 05.1.1-22; migrations 0960–0976 (block 0960–0979, not folded); human steps H-1..H-10 in plans 49 and 50 (branch protection, secrets, Vercel promotion setup — option B recommended, live migration push, seed-label confirmation, a week of real logs and a test alert, answer checks, ratifying floors and bands, `RAG_CONFIG_GATE` enforcement, report-only tier ratification)
 **UI**: approved `05.3-UI-SPEC.md` (Config UI gate result, alert banner, monitoring and judge panels)
 **UI hint**: yes
+
+### Phase 05.5: Source links: open the cited file at its page (INSERTED)
+
+**Goal:** A signed-in reader opens the original file behind a source or a citation of an answer, a PDF at the cited page, and nobody opens a file they could not retrieve
+**Requirements**: GEN-18
+**Depends on:** Phase 5 (citations with a page, answer records), Phase 3 (stored originals in the private bucket, document versions), Phase 4.3 (access groups), Phase 5.1.1 (source-open signal in the sources panel)
+**Success Criteria** (what must be TRUE):
+  1. With `NEXT_PUBLIC_RAG_SOURCE_LINKS` on, a signed-in user who can retrieve a current, `ready` document with a stored original opens it from a document card or a citation entry of the sources panel; a PDF with a known page opens at that page (`#page=N`); the answer is a 302 to a signed URL that lives 120 seconds by default and is never stored, logged or returned in JSON.
+  2. In single-tenant and in multi-tenant mode every other request is refused the same way and creates no signed URL: an unknown or malformed id, another tenant, another access group, no session (embed visitors, anonymous viewers of a shared chat, a voice scope token), a superseded, quarantined, pending-review, processing, failed or deleted version, no stored original, a key outside the tenant prefix, a missing object, a failed lookup. The canary suite fails when one of these reasons has no case.
+  3. A link is shown only for a document the availability route returned for this reader; unknown, loading and refused states look exactly like today; a citation of an updated or removed document keeps its quote and its note and shows no link; a link that stopped being valid lands on a notice page that names nothing.
+  4. The document name of the answer's "Source:" line is a link in the web chat only when the name belongs to exactly one document of the message and the reader can open that document; prompts, the stream and the stored message do not change.
+  5. With the switch off (the default) the chat sources payload, the sources panel, the citation entries and the answer markup equal the references recorded before the change; both routes answer 404 and the browser sends no new request; strict "information not available", webSearch with Exa, `source_images`, the `{{context}}` placeholder, voice and embed chat are unchanged.
+  6. No log line and no refusal response contains a file name, a title, an object key, a tenant key, a document id or a token; the app link holds only the document id and an optional page.
+  7. The switch is in the five config locations with default `false`, and the gates G-01 to G-09 of `05.5-VALIDATION.md`, registered before execution, pass on local fixtures.
+**Live verification**: On a preview deployment with a non-production test tenant: a PDF opens at the cited page in Chrome, Firefox and Safari; the signed URL stops working after its lifetime; the bucket stays private; a non-PDF file downloads.
+**Plans:** 12 plans in 5 waves; no migration; the chat route changes only in plan 06; human checks are collected at the end of the phase (plans 07, 09, 10)
+**UI**: approved `05.5-UI-SPEC.md` (link row in the sources panel, link on the answer's Source line, notice page)
+**UI hint**: yes
+
+Plans:
+**Wave 1**
+- [ ] 05.5-01-PLAN.md — `NEXT_PUBLIC_RAG_SOURCE_LINKS` in the five config locations and the manifest, the limits file and the server reader (wave 1)
+- [ ] 05.5-02-PLAN.md — Off-identity references: today's chat sources payload and the markup of the panel, the citation entries and the answer (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 05.5-03-PLAN.md — Tracer: signed URL in the object store, the access check, `GET /api/documents/[id]/original` (wave 2)
+- [ ] 05.5-04-PLAN.md — Browser helpers: flag, link builder, Source-line rewrite, strings, availability store and hook (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 05.5-05-PLAN.md — Availability route `POST /api/documents/source-links` (wave 3)
+- [ ] 05.5-06-PLAN.md — The page of the best-ranked chunk on the chat sources payload and on the browser's source (wave 3)
+- [ ] 05.5-07-PLAN.md — The link component, row and inline variants, with the design skills (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 05.5-08-PLAN.md — Security canaries in both tenant modes: refusal matrix, expired URL, no leak (wave 4)
+- [ ] 05.5-09-PLAN.md — Link row in the document cards and the citation entries of the sources panel (wave 4)
+- [ ] 05.5-10-PLAN.md — Link on the answer's Source line and the notice page `/source-unavailable` (wave 4)
+- [ ] 05.5-11-PLAN.md — Source links in `AGENTS.md` with its guide test (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 05.5-12-PLAN.md — Run and record the gates G-01 to G-09; the owner's live verification list (wave 5)
 
 ### Phase 6: Query Layer (LlamaIndex & LangChain)
 **Goal**: Follow-up, vague and compound questions retrieve as well as standalone ones under either query framework, within their latency budgets, and voice stays fast
