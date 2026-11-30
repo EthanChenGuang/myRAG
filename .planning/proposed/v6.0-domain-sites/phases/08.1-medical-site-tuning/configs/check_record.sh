@@ -126,7 +126,17 @@
 #                                       from "MEMORY: not run (owner decision)" where the record holds none), from
 #                                       the training decision of the listed licence rows, from the host line
 #                                       "fine-tune host: <cloud GPU per run|none> (<date>)" (precondition 3), from
-#                                       the train-role check (G15-3) and from the line of the mining audit (G15-6)
+#                                       the train-role check (G15-3) and from the line of the mining audit (G15-6).
+#                                       Amendment paragraph 20: "headroom overturned" exactly next to the copied line
+#                                       "headroom confirmation: overturned (re-measured)", in a record that started on
+#                                       "headroom: shown" and holds no bundle reading; "subset too small" exactly when
+#                                       the projected pairs of "training subset: ..." or the kept pairs of
+#                                       "kept pairs: ..." are below the registered minimum of 1280; the subset line in
+#                                       its form, with the registered seed; a training tenant needs the subset line
+#   provisional <record> --decisions <01 record>
+#                                       amendment paragraph 20: at most one line "results:", and it reads
+#                                       "results: provisional (no reviewer)"; the record holds it while the decisions
+#                                       record's last "M2:" line reads pending
 #   refb <02 record> [--decisions <01 record>]
 #                                       G02-4: the twelve lines of reference (b), and "confirmed by the owner desk: yes"
 #                                       only when none is pending and the registered files hold every value given;
@@ -226,7 +236,17 @@ ARMS = ["V0", "V1", "V2C", "V2", "V3", "V4", "V5", "V9", "L0", "L1", "L2C", "L2"
 COMPONENTS = {"0": 0, "2C": 0, "1": 1, "2": 1, "3": 1, "4": 1, "5": 1}  # F9: the number of stacked components
 ARM_NUMBERS = ["recall_at_10", "correct_refusal_rate", "false_refusal_rate", "mean_diff_recall_at_10", "worst_slice_diff", "p50_ms", "p95_ms"]
 IGNORED_OK = ["__pycache__", ".venv", ".pytest_cache"]  # directories a git-ignored file may lie in under a product path (R0-9)
-FT_REASONS = ["headroom not measured", "no headroom", "no licensed training corpus", "owner decision", "egress decision", "cap", "training guard", "mining audit"]
+FT_REASONS = ["headroom not measured", "no headroom", "no licensed training corpus", "owner decision", "egress decision", "cap", "training guard", "mining audit", "headroom overturned", "subset too small"]
+# Amendment paragraph 20 (owner decisions D-41 and D-42 of 08.1-CONTEXT.md). The fine-tune arm may start on the
+# provisional headroom reading of plan 08.1-08; the formal reading of plan 08.1-21 confirms or overturns it. The
+# training tenant holds a seeded draw of whole TRAIN document groups, sized before anything is ingested.
+FT_OVERTURN = "headroom confirmation: overturned (re-measured)"  # the copy of the in-memory record's line (G08-2, G15-1)
+FT_SUBSET_SEED = 20261130  # the registered seed of the draw (G15-3)
+FT_MIN_PAIRS = 1280  # the registered minimum of pairs: five batches of the recipe's 256 (G15-3)
+FT_SUBSET = re.compile(r" seed=([0-9]+) groups=([0-9]+) of ([0-9]+) documents=([0-9]+) chunks=([0-9]+) local estimate=\$([0-9]+\.[0-9]{2}) projected pairs=([0-9]+) minimum pairs=([0-9]+)\Z")
+FT_KEPT = re.compile(r" ([0-9]+) of ([0-9]+)\Z")  # 'kept pairs: <kept> of <generated>'
+FT_TENANT = "training guard: training tenant"  # G15-3, the preferred route: the tenant holds the subset
+PROVISIONAL = "results: provisional (no reviewer)"  # owner decision of 2026-11-30 on M2 and X2 (amendment paragraph 20)
 FT_MEMORY = "MEMORY: not run (owner decision)"  # the in-memory record without a headroom line (G08, G15-1)
 FT_GUARD = "train-role check:"  # G15-3
 FT_AUDIT = "mining audit: above its limit (exit 6)"  # G15-6
@@ -2433,6 +2453,12 @@ def mode_finetune(args):
         fail("at most one line 'fine-tune host: <cloud GPU per run|none> (<date>)' (G15-1)")
     host = hosts[0].group(1) if hosts else None
     memory = [line for _, line in prefixed(lines, "MEMORY: not run")]
+    # Amendment paragraph 20: the copied line of an overturned provisional reading, and the outcome that follows it.
+    over = [line for _, line in prefixed(lines, "headroom confirmation:")]
+    if len(over) > 1 or any(line != FT_OVERTURN for line in over):
+        fail("at most one line 'headroom confirmation:' in the fine-tune record, and it is the copy '%s' (G15-1)" % FT_OVERTURN)
+    if (reason == "headroom overturned") is not bool(over):
+        fail("'fine-tune arm: not run (headroom overturned)' stands exactly next to the copied line '%s' (G15-1)" % FT_OVERTURN)
     if not prefixed(lines, "headroom:"):
         if memory != [FT_MEMORY] or reason != "headroom not measured":
             fail("a record without a 'headroom:' line holds the copied line '%s' once and 'fine-tune arm: not run (headroom not measured)' (G15-1)" % FT_MEMORY)
@@ -2444,6 +2470,23 @@ def mode_finetune(args):
         fail("'fine-tune arm: not run (headroom not measured)' and the line '%s' stand only in a record without a 'headroom:' line (G15-1)" % FT_MEMORY)
     headroom = field(lines, r"headroom: (shown|not shown) \(default pool recall at 50 = [01]\.[0-9]+\)", "headroom line")
     licensed = all(row in status and row not in closed and last.get(row, "").endswith(TRAINING) for row in args[1:])
+    if over and (headroom != "shown" or prefixed(lines, "fine-tune bundle reading:")):
+        fail("'%s' is copied only into a record that started on 'headroom: shown' and holds no 'fine-tune bundle reading:' line (G15-1)" % FT_OVERTURN)
+    # Amendment paragraph 20: the seeded subset of the training tenant and the minimum of pairs (G15-3).
+    subset = [FT_SUBSET.match(line[len("training subset:"):]) for _, line in prefixed(lines, "training subset:")]
+    if len(subset) > 1 or None in subset:
+        fail("at most one line 'training subset: seed=<n> groups=<k> of <K> documents=<n> chunks=<n> local estimate=$<n>.<nn> projected pairs=<n> minimum pairs=<n>' (G15-3)")
+    small = False
+    if subset:
+        seed, groups, of, _, _, _, projected, minimum = [Decimal(value) for value in subset[0].groups()]
+        if seed != FT_SUBSET_SEED or minimum != FT_MIN_PAIRS or groups > of:
+            fail("'training subset:' carries the registered seed %d and the registered minimum of %d pairs, and draws at most the groups there are (G15-3)" % (FT_SUBSET_SEED, FT_MIN_PAIRS))
+        kept = [FT_KEPT.match(line[len("kept pairs:"):]) for _, line in prefixed(lines, "kept pairs:")]
+        small = projected < FT_MIN_PAIRS or any(found is not None and int(found.group(1)) < FT_MIN_PAIRS for found in kept)
+    elif prefixed(lines, FT_TENANT):
+        fail("'%s (...)' needs the line 'training subset:': the training tenant holds the seeded subset (G15-3)" % FT_TENANT)
+    if (reason == "subset too small") is not small:
+        fail("'fine-tune arm: not run (subset too small)' stands exactly when the projected pairs of 'training subset:' or the kept pairs of 'kept pairs:' are below the minimum of %d (G15-3)" % FT_MIN_PAIRS)
     if (reason == "no headroom") is not (headroom == "not shown"):
         fail("'fine-tune arm: not run (no headroom)' stands exactly next to 'headroom: not shown' (G15-1)")
     if headroom == "shown" and (reason == "no licensed training corpus") is licensed:
@@ -2463,7 +2506,7 @@ def mode_finetune(args):
         fail("'fine-tune arm: not run (%s)' is the outcome of a precondition read before the host question: the record holds no 'fine-tune host:' line (G15-1)" % reason)
     if host == "none" and reason != "owner decision":
         fail("'fine-tune host: none' stands exactly next to 'fine-tune arm: not run (owner decision)' (G15-1, precondition 3)")
-    if host != "cloud GPU per run" and reason not in FT_EARLY + ["owner decision"]:
+    if host != "cloud GPU per run" and reason not in FT_EARLY + ["owner decision", "headroom overturned"]:
         fail("%s needs the host decision 'fine-tune host: cloud GPU per run (<date>)' (G15-1, precondition 3)" % ("'fine-tune arm: not run (%s)'" % reason if reason else "an arm that runs"))
     if host == "cloud GPU per run" and reason == "owner decision":
         # Precondition (3) held, so this owner decision is a step the owner did not start (R0-11). Such a step lies
@@ -2477,6 +2520,25 @@ def mode_finetune(args):
         if (reason is None or row in mine) and mine.get(row) != [last.get(row)]:
             fail("%s: the record's 'use:' line is not the last one of the licence register's decisions log" % row)
     print("ok finetune: %s" % (reason or "the arm runs"))
+
+
+def mode_provisional(args):
+    """Amendment paragraph 20: a record marks its results as provisional while no reviewer exists (decisions M2, X2)."""
+    usage = "provisional <record> --decisions <01 record>"
+    args, decisions = take_decisions(args, usage)
+    need(args, 1, usage, exact=True)
+    if decisions is None:
+        fail("usage: " + usage)
+    mine = [line for _, line in prefixed(lines_of(args[0], "record"), "results:")]
+    if len(mine) > 1 or any(line != PROVISIONAL for line in mine):
+        fail("at most one line 'results:', and it reads '%s'" % PROVISIONAL)
+    reviewer = [line for _, line in prefixed(decisions, "M2:")]
+    if not reviewer:
+        fail("the decisions record holds no 'M2:' line")
+    pending = reviewer[-1].startswith("M2: pending")
+    if pending and not mine:
+        fail("the decisions record's last 'M2:' line reads pending, so the record holds the line '%s'" % PROVISIONAL)
+    print("ok provisional: %s, line %s" % ("reviewer pending" if pending else "reviewer decided", "present" if mine else "absent"))
 
 
 # ---- G02-4: reference (b) ----------------------------------------------------------------------------------------------------------
@@ -2651,6 +2713,7 @@ MODES = {
     "calc": mode_calc,
     "licence": mode_licence,
     "finetune": mode_finetune,
+    "provisional": mode_provisional,
     "refb": mode_refb,
     "inventory": mode_inventory,
     "line": lambda a: mode_line("line", a),
