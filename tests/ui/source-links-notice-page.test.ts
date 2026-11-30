@@ -69,14 +69,14 @@ describe('/source-unavailable page', () => {
   test('search parameters with an id, a filename and a reason never reach the markup', async () => {
     lang.value = 'en';
     const mod = await import('@/app/source-unavailable/page');
-    const Page = mod.default as unknown as (props: Record<string, unknown>) => ReactNode;
+    const Page = mod.default as unknown as (_props: Record<string, unknown>) => ReactNode;
     const hostile = {
       id: '11111111-1111-4111-8111-111111111111',
       filename: 'Doc secret-zeta.pdf',
       reason: 'access_denied_marker',
     };
-    const html = renderToStaticMarkup(
-      createElement(() => Page({ searchParams: Promise.resolve(hostile), params: Promise.resolve({}) })),
+    const html = decode(
+      renderToStaticMarkup(createElement(() => Page({ searchParams: Promise.resolve(hostile), params: Promise.resolve({}) }))),
     );
     expect(html).toContain(sourceLinkStrings('en').unavailableTitle);
     for (const value of Object.values(hostile)) expect(html).not.toContain(value);
