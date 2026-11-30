@@ -1536,3 +1536,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:55Z OWNER: "开始这一步" (rerun MEMORY step 1 with v2 export). Relayed. Owner asked what Voyage is and why DeepInfra not run.
 - 20:00Z OWNER: "加 DeepInfra" -> key saved as network secret api.deepinfra.com; relayed: M2/M1 under E5 in step 2.
 - 20:03Z MEMORY step 1 DONE: 25,039 chunks sha256 3ccec073, $0; uploaded as 5 gzip parts to medical/phase-08.1/memory/chunks.v1/ (413 on single file). Step 2 estimate $1.85 uncertain (default via OR, M10 voyage-4-large, M2 Qwen3-Embedding-8B, M1 BGE-M3, M4 me5-large); cap left >= $2.15 for 08.1-21. Sheet ready; relayed to owner.
+- 20:29Z FT tutor relay ("转给调度员"): record production Recall@10 next to plan 15 zero-shot lines -> forwarded to rev-3 planner session_01Jf64a276sreFK2kSL111Dz as orchestrator decision (no code change; else stated limit). Still waiting owner start for MEMORY step 2.
