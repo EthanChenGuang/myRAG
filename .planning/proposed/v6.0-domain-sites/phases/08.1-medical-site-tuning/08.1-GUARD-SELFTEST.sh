@@ -1305,7 +1305,7 @@ licence "$c1_not" "$c1_met"
 # refb (A2, G02-4): the twelve lines of reference (b) against the registered files
 refb_rec() { # summary, then sed expressions over the twelve lines
   {
-    for pair in RAG_PIPELINE=v2 RAG_LEXICAL_SEARCH=true RAG_RERANKER=voyage RAG_SUPPORTED_LANGUAGES=en,zh,it RAG_PRIMARY_LANGUAGE=en RAG_CONTEXT_TAGGING=true RAG_INJECTION_CHECK=drop RAG_RERANK_TIER_CHAT=quality RAG_RERANK_VOYAGE_MODEL_BY_LANG=unset RAG_INGEST_PIPELINE=legacy; do
+    for pair in RAG_PIPELINE=v2 RAG_LEXICAL_SEARCH=true RAG_RERANKER=voyage RAG_SUPPORTED_LANGUAGES=en,zh,it RAG_PRIMARY_LANGUAGE=en RAG_CONTEXT_TAGGING=true RAG_INJECTION_CHECK=drop RAG_RERANK_TIER_CHAT=quality RAG_RERANK_VOYAGE_MODEL_BY_LANG=unset RAG_INGEST_PIPELINE=unified; do
       echo "reference (b) ${pair%%=*}: confirmed ${pair#*=} (2026-12-01)"
     done
     echo 'reference (b) generator model family: confirmed family-x (2026-12-01)'; echo 'reference (b) system prompt set: confirmed no (2026-12-01)'
@@ -1380,7 +1380,7 @@ t R4-f14 FAIL "usage: egress" "--arms given twice" chk egress "$rec/egx.md" E10 
 set_register "$e1_ok" "${all5[@]}"
 
 # refb --decisions (G02-4): the twelve lines carry what the owner desk gave under decision N10
-n10='N10: RAG_PIPELINE=v2; RAG_LEXICAL_SEARCH=true; RAG_RERANKER=voyage; RAG_SUPPORTED_LANGUAGES=en,zh,it; RAG_PRIMARY_LANGUAGE=en; RAG_CONTEXT_TAGGING=true; RAG_INJECTION_CHECK=drop; RAG_RERANK_TIER_CHAT=quality; RAG_RERANK_VOYAGE_MODEL_BY_LANG=unset; RAG_INGEST_PIPELINE=legacy; generator model family=family-x; system prompt set=no (2026-12-01)'
+n10='N10: RAG_PIPELINE=v2; RAG_LEXICAL_SEARCH=true; RAG_RERANKER=voyage; RAG_SUPPORTED_LANGUAGES=en,zh,it; RAG_PRIMARY_LANGUAGE=en; RAG_CONTEXT_TAGGING=true; RAG_INJECTION_CHECK=drop; RAG_RERANK_TIER_CHAT=quality; RAG_RERANK_VOYAGE_MODEL_BY_LANG=unset; RAG_INGEST_PIPELINE=unified; generator model family=family-x; system prompt set=no (2026-12-01)'
 { echo 'N10: pending (2026-11-30)'; echo "$n10"; } > "$rec/dec-n10.md"
 t RB-t4 PASS "ok refb yes pending=0 n10=equal" "the twelve lines carry the values of the decisions record's last N10 line" chk refb "$rec/refb.md" --decisions "$rec/dec-n10.md"
 echo "$n10" | sed 's/RAG_RERANKER=voyage/RAG_RERANKER=cohere/' > "$rec/dec-n10-f.md"

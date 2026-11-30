@@ -41,6 +41,7 @@ assert diff == {
     "RAG_RERANKER": "voyage",
     "RAG_SUPPORTED_LANGUAGES": "en,zh,it",
     "RAG_PRIMARY_LANGUAGE": "en",
+    "RAG_INGEST_PIPELINE": "unified",  # owner desk value under N10 (amendment of 2026-11-30)
     **SECURITY,
 }, diff
 assert all(k in ref_b.env for k in m0)

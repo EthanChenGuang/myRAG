@@ -9,7 +9,7 @@
     "RAG_EMBEDDING_PROFILES": "off",
     "RAG_GROUNDEDNESS": "false",
     "RAG_HNSW_ITERATIVE_SCAN": "off",
-    "RAG_INGEST_PIPELINE": "legacy",
+    "RAG_INGEST_PIPELINE": "unified",
     "RAG_INJECTION_CHECK": "drop",
     "RAG_LEXICAL_BM25_B": "0.75",
     "RAG_LEXICAL_BM25_K1": "1.2",
