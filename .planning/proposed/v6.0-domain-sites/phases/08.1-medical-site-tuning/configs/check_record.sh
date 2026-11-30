@@ -5,26 +5,29 @@
 # found next to configs/. Needs git and python3 (standard library only). A PATTERN is a regular expression that must
 # match a WHOLE line. A LABEL is matched literally.
 #
-# A registered line is written in its form or not at all (gates amendment paragraph 16). Every check reads a line of a
-# record as written. A line that the check's pattern, label or prefix does not match as written, but matches in the
-# line's normal form and without regard to case, fails the check, with its line number; an absence check counts it as
-# present. The normal form (function nf, used by every read of a record line) resolves character references, folds
-# Unicode compatibility forms, takes out format characters, control characters and combining marks, reads every dash
-# as a hyphen, the listed colon look-alikes as a colon and every blank-like character as a blank, splits the line at a
-# carriage return or another line break inside it, takes out markup (HTML tags and comment marks, markdown links,
-# backslash escapes, emphasis and code marks) and what stands in front of the first letter or digit (indent, list
-# bullet, ordered marker, bare number, task box, quote mark, heading mark, cell boundary) and brackets or quotes around
-# a key, reads a table row ('|' or tabs) as its cells with the first cell boundary as the colon behind a key, reads
-# '=', an arrow, dot leaders or a dash between blanks behind a key as that colon, and reads a line of a record also
-# from behind a label ("Correction: G04-2: fail (3)"). One registered pair of keys differs by case alone, TRACER and
-# tracer: a line written exactly as "TRACER: not run (<reason>)" is read only as written.
+# A registered line is written in its form or not at all (gates amendment paragraphs 16 and 18). Every check reads a
+# line of a record as written. A line that the check's pattern, label or prefix does not match as written, but matches
+# in the line's normal form and without regard to case, fails the check, with its line number; an absence check counts
+# it as present. The normal form (function nf, used by every read of a record line) resolves character references,
+# folds Unicode compatibility forms, takes out format characters, control characters and combining marks, reads every
+# dash (category Pd, the minus signs, the horizontal lines of the Box Drawing block) as a hyphen, the listed colon
+# look-alikes as a colon, every blank-like character as a blank, every character of the arrow blocks as an arrow, every
+# bracket of the categories Ps and Pe as a round bracket and every quote mark of the categories Pi and Pf as a plain
+# quote, splits the line at a carriage return or another line break inside it, takes out markup (HTML tags and comment
+# marks, markdown links, backslash escapes, emphasis and code marks) and what stands in front of the first letter or
+# digit (indent, list bullet, ordered marker, bare number, task box, quote mark, heading mark, cell boundary) and
+# brackets or quotes around a key, reads a table row ('|' or tabs) as its cells with the first cell boundary as the
+# colon behind a key, reads '=', an arrow, dot leaders or a run of dashes between blanks behind a key as that colon,
+# and reads a line of a record also from behind a label ("Correction: G04-2: fail (3)"). One registered pair of keys
+# differs by case alone, TRACER and tracer: a line written exactly as "TRACER: not run (<reason>)" is read only as
+# written.
 #
 # A keyed line is read alone (amendment paragraphs 15 and 16). The key of a line is its text up to the first colon that
 # a blank follows; a line without such a colon ("structure arm recorded") is its own key. Where a check reads a line
 # by a pattern ("one", "line", "each", "share", "skipped --line", the copy and the source of "copied", the family and
 # the "has" lines of "implies", "calc --line", and every mode that reads a line of a record), no other line of that
 # record may begin, in its normal form, with that key and a key separator (a colon, a cell boundary, '=', an arrow,
-# dot leaders, a dash between blanks) unless the pattern matches it as written: a record that holds "G04-2: pass" fails with
+# dot leaders, a run of dashes between blanks) unless the pattern matches it as written: a record that holds "G04-2: pass" fails with
 # "G04-2: fail (3)", "- g04-2: fail" or "| G04-2 | fail |" beside it. Not bound by this: the lines the rules register
 # as repeating ("<LABEL> cap approved:", "<LABEL> owner start:", "gates commit:", "gates file sha256:",
 # "SHA256SUMS sha256:", "deployment lock:", "slice below 51:", one line per category).
@@ -51,7 +54,9 @@
 #   start <record> <LABEL>... [--decisions <01 record>] [--before <PATTERN>...]
 #                                       R0-11: "<LABEL> owner start: <date>" lies above the label's spend line, above
 #                                       every run line of the record and above every line a pattern names; an
-#                                       experiment label has its cap line above it; --decisions as for "spend"
+#                                       experiment label has its cap line above it; --decisions as for "spend".
+#                                       Label FT-DATA (amendment paragraph 18): the own owner start lines of its four
+#                                       commands without a step number, as "step" states them
 #   step <record> <LABEL> <k>... --of <n> [--decisions <01 record>] [--before <PATTERN>...]
 #                                       R0-11, one label: every "<LABEL> step" line is well formed and carries a number
 #                                       from 1 to n (a step that was not reached has no line);
@@ -65,14 +70,23 @@
 #                                       checks it: above every run line of the record, above the lines a pattern names
 #                                       and above the step's actual line. --decisions: the label's first cap
 #                                       line equals the decisions record's last one, whatever the step costs.
-#                                       Labels FT-DATA and FT-TRAIN (owner decision D-38, amendment paragraph 17): no
-#                                       step is automatic; a step with an actual line has its own line
-#                                       "<LABEL> step <k> owner start: <date>" below its estimate, above its actual and
-#                                       above the lines a pattern names, dated on or after the label's owner start
+#                                       Labels FT-DATA, FT-TRAIN and MEMORY (owner decisions D-38 and D-39, amendment
+#                                       paragraphs 17 and 18): no step is automatic; a step with an actual line has its
+#                                       own line "<LABEL> step <k> owner start: <date>" below its estimate, above its
+#                                       actual and above the lines a pattern names, dated on or after the label's
+#                                       owner start; the day of an own line is the day of a line
+#                                       "<LABEL> owner start: <date>" above it (one line for each day).
+#                                       Label FT-DATA (amendment paragraph 18): the four commands without a step
+#                                       number have each their own line "FT-DATA command <organisation|ingest dry
+#                                       run|ingest batch|consent grant> owner start: <date>", once, in this order, the
+#                                       batch only with the dry run, the dry run only with the organisation, each
+#                                       under the same rule of days; "training guard: training tenant (...)" has
+#                                       the first three above it, "consent recorded: ..." the fourth
 #   spend <record> <LABEL>... [--decisions <01 record>]
 #                                       R0-5: well-formed cap line(s) before the one spend line; spend <= last cap;
 #                                       the label's "step <k> actual" lines add up to at most the spend, and each
-#                                       such step of FT-DATA or FT-TRAIN has its own owner start line (D-38);
+#                                       such step of FT-DATA, FT-TRAIN or MEMORY has its own owner start line (D-38,
+#                                       D-39); the step and command lines of the label as "step" states them;
 #                                       --decisions: the label's first cap line equals the decisions record's last
 #                                       cap line of that label
 #   run|arm [--valid] [--injection] [--same] [--probed] [--same-as <record> <LABEL>] <record> <LABEL>...
@@ -120,13 +134,20 @@
 #   items <json> <KEY> <MIN> [<FIELD>[=<number>]...]   the value at KEY ("." is the top level) is an array of at
 #                                       least MIN (1 or more) objects, each with every FIELD as a number (equal to
 #                                       the number given)
-#   inventory <02 record>               G02-2, R0-10: each "deployment value RAG_<NAME>: <value>" line in its form and
+#   inventory <02 record> [--log <operations log>...]
+#                                       G02-2, R0-10: each "deployment value RAG_<NAME>: <value>" line in its form and
 #                                       each name once; a name of the secret class (it ends _SECRET, _KEY, _TOKEN,
 #                                       _PASSWORD or _URL, or holds SECRET, PASSWORD or CREDENTIAL) reads "set" or
-#                                       "not set" and no other name does; a name that ends _PROMPT reads "unset" or
-#                                       "sha256:<64 hex>"; any other value holds no blank and at most 64 characters, or
-#                                       is "unset" or its hash; a name of the secret class stands nowhere else in the
-#                                       record. A failure names a line number and a variable, never a line or a value
+#                                       "not set" and no other name does, in any case; a name that ends _PROMPT reads
+#                                       "unset", "empty" or "sha256:<64 hex>"; any other name reads "unset", "empty",
+#                                       "withheld", "sha256:<64 hex> (<line break|blank|length <n>|reads as a form>)"
+#                                       with n above 64, or its value, which holds no blank and at most 64 characters
+#                                       and is none of the registered words in another case. A name of the secret
+#                                       class stands nowhere else in the record, whatever its prefix, its case or its
+#                                       spelling ('-' for '_'; behind the word RAG also blanks). --log: no line of an
+#                                       operations log names a variable of the secret class or reads as a
+#                                       "deployment value" line. A failure names a line number and, for a RAG_ name
+#                                       written with '_', the variable; never a line or a value
 #   line|one|absent <file> <PATTERN>... each pattern matches at least one | exactly one | no line. "absent", the
 #                                       --absent patterns of "skipped" and "lacks" of "implies" also count a line that
 #                                       matches only in its normal form; "line" and "one" fail on such a line
@@ -250,17 +271,32 @@ TWIN_LINES = frozenset("%s: not run (%s)" % (label, reason) for label in TWINS f
 BREAKS = "\r\x0b\x0c\x1c\x1d\x1e\x85"  # characters that end a line inside a line (beside the categories Zl and Zp)
 BLANKS = "\x1f\u2800\u3164\u115f\u1160"  # characters that show as a blank (beside the category Zs)
 TAB = "\ue000"  # what a tab reads as: a blank, and a cell boundary of a row written with tabs
-DASHES = "\u2212\u02d7\u2043\u2796\u2500\u2501\u23af"  # beside every character of the category Pd
+# The classes of look-alike characters (amendment paragraphs 16 and 18). A class is a Unicode category or block where one
+# exists; the gates file states each class (section "Record checks", step (1) of the normal form).
+DASHES = "\u2212\u02d7\u2796\u2043\u23af"  # the minus signs, the hyphen bullet and the line extension, beside every character of the category Pd and every horizontal line of the Box Drawing block
 COLONS = "\u2236\ua789\u02d0\u02f8\u0589\u05c3\u0703\u0704\u16ec\u1803\u1809\u205a\u2982\ua4fd\ua6f4"
 BARS = "\u2502\u2503\u2551\u00a6\u2223\u01c0\u23d0"
 EQUALS = "\u2550\ua78a"
-ARROWS = "\u2192\u21d2\u2794\u279c\u27f6\u27f9\u21a6"
+# Arrows: the blocks Arrows, Supplemental Arrows-A, Supplemental Arrows-B, Miscellaneous Symbols and Arrows and
+# Supplemental Arrows-C, and the arrows of the Dingbats block.
+ARROW_BLOCKS = ((0x2190, 0x21FF), (0x27F0, 0x27FF), (0x2900, 0x297F), (0x2B00, 0x2BFF), (0x1F800, 0x1F8FF), (0x2794, 0x2794), (0x2798, 0x27AF), (0x27B1, 0x27BE))
+BOX_BLOCK = (0x2500, 0x257F)  # Box Drawing: a horizontal line reads as a dash, a vertical one as a cell boundary
+SINGLE_QUOTES = "\u2018\u2019\u201a\u201b"  # read as the plain single quote; every other quote mark reads as the plain double quote
 BOX = re.compile(r"[^\w\[]*\[(?:[ xX]?|![A-Za-z]+)\][+-]?\s*")  # a task box or a callout tag, behind any marks
 ORDERED = re.compile(r"(?:[0-9]{1,3}|[A-Za-z]|[ivxIVX]{1,4})[.)](?:\s+|\Z)")  # the marker of an ordered list
 NUMBER = re.compile(r"#?[0-9]{1,3}:?\s+(?=[^\W\d_])")  # a bare number in front of a line (not of a cell: a cell may be a number)
-WRAP = re.compile("((?:[^\\w(\\[{\"'\u201c\u2018]|_)*)[(\\[{\"'\u201c\u2018]([^:]*?)[)\\]}\"'\u201d\u2019](\\s*:)")  # a key in brackets or quotes: "key": value
+# A key in brackets or quotes, in front of a key separator or alone in a cell: "key": value. Step 1 has folded every
+# bracket of the categories Ps and Pe and every quote mark of the categories Pi and Pf to the plain ones.
+WRAP = re.compile(r"""((?:[^\w(\[{"']|_)*)[(\[{"']([^:]*?)[)\]}"'](?=\s*(?::|=|[-=]+>|\.{2,}|-+(?:\s|\Z)|\Z))""")
 MARKS = re.compile(r"(?:[^\w]|_)+")  # characters in front of the first letter or digit: indent, bullet, quote, heading, cell boundary, emphasis
-ALT = re.compile(r"\s*(?:=>|->|=|\.{2,})\s*|\s+-(?:\s+|\Z)")  # what stands for the colon behind a key: '=', an arrow, dot leaders, a dash between blanks
+# What stands for the colon behind a key: '=', an arrow (a run of '-' or '=' with '>' behind it or '<' in front; step 1
+# has folded the arrow characters to '->'), dot leaders, a run of dashes between blanks.
+ALT = re.compile(r"\s*(?:<[-=]+>?|[-=]+>|=+|\.{2,})\s*|(?:\s+-+)+(?:\s+|\Z)")
+# A pair of angle brackets is an HTML tag and is taken out (step 2); the line is also read with the pair as brackets.
+ANGLE = re.compile(r"<(?!!--|https?://|[-=])([^<>]*)>")
+COMMENT = re.compile(r"<!--.*?-->")  # a line with an HTML comment is read with the comment's words and without them
+VALUE_WRAP = re.compile(r"""(.*?: )[(\[{"'](.+)[)\]}"']\Z""")  # a value wrapped whole in brackets or quotes
+END = re.compile("[\\s.;,!?\"']+\\Z")  # sentence punctuation and quotes at the end of a reading
 NOT_FORM = "is not written in that form (indent, case, spacing, markup or look-alike characters)"
 # The forms of the register lines a check reads (the last line of a row counts): how a line begins in its normal form,
 # and how it begins as written (G01-1, G01-2, G09-3, G20-1).
@@ -273,6 +309,13 @@ REGISTER_FORMS = [
 SECRET_ENDS, SECRET_HOLDS = ("_SECRET", "_KEY", "_TOKEN", "_PASSWORD", "_URL"), ("SECRET", "PASSWORD", "CREDENTIAL")  # G02-2, R0-10
 VALUE_MAX = 64  # a longer value of a deployment variable is written as its hash (G02-2)
 VALUE_HASH = re.compile(r"sha256:[a-f0-9]{64}\Z")
+# Amendment paragraph 18: the hash of a name that is neither of the secret class nor a prompt carries its ground.
+VALUE_GROUND = re.compile(r"sha256:[a-f0-9]{64} \((?:line break|blank|length ([1-9][0-9]*)|reads as a form)\)\Z")
+VALUE_WORDS = ("set", "not set", "unset", "empty", "withheld")  # the registered words of a 'deployment value' line
+VALUE_LINE = re.compile(r"deployment value\b", re.I)
+SECRET_LINE = re.compile(r"deployment value (RAG_[A-Z0-9_]+): (?:set|not set)\Z")
+NAME_RUN = re.compile(r"[A-Za-z0-9]+(?:[_-]+[A-Za-z0-9]+)+")  # words joined by '_', or by '-' when in capitals
+RAG_RUN = re.compile(r"(?<![A-Za-z0-9])rag(?:[\s_-]+[A-Za-z0-9]+){1,6}", re.I)  # behind the word RAG also by '-' or blanks
 _nf = {}
 LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 LIVE_LABEL = re.compile(r"LIVE-[0-9]{2}\Z")
@@ -288,9 +331,18 @@ STEP_KINDS = AUTO_KINDS + ["runner", "training"] + SITE_KINDS
 STEP_LIMIT = 300  # cents: an automatic step, and the steps of one run together, stay under it (R0-11)
 STEP_HEAD = re.compile(r"([1-9][0-9]*) (estimate|actual|over the limit|owner start):(.*)\Z")
 STEP_START = re.compile(" (" + DATE + r")\Z")
-# Owner decision D-38 (amendment paragraph 17): the fine-tune arm, plan 08.1-15, runs no step automatically. Each step of
-# these labels is started by the owner, one at a time, and has its own line '<LABEL> step <k> owner start: <date>'.
-OWNER_STEP_LABELS = ["FT-DATA", "FT-TRAIN"]
+# Owner decisions D-38 (amendment paragraph 17) and D-39 (amendment paragraph 18): the fine-tune arm, plan 08.1-15, and
+# the in-memory checks, plan 08.1-08, run no step automatically. Each step of these labels is started by the owner, one
+# at a time, and has its own line '<LABEL> step <k> owner start: <date>'.
+OWNER_STEP_LABELS = ["FT-DATA", "FT-TRAIN", "MEMORY"]
+OWNER_STEP_RULE = "the owner starts each step of this label, a free read included (R0-11; owner decisions D-38 and D-39)"
+# Amendment paragraph 18: the four commands of plan 08.1-15 that have no step number (they write to the medical database
+# or project its cost) are steps of label FT-DATA too. Each has its own line '<LABEL> command <name> owner start: <date>',
+# in this order. A line that reports commands stands below the own lines of those commands (prefix of the line: names).
+OWNER_COMMANDS = {"FT-DATA": ["organisation", "ingest dry run", "ingest batch", "consent grant"]}
+COMMAND_NEEDS = {"ingest dry run": "organisation", "ingest batch": "ingest dry run"}  # a command made only after another
+COMMAND_REPORTS = {"FT-DATA": [("training guard: training tenant (", ["organisation", "ingest dry run", "ingest batch"]), ("consent recorded:", ["consent grant"])]}
+COMMAND_HEAD = re.compile(r"([a-z]+(?: [a-z]+)*) owner start: (" + DATE + r")\Z")
 STEP_EST = re.compile(" " + MONEY + r" \(([a-z]+(?: [a-z]+)*); ([a-z0-9][a-z0-9+._-]*); items=([0-9]+); (certain|uncertain); (read-only|no site change|site change); run=([a-z0-9][a-z0-9._-]*)\)\Z")
 STEP_OVER = re.compile(r" reported to the owner \(" + DATE + r"\)\Z")
 _ctx = {}
@@ -376,24 +428,30 @@ def sound(line):
 # without regard to case, fails that check (an absence check counts it as present). The normal form of a line:
 #   1. HTML character references are resolved; Unicode compatibility forms are folded (NFKC); format characters
 #      (zero-width blanks and joiners, the soft hyphen, direction marks, the byte order mark), other control characters
-#      and combining marks are taken out; every dash is a hyphen, every colon look-alike a colon, every blank-like
-#      character and the tab a blank; a carriage return or another line-break character inside the line splits it into
-#      pieces, and each piece is read.
+#      and combining marks are taken out; every dash is a hyphen (category Pd, the minus signs U+2212, U+02D7 and
+#      U+2796, U+2043, U+23AF, the horizontal lines of the Box Drawing block), every listed colon look-alike a colon,
+#      every blank-like character and the tab a blank, every character of the arrow blocks an arrow '->', every bracket
+#      of the categories Ps and Pe a round bracket, every quote mark of the categories Pi and Pf a plain quote; a
+#      carriage return or another line-break character inside the line splits it into pieces, and each piece is read.
 #   2. Markup is taken out: HTML tags and comment marks, markdown links (the link text stays), backslash escapes,
 #      emphasis and code marks ('*', '`', '~~', an underscore that does not stand between two letters or digits).
 #   3. What stands in front of the first letter or digit is taken off, as often as it applies: indent, list bullets,
 #      the marker of an ordered list, a bare number in front of the line, a task box, a quote mark with its callout
 #      tag, a heading mark, a definition colon, a cell boundary. A trailing cell boundary or backslash goes too, and
 #      blanks are collapsed.
-#      Brackets or quotes around a key go ('"G04-2": fail', '(G04-2): fail', '[G04-2]: fail').
+#      Brackets or quotes around a key go, in front of a key separator or around a whole cell ('"G04-2": fail',
+#      '(G04-2): fail', '[G04-2] = fail', and after step 1 every pair of the categories Ps/Pe and Pi/Pf). A line
+#      with a pair of angle brackets is read twice: with the pair taken out as a tag, and with it as brackets. A line
+#      with an HTML comment is read twice too: with the words of the comment, and without them.
 #   4. A line with a cell boundary ('|', or a tab) is also read as its cells: each cell, each run of cells from one
 #      cell to the end of the row, and that run with its first cell boundary as the colon behind a key
 #      ('| G04-2 | fail |' reads 'G04-2: fail').
-#   5. Behind a key, '=', an arrow, dot leaders or a dash between blanks reads as the colon when no colon stands
-#      before it. A line of a record is also read from behind each of its first three colons that a blank follows:
+#   5. Behind a key, '=', an arrow (also one built from a run of '-' or '=' and '>' or '<'), dot leaders or a run of
+#      dashes between blanks reads as the colon when no colon stands before it. A line of a record is also read from behind each of its first three colons that a blank follows:
 #      'Correction: G04-2: fail (3)' reads 'G04-2: fail (3)'.
 #   6. A reading is tried with its colons as written, with the spacing of every colon or of the first colon put right,
-#      and without sentence punctuation at its end. Keys and prefixes are compared with the spacing around colons taken
+#      without sentence punctuation, quotes or an unpaired closing bracket at its end, and without brackets or quotes
+#      that wrap the whole value behind its first colon. Keys and prefixes are compared with the spacing around colons taken
 #      out and without case.
 # One exception to "without case": a line written exactly as 'TRACER: not run (<one of the five reasons>)' is the
 # not-run line of the experiment label and never a look-alike (TWINS: the label and the result key 'tracer' differ by
@@ -401,11 +459,22 @@ def sound(line):
 # the two lines of G09-3 are held to their forms (REGISTER_FORMS); its tables and its prose are not read as lines.
 
 
+def box(ch):
+    """A character of the Box Drawing block: '-' for a horizontal line, '|' for a vertical one, else itself. The Unicode
+    name tells which: HORIZONTAL, LEFT or RIGHT against VERTICAL, UP or DOWN; a corner, a crossing, a diagonal or an arc
+    is neither."""
+    words = set(unicodedata.name(ch, "").split())
+    flat, upright = words & {"HORIZONTAL", "LEFT", "RIGHT"}, words & {"VERTICAL", "UP", "DOWN"}
+    if words & {"DIAGONAL", "ARC"} or bool(flat) == bool(upright):
+        return ch
+    return "-" if flat else "|"
+
+
 def fold(text):
     """Step 1 of the normal form."""
     out = []
     for ch in unicodedata.normalize("NFKD", html.unescape(text)):
-        kind = unicodedata.category(ch)
+        kind, code = unicodedata.category(ch), ord(ch)
         if ch == "\n" or ch in BREAKS or kind in ("Zl", "Zp"):
             out.append("\n")
         elif ch == "\t":
@@ -414,6 +483,8 @@ def fold(text):
             out.append(" ")
         elif kind in ("Cf", "Cc", "Mn", "Me"):
             continue
+        elif code < 0x80:
+            out.append(ch)
         elif kind == "Pd" or ch in DASHES:
             out.append("-")
         elif ch in COLONS:
@@ -422,16 +493,36 @@ def fold(text):
             out.append("|")
         elif ch in EQUALS:
             out.append("=")
-        elif ch in ARROWS:
+        elif BOX_BLOCK[0] <= code <= BOX_BLOCK[1]:
+            out.append(box(ch))
+        elif any(low <= code <= high for low, high in ARROW_BLOCKS):
             out.append("->")
+        elif ch in SINGLE_QUOTES:
+            out.append("'")
+        elif kind in ("Pi", "Pf") or (kind in ("Ps", "Pe") and "QUOTATION MARK" in unicodedata.name(ch, "")):
+            out.append('"')
+        elif kind in ("Ps", "Pe"):
+            out.append("(" if kind == "Ps" else ")")
         else:
             out.append(ch)
     return unicodedata.normalize("NFKC", "".join(out))
 
 
+def trim(form):
+    """A reading without what stands at its end beside the line: sentence punctuation, quotes, and a closing bracket
+    whose opening bracket was taken off in front (the reading holds more closing than opening brackets)."""
+    while True:
+        short = END.sub("", form)
+        if short and short[-1] in ")]}" and sum(short.count(ch) for ch in ")]}") > sum(short.count(ch) for ch in "([{"):
+            short = short[:-1]
+        if short == form:
+            return form
+        form = short
+
+
 def plain(text, cell=False):
     """Steps 2 and 3 of the normal form, for a piece of a line or a cell."""
-    text = text.replace("<!--", " ").replace("-->", " ")
+    text = re.sub(r"<!--(.*?)-->", r" \1 ", text).replace("<!--", " ")  # a '-->' without its '<!--' is an arrow
     text = re.sub(r"<(https?://[^<>\s]+)>", r"\1", text)
     text = re.sub(r"<br\s*/?>", " ", text, flags=re.I)
     text = re.sub(r"</?[A-Za-z][^<>]*>", "", text)
@@ -441,9 +532,11 @@ def plain(text, cell=False):
     text = re.sub(r"[*`]|~~", "", text)
     text = re.sub(r"(?<![0-9A-Za-z])_+|_+(?![0-9A-Za-z])", "", text)
     text = re.sub(r":(?:\s*:)+", ":", text)
-    m = WRAP.match(text)
-    if m:
-        text = m.group(1) + m.group(2) + m.group(3) + text[m.end():]
+    for _ in range(3):  # brackets or quotes around a key, also one pair inside another
+        m = WRAP.match(text)
+        if not m:
+            break
+        text = m.group(1) + m.group(2) + text[m.end():]
     while True:
         m = BOX.match(text) or ORDERED.match(text) or (None if cell else NUMBER.match(text)) or MARKS.match(text)
         if not m or not m.end():
@@ -457,7 +550,9 @@ def readings(line, record):
     read from behind each of its first three colons that a blank follows, so a registered line behind a label
     ('Correction: G04-2: fail (3)') is read as that line; a register's sentences are not read so."""
     out = []
-    for piece in fold(line).split("\n"):
+    pieces = fold(line).split("\n")
+    pieces += [COMMENT.sub(" ", piece) for piece in pieces if COMMENT.search(piece)]
+    for piece in pieces + [ANGLE.sub(r"(\1)", piece) for piece in pieces if ANGLE.search(piece)]:
         found = [plain(piece.replace(TAB, " "))]
         if "|" in piece or TAB in piece:
             cells = [cell for cell in (plain(cell, True) for cell in re.split("[|%s]" % TAB, piece)) if cell]
@@ -486,7 +581,8 @@ def nf(line, record=True):
             other = [text[:sep.start()] + ": " + text[sep.end():]] if sep and sep.start() and (colon < 0 or sep.start() < colon) else []
             for one in [text] + other:
                 spaced = [one, re.sub(r"\s*:\s*", ": ", one).strip(), re.sub(r"\s*:\s*", ": ", one, count=1).strip(), re.sub(r":(?=\S)", ": ", one)]
-                spaced += [re.sub("[\\s.;,!?\"'\u201d\u2019\u00bb]+\\Z", "", form) for form in spaced]
+                spaced += [trim(form) for form in spaced]
+                spaced += [m.group(1) + m.group(2) for m in map(VALUE_WRAP.match, spaced) if m]
                 forms += [form for at, form in enumerate(spaced) if form and form not in forms and form not in spaced[:at]]
                 key = re.sub(r"\s*:\s*", ":", one).casefold()
                 short += [key] * (key not in short)
@@ -592,7 +688,7 @@ def alone(lines, pattern, found):
     """A keyed line is read alone (amendment paragraphs 15 and 16). The key of a line is its text up to the first colon
     that a blank follows; a line without such a colon is its own key. No other line of the file begins, in its normal
     form and without regard to case, with the key of a line the pattern matched and a key separator (a colon, '=', an
-    arrow, a dash between blanks, a cell boundary), unless the pattern matches that line as written: 'G04-2: pass' next
+    arrow, a run of dashes between blanks, a cell boundary), unless the pattern matches that line as written: 'G04-2: pass' next
     to 'G04-2: fail (3)', '- g04-2: fail' or '| G04-2 | fail |' fails. A line written exactly as the not-run line of
     the label TRACER is read only as written and is not bound by the key 'tracer' (TWINS). Not bound: the keys the
     rules register as repeating, and the two registers."""
@@ -838,13 +934,15 @@ def mode_start(args):
     below = [(index, "a run line") for index in form_rows(lines, RUN_LINE, "a run line", RUN_LINE.pattern + "id=")] + pattern_rows(lines, patterns)
     for label in map(label_of, labels):
         owner_start(lines, label, decisions, below)
+        own_day(lines, label, owner_commands(lines, label))
     print("ok start %s" % " ".join(labels))
 
 
 def step_rows(lines, label):
     """The label's step lines by step number: 'estimate' (row, cents, kind, certain, class, run), 'actual' (row, cents),
-    'over' (row), 'start' (row, date; the step's own owner start line, labels of D-38 only). A malformed, repeated or
-    inconsistent line fails."""
+    'over' (row), 'start' (row, date; the step's own owner start line, labels of D-38 and D-39 only). A malformed,
+    repeated or inconsistent line fails; so does an own owner start line, of a step or of a command, that breaks the
+    rule of days (own_day) or the rules of the label's commands (owner_commands)."""
     prefix, steps = label + " step ", {}
     for index, line in prefixed(lines, prefix):
         head = STEP_HEAD.match(line[len(prefix):])
@@ -875,7 +973,7 @@ def step_rows(lines, label):
         elif key == "start":
             m = STEP_START.match(rest)
             if label not in OWNER_STEP_LABELS:
-                fail("%s step %d: the line 'step <k> owner start' is registered for the labels %s only; another label has its line '%s owner start: <date>' (R0-11, D-38)" % (label, number, " and ".join(OWNER_STEP_LABELS), label))
+                fail("%s step %d: the line 'step <k> owner start' is registered for the labels %s only; another label has its line '%s owner start: <date>' (R0-11, D-38, D-39)" % (label, number, ", ".join(OWNER_STEP_LABELS), label))
             if not m:
                 fail("%s step %d: malformed line '%s step %d owner start: <date>'" % (label, number, label, number))
             step[key] = (index, date_of(m.group(1)))
@@ -891,10 +989,68 @@ def step_rows(lines, label):
         if step["over"] is not None and (step["actual"] is None or step["actual"][1] < STEP_LIMIT or step["over"] < step["actual"][0]):
             fail("%s step %d: an 'over the limit' line without an actual of $3.00 or more above it" % (label, number))
         if step["start"] is not None and (step["start"][0] < step["estimate"][0] or (step["actual"] is not None and step["actual"][0] < step["start"][0])):
-            fail("%s step %d: the step's own owner start line lies below its estimate line and above its actual line (R0-11, D-38)" % (label, number))
+            fail("%s step %d: the step's own owner start line lies below its estimate line and above its actual line (R0-11, D-38, D-39)" % (label, number))
         if label in OWNER_STEP_LABELS and step["actual"] is not None and step["start"] is None:
-            fail("%s step %d: an actual line without the step's own line '%s step %d owner start: <date>': plan 08.1-15 runs no step automatically, the owner starts each one (R0-11, D-38)" % (label, number, label, number))
+            fail("%s step %d: an actual line without the step's own line '%s step %d owner start: <date>': %s" % (label, number, label, number, OWNER_STEP_RULE))
+    own = [(step["start"][0], step["start"][1], "step %d" % number) for number, step in sorted(steps.items()) if step["start"] is not None]
+    own_day(lines, label, own + owner_commands(lines, label))
     return steps
+
+
+def label_days(lines, label):
+    """(row, date) of every '<LABEL> owner start: <date>' line: a label has one for each day the owner started steps of
+    it (R0-11). A malformed one fails."""
+    prefix, days = label + " owner start:", []
+    for index, line in prefixed(lines, prefix):
+        m = re.fullmatch(" (" + DATE + ")", line[len(prefix):])
+        if not m:
+            fail("%s: malformed line '%s <date>'" % (label, prefix))
+        days.append((index, date_of(m.group(1))))
+    return days
+
+
+def own_day(lines, label, own):
+    """R0-11, one line for each day: the day of a step's or a command's own owner start line is the day of an
+    '<LABEL> owner start: <date>' line that lies above it, and is not before the label's first such line."""
+    if not own:
+        return
+    days = label_days(lines, label)
+    for row, day, what in own:
+        if not days or days[0][0] > row:
+            fail("%s %s: no line '%s owner start: <date>' lies above the own owner start line (R0-11)" % (label, what, label))
+        if day < days[0][1]:
+            fail("%s %s: the own owner start line is dated before the label's first line '%s owner start: <date>' (R0-11)" % (label, what, label))
+        if not any(at < row and date == day for at, date in days):
+            fail("%s %s: the own owner start line names a day for which no line '%s owner start: <date>' lies above it; a label has one line for each day the owner started steps of it (R0-11)" % (label, what, label))
+
+
+def owner_commands(lines, label):
+    """Amendment paragraph 18: the commands of a label that have no step number and are started by the owner, each with its
+    own line '<LABEL> command <name> owner start: <date>'. The lines are well formed, name registered commands once each
+    and stand in the registered order; a command that is made only after another has that one's line above it; a line
+    that reports commands has their own lines above it. Returns (row, date, what) of each line."""
+    names, prefix, rows = OWNER_COMMANDS.get(label, []), label + " command ", {}
+    for index, line in prefixed(lines, prefix):
+        m = COMMAND_HEAD.match(line[len(prefix):])
+        if not names:
+            fail("%s: the line 'command <name> owner start' is registered for the label %s only (amendment paragraph 18)" % (label, " and ".join(OWNER_COMMANDS)))
+        if not m or m.group(1) not in names:
+            fail("line %d: malformed line '%s command <%s> owner start: <date>'" % (index + 1, label, "|".join(names)))
+        if m.group(1) in rows:
+            fail("%s: two own owner start lines of the command '%s'" % (label, m.group(1)))
+        rows[m.group(1)] = (index, date_of(m.group(2)))
+    order = [rows[name][0] for name in names if name in rows]
+    if order != sorted(order):
+        fail("%s: the own owner start lines of its commands do not stand in the registered order (%s)" % (label, ", ".join(names)))
+    for name, other in COMMAND_NEEDS.items():
+        if name in rows and other not in rows:
+            fail("%s: the command '%s' has its own owner start line and the command '%s', which comes before it, has none" % (label, name, other))
+    for head, needed in COMMAND_REPORTS.get(label, []):
+        for index, _ in prefixed(lines, head):
+            for name in needed:
+                if name not in rows or rows[name][0] > index:
+                    fail("%s: line %d reports the command '%s', and no line '%s command %s owner start: <date>' lies above it: %s" % (label, index + 1, name, label, name, OWNER_STEP_RULE))
+    return [(row, day, "command '%s'" % name) for name, (row, day) in rows.items()]
 
 
 def mode_step(args):
@@ -938,19 +1094,19 @@ def mode_step(args):
         if late:
             fail("%s: %s lies above the estimate line" % (name, late[0]))
         why = owners(step) + ["an earlier automatic step of the label ran over the limit"] * any(row < at_est for row in over)
-        why += ["plan 08.1-15 runs no step automatically: the owner starts each step of %s (D-38)" % label] * (label in OWNER_STEP_LABELS)
+        why += [OWNER_STEP_RULE] * (label in OWNER_STEP_LABELS)
         if why:
-            own = step["start"]  # labels of D-38: never None beside an actual line (step_rows)
+            own = step["start"]  # labels of D-38 and D-39: never None beside an actual line (step_rows)
             try:
                 started = owner_start(lines, label, decisions, ran + named + [(at_act, "the step's actual line")] + ([(own[0], "the step's own owner start line")] if own else []))
             except Fail as problem:
                 fail("%s is not an automatic step (%s); %s" % (name, why[0], problem))
             if own is not None:
                 if own[1] < started:
-                    fail("%s: the step's own owner start line is dated before the label's line '%s owner start: <date>' (R0-11, D-38)" % (name, label))
+                    fail("%s: the step's own owner start line is dated before the label's line '%s owner start: <date>' (R0-11, D-38, D-39)" % (name, label))
                 late = [what for index, what in named if index < own[0]]
                 if late:
-                    fail("%s: %s lies above the step's own owner start line (R0-11, D-38)" % (name, late[0]))
+                    fail("%s: %s lies above the step's own owner start line (R0-11, D-38, D-39)" % (name, late[0]))
             result.append("%d=owner" % number)
             continue
         if LIVE_LABEL.match(label):
@@ -2394,10 +2550,52 @@ def secret_class(name):
     return name.endswith(SECRET_ENDS) or any(word in name for word in SECRET_HOLDS)
 
 
+def secret_names(text):
+    """The names of the secret class a text holds, in any spelling the class registers (amendment paragraph 18). A name is
+    a run of two or more words of letters and digits joined by '_', read in any case; a run joined also by '-' is read
+    as that name when it is written in capitals; behind the word RAG, in any case, up to six words joined by '_', '-'
+    or blanks are read as a name, which ends with the first word that puts it in the class. Lower-case words joined by
+    '-' without RAG in front ('non-secret') are words of a sentence. Returns the name for a RAG_ name written with '_'
+    alone, and None for every other spelling: such a run may hold a value, and a value is never printed."""
+    found = []
+    for m in NAME_RUN.finditer(text):
+        name = re.sub("[_-]+", "_", m.group())
+        if "-" in m.group() and re.search("[a-z]", m.group()):
+            continue
+        if secret_class(name):
+            found.append(name.upper() if "-" not in m.group() and name.upper().startswith("RAG_") else None)
+    for m in RAG_RUN.finditer(text):
+        words = re.split(r"[\s_-]+", m.group())
+        if any(secret_class("_".join(words[:end])) for end in range(2, len(words) + 1)):
+            found.append(None)
+    return found
+
+
+def secret_scan(lines, what, own):
+    """A name of the secret class stands nowhere but on its own line (R0-10): no line of the file, as written or in its
+    normal form, names one, whatever the name's prefix, case or spelling and whatever the line looks like. own: whether
+    the file has such lines (the inventory record has, an operations log has none). The line is never printed."""
+    for index, line in enumerate(lines):
+        m = SECRET_LINE.match(line)
+        if own and m and secret_class(m.group(1)):
+            continue
+        for text in (line,) + nf(line)[0]:
+            for name in secret_names(text):
+                if not own:
+                    fail("line %d of %s names a variable of the secret class: such a name stands only on its line 'deployment value RAG_<NAME>: <set|not set>' of the inventory record (R0-10)" % (index + 1, what))
+                if name is None:
+                    fail("line %d names a variable of the secret class, in another spelling or without the prefix RAG_: only a RAG_ name of the class has a line, 'deployment value RAG_<NAME>: <set|not set>', and no name of the class stands anywhere else (R0-10)" % (index + 1))
+                fail("line %d names %s, a variable of the secret class, outside its line 'deployment value %s: <set|not set>' (R0-10)" % (index + 1, name, name))
+
+
 def mode_inventory(args):
-    need(args, 1, "inventory <02 record>", exact=True)
+    usage = "inventory <02 record> [--log <operations log>...]"
+    need(args, 1, usage)
+    if (len(args) > 1 and args[1] != "--log") or len(args) == 2:
+        fail("usage: " + usage)
     lines = lines_of(args[0], "record")
-    seen, secret, hashed = set(), 0, 0
+    logs = [lines_of(path, "operations log") for path in args[2:]]
+    seen, count = set(), dict.fromkeys(["secret class", "unset", "empty", "hashed", "withheld"], 0)
     for index, line in prefixed(lines, "deployment value "):
         m = re.fullmatch(r"deployment value (RAG_[A-Z0-9_]+): (.*)", line)
         if not m:
@@ -2406,27 +2604,38 @@ def mode_inventory(args):
         if name in seen:
             fail("line %d: %s has two 'deployment value' lines" % (index + 1, name))
         seen.add(name)
+        word = re.sub(r"\s+", " ", value.strip()).casefold()
         if secret_class(name):
-            secret += 1
+            count["secret class"] += 1
             if value not in ("set", "not set"):
                 fail("line %d: %s is a name of the secret class and reads 'set' or 'not set', nothing else (R0-10)" % (index + 1, name))
-        elif value in ("set", "not set"):
-            fail("line %d: %s is no name of the secret class, and only such a name reads 'set' or 'not set': write its value, 'unset' or 'sha256:<64 hex>' (G02-2)" % (index + 1, name))
-        elif value.startswith("sha256:"):
-            hashed += 1
+        elif word in ("set", "not set"):
+            fail("line %d: %s is no name of the secret class, and only such a name reads 'set' or 'not set', in any case: write what the table of amendment paragraph 18 gives for the name (G02-2)" % (index + 1, name))
+        elif value in ("unset", "empty"):
+            count[value] += 1
+        elif name.endswith("_PROMPT"):
             if not VALUE_HASH.match(value):
-                fail("line %d: the value of %s begins 'sha256:' and is not the form 'sha256:<64 hex>' (G02-2)" % (index + 1, name))
-        elif name.endswith("_PROMPT") and value != "unset":
-            fail("line %d: %s holds prompt text and reads 'unset' or 'sha256:<64 hex>', nothing else (R0-10)" % (index + 1, name))
+                fail("line %d: %s holds prompt text and reads 'unset', 'empty' or 'sha256:<64 hex>', nothing else (R0-10)" % (index + 1, name))
+            count["hashed"] += 1
+        elif value == "withheld":
+            count["withheld"] += 1
+        elif word in VALUE_WORDS:
+            fail("line %d: the value of %s reads as one of the registered words in another case: a registered word is written as registered, and a value that reads as one is written 'sha256:<64 hex> (reads as a form)' (G02-2)" % (index + 1, name))
+        elif word.startswith("sha256:"):
+            count["hashed"] += 1
+            m = VALUE_GROUND.match(value)
+            if not m:
+                fail("line %d: the value of %s begins 'sha256:' and is not the form 'sha256:<64 hex> (<line break|blank|length <n>|reads as a form>)': the hash stands only where the value cannot stand on the line, and the line says why (G02-2)" % (index + 1, name))
+            if m.group(1) and int(m.group(1)) <= VALUE_MAX:
+                fail("line %d: the value of %s is hashed for its length, and a value of at most %d characters stands on the line itself (G02-2)" % (index + 1, name, VALUE_MAX))
         elif not re.fullmatch(r"\S+", value) or len(value) > VALUE_MAX:
-            fail("line %d: the value of %s is empty, holds a blank or is longer than %d characters: write 'unset' or 'sha256:<64 hex>' (G02-2)" % (index + 1, name, VALUE_MAX))
-    # A name of the secret class stands nowhere but on its own line, whatever the line looks like. The line is never printed.
-    for index, line in enumerate(lines):
-        for text in (line,) + nf(line)[0]:
-            for name in re.findall(r"RAG_[A-Za-z0-9_]+", text, re.I):
-                if secret_class(name) and not re.fullmatch(r"deployment value %s: (?:set|not set)" % re.escape(name), line):
-                    fail("line %d names %s, a variable of the secret class, outside its line 'deployment value %s: <set|not set>' (R0-10)" % (index + 1, name.upper(), name.upper()))
-    print("ok inventory values=%d secret class=%d hashed=%d" % (len(seen), secret, hashed))
+            fail("line %d: the value of %s is empty, holds a blank or is longer than %d characters: write 'empty', or 'sha256:<64 hex>' with its ground (G02-2)" % (index + 1, name, VALUE_MAX))
+    secret_scan(lines, "the record", True)
+    for log in logs:
+        if any(like(line, VALUE_LINE) for line in log):
+            fail("the operations log holds a line that reads as a 'deployment value' line: such a line stands in the inventory record only (G02-2)")
+        secret_scan(log, "the operations log", False)
+    print("ok inventory values=%d %s logs=%d" % (len(seen), " ".join("%s=%d" % pair for pair in count.items()), len(logs)))
 
 
 MODES = {
