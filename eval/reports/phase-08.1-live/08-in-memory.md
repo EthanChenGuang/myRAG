@@ -61,3 +61,5 @@ Basis of the step 2 estimate: local cl100k token counts of the export (9465701 t
 After the merge of planning revision 3 (amendment paragraph 21, revision gates commit 1cf875b6) into the branch of plan 08.1-08, the registration in force (R0-3):
 
 gates commit: 33328235f65edb71ec0a1a1115f09ac6f4ef76d8
+
+MEMORY step 2 owner start: 2026-11-30
