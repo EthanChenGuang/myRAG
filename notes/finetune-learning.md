@@ -60,3 +60,15 @@ headroom（计划 08 的内存检查）→ 训练用语料许可（C1 行，D-35
 - 第 1 步：小测完成（要点：E7 记主机条款原文 + 日期；C1 训练行缺失 → not run (no licensed training corpus)，不问主机）。
 - 第 2 步：小测完成（易错点：第 7 步只用 bundle 的 test 10%，dev 用于训练中挑检查点；train-role 检查只数"train 里的非 TRAIN 文档"）。
 - 计划 08 也改为先讲后做（已转告调度员）。
+
+## 暂停记录（2026-11-30，调度员通知额度将用完）
+讲到：第 2 步讲完、小测已批改；下一课是第 3 步「合成问题」（generate + filter，先 dry run 估价；第一次用到 owner 的 Claude credit）。
+
+owner 的小测回答与批改：
+- 第 0 步：Q1 起初理解为"跨过 0 = 正值" ✗，讲解后已明白（区间一头负一头正 = 不确定，按没有处理 → headroom not shown → 计划 15 不继续）；Q2 ✓（笔误"前 15"应为前 50；问题也可能在切块、上下文组装、生成、评测题本身）；Q3 ✓。
+- 第 1 步：Q1 ✓；Q2 ✓（准确说是服务正式站点租户，不是训练租户）；Q3 △（要记主机条款原文 + 阅读日期 + owner 的 allowed/refused）；Q4 未答，已讲（缺 C1 训练行 → not run (no licensed training corpus)，不导出、不问主机）。
+- 第 2 步：Q1 ✓；Q2 ✓（检查只抓"非 TRAIN 文档进了 train"）；Q3 △（第 7 步只用 test 10%，dev 用于挑检查点；SELECT/VERDICT 不用于微调 ✓）；Q4 ✓。
+
+答疑过的问题：default 池 = 关键词 + text-embedding-3-small（以计划 02 盘点为准）；计划 08 的 H1–H4 和 8 个 MEMORY 步骤（约 $2，租主机另算，不用 Claude）；dev 的作用（防过拟合、挑检查点）；SELECT 上比较的方案（重排、结构/属性头、切块、术语词典、组合、提示词、微调、换向量模型）；属性头 vs metadata；术语词典在查询侧、改写之后；提示词只测"加不加"一个批准版本（G14-6）。
+
+owner 决定（已转告调度员）：用自己的 Anthropic credit（12-03 过期，赠送额度）；ANTHROPIC_API_KEY 已加到云环境变量；能用 Anthropic 的都用；执行由调度员派子会话；计划 08 也先讲后做。
