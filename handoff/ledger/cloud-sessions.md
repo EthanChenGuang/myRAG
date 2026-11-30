@@ -1531,3 +1531,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 16:45Z 08.1-08 exec/08.1-08-v2 2c0aebb3: golden conversion re-registered (amendment a28c08dc, output a6548201, counts equal); uploads to medical/phase-08.1/golden/. M-6 owner action: OpenRouter account -> disable training providers + ZDR-only, report date. Still waiting owner step-1 start.
 - 19:37Z OWNER (this session): "开始这一步" -> MEMORY step 1 (export) owner start 2026-11-30; relayed verbatim to 08.1-08 session_01Jf64a2JR1owSR6sbURrxEA.
 - 19:45Z OWNER: "OpenRouter 设置好了" -> M-6: all training-use endpoint toggles off; ZDR left off (orchestrator advice: shared account serves live sites, ZDR would disable first-party OpenAI/Anthropic). Relayed to 08.1-08.
+- 19:50Z OWNER: "加 Voyage" -> Voyage key saved as network secret api.voyageai.com (env myRAG, proxy-injected). Relayed to 08.1-08: include M10/M11 under E1 in step 2.
