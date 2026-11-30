@@ -162,3 +162,6 @@ Still requires the owner in person (queue these for the morning):
 
 # Plan 08.1-08 teach-then-run (owner, 2026-11-30 ~10:22Z, in person, orchestrator session, "确认")
 - Confirms the request relayed by the FT tutor (~09:52Z): plan 08.1-08 (MEMORY, steps 1-8, H1-H4) runs teach-then-run like D-38: each step explained first, owner starts it, one step at a time, including free reads and paid steps under USD 3. Medical planner records it as D-39. Gates, caps and readings unchanged.
+
+# Legal 10-01 decisions (owner, 2026-11-30 ~10:35Z, in person, orchestrator session, "按建议")
+- Given before the 10-01 checklist arrived. Orchestrator reading (owner may overturn): accept the recommendation for each 10-01 decision; for decision 25 the orchestrator's recommendation from 2026-11-29 ~23:35Z applies: approved = site-arms ($10), index-l ($3), scorecard ($45), public-test ($4), terminology ($5) = $67; not approved for now = public-dev, prompt, ft-pilot, ft-stage1, query-vectors, gpu. The checklist is still shown to the owner once it arrives, marked "applied by 按建议".
