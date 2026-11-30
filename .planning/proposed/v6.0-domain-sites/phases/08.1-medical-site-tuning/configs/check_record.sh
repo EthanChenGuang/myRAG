@@ -82,6 +82,9 @@
 #                                       batch only with the dry run, the dry run only with the organisation, each
 #                                       under the same rule of days; "training guard: training tenant (...)" has
 #                                       the first three above it, "consent recorded: ..." the fourth
+#                                       Label FT-DATA (amendment paragraph 21, owner decision D-45): an estimate
+#                                       or actual line may end " paid from credit" or " paid in cash"; "step" and
+#                                       "spend" read the payer as "spend" states it below.
 #   spend <record> <LABEL>... [--decisions <01 record>]
 #                                       R0-5: well-formed cap line(s) before the one spend line; spend <= last cap;
 #                                       the label's "step <k> actual" lines add up to at most the spend, and each
@@ -89,6 +92,17 @@
 #                                       D-39); the step and command lines of the label as "step" states them;
 #                                       --decisions: the label's first cap line equals the decisions record's last
 #                                       cap line of that label
+#                                       Label FT-DATA (amendment paragraph 21, D-45): the one line "FT-DATA credit
+#                                       allowance approved: $100.00 until 2026-12-03 (2026-11-30)" lets a step be
+#                                       paid from credit. A line without an ending is cash. The actual lines paid in
+#                                       cash add up to at most the spend line, which is at most the cap; those paid
+#                                       from credit to at most the one line "FT-DATA credit spend: $<n>.<nn>", which
+#                                       is at most the allowance and lies below its line. With the allowance on
+#                                       record both lines of a paid step name the payer, and the two agree. A credit
+#                                       step is a model call to anthropic alone, estimated below the allowance line
+#                                       and started by the owner before 2026-12-03; credit estimates add up to at
+#                                       most the allowance. The allowance line is registered whole in
+#                                       the gates and is written in the record from the owner's dated word (R0-5).
 #   run|arm [--valid] [--injection] [--same] [--probed] [--same-as <record> <LABEL>] <record> <LABEL>...
 #                                       one run line or one not-run line per label, never both; valid=no needs its
 #                                       "<LABEL> invalid: <kind>" line; "arm" needs both reading lines of a valid run;
@@ -133,6 +147,18 @@
 #                                       the projected pairs of "training subset: ..." or the kept pairs of
 #                                       "kept pairs: ..." are below the registered minimum of 1280; the subset line in
 #                                       its form, with the registered seed; a training tenant needs the subset line
+#                                       Amendment paragraph 21 (D-45, D-42): at most one line "training subset
+#                                       limit: $<n>.<nn> (60 percent of cap $<n>.<nn>[ + credit $<n>.<nn>]; <date>)",
+#                                       next to the subset line; the cap is the last FT-DATA cap line above it; the
+#                                       credit is counted exactly when the line is dated before 2026-12-03 and the
+#                                       allowance line stands above it; the amount is 60 percent, rounded down; the
+#                                       local estimate of the subset line is at most it; a record with the
+#                                       allowance line and a subset line has the limit line
+#   uploads <operations log>...         R0-11, owner decision D-46 (amendment paragraph 21): every table row that
+#                                       names an object of the eval-artifacts bucket with a method other than GET or
+#                                       HEAD reads "| <UTC time> | POST | <object path> | <sha256> | <HTTP status> |",
+#                                       its path under eval-artifacts/medical/phase-08.1/; no object has two rows
+#                                       with a 2xx status, in one log or across the logs given
 #   provisional <record> --decisions <01 record>
 #                                       amendment paragraph 20: at most one line "results:", and it reads
 #                                       "results: provisional (no reviewer)"; the record holds it while the decisions
@@ -210,7 +236,7 @@ import re
 import subprocess
 import sys
 import unicodedata
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 
 
 class Fail(Exception):
@@ -365,6 +391,24 @@ COMMAND_REPORTS = {"FT-DATA": [("training guard: training tenant (", ["organisat
 COMMAND_HEAD = re.compile(r"([a-z]+(?: [a-z]+)*) owner start: (" + DATE + r")\Z")
 STEP_EST = re.compile(" " + MONEY + r" \(([a-z]+(?: [a-z]+)*); ([a-z0-9][a-z0-9+._-]*); items=([0-9]+); (certain|uncertain); (read-only|no site change|site change); run=([a-z0-9][a-z0-9._-]*)\)\Z")
 STEP_OVER = re.compile(r" reported to the owner \(" + DATE + r"\)\Z")
+# Amendment paragraph 21 (owner decision D-45 of 08.1-CONTEXT.md, given on 2026-11-30): beside its cash cap, label
+# FT-DATA has a credit allowance. A step paid from the provider's promotional credit (egress row E6) counts against the
+# allowance, a step paid in cash against the cap. Credit pays only a model call to that provider, in a step the owner
+# started before the day the allowance ends; it never becomes cash, in a step or in a sum.
+CREDIT_LABEL = "FT-DATA"
+CREDIT_KEY = "FT-DATA credit allowance approved:"
+CREDIT_LINE = "FT-DATA credit allowance approved: $100.00 until 2026-12-03 (2026-11-30)"
+CREDIT_CENTS, CREDIT_UNTIL = 10000, datetime.date(2026, 12, 3)
+CREDIT_KIND, CREDIT_PARTY = "model call", "anthropic"
+PAYER = re.compile(r"(.*) paid (from credit|in cash)\Z")
+FT_SHARE = Decimal("0.60")  # the share of the sizing amount the local estimate of the draw may reach (G15-3, D-42)
+FT_LIMIT = re.compile(r" \$([0-9]+\.[0-9]{2}) \(60 percent of cap \$([0-9]+\.[0-9]{2})(?: \+ credit \$([0-9]+\.[0-9]{2}))?; (" + DATE + r")\)\Z")
+# Amendment paragraph 21 (owner decision D-46): a row of an operations log that records an upload to the private
+# eval-artifacts bucket of the medical site, under the one prefix the decision names.
+UPLOAD_BUCKET, UPLOAD_PREFIX = "eval-artifacts/", "eval-artifacts/medical/phase-08.1/"
+UPLOAD_TIME = re.compile(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\Z")
+UPLOAD_PATH = re.compile(r"eval-artifacts/medical/phase-08\.1/[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*\Z")
+READ_METHODS = ["GET", "HEAD"]
 _ctx = {}
 
 
@@ -909,8 +953,11 @@ def mode_spend(args):
             fail("%s: a cap line follows the spend line" % label)
         if spends[0][1] > caps[-1][1]:
             fail("%s: spend is above the cap" % label)
-        if sum(step["actual"][1] for step in step_rows(lines, label).values() if step["actual"]) > spends[0][1]:
+        steps = step_rows(lines, label)
+        if sum(step["actual"][1] for step in steps.values() if step["actual"] and not by_credit(step)) > spends[0][1]:
             fail("%s: the 'step <k> actual' lines add up to more than the spend line" % label)
+        if label == CREDIT_LABEL:
+            credit_spend(lines, label, steps)
         if decisions is not None:
             cap_copy(lines, label, decisions)
     print("ok spend %s" % " ".join(args[1:]))
@@ -969,10 +1016,15 @@ def step_rows(lines, label):
         if not head:
             fail("%s: malformed step line '%s'" % (label, line[:len(prefix) + 24]))
         number, what, rest = int(head.group(1)), head.group(2), head.group(3)
-        step = steps.setdefault(number, {"estimate": None, "actual": None, "over": None, "start": None})
+        step = steps.setdefault(number, {"estimate": None, "actual": None, "over": None, "start": None, "pay": {}, "party": None})
         key = {"over the limit": "over", "owner start": "start"}.get(what, what)
         if step[key] is not None:
             fail("%s step %d: two '%s' lines" % (label, number, what))
+        paid = PAYER.match(rest) if key in ("estimate", "actual") else None
+        if paid:
+            if label != CREDIT_LABEL:
+                fail("%s step %d: the ending 'paid from credit' or 'paid in cash' is registered for the label %s only (amendment paragraph 21, D-45)" % (label, number, CREDIT_LABEL))
+            rest, step["pay"][key] = paid.group(1), paid.group(2).split()[-1]
         if key == "estimate":
             m = STEP_EST.match(rest)
             if not m:
@@ -984,7 +1036,7 @@ def step_rows(lines, label):
                 fail("%s step %d: a step of kind '%s' changes the site" % (label, number, kind))
             if klass == "read-only" and (cents or kind not in ("read", "dry run", "download")):
                 fail("%s step %d: a read-only step is a free read, dry run or download" % (label, number))
-            step[key] = (index, cents, kind, m.group(6) == "certain", klass, m.group(8))
+            step[key], step["party"] = (index, cents, kind, m.group(6) == "certain", klass, m.group(8)), m.group(4)
         elif key == "actual":
             m = SPEND_TAIL.match(rest)
             if not m:
@@ -1014,7 +1066,69 @@ def step_rows(lines, label):
             fail("%s step %d: an actual line without the step's own line '%s step %d owner start: <date>': %s" % (label, number, label, number, OWNER_STEP_RULE))
     own = [(step["start"][0], step["start"][1], "step %d" % number) for number, step in sorted(steps.items()) if step["start"] is not None]
     own_day(lines, label, own + owner_commands(lines, label))
+    if label == CREDIT_LABEL:
+        payers(lines, label, steps)
     return steps
+
+
+def credit_allowance(lines):
+    """Amendment paragraph 21 (D-45): the row of the one line of the credit allowance, or None. The line is registered
+    whole: another amount, another last day or another date fails, and so does a second line."""
+    rows = prefixed(lines, CREDIT_KEY)
+    if len(rows) > 1 or any(line != CREDIT_LINE for _, line in rows):
+        fail("at most one line of the credit allowance, and it reads '%s' (amendment paragraph 21, D-45)" % CREDIT_LINE)
+    return rows[0][0] if rows else None
+
+
+def by_credit(step):
+    return step["pay"].get("estimate") == "credit"
+
+
+def payers(lines, label, steps):
+    """Amendment paragraph 21 (D-45): who pays a step of the label. A line without an ending is paid in cash. With the
+    allowance line in the record, both lines of a paid step name the payer. The actual line names the payer of the
+    estimate line: credit never becomes cash and cash never credit. A step paid from credit is a model call to the
+    credit's provider alone, has the allowance line above its estimate line and was started by the owner before the day
+    the allowance ends. The estimates paid from credit add up to at most the allowance."""
+    allowance = credit_allowance(lines)
+    for number, step in sorted(steps.items()):
+        name, pay = "%s step %d" % (label, number), step["pay"]
+        present = ["estimate"] + ["actual"] * (step["actual"] is not None)
+        if "credit" in pay.values() and allowance is None:
+            fail("%s: 'paid from credit' without the line '%s' (amendment paragraph 21, D-45)" % (name, CREDIT_LINE))
+        costs = step["estimate"][1] or (step["actual"] is not None and step["actual"][1])
+        if allowance is not None and costs and any(key not in pay for key in present):
+            fail("%s: with the credit allowance on record, the estimate line and the actual line of a paid step end 'paid from credit' or 'paid in cash' (amendment paragraph 21, D-45)" % name)
+        if step["actual"] is not None and pay.get("actual", "cash") != pay.get("estimate", "cash"):
+            fail("%s: the actual line names another payer than the estimate line; a step estimated on the credit is never paid in cash, and a step estimated in cash never from the credit (amendment paragraph 21, D-45)" % name)
+        if not by_credit(step):
+            continue
+        if allowance > step["estimate"][0]:
+            fail("%s: the line of the credit allowance lies above the estimate line of a step paid from credit (amendment paragraph 21, D-45)" % name)
+        if step["estimate"][2] != CREDIT_KIND or step["party"] != CREDIT_PARTY:
+            fail("%s: the credit pays a step of kind '%s' whose only party is '%s' (egress row E6) and no other step (amendment paragraph 21, D-45)" % (name, CREDIT_KIND, CREDIT_PARTY))
+        if step["start"] is not None and step["start"][1] >= CREDIT_UNTIL:
+            fail("%s: a step the owner started on %s or later is paid in cash; the credit allowance ends before that day (amendment paragraph 21, D-45)" % (name, CREDIT_UNTIL.isoformat()))
+    if sum(step["estimate"][1] for step in steps.values() if by_credit(step)) > CREDIT_CENTS:
+        fail("%s: the estimates paid from credit add up to more than the credit allowance (amendment paragraph 21, D-45)" % label)
+
+
+def credit_spend(lines, label, steps):
+    """Amendment paragraph 21 (D-45): the credit side of the label's spend. At most one line '<LABEL> credit spend:',
+    below the allowance line and at most the allowance; the actual lines paid from credit add up to at most it; a
+    record with such an actual line has the credit spend line."""
+    rows, allowance = money_rows(lines, label, "credit spend", SPEND_TAIL), credit_allowance(lines)
+    used = [step["actual"][1] for step in steps.values() if by_credit(step) and step["actual"] is not None]
+    if len(rows) > 1 or (used and not rows):
+        fail("%s: a record with an actual line paid from credit has exactly one line '%s credit spend: $<n>.<nn>' (found %d)" % (label, label, len(rows)))
+    if not rows:
+        return
+    if allowance is None or allowance > rows[0][0]:
+        fail("%s: the credit spend line needs the line of the credit allowance above it (amendment paragraph 21, D-45)" % label)
+    if rows[0][1] > CREDIT_CENTS:
+        fail("%s: credit spend is above the credit allowance" % label)
+    if sum(used) > rows[0][1]:
+        fail("%s: the 'step <k> actual' lines paid from credit add up to more than the credit spend line" % label)
 
 
 def label_days(lines, label):
@@ -2477,6 +2591,7 @@ def mode_finetune(args):
     if len(subset) > 1 or None in subset:
         fail("at most one line 'training subset: seed=<n> groups=<k> of <K> documents=<n> chunks=<n> local estimate=$<n>.<nn> projected pairs=<n> minimum pairs=<n>' (G15-3)")
     small = False
+    subset_limit(lines, subset)
     if subset:
         seed, groups, of, _, _, _, projected, minimum = [Decimal(value) for value in subset[0].groups()]
         if seed != FT_SUBSET_SEED or minimum != FT_MIN_PAIRS or groups > of:
@@ -2520,6 +2635,67 @@ def mode_finetune(args):
         if (reason is None or row in mine) and mine.get(row) != [last.get(row)]:
             fail("%s: the record's 'use:' line is not the last one of the licence register's decisions log" % row)
     print("ok finetune: %s" % (reason or "the arm runs"))
+
+
+def subset_limit(lines, subset):
+    """Amendment paragraph 21 (D-45, D-42): the line 'training subset limit:' states what the draw was sized to: 60
+    percent of the FT-DATA cap, and of the cap and the credit allowance together when the line is dated before the
+    day the allowance ends and the allowance line stands above it. The local estimate of 'training subset:' is at
+    most the limit. A record with the allowance line and a subset line has the limit line."""
+    key = "training subset limit:"
+    rows = prefixed(lines, key)
+    found = [FT_LIMIT.match(line[len(key):]) for _, line in rows]
+    if len(rows) > 1 or None in found:
+        fail("at most one line '%s $<n>.<nn> (60 percent of cap $<n>.<nn>[ + credit $<n>.<nn>]; <date>)' (G15-3)" % key)
+    allowance = credit_allowance(lines)
+    if not rows:
+        if subset and allowance is not None:
+            fail("a record with the credit allowance and the line 'training subset:' holds the line '%s' (G15-3; amendment paragraph 21)" % key)
+        return
+    if not subset:
+        fail("'%s' stands only next to the line 'training subset:' (G15-3)" % key)
+    at, (limit, cap, credit, day) = rows[0][0], found[0].groups()
+    caps = [row for row in money_rows(lines, CREDIT_LABEL, "cap approved", CAP_TAIL) if row[0] < at]
+    if not caps or Decimal(cap) * 100 != caps[-1][1]:
+        fail("'%s' names as its cap the amount of the last line '%s cap approved:' above it (G15-3)" % (key, CREDIT_LABEL))
+    with_credit = allowance is not None and allowance < at and date_of(day) < CREDIT_UNTIL
+    if (credit is not None) is not with_credit or (credit is not None and Decimal(credit) * 100 != CREDIT_CENTS):
+        fail("'%s' counts the credit of $%d.00 exactly when it is dated before %s and the line of the credit allowance stands above it; from that day the draw is sized to the cash cap alone (G15-3; amendment paragraph 21, D-45)" % (key, CREDIT_CENTS // 100, CREDIT_UNTIL.isoformat()))
+    if Decimal(limit) != ((Decimal(cap) + Decimal(credit or 0)) * FT_SHARE).quantize(Decimal("0.01"), rounding=ROUND_DOWN):
+        fail("'%s' reads 60 percent of the amounts it names, rounded down to the cent (G15-3)" % key)
+    if Decimal(subset[0].group(6)) > Decimal(limit):
+        fail("the local estimate of 'training subset:' is above the amount of '%s' (G15-3)" % key)
+
+
+def mode_uploads(args):
+    """Amendment paragraph 21 (owner decision D-46): the upload rows of operations logs. A table row that names an
+    object of the private eval-artifacts bucket with a method other than a read is an upload row: UTC time, POST, an
+    object path under the one allowed prefix, the sha256 of the file, the HTTP status. No object is written twice."""
+    usage = "uploads <operations log>..."
+    need(args, 1, usage)
+    done, count = {}, 0
+    for path in args:
+        for index, line in enumerate(lines_of(path, "operations log")):
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")] if line.strip().startswith("|") else []
+            where = "%s line %d" % (os.path.basename(path), index + 1)
+            if not any(cell.startswith(UPLOAD_BUCKET) for cell in cells):
+                if UPLOAD_BUCKET in line and not cells and re.search(r"\b(POST|PUT|PATCH|DELETE)\b", line):
+                    fail("%s: a write to the bucket is recorded as a table row '| <UTC time> | POST | <object path> | <sha256> | <HTTP status> |' (R0-11, D-46)" % where)
+                continue
+            if len(cells) > 1 and cells[1] in READ_METHODS:
+                continue
+            if len(cells) != 5 or not UPLOAD_TIME.match(cells[0]) or not re.fullmatch("[a-f0-9]{64}", cells[3]) or not re.fullmatch("[1-5][0-9]{2}", cells[4]):
+                fail("%s: malformed upload row; the form is '| <UTC time> | POST | <object path> | <sha256> | <HTTP status> |' (R0-11, D-46)" % where)
+            if cells[1] != "POST":
+                fail("%s: an upload is a POST that creates the object; method '%s' can replace or remove one (R0-11, D-46: no existing object is overwritten)" % (where, cells[1]))
+            if not UPLOAD_PATH.match(cells[2]) or ".." in cells[2]:
+                fail("%s: the object path lies outside the prefix '%s' or holds a character outside letters, digits, '.', '_', '-' and '/' (R0-11, D-46)" % (where, UPLOAD_PREFIX))
+            if cells[4].startswith("2"):
+                if cells[2] in done:
+                    fail("%s: the object '%s' was already written by %s; no existing object is overwritten (R0-11, D-46)" % (where, cells[2], done[cells[2]]))
+                done[cells[2]] = where
+            count += 1
+    print("ok uploads rows=%d objects=%d" % (count, len(done)))
 
 
 def mode_provisional(args):
@@ -2714,6 +2890,7 @@ MODES = {
     "licence": mode_licence,
     "finetune": mode_finetune,
     "provisional": mode_provisional,
+    "uploads": mode_uploads,
     "refb": mode_refb,
     "inventory": mode_inventory,
     "line": lambda a: mode_line("line", a),
