@@ -22,3 +22,9 @@ headroom（计划 08 的内存检查）→ 训练用语料许可（C1 行，D-35
 - 阶段 2 在租的 GPU 上一次租用：zero-shot 评测三个 base → 选最高的 → kit → train → evaluate（tuned 对 base，±0.02 误差带）→ card；关机。
 - 阶段 3（以后）：endpoint、ft-consent / ft-models register / ft-bind、reembed、profile comparison、EMB-05 证据、activate。
 - 数据去向：Supabase → 本地私有 bundle → Anthropic（E6）/ OpenAI（E3）→ GPU 主机（E7）→ 私有 bucket。bundle 文字 30 天后 prune。
+
+## 用自己的 Anthropic API credit（2026-11-30）
+- 计划 15 里只有 FT-DATA 的生成（step 2）、过滤（step 3）、挖掘审计（step 6）调用 Anthropic（egress 行 E6，模型 claude-sonnet-5-5），工具读环境变量 `ANTHROPIC_API_KEY`。训练（GPU）和问题向量（OpenAI，E3）不用它。
+- 订阅额度和 API credit 是两回事：API 调用只扣 Claude Console（platform.claude.com）里那个组织的 credit。key 要在同一个组织里建。
+- 云会话里 Anthropic 的 key 不能放 Network secrets，只能放环境变量（环境菜单 → Edit），用这个环境的所有会话和命令都能读到。建议专门建一个 key，用完删除。
+- credit 多不改变规则：FT-DATA 上限仍是登记的 10 美元，每一步仍由 owner 启动（D-38）。
