@@ -1425,3 +1425,295 @@ target ref8: e9539992
 | 2026-11-30T21:45:02Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19610 | ok |
 | 2026-11-30T21:45:07Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21231 | ok |
 | 2026-11-30T21:45:08Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20363 | ok |
+| 2026-11-30T21:45:15Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21399 | ok |
+| 2026-11-30T21:45:16Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21477 | ok |
+| 2026-11-30T21:45:21Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22749 | ok |
+| 2026-11-30T21:45:22Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20356 | ok |
+| 2026-11-30T21:45:27Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18396 | ok |
+| 2026-11-30T21:45:31Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19776 | ok |
+| 2026-11-30T21:45:35Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20484 | ok |
+| 2026-11-30T21:45:36Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21007 | ok |
+| 2026-11-30T21:45:40Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22221 | ok |
+| 2026-11-30T21:45:45Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21727 | ok |
+| 2026-11-30T21:45:47Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20770 | ok |
+| 2026-11-30T21:45:50Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20476 | ok |
+| 2026-11-30T21:45:55Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21207 | ok |
+| 2026-11-30T21:45:57Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21357 | ok |
+| 2026-11-30T21:46:02Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20182 | ok |
+| 2026-11-30T21:46:03Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21078 | ok |
+| 2026-11-30T21:46:06Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19435 | ok |
+| 2026-11-30T21:46:10Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20904 | ok |
+| 2026-11-30T21:46:14Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20778 | ok |
+| 2026-11-30T21:46:18Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19313 | ok |
+| 2026-11-30T21:46:22Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20530 | ok |
+| 2026-11-30T21:46:25Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22090 | ok |
+| 2026-11-30T21:46:26Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21384 | ok |
+| 2026-11-30T21:46:29Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22395 | ok |
+| 2026-11-30T21:46:33Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19949 | ok |
+| 2026-11-30T21:46:38Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21858 | ok |
+| 2026-11-30T21:46:41Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20242 | ok |
+| 2026-11-30T21:46:44Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19749 | ok |
+| 2026-11-30T21:46:45Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20340 | ok |
+| 2026-11-30T21:46:48Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21808 | ok |
+| 2026-11-30T21:46:50Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19087 | ok |
+| 2026-11-30T21:46:51Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20023 | ok |
+| 2026-11-30T21:46:53Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19912 | ok |
+| 2026-11-30T21:46:56Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20433 | ok |
+| 2026-11-30T21:46:59Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22782 | ok |
+| 2026-11-30T21:47:02Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18775 | ok |
+| 2026-11-30T21:47:06Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20470 | ok |
+| 2026-11-30T21:47:10Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20421 | ok |
+| 2026-11-30T21:47:13Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21746 | ok |
+| 2026-11-30T21:47:17Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22523 | ok |
+| 2026-11-30T21:47:21Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19712 | ok |
+| 2026-11-30T21:47:24Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21210 | ok |
+| 2026-11-30T21:47:27Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22257 | ok |
+| 2026-11-30T21:47:28Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19501 | ok |
+| 2026-11-30T21:47:29Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20172 | ok |
+| 2026-11-30T21:47:30Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20169 | ok |
+| 2026-11-30T21:47:34Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19856 | ok |
+| 2026-11-30T21:47:36Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21778 | ok |
+| 2026-11-30T21:47:41Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20731 | ok |
+| 2026-11-30T21:47:44Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20953 | ok |
+| 2026-11-30T21:47:45Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19811 | ok |
+| 2026-11-30T21:47:47Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20530 | ok |
+| 2026-11-30T21:47:49Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20450 | ok |
+| 2026-11-30T21:47:50Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19294 | ok |
+| 2026-11-30T21:47:51Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21201 | ok |
+| 2026-11-30T21:47:55Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20817 | ok |
+| 2026-11-30T21:47:56Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20741 | ok |
+| 2026-11-30T21:47:58Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18769 | ok |
+| 2026-11-30T21:48:02Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21179 | ok |
+| 2026-11-30T21:48:05Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22939 | ok |
+| 2026-11-30T21:48:09Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20328 | ok |
+| 2026-11-30T21:48:13Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21459 | ok |
+| 2026-11-30T21:48:17Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19798 | ok |
+| 2026-11-30T21:48:21Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21070 | ok |
+| 2026-11-30T21:48:24Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20723 | ok |
+| 2026-11-30T21:48:29Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20663 | ok |
+| 2026-11-30T21:48:34Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20622 | ok |
+| 2026-11-30T21:48:38Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21159 | ok |
+| 2026-11-30T21:48:43Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20261 | ok |
+| 2026-11-30T21:48:48Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21807 | ok |
+| 2026-11-30T21:48:52Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20016 | ok |
+| 2026-11-30T21:48:54Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19881 | ok |
+| 2026-11-30T21:48:59Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20167 | ok |
+| 2026-11-30T21:49:02Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18879 | ok |
+| 2026-11-30T21:49:07Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21080 | ok |
+| 2026-11-30T21:49:11Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19809 | ok |
+| 2026-11-30T21:49:12Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19767 | ok |
+| 2026-11-30T21:49:13Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21748 | ok |
+| 2026-11-30T21:49:15Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20149 | ok |
+| 2026-11-30T21:49:19Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20470 | ok |
+| 2026-11-30T21:49:20Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20387 | ok |
+| 2026-11-30T21:49:25Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19120 | ok |
+| 2026-11-30T21:49:26Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21009 | ok |
+| 2026-11-30T21:49:27Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21276 | ok |
+| 2026-11-30T21:49:28Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20149 | ok |
+| 2026-11-30T21:49:31Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20126 | ok |
+| 2026-11-30T21:49:32Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19853 | ok |
+| 2026-11-30T21:49:33Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21124 | ok |
+| 2026-11-30T21:49:36Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 23216 | ok |
+| 2026-11-30T21:49:41Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21060 | ok |
+| 2026-11-30T21:49:47Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20439 | ok |
+| 2026-11-30T21:49:51Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22115 | ok |
+| 2026-11-30T21:49:56Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20044 | ok |
+| 2026-11-30T21:49:57Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20654 | ok |
+| 2026-11-30T21:49:59Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21449 | ok |
+| 2026-11-30T21:50:02Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20862 | ok |
+| 2026-11-30T21:50:05Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19852 | ok |
+| 2026-11-30T21:50:06Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19902 | ok |
+| 2026-11-30T21:50:09Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 23053 | ok |
+| 2026-11-30T21:50:10Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20360 | ok |
+| 2026-11-30T21:50:15Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21062 | ok |
+| 2026-11-30T21:50:19Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21742 | ok |
+| 2026-11-30T21:50:21Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19888 | ok |
+| 2026-11-30T21:50:22Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20810 | ok |
+| 2026-11-30T21:50:25Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18460 | ok |
+| 2026-11-30T21:50:29Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20790 | ok |
+| 2026-11-30T21:50:33Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20835 | ok |
+| 2026-11-30T21:50:38Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22535 | ok |
+| 2026-11-30T21:50:39Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21561 | ok |
+| 2026-11-30T21:50:42Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21736 | ok |
+| 2026-11-30T21:50:46Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21984 | ok |
+| 2026-11-30T21:50:47Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20861 | ok |
+| 2026-11-30T21:50:49Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21417 | ok |
+| 2026-11-30T21:50:51Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20965 | ok |
+| 2026-11-30T21:50:58Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18975 | ok |
+| 2026-11-30T21:51:00Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21332 | ok |
+| 2026-11-30T21:51:03Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20089 | ok |
+| 2026-11-30T21:51:08Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20375 | ok |
+| 2026-11-30T21:51:09Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19373 | ok |
+| 2026-11-30T21:51:10Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20915 | ok |
+| 2026-11-30T21:51:13Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20441 | ok |
+| 2026-11-30T21:51:14Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20598 | ok |
+| 2026-11-30T21:51:17Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20679 | ok |
+| 2026-11-30T21:51:18Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18681 | ok |
+| 2026-11-30T21:51:24Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20162 | ok |
+| 2026-11-30T21:51:27Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20742 | ok |
+| 2026-11-30T21:51:28Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21157 | ok |
+| 2026-11-30T21:51:32Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21661 | ok |
+| 2026-11-30T21:51:35Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21352 | ok |
+| 2026-11-30T21:51:39Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19173 | ok |
+| 2026-11-30T21:51:40Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20420 | ok |
+| 2026-11-30T21:51:43Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20064 | ok |
+| 2026-11-30T21:51:46Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20654 | ok |
+| 2026-11-30T21:51:50Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20633 | ok |
+| 2026-11-30T21:51:52Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21233 | ok |
+| 2026-11-30T21:51:56Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20459 | ok |
+| 2026-11-30T21:52:01Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18940 | ok |
+| 2026-11-30T21:52:05Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18432 | ok |
+| 2026-11-30T21:52:10Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20583 | ok |
+| 2026-11-30T21:52:14Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21206 | ok |
+| 2026-11-30T21:52:18Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20628 | ok |
+| 2026-11-30T21:52:22Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20959 | ok |
+| 2026-11-30T21:52:27Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20712 | ok |
+| 2026-11-30T21:52:30Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20839 | ok |
+| 2026-11-30T21:52:35Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20645 | ok |
+| 2026-11-30T21:52:40Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21470 | ok |
+| 2026-11-30T21:52:45Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19158 | ok |
+| 2026-11-30T21:52:48Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19655 | ok |
+| 2026-11-30T21:52:51Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19951 | ok |
+| 2026-11-30T21:52:55Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18330 | ok |
+| 2026-11-30T21:52:59Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21888 | ok |
+| 2026-11-30T21:53:02Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21063 | ok |
+| 2026-11-30T21:53:05Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20144 | ok |
+| 2026-11-30T21:53:08Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21326 | ok |
+| 2026-11-30T21:53:12Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20662 | ok |
+| 2026-11-30T21:53:15Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19965 | ok |
+| 2026-11-30T21:53:17Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21998 | ok |
+| 2026-11-30T21:53:20Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21425 | ok |
+| 2026-11-30T21:53:23Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18131 | ok |
+| 2026-11-30T21:53:27Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20814 | ok |
+| 2026-11-30T21:53:32Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20586 | ok |
+| 2026-11-30T21:53:36Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20270 | ok |
+| 2026-11-30T21:53:40Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20576 | ok |
+| 2026-11-30T21:53:45Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22212 | ok |
+| 2026-11-30T21:53:49Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20571 | ok |
+| 2026-11-30T21:53:52Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20715 | ok |
+| 2026-11-30T21:53:56Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20428 | ok |
+| 2026-11-30T21:54:00Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21819 | ok |
+| 2026-11-30T21:54:04Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19518 | ok |
+| 2026-11-30T21:54:06Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19617 | ok |
+| 2026-11-30T21:54:11Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20513 | ok |
+| 2026-11-30T21:54:14Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19900 | ok |
+| 2026-11-30T21:54:17Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19904 | ok |
+| 2026-11-30T21:54:19Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20952 | ok |
+| 2026-11-30T21:54:23Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19598 | ok |
+| 2026-11-30T21:54:25Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21638 | ok |
+| 2026-11-30T21:54:30Z | note | the H1 run stopped on an HTTP 521 from openrouter.ai (upstream unavailable) during M4 documents, after 18378 of 25305 M4 texts; M4 not resumed (taught stop point 1); default, M10, M2, M1 complete | model call | none | stopped |
+| 2026-11-30T22:01:30Z | note | M4 resumed inside the same step 2 run on the owner's answer (a) of about 22:01Z; only texts without a stored vector are sent; counter limit 0.46 (1.85 less 1.39 spent), cap left 2.61 | model call | none | resumed |
+| 2026-11-30T22:01:32Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20473 | ok |
+| 2026-11-30T22:01:35Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20513 | ok |
+| 2026-11-30T22:01:37Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21330 | ok |
+| 2026-11-30T22:01:44Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20087 | ok |
+| 2026-11-30T22:01:46Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20622 | ok |
+| 2026-11-30T22:01:49Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20443 | ok |
+| 2026-11-30T22:01:52Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20414 | ok |
+| 2026-11-30T22:01:55Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20982 | ok |
+| 2026-11-30T22:01:57Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21967 | ok |
+| 2026-11-30T22:02:03Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21322 | ok |
+| 2026-11-30T22:02:07Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19420 | ok |
+| 2026-11-30T22:02:11Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21629 | ok |
+| 2026-11-30T22:02:14Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20974 | ok |
+| 2026-11-30T22:02:20Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19613 | ok |
+| 2026-11-30T22:02:24Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22179 | ok |
+| 2026-11-30T22:02:30Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22159 | ok |
+| 2026-11-30T22:02:36Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20275 | ok |
+| 2026-11-30T22:02:41Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19484 | ok |
+| 2026-11-30T22:02:48Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21282 | ok |
+| 2026-11-30T22:02:55Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20128 | ok |
+| 2026-11-30T22:02:58Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20366 | ok |
+| 2026-11-30T22:03:02Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20753 | ok |
+| 2026-11-30T22:03:05Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20245 | ok |
+| 2026-11-30T22:03:12Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20762 | ok |
+| 2026-11-30T22:03:14Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19978 | ok |
+| 2026-11-30T22:03:17Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19441 | ok |
+| 2026-11-30T22:03:20Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19891 | ok |
+| 2026-11-30T22:03:25Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20903 | ok |
+| 2026-11-30T22:03:28Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 18724 | ok |
+| 2026-11-30T22:03:34Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21662 | ok |
+| 2026-11-30T22:03:36Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20042 | ok |
+| 2026-11-30T22:03:44Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21889 | ok |
+| 2026-11-30T22:03:47Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19956 | ok |
+| 2026-11-30T22:03:54Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20448 | ok |
+| 2026-11-30T22:04:00Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20048 | ok |
+| 2026-11-30T22:04:02Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19687 | ok |
+| 2026-11-30T22:04:10Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19955 | ok |
+| 2026-11-30T22:04:16Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21248 | ok |
+| 2026-11-30T22:04:19Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20504 | ok |
+| 2026-11-30T22:04:25Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22668 | ok |
+| 2026-11-30T22:04:28Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21817 | ok |
+| 2026-11-30T22:04:31Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21214 | ok |
+| 2026-11-30T22:04:37Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20954 | ok |
+| 2026-11-30T22:04:44Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19864 | ok |
+| 2026-11-30T22:04:46Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21741 | ok |
+| 2026-11-30T22:04:49Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20401 | ok |
+| 2026-11-30T22:04:53Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19567 | ok |
+| 2026-11-30T22:04:55Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19158 | ok |
+| 2026-11-30T22:04:58Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20780 | ok |
+| 2026-11-30T22:05:04Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21727 | ok |
+| 2026-11-30T22:05:11Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19855 | ok |
+| 2026-11-30T22:05:17Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21021 | ok |
+| 2026-11-30T22:05:23Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19875 | ok |
+| 2026-11-30T22:05:29Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20589 | ok |
+| 2026-11-30T22:05:31Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20879 | ok |
+| 2026-11-30T22:05:38Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19881 | ok |
+| 2026-11-30T22:05:44Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20619 | ok |
+| 2026-11-30T22:05:46Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20223 | ok |
+| 2026-11-30T22:05:52Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21595 | ok |
+| 2026-11-30T22:05:55Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21128 | ok |
+| 2026-11-30T22:05:58Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21071 | ok |
+| 2026-11-30T22:06:00Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 23057 | ok |
+| 2026-11-30T22:06:06Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21308 | ok |
+| 2026-11-30T22:06:09Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21727 | ok |
+| 2026-11-30T22:06:15Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19941 | ok |
+| 2026-11-30T22:06:25Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20827 | ok |
+| 2026-11-30T22:06:28Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19814 | ok |
+| 2026-11-30T22:06:30Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20098 | ok |
+| 2026-11-30T22:06:37Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19194 | ok |
+| 2026-11-30T22:06:39Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20333 | ok |
+| 2026-11-30T22:06:45Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 23084 | ok |
+| 2026-11-30T22:06:47Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20572 | ok |
+| 2026-11-30T22:06:50Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21576 | ok |
+| 2026-11-30T22:06:53Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21814 | ok |
+| 2026-11-30T22:06:55Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20845 | ok |
+| 2026-11-30T22:06:58Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20733 | ok |
+| 2026-11-30T22:07:00Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22854 | ok |
+| 2026-11-30T22:07:06Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20707 | ok |
+| 2026-11-30T22:07:12Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20924 | ok |
+| 2026-11-30T22:07:14Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19825 | ok |
+| 2026-11-30T22:07:17Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21421 | ok |
+| 2026-11-30T22:07:22Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 23032 | ok |
+| 2026-11-30T22:07:26Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20361 | ok |
+| 2026-11-30T22:07:31Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 22019 | ok |
+| 2026-11-30T22:07:37Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 20535 | ok |
+| 2026-11-30T22:07:40Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 19848 | ok |
+| 2026-11-30T22:07:43Z | POST | https://openrouter.ai/api/v1/embeddings model intfloat/multilingual-e5-large (document, 64 texts, rows e4) | model call | tokens 21432 | ok |
+| 2026-11-30T22:07:54Z | note | the resumed M4 stopped on a second HTTP 521 from openrouter.ai after 23946 of 25305 M4 texts; not retried (owner's rule: stop on a second failure) | model call | none | stopped |
+| 2026-11-30T22:11:08Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M1.jsonl.gz.part00 | 4f324b79be56608e6b50d6303fa2ec1cc0f7a479512d7e842eadeb73ee1580b2 | 200 |
+| 2026-11-30T22:11:12Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M1.jsonl.gz.part01 | 974c2d41faa14986df17b20518e451d11f30c70fa0bae6d9c474ab0f7beb87a1 | 200 |
+| 2026-11-30T22:11:17Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M1.jsonl.gz.part02 | e857fb5ecbcbdbc46e131a74405ae167ba7cfbaf1f5d1d7f71d66ecf3da293c0 | 200 |
+| 2026-11-30T22:11:21Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M1.jsonl.gz.part03 | bc3f5fd16eaa0629fa7f67dc74311d60060c5bc75ef034d213dacbfcedfb81b0 | 200 |
+| 2026-11-30T22:11:25Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M1.jsonl.gz.part04 | 2c6d40793b63874aca4294923a771db893865d8cfd84784d114c7e6c51717ff9 | 200 |
+| 2026-11-30T22:11:29Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part00 | 2adfd52c960498f213b68d3bdec4f55b4dec166e5e0616fc39974cbbe816af0b | 200 |
+| 2026-11-30T22:11:33Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part01 | 35fae5de63f6758bc1a12ceabc2d9597f6dba79022304bfa170985844e027f58 | 200 |
+| 2026-11-30T22:11:37Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part02 | 033f7b7ad337158714072175e749f72db9d54905b96fb155a8bab1b8df9d8f4a | 200 |
+| 2026-11-30T22:11:41Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part03 | ac247736070bab20e7d3ff06fbc64858f72bd70bfd67c62b5dcf50d52885be13 | 200 |
+| 2026-11-30T22:11:45Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part04 | 5db3c7764d64869a4244c945569bcc8c18b92d459804863184246c83b0331f7b | 200 |
+| 2026-11-30T22:11:47Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part05 | f4a247152ed0cc077b4e2bff5cb4734e9632c5ae2f0906e9ee36e12a43e6a83b | 200 |
+| 2026-11-30T22:11:51Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M2.jsonl.gz.part00 | 102c6b2338d0540b7e5c204df889203fad1f60fc9f3e8568a9e93b340ef8e574 | 200 |
+| 2026-11-30T22:11:55Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M2.jsonl.gz.part01 | 403f02862d55be638acb91e04b7e97d87acd15b1aa1a015a30ec23d0e19fe778 | 200 |
+| 2026-11-30T22:12:00Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M2.jsonl.gz.part02 | 535914df502ca1afddf84c4bc290b155472439985d97316425884c6e995f0ee9 | 200 |
+| 2026-11-30T22:12:03Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M2.jsonl.gz.part03 | 7cfdb5599288043d0f2cdd7433dc3727e18a17a810de27611d147977512d6a55 | 200 |
+| 2026-11-30T22:12:07Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M4.jsonl.gz.part00 | 7416bb7d78d5208d48e07d2850f10ec029922452f3724cb729c85273d58edf1d | 200 |
+| 2026-11-30T22:12:11Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M4.jsonl.gz.part01 | 3795eec91e59c4d5e363ceb9e029de7cd47f188bb9466846d58252f116eb9494 | 200 |
+| 2026-11-30T22:12:16Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M4.jsonl.gz.part02 | 4942578224399099a9042eaf63e2e65c094e06acd051a71dd12c3a85e9d1bf88 | 200 |
+| 2026-11-30T22:12:21Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M4.jsonl.gz.part03 | 22ef3dc47021cc4072d439ede5a935eb3232d0c44bc5367967887ea365e036b8 | 200 |
+| 2026-11-30T22:12:24Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M4.jsonl.gz.part04 | 0b5020169af6c06f1c40f40f93bf32e03c94038623ad8027153845303e86a7b9 | 200 |
+| 2026-11-30T22:12:25Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/README.txt | 4003bf27ff4ba3aa6ed31bc4517e6b55953d56df07ceceaec85b2107150e5e88 | 200 |
+| 2026-11-30T22:12:25Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/SHA256SUMS | 1b93cc8c467f3e6f15ee7baaa1cf1e1ca253bdf0a4e6c236c7ebc33189b0587d | 200 |
+| 2026-11-30T22:12:26Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/default-q.jsonl.gz | 95310dce15b982416cf615f2e0a0e33e0cbdcad7476bb4c2a6a5780723a07620 | 200 |
+| 2026-11-30T22:12:27Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/h1-scores.json | 01df88323cd46efd389bd83f338fcc574a78504926371d8280b57bca721a3b73 | 200 |
+| 2026-11-30T22:12:35Z | POST | eval-artifacts/medical/phase-08.1/memory/scripts/h1_embed.v2.py | 305209f13537050dcfaec81ab758e064c2aad40b9e5a377f922824bbfe2166fd | 200 |
+| 2026-11-30T22:12:36Z | POST | eval-artifacts/medical/phase-08.1/memory/scripts/h1_score.py | 2715ca52689d59000d4a2d4e405034b5ff7a2e73adce23991667dc06fe7aaaca | 200 |

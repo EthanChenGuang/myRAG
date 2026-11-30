@@ -63,3 +63,23 @@ After the merge of planning revision 3 (amendment paragraph 21, revision gates c
 gates commit: 33328235f65edb71ec0a1a1115f09ac6f4ef76d8
 
 MEMORY step 2 owner start: 2026-11-30
+MEMORY step 2 actual: $1.41
+
+The actual is the provider usage reported on every call (100127 texts sent) times the research table unit prices; a free-token allowance on the Voyage account may make the charged amount lower. Every vector is kept in the private directory under the sha256 of the text sent and the model id.
+
+## H1, embedder headroom at rerank depth (provisional)
+
+Scored locally on the 266 answerable items of the selection population (golden v1, machine-drafted, 319 evidence spans, 3 spans without a matching chunk count as missed). Each pool fuses a BM25 ranking of the export with one model's dense ranking (reciprocal rank fusion, k 60, 200 per leg). A span is found when a chunk of its document in the top k contains its normalised quote or 80 percent of the quote's word tokens. Paired bootstrap against the default pool on recall at 50, 10000 resamples, seed 20261128; the reading is the 95 percent interval of the mean difference.
+
+H1 default: recall@50=0.883 recall@100=0.908
+H1 M10: recall@50=0.908 recall@100=0.936 vs default shown better
+H1 M2: recall@50=0.898 recall@100=0.919 vs default no difference shown
+H1 M1: recall@50=0.887 recall@100=0.904 vs default no difference shown
+H1 M4: not run (owner decision)
+
+The M4 embeddings stopped twice on an HTTP 521 from the router (its upstream unavailable), the second time after 23946 of 25305 texts; the owner had decided at about 22:01Z to resume once and to stop on a second failure, so the model has no numbers. Differences on recall at 50 against the default pool, with the 95 percent interval, are +0.024 [+0.004, +0.047] for M10, +0.015 [+0.000, +0.034] for M2 and +0.004 [-0.015, +0.023] for M1 (number file).
+
+headroom: shown (default pool recall at 50 = 0.883)
+headroom status: provisional (formal reading: plan 08.1-21)
+
+provisional headroom recorded
