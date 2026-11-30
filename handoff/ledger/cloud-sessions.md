@@ -1533,3 +1533,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:45Z OWNER: "OpenRouter 设置好了" -> M-6: all training-use endpoint toggles off; ZDR left off (orchestrator advice: shared account serves live sites, ZDR would disable first-party OpenAI/Anthropic). Relayed to 08.1-08.
 - 19:50Z OWNER: "加 Voyage" -> Voyage key saved as network secret api.voyageai.com (env myRAG, proxy-injected). Relayed to 08.1-08: include M10/M11 under E1 in step 2.
 - 19:52Z 08.1-08 step 1 hit stop point: export read old chunk versions (>117k rows vs 25,039); stopped, partial deleted, $0, nothing written. Fix export_chunks.v2.py (is_current+ready filters, hard stop >26,039, unbuffered log), uploaded 0b740249. Needs owner word again for rerun. M-6 recorded; Voyage M10 in step 2 (M11 not in H1).
+- 19:55Z OWNER: "开始这一步" (rerun MEMORY step 1 with v2 export). Relayed. Owner asked what Voyage is and why DeepInfra not run.
