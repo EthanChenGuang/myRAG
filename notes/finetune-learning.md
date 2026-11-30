@@ -196,3 +196,8 @@ uv run python scripts/demo_finetune_local.py --skip-run   # 只打印步骤说�
 - **讲到**：3.1–3.8 讲义已全部写出；小测 **未答**。
 - **停在哪**：停在 **3.8 小测**；尚未进入任何 dry run / generate / filter 执行。
 - **owner 下一步**：（1）在聊天里回答 3.8 五道题；（2）确认前置：plan 08 `headroom: shown`、consent、E6 allowed、FT-DATA cap、step 1 export 与 `train-role check = 0`；（3）口头 **「开始 generate dry run」** 后，由调度员派执行子会话跑上节命令（projection，$0），带回 `generation projection` 数字再教 filter dry run 与是否启动 step 2。
+
+## 第 3 课小测（本会话，2026-11-30）
+- Q1 ✓（跨语言是 15%）；Q2 ✓；Q3 △（规则筛四类：长度/语言、照抄、重复、撞评测题；评委是 Claude API 的 claude-sonnet-5-5，看"只凭这段能否回答"，把握 ≥0.7）；Q4 未答，已讲（三笔钱共用一个上限，先算齐免得 mine 时没钱；审计预算 = 过滤估价 ÷ 生成条数 × 50）；Q5 ✓（补：记录写 fine-tune arm: not run (cap)）。
+- 调度员：owner 记得的"加的一步"= 14:49Z 批准的计划 08 临时 headroom 读数（机器起草的评测题），不是费用估算。粗算（约 $60 vs $10）已交规划会话；FT-DATA 改为固定种子子集、控制在 $10 内；总上限仍 $54。
+- 下一课：第 4 课 挖难负例（export-vectors、embed-queries、mine + 假负例审计）。
