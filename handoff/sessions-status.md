@@ -1,14 +1,12 @@
-# Sessions status (orchestrator session_01Jf64a4whAqBZZohmEdvkMm, new account) — 2026-11-29 23:31Z
+# Sessions status (orchestrator bc-99cb83e4 / Cursor account) — 2026-11-30 takeover
 
 | Session | Work | Branch | State |
 |---|---|---|---|
-| session_01Jf64a3rEEkZotLkkLzTae8 | /gsd-plan-phase Medical 8.1 (iter-5 fixes, D-38 FT rule, iter 6) | plan/v6-domain-tuning | running |
-| session_01Jf64a41kiQ92ygV2Hh5goX | /gsd-debug documents list pagination (max_rows 1000) | debug/documents-list-pagination (from f42acf94) | running |
-| session_01Jf64a5BnF6pxwFxCtAL9Uo | /gsd-plan-phase clickable sources (open file at page) | plan/source-links | running |
-| (archived) | /gsd-plan-phase Legal 10 v2 | plan/legal-phase10-v2 1dba22ea | PASSED; owner approval list pending |
-| (archived) | /gsd-debug documents chunk count (mig 1017) | debug/documents-chunk-count f42acf94 | done -> train 57 |
-| (archived) | /gsd-quick google select_account | quick/google-select-account ae84a88f | done -> train 57 |
+| (none running) | — | — | idle; awaiting owner env + decisions |
+| (archived) | Phase 05.5 source links | exec/05.5-12 5d1988c3 | DONE gates+SUMMARY+REVIEW/SECURITY/partial UAT; next train-builder → main |
+| (paused) | /gsd-plan-phase Medical 8.1 | plan/v6-domain-tuning a78138f8 | check7 slice A PASS; 5 t08 warnings; pass record not written; D-39 readings need owner |
+| (checkpoint) | /gsd-execute-phase Legal 10-01 | exec/10-01 b8b53e11 | blocked: rag-leg 0 env, no git, Production Branch unset |
+| (paused) | Fine-tune tutor (teach only) | learn/finetune | lessons 0–2 done; lesson 3 in progress |
 
-Open PRs: #166 (04.4 idf owner signature, docs only).
-Next: train 57 = chunk-count + pagination + google; merge on green; apply 1017 (and 1018 if used) to medical then PROD; deploy medical then PROD with the interim gate.
-Sites: PROD dpl_GxXMEfLyvY5rgVgUibzqVxCky7Go (ed1a6d7d), rollback dpl_5pjB46B4. Medical dpl_CBJifpHjEjSBrXm9EtdgAKkxubue (ed1a6d7d), rollback dpl_8TYpA42P. 1017 applied on both.
+Open PRs: none.
+Sites (from PAUSE, not re-verified — connectors missing): PROD dpl_GxXMEfLyvY5rgVgUibzqVxCky7Go (ed1a6d7d); Medical dpl_CBJifpHjEjSBrXm9EtdgAKkxubue (ed1a6d7d).
