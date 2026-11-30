@@ -28,3 +28,18 @@ headroom（计划 08 的内存检查）→ 训练用语料许可（C1 行，D-35
 - 订阅额度和 API credit 是两回事：API 调用只扣 Claude Console（platform.claude.com）里那个组织的 credit。key 要在同一个组织里建。
 - 云会话里 Anthropic 的 key 不能放 Network secrets，只能放环境变量（环境菜单 → Edit），用这个环境的所有会话和命令都能读到。建议专门建一个 key，用完删除。
 - credit 多不改变规则：FT-DATA 上限仍是登记的 10 美元，每一步仍由 owner 启动（D-38）。
+
+## 课程大纲（沿用上一位老师的 8 步，2026-11-30）
+上课方式：先讲概念 → 结合项目文件讲 → 小测验 → 答疑（可用假数据代码演示）→ 真执行时一步一命令、owner 说"开始"才跑、一起看结果。
+
+0. 值不值得做（计划 08 的 headroom：default 池 recall@50 < 0.97，且 M10/M2/M1 至少一个显著更好）
+1. 开工前三件准备：headroom 结论、选 GPU 主机（E7 记条款原文和日期）、consent
+2. 导出训练数据：只导出 TRAIN 文档，train-role 检查必须为 0（FT-2 训练租户 vs FT-1 guard 文件）
+3. 合成问题：generate + filter（先 dry run 估价，在 FT-DATA 上限内）
+4. 挖难负例：export-vectors、embed-queries、mine（假负例审计）
+5. 基座 zero-shot 打分（Qwen3-0.6B / bge-m3 / multilingual-e5），按规则选最高的
+6. 训练（kit → train，1 轮，FT-TRAIN 上限内）
+7. 评估：tuned 对 base，留出部分 Recall@10，±0.02 误差带；计划 15 到此为止
+8. 上线（以后另做）：endpoint、ft-a-1024 槽位、reembed、对比证据、激活
+
+进度：第 0、1 步已讲过；三道小测未答。
