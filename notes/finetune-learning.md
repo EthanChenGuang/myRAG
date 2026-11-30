@@ -207,3 +207,8 @@ uv run python scripts/demo_finetune_local.py --skip-run   # 只打印步骤说�
 - 澄清：headroom 用 golden v1 的选择用题（476 道机器起草，证据也是机器标的，只用来挑方案；计划 16 由评审人抽查其可靠性）；最终结论用评审人亲手写的真实题集（D-21）。第 3 步生成的是 TRAIN 片段上的单片段练习题；第 5、7 课用的是其中 test 10%。
 - 第 5 课：Q1 ✓；Q2 ✓；Q3 ✓（并列取靠前的 base-2）；Q4 △（要写 not run (owner decision)，并立刻关机、按账单记实际花费）；Q5 △（启动的是 owner；按小时计费所以 uncertain，uncertain 视同 ≥$3 → owner 启动；D-38 本来也要求）。
 - 下一课：第 6 课 训练。
+
+## 第 6、7 课小测（2026-11-30）
+- 第 6 课：Q1 ✓（同一批 256 题里其他题的正确片段 + 5 个难负例）；Q2 已讲（学习率 = 每次调整幅度；吉他调弦比喻；太大 → 灾难性遗忘）；Q3 ✗ → no_duplicates 防的是批内假负例（同一片段既是正例又是负例），不是泄露；Q4 ✓（整个 kit 拒绝；三道防泄露关卡：train-role → kit → train）；Q5 ✓。
+- 第 7 课：澄清"零件测试 vs 整车测试"（计划 15 只测向量模型；hybrid/重排/属性头在计划 09–14 和以后的上线那一波用 golden 题测）。Q1 △（微调后 vs 它自己的基座，Recall@10）；Q2 ✓（within band）；Q3 ✓；Q4 ✓（防遗忘）；Q5 已讲（better beyond band 只表示值得进入上线那一波）。
+- 课程第 0–7 步讲完。
