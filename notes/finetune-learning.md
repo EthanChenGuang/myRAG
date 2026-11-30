@@ -221,3 +221,7 @@ uv run python scripts/demo_finetune_local.py --skip-run   # 只打印步骤说�
 - 八个 not-run 原因：headroom not measured / no headroom / no licensed training corpus / owner decision / egress decision / cap / training guard / mining audit。
 - 钱：FT-DATA 上限 $10（Claude 生成+过滤+审计，用 owner credit；全量约 $60 → 改抽样）；FT-TRAIN 上限 $15（租 GPU，按小时，uncertain）。每一步 owner 说"开始"（D-38）。
 - 外发：E6 Anthropic、E3 OpenAI、E7 GPU 主机、E8 下载基座（不发文字）。
+
+## 总复习测验结果（2026-11-30）
+8 题基本全对。需要记住的细节：审计门槛是 15%（不是 16%）；no_duplicates 说的是"同一批"里的重复文本；第 7 课写 `fine-tune bundle reading: better beyond band`（+0.03 > 0.02）；train-role 读到 1 → 写 not run (training guard)、报告数字、不改 bundle、查清后从头重新导出（混进来的是 SELECT 或 VERDICT 文档）。
+课程第 0–8 步和总复习完成；之后等计划 01（决定清单）和计划 08（headroom）的进展，真正执行时一步一步来。
