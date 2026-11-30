@@ -20,3 +20,17 @@ ready before the batch: 789 of 790
 - All 24 functions read by the query carry an empty search path; no client role holds execute on any of them.
 - The one manifest file without a current ready document has two deleted document rows and none current (reason kind: deleted). The share 789 of 790 is above 99%, so no completion batch is planned.
 - The step 2 reads also included the download and listing of the private eval bucket (manifest and golden v1 source), the column names of the document table, and a status probe of the command route; they are in the operations log.
+
+## Owner start and task 1
+
+READINESS owner start: 2026-11-30
+
+trunk commit: ed1a6d7d94b143ee6709f96ef1ca1895b7d4ea6f
+migrations applied: none
+re-apply: no error
+G04-1: pass
+G04-2: pass
+grants coverage: objects=17 applied names=0 applied names missing=0
+phase 9 request 15: met in G04-2
+
+Owner word for sheets A, B and C (prose): "开始 04 的 A、B、C", written in the orchestrator session at about 21:15Z on 2026-11-30 and relayed by the orchestrator. Sheet A had nothing to apply. In sheet B the relex dry run reported 0 rows to update, so the relex write was skipped. Enabling the statistics was not run by this session: the session's permission guard refused the write, and it is handed back to the owner.

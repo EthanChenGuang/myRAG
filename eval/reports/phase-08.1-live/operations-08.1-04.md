@@ -15,5 +15,9 @@ target ref8: e9539992
 | 2026-11-30T15:34:47Z | POST | management api, database query read-only | task 3 prepare: organisations with document and member counts (ids only) | 201 |
 | 2026-11-30T15:35:21Z | POST | storage, private eval bucket (service role, read) | task 3 prepare: object listing of the bucket root (names only) | 200 |
 | 2026-11-30T15:36:17Z | local | command probe `npm run rag:lexstats -- status --tenant <eval tenant>` (status command, writes nothing) | command route probe: route available in this session; statistics not enabled | exit 0 |
+| 2026-11-30T21:16:28Z | local | command (sheet B1) `npm run rag:relex -- --tenant <eval tenant> --dry-run` | refused at start: the server environment check wants OPENAI_API_KEY; no database call | exit 1 |
+| 2026-11-30T21:16:51Z | local | command (sheet B1) same, with a placeholder OPENAI_API_KEY (presence check only; relex makes no model call) | refused at start: NEXT_PUBLIC_SUPABASE_ANON_KEY missing; no database call | exit 1 |
+| 2026-11-30T21:17:15Z | local | command (sheet B1) same, with placeholders for OPENAI_API_KEY and NEXT_PUBLIC_SUPABASE_ANON_KEY (presence checks only) | dry run, nothing written; total would update 0, so B2 (relex write) is skipped | exit 0 |
+| 2026-11-30T21:19:30Z | local | command (sheet B3) `npm run rag:lexstats -- enable --tenant <eval tenant>` | not started: refused by the session's permission guard before it ran; handed back to the owner | not run |
 
 deployment lock: taken
