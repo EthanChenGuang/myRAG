@@ -28,3 +28,15 @@ Notes on task 1 (prose; no check reads these sentences):
 - Only after the addendum line was written did step B read the question column. The name filter is G06-3: the question, with case and accents folded and punctuation as spaces, contains the product's listed name or one of its listed active substances (names shorter than four characters ignored) as whole words.
 - Only 24 of the 498 documents are in manifest v1, so the fitting part on the present corpus is 6 items, far below the 51 of G06-5.
 - The candidate documents are the documents of name-filter items that are not in manifest v1 and not in a `TRAIN` or `SELECT` group (230 documents of 230 products; a product with two codes counts once among the 182 groups). With them, 330 items would pass the first three filters. Tokens use the inventory's mean of about 14,127 tokens per manifest document; the cost uses the active embedding profile's price ($0.02 per million tokens, row E3) and is rounded up to the cent. Parsing is local; whether the ingest also captions images with a paid vision model is not established, which the owner's sample dry run shows before any batch.
+
+## Task 2: owner decision on the corpus addition
+
+corpus addition for the benchmark: add (2026-11-30)
+
+Notes on task 2 (prose; no check reads these sentences): the owner's word "add" was given in the orchestrator session on 2026-11-30 at about 22:04Z, after being shown the two count lines above, the projected cost, the cap stop of the sample dry run, the move to manifest version 2 for every arm and both references, and that the ingest is a site write the owner starts. The orchestrator relayed it to this session.
+
+## Task 3: addition, benchmark file and sample pack
+
+Cap check (prose; no check reads these sentences): the projected cost of the addition candidates, $0.07, is under the approved cap of $1.00, so there is no cap stop before the download. Requests of step 2, fixed before the step: one request per candidate document, its summary of product characteristics from the agency's document link named in the public listing of row T1, one at a time and at least 0.7 seconds apart.
+
+BENCH step 2 estimate: $0.00 (download; agency; items=230; certain; read-only; run=addition-download)
