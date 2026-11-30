@@ -54,3 +54,10 @@ The draw was made once, before anything was ingested, from the `TRAIN` list of p
 
 training subset limit: $66.00 (60 percent of cap $10.00 + credit $100.00; 2026-11-30)
 training subset: seed=20261130 groups=49 of 64 documents=386 chunks=11878 local estimate=$65.37 projected pairs=35634 minimum pairs=1280
+
+Owner words relayed by the orchestrator (2026-11-30, about 22:31Z, original "组织建好了，开始 ingest 试运行，开始 consent"): the organisation was created by the owner in the rag-med interface; the ingest dry run and the consent grant are started.
+
+FT-DATA owner start: 2026-11-30
+FT-DATA command organisation owner start: 2026-11-30
+
+The organisation was looked up read-only by its name: exactly one match, created 2026-11-30 22:28:15Z, one member with the role owner, no documents. Its id is the tenant key of this arm (training tenant `o:71bd9aa6…`; the full id is in the private sheet).

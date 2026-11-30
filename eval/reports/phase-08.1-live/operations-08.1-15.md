@@ -21,3 +21,10 @@ Before the first owner start, the session read the private evaluation files it n
 | 2026-11-30T22:05:51Z | GET | eval-artifacts/medical/medical-eval-2026-11-26.tgz | c6a6d60b434d73452ff47997777e8098c8222b7aa332c7b3090b0fdef3d242e1 | 200 |
 | 2026-11-30T22:20:02Z | GET | https://www.runpod.io/legal/terms-of-service (FT-TRAIN step 1, owner start 2026-11-30) | b57cf1a2e56d476bb9c4fc26f14f2c2ddaa71e28dae379db86f30b4f66f179ed | 200 |
 | 2026-11-30T22:20:34Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/host-terms/runpod-terms-2026-11-30.html | b57cf1a2e56d476bb9c4fc26f14f2c2ddaa71e28dae379db86f30b4f66f179ed | 200 |
+| 2026-11-30T22:28:54Z | GET rest/v1/organizations (name of the training organisation) | read | rows 1 | 200 |
+| 2026-11-30T22:29:04Z | GET rest/v1/organizations (owner of the eval organisation) | read | rows 1 | 200 |
+| 2026-11-30T22:29:04Z | GET rest/v1/documents (training organisation, limit 1) | read | rows 0 | 200 |
+| 2026-11-30T22:29:04Z | RPC rag_access_enforced | read | false | 200 |
+| 2026-11-30T22:29:30Z | GET auth/v1/admin/users (two owner ids; only provider and creation day read) | read | rows 2 | 200 |
+| 2026-11-30T22:30:00Z | GET rest/v1/organization_members, organizations (training organisation membership) | read | rows 1 | 200 |
+| 2026-11-30T22:31:00Z | GET rest/v1/ingestion_jobs, ingestion_batches (open jobs before the dry run) | read | queued 3 | 200 |
