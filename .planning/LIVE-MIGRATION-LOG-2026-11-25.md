@@ -573,6 +573,22 @@ Neither file has a `.single-tenant`/`.multi-tenant` variant, and no migration nu
 - No merge-fix commits, no migration renumbering.
 - `rag-sidecar/tests/test_preflight_hidden_text.py::test_off_makes_no_check_and_sends_and_records_exactly_what_it_did_before` (03.2-36) failed once in the full sidecar run and passed on every rerun: it compares job dumps that include the parse attempt's wall-clock `ms`. Left as is; flagged for a follow-up.
 
+## Train 58: Phase 05.5 source links (to apply after train 58 reaches `origin/main`)
+
+Branch `ci/merge-train-58`, built on `origin/main` ed1a6d7d (2026-11-30); merged `origin/exec/05.5-12` at 5d1988c3 (plans 05.5-01 through 05.5-12 SUMMARY, `05.5-REVIEW` / `05.5-SECURITY` / `05.5-UAT`). Nothing below has been applied live yet; the orchestrator applies it after the train merges.
+
+### Merged branch
+| Branch | Plans | Migration |
+|---|---|---|
+| `exec/05.5-12` | 05.5-01 .. 05.5-12 (source links: signed originals, availability API, UI) | **N/A** (no `supabase/migrations/*` in this phase) |
+
+### Migrations to apply live, in order
+N/A — Phase 05.5 introduces no new migration files. Deploy is app-only (`RAG_SOURCE_LINKS=false` by default reproduces pre-05.5 behaviour).
+
+### Merge notes
+- Merge from `origin/exec/05.5-12` into `ci/merge-train-58`: **no conflicts** (ROADMAP.md and `plan/injection-defense-layer2` additive rule not needed).
+- Merge commit: `87a4486e88085f5ff15b36b1380d557fe4c47ed5`.
+
 ## Train 24: 0822, 0851-0854, 0410 r9 and 0471 (to apply after train 24 reaches `origin/main`)
 
 Branch `ci/merge-train-24`, built on `origin/main` 4b05dade (train 23, PR #106). Nothing below has been applied live yet; the orchestrator applies it after the train merges. Production is multi-tenant.
