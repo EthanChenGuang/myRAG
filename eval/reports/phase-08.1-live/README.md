@@ -13,3 +13,9 @@ golden v1 sha256: a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f3
 reference (a): shipped defaults, m0-default.json
 reference (b): replay of the recorded query-side values on the medical index
 registration pushed: yes (origin/exec/08.1-02)
+
+After the merge of planning revision 2 (gates amendment paragraphs 19 and 20, revision gates commit 7c894ae9) into the branch of plan 08.1-08, the registration in force is the merge commit below (R0-3: the last line counts).
+
+gates commit: 54cd855924e07ae31689b7035cfb8b5a3cbf864a
+SHA256SUMS sha256: dc10523ff6291f0ddc758a30e2ea867178c057ede09fae96c60e4441d7e68d57
+gates file sha256: 5d33635a995cfab7f591b947e11a190089e079f7841b85e0f74459fd6469f949

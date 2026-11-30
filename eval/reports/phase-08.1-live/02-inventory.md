@@ -120,3 +120,7 @@ reference (b) recorded
 Notes on task 3 (prose; no check reads these sentences):
 
 - Values from the last N10 line of `01-decisions.md`. The ingest pipeline differed from the registered `legacy`; the gates amendment of 2026-11-30 on the ingest pipeline wrote `unified` into the reference file and the arm files before this block. The other eleven equal the registered files.
+
+After the merge of planning revision 2 into the branch of plan 08.1-08, the registration in force (R0-3):
+
+gates commit: 54cd855924e07ae31689b7035cfb8b5a3cbf864a
