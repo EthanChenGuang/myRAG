@@ -1566,3 +1566,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 22:37Z 08.1-06 Part A failed (dry-run sample needs docling extra; 3 jobs queued with retries exhausted; $0). Merged gates 3d7355c0. DECISION: 06 keeps worker slot until 23:30Z: install docling, rerun Part A (tool path for stuck jobs), release. 15 starts its worker after.
 - 22:49Z 08.1-06 Part A done: projection $0.031 (embeddings only), 3087 pages, ~49 min worker time; worker stopped, batch 9d3052e3 pending, 12 dry_run jobs ready. Slot -> 08.1-15 dry run now. 06 Part B waits for owner start + slot.
 - 22:52Z OWNER: "开始 06 的 Part B 和 C" -> relayed; 06 queued behind 15 (slot).
+- 23:05Z 08.1-15 dry run: 386 files ~4,760 pages, $0.048, 0 dup. OWNER: "开始 ingest 正式，开始导出" -> real batch (budget raised to $0.10 by orchestrator, told owner), consent, export. 15 holds slot; 06 next.
