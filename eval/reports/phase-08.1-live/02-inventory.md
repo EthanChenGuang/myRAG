@@ -68,4 +68,19 @@ inventory recorded
 - The eval route switch reads false, while its scope and secret are set.
 - Token counts use the encoding of the ingest code (cl100k_base); chunk text was counted in memory and not kept.
 - Lexical switches (dictionary, stemming) are unset on the deployment, so the effective version is 2; every ready chunk is at version 2.
-- Step 2 (the restore of golden v1) is not yet run: the download from the private bucket needs a credential this session does not hold. See `08.1-02-CHECKPOINT.md`.
+- Step 2 (the restore of golden v1) was first blocked on a credential (see `08.1-02-CHECKPOINT.md`); the owner added it to the session environment on 2026-11-30.
+
+## Step 2: restore of golden v1
+
+LIVE-02 step 2 estimate: $0.00 (read; supabase; items=1; certain; read-only; run=golden-restore)
+
+LIVE-02 step 2 actual: $0.00
+
+## Task 2: counts of golden v1 (stopped at the contract check)
+
+golden v1 sha256: a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f
+
+Notes (prose; no check reads these sentences):
+
+- The restored file is the frozen file of the eval archive, unchanged; it sits in the git-ignored private directory. The corpus manifest was copied unchanged into the same directory.
+- Contract validation against the item contract of the repository fails on every line: the frozen file uses the archive's own schema, with no tool label for the split, no provenance and no review state. The counts this task asks for by those three fields cannot be read from the file. See `08.1-02-CHECKPOINT.md`, blocker 3.

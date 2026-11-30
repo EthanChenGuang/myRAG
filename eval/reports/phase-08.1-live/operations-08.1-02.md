@@ -36,3 +36,4 @@ target ref8: e9539992
 | 2026-11-30T14:55:28Z | POST | management api, database query read-only | private export of document id, source key and status (no text) | 201 |
 | 2026-11-30T14:55:52Z | POST | management api, database query read-only | search path setting of the rag functions | 201 |
 | 2026-11-30T14:56:23Z | POST | management api, database query read-only | chunk language labels, lexical version and chunking profile of the eval tenant | 201 |
+| 2026-11-30T15:05:05Z | GET | storage, private eval bucket (service role, read) | download of the frozen eval archive holding golden v1 (one object) | 200 |
