@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "signed_url_ttl_seconds": 120,
+  "max_document_ids": 100,
+  "max_page": 100000
+}
