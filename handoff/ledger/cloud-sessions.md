@@ -1550,3 +1550,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 22:00Z base/08.1-w4 cce6c187 pushed (08-v2 88b460e1 incl rev3+golden, + 04 b278c423; no conflicts; self-test 2956/0). 05 can start; 06 continues.
 - 22:01Z OWNER: "a" -> resume M4 in same step-2 run (~$0.02). Relayed.
 - 22:01Z Dispatched 08.1-15 fine-tune (opus) session_01Jf64a3NVs83s6PAJPqZ5YY: waits for 08.1-08 SUMMARY, then exec/08.1-15-v2 = base/08.1-w4 + exec/08.1-08-v2; first checkpoint = task 1 + N3 host/E7 options; credit steps deadline 12-02; parallel requests in one process.
+- 22:02Z 08.1-06 CHECKPOINT exec/08.1-06 eaf60bbb: benchmark fit only 6 of 861 items on manifest v1 (24/498 docs in corpus). Owner decision: add 230 public docs (182 groups, ~3.25M tokens, ~$0.07 embeddings; caption cost TBD by dry run; ingest = owner-started site write) -> manifest v2 for all arms; or no addition -> no fit. Recommended add.
