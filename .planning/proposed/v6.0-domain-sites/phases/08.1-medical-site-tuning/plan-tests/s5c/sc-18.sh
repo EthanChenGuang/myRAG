@@ -288,3 +288,10 @@ t N16-18t PASS 18-3 "the record with scorecard tables whose rows begin with the 
 { cat "$work/18-better.md"; tab18; echo '| S-4 | pass | 0.03 |'; } | rec 18-scorecard.md
 t N16-18f FAIL 18-3 "a table row that begins with a rule id and its reading"
 cp "$work/18-better.md" "$repo/$L/18-scorecard.md"
+# a line read only through 'implies ... has', with a pattern that admits several values: a second gated line of one K1 read
+{ h18; s0; start18; reads18 yes ran; tail18 6; echo 'CAND.K1 gate_population=real gated=5'; } | sed 's/^S-0 benchmark file: .*/S-0 benchmark file: sha256 matches/' | rec 18-scorecard.md
+num18 null 0 true 0.06 "${n_k1[@]}" "${n_k2[@]}" > "$J18"; ledger "${l_k1[@]}" "${l_k2[@]}"
+t H-18f1 FAIL 18-2 "two gated lines of the candidate's K1 read with different counts"
+{ h18; s0; start18; reads18 yes ran; tail18 6; } | sed 's/^S-0 benchmark file: .*/S-0 benchmark file: sha256 matches/' | rec 18-scorecard.md
+t H-18t PASS 18-2 "the truthful record: one gated line for each K1 read"
+mk18 better

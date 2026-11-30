@@ -237,3 +237,11 @@ t 16e5 FAIL 16-2 'plan 06 ended with BENCH not run, and the kind names another r
 t 16e6 FAIL 16-2 'plan 06 ended with BENCH not run, and no kind line stands'
 b_nofit
 { f1; ok2; echo "$KN"; } | rec 16-real-set.md
+# a line read only through 'implies ... has', with a pattern that admits several values: a second sample line with another count
+b_built
+{ f1 26; echo 'benchmark sample: answerable alone 3 of 30'; } | rec 16-real-set.md
+t H-16f1 FAIL 16-1 "two benchmark sample lines with different counts"
+f1 26 | rec 16-real-set.md
+t H-16t PASS 16-1 "the truthful record: one sample line"
+b_nofit
+{ f1; ok2; echo "$KN"; } | rec 16-real-set.md

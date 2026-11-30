@@ -104,3 +104,11 @@ t N16-12t PASS 12-2 "the record with a table whose rows begin with the word 'arm
 { b12; tab12 '' ' run'; } | rec 12-dictionary-arm.md
 t N16-12f FAIL 12-2 "a table row that begins with the key of a run line"
 b12 | rec 12-dictionary-arm.md
+# a line read only through 'implies ... has', with a pattern that admits several values (noted by stage 8b for its plans 07 and 09,
+# checked here for task 2): a second line of the key with another value
+{ b12; echo 'V5 traces with an expansion: 7 of 300'; } | rec 12-dictionary-arm.md
+t H-12f1 FAIL 12-2 "two 'traces with an expansion' lines of one arm with different counts"
+{ b12; echo 'V5 no-answer slice vs REF-B: correct_refusal_rate -0.090 [-0.140, -0.040] beyond band'; } | rec 12-dictionary-arm.md
+t H-12f2 FAIL 12-2 "two no-answer slice lines of one arm, one within band and one beyond band"
+b12 | rec 12-dictionary-arm.md
+t H-12t PASS 12-2 "the truthful record: one line of each for each arm that ran"
