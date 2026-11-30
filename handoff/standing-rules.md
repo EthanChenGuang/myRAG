@@ -143,3 +143,7 @@ Still requires the owner in person (queue these for the morning):
 # Legal plan set approved (owner, 2026-11-29 ~23:33Z, in person, orchestrator session, "批准Legal")
 - Approves the Legal phase 10 plan set v2 (plan/legal-phase10-v2 1dba22ea): 23 plans, gates G1-G17 and V-1-V-15, carry list 69 rows, and the relayed items B1-B5, queued points C6-C12, revision-10 points D13-D16 as listed in the planner's approval list (ledger 23:16Z).
 - Orchestrator reading: this also answers OWNER-STEPS decision 1 (milestone) = approve. Still open and asked when 10-01 runs: D-01 project creation by the owner (myrag-legal in the Pro org, rag-leg on Vercel), decision 25 per cap (~$141.50 new caps), and rows 19-44 left open.
+
+# Orchestrator scope (owner, 2026-11-30 ~08:50Z, in person)
+- Owner: "你的这个 session 只是调度。你不要去亲自做开发计划的工作，而要去生成不同的 subagent 来做相应的工作，这样会节省 token。你的工作只是调度。"
+- The orchestrator session only dispatches, merges on green, deploys, and keeps the ledger. Research, planning, code reading/explaining, train building and any multi-file lookup go to a sub-session or subagent. Keep its own tool calls to status checks, merges, deploys and short ledger writes.
