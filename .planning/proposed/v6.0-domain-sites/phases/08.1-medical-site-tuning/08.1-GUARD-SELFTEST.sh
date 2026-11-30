@@ -2133,7 +2133,7 @@ t P20-t8 PASS "ok copied (1 patterns)" "the fine-tune record copies the provisio
 { cat "$rec/p20-m1.md"; echo 'formal headroom: shown (default pool recall at 50 = 0.912)'; } > "$rec/p20-m2.md"
 t P20-f23 FAIL "with another value than the line the check reads" "two formal headroom lines" chk one "$rec/p20-m2.md" 'formal headroom: not shown \(default pool recall at 50 = [01]\.[0-9]+\)'
 { cat "$rec/p20-m1.md"; echo 'headroom confirmation: confirmed (same export)'; } > "$rec/p20-m3.md"
-t P20-f24 FAIL "expected exactly one line" "a confirmed and an overturned confirmation line in one in-memory record" chk one "$rec/p20-m3.md" 'headroom confirmation: (confirmed \((same export|re-measured)\)|overturned \(re-measured\)|not made \((owner decision|cap)\))'
+t P20-f24 FAIL "found 2 line(s): headroom confirmation" "a confirmed and an overturned confirmation line in one in-memory record" chk one "$rec/p20-m3.md" 'headroom confirmation: (confirmed \((same export|re-measured)\)|overturned \(re-measured\)|not made \((owner decision|cap)\))'
 # the mode 'provisional'
 pv='results: provisional (no reviewer)'
 echo 'M2: pending; a reviewer is being sought (2026-11-30)' > "$rec/p20-d1.md"
