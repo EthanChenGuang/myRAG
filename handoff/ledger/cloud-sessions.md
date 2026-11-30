@@ -1532,3 +1532,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:37Z OWNER (this session): "开始这一步" -> MEMORY step 1 (export) owner start 2026-11-30; relayed verbatim to 08.1-08 session_01Jf64a2JR1owSR6sbURrxEA.
 - 19:45Z OWNER: "OpenRouter 设置好了" -> M-6: all training-use endpoint toggles off; ZDR left off (orchestrator advice: shared account serves live sites, ZDR would disable first-party OpenAI/Anthropic). Relayed to 08.1-08.
 - 19:50Z OWNER: "加 Voyage" -> Voyage key saved as network secret api.voyageai.com (env myRAG, proxy-injected). Relayed to 08.1-08: include M10/M11 under E1 in step 2.
+- 19:52Z 08.1-08 step 1 hit stop point: export read old chunk versions (>117k rows vs 25,039); stopped, partial deleted, $0, nothing written. Fix export_chunks.v2.py (is_current+ready filters, hard stop >26,039, unbuffered log), uploaded 0b740249. Needs owner word again for rerun. M-6 recorded; Voyage M10 in step 2 (M11 not in H1).
