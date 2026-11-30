@@ -76,11 +76,47 @@ LIVE-02 step 2 estimate: $0.00 (read; supabase; items=1; certain; read-only; run
 
 LIVE-02 step 2 actual: $0.00
 
-## Task 2: counts of golden v1 (stopped at the contract check)
+## Task 2: counts of golden v1
 
 golden v1 sha256: a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f
+golden v1 contract: valid
+items: 476 (answerable 407, no-answer 69, multi-evidence 87)
+selection population: 320 (answerable 266, no-answer 54)
+item-id rule agrees with split: 476 of 476
+review_status: approved=0 draft=476 rejected=0
+include-drafts needed: yes
+split: dev=320 test=156
+provenance: synthetic_fixture=0 claude_draft=476 ragas_generated=0 human=0 production=0 historical=0 paraphrased=0
+manifest v1 sha256: 909431e0dc8a1df5883b932f9ed2c5d63734bac02e5483feb1d35d4e1c6aaf8b files=790 groups=100 (train 80, test 20)
+golden v1 evidence documents: in train groups 0, in test groups 113, unmatched 0
 
-Notes (prose; no check reads these sentences):
+golden v1 recorded
 
-- The restored file is the frozen file of the eval archive, unchanged; it sits in the git-ignored private directory. The corpus manifest was copied unchanged into the same directory.
-- Contract validation against the item contract of the repository fails on every line: the frozen file uses the archive's own schema, with no tool label for the split, no provenance and no review state. The counts this task asks for by those three fields cannot be read from the file. See `08.1-02-CHECKPOINT.md`, blocker 3.
+Notes on task 2 (prose; no check reads these sentences):
+
+- The source hash above is the frozen file's, restored unchanged. The frozen file uses the eval archive's own item schema, so the contract line and every count are read from its registered private conversion (the G02-3 amendment of 2026-11-30 on the item contract; converted file SHA-256 begins `87ee7a7d`), with the research's counting command.
+- Multi-evidence counts answerable items with more than one evidence span (87); the freeze record's 69 counts the items typed multi-passage.
+- The manifest's groups are its ATC codes. Every evidence document lies in a test group, so the train count is 0.
+- The private export of step 1 stayed in the earlier session's scratchpad; it was repeated by two read statements of the read-only query endpoint (operations log, after step 2). Both are free reads of the same kind as step 1.
+
+## Task 3: values of reference (b)
+
+reference (b) RAG_PIPELINE: confirmed v2 (2026-11-30)
+reference (b) RAG_LEXICAL_SEARCH: confirmed true (2026-11-30)
+reference (b) RAG_RERANKER: confirmed voyage (2026-11-30)
+reference (b) RAG_SUPPORTED_LANGUAGES: confirmed en,zh,it (2026-11-30)
+reference (b) RAG_PRIMARY_LANGUAGE: confirmed en (2026-11-30)
+reference (b) RAG_CONTEXT_TAGGING: confirmed true (2026-11-30)
+reference (b) RAG_INJECTION_CHECK: confirmed drop (2026-11-30)
+reference (b) RAG_RERANK_TIER_CHAT: confirmed quality (2026-11-30)
+reference (b) RAG_RERANK_VOYAGE_MODEL_BY_LANG: confirmed unset (2026-11-30)
+reference (b) RAG_INGEST_PIPELINE: corrected unified (2026-11-30)
+reference (b) generator model family: confirmed anthropic (2026-11-30)
+reference (b) system prompt set: confirmed yes (2026-11-30)
+reference (b) confirmed by the owner desk: yes
+
+reference (b) recorded
+
+Notes on task 3 (prose; no check reads these sentences):
+
+- Values from the last N10 line of `01-decisions.md`. The ingest pipeline differed from the registered `legacy`; the gates amendment of 2026-11-30 on the ingest pipeline wrote `unified` into the reference file and the arm files before this block. The other eleven equal the registered files.
