@@ -1,0 +1,22 @@
+# Phase 8.1 plan 08.1-04: readiness of the medical database and deployment
+
+This record holds counts, names, hashes and switch values only: no corpus text, no question, no answer, no prompt text and no secret value. Rules G04-1 to G04-7 of `08.1-GATES.md`; who starts a step follows R0-11 as amended (D-32). Every call is one line of `operations-08.1-04.md`.
+
+READINESS cap approved: $2.00 (2026-11-30)
+
+## Automatic steps the session started (free reads)
+
+READINESS step 1 estimate: $0.00 (read; supabase; items=1; certain; read-only; run=grants-query)
+READINESS step 1 actual: $0.00
+
+READINESS step 2 estimate: $0.00 (read; supabase+usage; items=5; certain; read-only; run=readiness-reads)
+
+ready before the batch: 789 of 790
+
+## Notes (prose; no check reads these sentences)
+
+- Both reads ran before the owner started any sheet. The applied set is empty (the inventory lists no missing migration block), so the catalog state the grants query read is the state after the empty migration sheet. Results of task 1 are written below the owner start line once the owner has started the sheets.
+- The grants file holds 17 objects: the two search functions (one signature each) and the 15 terminology functions whose names begin `rag_term_` followed by a letter. Seven internal helpers whose names begin `rag_term__` (double underscore) are refused to every role, service role included, by trunk design (migration 0472: `REVOKE ALL ... FROM PUBLIC, anon, authenticated, service_role`); they are reached only from inside the definer functions. They are stricter than G04-2 asks and are left out of the number file; the orchestrator may overrule this reading.
+- All 24 functions read by the query carry an empty search path; no client role holds execute on any of them.
+- The one manifest file without a current ready document has two deleted document rows and none current (reason kind: deleted). The share 789 of 790 is above 99%, so no completion batch is planned.
+- The step 2 reads also included the download and listing of the private eval bucket (manifest and golden v1 source), the column names of the document table, and a status probe of the command route; they are in the operations log.

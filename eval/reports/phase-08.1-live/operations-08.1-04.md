@@ -1,0 +1,19 @@
+# Phase 8.1 plan 08.1-04: operations log
+
+Purpose: readiness of the medical project and its deployment (plan 08.1-04). Access route: Supabase Management API with the proxy-injected token (D-02); Vercel read through the session's Vercel connector. The session starts free reads only (R0-11); every step that changes the medical site is on a run sheet the owner starts. One line per call: UTC time, method, endpoint kind, purpose, HTTP status. This log holds no value, no text and no credential.
+
+target ref8: e9539992
+
+| UTC time | Method | Endpoint kind | Purpose | HTTP status |
+|---|---|---|---|---|
+| 2026-11-30T15:31:35Z | GET | management api, project | target check: reference, name and region of the target (match; not a forbidden value) | 200 |
+| 2026-11-30T15:32:01Z | POST | management api, database query read-only | step 1 grants-query: catalog privileges of anon, authenticated, service_role and search path of the search and terminology functions | 201 |
+| 2026-11-30T15:32:56Z | GET | storage, private eval bucket (service role, read) | step 2: download of the frozen eval archive holding the corpus manifest and golden v1 (one object) | 200 |
+| 2026-11-30T15:33:12Z | POST | storage, private eval bucket (service role, read) | step 2: object listing of the private eval bucket (names and sizes only) | 200 |
+| 2026-11-30T15:33:42Z | POST | management api, database query read-only | step 2: column names of the document table | 201 |
+| 2026-11-30T15:34:03Z | POST | management api, database query read-only | step 2 readiness-reads: manifest files with a current ready document, tenant key, stale lexical chunks (hashes only sent, no text) | 201 |
+| 2026-11-30T15:34:47Z | POST | management api, database query read-only | task 3 prepare: organisations with document and member counts (ids only) | 201 |
+| 2026-11-30T15:35:21Z | POST | storage, private eval bucket (service role, read) | task 3 prepare: object listing of the bucket root (names only) | 200 |
+| 2026-11-30T15:36:17Z | local | command probe `npm run rag:lexstats -- status --tenant <eval tenant>` (status command, writes nothing) | command route probe: route available in this session; statistics not enabled | exit 0 |
+
+deployment lock: taken
