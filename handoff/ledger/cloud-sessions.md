@@ -1475,3 +1475,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - Legal 10-01 bc-8ff541ee ARCHIVED: exec/10-01 fe9fe1993; Vercel verify blocked; rag-leg blocked; no SUMMARY. Next: owner rag-leg + 好了.
 - Finetune tutor bc-68287021 ARCHIVED: learn/finetune 80035b98f lesson 3 notes (generate+filter); stopped at quiz 3.8; no dry-run. Owner: answer 5 quiz Qs then 开始 generate dry-run when ready (D-38).
 - ~14:58Z OWNER (bc-a06a04c1, D-38): 开始执行微调第 1 步准备和第 2 步 export. Scope: G15-1 prep + FT-DATA step 1 export only; no generate/filter/train/GPU; no tutor. Dispatched exec/08.1-15 executor.
+- Plan15 bc-9ffc0a4b CHECKPOINT: exec/08.1-15 84ee9e156; fine-tune arm: not run (headroom not measured); export skipped (no medical Supabase env). Next: P0 headroom via 08.1-08 live 08-in-memory + P0 medical URL/SERVICE_ROLE or mgmt token; then resume 08.1-15.
