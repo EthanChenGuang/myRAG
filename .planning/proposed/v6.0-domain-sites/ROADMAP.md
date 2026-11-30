@@ -81,6 +81,7 @@ Plans:
 - [ ] 08.1-08-PLAN.md — In-memory checks: embedder headroom, open rerankers, header and dictionary simulations (human)
 **Wave 6**
 - [ ] 08.1-09-PLAN.md — Query-side arms: BM25 scoring and the local reranker; the price of the alternative without the hosted reranker (human)
+- [ ] 08.1-15-PLAN.md — Fine-tune arm to the bundle evaluation, gated on headroom and the owner's host decision; beside the arm plans since owner decision D-40 of 2026-11-30, its reading reported on its own (human)
 **Wave 7**
 - [ ] 08.1-10-PLAN.md — Structure and attribute tenant data; residue read by a person; import; the open steps of checkpoint 03.3-26 (human)
 **Wave 8**
@@ -91,7 +92,6 @@ Plans:
 - [ ] 08.1-13-PLAN.md — Combined arms by the registered union rule; selection; refusal calibration measured, not applied (human)
 **Wave 11**
 - [ ] 08.1-14-PLAN.md — Answers, citations and judge; the prompt with the notice (human)
-- [ ] 08.1-15-PLAN.md — Fine-tune arm to the bundle evaluation, gated on headroom and the owner's host decision (human)
 - [ ] 08.1-16-PLAN.md — The real set: reviewer's work received, promotion, verdict population and reserve, freeze (human)
 **Wave 12**
 - [ ] 08.1-17-PLAN.md — Candidate record: every arm, the four resource classes, sensitivity read
