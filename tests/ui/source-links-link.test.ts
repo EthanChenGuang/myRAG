@@ -129,6 +129,8 @@ describe('SourceFileLink inline variant', () => {
     }
     expect(cls).not.toContain('inline-flex');
     expect(cls).not.toContain('text-sm');
+    expect(attr(html, 'translate')).toBe('no');
+    expect(attr(render(), 'translate')).toBeNull();
   });
 });
 

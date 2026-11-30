@@ -45,7 +45,16 @@ export function SourceFileLink({ documentId, page = null, kind, title = '', vari
 
   if (variant === 'inline') {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} {...handlers} className={cn(LINK_BASE, className)}>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        translate="no"
+        aria-label={label}
+        title={label}
+        {...handlers}
+        className={cn(LINK_BASE, className)}
+      >
         {children}
       </a>
     );
