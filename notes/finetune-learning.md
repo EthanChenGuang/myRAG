@@ -212,3 +212,12 @@ uv run python scripts/demo_finetune_local.py --skip-run   # 只打印步骤说�
 - 第 6 课：Q1 ✓（同一批 256 题里其他题的正确片段 + 5 个难负例）；Q2 已讲（学习率 = 每次调整幅度；吉他调弦比喻；太大 → 灾难性遗忘）；Q3 ✗ → no_duplicates 防的是批内假负例（同一片段既是正例又是负例），不是泄露；Q4 ✓（整个 kit 拒绝；三道防泄露关卡：train-role → kit → train）；Q5 ✓。
 - 第 7 课：澄清"零件测试 vs 整车测试"（计划 15 只测向量模型；hybrid/重排/属性头在计划 09–14 和以后的上线那一波用 golden 题测）。Q1 △（微调后 vs 它自己的基座，Recall@10）；Q2 ✓（within band）；Q3 ✓；Q4 ✓（防遗忘）；Q5 已讲（better beyond band 只表示值得进入上线那一波）。
 - 课程第 0–7 步讲完。
+
+## 总复习要点（2026-11-30）
+- 三套题：golden v1 评测题（机器起草 476 道，挑方案/headroom）；真实题集（评审人写，定结论）；合成题（Claude 从 TRAIN 片段生成，训练用，test 10% 做第 5、7 课评估）。
+- 两层切分：按成分组 TRAIN 64 / SELECT 16 / VERDICT 20（严格）；TRAIN 内按内容哈希 80/10/10（train/dev/test）。
+- 三条"不确定性"规则：差值区间整体 >0 才算更好（H1）；±0.02 噪声带（第 7 课）；50 抽样审计看 95% 上限 ≤15%（假负例）。
+- 三道防泄露关卡：train-role 检查=0 → kit 拒绝 test → train 前再查。
+- 八个 not-run 原因：headroom not measured / no headroom / no licensed training corpus / owner decision / egress decision / cap / training guard / mining audit。
+- 钱：FT-DATA 上限 $10（Claude 生成+过滤+审计，用 owner credit；全量约 $60 → 改抽样）；FT-TRAIN 上限 $15（租 GPU，按小时，uncertain）。每一步 owner 说"开始"（D-38）。
+- 外发：E6 Anthropic、E3 OpenAI、E7 GPU 主机、E8 下载基座（不发文字）。
