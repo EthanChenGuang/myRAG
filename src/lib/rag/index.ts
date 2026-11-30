@@ -780,6 +780,7 @@ export type { ReviewSearchHit, ReviewSearchRequest, ReviewSearchResult } from '.
 export { hashSystemPromptTemplate } from './cache/keys';
 export { cacheSourcesFromResult, scheduleCacheStore, storeCacheAnswerNow, type CacheStoreOutcome } from './cache/store-after';
 export { sourceDocumentFields, type SourceDocumentFields } from './context/source-fields';
+export { createSourcePageLookup, sourcePagesByDocument, type SourcePageField } from './context/source-page';
 export { parseSourcePage, sourceLinksEnabled, sourceLinksLimits, type SourceLinksLimits } from './source-links/config';
 export {
   originalKindOf,
