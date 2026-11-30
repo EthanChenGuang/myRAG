@@ -72,6 +72,7 @@ import {
   mintAnswerId,
   cacheSourcesFromResult,
   sourceDocumentFields,
+  createSourcePageLookup,
   hashSystemPromptTemplate,
   isCacheHitResult,
   isSemanticCacheActive,
@@ -2597,6 +2598,7 @@ Context:
     // Initialize variables for RAG
     let context = '';
     let retrievalResult: RetrievalResult | null = null;
+    const sourcePageOf = createSourcePageLookup(() => retrievalResult);
     let smallTalkTurn = false;
     let ragStartTime = 0;
     let ragDuration = 0;
@@ -4615,6 +4617,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                   title: doc.name || doc.filename || 'Document Source',
                   image_url: doc.image_url,
                   url: doc.external_url || DOCUMENT_URL_MAP[doc.name || doc.filename] || undefined,
+                  ...sourcePageOf(doc.id),
                   ...sourceDocumentFields(doc)
                 })),
                 // [FIX] Add images directly to the tool result
@@ -4636,6 +4639,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                 uploadedAt: doc.created_at,
                 explicitly_referenced: doc.explicitly_referenced || false,
                 image_url: doc.image_url,
+                ...sourcePageOf(doc.id),
                 ...sourceDocumentFields(doc)
               }))
             });
@@ -5010,6 +5014,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                 similarity: doc.similarity,
                 image_url: doc.image_url,
                 url: doc.external_url || DOCUMENT_URL_MAP[doc.name || doc.filename] || undefined,
+                ...sourcePageOf(doc.id),
                 ...sourceDocumentFields(doc)
               }))
             });
