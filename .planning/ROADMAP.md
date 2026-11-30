@@ -952,6 +952,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
 | 5.2. Grounded Answers & Output Safety (INSERTED) | 38/40 | In Progress — 1 without SUMMARY (05.2-40); 05.2-39 closed by evidence 2026-11-28 (exec/close-done-live) | - |
 | 5.2.1. Calculation Tool & Prompt Budget (INSERTED) | 16/26 | In Progress — 5 done pending merge (train only); 5 without SUMMARY | - |
 | 5.3. Evaluation Gates & Online Monitoring (INSERTED) | 49/52 | In Progress — 1 done pending merge (train only); 2 without SUMMARY | - |
+| 5.5. Source links: open the cited file at its page (INSERTED) | 0/12 | Done pending merge — 12/12 SUMMARY on exec/05.5-12; gates G-01..G-09 pass (fixture); owner live checks open | - |
 | 6. Query Layer (LlamaIndex & LangChain) | 45/46 | In Progress — 1 without SUMMARY | - |
 | 6.1. Embedding Fine-tuning Pipeline (INSERTED) | 20/20 | Executed on main | - |
 | 6.2. Query Layer Additions (INSERTED) | 11/40 | In Progress — 12 done pending merge (train only); 3 done pending merge (exec/verify only); 14 without SUMMARY | - |
