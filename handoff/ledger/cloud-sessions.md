@@ -1484,3 +1484,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - ~14:30Z OWNER: confirmed Runtime secrets on env b2252f62 (NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY); orchestrator to self-decide next. Decision: fresh visible env verify then myRAG 08.1-08 MEMORY before plan15 export (headroom B1).
 - Dispatched visible Cloud VMs (env b2252f62): myRAG env verify medical bc-b177415f; myRAG 08.1-08 MEMORY bc-ccd79849 (headroom before plan15; no plan15 dispatch until 08-in-memory ready).
 - OWNER: 派 env verify. Spawned myRAG env verify medical (new_cloud_vm b2252f62); see Agents list / latest bc id in dispatch message.
+- myRAG env verify bc-b177415f PASS partial: URL+SERVICE_ROLE set, host fsgaeysipkukqoocgzbx; ANON+OPENAI missing (export path OK); MCP needsAuth. Plan15 export unblocked on B2 only; B1 headroom still need 08.1-08 (bc-ccd79849).
