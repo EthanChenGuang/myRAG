@@ -1535,3 +1535,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:52Z 08.1-08 step 1 hit stop point: export read old chunk versions (>117k rows vs 25,039); stopped, partial deleted, $0, nothing written. Fix export_chunks.v2.py (is_current+ready filters, hard stop >26,039, unbuffered log), uploaded 0b740249. Needs owner word again for rerun. M-6 recorded; Voyage M10 in step 2 (M11 not in H1).
 - 19:55Z OWNER: "开始这一步" (rerun MEMORY step 1 with v2 export). Relayed. Owner asked what Voyage is and why DeepInfra not run.
 - 20:00Z OWNER: "加 DeepInfra" -> key saved as network secret api.deepinfra.com; relayed: M2/M1 under E5 in step 2.
+- 20:03Z MEMORY step 1 DONE: 25,039 chunks sha256 3ccec073, $0; uploaded as 5 gzip parts to medical/phase-08.1/memory/chunks.v1/ (413 on single file). Step 2 estimate $1.85 uncertain (default via OR, M10 voyage-4-large, M2 Qwen3-Embedding-8B, M1 BGE-M3, M4 me5-large); cap left >= $2.15 for 08.1-21. Sheet ready; relayed to owner.
