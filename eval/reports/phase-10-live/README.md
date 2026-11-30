@@ -67,7 +67,8 @@ decision 25 (gpu): not approved [owner 2026-11-30 10:31Z, "按建议", relayed b
 decision 25 (scorecard): approved [owner 2026-11-30 10:31Z, "按建议", relayed by the orchestrator: the orchestrator's cap proposal of 2026-11-29 (total $67), not the plan's $141.50 recommendation]
 decision 25: recorded per cap
 decision 26: (b) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
-decision 27: open (the plan's recommendation names two hosts, "RunPod Secure Cloud or Lambda", so "as recommended" picks none; asked again at plan 10-18)
+decision 27: deferred [owner 2026-11-30 11:24Z in the orchestrator chat, words "按建议", relayed by the orchestrator: no provider chosen; when plan 10-18 needs the GPU run and only if the `gpu` cap is approved, a session compares RunPod Secure Cloud and Lambda with current quotes and the owner decides]
+decision 25: final USD 67 [owner 2026-11-30 11:24Z in the orchestrator chat, words "按建议", relayed by the orchestrator: the cap lines above stand; each not-approved cap can be requested separately when its plan needs it]
 decision 28: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
 decision 29: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
 decision 32 (i) E-01: yes [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator] (recommendation: yes for verified rows; a row is used only when it is also verified in the egress register, G5-10)

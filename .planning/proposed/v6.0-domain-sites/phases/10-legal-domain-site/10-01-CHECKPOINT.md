@@ -44,10 +44,13 @@ Vercel project `rag-leg` (`prj_AZnsLF0LGy83cIqWAv7lqfLVvsgw`), in the team that 
 4. [ ] Leave Deployment Protection → Vercel Authentication on. No deploy is needed for 10-01.
 5. [ ] So a session can do the re-check: connect the Vercel connector for the account that runs the next session (Cursor desktop IDE → MCP → Vercel → authenticate), then say "rag-leg 好了".
 
-## Questions for the owner
+## Owner decisions of 2026-11-30 11:24Z
 
-- Decision 25: keep USD 67 (site-arms, index-l, scorecard, public-test, terminology), or 全部批准 USD 141.50 (adds public-dev, prompt, ft-pilot, ft-stage1, query-vectors, gpu)?
-- Decision 27: GPU host for the one training run (plan 10-18, inside the USD 25 `gpu` cap): RunPod Secure Cloud or Lambda? (Matters only if `gpu` is approved.)
+Owner in person in the orchestrator chat, 2026-11-30 12:24 Europe/Berlin (11:24Z), words "按建议", relayed by the orchestrator. No question to the owner is open for 10-01.
+
+- decision 25: FINAL USD 67 [owner 2026-11-30 11:24Z, relayed]: approved site-arms ($10), index-l ($3), scorecard ($45), public-test ($4), terminology ($5); not approved public-dev, prompt, ft-pilot, ft-stage1, query-vectors, gpu. Each not-approved cap can be requested separately when its plan needs it. The cap lines in the README stand unchanged.
+- decision 27: deferred [owner 2026-11-30 11:24Z, relayed]: no provider chosen. Only when plan 10-18 actually needs the GPU run, and only if the `gpu` cap is approved, a session compares RunPod Secure Cloud and Lambda with current quotes and the owner decides.
+- Blocker unchanged: the orchestrator read `rag-leg` at 11:22Z, 0 environment variables. The owner checklist above is still open.
 
 ## Resume
 
