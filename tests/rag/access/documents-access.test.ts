@@ -13,7 +13,7 @@ const IMAGE_RESTRICTED = '00000000-0000-4000-8000-00000000d012';
 const SCRAPE_URL = 'https://example.org/page-a';
 
 type Row = Record<string, unknown>;
-type Filter = [op: 'eq' | 'neq' | 'in' | 'is' | 'overlaps', column: string, value: unknown];
+type Filter = [op: 'eq' | 'neq' | 'in' | 'is' | 'overlaps' | 'gt', column: string, value: unknown];
 
 const state = {
   mode: 'single-tenant' as 'single-tenant' | 'multi-tenant',
@@ -43,6 +43,7 @@ function matches(row: Row, filters: Filter[]): boolean {
     if (op === 'in') return (value as unknown[]).includes(actual);
     if (op === 'is') return (actual ?? null) === value;
     if (op === 'neq') return actual !== value;
+    if (op === 'gt') return String(actual) > String(value);
     if (op === 'overlaps') return (actual as string[]).some((key) => (value as string[]).includes(key));
     return actual === value;
   });
@@ -61,7 +62,16 @@ function table(name: string) {
   const filters: Filter[] = [];
   let columns = '*';
   let head = false;
-  const selected = () => rows.filter((row) => matches(row, filters));
+  let orderBy: string | null = null;
+  let limit: number | null = null;
+  const selected = () => {
+    const found = rows.filter((row) => matches(row, filters));
+    if (orderBy !== null) {
+      const column = orderBy;
+      found.sort((a, b) => (String(read(a, column)) < String(read(b, column)) ? -1 : String(read(a, column)) > String(read(b, column)) ? 1 : 0));
+    }
+    return limit === null ? found : found.slice(0, limit);
+  };
   let update: Row | null = null;
   const run = () => {
     if (update) {
@@ -80,8 +90,18 @@ function table(name: string) {
       return builder;
     },
     abortSignal: () => builder,
-    order: () => builder,
-    limit: () => builder,
+    order(column: string) {
+      orderBy = column;
+      return builder;
+    },
+    limit(n: number) {
+      limit = n;
+      return builder;
+    },
+    gt(column: string, value: unknown) {
+      filters.push(['gt', column, value]);
+      return builder;
+    },
     update(next: Row) {
       update = next;
       return builder;
@@ -156,6 +176,15 @@ const admin = {
           }),
           error: null,
         };
+      }
+      if (fn === 'rag_document_chunk_counts') {
+        const ids = args.p_document_ids as string[];
+        const counts = new Map<string, number>();
+        for (const chunk of state.tables.document_chunks ?? []) {
+          const docId = String(chunk.document_id);
+          if (ids.includes(docId) && read(chunk, 'is_current') === true && read(chunk, 'status') === 'ready') counts.set(docId, (counts.get(docId) ?? 0) + 1);
+        }
+        return { data: [...counts].map(([document_id, chunk_count]) => ({ document_id, chunk_count })), error: null };
       }
       if (fn === 'rag_documents_visible') {
         const keys = (args.p_access_keys as string[] | undefined) ?? [];
@@ -331,7 +360,8 @@ describe('GET /api/documents (D-15, UI-SPEC decision 6)', () => {
       expect(doc).not.toHaveProperty('restricted');
       expect(doc).not.toHaveProperty('access_groups');
     }
-    expect(state.rpcCalls).toEqual([]);
+    // Only the batched chunk count (1017); no access RPC while the switch is off.
+    expect(state.rpcCalls).toEqual(['rag_document_chunk_counts']);
     expect(state.selects.filter((select) => select.table === 'documents').every((select) => !select.columns.includes('access_groups'))).toBe(true);
   });
 });
