@@ -132,6 +132,9 @@ def run8():
     scenario("C09.1-spend", "FAIL", "needs a cap line and exactly one spend line", "C5-2: the finished record next to a second spend line, under the command of task 1", cmds[0][1], files=f(plain + ["QUERY spend: $9.90"]), **kw)
     scenario("C09.1-base", "FAIL", KEYED, "C5-2: the finished record next to a second baseline hash line, under the command of task 1", cmds[0][1], files=f(plain + ["baseline ref-b sha256: " + HC]), **kw)
     later("09", "2", cmds[1][1], [("closing", plain, "query-side arms recorded: no"), ("lat", plain, "Latency V1: outside budgets"), ("price", plain, "- L0 price of no egress: not measured (not run)")], f, **kw)
+    # found in stage 8b: a latency line, which the command read only through 'implies ... has', could stand twice with two readings
+    scenario("X09-lat2", "FAIL", "does not hold: lv1 <= 1", "'latency V1: inside budgets' next to 'latency V1: outside budgets'", cmds[1][1], files=f(plain[:-1] + ["latency V1: outside budgets"] + plain[-1:]), **kw)
+    scenario("X09-lat3", "FAIL", "does not hold: ll0 <= 1", "the latency line of L0 written twice", cmds[1][1], files=f(plain[:-1] + [LAT[1]] + plain[-1:]), **kw)
     # the sentences of task 2: what stands in the table and what stands on a line of its own
     line_in_cell = [r.replace("| arm L1 | not run (cap) |", "| arm L1 | L1: not run (cap) |") for r in mix_rows]
     scenario("H09.2-line", "FAIL", "looks like", "the registered not-run line of an arm repeated in a cell of the table", cmds[1][1], files=f(title + end_mix(line_in_cell), JMIX), egress=reg_lines(NM))

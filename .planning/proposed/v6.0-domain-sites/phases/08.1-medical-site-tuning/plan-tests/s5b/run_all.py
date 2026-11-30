@@ -8,7 +8,10 @@
 2. every scenario of t01..t10 (a truthful record passes, a false record fails with the expected text);
 3. every annotated command carries the stamp of the commit that last changed the gates file or configs, and fails in
    the real tree at HEAD, where no record exists (the stamp [HEAD=absent ...]);
-4. every <automated> command of the ten plan files was run by at least one scenario that passed and one that failed.
+4. every <automated> command of the ten plan files was run by at least one scenario that passed and one that failed,
+   and by at least one scenario on a finished record of its plan (C5-2: after the last task every command is run again);
+5. every plan carries the two uniform sentences of plan check iteration 5 word for word: the last bullet of its
+   <verification> section, and the sentence on titles, sentences and table cells in a task action.
 """
 import filecmp
 import importlib
@@ -47,7 +50,7 @@ if committed != lib.ORIGINAL["licence"]:
 print("fixtures current: %s" % ("yes" if not problems else "NO"))
 
 # 2. scenarios; the commands each scenario ran are collected by wrapping lib.scenario
-ran = {}
+ran, again = {}, set()
 inner = lib.scenario
 
 
@@ -56,6 +59,8 @@ def scenario(ident, want, text, what, cmd, *args, **kwargs):
     inner(ident, want, text, what, cmd, *args, **kwargs)
     if len(lib.results) > before and lib.results[-1]:
         ran.setdefault(cmd, set()).add(want)
+        if want == "PASS" and ident.startswith("F"):  # lib.finished: the command on a finished record of its plan
+            again.add(cmd)
 
 
 lib.scenario = scenario
@@ -66,6 +71,7 @@ for n in range(1, 11):
     before = len(lib.results)
     module.run()
     getattr(module, "run4", lambda: None)()
+    getattr(module, "run8", lambda: None)()
     counts[n] = (len(lib.results) - before, sum(lib.results[before:]))
 
 # 3 and 4. every command of the plan files
@@ -84,8 +90,20 @@ for n in range(1, 11):
                     problems.append(name + ": passes in the real tree at HEAD, where no record exists")
                 if ran.get(cmd, set()) != {"PASS", "FAIL"}:
                     problems.append(name + ": not covered by a passing and a failing scenario (%s)" % sorted(ran.get(cmd, set())))
+                if cmd not in again and not lib.ONLY:
+                    problems.append(name + ": not run again on a finished record of its plan (C5-2)")
             elif "validate_configs.py" not in cmd:
                 problems.append(name + ": an <automated> command no scenario knows")
+
+# 5. the uniform sentences
+for n in range(1, 11):
+    text = (lib.PD / ("08.1-%02d-PLAN.md" % n)).read_text(encoding="utf-8")
+    blocks = lib.re.findall(r"\n<verification>\n((?:- .*\n)+)</verification>\n", text)
+    if len(blocks) != 1 or blocks[0].rstrip("\n").split("\n")[-1] != lib.UNIFORM_V or text.count(lib.UNIFORM_V) != 1:
+        problems.append("plan %02d: the last bullet of <verification> is not the uniform sentence (C5-2)" % n)
+    actions = "".join(lib.re.findall(r"<action>.*?</action>", text, lib.re.S))
+    if lib.UNIFORM_T not in actions or text.count(lib.UNIFORM_T) != actions.count(lib.UNIFORM_T):
+        problems.append("plan %02d: no task action carries the uniform sentence on titles, sentences and table cells" % n)
 
 print()
 for n, (made, good) in counts.items():

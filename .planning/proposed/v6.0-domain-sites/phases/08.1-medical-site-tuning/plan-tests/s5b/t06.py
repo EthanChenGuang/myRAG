@@ -129,6 +129,9 @@ def run8():
                                   ("add1", R6add, "split addendum 1 sha256: %s new groups=0" % HD), ("fit", R6add, "| fit on manifest v1 | kept=999 |")], f)
     later("06", "2", cmds[1][1], [("dec", R6add, "corpus addition for the benchmark: no addition (2026-12-09)"), ("cand", R6add, "Addition candidates: none")], f)
     later("06", "3", cmds[2][1], [("built", R6add, "benchmark file built: 0 items sha256 " + HD), ("ready", R6add, "- added documents ready: 1 of 180"), ("stale", R6add, "stale chunks: 40")], f)
+    # found in stage 8b: a line the command read only through 'implies ... has' could stand twice with two values
+    scenario("X06-pack2", "FAIL", "does not hold: packs <= 1", "two sample pack hash lines with different hashes", cmds[2][1], files=f(R6add + ["benchmark sample pack sha256: " + HC]))
+    scenario("X06-pack3", "FAIL", "does not hold: packs <= 1", "the sample pack hash line written twice", cmds[2][1], files=f(R6add + ["benchmark sample pack sha256: " + HB]))
     scenario("H06.1-bench", "FAIL", "with another value than the line the check reads", "a title that begins with a key: '# Benchmark: internal scoring only'", cmds[0][1], files=f(["# Benchmark: internal scoring only", ""] + R6add))
     scenario("H06.1-label", "FAIL", "with another value than the line the check reads", "a title that begins with the label, on a record that did not run: '# BENCH: the public benchmark'", cmds[0][1],
              files={**f(["# BENCH: the public benchmark", ""] + NOCAP), "01-decisions.md": nocap})
