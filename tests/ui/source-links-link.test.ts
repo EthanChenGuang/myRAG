@@ -46,8 +46,8 @@ describe('SourceFileLink row variant', () => {
     expect(attr(html, 'target')).toBe('_blank');
     expect(attr(html, 'rel')).toBe('noopener noreferrer');
     expect(visibleText(html)).toBe('Open at page 12');
-    expect(attr(html, 'aria-label')).toBe('Open Doc alpha.pdf at page 12 in a new tab');
-    expect(attr(html, 'title')).toBe('Open Doc alpha.pdf at page 12 in a new tab');
+    expect(attr(html, 'aria-label')).toBe('Open at page 12 – Doc alpha.pdf (opens in a new tab)');
+    expect(attr(html, 'title')).toBe('Open at page 12 – Doc alpha.pdf (opens in a new tab)');
     expect(html.match(/<svg/g)).toHaveLength(1);
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
     expect(html).toContain('lucide-external-link');
@@ -57,14 +57,14 @@ describe('SourceFileLink row variant', () => {
     const html = render({ page: null });
     expect(attr(html, 'href')).toBe(`/api/documents/${ID}/original`);
     expect(visibleText(html)).toBe('Open file');
-    expect(attr(html, 'aria-label')).toBe('Open Doc alpha.pdf in a new tab');
+    expect(attr(html, 'aria-label')).toBe('Open file – Doc alpha.pdf (opens in a new tab)');
   });
 
   test('other file with a page: no page in the href, download text and label, download icon', () => {
     const html = render({ kind: 'file' });
     expect(attr(html, 'href')).toBe(`/api/documents/${ID}/original`);
     expect(visibleText(html)).toBe('Download file');
-    expect(attr(html, 'aria-label')).toBe('Download Doc alpha.pdf');
+    expect(attr(html, 'aria-label')).toBe('Download file – Doc alpha.pdf');
     expect(html).toContain('lucide-download');
     expect(visibleText(html)).not.toContain('12');
     expect(attr(html, 'aria-label')).not.toContain('12');
@@ -74,13 +74,13 @@ describe('SourceFileLink row variant', () => {
     lang.current = 'zh';
     let html = render();
     expect(visibleText(html)).toBe('打开第 12 页');
-    expect(attr(html, 'aria-label')).toBe('在新标签页打开 Doc alpha.pdf 的第 12 页');
+    expect(attr(html, 'aria-label')).toBe('打开第 12 页 – Doc alpha.pdf（在新标签页打开）');
     expect(visibleText(render({ page: null }))).toBe('打开文件');
     expect(visibleText(render({ kind: 'file' }))).toBe('下载文件');
     lang.current = 'it';
     html = render();
     expect(visibleText(html)).toBe('Apri a pagina 12');
-    expect(attr(html, 'aria-label')).toBe('Apri Doc alpha.pdf a pagina 12 in una nuova scheda');
+    expect(attr(html, 'aria-label')).toBe('Apri a pagina 12 – Doc alpha.pdf (si apre in una nuova scheda)');
     expect(visibleText(render({ kind: 'file' }))).toBe('Scarica il file');
     lang.current = 'ja';
     expect(visibleText(render())).toBe('Open at page 12');
@@ -89,7 +89,7 @@ describe('SourceFileLink row variant', () => {
   test('a markup title is escaped inside the attribute and never becomes an element', () => {
     const html = render({ title: '<img src=x onerror=alert(1)>' });
     expect(html).not.toContain('<img');
-    expect(attr(html, 'aria-label')).toBe('Open &lt;img src=x onerror=alert(1)&gt; at page 12 in a new tab');
+    expect(attr(html, 'aria-label')).toBe('Open at page 12 – &lt;img src=x onerror=alert(1)&gt; (opens in a new tab)');
     expect(visibleText(html)).toBe('Open at page 12');
   });
 
@@ -109,6 +109,22 @@ describe('SourceFileLink row variant', () => {
     ]) {
       expect(cls.split(/\s+/)).toContain(token);
     }
+  });
+});
+
+describe('SourceFileLink row label in name (WCAG 2.5.3)', () => {
+  test('in en, zh and it the accessible name of every row starts with its visible text', () => {
+    for (const language of ['en', 'zh', 'it']) {
+      lang.current = language;
+      for (const props of [{}, { page: null }, { kind: 'file' as const }]) {
+        const html = render(props);
+        const label = attr(html, 'aria-label') ?? '';
+        expect(label.startsWith(visibleText(html))).toBe(true);
+        expect(label).toContain('Doc alpha.pdf');
+        expect(attr(html, 'title')).toBe(label);
+      }
+    }
+    lang.current = 'en';
   });
 });
 

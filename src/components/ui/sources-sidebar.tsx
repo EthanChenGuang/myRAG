@@ -17,6 +17,9 @@ import { useChatStore } from '@/lib/chat-store';
 import { useCitationFocusStore } from '@/lib/stores/citation-focus-store';
 import { useGhostModeStore } from '@/lib/ghost-mode-store';
 import { postSourceOpened, sourceKeyOf, sourcesMessage, traceForMessage } from '@/lib/chat/refusal-feedback-client';
+import { useSourceLinks, type OpenableSourceLinks } from '@/lib/source-links/use-source-links';
+import type { SourceLink } from '@/lib/stores/source-links-store';
+import { SourceFileLink } from './source-file-link';
 
 /**
  * D-12: a source link opened from the panel (click, Enter or middle click) sends one source-open signal for the message whose
@@ -38,6 +41,13 @@ export function sourceOpenHandlers(source: Source) {
       if (event.button === 1) signal();
     },
   };
+}
+
+/** Phase 5.5: the availability entry of a document source (lower-case id lookup), or null when no link is shown. */
+function openableLinkOf(openable: OpenableSourceLinks, source: Source): SourceLink | null {
+  if (source.type !== 'document' || typeof source.documentId !== 'string') return null;
+  const id = source.documentId.toLowerCase();
+  return Object.prototype.hasOwnProperty.call(openable, id) ? openable[id] : null;
 }
 
 const ALSO_IN_RENDER_MAX = 50;
@@ -211,6 +221,8 @@ export interface CitationSourceEntryProps {
   language: string;
   focused?: boolean;
   listHasSuperseded?: boolean;
+  /** Phase 5.5: the availability entry of the entry's document; absent or null renders no link row. */
+  fileLink?: SourceLink | null;
 }
 
 const VERSION_LABEL_MAX = 40;
@@ -264,7 +276,7 @@ function CitationVersionLine({ citation, uiLanguage, hideDate = false }: { citat
 }
 
 /** One citation in the sources panel, rendered from its snapshot as plain text nodes. */
-export function CitationSourceEntry({ source, language, focused = false, listHasSuperseded = false }: CitationSourceEntryProps) {
+export function CitationSourceEntry({ source, language, focused = false, listHasSuperseded = false, fileLink = null }: CitationSourceEntryProps) {
   const citation = source.citation;
   if (!citation) return null;
   const strings = answerQualityStrings(language);
@@ -329,6 +341,18 @@ export function CitationSourceEntry({ source, language, focused = false, listHas
               <span>{strings.documentUpdatedOrRemoved}</span>
             </p>
           )}
+          {fileLink && source.documentId && !withdrawn && !citation.unavailable && (
+            <p className="mt-3">
+              <SourceFileLink
+                variant="row"
+                documentId={source.documentId}
+                page={citation.page}
+                kind={fileLink.kind}
+                title={source.title ?? ''}
+                handlers={sourceOpenHandlers(source)}
+              />
+            </p>
+          )}
           {alsoInView && <SourceAlsoIn view={alsoInView} language={language} className="mt-2" />}
         </div>
       </div>
@@ -376,6 +400,11 @@ export function SourcesSidebar({
   const { focus, syncChat } = useCitationFocusStore(useShallow((s) => ({ focus: s.focus, syncChat: s.syncChat })));
   const citationEntries = Array.isArray(sources) ? sources.filter((s) => s.type === 'document' && s.citation) : [];
   const listedSources = citationEntries.length > 0 ? sources.filter((s) => !s.citation) : sources;
+  const openableLinks = useSourceLinks(
+    [...citationEntries, ...(Array.isArray(listedSources) ? listedSources : [])]
+      .filter((s) => s.type === 'document' && s.documentId)
+      .map((s) => s.documentId),
+  );
   const qualityStrings = answerQualityStrings(language);
   const listHasSuperseded = Array.isArray(sources) && listHasSupersededEntry(sources);
   const isFocused = (source: Source) =>
@@ -620,6 +649,7 @@ export function SourcesSidebar({
                         language={language}
                         focused={isFocused(source)}
                         listHasSuperseded={listHasSuperseded}
+                        fileLink={openableLinkOf(openableLinks, source)}
                       />
                     ))}
                   </section>
@@ -634,6 +664,17 @@ export function SourcesSidebar({
                     const hasUrl = Boolean(source.url) && !withdrawnSource;
                     const versionView = sourceVersionView(source, listHasSuperseded);
                     const alsoInView = sourceAlsoInView(source);
+                    const fileLink = withdrawnSource ? null : openableLinkOf(openableLinks, source);
+                    const fileLinkRow = fileLink && source.documentId ? (
+                      <SourceFileLink
+                        variant="row"
+                        documentId={source.documentId}
+                        page={source.page ?? null}
+                        kind={fileLink.kind}
+                        title={source.title ?? ''}
+                        handlers={sourceOpenHandlers(source)}
+                      />
+                    ) : null;
                     
                     // Create the content for the source card
                     const sourceContent = (
@@ -700,6 +741,7 @@ export function SourcesSidebar({
                           <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
                             {source.type === 'document' ? 'Document Source' : source.provider || 'Unknown Source'}
                           </p>
+                          {!hasUrl && fileLinkRow && <p className="mt-2">{fileLinkRow}</p>}
                           {!hasUrl && alsoInView && <SourceAlsoIn view={alsoInView} language={language} className="mt-2" />}
                         </div>
                       </div>
@@ -723,6 +765,7 @@ export function SourcesSidebar({
                             {sourceContent}
                           </div>
                         )}
+                        {hasUrl && fileLinkRow && <p className="px-5 pt-2">{fileLinkRow}</p>}
                         {hasUrl && alsoInView && <SourceAlsoIn view={alsoInView} language={language} className="px-5 pt-2" />}
                       </div>
                     );
