@@ -12,7 +12,7 @@ const h = await vi.hoisted(async () => {
   const fakes = await import('../../helpers/chat-route-fakes');
   return {
     ...fakes.createChatRouteHarness(),
-    decorate: null as null | ((result: RetrievalResult) => RetrievalResult),
+    decorate: null as null | ((_result: RetrievalResult) => RetrievalResult),
   };
 });
 

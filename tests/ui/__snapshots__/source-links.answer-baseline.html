@@ -1,0 +1,181 @@
+<!-- NEXT_PUBLIC_SHOW_SOURCES_ENABLED=true -->
+<div class="w-full transition-all duration-500 opacity-100"><style>
+.chat-message .copy-code-button {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: none;
+  background: #CBD5E1;
+  border: 1px solid #94A3B8;
+  border-radius: 0.25rem;
+  padding: 0.25rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.dark .chat-message .copy-code-button {
+  background: #475569;
+  border-color: #64748B;
+}
+
+.chat-message pre:hover .copy-code-button {
+  display: block;
+}
+
+.chat-message pre {
+  position: relative;
+}
+
+.chat-message .code-actions {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.chat-message pre:hover .code-actions {
+  opacity: 1;
+}
+
+@keyframes fadein {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-bounce-1 {
+  animation: bounce 0.6s infinite;
+}
+
+.animate-bounce-2 {
+  animation: bounce 0.6s infinite;
+  animation-delay: 0.2s;
+}
+
+.animate-bounce-3 {
+  animation: bounce 0.6s infinite;
+  animation-delay: 0.4s;
+}
+
+.animate-fadein {
+  animation: fadein 0.5s ease-in-out;
+}
+
+.chat-message {
+  transition: all 0.3s ease-in-out;
+}
+
+.chat-message p, 
+.chat-message h1, 
+.chat-message h2, 
+.chat-message h3, 
+.chat-message h4, 
+.chat-message h5, 
+.chat-message h6, 
+.chat-message ul, 
+.chat-message ol, 
+.chat-message li, 
+.chat-message pre, 
+.chat-message code {
+  transition: opacity 0.2s ease-in-out;
+}
+</style><div data-role="assistant" class="chat-row max-w-5xl mx-auto flex gap-6 px-6 py-4"><div class="chat-assistant-avatar shrink-0 flex items-center justify-center rounded-full text-black dark:text-white bg-transparent transition-all duration-300" style="width:36px;height:36px;position:relative;top:-4px;border-width:0.54px;border-style:solid;border-color:var(--border-color, currentColor);display:flex;align-items:center;justify-content:center"><img alt="AI" loading="lazy" width="20" height="20" decoding="async" data-nimg="1" class="undefined object-contain brightness-0 saturate-100 dark:brightness-0 dark:invert dark:saturate-100" style="color:transparent;width:21px;height:21px;transition:all 0.3s ease;display:block;margin:0 auto" src="/logos/defaults/chat-bubble.svg"/></div><div class="chat-answer inline-block max-w-[95%] w-full chat-message text-size-default font-inter" style="margin-top:0px"><div class="transition-all duration-500 pb-2 min-h-[40px]"><p class="break-words text-gray-700 dark:text-gray-300 mb-4 last:mb-0">The lumen dial rests after three notches.</p>
+<p class="break-words text-gray-700 dark:text-gray-300 mb-4 last:mb-0"><strong>Source:</strong> Doc alpha.pdf</p></div><div class="flex items-center transition-opacity duration-200 gap-1.5 opacity-0"><button class="flex items-center justify-center w-8 h-8 rounded-md transition-colors text-gray-700 dark:text-gray-400 bg-transparent hover:bg-[#FFE0D0] dark:hover:bg-[#424242] hover:text-gray-700 dark:hover:text-gray-200" aria-label="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy h-4 w-4"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></button><div class="relative" style="position:relative"><button disabled="" class="flex items-center justify-center w-8 h-8 text-gray-700 dark:text-gray-400 hover:bg-[#FFE0D0] dark:hover:bg-[#424242] hover:text-gray-700 dark:hover:text-gray-200 rounded-md transition-colors cursor-wait" aria-label="Play text to speech"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-audio-lines h-4 w-4"><path d="M2 10v3"></path><path d="M6 6v11"></path><path d="M10 3v18"></path><path d="M14 8v7"></path><path d="M18 5v13"></path><path d="M22 10v3"></path></svg></button></div><div class="relative" style="position:relative"><button class="flex items-center justify-center w-8 h-8 text-gray-700 dark:text-gray-400 hover:bg-[#FFE0D0] dark:hover:bg-[#424242] hover:text-gray-700 dark:hover:text-gray-200 rounded-md transition-colors" aria-label="Download as PDF"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text h-4 w-4"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></button></div><div class="relative" style="position:relative"><button class="flex items-center justify-center w-8 h-8 text-gray-700 dark:text-gray-400 hover:bg-[#FFE0D0] dark:hover:bg-[#424242] hover:text-gray-700 dark:hover:text-gray-200 rounded-md transition-colors" aria-label="Send to knowledge base"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-database h-4 w-4"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg></button></div></div></div></div></div>
+<!-- NEXT_PUBLIC_SHOW_SOURCES_ENABLED=false -->
+<div class="w-full transition-all duration-500 opacity-100"><style>
+.chat-message .copy-code-button {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: none;
+  background: #CBD5E1;
+  border: 1px solid #94A3B8;
+  border-radius: 0.25rem;
+  padding: 0.25rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.dark .chat-message .copy-code-button {
+  background: #475569;
+  border-color: #64748B;
+}
+
+.chat-message pre:hover .copy-code-button {
+  display: block;
+}
+
+.chat-message pre {
+  position: relative;
+}
+
+.chat-message .code-actions {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.chat-message pre:hover .code-actions {
+  opacity: 1;
+}
+
+@keyframes fadein {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-bounce-1 {
+  animation: bounce 0.6s infinite;
+}
+
+.animate-bounce-2 {
+  animation: bounce 0.6s infinite;
+  animation-delay: 0.2s;
+}
+
+.animate-bounce-3 {
+  animation: bounce 0.6s infinite;
+  animation-delay: 0.4s;
+}
+
+.animate-fadein {
+  animation: fadein 0.5s ease-in-out;
+}
+
+.chat-message {
+  transition: all 0.3s ease-in-out;
+}
+
+.chat-message p, 
+.chat-message h1, 
+.chat-message h2, 
+.chat-message h3, 
+.chat-message h4, 
+.chat-message h5, 
+.chat-message h6, 
+.chat-message ul, 
+.chat-message ol, 
+.chat-message li, 
+.chat-message pre, 
+.chat-message code {
+  transition: opacity 0.2s ease-in-out;
+}
+</style><div data-role="assistant" class="chat-row max-w-5xl mx-auto flex gap-6 px-6 py-4"><div class="chat-assistant-avatar shrink-0 flex items-center justify-center rounded-full text-black dark:text-white bg-transparent transition-all duration-300" style="width:36px;height:36px;position:relative;top:-4px;border-width:0.54px;border-style:solid;border-color:var(--border-color, currentColor);display:flex;align-items:center;justify-content:center"><img alt="AI" loading="lazy" width="20" height="20" decoding="async" data-nimg="1" class="undefined object-contain brightness-0 saturate-100 dark:brightness-0 dark:invert dark:saturate-100" style="color:transparent;width:21px;height:21px;transition:all 0.3s ease;display:block;margin:0 auto" src="/logos/defaults/chat-bubble.svg"/></div><div class="chat-answer inline-block max-w-[95%] w-full chat-message text-size-default font-inter" style="margin-top:0px"><div class="transition-all duration-500 pb-2 min-h-[40px]"><p class="break-words text-gray-700 dark:text-gray-300 mb-4 last:mb-0">The lumen dial rests after three notches.</p></div><div class="flex items-center transition-opacity duration-200 gap-1.5 opacity-0"><button class="flex items-center justify-center w-8 h-8 rounded-md transition-colors text-gray-700 dark:text-gray-400 bg-transparent hover:bg-[#FFE0D0] dark:hover:bg-[#424242] hover:text-gray-700 dark:hover:text-gray-200" aria-label="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy h-4 w-4"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></button><div class="relative" style="position:relative"><button disabled="" class="flex items-center justify-center w-8 h-8 text-gray-700 dark:text-gray-400 hover:bg-[#FFE0D0] dark:hover:bg-[#424242] hover:text-gray-700 dark:hover:text-gray-200 rounded-md transition-colors cursor-wait" aria-label="Play text to speech"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-audio-lines h-4 w-4"><path d="M2 10v3"></path><path d="M6 6v11"></path><path d="M10 3v18"></path><path d="M14 8v7"></path><path d="M18 5v13"></path><path d="M22 10v3"></path></svg></button></div><div class="relative" style="position:relative"><button class="flex items-center justify-center w-8 h-8 text-gray-700 dark:text-gray-400 hover:bg-[#FFE0D0] dark:hover:bg-[#424242] hover:text-gray-700 dark:hover:text-gray-200 rounded-md transition-colors" aria-label="Download as PDF"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text h-4 w-4"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></button></div><div class="relative" style="position:relative"><button class="flex items-center justify-center w-8 h-8 text-gray-700 dark:text-gray-400 hover:bg-[#FFE0D0] dark:hover:bg-[#424242] hover:text-gray-700 dark:hover:text-gray-200 rounded-md transition-colors" aria-label="Send to knowledge base"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-database h-4 w-4"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg></button></div></div></div></div></div>
