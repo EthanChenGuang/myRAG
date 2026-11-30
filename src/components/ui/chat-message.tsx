@@ -97,6 +97,12 @@ import { separateFollowupLines, splitFollowups } from '@/lib/chat/followups'
 import { answerQualityStrings } from '@/translations/answer-quality'
 import { RelatedQuestions } from './related-questions'
 import { ThinkingIndicator } from './thinking-indicator'
+import { SourceFileLink } from './source-file-link'
+import { SOURCE_LINKS_ENABLED } from '@/lib/source-links/flag'
+import { linkSourceLines, sourceFileIdFromHref, type SourceLineTarget } from '@/lib/source-links/source-line'
+import { sourceLineTargets, type MessageSourceTarget } from '@/lib/source-links/message-targets'
+import { useSourceLinks } from '@/lib/source-links/use-source-links'
+import type { SourceLinkKind } from '@/lib/stores/source-links-store'
 
 const IMAGE_ALLOWLIST = process.env.NEXT_PUBLIC_RAG_IMAGE_ALLOWLIST === 'true';
 
@@ -2640,7 +2646,8 @@ const TextPartRenderer = React.memo(({
   fontClasses,
   cleanToolCallMetadata,
   markerCitations,
-  markerPhase = 'final'
+  markerPhase = 'final',
+  sourceLinkTargets
 }: {
   part: ContentPart & { type: 'text' };
   index: number;
@@ -2655,6 +2662,7 @@ const TextPartRenderer = React.memo(({
   cleanToolCallMetadata: (text: string) => string;
   markerCitations?: readonly CitationMarkerTarget[];
   markerPhase?: CitationRenderPhase;
+  sourceLinkTargets?: readonly SourceLineTarget[];
 }) => {
   const rawTrim = part.text.trim();
   // Skip if original text is just JSON braces/brackets or whitespace
@@ -2711,6 +2719,9 @@ const TextPartRenderer = React.memo(({
   }, [cleanedText, inlineSourcesEnabled]);
 
   if (!cleanedText) return null;
+  const shownText = sourceLinkTargets && sourceLinkTargets.length > 0 && inlineSourcesEnabled && markerPhase === 'final'
+    ? linkSourceLines(displayText, sourceLinkTargets)
+    : displayText;
 
   return (
     <Markdown
@@ -2725,12 +2736,21 @@ const TextPartRenderer = React.memo(({
         "mt-2"
       )}
     >
-      {separateFollowupLines(typeof displayText === 'string' ? displayText : String(displayText))}
+      {separateFollowupLines(typeof shownText === 'string' ? shownText : String(shownText))}
     </Markdown>
   );
 });
 
 TextPartRenderer.displayName = 'TextPartRenderer';
+
+type LinkableSource = MessageSourceTarget & { kind: SourceLinkKind };
+const NO_SOURCE_TARGETS: MessageSourceTarget[] = [];
+
+function childrenText(children: React.ReactNode): string {
+  if (typeof children === 'string' || typeof children === 'number') return String(children);
+  if (Array.isArray(children)) return children.map(childrenText).join('');
+  return '';
+}
 
 ChatMessage = function ({
   message,
@@ -2782,6 +2802,18 @@ ChatMessage = function ({
   const answerDocuments = useAnswerRecordsStore((s) => (answerId ? s.records[answerId]?.documents : undefined));
   const withdrawnCitationKey = answerMetadata ? withdrawnCitationNumbers(answerMetadata.citations ?? [], answerDocuments ?? {}).join(',') : '';
   const citationMessageId = answerMetadata ? message.id : undefined;
+  const sourceTargets = SOURCE_LINKS_ENABLED && isAI ? sourceLineTargets(message.content, answerMetadata?.citations) : NO_SOURCE_TARGETS;
+  const openableSources = useSourceLinks(sourceTargets.map((target) => target.documentId));
+  const linkableSourceKey = SOURCE_LINKS_ENABLED && isAI
+    ? JSON.stringify(sourceTargets.flatMap((target) => {
+        const kind = openableSources[target.documentId]?.kind;
+        return kind ? [{ ...target, kind }] : [];
+      }))
+    : '';
+  const linkableSources = useMemo<LinkableSource[] | undefined>(() => {
+    const parsed = linkableSourceKey ? (JSON.parse(linkableSourceKey) as LinkableSource[]) : [];
+    return parsed.length > 0 ? parsed : undefined;
+  }, [linkableSourceKey]);
   const isGhostChat = useGhostModeStore((s) => s.isGhostMode);
   const metadataRecord = messageMetadata && typeof messageMetadata === 'object' ? (messageMetadata as Record<string, unknown>) : undefined;
   const messageTraceId = isAI && typeof metadataRecord?.ragTraceId === 'string' ? metadataRecord.ragTraceId : undefined;
@@ -4090,6 +4122,16 @@ ChatMessage = function ({
           ? <span>{children}</span>
           : <CitationChip n={n} messageId={citationMessageId} buildSources={buildCitationSources} withdrawn={withdrawnCitationKey.split(',').includes(String(n))} />;
       }
+      const sourceFileId = SOURCE_LINKS_ENABLED && isAI ? sourceFileIdFromHref(href) : null;
+      if (sourceFileId) {
+        const target = linkableSources?.find((source) => source.documentId === sourceFileId);
+        if (!target) return <>{children}</>;
+        return (
+          <SourceFileLink documentId={sourceFileId} page={target.page} kind={target.kind} title={childrenText(children)} variant="inline">
+            {children}
+          </SourceFileLink>
+        );
+      }
       return (
         <a
           href={href}
@@ -4196,7 +4238,7 @@ ChatMessage = function ({
         </div>
       );
     }
-  }), [isCodeCopied, markerCitations, citationNumbers, citationMessageId, buildCitationSources, language, withdrawnCitationKey]);
+  }), [isCodeCopied, markerCitations, citationNumbers, citationMessageId, buildCitationSources, language, withdrawnCitationKey, isAI, linkableSources]);
 
   // Set up layout stabilization on initial render
   useEffect(() => {
@@ -4751,6 +4793,7 @@ ChatMessage = function ({
                             cleanToolCallMetadata={cleanToolCallMetadata}
                             markerCitations={markerCitations}
                             markerPhase={isStreamingMessage || isStreaming ? 'streaming' : 'final'}
+                            sourceLinkTargets={linkableSources}
                           />
                         );
                       }
