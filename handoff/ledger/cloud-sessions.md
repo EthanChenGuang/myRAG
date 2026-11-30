@@ -1451,3 +1451,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 09:46Z 05.5-07 DONE exec/05.5-07 f9370435 (SourceFileLink row+inline, design gate PASS, 14 tests). Archived.
 - DECISION on owner's behalf (owner may overturn): WCAG 2.5.3 label-in-name -> the row aria-label must start with the visible text, e.g. "Open at page 12 – Doc alpha.pdf (opens in a new tab)"; fold into the 05.5-09 brief (UI-SPEC section 11 copy amended there). Manual 320px/theme check after 05.5-09.
 - Wave 4 waits: 05.5-08 needs 03+04+05; 05.5-09/10 need 02+04+06+07.
+- 09:47Z RELAYED via FT tutor (owner words): the $200 promotional CREDIT itself expires 2026-12-03 (not only the key) -> use soon. Dispatched read-only explorer to list Claude-usable steps runnable before 12-03 across 8.1, Legal 10, eval tooling.
