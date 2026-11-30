@@ -111,3 +111,85 @@ Notes on three labels. The MEMORY cap covers the in-memory checks of plan 08.1-0
 Rule R0-11 as amended (D-32). A session starts a step itself only when it is a free read (a read of Supabase, Vercel, the private bucket, the ledger or provider usage, a dry run that writes nothing, a download of a public file), or a paid step that leaves the medical site unchanged and whose estimate is certain and under USD 3.00 for its whole run; it writes an estimate line before such a step and an actual line after it. Every other step waits for the owner: a step of USD 3.00 or more, a step with an uncertain estimate, anything that changes the medical site (a redeploy, a deployment value, a migration, any write to the medical database or its buckets), every run of the harness against the site and every training run. For each of these the later plan hands the owner a run sheet with the step's estimate and its basis, the orchestrator assesses whether the step is necessary, and the owner starts it by hand. In plans 08.1-08 and 08.1-15 the owner starts every step, free reads included, after the session has taught it (D-39, D-38). This plan itself has no paid or live step.
 
 decision sheet built
+
+owner reply received: 2026-11-30
+
+## Decisions
+
+The owner's reply of 2026-11-30, relayed by the orchestrator: every open id as recommended, the approval of Brief 1 included, except the reviewer (M2, pending: the owner has no Italian-reading pharmacist yet) and the caps (not approved: the owner asks for lower caps and for the use of the Anthropic API credit that expires on 2026-12-03). Brief 1 is approved as the basis of Phase 8.1 (2026-11-30).
+
+M2: pending (2026-11-30)
+
+M5: (a) the operator's public corpus only at launch; no customer uploads at launch (2026-11-30)
+
+M6: add the no-medical-advice notice through the deployment's system prompt, placeholder kept (2026-11-30)
+
+M8: voice not offered at launch; the scorecard reads text chat only (2026-11-30)
+
+X1: (b) a small domain-neutral capability with threshold cells per deployment, planned in Phase 9; until then the calibrated threshold is measured and not applied (2026-11-30)
+
+X2: (a) each domain's reviewer writes and labels a real set; the verdict is read on the part the tools label dev (2026-11-30)
+
+N1: yes T1, T13, M1, M2, M3, M4; yes with condition T5, M10, M11, M13, M14, M15; no T2, T3, T12, C2, C3, C6, M5, M12; open none (2026-11-30)
+
+N2: evaluation use allowed for E3, E4 (with the account settings of step M-6), E5 and E6 (train-role document text only); customer data pending for E1, E3, E4, E5 and E6, decided at the checkpoint of plan 08.1-18; E7 asked with N3 in plan 08.1-15 (2026-11-30)
+
+N3: (a) a cloud GPU rented per run inside a cap, only if the in-memory check of plan 08.1-08 shows headroom, otherwise (b) no fine-tune arm; asked again in plan 08.1-15 with the numbers and with row E7 (2026-11-30)
+
+N5: not yet (2026-11-30)
+
+N6: allow; the eval route is set by step M-5 before plan 08.1-04 task 3 (2026-11-30)
+
+N8: (a) a question about a product absent from the corpus stays a must-refuse question; an answer from a sibling product counts as a false answer; rule G01-5 confirmed (2026-11-30)
+
+N9: accept; the reviewer's imported questions carry the provenance historical (2026-11-30)
+
+N10: pending (2026-11-30)
+
+W12: confirmed (2026-11-30)
+
+W13: confirmed (2026-11-30)
+
+W14: confirmed (2026-11-30)
+
+Pending and what they stop: M2 stops plan 08.1-05 and every step that needs real items (the real set, plan 08.1-16, the scorecard read of plan 08.1-18); N5 keeps every Voyage arm from being the candidate; N10 waits for the owner desk to confirm the twelve values the orchestrator reads from the general site's dashboard, and stops plan 08.1-02 task 3 and every run from plan 08.1-07 on; the caps stop the first paid call of every plan.
+
+## Lower cap proposal (2026-11-30)
+
+Asked by the owner on 2026-11-30: lower caps, and the use of the Anthropic API credit (egress row E6, the owner's own Console organisation) that expires on 2026-12-03. This is a proposal, not an approval: no cap is approved until the owner answers. A lower cap never weakens a gate: a run whose projection is above its cap stops before it starts and needs a new approval line (R0-5).
+
+Basis of the estimates, from the research's model table (`08.1-RESEARCH-RESOURCES.md`, prices read on 2026-11-28, valid 7 days): query and document embeddings `text-embedding-3-small` $0.02 per million tokens (row E3); Voyage `rerank-3` $0.05 per million tokens (row E1); hosted open embedders and rerankers $0.01 to $0.05 per million (row E5). The corpus is about 11.16 million tokens in 30,789 chunks, about 362 tokens per chunk. A reranked run (REF-B or a V arm) reranks 50 candidates per item; with about 500 items (an assumption: golden v1 has 407 answerable items, and the selection population is counted by plan 08.1-02) that is about 9 million tokens, about $0.45 per run; an unreranked run (REF-A or an L arm) costs under $0.01. The tracer (plan 08.1-07) measures the real figure. No Anthropic model price has been read for this phase (open item 18 of the research reads `not_provided`), so no Anthropic cost is stated in dollars here.
+
+Where the Anthropic credit can help. Anthropic has no embedding and no reranking service, so every embedding, rerank, hosted-model and host-rental cost stays where it is. Only language-model calls could move. The only ones the plans already send to Anthropic are the three calls of the fine-tune data tool (query generation, its filter judge and the mining audit, configured as `claude-sonnet-5-5`, FT-DATA). The answer generator must stay the site's own generator, so that the arms compare against reference (b). The answer judge is registered as a model of another family than the generator, through the router (row E4). Moving the judge to Anthropic needs an amendment of the gates before any run. And by decision N2 row E6 receives train-role document text only. None of the plans that would spend through Anthropic can run before 2026-12-03: FT-DATA waits for the headroom reading of plan 08.1-08 and for the owner's start of every step (D-38), and the answer and scorecard runs come after the tracer and the arms. So the expected spend through the expiring credit before it lapses is $0.00, and this proposal does not plan around it. If the fine-tune data steps did run by 2026-12-02 on that key, their cash cost would be $0.00.
+
+Lower proposal for READINESS: from $5.00 to $2.00. Calls: the completion batch's embeddings (a full re-embed of the corpus would be about $0.22) and the probe (under $0.01); parsing is local. Not to Anthropic: embeddings. Cash after the change: about $0.25 expected, at most $2.00.
+
+Lower proposal for REVIEW: from $2.00 to $0.50. Calls: none expected ($0.00 by the plan); the margin covers the trial's probe. Not to Anthropic: no model call. Cash after the change: $0.00 expected.
+
+Lower proposal for BENCH: from $3.00 to $1.00. Calls: the embeddings of the added documents, only with the option `add`. Not to Anthropic: embeddings. Cash after the change: under $0.25 expected.
+
+Lower proposal for TRACER: from $5.00 to $3.00. Calls: three REF-A runs (under $0.01 each), three REF-B runs and one V0 run (about $0.45 each), four probes. Not to Anthropic: embeddings and the Voyage reranker. Cash after the change: about $1.85 expected; this plan measures the real cost per run.
+
+Lower proposal for QUERY: from $3.00 to $1.00. Calls: one reranked run (V1) and two unreranked runs (L0, L1), three probes. Not to Anthropic: embeddings and reranker. Cash after the change: about $0.50 expected.
+
+Lower proposal for MEMORY: from $6.00 to $4.00. Calls: H1 hosted embeddings (about $1.67 by the table), H3 simulation (about $0.25), one hosted rerank list (about $0.45), and the rental of the E10 host, billed by time, whose price is not read. Not to Anthropic: embedders and rerankers only. Cash after the change: about $2.40 plus the rental, at most $4.00; the open rerankers can run on downloaded weights in the session's own environment instead of a rented host (route `local`).
+
+Lower proposal for STRUCT-DATA: from $2.00 to $1.00. Calls: the embeddings of the test ingest and one probe. Not to Anthropic: embeddings. Cash after the change: under $0.20 expected.
+
+Lower proposal for STRUCT: from $8.00 to $4.00. Calls: three rechunk builds (about $0.22 of embeddings each) and eight runs, about four of them reranked. Not to Anthropic: embeddings and reranker. Cash after the change: about $2.50 expected.
+
+Lower proposal for TERMS: from $3.00 to $1.50. Calls: two runs, at most both reranked, two probes. Not to Anthropic: embeddings and reranker. Cash after the change: at most about $0.95.
+
+Lower proposal for COMBINED: from $4.00 to $2.00. Calls: at most two runs and two probes. Not to Anthropic: embeddings and reranker. Cash after the change: at most about $0.95.
+
+Lower proposal for ANSWERS: from $15.00 to $8.00. Calls: the answer generator of each answer run, on the site's own generator, and the judge through the router (row E4); the 20-item cost probe (near $0.20 by assumption A4) gives the projection before any answer run. Not to Anthropic: the generator must be the site's own for the comparison; the judge only after an amendment, and this plan cannot run before the credit lapses. Cash after the change: unknown until the cost probe; at most $8.00.
+
+Lower proposal for FT-DATA: stays $10.00. Calls: query generation, filter judge and mining audit on Anthropic (`claude-sonnet-5-5`, row E6, already configured), query embeddings on row E3 (a few cents), the ingest of the training organisation (under $1.00 by the research). Generation reads about 7 million tokens of train-role chunk text; at any input price above about $1.40 per million tokens it would pass $10.00 by itself, so the tool's budget stop (`--budget-usd`) decides how much is generated. The price is not read, so the cost is not stated. Cash after the change: $0.00 only if it runs on the expiring credit by 2026-12-02, which the plan order makes unlikely; otherwise a key with credit is needed after 2026-12-03; at most $10.00.
+
+Lower proposal for FT-TRAIN: from $15.00 to $10.00. Calls: the rented GPU host (row E7) for training and evaluation; no host is chosen and no price is read. Not to Anthropic: Anthropic offers no training of these models. Cash after the change: at most $10.00, spent only after headroom and the owner's host decision.
+
+Lower proposal for SCORECARD: from $10.00 to $6.00. Calls: six reads of the runner (generator plus reranker) and the judge on the real items, three times. Not to Anthropic: as for ANSWERS; it also needs the real items (M2). Cash after the change: unknown until the cost probe of plan 08.1-14; at most $6.00.
+
+Totals: the caps proposed by G01-4 add up to $91.00; this lower proposal adds up to $54.00. The cash expected for the work that is estimable today (all labels except the time-billed rentals, the answer and judge runs, and the fine-tune data) is about $10.
+
+lower cap proposal written
