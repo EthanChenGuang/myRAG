@@ -1479,3 +1479,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - ~14:05Z OWNER: future dispatches use visible Cloud Agents (title `myRAG <slug>`), not background Task-only; recorded standing-rules.md.
 - Medical 8.1 planner bc-ce5103b1 PASS slice A: plan/v6-domain-tuning dfa6109aa; 08.1-PLAN-CHECK.md pass record + OWNER-POINTS (W14, D-39 readings for owner). Carry only; full drivers s5b/s5c before first paid/live.
 - ~14:25Z OWNER: medical secrets configured; MCP on desktop. Orchestrator shell still URL/SERVICE_ROLE missing (same bc-a06a04c1 boot). Cloud events: Supabase MCP needsAuth on VM. Dispatched myRAG env verify medical.
+- ~14:27Z OWNER: orchestrator session dispatch-only (no shell/product work on orchestrator); sub-work must be visible Cloud Agents (title myRAG ...) not background Task-only.
