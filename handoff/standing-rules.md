@@ -159,3 +159,6 @@ Still requires the owner in person (queue these for the morning):
 - Env var ANTHROPIC_API_KEY (cloud environment myRAG; readable by every session in it). Expires 2026-12-03.
 - Use it for every Claude call made by sessions/eval/fine-tune steps (e.g. plan 15 E6, judge or generation runs that use a Claude model) instead of OpenRouter, where the code supports a direct Anthropic call or the run config can select it.
 - Orchestrator guard (owner may overturn): do NOT put this key into Vercel/PROD/medical site config; a key that expires on 12-03 would break live answers. Never print or log it. Paid-run rules unchanged (>= USD 3 or uncertain -> ask).
+
+# Plan 08.1-08 teach-then-run (owner, 2026-11-30 ~10:22Z, in person, orchestrator session, "确认")
+- Confirms the request relayed by the FT tutor (~09:52Z): plan 08.1-08 (MEMORY, steps 1-8, H1-H4) runs teach-then-run like D-38: each step explained first, owner starts it, one step at a time, including free reads and paid steps under USD 3. Medical planner records it as D-39. Gates, caps and readings unchanged.

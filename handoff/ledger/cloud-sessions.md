@@ -1461,3 +1461,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:07Z 05.5-09 DONE exec/05.5-09 5a50c5f5 (panel + citation link rows; WCAG label-in-name applied en/zh/it, shared with inline; 177 tests; design PASS). Archived. Dry-run merge 09+10 on w4: clean. 05.5-11 waits for 05.5-08.
 - 10:09Z 05.5-08 DONE exec/05.5-08 bad50905 (canaries: open 89 tests/37 refusal cases identical 303; availability 77; expiry 119s ok/121s refused; no-leak 9; mutation-checked; no vulnerability found). Archived. base/05.5-w5 a6a28a09 = w4 + 08 + 09 + 10 (clean). Dispatched 05.5-11 (docs + REQUIREMENTS coverage 244).
 - 10:16Z 05.5-11 DONE exec/05.5-11 ad6e03ff (AGENTS.md Phase 5.5 block + section 14 line; REQUIREMENTS coverage 244). Archived. Dispatched 05.5-12 (gates G-01..G-09, fixture only) on exec/05.5-11.
+- 10:22Z OWNER (this session) '确认': plan 08.1-08 teach-then-run (D-39). Relayed to medical planner with the time.
