@@ -170,3 +170,8 @@ Still requires the owner in person (queue these for the morning):
 - Decision 25 FINAL = USD 67: approved site-arms ($10), index-l ($3), scorecard ($45), public-test ($4), terminology ($5). Not approved: public-dev, prompt, ft-pilot, ft-stage1, query-vectors, gpu; each can be requested separately when its plan needs it. Replaces the "may overturn" reading of 10:35Z for decision 25; "全部批准" (USD 141.50) is no longer asked.
 - Decision 27 DEFERRED: no GPU provider chosen. Only when plan 10-18 actually needs the GPU run, and only if the gpu cap is approved, a session compares RunPod Secure Cloud vs Lambda with current quotes and the owner decides.
 - Plan 10-01 stays blocked on the rag-leg env vars + git link (orchestrator read 11:22Z: 0 env vars). Recorded in 10-01-CHECKPOINT.md and eval/reports/phase-10-live/README.md on exec/10-01 (b8b53e11).
+
+# Orchestrator dispatch visibility (owner, 2026-11-30 ~14:05Z Europe/Berlin, in person, orchestrator chat)
+- Prefer spawning **independent Cloud Agents** (visible in the IDE myRAG sidebar) instead of in-chat background `Task` subagents, unless the owner asks for silent/background runs.
+- Title pattern: `myRAG <plan or slug>` (examples: `myRAG plan15 export`, `myRAG merge-train-58`, `myRAG 08.1-08 MEMORY`).
+- The orchestrator still does not run product commands; each visible agent is one plan or one bounded job, with branch and brief in the opening message.
