@@ -144,7 +144,9 @@ N8: (a) a question about a product absent from the corpus stays a must-refuse qu
 
 N9: accept; the reviewer's imported questions carry the provenance historical (2026-11-30)
 
-N10: pending (2026-11-30)
+N10: RAG_PIPELINE=v2; RAG_LEXICAL_SEARCH=true; RAG_RERANKER=voyage; RAG_SUPPORTED_LANGUAGES=en,zh,it; RAG_PRIMARY_LANGUAGE=en; RAG_CONTEXT_TAGGING=true; RAG_INJECTION_CHECK=drop; RAG_RERANK_TIER_CHAT=quality; RAG_RERANK_VOYAGE_MODEL_BY_LANG=unset; RAG_INGEST_PIPELINE=unified; generator model family=anthropic; system prompt set=yes (2026-11-30)
+
+Owner word for N10 (2026-11-30, about 15:02Z, relayed by the orchestrator, which read general production's plain values for the owner desk; no medical session read it): the ten values confirmed as shown, and for the generator the code default. The tier variable is not set there, so the code default `quality` is in force. No model variable is set, so the default chat model of trunk ed1a6d7d is used (`anthropic/claude-sonnet-4.5`, family anthropic). The system prompt variable is set.
 
 W12: confirmed (2026-11-30)
 

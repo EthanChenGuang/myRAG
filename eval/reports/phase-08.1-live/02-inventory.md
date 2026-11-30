@@ -44,7 +44,7 @@ deployment value RAG_PRIMARY_LANGUAGE: it
 deployment value RAG_QUERY_TRANSLATE: false
 deployment value RAG_SOURCE_RECHECK: false
 deployment value RAG_SUPPORTED_LANGUAGES: it
-generator model family: openrouter
+generator model family: anthropic
 system prompt set: no
 site address in force: https://rag-med.laoxiang.app
 eval route values: set
