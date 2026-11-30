@@ -153,3 +153,9 @@ Still requires the owner in person (queue these for the morning):
 - Medium: /gsd-plan-phase but lean: read only the relevant files, run only targeted tests (no full suite), plan-check at most 2 rounds (a 3rd only if blockers remain), research + pattern map in one step where possible.
 - Security, tenancy, permissions, billing or large features: full flow as today.
 - Every brief says: targeted tests only (the train CI runs the full suite); keep context small; push and report as soon as gates pass.
+
+# Anthropic API key (owner, 2026-11-30 ~09:35Z, in person, orchestrator session)
+- Owner: "我已经在这个云环境里面添加了环境变量 Anthropic API Key。如果后面的所有步骤能使用到它，就使用它。这个 API key 12月3号就过期了，所以后面的步骤里面能使用到这个 API key 的就用它替换。所有使用 Claude 的都用这个 API key。"
+- Env var ANTHROPIC_API_KEY (cloud environment myRAG; readable by every session in it). Expires 2026-12-03.
+- Use it for every Claude call made by sessions/eval/fine-tune steps (e.g. plan 15 E6, judge or generation runs that use a Claude model) instead of OpenRouter, where the code supports a direct Anthropic call or the run config can select it.
+- Orchestrator guard (owner may overturn): do NOT put this key into Vercel/PROD/medical site config; a key that expires on 12-03 would break live answers. Never print or log it. Paid-run rules unchanged (>= USD 3 or uncertain -> ask).
