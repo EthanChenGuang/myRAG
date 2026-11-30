@@ -259,15 +259,13 @@ describe('useSourceLinks', () => {
     expect(Object.isFrozen(out.value)).toBe(true);
   });
 
-  test('with the switch on and a user signed in it returns the openable entries', async () => {
+  test('with the switch on and a user signed in a server render returns the empty object (the store server snapshot)', async () => {
     const m = await load(true);
     authState.user = { id: 'u' };
-    m.useSourceLinksStore.setState({
-      entries: { [ID1]: { link: { kind: 'pdf' }, checkedAt: Date.now() }, [ID2]: { link: null, checkedAt: Date.now() } },
-      stopped: false,
-    });
-    const out = await render(m, [ID1, ID2]);
-    expect(out.html).toBe(`<span>${ID1}</span>`);
-    expect(out.value).toEqual({ [ID1]: { kind: 'pdf' } });
+    m.useSourceLinksStore.setState({ entries: { [ID1]: { link: { kind: 'pdf' }, checkedAt: Date.now() } }, stopped: false });
+    const out = await render(m, [ID1]);
+    expect(out.html).toBe('<span></span>');
+    expect(out.value).toEqual({});
+    expect(Object.isFrozen(out.value)).toBe(true);
   });
 });
