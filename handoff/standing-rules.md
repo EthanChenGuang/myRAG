@@ -147,3 +147,9 @@ Still requires the owner in person (queue these for the morning):
 # Orchestrator scope (owner, 2026-11-30 ~08:50Z, in person)
 - Owner: "你的这个 session 只是调度。你不要去亲自做开发计划的工作，而要去生成不同的 subagent 来做相应的工作，这样会节省 token。你的工作只是调度。"
 - The orchestrator session only dispatches, merges on green, deploys, and keeps the ledger. Research, planning, code reading/explaining, train building and any multi-file lookup go to a sub-session or subagent. Keep its own tool calls to status checks, merges, deploys and short ledger writes.
+
+# Effort tiers to save usage (owner, 2026-11-30 ~08:55Z, in person, "按建议")
+- Small (few files, no security/tenancy/billing risk): /gsd-quick, one session; no planner.
+- Medium: /gsd-plan-phase but lean: read only the relevant files, run only targeted tests (no full suite), plan-check at most 2 rounds (a 3rd only if blockers remain), research + pattern map in one step where possible.
+- Security, tenancy, permissions, billing or large features: full flow as today.
+- Every brief says: targeted tests only (the train CI runs the full suite); keep context small; push and report as soon as gates pass.

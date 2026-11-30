@@ -1434,3 +1434,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 08:41Z base/05.5 aa56bce1 = plan/source-links + main ed1a6d7d. Wave 1 dispatched (/gsd-execute-phase, opus): 05.5-01 session_01Jf64a2j4787Dt5jBSSVjik (exec/05.5-01), 05.5-02 session_01Jf64a1QwQCPQ2GQZAK7prv (exec/05.5-02).
 - NOTE for train: ROADMAP.md conflicts with plan/injection-defense-layer2 at the same insert point (both additive; keep both).
 - 08:50Z OWNER rule: orchestrator dispatches only (standing-rules). RULE SLIP noted: I built train 57 and read plan/caps files myself; future trains go to a builder session, lookups to subagents. Fine-tune learning tutor session created (see next line).
+- 08:55Z OWNER '按建议': effort tiers recorded in standing-rules; applied to new briefs from now. Running 05.5 executors get the targeted-tests reminder.
