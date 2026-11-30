@@ -54,3 +54,9 @@ headroom（计划 08 的内存检查）→ 训练用语料许可（C1 行，D-35
 ## 时间提醒（调度员转达，2026-11-30）
 - ANTHROPIC_API_KEY 在 2026-12-03 过期。用 Claude 的 FT-DATA 步骤（generate、filter、mining audit，E6）要在 12-03 前做完，才能用上这笔 credit。
 - 前提：计划 08 先给出 headroom: shown；任务 1、consent 等也要先完成。每一步仍需 owner 说"开始这一步"（D-38）。
+
+## 进度（2026-11-30）
+- 第 0 步：小测完成（易错点：差值区间"跨过 0" = 没显示出差别，按"没有"处理）。
+- 第 1 步：小测完成（要点：E7 记主机条款原文 + 日期；C1 训练行缺失 → not run (no licensed training corpus)，不问主机）。
+- 第 2 步：小测完成（易错点：第 7 步只用 bundle 的 test 10%，dev 用于训练中挑检查点；train-role 检查只数"train 里的非 TRAIN 文档"）。
+- 计划 08 也改为先讲后做（已转告调度员）。
