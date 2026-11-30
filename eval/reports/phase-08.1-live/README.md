@@ -19,3 +19,9 @@ After the merge of planning revision 2 (gates amendment paragraphs 19 and 20, re
 gates commit: 54cd855924e07ae31689b7035cfb8b5a3cbf864a
 SHA256SUMS sha256: dc10523ff6291f0ddc758a30e2ea867178c057ede09fae96c60e4441d7e68d57
 gates file sha256: 5d33635a995cfab7f591b947e11a190089e079f7841b85e0f74459fd6469f949
+
+After the gates amendment of 2026-11-30 that rebuilt the golden v1 conversion (plan 08.1-08):
+
+gates commit: a28c08dc41f532ba032568c5a7a2c60134b09e00
+SHA256SUMS sha256: dc10523ff6291f0ddc758a30e2ea867178c057ede09fae96c60e4441d7e68d57
+gates file sha256: bb95e65ae3c6dd973caf5dd4326ba79b429449bc790240f15d6ee878e76dfa15

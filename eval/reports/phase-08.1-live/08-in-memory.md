@@ -32,3 +32,7 @@ egress rows checked: E1 E3 E4 E5 E10
 ## Steps of label MEMORY
 
 Nothing below this heading yet: step 1 (the read-only export) waits for the owner's start (owner decision D-39). The teaching sheet is `08.1-08-CHECKPOINT.md`.
+
+After the gates amendment of 2026-11-30 that rebuilt the golden v1 conversion (plan 08.1-08):
+
+gates commit: a28c08dc41f532ba032568c5a7a2c60134b09e00

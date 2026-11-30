@@ -124,3 +124,7 @@ Notes on task 3 (prose; no check reads these sentences):
 After the merge of planning revision 2 into the branch of plan 08.1-08, the registration in force (R0-3):
 
 gates commit: 54cd855924e07ae31689b7035cfb8b5a3cbf864a
+
+After the gates amendment of 2026-11-30 that rebuilt the golden v1 conversion (plan 08.1-08):
+
+gates commit: a28c08dc41f532ba032568c5a7a2c60134b09e00
