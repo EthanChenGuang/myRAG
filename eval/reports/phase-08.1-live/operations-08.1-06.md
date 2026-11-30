@@ -249,6 +249,10 @@ target ref8: e9539992
 | 2026-11-30T22:11:34Z | GET | agency document link (no login) | step 2 addition-download: candidate document 229 of 230 | 200 |
 | 2026-11-30T22:11:37Z | GET | agency document link (no login) | step 2 addition-download: candidate document 230 of 230 | 200 |
 | 2026-11-30T22:19:19Z | CLI | `rag:backfill --dry-run` on the eval tenant (Part A, owner-started), service role against the target | created batch 9d3052e3-9a9b-4930-9df8-4a5933dc6c8d, inventory 228 new of 228, enqueued 3 sample jobs; no runner leased them (no sidecar worker serves this site), stopped by the session at about 22:30Z with no job run, no model call and no spend | stopped |
+| 2026-11-30T22:26:00Z | LOCAL | `next dev` on 127.0.0.1:3100 with the site's plain values and a session-only sidecar secret (no deployment change; orchestrator decision option 1) | local app instance for the runner's callbacks; its internal route refused a request without the secret | 401 probe |
+| 2026-11-30T22:32:40Z | CLI | `rag:backfill --resume 9d3052e3 --runner ray` (Part A, second run) | the Ray runner claimed the three sample jobs; each ended `worker_error` before any app callback (the preflight extra was missing); stopped by the session | stopped |
+| 2026-11-30T22:34:35Z | CLI | `rag:backfill --resume 9d3052e3 --runner ray` (Part A, third run, preflight and chunking extras installed from the lockfile) | the three sample jobs again ended `worker_error` with no app callback; their retries reached 3 of 3; the dry-run sample always runs with tiered routing, so the runner parses in process and needs the Docling parse extra, which this container does not have; stopped by the session at 22:35Z | stopped |
+| 2026-11-30T22:35:31Z | GET | rest, ingestion ledger (service role, read) | state after the stop: batch `sampling`, spent 0.000000; three sample jobs `queued`, retries 3, `worker_error`, none locked | 200 |
 
 ## Uploads to the private eval bucket (D-46, prefix `medical/phase-08.1/`, no overwrite; Part 0 of the run sheet, allowed by the owner on 2026-11-30)
 
