@@ -62,7 +62,7 @@ for n in range(1, 11):
             if "check_record.sh" in cmd:
                 annotated += 1
                 if not stamp:
-                    problems.append(name + ": no stamp [HEAD=absent EXPECT==present @149158dc]")
+                    problems.append(name + ": no stamp [HEAD=absent EXPECT==present @1d34c7f6]")
                 out = subprocess.run(["bash", "-c", cmd], cwd=REAL, capture_output=True, text=True)
                 if out.returncode == 0:
                     problems.append(name + ": passes in the real tree at HEAD, where no record exists")

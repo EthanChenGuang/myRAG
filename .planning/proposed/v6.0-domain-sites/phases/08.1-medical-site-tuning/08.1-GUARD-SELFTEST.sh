@@ -1972,7 +1972,6 @@ t TRUE-t9 PASS "ok one (3 patterns)" "registered keys that begin with another re
 t TRUE-t10 PASS "ok step STRUCT-DATA 7=auto" "registered lines with words and a second colon behind their key ('…: not run: <reason>', '…: gap: <kind>') are no run lines and no lines of another key" chk step "$rec/tr-10.md" STRUCT-DATA 7 --of 7 --before 'A3: .+'
 t TRUE-t10b PASS "ok start STRUCT-DATA" "the same through 'start'" chk start "$rec/tr-10.md" STRUCT-DATA
 t TRUE-t10c PASS "ok one (3 patterns)" "the same through 'one' on three of its lines" chk one "$rec/tr-10.md" 'A3: (holds|fails)' 'G05: not met: no reviewer' 'SITE-04: (in place|gap: .+)'
-{ cat "$rec/tr-10.md"; echo "Correction: $(run_line V2 r-v2 yes)"; } > "$rec/tr-10f.md"
 { echo "Correction: $(run_line V2 r-v2 yes)"; cat "$rec/tr-10.md"; } > "$rec/tr-10f.md"
 t TRUE-f10 FAIL "looks like a run line" "a run line behind a label, above the owner start line" chk start "$rec/tr-10f.md" STRUCT-DATA
 
