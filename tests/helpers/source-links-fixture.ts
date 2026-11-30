@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+import { NextRequest } from 'next/server';
 import { vi } from 'vitest';
 import type { FakeObjectStore } from './fake-object-store';
 
@@ -44,6 +46,8 @@ export interface SeedDocument {
   extension?: string;
   /** Whether the object exists in the store (default true when there is a key). */
   stored?: boolean;
+  /** The display file name kept on the row (`file_name`); omitted when unset. */
+  fileName?: string;
 }
 
 export interface SourceLinksFixture {
@@ -197,6 +201,7 @@ export function createSourceLinksFixture(store: FakeObjectStore): SourceLinksFix
       status: doc.status ?? 'ready',
       access_groups: doc.accessGroups ?? ['all'],
       original_path: key,
+      ...(doc.fileName === undefined ? {} : { file_name: doc.fileName }),
     };
     fixture.state.tables.documents.push(row);
     if (key !== null && (doc.stored ?? true)) store.objects.set(key, { bytes: new Uint8Array([37, 80, 68, 70]), contentType: 'application/octet-stream' });
@@ -251,4 +256,320 @@ export async function loadWithSourceLinksFixture<T>(fixture: SourceLinksFixture,
   const { setObjectStoreForTests } = await import('@/lib/rag/ingest/object-store');
   setObjectStoreForTests(fixture.store);
   return (await import(path)) as T;
+}
+
+/** Placeholder secrets for the session-less request shapes; never real values. */
+export const PLACEHOLDER_VOICE_SECRET = 'placeholder-voice-token-secret-0123456789abcdef';
+export const PLACEHOLDER_INTERNAL_KEY = 'placeholder-internal-api-key';
+
+/**
+ * A voice scope token in the format of `mintVoiceToken`, signed with `PLACEHOLDER_VOICE_SECRET`, for a tenant key and the user it names.
+ * Used to show that a valid voice token is not a session for the source-link routes.
+ */
+export function voiceScopeTokenFor(tenantKey: string, userId: string | null, organizationId: string | null, nowMs = Date.now()): string {
+  const iat = Math.floor(nowMs / 1000);
+  const payload = { v: 1, tk: tenantKey, uid: userId, oid: organizationId, iat, exp: iat + 3600, aud: 'voice-rag' };
+  const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const signature = crypto.createHmac('sha256', PLACEHOLDER_VOICE_SECRET).update(payloadB64, 'utf8').digest('base64url');
+  return `${payloadB64}.${signature}`;
+}
+
+/** The headers the voice agent sends to `/api/internal/voice-rag`: the internal API key and the scope token. */
+export function voiceAgentHeaders(token: string): Record<string, string> {
+  return { 'x-api-key': PLACEHOLDER_INTERNAL_KEY, 'x-rag-scope-token': token };
+}
+
+/** The headers of a request made from a third-party page that embeds the chat widget; it carries no session cookie. */
+export function embedVisitorHeaders(): Record<string, string> {
+  return {
+    origin: 'https://embedding-site.test',
+    referer: 'https://embedding-site.test/page-with-widget',
+    'sec-fetch-site': 'cross-site',
+    'sec-fetch-dest': 'iframe',
+  };
+}
+
+/** A GET request for the open route with optional extra headers. */
+export function openRequest(id: string, query = '', headers: Record<string, string> = {}): NextRequest {
+  return new NextRequest(`http://app.test/api/documents/${id}/original${query}`, { headers });
+}
+
+/** A POST request for the availability route with a JSON body and optional extra headers. */
+export function availabilityRequest(body: unknown, headers: Record<string, string> = {}): NextRequest {
+  return new NextRequest('http://app.test/api/documents/source-links', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Makes the organization membership lookup fail as an outage does (multi-tenant mode only reads it). */
+export function failMembershipLookup(fixture: SourceLinksFixture): void {
+  fixture.state.failTables.add('organization_members');
+}
+
+/** Makes the access-scope RPC fail as an outage does. */
+export function failAccessLookup(fixture: SourceLinksFixture): void {
+  fixture.state.failRpc.add('rag_resolve_access_scope');
+}
+
+/** Neutral synthetic ids and names of the Phase 5.5 canaries (plan 05.5-08). */
+export const CANARY = {
+  USER_A: '00000000-0000-4000-8000-0000000000a1',
+  USER_B: '00000000-0000-4000-8000-0000000000b1',
+  ADMIN: '00000000-0000-4000-8000-0000000000e1',
+  ORG_A: '00000000-0000-4000-8000-0000000000c1',
+  ORG_B: '00000000-0000-4000-8000-0000000000c2',
+  GROUP_ONE: '00000000-0000-4000-8000-0000000000f1',
+  GROUP_TWO: '00000000-0000-4000-8000-0000000000f2',
+  DOC: '00000000-0000-4000-8000-00000000d001',
+  DOC_CURRENT: '00000000-0000-4000-8000-00000000d002',
+  DOC_ALL: '00000000-0000-4000-8000-00000000d003',
+  DOC_GROUP_ONE: '00000000-0000-4000-8000-00000000d004',
+  DOC_GROUP_TWO: '00000000-0000-4000-8000-00000000d005',
+  UNKNOWN: '00000000-0000-4000-8000-00000000dfff',
+  MALFORMED: 'not-a-document-id',
+  /** A distinctive synthetic file name, so that a leak of it cannot hide among other strings. */
+  FILE_NAME: 'zq-canary-ledger-7f3k.pdf',
+} as const;
+
+export type CanaryMode = 'single-tenant' | 'multi-tenant';
+
+/**
+ * The refusal reasons of plan 05.5-08's first truth. Eighteen apply to both modes; the failed membership lookup applies to multi-tenant
+ * mode only, because `resolveTenantScope` does no membership lookup in single-tenant mode.
+ */
+export const REFUSAL_REASONS = [
+  'unknown_id',
+  'malformed_id',
+  'other_tenant',
+  'other_access_group',
+  'no_session',
+  'voice_token_without_session',
+  'embed_visitor_without_session',
+  'superseded_version',
+  'quarantined_version',
+  'pending_review_version',
+  'processing_version',
+  'failed_version',
+  'deleted_version',
+  'no_stored_original',
+  'key_outside_tenant_prefix',
+  'object_missing',
+  'access_lookup_failed',
+  'signing_failed',
+  'membership_lookup_failed',
+] as const;
+
+export type RefusalReason = (typeof REFUSAL_REASONS)[number];
+
+/** How the availability route answers a reason: the id is left out, the request is refused with 401, or the reason does not apply. */
+export type AvailabilityOutcome = 'absent' | 'unauthorized' | 'not_applicable';
+
+export interface CanaryContext {
+  fixture: SourceLinksFixture;
+  mode: CanaryMode;
+  /** The tenant key the signed-in USER_A belongs to in this mode. */
+  ownTenant: string;
+  /** A tenant key USER_A does not belong to in this mode. */
+  otherTenant: string;
+}
+
+export interface CanaryRequest {
+  id: string;
+  headers?: Record<string, string>;
+}
+
+export interface RefusalCase {
+  modes: readonly CanaryMode[];
+  availability: AvailabilityOutcome;
+  /** Arranges the fixture on top of `prepareCanary` and names the id to ask for. */
+  arrange(context: CanaryContext): CanaryRequest;
+}
+
+export const BOTH_MODES: readonly CanaryMode[] = ['single-tenant', 'multi-tenant'];
+
+/** The canary object key of a document: inside the tenant prefix and ending with the distinctive file name. */
+export function canaryKey(tenantKey: string, documentId: string, version = 1): string {
+  return `${tenantKey}/${documentId}/${version}/${CANARY.FILE_NAME}`;
+}
+
+function seedCanary(context: CanaryContext, extra: Partial<SeedDocument> = {}): void {
+  const id = extra.id ?? CANARY.DOC;
+  const tenantKey = extra.tenantKey ?? context.ownTenant;
+  context.fixture.seedDocument({
+    id,
+    tenantKey,
+    fileName: CANARY.FILE_NAME,
+    ...(extra.originalPath === undefined ? { originalPath: canaryKey(tenantKey, extra.lineageId ?? id, extra.version ?? 1) } : {}),
+    ...extra,
+  });
+}
+
+function seedWithStatus(status: string): RefusalCase['arrange'] {
+  return (context) => {
+    seedCanary(context, { status });
+    return { id: CANARY.DOC };
+  };
+}
+
+/** One case per refusal reason; `tests/rag/source-links/open-canary.test.ts` checks that the keys equal `REFUSAL_REASONS`. */
+export const REFUSAL_CASES: Record<RefusalReason, RefusalCase> = {
+  unknown_id: {
+    modes: BOTH_MODES,
+    availability: 'absent',
+    arrange: (context) => {
+      seedCanary(context);
+      return { id: CANARY.UNKNOWN };
+    },
+  },
+  malformed_id: {
+    modes: BOTH_MODES,
+    availability: 'not_applicable',
+    arrange: (context) => {
+      seedCanary(context);
+      return { id: CANARY.MALFORMED };
+    },
+  },
+  other_tenant: {
+    modes: BOTH_MODES,
+    availability: 'absent',
+    arrange: (context) => {
+      if (context.mode === 'single-tenant') context.fixture.addMember(CANARY.ORG_B, CANARY.USER_A);
+      else context.fixture.addMember(CANARY.ORG_B, CANARY.USER_B);
+      seedCanary(context, { tenantKey: context.otherTenant });
+      return { id: CANARY.DOC };
+    },
+  },
+  other_access_group: {
+    modes: BOTH_MODES,
+    availability: 'absent',
+    arrange: (context) => {
+      context.fixture.state.access = 'on';
+      context.fixture.state.groups.set(CANARY.USER_A, [CANARY.GROUP_ONE]);
+      seedCanary(context, { accessGroups: [`g:${CANARY.GROUP_TWO}`] });
+      return { id: CANARY.DOC };
+    },
+  },
+  no_session: {
+    modes: BOTH_MODES,
+    availability: 'unauthorized',
+    arrange: (context) => {
+      context.fixture.state.session = null;
+      seedCanary(context);
+      return { id: CANARY.DOC };
+    },
+  },
+  voice_token_without_session: {
+    modes: BOTH_MODES,
+    availability: 'unauthorized',
+    arrange: (context) => {
+      context.fixture.state.session = null;
+      seedCanary(context);
+      const token = voiceScopeTokenFor(context.ownTenant, null, context.mode === 'multi-tenant' ? CANARY.ORG_A : null);
+      return { id: CANARY.DOC, headers: voiceAgentHeaders(token) };
+    },
+  },
+  embed_visitor_without_session: {
+    modes: BOTH_MODES,
+    availability: 'unauthorized',
+    arrange: (context) => {
+      context.fixture.state.session = null;
+      vi.stubEnv('RAG_EMBED_TENANT', context.mode === 'multi-tenant' ? context.ownTenant : '');
+      seedCanary(context, { accessGroups: ['all'] });
+      return { id: CANARY.DOC, headers: embedVisitorHeaders() };
+    },
+  },
+  superseded_version: {
+    modes: BOTH_MODES,
+    availability: 'absent',
+    arrange: (context) => {
+      seedCanary(context, { lineageId: CANARY.DOC, version: 1, isCurrent: false });
+      seedCanary(context, { id: CANARY.DOC_CURRENT, lineageId: CANARY.DOC, version: 2 });
+      return { id: CANARY.DOC };
+    },
+  },
+  quarantined_version: { modes: BOTH_MODES, availability: 'absent', arrange: seedWithStatus('quarantined') },
+  pending_review_version: { modes: BOTH_MODES, availability: 'absent', arrange: seedWithStatus('pending_review') },
+  processing_version: { modes: BOTH_MODES, availability: 'absent', arrange: seedWithStatus('processing') },
+  failed_version: { modes: BOTH_MODES, availability: 'absent', arrange: seedWithStatus('failed') },
+  deleted_version: { modes: BOTH_MODES, availability: 'absent', arrange: seedWithStatus('deleted') },
+  no_stored_original: {
+    modes: BOTH_MODES,
+    availability: 'absent',
+    arrange: (context) => {
+      seedCanary(context, { originalPath: null });
+      return { id: CANARY.DOC };
+    },
+  },
+  key_outside_tenant_prefix: {
+    modes: BOTH_MODES,
+    availability: 'absent',
+    arrange: (context) => {
+      seedCanary(context, { originalPath: canaryKey(context.otherTenant, CANARY.DOC) });
+      return { id: CANARY.DOC };
+    },
+  },
+  object_missing: {
+    modes: BOTH_MODES,
+    availability: 'not_applicable',
+    arrange: (context) => {
+      seedCanary(context, { stored: false });
+      return { id: CANARY.DOC };
+    },
+  },
+  access_lookup_failed: {
+    modes: BOTH_MODES,
+    availability: 'absent',
+    arrange: (context) => {
+      context.fixture.state.access = 'on';
+      context.fixture.state.groups.set(CANARY.USER_A, [CANARY.GROUP_ONE]);
+      failAccessLookup(context.fixture);
+      seedCanary(context, { accessGroups: ['all'] });
+      return { id: CANARY.DOC };
+    },
+  },
+  signing_failed: {
+    modes: BOTH_MODES,
+    availability: 'not_applicable',
+    arrange: (context) => {
+      seedCanary(context);
+      context.fixture.store.failOn('sign');
+      return { id: CANARY.DOC };
+    },
+  },
+  membership_lookup_failed: {
+    modes: ['multi-tenant'],
+    availability: 'absent',
+    arrange: (context) => {
+      failMembershipLookup(context.fixture);
+      seedCanary(context);
+      return { id: CANARY.DOC };
+    },
+  },
+};
+
+/** The reasons that apply to a mode, in list order. */
+export function reasonsFor(mode: CanaryMode): RefusalReason[] {
+  return REFUSAL_REASONS.filter((reason) => REFUSAL_CASES[reason].modes.includes(mode));
+}
+
+/** Resets the fixture to the permitted baseline of a mode: USER_A signed in and, in multi-tenant mode, a member of ORG_A. */
+export function prepareCanary(fixture: SourceLinksFixture, mode: CanaryMode): CanaryContext {
+  fixture.reset();
+  fixture.state.mode = mode;
+  fixture.state.session = CANARY.USER_A;
+  if (mode === 'multi-tenant') fixture.addMember(CANARY.ORG_A, CANARY.USER_A);
+  return {
+    fixture,
+    mode,
+    ownTenant: mode === 'multi-tenant' ? `o:${CANARY.ORG_A}` : 's:default',
+    otherTenant: `o:${CANARY.ORG_B}`,
+  };
+}
+
+/** Seeds the permitted canary document (current, ready, labelled `all`, stored inside the tenant prefix) and returns its id. */
+export function seedPermitted(context: CanaryContext, extra: Partial<SeedDocument> = {}): string {
+  seedCanary(context, extra);
+  return extra.id ?? CANARY.DOC;
 }
