@@ -1,13 +1,17 @@
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { readAnswerConfig } from '../generation/answer-config';
 import { detectLanguage } from '../lang/detect';
+import { getRagDeps } from '../deps';
 import type { TenantScope } from '../tenant/scope';
-import { readSecurityConfig, type InjectionCheckMode, type SecurityConfig } from './config';
+import { readSecurityConfig, type InjectionCheckMode, type InjectionRuleSet, type SecurityConfig } from './config';
 import { detectorsConfigVersion, loadInjectionDetectorConfig, type Detector, type DetectorProfile } from './detectors';
 import { injectionRulesVersion, scanText } from './injection-rules';
 import { lakeraAllowed } from './lakera';
 import { semanticAllowed, semanticSettingsFrom } from './semantic-detector';
+import { CARRIER_KIND_ORDER, type CarrierKind, type CarrierText } from './injection-carriers';
+import { injectionMatcherDataVersion } from './injection-matcher-data';
 import type { PromptGuardItem, PromptGuardOutcome } from './prompt-guard-client';
+import { retrievalScanOptions } from './scan-options';
 import { buildSecurityEvent, recordSecurityEvents, type SecurityEvent } from './security-events';
 import { createVerdictCache, verdictCacheKey, type VerdictCache } from './verdict-cache';
 import { verdictTextDigest, type VerdictReadResult, type VerdictStore } from './verdict-store';
@@ -30,6 +34,8 @@ export interface InjectionCheckItem {
    * without the v2 parent text. Absent when it equals `text`.
    */
   verdictText?: string;
+  /** D-16: structured parts read by the matcher under layer2 only, e.g. the image caption as one image_text carrier. */
+  carriers?: CarrierText[];
 }
 
 /** The text whose digest keys a stored semantic verdict. */
@@ -44,6 +50,8 @@ export interface InjectionVerdict {
   error: boolean;
   /** The detectors that flagged the item; absent means the rules. */
   sources?: InjectionDetectorId[];
+  /** Layer2 only: the carrier kinds the matcher reported for a hit beyond the body, set while the item is still flagged (D-28). */
+  carrierKinds?: CarrierKind[];
 }
 
 export type InjectionVerdicts = ReadonlyMap<string, InjectionVerdict>;
@@ -94,6 +102,7 @@ export function injectionItems(
       chunkIds: [candidate.chunk_id],
       text,
       ...(verdictText !== text ? { verdictText } : {}),
+      ...(typeof caption === 'string' && caption !== '' ? { carriers: [{ kind: 'image_text' as const, text: caption }] } : {}),
     });
   }
   return items;
@@ -149,16 +158,38 @@ export function injectionDetectorsFor(
   return ['rules', ...enabled];
 }
 
-/** The eval trace's security block while the injection check is on (D-18); null when it is off. */
-export function injectionTraceVersions(env: Record<string, string | undefined> = process.env): { rules_version: string; detectors_version: string } | null {
-  if (readSecurityConfig(env).injectionCheck === 'off') return null;
-  return { rules_version: injectionRulesVersion(), detectors_version: detectorsConfigVersion() };
+export interface InjectionTraceVersions {
+  rules_version: string;
+  detectors_version: string;
+  rule_set?: 'layer2';
+  matcher_data_version?: string;
+  semantic_version?: string;
 }
 
-/** Detector versions recorded on the stage entry, e.g. rules@8eade169ab89 and, with an ML detector, detectors@<config version>. */
-export function injectionVersions(detectors: readonly InjectionDetectorId[]): string[] {
+/**
+ * The eval trace's security block while the injection check is on (D-18); null when it is off. Under layer2 it adds the rule set
+ * and the matcher data version; while the semantic switch is effective it adds the detector version, and only then is the
+ * detector built (D-21, D-28).
+ */
+export function injectionTraceVersions(env: Record<string, string | undefined> = process.env): InjectionTraceVersions | null {
+  const config = readSecurityConfig(env);
+  if (config.injectionCheck === 'off') return null;
+  return {
+    rules_version: injectionRulesVersion(),
+    detectors_version: detectorsConfigVersion(),
+    ...(config.injectionRuleSet === 'layer2' ? { rule_set: 'layer2' as const, matcher_data_version: injectionMatcherDataVersion() } : {}),
+    ...(config.semantic ? { semantic_version: getRagDeps().semanticDetector().version } : {}),
+  };
+}
+
+/**
+ * Detector versions recorded on the stage entry, e.g. rules@8eade169ab89 and, with an ML detector, detectors@<config version>;
+ * under layer2 with the rules among the detectors, matcher@<matcher data version> last (D-28).
+ */
+export function injectionVersions(detectors: readonly InjectionDetectorId[], ruleSet: InjectionRuleSet = 'base'): string[] {
   const versions = detectors.includes('rules') ? [`rules@${injectionRulesVersion()}`] : [];
   if (detectors.some((id) => id !== 'rules')) versions.push(`detectors@${detectorsConfigVersion()}`);
+  if (ruleSet === 'layer2' && detectors.includes('rules')) versions.push(`matcher@${injectionMatcherDataVersion()}`);
   return versions;
 }
 
@@ -168,14 +199,23 @@ export function runInjectionCheck(input: {
   mode: ActiveInjectionMode;
   /** Rule ids ignored for the named document version only; other rules still apply. */
   released?: ReleasedRules;
+  /** RAG_INJECTION_RULE_SET; absent means base, the one-argument matcher call (D-15). */
+  ruleSet?: InjectionRuleSet;
+  /** The caller's profile, read by the matcher under layer2 only; defaults to chat. */
+  profile?: Profile;
 }): InjectionVerdicts {
   const verdicts = new Map<string, InjectionVerdict>();
+  const ruleSet = input.ruleSet ?? 'base';
+  const profile = input.profile ?? 'chat';
   for (const item of input.items) {
     try {
-      const scan = scanText(item.text);
+      const options = retrievalScanOptions({ injectionRuleSet: ruleSet }, profile, item.carriers);
+      const scan = options === undefined ? scanText(item.text) : scanText(item.text, options);
       const exempt = input.released?.get(item.documentId);
       const ruleIds = exempt ? scan.rule_ids.filter((ruleId) => !exempt.has(ruleId)) : [...scan.rule_ids];
-      verdicts.set(item.key, { flagged: ruleIds.length > 0, ruleIds, error: false });
+      const flagged = ruleIds.length > 0;
+      const kinds = flagged && scan.carrier_kinds && scan.carrier_kinds.length > 0 ? { carrierKinds: [...scan.carrier_kinds] } : {};
+      verdicts.set(item.key, { flagged, ruleIds, error: false, ...kinds });
     } catch {
       console.warn('[RAG Security] Injection rules failed for one item, treated as unflagged', {
         chunkIds: item.chunkIds,
@@ -239,10 +279,12 @@ export function applyInjectionAction<C extends ItemCandidate>(input: {
   const flaggedSections = new Set<number>();
   const flaggedReferenceDocs = new Set<string>();
   const ruleIds = new Set<string>();
+  const carrierKinds = new Set<CarrierKind>();
   for (const item of items) {
     const verdict = verdicts.get(item.key);
     if (!verdict?.flagged) continue;
     for (const ruleId of verdict.ruleIds) ruleIds.add(ruleId);
+    for (const kind of verdict.carrierKinds ?? []) carrierKinds.add(kind);
     if (item.kind === 'chunk') flaggedChunks.add(item.chunkIds[0]!);
     else {
       flaggedSections.add(Number(item.key.slice('ref:'.length)));
@@ -314,6 +356,7 @@ export function applyInjectionAction<C extends ItemCandidate>(input: {
       detectorsUnavailable: [],
       flagged,
       items: records,
+      ...(carrierKinds.size > 0 ? { carrierKinds: CARRIER_KIND_ORDER.filter((kind) => carrierKinds.has(kind)) } : {}),
     },
   };
 }
@@ -406,6 +449,7 @@ export function logInjectionSummary(
     flaggedChunkIds: summary.flaggedChunkIds,
     flaggedReferenceIds: summary.flaggedReferenceIds,
     droppedChunkIds: summary.droppedChunkIds,
+    ...(summary.carrierKinds ? { carrierKinds: summary.carrierKinds } : {}),
     ...(summary.detectorsUnavailable.length > 0 ? { detectorsUnavailable: summary.detectorsUnavailable } : {}),
     ...(summary.detectorsDisabled ? { detectorsDisabled: summary.detectorsDisabled } : {}),
     ...(summary.detectorFailures ? { detectorFailures: summary.detectorFailures } : {}),
