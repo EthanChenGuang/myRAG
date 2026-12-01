@@ -1,7 +1,10 @@
 """python -m rag_eval.finetune prune: retention for fine-tune bundles (FT-10; D-29, D-31).
 
 Bundles are the run directories directly under --root (default eval/out/finetune) that hold a valid manifest.json; other
-directories are left alone. A bundle is pruned when its manifest's created_at is more than --older-than-days ago (default
+directories are left alone, except that under --tenant a directory without a manifest that holds text-bearing files is
+listed as skipped (no_manifest) and the prune exits 1, since it cannot tell whose text it holds. Staging directories left
+by an interrupted run (export .partial-* and kit .<out>.<pid>.staging directly under --root) are removed whole: always
+under --tenant, and in age mode when the directory itself is older than the retention. A bundle is pruned when its manifest's created_at is more than --older-than-days ago (default
 finetune.json retention.retention_days, 30); reading or touching files does not extend it. Or, with
 --tenant <key>, whenever its manifest lists that tenant, whatever its age (D-29 revocation; bundles of other tenants only are
 untouched). A relative --root is resolved against the repository root, whatever the working directory (`uv run
@@ -17,6 +20,7 @@ names and their count; it never prints tenant keys or file contents.
 import argparse
 import os
 import re
+import shutil
 import sys
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -37,6 +41,7 @@ EXIT_OK = 0
 EXIT_FAILED = 1
 EXIT_USAGE = 2
 _TENANT = re.compile(TENANT_KEY_PATTERN)
+_STAGING = re.compile(r"\.partial-.+|\..+\.\d+\.staging")
 
 
 @dataclass
@@ -85,6 +90,17 @@ def prune_bundle(run_dir: Path) -> list[str]:
     return sorted(deleted)
 
 
+def is_staging(name: str) -> bool:
+    """An export staging directory (.partial-*) or a kit staging directory (.<out>.<pid>.staging)."""
+    return _STAGING.fullmatch(name) is not None
+
+
+def remove_staging(directory: Path) -> list[str]:
+    deleted = [path.relative_to(directory).as_posix() for path in _files(directory)]
+    shutil.rmtree(directory)
+    return deleted
+
+
 def run_prune(
     root: Path,
     *,
@@ -113,7 +129,17 @@ def run_prune(
     cutoff = now - timedelta(days=older_than_days)
     candidates = sorted(p for p in root.iterdir() if p.is_dir() and not p.is_symlink())
     for run_dir in candidates:
+        if is_staging(run_dir.name):
+            age = datetime.fromtimestamp(run_dir.stat().st_mtime, UTC)
+            if tenant is not None or age < cutoff:
+                deleted = remove_staging(run_dir)
+                result.deleted[run_dir.name] = deleted
+                print(f"[Finetune] prune: {run_dir.name}: removed staging directory, {len(deleted)} files", file=out)
+            continue
         if not (run_dir / bundle.MANIFEST_FILE).is_file():
+            if tenant is not None and any(is_text_bearing(path.relative_to(run_dir)) for path in _files(run_dir)):
+                result.skipped.append(run_dir.name)
+                print(f"[Finetune] prune: skipped {run_dir.name}: no_manifest (holds text files)", file=err)
             continue
         try:
             manifest = bundle.read_manifest(run_dir)
