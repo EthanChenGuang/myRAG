@@ -429,3 +429,6 @@ Download of the 386 PDFs of the drawn subset from the agency's public open-data 
 | 2026-11-30T22:49:14Z | RPC rag_access_enforced | read | false | 200 |
 | 2026-11-30T22:50:56Z | rag:backfill --dry-run (training tenant, manifest of 386 files) | write: one batch row, 20 dry_run jobs; sample embeddings through OpenRouter | batch f1fade7e…; 20 ready | exit 2 |
 | 2026-11-30T23:01:00Z | GET rest/v1/ingestion_jobs (batch f1fade7e…) | read | rows 20 ready | 200 |
+| 2026-11-30T23:04Z to 2026-12-01T07:29Z | rag:backfill batches ccf55fe6…, aee2c4d3… and a last pass (training tenant; local sidecar worker and local app; embeddings through OpenRouter) | write: documents, chunks, ledger rows | 372 ready, 14 failed | done |
+| 2026-12-01T07:29Z | GET rest/v1/documents (training organisation) | read | ready 372, failed versions 97 | 200 |
+| 2026-12-01T07:29:57Z | rag:embedding ft-consent grant (training tenant, scope deployment, ref owner-D35-2026-11-29) | write: one consent row | 1 | exit 0 |

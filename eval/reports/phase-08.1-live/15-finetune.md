@@ -68,3 +68,14 @@ The session ran the owner-started dry run on 2026-11-30 from 22:50:56Z to 23:00:
 Owner words relayed by the orchestrator (2026-11-30, about 23:05Z, original "开始 ingest 正式，开始导出"): the ingest batch and the export (step 1) are started; the batch runs with `--budget 0.10` (orchestrator decision, told to the owner: a cap stop at the projection's $0.05 would leave a partial tenant).
 
 FT-DATA command ingest batch owner start: 2026-11-30
+
+The ingest batch ran from 2026-11-30 23:04Z to 2026-12-01 07:29Z on the local stack (local Docling sidecar with the ingest worker, local app on the medical project, embeddings through OpenRouter, row E4), with three deviations the orchestrator accepted and that the summary names: (1) the OpenAI client of the local app did not use the session's proxy, so the first 40 embedding calls were refused with 401 and failed; the app was restarted with `--require global-agent/bootstrap` (no code change), and nothing was billed for the refused calls; (2) the medical database ran on its smallest compute size, so writes timed out at the sidecar's 55-second callback limit; the orchestrator raised the compute size twice (Medium at 00:41Z, Large at 06:14Z), and the worker was paused for each change and once more for a restart of the session's container; (3) the failed files were taken again by the same tool in two follow-up batches (69 files, then the 14 that still failed, at concurrency 1), counted as part of this owner-started command. Batches: ccf55fe6… (386 files: 317 ready, 69 failed), aee2c4d3… (69 files: 55 ready, 14 failed), and the last pass (14 files: 0 ready, 14 failed: 12 embed_failed, 1 callback_transient, 1 publish_failed; large product-information files whose chunk write stays above the callback limit). The tool's own cost lines read $0.256, $0.111 and $0.086 (retries embed a document again); the cash spent is read from provider usage in step 7. Failed versions keep their rows (status failed, not current); nothing was deleted.
+
+The training tenant holds 372 current, ready documents, all of them `TRAIN` documents of the drawn subset; 14 documents of the subset did not ingest and are not in the tenant. The subset line above stays as drawn.
+
+training guard: training tenant (documents=372)
+
+FT-DATA command consent grant owner start: 2026-11-30
+consent recorded: scope deployment (2026-12-01)
+
+The owner started the consent grant on 2026-11-30 (relayed about 22:31Z); the session ran it after the ingest, as the order of amendment paragraph 18 requires, on 2026-12-01 at 07:29:57Z: tenant o:71bd9aa6…, scope deployment, evidence reference owner-D35-2026-11-29 (the owner decision on training use of row C1). The export of step 1 uses purpose private, which this scope covers.
