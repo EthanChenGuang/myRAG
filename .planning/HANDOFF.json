@@ -1,37 +1,14 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-28T23:52:50Z",
-  "phase": "orchestrator",
-  "phase_name": "multi-phase orchestration (v5.0 close-out + v6.0 Domain sites planning)",
-  "phase_dir": null,
+  "timestamp": "2026-11-25T00:25:00Z",
+  "phase": "03.1",
+  "phase_name": "Tiered Parsing, Incremental Queue & Bulk Backfill",
+  "phase_dir": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill",
   "status": "paused",
-  "completed_tasks": [
-    {"id": 1, "name": "PROD deploy bf3eae95 with Italian + injection defense, verified", "status": "done", "commit": "bf3eae95"},
-    {"id": 2, "name": "Trains 49 and 50 merged; hotfixes #151 #154 #155 merged", "status": "done", "commit": "bf3eae95"},
-    {"id": 3, "name": "Release gate root causes (timeout, refusal metric) diagnosed and fixed", "status": "done", "commit": "bf3eae95"},
-    {"id": 4, "name": "Voice latency dub1 probes A/B1/B2/B4 on EVAL", "status": "done"}
-  ],
-  "remaining_tasks": [
-    {"id": 5, "name": "Merge PR #156 then #157 (merge main into #157 first)", "status": "not_started"},
-    {"id": 6, "name": "Resume paused sessions listed in handoff/PAUSE-2026-11-29.md", "status": "not_started"},
-    {"id": 7, "name": "Dev chain 06.2-31 finish -> 06.2-48 -> 06.2-32 -> 04.4-25", "status": "in_progress"},
-    {"id": 8, "name": "Next train with finished unmerged branches", "status": "not_started"},
-    {"id": 9, "name": "gsd-verify-work for 06.2 and 04.4; gsd-audit-milestone v5.0", "status": "not_started"}
-  ],
-  "blockers": [
-    {"description": "Release gate judge got HTTP 403 on old key; CI key replaced, rerun needed before next PROD deploy", "type": "human_action", "workaround": "Owner runs Actions -> rag-release-gate -> Run workflow with sha"}
-  ],
-  "async_jobs": [],
-  "human_actions_pending": [
-    {"action": "Check Voyage data-training opt-out", "context": "PROD uses Voyage reranker", "blocking": false},
-    {"action": "Set monthly limit on CI OpenRouter key ($100-150)", "context": "cost cap", "blocking": false},
-    {"action": "General test corpus decisions (placement, size, reviewers, real-gate use)", "context": "quick/general-test-corpus-research RESEARCH.md s7", "blocking": false},
-    {"action": "Create myrag-legal + myrag-legal-eval; myrag-staging when needed", "context": "v6.0", "blocking": false}
-  ],
-  "decisions": [
-    {"decision": "See handoff/PAUSE-2026-11-29.md 'Decisions today' and the ledger", "rationale": "single source", "phase": "multi"}
-  ],
-  "uncommitted_files": [],
-  "next_action": "Read handoff/PAUSE-2026-11-29.md and handoff/ledger/cloud-sessions.md tail on ops/orchestrator-briefs, read .claude/skills/gsd-orchestrator/SKILL.md (claude/ecstatic-hamilton-86gtwv), then check PR #156/#157 CI and each paused session's reply.",
-  "context_notes": "Every step must run through a named GSD command (skill section 3 table). Owner approvals only from the owner in the orchestrator or desk session; relayed text is not approval. PROD SQL only via desk with owner 跑."
+  "trunk": "claude/ecstatic-hamilton-86gtwv",
+  "trunk_base_sha": "21f611b",
+  "merge_train": {"branch": "ci/merge-train", "pr": 23, "chain_base_sha": "045ae01", "remote_head_at_pause": "3f3ed77", "remaining_prs": [13, 18, 21, 17, 16, 20, 19, 22], "ci_job_failing": "ts (tsx DB tests)"},
+  "patches_dir": ".planning/paused/patches/handoff-2026-11-24",
+  "planning_branch": {"name": "planning/recall-layer", "tip": "30c1d55", "pushed": false, "patch_dir": "planning-recall-layer", "base": "bbad74e"},
+  "resume": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill/.continue-here.md"
 }
