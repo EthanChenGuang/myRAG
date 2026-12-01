@@ -23,6 +23,8 @@ import {
   type SemanticProviderCall,
 } from './security/semantic-detector';
 import { createVerdictStore, type VerdictStore } from './security/verdict-store';
+import { createSemanticVerdictWriter, type VerdictWriterDeps } from './security/verdict-writer';
+import { currentIngestConfig } from './ingest/current-config';
 import { createQueryLlm, type QueryLlm } from './query/llm';
 import type { RpcClient } from './backend/supabase-rpc';
 import { createSemanticCacheBackend, getSemanticCache, type SemanticCacheIo } from './cache/index';
@@ -59,7 +61,7 @@ export interface RagDeps {
   semanticDetector: () => Detector;
   /** D-21: the semantic verdict store on the service-role client; answers unavailable without one. */
   verdictStore: () => VerdictStore;
-  /** D-21: receives the chunk items no stored verdict covered (chat and embed); the default schedules nothing (plan 05.4-20 wires it). */
+  /** D-21: receives the chunk items no stored verdict covered (chat and embed); the default is the after-response writer (one batch in flight). */
   semanticVerdictWriter: SemanticVerdictWriter;
   /** The only way pipeline code reaches the query LLM (D-13); tests and eval inject the deterministic fake. */
   queryLlm: () => QueryLlm;
@@ -208,6 +210,14 @@ function readRagEnvInput(): RagEnvInput {
 
 let defaultQueryLlm: QueryLlm | null = null;
 
+let defaultVerdictWriter: SemanticVerdictWriter | null = null;
+
+/** Created on first use; its dependencies are read from the registry at call time, so test overrides still apply. */
+function defaultSemanticVerdictWriter(): SemanticVerdictWriter {
+  if (!defaultVerdictWriter) defaultVerdictWriter = createSemanticVerdictWriter(verdictWriterDeps());
+  return defaultVerdictWriter;
+}
+
 /** Built on first use for the configured RAG_QUERY_LLM_MODEL; the provider module itself loads on the first call. */
 function defaultQueryLlmClient(): QueryLlm {
   const model = loadRagConfig(getRagDeps().ragEnv()).queryLayer.model;
@@ -260,7 +270,7 @@ const defaults: RagDeps = {
     }
     return createVerdictStore(db);
   },
-  semanticVerdictWriter: () => ({ scheduled: 0, dropped: 0 }),
+  semanticVerdictWriter: (input) => defaultSemanticVerdictWriter()(input),
   queryLlm: defaultQueryLlmClient,
   fetch: globalThis.fetch.bind(globalThis),
   rawPipelineEnv: () => ({ RAG_PIPELINE: process.env.RAG_PIPELINE, RAG_INGEST_PIPELINE: process.env.RAG_INGEST_PIPELINE }),
@@ -283,6 +293,21 @@ export function getRagDeps(): RagDeps {
 
 export function setRagDepsForTests(partial: Partial<RagDeps>): void {
   overrides = { ...overrides, ...partial };
+}
+
+/** D-21: the verdict writers' dependencies, read from the registry at call time (as lakeraDetector receives closures). */
+export function verdictWriterDeps(): VerdictWriterDeps {
+  return {
+    securityConfig: () => getRagDeps().securityConfig(),
+    multiTenant: () => isMultiTenant(),
+    providerCall: () => getRagDeps().semanticProviderCall,
+    semanticDetector: () => getRagDeps().semanticDetector(),
+    verdictStore: () => getRagDeps().verdictStore(),
+    semanticCache: () => getRagDeps().semanticCache(),
+    settings: () => loadInjectionDetectorConfig().semantic ?? DEFAULT_SEMANTIC_DETECTOR_CONFIG,
+    adminClient: () => getRagDeps().adminClient(),
+    ingestPipeline: () => currentIngestConfig().pipeline,
+  };
 }
 
 export function resetRagDepsForTests(): void {
