@@ -1254,3 +1254,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-01 18:56Z quick/finetune-kept-queries-raw 2616bba1 (fix a3575323) done; PR #171 opened, subscribed; after merge 08.1-15 cherry-picks a3575323.
 - 2026-12-01 19:18Z PR #171 merged (31/31) → main 8adae018. 08.1-15 told to cherry-pick a3575323, run steps 5→6. 05.4 wave 2 done (ed19df0f9), wave 3 (03-06) running; plan 06 migration = 1021 (not applied).
 - 2026-12-01 19:30Z 08.1-15 step 5 done (cherry-pick 6bb8d9a8, 17787 query vectors, ~$0.008; proxy shim workaround). Step 6 held on R0-9: gates amendment p26 dispatched (fable planner, branch gates/08.1-15-p26).
+- 2026-12-01 19:34Z 08.1-15 step 6 mining audit FAILED (exit 6): sampled 50, answerable 18, upper_95 0.4858 > max 0.15. Recorded 'fine-tune arm: not run (mining audit)'. pairs=15588 (train 13738/dev 1850). Owner decision asked: accept outcome vs one pre-registered retry with stricter mining. Step 7 usage read needs owner start.
