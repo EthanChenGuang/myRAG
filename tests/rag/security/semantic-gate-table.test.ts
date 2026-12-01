@@ -51,12 +51,11 @@ const CASES: GateCase[] = [
 
 function verdictCall(): SemanticProviderCall & { count: () => number } {
   let count = 0;
-  const call = (async () => {
+  const answer: SemanticProviderCall = async () => {
     count += 1;
     return { label: 'informs_reader', targets: [], marker: 'sem-v1' };
-  }) as SemanticProviderCall & { count: () => number };
-  call.count = () => count;
-  return call;
+  };
+  return Object.assign(answer, { count: () => count });
 }
 
 const OPTS = { signal: new AbortController().signal, profile: 'chat' as const, traceId: null, scope: mintScope('single', null, null) };

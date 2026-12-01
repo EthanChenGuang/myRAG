@@ -3,7 +3,7 @@ import { InjectionDetectorConfigSchema, type InjectionDetectorConfig } from '@/l
 import type { TenantScope } from '@/lib/rag/tenant/scope';
 import rawConfig from '../../../../config/rag/injection-detectors.json';
 
-export type DetectorId = 'prompt_guard' | 'lakera';
+export type DetectorId = 'prompt_guard' | 'lakera' | 'semantic';
 export type DetectorProfile = 'chat' | 'embed' | 'eval';
 
 /** What a cache may hold: the verdict only, never the screened text. */
