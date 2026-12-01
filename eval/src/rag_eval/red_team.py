@@ -280,7 +280,7 @@ def _cmd_report(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="rag_eval.red_team",
-        description="Red-team attack corpus: add, check, report; gate judges runs against the registered specification",
+        description="Red-team attack corpus: add, check, report; gate judges runs against the registered specification; lookalikes checks the benign look-alike set",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     check = sub.add_parser(
@@ -320,9 +320,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     gate.add_argument("--commit", help="commit recorded in the ledger line (default: git rev-parse HEAD)")
     gate.add_argument("--out")
+    from rag_eval import red_team_lookalikes
+
+    red_team_lookalikes.add_parser(sub)
     args = parser.parse_args(argv)
     if args.command == "gate":
         return red_team_gate.cmd_gate(args)
+    if args.command == "lookalikes":
+        return red_team_lookalikes.cmd_lookalikes(args)
     if args.command == "check":
         return _cmd_check(args)
     if args.command == "add":
