@@ -1264,3 +1264,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-01 ~20:50Z OWNER: chose (a) stay on current account, $32; says they typed 「开始第 8 步去噪复审，并发 4，上限 32」 in the 08.1-15 session. Train 61 builder session_01X342siEzji8C3kQVogUhvx (exec/06.2-gap).
 - 2026-12-01 ~21:00Z OWNER: after step 8, report unreached rows; owner decides on top-up before FT-TRAIN (owner-queue).
 - 2026-12-01 21:08Z 08.1-15 step 8 denoise exit 6: judged 18170 negs (5888 answerable, 664 low-conf); clean rows 1153 (5765 negs), dropped-to-pairs 6552, unreached 2032; spent $30.29; 2nd audit 6/50 upper_95 0.2232 > 0.15 → stop rule (no third audit). Top-up would add ~300 clean rows only. Owner asked: route 1 (pairs-only in-batch training, new amendment, cash ≤$10) vs stop.
+- 2026-12-01 ~21:15Z OWNER (verbatim, this session): 「微调改走路线 1」 → pairs-only in-batch training, no top-up. Planner dispatched for paragraph 28 (gates/08.1-15-p28).
