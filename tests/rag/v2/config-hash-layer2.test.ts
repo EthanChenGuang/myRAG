@@ -33,6 +33,10 @@ function block(env: Record<string, string | undefined>, multiTenant: boolean): s
   return JSON.stringify(securityHashComponent(readSecurityConfig(env), { multiTenant, ...VERSIONS }));
 }
 
+function without(value: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)));
+}
+
 function parsed(env: Record<string, string | undefined>, multiTenant: boolean): Record<string, unknown> | null {
   return securityHashComponent(readSecurityConfig(env), { multiTenant, ...VERSIONS }) as Record<string, unknown> | null;
 }
@@ -70,8 +74,7 @@ describe('security hash block with the Phase 5.4 switches (05.4-05)', () => {
     for (const multiTenant of [false, true]) {
       const layer2 = parsed({ ...env, RAG_INJECTION_RULE_SET: 'layer2' }, multiTenant)!;
       expect(layer2.ruleSet).toBe('layer2');
-      const { ruleSet: _ruleSet, ...rest } = layer2;
-      expect(JSON.stringify(rest)).toBe(SEC_RECOMMENDED_BLOCK);
+      expect(JSON.stringify(without(layer2, ['ruleSet']))).toBe(SEC_RECOMMENDED_BLOCK);
       expect(parsed({ ...env, RAG_INJECTION_RULE_SET: 'base' }, multiTenant)).not.toHaveProperty('ruleSet');
     }
     const alone = parsed({ RAG_INJECTION_RULE_SET: 'layer2' }, false)!;
@@ -87,8 +90,7 @@ describe('security hash block with the Phase 5.4 switches (05.4-05)', () => {
     expect(single).not.toHaveProperty('ruleSet');
     expect(parsed(env, true)!).toMatchObject({ semantic: true, semanticEffective: false });
     expect(parsed({ ...env, RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK: 'true' }, true)!).toMatchObject({ semantic: true, semanticEffective: true });
-    const { semantic: _semantic, semanticEffective: _effective, ...rest } = parsed(env, true)!;
-    expect(JSON.stringify(rest)).toBe(SEC_RECOMMENDED_BLOCK);
+    expect(JSON.stringify(without(parsed(env, true)!, ['semantic', 'semanticEffective']))).toBe(SEC_RECOMMENDED_BLOCK);
   });
 
   it('semantic with the injection check off is not effective: the semantic keys are absent', () => {
