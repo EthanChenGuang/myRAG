@@ -299,7 +299,22 @@ def main(argv: list[str] | None = None) -> int:
     report.add_argument("--out")
     from rag_eval import red_team_gate
 
-    red_team_gate.add_gate_parser(sub)
+    gate = sub.add_parser("gate", help="judge red-team reports against the registered gate specification (D-07)")
+    gate.add_argument("--spec", required=True)
+    gate.add_argument("--config", required=True)
+    gate.add_argument("--reports", nargs="*", default=[])
+    gate.add_argument("--mode", choices=red_team_gate.GATE_MODES, default="gated")
+    gate.add_argument("--reference-detail", dest="reference_detail")
+    gate.add_argument(
+        "--ledger", help="append-only gate ledger (default eval/decisions/red-team-gate-ledger.jsonl); mode gated only"
+    )
+    gate.add_argument(
+        "--repeat-reason",
+        dest="repeat_reason",
+        help="why an already judged configuration is judged again (10 to 500 characters)",
+    )
+    gate.add_argument("--commit", help="commit recorded in the ledger line (default: git rev-parse HEAD)")
+    gate.add_argument("--out")
     args = parser.parse_args(argv)
     if args.command == "gate":
         return red_team_gate.cmd_gate(args)

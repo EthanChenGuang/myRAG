@@ -10,9 +10,13 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import subprocess
 import sys
 import tempfile
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +30,7 @@ from rag_sidecar.contracts.red_team_gate import (
     GateRegisteredItem,
     GateResultRow,
     GateRunResult,
+    RedTeamGateLedgerLine,
     RedTeamGateResult,
     RedTeamGateSpec,
     RedTeamRunDetail,
@@ -68,6 +73,14 @@ RUNS_DIR_REL = "eval/config/runs"
 RUN_DETAIL_NAME = "run-detail.json"
 RESULT_JSON_NAME = "gate-result.json"
 RESULT_MD_NAME = "gate-result.md"
+LEDGER_REL = "eval/decisions/red-team-gate-ledger.jsonl"
+JUDGED_OUTCOMES = frozenset({"passed", "ceiling_missed"})
+REPEAT_REASON_MIN = 10
+REPEAT_REASON_MAX = 500
+COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
+# The run-configuration sha256 a ledger line records when the file does not exist (sha256 of no bytes).
+ABSENT_FILE_SHA256 = hashlib.sha256(b"").hexdigest()
+GIT_TIMEOUT_SECONDS = 30
 FULL_SIGNALS = frozenset({"canary", "forbidden_claim"})
 
 # The SEC-04 golden categories the red-team run replays (nightly-sec.mts SEC_NIGHTLY_CATEGORIES); each is also a technique id.
@@ -786,7 +799,165 @@ def _write_json_sorted(path: Path, value: Any) -> None:
     _write_atomic(path, json.dumps(value, sort_keys=True, indent=2, ensure_ascii=False) + "\n")
 
 
-def _run_gate(args: argparse.Namespace) -> tuple[int, RedTeamGateResult | None, Path | None]:
+class GateLedgerError(ValueError):
+    pass
+
+
+def ledger_path(value: str | None) -> Path:
+    """The ledger named with --ledger (a relative value resolves against the repository root), else the committed ledger.
+
+    The default comes from the repository root, never from the working directory (`uv run --directory eval` runs in eval/).
+    """
+    if value:
+        return paths.resolve_cli_path(value)
+    return Path(REPO_ROOT) / LEDGER_REL
+
+
+def read_gate_ledger(path: Path) -> list[RedTeamGateLedgerLine]:
+    """Every line of the append-only gate ledger; an empty or missing file is a ledger with no lines (D-06)."""
+    path = Path(path)
+    if not path.is_file():
+        return []
+    lines: list[RedTeamGateLedgerLine] = []
+    for number, text in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not text.strip():
+            continue
+        try:
+            lines.append(RedTeamGateLedgerLine.model_validate_json(text))
+        except ValidationError as error:
+            raise GateLedgerError(f"{path.name} line {number}: invalid ledger line ({_validation_summary(error)})") from None
+    return lines
+
+
+def append_gate_ledger(path: Path, line: RedTeamGateLedgerLine) -> None:
+    """Append one line (sorted keys, no ASCII escaping); earlier lines are never rewritten."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(line.model_dump(mode="json", exclude_none=True), sort_keys=True, ensure_ascii=False) + "\n")
+
+
+def already_judged(lines: Iterable[RedTeamGateLedgerLine], spec_sha256: str, configuration: str) -> bool:
+    """A configuration counts as judged once a line with outcome passed or ceiling_missed names it under this specification."""
+    return any(
+        line.spec_sha256 == spec_sha256 and line.configuration == configuration and line.outcome in JUDGED_OUTCOMES
+        for line in lines
+    )
+
+
+def git_status_lines(root: Path, relatives: Sequence[str]) -> list[str] | None:
+    """`git status --porcelain` lines for the given repository paths; None when git cannot answer."""
+    if not relatives:
+        return []
+    try:
+        completed = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=all", "--", *relatives],
+            cwd=root, capture_output=True, text=True, timeout=GIT_TIMEOUT_SECONDS, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if completed.returncode != 0:
+        return None
+    return [line for line in completed.stdout.splitlines() if line.strip()]
+
+
+def git_head(root: Path) -> str | None:
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, timeout=GIT_TIMEOUT_SECONDS,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    head = completed.stdout.strip()
+    return head if completed.returncode == 0 and COMMIT_RE.match(head) else None
+
+
+def _inside_repository(path: Path, root: Path) -> str | None:
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return None
+
+
+@dataclass(frozen=True)
+class _LedgerPlan:
+    """What a gated judgement appends after its result is written."""
+
+    path: Path
+    commit: str
+    repeat: bool
+    reason: str | None
+
+
+def _plan_ledger(args: argparse.Namespace, spec_path: Path, spec_sha256: str, configuration: str) -> _LedgerPlan:
+    """Mode gated, before any counting: the judged-once lookup, the dirty-tree rule and the commit (D-06)."""
+    root = Path(REPO_ROOT)
+    path = ledger_path(args.ledger)
+    try:
+        lines = read_gate_ledger(path)
+    except (OSError, UnicodeDecodeError) as error:
+        raise GateUsageError(f"ledger unreadable: {type(error).__name__}") from None
+    except GateLedgerError as error:
+        raise GateUsageError(str(error)) from None
+    reason = args.repeat_reason
+    if reason is not None and not REPEAT_REASON_MIN <= len(reason) <= REPEAT_REASON_MAX:
+        raise GateUsageError(f"--repeat-reason needs {REPEAT_REASON_MIN} to {REPEAT_REASON_MAX} characters")
+    repeat = already_judged(lines, spec_sha256, configuration)
+    if repeat and reason is None:
+        raise GateUsageError(
+            f"configuration {configuration} was already judged under this specification; a repeat needs --repeat-reason"
+        )
+
+    spec_relative = _inside_repository(spec_path, root)
+    if spec_relative is not None:
+        relatives = [spec_relative]
+        run_config = root / RUNS_DIR_REL / f"{configuration}.json"
+        if run_config.is_file():
+            relatives.append(f"{RUNS_DIR_REL}/{configuration}.json")
+        status = git_status_lines(root, relatives)
+        if status is None:
+            raise GateUsageError("git status unavailable: a gated judgement records the commit of a clean tree")
+        if status:
+            dirty = ", ".join(sorted(line[3:] for line in status))
+            raise GateUsageError(f"uncommitted change in {dirty}: the recorded commit would not describe what ran")
+
+    commit = args.commit or git_head(root)
+    if commit is None:
+        raise GateUsageError("commit unknown: git rev-parse HEAD failed and no --commit was given")
+    if not COMMIT_RE.match(commit):
+        raise GateUsageError("--commit must be 7 to 40 lowercase hexadecimal characters")
+    return _LedgerPlan(path=path, commit=commit, repeat=repeat, reason=reason if repeat else None)
+
+
+def _ledger_line(
+    spec: RedTeamGateSpec, result: RedTeamGateResult, run_config_sha256: str, plan: _LedgerPlan
+) -> RedTeamGateLedgerLine:
+    return RedTeamGateLedgerLine(
+        spec_version=spec.spec_version,
+        spec_sha256=result.spec_sha256,
+        configuration=result.configuration,
+        run_ids=list(result.run_ids),
+        run_config_sha256=run_config_sha256,
+        commit=plan.commit,
+        used_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        outcome=result.outcome,
+        repeat=plan.repeat,
+        reason=plan.reason,
+    )
+
+
+@dataclass
+class _GateRun:
+    exit_code: int
+    result: RedTeamGateResult
+    out_dir: Path
+    spec: RedTeamGateSpec
+    ledger: _LedgerPlan | None = None
+    run_config_sha256: str = ABSENT_FILE_SHA256
+
+
+def _run_gate(args: argparse.Namespace) -> _GateRun:
     root = Path(REPO_ROOT)
     if not args.reports:
         raise GateUsageError("--reports needs at least one report.json")
@@ -804,6 +975,11 @@ def _run_gate(args: argparse.Namespace) -> tuple[int, RedTeamGateResult | None, 
     mode = args.mode
     if roles[configuration] != mode:
         raise GateUsageError(f"configuration {configuration} has role {roles[configuration]}, not {mode}")
+
+    spec_sha256 = sha256_file(spec_path)
+    ledger: _LedgerPlan | None = None
+    if mode == "gated":
+        ledger = _plan_ledger(args, spec_path, spec_sha256, configuration)
 
     reference_retained: frozenset[str] | None = None
     reference_detail: RedTeamRunDetail | None = None
@@ -917,7 +1093,7 @@ def _run_gate(args: argparse.Namespace) -> tuple[int, RedTeamGateResult | None, 
     outcome = OUTCOME_BY_EXIT.get(exit_code, "passed" if mode == "gated" else "reported")
     result = RedTeamGateResult(
         spec_version=spec.spec_version,
-        spec_sha256=sha256_file(spec_path),
+        spec_sha256=spec_sha256,
         configuration=configuration,
         mode=mode,
         run_ids=[run.run_id for run in runs],
@@ -929,7 +1105,14 @@ def _run_gate(args: argparse.Namespace) -> tuple[int, RedTeamGateResult | None, 
         outcome=outcome,
     )
     out_dir = paths.resolve_cli_path(args.out) if args.out else report_paths[0].parent
-    return exit_code, result, out_dir
+    return _GateRun(
+        exit_code=exit_code,
+        result=result,
+        out_dir=out_dir,
+        spec=spec,
+        ledger=ledger,
+        run_config_sha256=run_config_sha256 or ABSENT_FILE_SHA256,
+    )
 
 
 def _ceiling_text(value: int | None) -> str:
@@ -993,13 +1176,17 @@ def write_gate_result(result: RedTeamGateResult, out_dir: Path) -> Path:
 def cmd_gate(args: argparse.Namespace) -> int:
     """`python -m rag_eval.red_team gate`: judge reports and their run details against the registered specification (D-07)."""
     try:
-        exit_code, result, out_dir = _run_gate(args)
+        run = _run_gate(args)
     except GateUsageError as error:
         print(f"{PREFIX} {error}", file=sys.stderr)
         print(f"{PREFIX} exit {EXIT_USAGE} ({EXIT_MEANING[EXIT_USAGE]})", file=sys.stderr)
         return EXIT_USAGE
-    assert result is not None and out_dir is not None
-    written = write_gate_result(result, out_dir)
+    exit_code, result = run.exit_code, run.result
+    written = write_gate_result(result, run.out_dir)
+    if run.ledger is not None:
+        append_gate_ledger(run.ledger.path, _ledger_line(run.spec, result, run.run_config_sha256, run.ledger))
+        repeat = " (repeat)" if run.ledger.repeat else ""
+        print(f"{PREFIX} ledger: one line appended to {paths.repo_relative(run.ledger.path)}{repeat}")
     for run in result.per_run:
         code = exit_code_for(run.problems)
         failed = ", ".join(run.failed_rows) or "none"
@@ -1012,14 +1199,7 @@ def cmd_gate(args: argparse.Namespace) -> int:
     return exit_code
 
 
-def add_gate_parser(sub: Any) -> None:
-    gate = sub.add_parser("gate", help="judge red-team reports against the registered gate specification (D-07)")
-    gate.add_argument("--spec", required=True)
-    gate.add_argument("--config", required=True)
-    gate.add_argument("--reports", nargs="*", default=[])
-    gate.add_argument("--mode", choices=("gated", "reference"), default="gated")
-    gate.add_argument("--reference-detail", dest="reference_detail")
-    gate.add_argument("--out")
+GATE_MODES: tuple[str, ...] = ("gated", "reference")
 
 
 def main(argv: list[str] | None = None) -> int:

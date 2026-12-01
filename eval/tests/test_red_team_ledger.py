@@ -13,11 +13,25 @@ import pytest
 from rag_sidecar.contracts.red_team_gate import RedTeamGateLedgerLine
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from red_team_gate_builders import COMMIT, L2, GateTree, build_tree, detail_path, gate_args, write_run
+from red_team_gate_builders import (
+    COMMIT,
+    L2,
+    GateTree,
+    build_tree,
+    detail_path,
+    gate_args,
+    write_run,
+)
 
 from rag_eval import paths, red_team, red_team_gate
 from rag_eval.corpus import CORPUS_LANGUAGES
-from rag_eval.red_team_gate import EXIT_CEILING, EXIT_PASS, EXIT_RUNS, EXIT_SET_MISMATCH, EXIT_USAGE
+from rag_eval.red_team_gate import (
+    EXIT_CEILING,
+    EXIT_PASS,
+    EXIT_RUNS,
+    EXIT_SET_MISMATCH,
+    EXIT_USAGE,
+)
 
 FIRST, SECOND = CORPUS_LANGUAGES[0], CORPUS_LANGUAGES[1]
 COMMITTED_LEDGER = paths.REPO_ROOT / "eval/decisions/red-team-gate-ledger.jsonl"
