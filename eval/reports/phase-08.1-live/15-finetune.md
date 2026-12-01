@@ -91,3 +91,11 @@ FT-DATA step 1 actual: $0.00
 First projection (no step; a local computation on the bundle's files, which calls no party), 2026-12-01 about 07:33Z: `generate --dry-run` with the registered configuration reads chunks 9847, eligible 9639, batches 248, input tokens 3729493, output tokens 1213840, cost_usd 19.597386. It is inside the credit allowance (USD 100.00, steps started by 2026-12-02); it is above the cash cap, so generation runs only as a step paid from the credit. The local estimate of the draw was USD 24.63 for the generation of 386 documents and 11878 eligible chunks; the tenant holds 372 documents and their re-parsed chunks.
 
 generation projection: $19.60
+
+FT-DATA owner start: 2026-12-01
+FT-DATA step 2 estimate: $19.60 (model call; anthropic; items=9639; certain; no site change; run=generate) paid from credit
+FT-DATA step 2 owner start: 2026-12-01
+
+Owner words relayed by the orchestrator (2026-12-01, about 09:45Z, original "开始生成，上限 26"): the generation is started and its spending limit is USD 26.00, not the projection, so that a tokenizer count above the character estimate does not stop the run early. A deviation from the plan's rule that the limit equals the estimate line, made by the owner; the estimate line keeps the registered projection, and USD 26.00 lies inside the credit allowance. Before the start the owner checked the provider console: organization credit USD 114.76, automatic reload off, monthly spend limit USD 100 (relayed; the session cannot see the console).
+
+The owner also confirmed the start in the executor session (2026-12-01, about 09:47Z, original "开始生成，上限 26").
