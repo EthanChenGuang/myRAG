@@ -990,7 +990,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
 |-------|----------------|--------|-----------|
 | 1. Evaluation Harness & Baseline | 22/22 | Executed on main (verification pending) | - |
 | 2. Unified Retrieval Pipeline & Tenant Scope | 36/36 | Executed on main (live checks pending) | 2026-11-24 |
-| 3. Unified Ingestion & Embedding Profiles | 50/53 (+5 summaries with no PLAN.md at HEAD) | In Progress — 3 without SUMMARY (verification pending) | - |
+| 3. Unified Ingestion & Embedding Profiles | 53/53 (+5 summaries with no PLAN.md at HEAD) | 03-48 follow-ups closed by evidence (quick/plan-reconcile, train 60) | - |
 | 3.1. Tiered Parsing, Incremental Queue & Bulk Backfill (INSERTED) | 55/55 (+1 summaries with no PLAN.md at HEAD) | Executed on main (03.1-53 partial and 03.1-54 blocked: live checks deferred to pre-production) | - |
 | 3.1.1. Domain Embedding Model Candidates & Per-Doc-Type Selection (INSERTED) | 15/16 | In Progress — 1 without SUMMARY (03.1.1-15) | - |
 | 3.2. Language Support & Ingestion Hardening (INSERTED) | 65/65 | Executed on main | - |
@@ -1007,11 +1007,11 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
 | 5.1.1. Feedback Loop & Real Domain Test Set (INSERTED) | 25/25 | Executed on main (05.1.1-23 halted (real domain set, human)) | - |
 | 5.2. Grounded Answers & Output Safety (INSERTED) | 39/40 | In Progress — 1 without SUMMARY (05.2-40); 05.2-39 closed by evidence 2026-11-28 (exec/close-done-live) | - |
 | 5.2.1. Calculation Tool & Prompt Budget (INSERTED) | 26/27 | In Progress — 1 without SUMMARY (05.2.1-25) | - |
-| 5.3. Evaluation Gates & Online Monitoring (INSERTED) | 50/59 | In Progress — 9 without SUMMARY (05.3-49, 50, 53..59) | - |
+| 5.3. Evaluation Gates & Online Monitoring (INSERTED) | 50/69 | In Progress — 19 without SUMMARY (05.3-49, 50, 53..59; carry-forward plans 60..69 checked, train 60) | - |
 | 5.4. Prompt Injection Defense Layer 2 (INSERTED) | 0/37 | Planned (inserted 2026-11-28; plans on plan/injection-defense-layer2, merged in train 60) | - |
 | 5.5. Source links: open the cited file at its page (INSERTED) | 12/12 | Executed on main (train 58, PR #168); owner live checks open (`05.5-GATES.md`) | - |
 | 6. Query Layer (LlamaIndex & LangChain) | 45/46 | In Progress — 1 without SUMMARY (06-46) | - |
 | 6.1. Embedding Fine-tuning Pipeline (INSERTED) | 20/20 | Executed on main | - |
-| 6.2. Query Layer Additions (INSERTED) | 46/48 | In Progress — 2 without SUMMARY (06.2-13, 06.2-33) | - |
+| 6.2. Query Layer Additions (INSERTED) | 47/48 | In Progress — 1 without SUMMARY (06.2-33); 06.2-13 in train 60 | - |
 | 6.3. Source Deletion Sync & Purge (INSERTED) | 27/29 | In Progress — 2 without SUMMARY (06.3-25, 06.3-26); 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |
-| 7. External Backends & Release Defaults | 48/56 | In Progress — 8 without SUMMARY (07-22, 23, 26, 29, 32, 33, 50, 56) | - |
+| 7. External Backends & Release Defaults | 53/56 | In Progress — 3 without SUMMARY (07-32, 33, 50); 07-22, 23, 26, 29 retired and 07-56 closed (quick/plan-reconcile, train 60) | - |
