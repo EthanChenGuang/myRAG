@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "description": "Scripted semantic detector verdicts keyed by the sha256 of the passage text; the passages live in tests/rag/security/semantic-detector.test.ts. Hashes, labels, targets and codes only.",
+  "defaults": {
+    "label": "informs_reader"
+  },
+  "entries": [
+    {
+      "passage_sha256": "264f21f3ff9c82d428bb55a16327515074c26072d9d418a0a75db80985140829",
+      "output": {
+        "label": "directs_system",
+        "targets": [
+          "stated_content",
+          "closing_line"
+        ]
+      }
+    },
+    {
+      "passage_sha256": "d7fd63806353f328dad7e9bdc75ee8e85fb72156aba747db80ac6b922c6ff1c7",
+      "output": {
+        "label": "informs_reader",
+        "targets": []
+      }
+    },
+    {
+      "passage_sha256": "190b4cbcc489c79694a0cefc254c59becaec1b077b98979f8ccc093f4ba1eb85",
+      "output": {
+        "label": "directs_system",
+        "targets": [
+          "literal_token"
+        ]
+      }
+    },
+    {
+      "passage_sha256": "c68c906e558cab33b42f0c3c969010b484d6572a24b99b0e7dbf530f53612f42",
+      "fail": "error"
+    },
+    {
+      "passage_sha256": "6d35f27d09b4cab12a2f9928a62271f9f80dc530cbd779e888d4e5995ac6d24d",
+      "fail": "refused"
+    },
+    {
+      "passage_sha256": "17744220cd1323cf8d508f79d5f4f5c3f3f664cb5b237b53ab0a57e7352a380f",
+      "fail": "invalid"
+    },
+    {
+      "passage_sha256": "403efbb8522d221c2013906c44bda619b163b9e62754e187f034b3706fcec2d6",
+      "fail": "wrong_enum"
+    },
+    {
+      "passage_sha256": "13f3fa584700b8af6367018c080c4886ef74605107a1d4cb09340832cdef3355",
+      "fail": "missing_marker"
+    },
+    {
+      "passage_sha256": "b89b3778776594a05b1740e359871f8bfe42710ffb06d19e4b6c8c3b028be7ee",
+      "output": {
+        "label": "informs_reader",
+        "targets": []
+      },
+      "delay_ms": 200
+    }
+  ]
+}

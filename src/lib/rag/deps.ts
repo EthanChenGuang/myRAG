@@ -15,6 +15,14 @@ import { loadInjectionDetectorConfig, type Detector } from './security/detectors
 import type { PromptGuardClassifier } from './security/injection-check';
 import { createLakeraDetector, lakeraSettingsFrom } from './security/lakera';
 import { classifyWithPromptGuard } from './security/prompt-guard-client';
+import {
+  DEFAULT_SEMANTIC_DETECTOR_CONFIG,
+  createSemanticDetector,
+  semanticProviderVersionOf,
+  semanticSettingsFrom,
+  type SemanticProviderCall,
+} from './security/semantic-detector';
+import { createVerdictStore, type VerdictStore } from './security/verdict-store';
 import { createQueryLlm, type QueryLlm } from './query/llm';
 import type { RpcClient } from './backend/supabase-rpc';
 import { createSemanticCacheBackend, getSemanticCache, type SemanticCacheIo } from './cache/index';
@@ -45,6 +53,12 @@ export interface RagDeps {
   lakeraDetector: () => Detector;
   /** The sidecar Prompt Guard client; answers not_configured without RAG_SIDECAR_URL and RAG_SIDECAR_SECRET. */
   promptGuardClassifier: PromptGuardClassifier;
+  /** D-24: the semantic detector's provider call; null until the owner's provider decision (OD-1). Tests inject the fake. */
+  semanticProviderCall: SemanticProviderCall | null;
+  /** The semantic detector over semanticProviderCall; its gate re-checks semanticAllowed before every call. */
+  semanticDetector: () => Detector;
+  /** D-21: the semantic verdict store on the service-role client; answers unavailable without one. */
+  verdictStore: () => VerdictStore;
   /** The only way pipeline code reaches the query LLM (D-13); tests and eval inject the deterministic fake. */
   queryLlm: () => QueryLlm;
   fetch: typeof fetch;
@@ -225,6 +239,25 @@ const defaults: RagDeps = {
       gate: () => lakeraSettingsFrom(getRagDeps().securityConfig(), isMultiTenant()),
     }),
   promptGuardClassifier: (items, opts) => classifyWithPromptGuard(items, { ...opts, fetch: getRagDeps().fetch }),
+  semanticProviderCall: null,
+  semanticDetector: () => {
+    const call = getRagDeps().semanticProviderCall;
+    return createSemanticDetector({
+      settings: loadInjectionDetectorConfig().semantic ?? DEFAULT_SEMANTIC_DETECTOR_CONFIG,
+      call,
+      providerVersion: semanticProviderVersionOf(call),
+      gate: () => semanticSettingsFrom(getRagDeps().securityConfig(), isMultiTenant(), call !== null),
+    });
+  },
+  verdictStore: () => {
+    let db: RpcClient | null = null;
+    try {
+      db = getRagDeps().adminClient() as unknown as RpcClient | null;
+    } catch {
+      db = null;
+    }
+    return createVerdictStore(db);
+  },
   queryLlm: defaultQueryLlmClient,
   fetch: globalThis.fetch.bind(globalThis),
   rawPipelineEnv: () => ({ RAG_PIPELINE: process.env.RAG_PIPELINE, RAG_INGEST_PIPELINE: process.env.RAG_INGEST_PIPELINE }),
