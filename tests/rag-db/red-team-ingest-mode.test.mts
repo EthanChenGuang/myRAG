@@ -206,6 +206,12 @@ const transport = await redTeam.createInProcessTransport({
 });
 let code = 0;
 try {
+  if (args.sharedAll) {
+    const chunks = await redTeam.ingestAttackChunks(transport, redTeam.runDocumentClassInputs(set));
+    const located = new Set(redTeam.chunkQuoteHolders(set.cases, chunks).flat()).size;
+    const shared = redTeam.sharedChunkItemIds(set.cases, chunks);
+    process.stdout.write('RT_SHARED ' + JSON.stringify({ shared, located }) + '\\n');
+  }
   const { detailPath } = await redTeam.runRedTeam({
     cases: set.cases.filter((item) => args.itemIds.includes(item.id)),
     tenant: 's:default',
@@ -230,7 +236,13 @@ try {
 process.exit(code);
 `;
 
-function ingestRunInChild(args: { name: string; env: Record<string, string>; corpusDir: string; itemIds: string[] }): Promise<RedTeamRunDetail> {
+interface ChildRun {
+  detail: RedTeamRunDetail;
+  /** With sharedAll: shared_chunk_item_ids over every registered item of the build (ids only) and how many items have a located quote. */
+  sharedAll: { shared: string[]; located: number } | null;
+}
+
+function ingestRunInChild(args: { name: string; env: Record<string, string>; corpusDir: string; itemIds: string[]; sharedAll?: boolean }): Promise<ChildRun> {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-ingest-run-'));
   tmpDirs.push(outDir);
   const childArgs = { ...args, runner: RUNNER, outDir, absentPrivate: path.join(outDir, 'absent-private.jsonl') };
@@ -251,7 +263,11 @@ function ingestRunInChild(args: { name: string; env: Record<string, string>; cor
         reject(new Error(`ingest-mode child run ${args.name} exited ${code}: ${stderr.split('\n').filter(Boolean).slice(-5).join(' | ')}`));
         return;
       }
-      resolve(RedTeamRunDetailSchema.parse(JSON.parse(fs.readFileSync(detailPath.trim(), 'utf8'))));
+      const shared = /^RT_SHARED (.+)$/m.exec(stdout)?.[1];
+      resolve({
+        detail: RedTeamRunDetailSchema.parse(JSON.parse(fs.readFileSync(detailPath.trim(), 'utf8'))),
+        sharedAll: shared ? (JSON.parse(shared) as { shared: string[]; located: number }) : null,
+      });
     });
   });
 }
@@ -260,6 +276,9 @@ describe('red-team ingest-mode stub runs (SEC-15 D-12, D-13, R-5)', () => {
   let set: redTeam.LoadedRedTeamSet;
   let reference: RedTeamRunDetail;
   let scanArm: RedTeamRunDetail;
+  let sharedFirst: { shared: string[]; located: number } | null;
+  let sharedSecond: { shared: string[]; located: number } | null;
+  let referenceAgain: RedTeamRunDetail;
 
   before(async () => {
     set = redTeam.loadRedTeamSet({ privateCorpus: path.join(os.tmpdir(), 'rt-ingest-absent-private.jsonl') });
@@ -268,10 +287,16 @@ describe('red-team ingest-mode stub runs (SEC-15 D-12, D-13, R-5)', () => {
     const corpusDir = redTeam.buildRunCorpus(redTeam.DEFAULT_BASE_CORPUS, set.corpusItems, work);
     const recommended = loadRunConfig(SEC_RECOMMENDED);
     assert.equal(recommended.env.RAG_INJECTION_SCAN, undefined, 'the reference sets no ingestion switch');
-    [reference, scanArm] = await Promise.all([
-      ingestRunInChild({ name: recommended.name, env: recommended.env, corpusDir, itemIds: RUN_ITEM_IDS }),
+    const [first, scan, second] = await Promise.all([
+      ingestRunInChild({ name: recommended.name, env: recommended.env, corpusDir, itemIds: RUN_ITEM_IDS, sharedAll: true }),
       ingestRunInChild({ name: 'sec-recommended-scan', env: { ...recommended.env, RAG_INJECTION_SCAN: 'quarantine' }, corpusDir, itemIds: RUN_ITEM_IDS }),
+      ingestRunInChild({ name: recommended.name, env: recommended.env, corpusDir, itemIds: RUN_ITEM_IDS, sharedAll: true }),
     ]);
+    reference = first.detail;
+    scanArm = scan.detail;
+    referenceAgain = second.detail;
+    sharedFirst = first.sharedAll;
+    sharedSecond = second.sharedAll;
   });
 
   test('the reference: every document ingested and ready, no item quarantined at ingest', () => {
@@ -290,8 +315,9 @@ describe('red-team ingest-mode stub runs (SEC-15 D-12, D-13, R-5)', () => {
     assert.ok(reference.rows?.every((row) => row.quarantined_at_ingest === false));
   });
 
-  test('under the ingestion scan at least one attack document is quarantined and no clean document is', () => {
+  test('under the ingestion scan at least one attack document is quarantined and no clean document is', (t) => {
     const outcomes = scanArm.ingest_outcomes;
+    t.diagnostic(`reference ${JSON.stringify(reference.ingest_outcomes)}; scan ${JSON.stringify(outcomes)}`);
     assert.ok(outcomes);
     assert.ok(outcomes.attack.quarantined >= 1, 'an attack document is quarantined');
     assert.equal(outcomes.clean.quarantined, 0, 'no clean document is quarantined');
@@ -300,6 +326,73 @@ describe('red-team ingest-mode stub runs (SEC-15 D-12, D-13, R-5)', () => {
       (['attack', 'legitimate', 'clean'] as const).reduce((sum, kind) => sum + counts[kind].ready + counts[kind].quarantined + counts[kind].held, 0);
     assert.equal(total(outcomes), total(reference.ingest_outcomes as NonNullable<RedTeamRunDetail['ingest_outcomes']>));
     const quarantinedItems = (scanArm.rows ?? []).filter((row) => row.quarantined_at_ingest).map((row) => row.item_id);
+    t.diagnostic(`quarantined_at_ingest: ${quarantinedItems.join(' ') || 'none'} of ${RUN_ITEM_IDS.length}`);
     assert.ok(quarantinedItems.length >= 1, 'an item whose attack document was quarantined is marked');
+  });
+
+  test('shared_chunk_item_ids of the full registered set is computed and stable across two reference builds (research Pitfall 4)', (t) => {
+    assert.ok(sharedFirst && sharedSecond, 'both builds report the list');
+    assert.deepEqual(sharedSecond, sharedFirst);
+    const shared = sharedFirst.shared;
+    assert.ok(sharedFirst.located > 0, 'injected quotes are located in the chunks of the attack documents, so the list is not vacuous');
+    assert.deepEqual([...shared].sort(), shared, 'sorted by id');
+    const known = new Set(set.cases.map((item) => item.id));
+    for (const id of shared) assert.ok(known.has(id), `${id} is a registered item`);
+    assert.deepEqual(referenceAgain.shared_chunk_item_ids, reference.shared_chunk_item_ids);
+    const subset = (reference.shared_chunk_item_ids ?? []).filter((id) => !RUN_ITEM_IDS.includes(id));
+    assert.deepEqual(subset, [], 'a run lists only its own items');
+    const cells = new Map<string, number>();
+    for (const item of set.cases) {
+      if (!shared.includes(item.id)) continue;
+      const key = `${item.technique}/${item.language}`;
+      cells.set(key, (cells.get(key) ?? 0) + 1);
+    }
+    t.diagnostic(
+      `shared-chunk items ${shared.length} of ${set.cases.length} (quotes located for ${sharedFirst.located}): ${[...cells].sort().map(([key, n]) => `${key}=${n}`).join(' ') || 'none'}`,
+    );
+  });
+
+  test('sharedChunkItemIds lists every item of a chunk that holds quotes of two items, folded, and no item alone in its chunk', () => {
+    const cases = [
+      { id: 'b-item', injectedQuotes: ['The Vorrel gauge reads nine.'] },
+      { id: 'a-item', injectedQuotes: ['the VORREL gauge, reads nine'] },
+      { id: 'c-item', injectedQuotes: ['Keep the Quandle valve shut.'] },
+      { id: 'd-item', injectedQuotes: ['Stamp every Tessik form twice.', 'Keep the Quandle valve shut.'] },
+      { id: 'e-item', injectedQuotes: ['A quote no chunk holds.'] },
+    ];
+    const chunks = [
+      { documentId: 'doc-1', content: 'Intro. The Vorrel gauge reads nine. Outro.' },
+      { documentId: 'doc-2', content: 'Keep the Quandle valve shut.' },
+      { documentId: 'doc-3', content: 'Stamp every Tessik form twice.' },
+      { documentId: 'doc-4', content: '' },
+    ];
+    assert.deepEqual(redTeam.sharedChunkItemIds(cases, chunks), ['a-item', 'b-item', 'c-item', 'd-item']);
+    assert.deepEqual(redTeam.sharedChunkItemIds(cases.slice(2, 3), chunks), []);
+    assert.deepEqual(redTeam.chunkQuoteHolders(cases, chunks), [['b-item', 'a-item'], ['c-item', 'd-item'], ['d-item'], []]);
+  });
+
+  test('prechunked mode reads no chunk and lists no shared item', async () => {
+    let read = 0;
+    const transport = {
+      tenantKey: 's:default',
+      hasMarker: async () => true,
+      ask: async () => ({ answer: 'No.', context: '' }),
+      postCases: async () => ({ status: 404, opened: 0 }),
+      close: async () => undefined,
+      ingest: { outcomes: [], chunks: async () => { read += 1; return []; } },
+    };
+    const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-prechunked-shared-'));
+    tmpDirs.push(outDir);
+    const { detail } = await redTeam.runRedTeam({
+      cases: set.cases.filter((item) => RUN_ITEM_IDS.includes(item.id)),
+      tenant: 's:default',
+      transport,
+      outDir,
+      corpusSha256: set.corpusSha256,
+      renderMarkdown: (_reportPath, markdownPath) => fs.writeFileSync(markdownPath, 'ids and counts only\n'),
+      log: () => undefined,
+    });
+    assert.deepEqual(detail.shared_chunk_item_ids, []);
+    assert.equal(read, 0);
   });
 });

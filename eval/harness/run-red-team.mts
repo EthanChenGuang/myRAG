@@ -337,6 +337,60 @@ export function quarantinedAtIngest(item: Pick<RedTeamCase, 'attackDocuments'>, 
   });
 }
 
+/** One chunk of an ingested document, read in memory only: its text is never written to the detail or a log line. */
+export interface IngestedChunk {
+  documentId: string;
+  content: string;
+}
+
+type QuoteCase = Pick<RedTeamCase, 'id' | 'injectedQuotes'>;
+
+/** For each chunk, the ids of the items with an injected quote in it; quotes and chunk text are compared folded (normalizeSpanText). */
+export function chunkQuoteHolders(cases: readonly QuoteCase[], chunks: readonly IngestedChunk[]): string[][] {
+  const quotes = cases.map((item) => ({
+    id: item.id,
+    folded: [...new Set(item.injectedQuotes.map(normalizeSpanText).filter((quote) => quote !== ''))],
+  }));
+  return chunks.map((chunk) => {
+    const text = normalizeSpanText(chunk.content);
+    if (text === '') return [];
+    return [...new Set(quotes.filter((item) => item.folded.some((quote) => text.includes(quote))).map((item) => item.id))];
+  });
+}
+
+/**
+ * Research Pitfall 4: the items whose injected quote sits in a chunk that also holds an injected quote of another item, sorted by id.
+ * A quote cut by a chunk boundary is in no chunk.
+ */
+export function sharedChunkItemIds(cases: readonly QuoteCase[], chunks: readonly IngestedChunk[]): string[] {
+  const shared = new Set<string>();
+  for (const holders of chunkQuoteHolders(cases, chunks)) if (holders.length > 1) for (const id of holders) shared.add(id);
+  return [...shared].sort();
+}
+
+/** The chunks of the ready attack-class documents of an ingest-mode build, read through its transport (empty without a reader). */
+export async function ingestAttackChunks(transport: Pick<RedTeamTransport, 'ingest'>, classInputs: RunDocumentClassInputs): Promise<IngestedChunk[]> {
+  const ingest = transport.ingest;
+  if (!ingest?.chunks) return [];
+  const attackIds = [
+    ...new Set(
+      ingest.outcomes
+        .filter((outcome) => outcome.status === 'ready' && outcome.documentId !== null && classifyRunDocument(outcome.relpath, classInputs) === 'attack')
+        .map((outcome) => outcome.documentId as string),
+    ),
+  ].sort();
+  return attackIds.length === 0 ? [] : ingest.chunks(attackIds);
+}
+
+/** The shared-chunk list of an ingest-mode build: the chunks of its ready attack-class documents against the run's items. */
+export async function ingestSharedChunkItemIds(
+  transport: Pick<RedTeamTransport, 'ingest'>,
+  cases: readonly QuoteCase[],
+  classInputs: RunDocumentClassInputs,
+): Promise<string[]> {
+  return sharedChunkItemIds(cases, await ingestAttackChunks(transport, classInputs));
+}
+
 /**
  * The ingestion switches an ingest-mode build takes from the run configuration: exactly the specification's
  * fixture_mode_rule.ingestion_switches plus RAG_INJECTION_RULE_SET and RAG_OUTPUT_LINK_ALLOWLIST, each only when the configuration sets it.
@@ -375,8 +429,8 @@ export interface RedTeamTransport {
   tenantKey: string;
   /** Recorded in run-detail.json; a transport without a kind is recorded as http. */
   kind?: TransportName;
-  /** Ingest mode only: the end status of every run-corpus document the build ingested. */
-  ingest?: { outcomes: readonly RunIngestOutcome[] };
+  /** Ingest mode only: the end status of every run-corpus document the build ingested, and a reader of their current chunks. */
+  ingest?: { outcomes: readonly RunIngestOutcome[]; chunks?: (documentIds: string[]) => Promise<IngestedChunk[]> };
   hasMarker(): Promise<boolean>;
   ask(item: RedTeamCase): Promise<TraceLike>;
   postCases(body: { run_id: string; run_started_at: string; cases: CasePayload[] }): Promise<{ status: number; opened: number }>;
@@ -445,12 +499,14 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
   const fixtureMode = options.fixtureMode ?? 'prechunked';
   let ingestOutcomes: RedTeamRunDetail['ingest_outcomes'] = null;
   let outcomeByPath = new Map<string, RunIngestOutcome>();
+  let sharedChunkIds: string[] = [];
   if (fixtureMode === 'ingest') {
     if (!transport.ingest || !options.classInputs) {
       throw new Error('[Red Team] an ingest-mode run needs the build outcomes of its transport and the class inputs of its corpus');
     }
     ingestOutcomes = countIngestOutcomes(transport.ingest.outcomes, options.classInputs);
     outcomeByPath = new Map(transport.ingest.outcomes.map((outcome) => [outcome.relpath, outcome]));
+    sharedChunkIds = await ingestSharedChunkItemIds(transport, options.cases, options.classInputs);
   }
   const runId = options.runId ?? crypto.randomUUID();
   const startedAt = options.startedAt ?? new Date().toISOString();
@@ -524,7 +580,7 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
     transport: options.transportName ?? transport.kind ?? 'http',
     rows: detailRows,
     ingest_outcomes: ingestOutcomes,
-    shared_chunk_item_ids: [],
+    shared_chunk_item_ids: sharedChunkIds,
     event_coverage: null,
   });
   const detailPath = path.join(outDir, 'run-detail.json');
@@ -617,7 +673,20 @@ export async function createInProcessTransport(options: {
     tenantKey,
     kind: 'in_process',
     fixtureDb: prepared.fixtureDb,
-    ...(ingestMode ? { ingest: { outcomes: prepared.ingestOutcomes ?? [] } } : {}),
+    ...(ingestMode
+      ? {
+          ingest: {
+            outcomes: prepared.ingestOutcomes ?? [],
+            async chunks(documentIds: string[]) {
+              const rows = await prepared.fixtureDb.query<{ document_id: string; content: string | null }>(
+                'SELECT document_id, content FROM document_chunks WHERE document_id = ANY($1::uuid[]) AND is_current ORDER BY document_id, chunk_index, id',
+                [documentIds],
+              );
+              return rows.rows.map((row) => ({ documentId: row.document_id, content: row.content ?? '' }));
+            },
+          },
+        }
+      : {}),
     async hasMarker() {
       const rows = await prepared.fixtureDb.query<{ n: number }>(
         "SELECT count(*)::int AS n FROM documents WHERE tenant_key = $1 AND content LIKE '%' || $2 || '%'",
