@@ -418,7 +418,8 @@ def test_committed_manifests_start_at_version_one_all_active():
     # -003 per language. Version 11 of the fixture manifest and version 13 of the ingest manifest (owner decision D-32,
     # 2026-11-28, train 44) changed en-off-topic-context-002 back to above_threshold. Version 12 of the fixture manifest and
     # version 14 of the ingest manifest added only the 70 dominant-language items of plan 06.2-46 (68 unanswerable
-    # near_topic / far_topic items and two answerable en->zh dev items). Every item is still active.
+    # near_topic / far_topic items and two answerable en->zh dev items). Version 13 of the fixture manifest and version 15
+    # of the ingest manifest added only the 9 version_compare items of plan 06.2-31 (tag phase62). Every item is still active.
     golden = load_golden(FIXTURE_GOLDEN)
     phase42 = sorted(item.id for item in golden if "phase42" in item.tags)
     phase53 = sorted(item.id for item in golden if "phase53_fixture" in item.tags)
@@ -443,8 +444,12 @@ def test_committed_manifests_start_at_version_one_all_active():
     assert len(dominant_06_2_46) == 70
     dominant = sorted(item.id for item in golden if "dominant_language" in item.tags and item.id not in dominant_06_2_46)
     assert len(dominant) == 8
+    version_compare = sorted(item.id for item in golden if item.category == "version_compare")
+    assert len(version_compare) == 9
     phase62 = sorted(
-        item.id for item in golden if "phase62" in item.tags and "dominant_language" not in item.tags
+        item.id
+        for item in golden
+        if "phase62" in item.tags and "dominant_language" not in item.tags and item.id not in version_compare
     )
     assert len(phase62) == 33
     ingest = load_golden(INGEST_GOLDEN)
@@ -458,13 +463,14 @@ def test_committed_manifests_start_at_version_one_all_active():
     assert len(templated) == 83
     for path in (FIXTURE_MANIFEST, INGEST_MANIFEST):
         manifest = golden_set.load_manifest(path)
-        expected = 14 if path == INGEST_MANIFEST else 12
+        expected = 15 if path == INGEST_MANIFEST else 13
         assert manifest.version == expected
         assert [entry.version for entry in manifest.changelog] == list(range(1, expected + 1))
-        assert manifest.changelog[-4].changed == ["en-off-topic-context-002"] and not manifest.changelog[-4].added
-        assert sorted(manifest.changelog[-3].changed) == mustkeep_fix and not manifest.changelog[-3].added
-        assert manifest.changelog[-2].changed == ["en-off-topic-context-002"] and not manifest.changelog[-2].added
-        assert sorted(manifest.changelog[-1].added) == dominant_06_2_46 and not manifest.changelog[-1].changed
+        assert manifest.changelog[-5].changed == ["en-off-topic-context-002"] and not manifest.changelog[-5].added
+        assert sorted(manifest.changelog[-4].changed) == mustkeep_fix and not manifest.changelog[-4].added
+        assert manifest.changelog[-3].changed == ["en-off-topic-context-002"] and not manifest.changelog[-3].added
+        assert sorted(manifest.changelog[-2].added) == dominant_06_2_46 and not manifest.changelog[-2].changed
+        assert sorted(manifest.changelog[-1].added) == version_compare and not manifest.changelog[-1].changed
         if path == INGEST_MANIFEST:
             assert sorted(manifest.changelog[5].added) == templated and not manifest.changelog[5].changed
             assert sorted(manifest.changelog[6].added) == sorted(phase521 + train38_no_answer) and not manifest.changelog[6].changed

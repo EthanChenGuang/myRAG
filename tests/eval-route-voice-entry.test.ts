@@ -181,6 +181,34 @@ describe('eval route entry_profile voice (Phase 6.2 D-16, P-26)', () => {
     expect(input.citationLabeler).toBeUndefined();
   });
 
+  it('writes voice_rank_candidates (04.4-25) only when the result carries them; candidates stay []', async () => {
+    const rankCandidate = (id: string, rank: number, rerank: number) => ({
+      chunk_id: `chunk-${id}`,
+      document_id: `doc-${id}`,
+      content: `content ${id}`,
+      similarity: 0.5,
+      metadata: {},
+      temporal_score: 0,
+      financial_score: 0,
+      final_score: 1 / rank,
+      fused_score: 1 / rank,
+      match_reason: 'fused',
+      legs: { 'dense:0': rank },
+      rerank_score: rerank,
+    });
+    h.next.result = voiceRetrieval({ voiceRankCandidates: [rankCandidate('b', 1, 0.91), rankCandidate('a', 2, 0.4)] });
+    const { POST } = await loadRoute();
+    const trace = await (await POST(evalRequest({ entry_profile: 'voice' }))).json();
+    expect(trace.candidates).toEqual([]);
+    expect(trace.voice_rank_candidates.map((c: { chunk_id: string; rank: number; rerank_score: number }) => [c.chunk_id, c.rank, c.rerank_score])).toEqual([
+      ['chunk-b', 1, 0.91],
+      ['chunk-a', 2, 0.4],
+    ]);
+    h.next.result = voiceRetrieval();
+    const plain = await (await POST(evalRequest({ entry_profile: 'voice' }))).json();
+    expect('voice_rank_candidates' in plain).toBe(false);
+  });
+
   it('traces an empty voice result as a refusal with an empty kept list', async () => {
     h.next.result = voiceRetrieval({ status: 'empty', reason: 'no_candidates', voice: { results: [], source_images: [] } });
     const { POST } = await loadRoute();

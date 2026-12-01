@@ -9,6 +9,9 @@ Split (D-08, D-10): held_out rows and rows whose positive document is in this bu
 never trained; otherwise the positive document's split applies. Mined queries of one tenant are clustered by character
 3-gram Jaccard >= the near-duplicate threshold (union-find) and every member takes the strictest split of its cluster
 (test > dev > train); clustering runs over every checked row, so a member a filter later drops still pulls its cluster.
+Every document that a test pair names as its positive, and every positive document of a pair in the same tenant and
+document_group as a held_out pair, moves to the test split in chunks.jsonl (all its chunks), so generate, mine and kit
+never train on it; the counts are forced_test_documents and forced_test_chunks.
 
 Kept rows pass the filters' own rule functions (shape and language, verbatim_copy, near_duplicate, golden_overlap) but
 never the LLM judge, and are written to pairs.mined.jsonl as FinetunePair with source mined, weight mined_weight and the
@@ -38,9 +41,15 @@ from rag_sidecar.contracts.languages import LANGUAGE_CODES
 
 from rag_eval.finetune import bundle, filters
 from rag_eval.finetune.config import load_finetune_config
-from rag_eval.finetune.decontam import GoldenIndex, load_golden_questions
+from rag_eval.finetune.decontam import (
+    GoldenIndex,
+    golden_paths_for,
+    load_golden_questions,
+)
 from rag_eval.finetune.generate import load_chunks
+from rag_eval.finetune.split import unify_duplicate_splits
 from rag_eval.finetune.textnorm import char_ngrams, jaccard, normalize
+from rag_eval.paths import resolve_cli_path
 
 PAIRS_FILE = "pairs.mined.jsonl"
 REPORT_FILE = "mined-report.json"
@@ -80,6 +89,8 @@ class MinedImportReport(BaseModel):
     by_split: dict[FinetuneSplit, int]
     held_out: int = Field(ge=0)
     cluster_promoted: int = Field(ge=0)
+    forced_test_documents: int = Field(ge=0)
+    forced_test_chunks: int = Field(ge=0)
     negatives: MinedNegativeCounts
     judge: Literal["skipped"] = "skipped"
 
@@ -244,6 +255,44 @@ def _apply_clusters(candidates: list[_Candidate], config: FinetuneConfig) -> int
     return promoted
 
 
+def _forced_test_documents(candidates: Sequence[_Candidate]) -> set[tuple[str, str]]:
+    """(tenant, document id) of every test pair's positive and of every pair sharing a held_out pair's document_group."""
+    groups = {(c.pair.tenant_key, c.pair.document_group) for c in candidates if c.pair.split == "held_out"}
+    return {
+        (c.pair.tenant_key, c.positive.document_id)
+        for c in candidates
+        if c.split == "test" or (c.pair.tenant_key, c.pair.document_group) in groups
+    }
+
+
+def _force_documents_to_test(
+    chunks: list[ExportedChunk], candidates: list[_Candidate], config: FinetuneConfig
+) -> tuple[list[ExportedChunk], set[tuple[str, str]], int, int]:
+    """Moves held-out documents, and the documents that share their content (M9), to test until no pair or cluster names
+    a train or dev document of a test pair."""
+    forced: set[tuple[str, str]] = set()
+    promoted = 0
+    while True:
+        promoted += _apply_clusters(candidates, config)
+        new = _forced_test_documents(candidates) - forced
+        new = {key for key in new if any((c.tenant_key, c.document_id) == key and c.split != "test" for c in chunks)}
+        if not new:
+            return chunks, forced, promoted, sum(1 for c in chunks if (c.tenant_key, c.document_id) in forced)
+        forced |= new
+        chunks = [
+            c.model_copy(update={"split": "test"}) if (c.tenant_key, c.document_id) in new else c for c in chunks
+        ]
+        not_test = {(c.tenant_key, c.document_id) for c in chunks if c.split != "test"}
+        chunks, _ = unify_duplicate_splits(chunks)
+        forced |= not_test - {(c.tenant_key, c.document_id) for c in chunks if c.split != "test"}
+        by_key = {(c.tenant_key, c.chunk_id): c for c in chunks}
+        for candidate in candidates:
+            tenant = candidate.pair.tenant_key
+            candidate.positive = by_key[(tenant, candidate.positive.chunk_id)]
+            candidate.negatives = [by_key[(tenant, n.chunk_id)] for n in candidate.negatives]
+            candidate.split = strictest_split((candidate.split, candidate.positive.split))
+
+
 def _apply_filters(candidates: list[_Candidate], golden: GoldenIndex, config: FinetuneConfig) -> None:
     rules = config.filters
     for candidate in candidates:
@@ -286,6 +335,7 @@ def run_import_mined(
     *,
     config: FinetuneConfig | None = None,
     golden: GoldenIndex | None = None,
+    golden_paths: Sequence[Path] | None = None,
     llm: object | None = None,
     out: TextIO | None = None,
     err: TextIO | None = None,
@@ -307,11 +357,11 @@ def run_import_mined(
         return MinedResult(EXIT_USAGE)
 
     if golden is None:
-        golden = GoldenIndex(load_golden_questions())
+        golden = GoldenIndex(load_golden_questions(golden_paths_for(manifest.tenant_keys, golden_paths)))
     chunks_by_key = {(chunk.tenant_key, chunk.chunk_id): chunk for chunk in chunks}
     candidates, dropped = _check_rows(rows, set(manifest.tenant_keys), chunks_by_key)
     held_out = sum(1 for c in candidates if c.pair.split == "held_out")
-    promoted = _apply_clusters(candidates, config)
+    chunks, forced_docs, promoted, forced_chunks = _force_documents_to_test(chunks, candidates, config)
     _apply_filters(candidates, golden, config)
     for candidate in candidates:
         if candidate.reason is not None:
@@ -330,10 +380,15 @@ def run_import_mined(
     pairs_sha = bundle.write_jsonl(run_dir / PAIRS_FILE, pairs, FinetunePair)
     files = dict(manifest.files)
     files[PAIRS_FILE] = pairs_sha
+    chunk_counts = dict(manifest.chunks)
+    if forced_docs:
+        files[bundle.CHUNKS_FILE] = bundle.write_jsonl(run_dir / bundle.CHUNKS_FILE, chunks, ExportedChunk)
+        if chunk_counts:
+            chunk_counts = {split: sum(1 for c in chunks if c.split == split) for split in SPLIT_ORDER}
     counts = {split: dict(manifest.counts.get(split, {})) for split in SPLIT_ORDER}
     for split in SPLIT_ORDER:
         counts[split]["mined"] = by_split[split]
-    bundle.write_manifest(run_dir, manifest.model_copy(update={"files": files, "counts": counts}))
+    bundle.write_manifest(run_dir, manifest.model_copy(update={"files": files, "counts": counts, "chunks": chunk_counts}))
 
     report = MinedImportReport(
         input_rows=input_rows,
@@ -342,6 +397,8 @@ def run_import_mined(
         by_split=by_split,
         held_out=held_out,
         cluster_promoted=promoted,
+        forced_test_documents=len(forced_docs),
+        forced_test_chunks=forced_chunks,
         negatives=MinedNegativeCounts(kept=negatives_kept, dropped_split=negatives_dropped),
     )
     payload = json.dumps(report.model_dump(mode="json"), sort_keys=True, indent=2) + "\n"
@@ -349,11 +406,19 @@ def run_import_mined(
     print(
         f"[Finetune] import-mined run_id={manifest.run_id} rows={input_rows} kept={len(pairs)} "
         + " ".join(f"{split}={count}" for split, count in by_split.items())
-        + f" held_out={held_out} cluster_promoted={promoted} "
+        + f" held_out={held_out} cluster_promoted={promoted} forced_test_documents={len(forced_docs)}"
+        f" forced_test_chunks={forced_chunks} "
         + " ".join(f"dropped_{reason}={report.dropped[reason]}" for reason in DROP_REASONS)
         + f" negatives_kept={negatives_kept} negatives_dropped_split={negatives_dropped} judge=skipped",
         file=out,
     )
+    stale = sorted(set(manifest.files) - {bundle.CHUNKS_FILE, PAIRS_FILE})
+    if forced_docs and stale:
+        print(
+            f"[Finetune] import-mined: {len(forced_docs)} documents moved to test after {len(stale)} later outputs were "
+            "written; re-run generate, filter and mine before kit",
+            file=err,
+        )
     return MinedResult(EXIT_OK, report)
 
 
@@ -362,6 +427,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--bundle", required=True, type=Path, help="run directory written by export")
     parser.add_argument("--input", required=True, type=Path, help="Phase 5.1.1 TrainingPair NDJSON export")
     parser.add_argument("--config", type=Path, default=None, help="finetune.json (default eval/config/finetune.json)")
+    parser.add_argument(
+        "--golden", type=Path, action="append", default=None,
+        help="golden file(s); default fixture + private; the tenants' domain sets are always added",
+    )
     return parser
 
 
@@ -376,4 +445,5 @@ def main(argv: list[str] | None = None, *, config: FinetuneConfig | None = None,
         except (ValueError, OSError):
             print("[Finetune] import-mined refused: config_invalid", file=sys.stderr)
             return EXIT_USAGE
-    return run_import_mined(args.bundle, args.input, config=config, golden=golden).exit_code
+    golden_paths = [resolve_cli_path(path) for path in args.golden] if args.golden else None
+    return run_import_mined(args.bundle, args.input, config=config, golden=golden, golden_paths=golden_paths).exit_code

@@ -196,6 +196,15 @@ describe('voice-calc route, multi-tenant', () => {
     expect(body.result).toMatchObject({ status: 'ok', value: '200', unit: 'units' });
   });
 
+  it('execute rejects an operand value that is not written in the cited chunk (05.2.1 WR-02)', async () => {
+    const { POST } = await importRoute();
+    const invented = execute(IDS.chunkA);
+    invented.request.operands[1].value = '800';
+    const response = await POST(request(invented, personalA()));
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { result: unknown }).result).toMatchObject({ status: 'rejected', reject_reason: 'unsourced_operand' });
+  });
+
   it('execute treats a chunk of another personal tenant as an unknown source', async () => {
     const { POST } = await importRoute();
     const response = await POST(request(execute(IDS.chunkA), personalB()));

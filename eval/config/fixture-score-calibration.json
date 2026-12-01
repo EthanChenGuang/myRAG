@@ -2,13 +2,13 @@
   "modes": {
     "prechunked": {
       "dev": {
-        "answerable_count": 251,
+        "answerable_count": 255,
         "correct_refusal_rate": 0.5096153846153846,
-        "false_refusal_rate": 0.04780876494023904,
-        "false_refusal_rate_upper_bound": 0.0763107218229649,
+        "false_refusal_rate": 0.047058823529411764,
+        "false_refusal_rate_upper_bound": 0.07513146479388462,
         "no_answer_count": 104
       },
-      "golden_sha256": "cd5c23d32475e07cfb7214faaa86407bb83536689841251af265c271bef68515",
+      "golden_sha256": "58ef605d4c33f38a881348a89a90be899874856cc240d9f0aa35d750fa4e592e",
       "score_calibration": {
         "context_threshold": 0.15257734810968637
       },

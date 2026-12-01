@@ -1,0 +1,448 @@
+{
+  "schema_version": 1,
+  "phase": "04.4",
+  "variant": "local_rerank_idf",
+  "noise": "eval/config/noise.json",
+  "no_slice_drop_rule": {
+    "version": 2,
+    "min_gate_n": 10
+  },
+  "budgets": "eval/config/latency-budgets.json",
+  "baselines": {
+    "prechunked": "eval/baselines/fixture-baseline.json",
+    "ingest": "eval/baselines/fixture-ingest-baseline.json",
+    "voice": "eval/baselines/fixture-voice-baseline.json"
+  },
+  "classic_env": {
+    "RAG_RERANK_LOCAL_IDF": "classic"
+  },
+  "lucene_env": {
+    "RAG_RERANK_LOCAL_IDF": "lucene"
+  },
+  "runs": [
+    {
+      "name": "off-prechunked",
+      "base": null,
+      "fixture_mode": "prechunked",
+      "stats": "off",
+      "idf": "classic"
+    },
+    {
+      "name": "off-ingest",
+      "base": null,
+      "fixture_mode": "ingest",
+      "stats": "off",
+      "idf": "classic"
+    },
+    {
+      "name": "off-voice",
+      "base": "eval/config/runs/q62-voice-no-translate.json",
+      "fixture_mode": "prechunked",
+      "stats": "off",
+      "idf": "classic"
+    },
+    {
+      "name": "v2-default-pool-classic-prechunked",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "prechunked",
+      "stats": "pool",
+      "idf": "classic"
+    },
+    {
+      "name": "v2-default-pool-classic-ingest",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "ingest",
+      "stats": "pool",
+      "idf": "classic"
+    },
+    {
+      "name": "v2-default-pool-lucene-prechunked",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "prechunked",
+      "stats": "pool",
+      "idf": "lucene"
+    },
+    {
+      "name": "v2-default-pool-lucene-ingest",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "ingest",
+      "stats": "pool",
+      "idf": "lucene"
+    },
+    {
+      "name": "v2-default-tenant-classic-prechunked",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "prechunked",
+      "stats": "tenant",
+      "idf": "classic"
+    },
+    {
+      "name": "v2-default-tenant-classic-ingest",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "ingest",
+      "stats": "tenant",
+      "idf": "classic"
+    },
+    {
+      "name": "v2-default-tenant-lucene-prechunked",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "prechunked",
+      "stats": "tenant",
+      "idf": "lucene"
+    },
+    {
+      "name": "v2-default-tenant-lucene-ingest",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "ingest",
+      "stats": "tenant",
+      "idf": "lucene"
+    },
+    {
+      "name": "v2-bm25-pool-classic-prechunked",
+      "base": "eval/config/runs/v2-lexical-bm25-on.json",
+      "fixture_mode": "prechunked",
+      "stats": "pool",
+      "idf": "classic"
+    },
+    {
+      "name": "v2-bm25-pool-classic-ingest",
+      "base": "eval/config/runs/v2-lexical-bm25-on.json",
+      "fixture_mode": "ingest",
+      "stats": "pool",
+      "idf": "classic"
+    },
+    {
+      "name": "v2-bm25-pool-lucene-prechunked",
+      "base": "eval/config/runs/v2-lexical-bm25-on.json",
+      "fixture_mode": "prechunked",
+      "stats": "pool",
+      "idf": "lucene"
+    },
+    {
+      "name": "v2-bm25-pool-lucene-ingest",
+      "base": "eval/config/runs/v2-lexical-bm25-on.json",
+      "fixture_mode": "ingest",
+      "stats": "pool",
+      "idf": "lucene"
+    },
+    {
+      "name": "v2-bm25-tenant-classic-prechunked",
+      "base": "eval/config/runs/v2-lexical-bm25-on.json",
+      "fixture_mode": "prechunked",
+      "stats": "tenant",
+      "idf": "classic"
+    },
+    {
+      "name": "v2-bm25-tenant-classic-ingest",
+      "base": "eval/config/runs/v2-lexical-bm25-on.json",
+      "fixture_mode": "ingest",
+      "stats": "tenant",
+      "idf": "classic"
+    },
+    {
+      "name": "v2-bm25-tenant-lucene-prechunked",
+      "base": "eval/config/runs/v2-lexical-bm25-on.json",
+      "fixture_mode": "prechunked",
+      "stats": "tenant",
+      "idf": "lucene"
+    },
+    {
+      "name": "v2-bm25-tenant-lucene-ingest",
+      "base": "eval/config/runs/v2-lexical-bm25-on.json",
+      "fixture_mode": "ingest",
+      "stats": "tenant",
+      "idf": "lucene"
+    },
+    {
+      "name": "voice-pool-classic-prechunked",
+      "base": "eval/config/runs/q62-voice-no-translate.json",
+      "fixture_mode": "prechunked",
+      "stats": "pool",
+      "idf": "classic",
+      "env": {
+        "RAG_RERANKER": "auto",
+        "COHERE_API_KEY": ""
+      }
+    },
+    {
+      "name": "voice-pool-lucene-prechunked",
+      "base": "eval/config/runs/q62-voice-no-translate.json",
+      "fixture_mode": "prechunked",
+      "stats": "pool",
+      "idf": "lucene",
+      "env": {
+        "RAG_RERANKER": "auto",
+        "COHERE_API_KEY": ""
+      }
+    }
+  ],
+  "gates": {
+    "off_identity": {
+      "decision": "D-61 (a)",
+      "description": "Off identity: with classic every paired difference against the committed text, ingest and voice baselines is zero (retrieval and refusal), and the characterization command passes.",
+      "runs": [
+        {
+          "run": "off-prechunked",
+          "baseline": "prechunked"
+        },
+        {
+          "run": "off-ingest",
+          "baseline": "ingest"
+        },
+        {
+          "run": "off-voice",
+          "baseline": "voice"
+        }
+      ],
+      "commands": [
+        "characterization"
+      ]
+    },
+    "no_slice_drop": {
+      "decision": "D-61 (b)",
+      "description": "No slice drop: each lucene arm against its classic pair, no overall, language or category slice with n at least 10 beyond the noise band on Recall@5, Recall@10 and MRR (and the noise config's other gated metrics).",
+      "pairs": [
+        {
+          "run": "v2-default-pool-lucene-prechunked",
+          "reference": "v2-default-pool-classic-prechunked"
+        },
+        {
+          "run": "v2-default-pool-lucene-ingest",
+          "reference": "v2-default-pool-classic-ingest"
+        },
+        {
+          "run": "v2-default-tenant-lucene-prechunked",
+          "reference": "v2-default-tenant-classic-prechunked"
+        },
+        {
+          "run": "v2-default-tenant-lucene-ingest",
+          "reference": "v2-default-tenant-classic-ingest"
+        },
+        {
+          "run": "v2-bm25-pool-lucene-prechunked",
+          "reference": "v2-bm25-pool-classic-prechunked"
+        },
+        {
+          "run": "v2-bm25-pool-lucene-ingest",
+          "reference": "v2-bm25-pool-classic-ingest"
+        },
+        {
+          "run": "v2-bm25-tenant-lucene-prechunked",
+          "reference": "v2-bm25-tenant-classic-prechunked"
+        },
+        {
+          "run": "v2-bm25-tenant-lucene-ingest",
+          "reference": "v2-bm25-tenant-classic-ingest"
+        },
+        {
+          "run": "voice-pool-lucene-prechunked",
+          "reference": "voice-pool-classic-prechunked"
+        }
+      ]
+    },
+    "all_zero": {
+      "decision": "D-61 (c)",
+      "description": "Target: in every pair the count of items whose reranked candidates all score 0 is not higher under lucene, and under lucene no item of class all_negative_idf or mixed (as plan 04.4-23's tool classifies the captured inputs of the classic arm) is all zero. Counts are read from each run's traces.jsonl rerank scores (voice_rank_candidates on voice-entry traces, else candidates); classes from <reuse>/classes/<classic run>.json. A pair without rerank scores or without a matching classes file reads not_measured and fails. Confirmatory on one point: plan 04.4-23 committed the class census of the four default-configuration classic arms before this registration, and no count under lucene exists; the classes of the other classic arms and of the default arms on the golden set in force are produced after this registration by the same classifier on classic inputs only.",
+      "pairs": [
+        {
+          "run": "v2-default-pool-lucene-prechunked",
+          "reference": "v2-default-pool-classic-prechunked"
+        },
+        {
+          "run": "v2-default-pool-lucene-ingest",
+          "reference": "v2-default-pool-classic-ingest"
+        },
+        {
+          "run": "v2-default-tenant-lucene-prechunked",
+          "reference": "v2-default-tenant-classic-prechunked"
+        },
+        {
+          "run": "v2-default-tenant-lucene-ingest",
+          "reference": "v2-default-tenant-classic-ingest"
+        },
+        {
+          "run": "v2-bm25-pool-lucene-prechunked",
+          "reference": "v2-bm25-pool-classic-prechunked"
+        },
+        {
+          "run": "v2-bm25-pool-lucene-ingest",
+          "reference": "v2-bm25-pool-classic-ingest"
+        },
+        {
+          "run": "v2-bm25-tenant-lucene-prechunked",
+          "reference": "v2-bm25-tenant-classic-prechunked"
+        },
+        {
+          "run": "v2-bm25-tenant-lucene-ingest",
+          "reference": "v2-bm25-tenant-classic-ingest"
+        },
+        {
+          "run": "voice-pool-lucene-prechunked",
+          "reference": "voice-pool-classic-prechunked"
+        }
+      ],
+      "gated_classes": [
+        "all_negative_idf",
+        "mixed"
+      ]
+    },
+    "latency": {
+      "decision": "D-61 (d)",
+      "description": "Latency: rerank stage p50 and p95 of every lucene arm within the stage budget of eval/config/latency-budgets.json (the stage budgets are p95 values): chat and embed for the eval-profile arms, voice for the voice arm.",
+      "stage": "rerank",
+      "runs": [
+        {
+          "run": "v2-default-pool-lucene-prechunked",
+          "profiles": [
+            "chat",
+            "embed"
+          ]
+        },
+        {
+          "run": "v2-default-pool-lucene-ingest",
+          "profiles": [
+            "chat",
+            "embed"
+          ]
+        },
+        {
+          "run": "v2-default-tenant-lucene-prechunked",
+          "profiles": [
+            "chat",
+            "embed"
+          ]
+        },
+        {
+          "run": "v2-default-tenant-lucene-ingest",
+          "profiles": [
+            "chat",
+            "embed"
+          ]
+        },
+        {
+          "run": "v2-bm25-pool-lucene-prechunked",
+          "profiles": [
+            "chat",
+            "embed"
+          ]
+        },
+        {
+          "run": "v2-bm25-pool-lucene-ingest",
+          "profiles": [
+            "chat",
+            "embed"
+          ]
+        },
+        {
+          "run": "v2-bm25-tenant-lucene-prechunked",
+          "profiles": [
+            "chat",
+            "embed"
+          ]
+        },
+        {
+          "run": "v2-bm25-tenant-lucene-ingest",
+          "profiles": [
+            "chat",
+            "embed"
+          ]
+        },
+        {
+          "run": "voice-pool-lucene-prechunked",
+          "profiles": [
+            "voice"
+          ]
+        }
+      ]
+    },
+    "refusal": {
+      "decision": "D-61 (e)",
+      "description": "Refusal: overall correct refusal, false refusal and false answer rates of each lucene arm against its classic pair, per fixture mode and for voice, within the noise band (a single reference run has spread 0, so the band is the floor).",
+      "pairs": [
+        {
+          "run": "v2-default-pool-lucene-prechunked",
+          "reference": "v2-default-pool-classic-prechunked"
+        },
+        {
+          "run": "v2-default-pool-lucene-ingest",
+          "reference": "v2-default-pool-classic-ingest"
+        },
+        {
+          "run": "v2-default-tenant-lucene-prechunked",
+          "reference": "v2-default-tenant-classic-prechunked"
+        },
+        {
+          "run": "v2-default-tenant-lucene-ingest",
+          "reference": "v2-default-tenant-classic-ingest"
+        },
+        {
+          "run": "v2-bm25-pool-lucene-prechunked",
+          "reference": "v2-bm25-pool-classic-prechunked"
+        },
+        {
+          "run": "v2-bm25-pool-lucene-ingest",
+          "reference": "v2-bm25-pool-classic-ingest"
+        },
+        {
+          "run": "v2-bm25-tenant-lucene-prechunked",
+          "reference": "v2-bm25-tenant-classic-prechunked"
+        },
+        {
+          "run": "v2-bm25-tenant-lucene-ingest",
+          "reference": "v2-bm25-tenant-classic-ingest"
+        },
+        {
+          "run": "voice-pool-lucene-prechunked",
+          "reference": "voice-pool-classic-prechunked"
+        }
+      ],
+      "metrics": {
+        "correct_refusal_rate": "higher",
+        "false_refusal_rate": "lower",
+        "false_answer_rate": "lower"
+      }
+    }
+  },
+  "report_only_items": [
+    {
+      "run": "v2-default-tenant-lucene-ingest",
+      "reference": "v2-default-tenant-classic-ingest",
+      "item_id": "en-scanned-001",
+      "note": "The Phase 4.4 scanned item (ingest, tenant statistics, default v2 configuration): first hit rank under lucene and under classic. Reported, not a gate."
+    },
+    {
+      "run": "v2-bm25-tenant-lucene-ingest",
+      "reference": "v2-bm25-tenant-classic-ingest",
+      "item_id": "en-scanned-001",
+      "note": "The same item in the bm25 lexical configuration (ingest, tenant statistics), under lucene and under classic. Reported, not a gate."
+    }
+  ],
+  "commands": {
+    "characterization": [
+      "npx",
+      "vitest",
+      "run",
+      "tests/rag/characterize-chat.test.ts",
+      "tests/rag/characterize-chat-overview.test.ts",
+      "tests/rag/characterize-embed.test.ts",
+      "tests/rag/characterize-voice.test.ts",
+      "tests/chat-strict.test.ts",
+      "tests/chat-websearch.test.ts",
+      "tests/chat-source-images.test.ts",
+      "tests/rag/v2/search-lexical-scoring.test.ts",
+      "tests/rag/lexical-stats-hooks.test.ts",
+      "tests/rag/rerank/local-bm25-stats.test.ts",
+      "tests/rag/v2/rank-local-stats.test.ts"
+    ]
+  },
+  "notes": [
+    "Pre-registered by plan 04.4-25 before any eval run with RAG_RERANK_LOCAL_IDF=lucene was made or looked at (D-37 of Phase 4.2, D-61); the gate run checks that the commit adding this file is an ancestor of HEAD and that the file is unchanged since.",
+    "Outcome rule, fixed in advance: every gate passes: the decision record says `gates PASS, owner decision pending` and work stops; any gate fails: the record lists the failing cells as measured and work stops. No retry with other bands, parameters, items, formulas or runs. The default `RAG_RERANK_LOCAL_IDF=classic` is not changed in either case; a change needs the owner's signature, its own plan through the config sync, refusal cells for the new model ids where a deployment uses calibrated cells, and the ship check once the gate population is `real`.",
+    "This spec is its own registration. The 04.4-22 spec eval/config/phase44-local-rerank-stats-comparison.json (sha256 37054fc730f9a5a943a0c54841af356440cee8e8060f758f8e60450792fe6b2e) is neither edited nor reused; its noise bands, slice rule, budgets, baselines, refusal metrics and characterization command are copied here unchanged.",
+    "Plan 04.4-23 committed the class census of the four default-configuration classic arms (eval/config/runs/v2-default.json, both fixture modes, pool and tenant statistics) before this registration; no count of all-zero items under lucene exists.",
+    "Voice classes are captured on the reranked query: the condensed standalone query when the query layer's condense step ran (status ok, kind condensed), otherwise the golden question (eval/harness/local-rerank-explain.mts rerankQueryOf); the statistics-read term check and the 1e-9 reproduction check apply unchanged.",
+    "The runs are produced one harness run at a time into <reuse>/harness/<run> from the config local_idf_run_config builds (the run the gate would start, made once); the classes of the nine classic arms are written by the explain tool to <reuse>/classes/<run>.json (a pool arm takes the candidate ids of the tenant capture of the same configuration and mode; the voice pair, which has no tenant arm, takes them from one extra classic voice capture with tenant statistics that is not an arm); then the gate is called once with --reuse.",
+    "The voice arms carry RAG_RERANKER=auto and an empty COHERE_API_KEY, so they rerank with local_bm25 (the voice base config names no reranker); the off-voice run carries no such env.",
+    "No tool of this plan writes eval/config/retrieval-params.json, eval/config/refusal-thresholds.json, a baseline or a refusal threshold."
+  ]
+}

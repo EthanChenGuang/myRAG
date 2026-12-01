@@ -17,7 +17,7 @@ import type { FusedHit } from '../fusion/rrf';
 import type { Candidate, InjectionSummary, Profile, RetrievalResult, RunRetrievalInput } from '../types';
 import { evalRetrievalOverrides } from './overrides';
 import { effectiveRetrievalParams } from './retrieval-params';
-import { evalFinalTopK, evalResultCap, runContextStages } from './stages/context';
+import { evalFinalTopK, evalResultCap, fusedToCandidate, runContextStages } from './stages/context';
 import { documentBudgetOf } from '../context/pack';
 import { runQueryStages } from './stages/query';
 import { runRankStages } from './stages/rank';
@@ -156,6 +156,7 @@ async function runV2PipelineBody(
   let queryLanguage: RetrievalResult['queryLanguage'] = null;
   let preRefusalCandidates: Candidate[] | undefined;
   let voice: VoiceResults | null = null;
+  let voiceRankCandidates: Candidate[] | undefined;
   let injection: InjectionSummary | undefined;
   let injectionStalled = false;
   let packing: RetrievalResult['packing'];
@@ -555,6 +556,14 @@ async function runV2PipelineBody(
             }
           }
         }
+        if (input.evalEntry) {
+          // 04.4-25: the text-branch candidate semantics (top-k in rank order, injection drops removed), for the eval route only.
+          const dropped = injection && injectionDropped(injection) ? new Set(injection.droppedChunkIds) : null;
+          voiceRankCandidates = rank.survivors
+            .slice(0, matchCount)
+            .filter((row) => !dropped?.has(row.hit.chunkId))
+            .map((row) => fusedToCandidate(row, rank.rerank.scoreByChunk.get(row.hit.chunkId)));
+        }
         const voiceChunks = chunks;
         const assembled = await runStage(
           spec('assemble', 'skip'),
@@ -691,7 +700,10 @@ async function runV2PipelineBody(
     ...(sourceRecheck ? { sourceRecheck } : {}),
     ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
   });
-  return scopeGate ? { ...result, scopeGate } : result;
+  const withVoiceRank = voiceRankCandidates
+    ? { ...result, voiceRankCandidates: refusal?.decision === 'refuse' ? [] : voiceRankCandidates }
+    : result;
+  return scopeGate ? { ...withVoiceRank, scopeGate } : withVoiceRank;
 }
 
 /** Phase 6.2 D-08: the search stage's retry outcome on each filtered sub-question's filter_trace entry. */

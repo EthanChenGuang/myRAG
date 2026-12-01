@@ -618,3 +618,158 @@ describe('AGENTS.md and the pipeline guide carry the scope gate re-run order', (
     expect(README).toMatch(/\| 0981 \| 0986 \|/);
   });
 });
+
+describe('AGENTS.md reflects the Phase 6.2 query layer additions (06.2-32)', () => {
+  const start = AGENTS.indexOf('### Query layer additions (Phase 6.2)');
+  const end = AGENTS.indexOf('\n### ', start + 1);
+  const block = start >= 0 ? AGENTS.slice(start, end) : '';
+
+  test('the block exists once', () => {
+    expect(AGENTS.split('### Query layer additions (Phase 6.2)').length - 1).toBe(1);
+  });
+
+  test.each([
+    '`RAG_QUERY_DECOMPOSE_COMPLETENESS=true`',
+    '`RAG_QUERY_SUBQ_FILTERS=false`',
+    '`RAG_DECOMPOSED_ANSWER=true`',
+    '`RAG_TRANSLATION_GLOSSARY=false`',
+    '`RAG_LANGID_SIDECAR=false`',
+    '`RAG_SPECULATIVE_RETRIEVAL=false`',
+    '`RAG_QUERY_HISTORY_FALLBACK=true`',
+    '`RAG_SCOPE_GATE=false`',
+    '`RAG_WHATSAPP_HISTORY=false`',
+    '`RAG_MODEL_ROUTING=off`',
+    '`RAG_ROUTING_FAST_MODEL=anthropic/claude-haiku-5.5`',
+    '`RAG_ROUTING_QUALITY_MODEL=anthropic/claude-sonnet-5.5`',
+    '`RAG_REFUSAL_FLOOR_TRANSLATED=false`',
+  ])('states %s with its default', (fragment) => {
+    expect(block).toContain(fragment);
+  });
+
+  test('names the inertness under the query layer, with WhatsApp history standing alone', () => {
+    expect(block).toContain('Every switch except `RAG_WHATSAPP_HISTORY` is inert while `RAG_QUERY_LAYER` is off');
+    expect(block).toContain('`RAG_WHATSAPP_HISTORY=true` stands alone');
+  });
+
+  test('names the seven unfolded migrations and points to the re-run order instead of copying it', () => {
+    for (const n of ['0980', '0981', '0982', '0983', '0985', '0986', '0987']) expect(block).toContain(n);
+    expect(block).toContain('Migrations 0980, 0981, 0982, 0983, 0985, 0986 and 0987 are not folded into the setup files');
+    expect(block).toContain('"Scope gate migration re-run order (Phase 6.2)"');
+    expect(block).not.toContain('re-run 0987');
+    expect(AGENTS.match(/^### Scope gate migration re-run order \(Phase 6\.2\)$/gm)?.length).toBe(1);
+  });
+
+  test('names the centroid command, the profile-flip rule, the calibration and the decision record', () => {
+    expect(block).toContain('`npm run rag:scope-centroids -- --tenant <key>`');
+    expect(block).toContain('after every embedding-profile flip');
+    expect(block).toContain('`python -m rag_eval.calibrate scope`');
+    expect(block).toContain('`eval/decisions/06.2-query-additions.json`');
+    expect(block).toContain('before Phase 7');
+  });
+
+  test('language ID is described as pending 06.2-13 without claiming a sidecar extra', () => {
+    expect(block).toContain('pending plan 06.2-13');
+    expect(block).toContain('never throws');
+    expect(block).toContain('falls back (previous turn, UI language) to the primary language');
+    expect(AGENTS).not.toMatch(/extra langid|target langid|fasttext|lid\.176/i);
+  });
+
+  test('the translated floor carries its effective rule, its only writer and the voice caveat', () => {
+    expect(block).toContain('effective only with `RAG_PIPELINE=v2`, `RAG_QUERY_LAYER=true` and translate on');
+    expect(block).toContain("off reproduces today's refusal floor");
+    expect(block).toContain('`python -m rag_eval.calibrate refusal --floor-basis translated`');
+    expect(block).toContain('the default stays off until Phase 7 and the ship check');
+    expect(block).toContain('`RAG_REFUSAL_FLOOR_TRANSLATED` is not recommended for voice deployments');
+    expect(block).toContain('`eval/decisions/06.2-voice-refusal.md`');
+  });
+
+  test('the commands and the record it names exist', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')) as { scripts: Record<string, string> };
+    expect(pkg.scripts['rag:scope-centroids']).toBeDefined();
+    for (const rel of ['eval/decisions/06.2-query-additions.json', 'eval/decisions/06.2-voice-refusal.md', 'src/lib/rag/lang/langid-client.ts']) {
+      expect(fs.existsSync(path.resolve(__dirname, '../..', rel)), rel).toBe(true);
+    }
+  });
+});
+
+describe('AGENTS.md reflects the Phase 4.4 local reranker idf switch (04.4-25)', () => {
+  const start = AGENTS.indexOf('### True BM25 lexical scoring (Phase 4.4)');
+  const end = AGENTS.indexOf('\n### ', start + 1);
+  const block = start >= 0 ? AGENTS.slice(start, end) : '';
+  const line = block.split('\n').find((entry) => entry.startsWith('- Local reranker idf:')) ?? '';
+
+  test('the switch sits in the Phase 4.4 block, after the local statistics line', () => {
+    expect(line).not.toBe('');
+    expect(block.indexOf('- Local reranker statistics:')).toBeGreaterThan(-1);
+    expect(block.indexOf('- Local reranker idf:')).toBeGreaterThan(block.indexOf('- Local reranker statistics:'));
+  });
+
+  test.each([
+    '`RAG_RERANK_LOCAL_IDF=classic` (default; `lucene`',
+    'effective only under `RAG_PIPELINE=v2` and only for the `local_bm25` reranker',
+    '`ln(1 + (N - df + 0.5) / (df + 0.5))`',
+    '`bm25-v4-lucene` (pool)',
+    '`bm25-v4-lucene-tenant` (tenant statistics served)',
+    'stale for it until `python -m rag_eval.calibrate refusal` recalibrates it',
+    'Not flipped: `eval/decisions/04.4-local-rerank-idf.md`',
+  ])('states %s', (fragment) => {
+    expect(line).toContain(fragment);
+  });
+});
+
+describe('AGENTS.md reflects Phase 5.5 (source links)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section14 = AGENTS.slice(AGENTS.indexOf('## 14. Behaviour to Preserve'), AGENTS.indexOf('## 15. Quality Checklist'));
+  const start = section6.indexOf('### Source links (Phase 5.5)');
+  const subsection = start === -1 ? '' : section6.slice(start, section6.indexOf('### Prompt-injection defense (Phase 5.1)'));
+
+  test('the Source links block stands after Phase 5 and before Phase 5.1', () => {
+    const phase5 = section6.indexOf('### Verified citations and groundedness (Phase 5)');
+    const phase51 = section6.indexOf('### Prompt-injection defense (Phase 5.1)');
+    expect(phase5).toBeGreaterThan(-1);
+    expect(start).toBeGreaterThan(phase5);
+    expect(phase51).toBeGreaterThan(start);
+  });
+
+  test.each([
+    '### Source links (Phase 5.5)',
+    '`NEXT_PUBLIC_RAG_SOURCE_LINKS=false`',
+    '`sourceLinksEnabled()`',
+    '`GET /api/documents/[id]/original`',
+    '`POST /api/documents/source-links`',
+    '`config/rag/source-links.json`',
+    '`signed_url_ttl_seconds`',
+    '`/source-unavailable`',
+    '`scopeAccessFilter`',
+    '`rag-originals`',
+    '`[Source Links]`',
+    'no stored original',
+    'tests/rag/source-links/open-canary.test.ts',
+    'only a signed-in user opens a file',
+    'embed visitors, anonymous viewers of a shared chat, the voice agent and WhatsApp',
+    'get no link',
+    'inlined at build time',
+    'only after a rebuild',
+  ])('section 6 mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('section 14 has the Source links additive line', () => {
+    const line = section14.split('\n').find((l) => l.startsWith('- Source links are additive')) ?? '';
+    expect(line).not.toBe('');
+    for (const fragment of ['strict "information not available"', 'webSearch with Exa', '`source_images`', '`{{context}}` placeholder', 'voice and embed chat']) {
+      expect(line).toContain(fragment);
+    }
+  });
+
+  test('the documented names match the code', () => {
+    const read = (file: string) => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
+    expect(read('src/lib/env.ts')).toContain("NEXT_PUBLIC_RAG_SOURCE_LINKS: process.env.NEXT_PUBLIC_RAG_SOURCE_LINKS || 'false'");
+    expect(JSON.parse(read('config/rag/source-links.json')).signed_url_ttl_seconds).toBe(120);
+    expect(read('src/lib/rag/source-links/config.ts')).toContain('signed_url_ttl_seconds: [30, 600]');
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/app/api/documents/[id]/original/route.ts'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/app/api/documents/source-links/route.ts'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/app/source-unavailable/page.tsx'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, '../../tests/rag/source-links/open-canary.test.ts'))).toBe(true);
+  });
+});

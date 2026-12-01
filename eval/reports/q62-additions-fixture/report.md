@@ -6,49 +6,48 @@ Source: fixture. Noise floor 0.02 (k 3). Written by `python -m rag_eval.compare 
 
 | Switch | Arm vs reference | Eligible | Improved slices | Regressions | Notes |
 |---|---|---|---|---|---|
-| `RAG_QUERY_DECOMPOSE` | decompose vs single-pass | no | - | - | targets measured: category:scoped_compound |
-| `RAG_QUERY_DECOMPOSE_COMPLETENESS` | completeness vs decompose | no | - | - | targets measured: category:scoped_compound |
-| `RAG_QUERY_SUBQ_FILTERS` | subq-filters vs completeness | no | - | - | targets measured: category:scoped_compound |
+| `RAG_QUERY_DECOMPOSE` | decompose vs single-pass | no | - | - | targets measured: category:scoped_compound, category:version_compare |
+| `RAG_QUERY_DECOMPOSE_COMPLETENESS` | completeness vs decompose | no | - | - | targets measured: category:scoped_compound, category:version_compare |
+| `RAG_QUERY_SUBQ_FILTERS` | subq-filters vs completeness | no | - | - | targets measured: category:scoped_compound, category:version_compare |
 | `RAG_TRANSLATION_GLOSSARY` | glossary vs single-pass | yes | - | - | tests passed: tests/rag/query/glossary-translate.test.ts, tests/rag/query/glossary-rewrite.test.ts, tests/rag/ingest-translate-glossary.test.ts |
-| `RAG_SPECULATIVE_RETRIEVAL` | speculative vs single-pass | yes | - | - | all-turns pre-retrieval p95 39 ms vs 41 ms |
+| `RAG_SPECULATIVE_RETRIEVAL` | speculative vs single-pass | yes | - | - | all-turns pre-retrieval p95 40 ms vs 42 ms |
 | `RAG_MODEL_ROUTING` | routing vs single-pass | no | - | - | generation p95 162 ms vs 162 ms against the fixed quality model; answer correctness is a live judge run |
-| `RAG_SCOPE_GATE` | scope-gate vs single-pass | no | - | category:cross_lingual:false_refusal_rate, category:multi_turn:false_refusal_rate, category:typo:false_refusal_rate, language:zh:false_refusal_rate, pair:zh->en:false_refusal_rate | correct refusals 0.973333 vs 0.973333; off equal to baseline: 47-defaults: gate passed=True, paired all_zero=True; 47-defaults-ingest: gate passed=True, paired all_zero=True |
+| `RAG_SCOPE_GATE` | scope-gate vs single-pass | no | - | category:cross_lingual:false_refusal_rate, category:multi_turn:false_refusal_rate, category:typo:false_refusal_rate, language:zh:false_refusal_rate, pair:zh->en:false_refusal_rate | correct refusals 0.973333 vs 0.973333; off equal to baseline: 31-defaults: gate passed=True, paired all_zero=True; 31-defaults-ingest: gate passed=True, paired all_zero=True |
 | `RAG_QUERY_VOICE_TRANSFORMS:translate` | voice-translate vs voice-no-translate | no | - | - | query-stage voice p95 1 ms (budget 300 ms) |
-| `RAG_REFUSAL_FLOOR_TRANSLATED` | floor-translated vs single-pass | yes | dominant_answerable:false_refusal_rate | - | U n=21, near 10, far 11, non-dev n=0; U false answer 0 -> 0 (precal 0); near_topic false answer 0 -> 0 (precal 0); far_topic false answer 0 -> 0 (precal 0); non-dev false answer n/a -> n/a (precal n/a); answerable dominant false refusal 1 -> 0 (n 3) (precal 0); decided on q62-floor-translated; translated floor calibrated 0.580034 |
+| `RAG_REFUSAL_FLOOR_TRANSLATED` | floor-translated vs single-pass | yes | dominant_answerable:false_refusal_rate | - | U n=21, near 10, far 11, non-dev n=0; U false answer 0 -> 0; near_topic false answer 0 -> 0; far_topic false answer 0 -> 0; non-dev false answer n/a -> n/a; answerable dominant false refusal 1 -> 0 (n 3); decided on q62-floor-translated; translated floor calibrated 0.580034 |
 
 ## D-31 checklist
 
 | Letter | Passed | Evidence |
 |---|---|---|
-| a | yes | 47-defaults: gate passed=True, paired all_zero=True; 47-defaults-ingest: gate passed=True, paired all_zero=True |
-| b | no | completeness vs single-pass: improved none, regressions none; targets measured: category:scoped_compound |
+| a | yes | 31-defaults: gate passed=True, paired all_zero=True; 31-defaults-ingest: gate passed=True, paired all_zero=True |
+| b | no | completeness vs single-pass: improved none, regressions none; targets measured: category:scoped_compound, category:version_compare |
 | c | yes | glossary entry eligible=True; tests passed: tests/rag/query/glossary-translate.test.ts, tests/rag/query/glossary-rewrite.test.ts, tests/rag/ingest-translate-glossary.test.ts |
 | d | yes | 30 detection cases (sha256 46a98551c0cf); tests passed: tests/rag/lang/detect-cases.test.ts, tests/rag/lang/resolve-query-language.test.ts |
 | e | yes | pairs pair:en->it, pair:en->zh, pair:it->en, pair:it->zh, pair:zh->en, pair:zh->it; voice gates passed=True; query-stage voice p95 1 ms (budget 300 ms) |
-| f | yes | speculative traced on 518 turns, model_route on 524; eligibility recorded; tests passed: tests/rag/query/speculative.test.ts, tests/rag/model-router.test.ts |
+| f | yes | speculative traced on 527 turns, model_route on 533; eligibility recorded; tests passed: tests/rag/query/speculative.test.ts, tests/rag/model-router.test.ts |
 | g | yes | WhatsApp report passed=True; tests passed: tests/rag/query/history-fallback.test.ts, tests/whatsapp/history.test.ts |
-| h | no | 8 unanswerable items refused out_of_scope; scope gate p95 0.204096 ms (budget 5 ms); false-refusal regressions ['category:cross_lingual:false_refusal_rate', 'category:multi_turn:false_refusal_rate', 'category:typo:false_refusal_rate', 'language:zh:false_refusal_rate', 'pair:zh->en:false_refusal_rate']; off equal True; tests passed: tests/rag/scope/stage.test.ts |
-| i | yes | written by rag_eval.compare query-additions from 15 arm runs |
+| h | no | 7 unanswerable items refused out_of_scope; scope gate p95 0.292259 ms (budget 5 ms); false-refusal regressions ['category:cross_lingual:false_refusal_rate', 'category:multi_turn:false_refusal_rate', 'category:typo:false_refusal_rate', 'language:zh:false_refusal_rate', 'pair:zh->en:false_refusal_rate']; off equal True; tests passed: tests/rag/scope/stage.test.ts |
+| i | yes | written by rag_eval.compare query-additions from 14 arm runs |
 
 ## Pre-retrieval latency (D-37)
 
 | Arm | All turns p50/p95 (n) | New variant p95 (n) | No new variant p95 (n) |
 |---|---|---|---|
-| 47-defaults | n/a | n/a | n/a |
-| 47-defaults-ingest | n/a | n/a | n/a |
-| completeness | 23/47 (518) | 76 (108) | 36 (410) |
-| decompose | 24/44 (518) | 80 (108) | 37 (410) |
-| floor-translated | 25/40 (518) | 69 (98) | 37 (420) |
-| floor-translated-precal | 28/44 (518) | 69 (98) | 39 (420) |
-| glossary | 22/38 (518) | 46 (98) | 31 (420) |
-| routing | 26/42 (518) | 65 (98) | 38 (420) |
-| scope-gate | 24/38 (501) | 59 (98) | 33 (403) |
-| single-pass | 25/41 (518) | 64 (98) | 37 (420) |
-| speculative | 23/39 (518) | 48 (98) | 33 (420) |
-| subq-filters | 22/44 (518) | 77 (108) | 30 (410) |
-| voice-no-translate | 22/37 (518) | 61 (22) | 33 (496) |
-| voice-translate | 22/39 (518) | 52 (98) | 34 (420) |
-| voice-translate-floor | 23/40 (518) | 48 (98) | 36 (420) |
+| 31-defaults | n/a | n/a | n/a |
+| 31-defaults-ingest | n/a | n/a | n/a |
+| completeness | 26/44 (527) | 90 (109) | 36 (418) |
+| decompose | 23/45 (527) | 81 (109) | 34 (418) |
+| floor-translated | 26/43 (527) | 64 (98) | 38 (429) |
+| glossary | 24/40 (527) | 49 (98) | 33 (429) |
+| routing | 26/43 (527) | 61 (98) | 37 (429) |
+| scope-gate | 24/40 (511) | 53 (98) | 33 (413) |
+| single-pass | 25/42 (527) | 63 (98) | 37 (429) |
+| speculative | 24/40 (527) | 49 (98) | 37 (429) |
+| subq-filters | 24/44 (527) | 81 (109) | 34 (418) |
+| voice-no-translate | 23/40 (527) | 68 (22) | 33 (505) |
+| voice-translate | 24/39 (527) | 50 (98) | 35 (429) |
+| voice-translate-floor | 24/39 (527) | 56 (98) | 34 (429) |
 
 ## Voice cross_lingual per pair
 
@@ -68,7 +67,6 @@ Source: fixture. Noise floor 0.02 (k 3). Written by `python -m rag_eval.compare 
 | completeness | language_source:primary | 63 | 0.826923 | 0.057692 |
 | decompose | language_source:primary | 63 | 0.826923 | 0.057692 |
 | floor-translated | language_source:primary | 63 | 0.846154 | 0.038462 |
-| floor-translated-precal | language_source:primary | 63 | 0.846154 | 0.038462 |
 | glossary | language_source:primary | 63 | 0.826923 | 0.057692 |
 | routing | language_source:primary | 63 | 0.826923 | 0.057692 |
 | scope-gate | language_source:primary | 63 | 0.807692 | 0.076923 |
@@ -85,12 +83,11 @@ translated floor calibrated 0.580034. U = gated items tagged dominant_language w
 
 | Arm | U false answer (n) | near_topic (n) | far_topic (n) | non-dev (n) | Answerable false refusal (n) | Report-only U answered |
 |---|---|---|---|---|---|---|
-| 47-defaults | 0 (21) | 0 (10) | 0 (11) | n/a (0) | 1 (3) | 0 |
-| 47-defaults-ingest | 0 (21) | 0 (10) | 0 (11) | n/a (0) | 1 (3) | 0 |
+| 31-defaults | 0 (21) | 0 (10) | 0 (11) | n/a (0) | 1 (3) | 0 |
+| 31-defaults-ingest | 0 (21) | 0 (10) | 0 (11) | n/a (0) | 1 (3) | 0 |
 | completeness | 0 (21) | 0 (10) | 0 (11) | n/a (0) | 1 (3) | 0 |
 | decompose | 0 (21) | 0 (10) | 0 (11) | n/a (0) | 1 (3) | 0 |
 | floor-translated | 0 (21) | 0 (10) | 0 (11) | n/a (0) | 0 (3) | 0 |
-| floor-translated-precal | 0 (21) | 0 (10) | 0 (11) | n/a (0) | 0 (3) | 0 |
 | glossary | 0 (21) | 0 (10) | 0 (11) | n/a (0) | 1 (3) | 0 |
 | routing | 0 (21) | 0 (10) | 0 (11) | n/a (0) | 1 (3) | 0 |
 | scope-gate | 0 (21) | 0 (10) | 0 (11) | n/a (0) | 1 (3) | 0 |
@@ -108,7 +105,6 @@ translated floor calibrated 0.580034. U = gated items tagged dominant_language w
 | completeness | dominant_unanswerable:en 34, dominant_unanswerable:it 34, pair:en->zh 5, pair:it->zh 3 |
 | decompose | dominant_unanswerable:en 34, dominant_unanswerable:it 34, pair:en->zh 5, pair:it->zh 3 |
 | floor-translated | dominant_unanswerable:en 34, dominant_unanswerable:it 34, pair:en->zh 5, pair:it->zh 3 |
-| floor-translated-precal | dominant_unanswerable:en 34, dominant_unanswerable:it 34, pair:en->zh 5, pair:it->zh 3 |
 | glossary | dominant_unanswerable:en 34, dominant_unanswerable:it 34, pair:en->zh 5, pair:it->zh 3 |
 | routing | dominant_unanswerable:en 34, dominant_unanswerable:it 34, pair:en->zh 5, pair:it->zh 3 |
 | scope-gate | dominant_unanswerable:en 34, dominant_unanswerable:it 34, pair:en->zh 5, pair:it->zh 3 |

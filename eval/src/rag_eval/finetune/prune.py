@@ -1,10 +1,14 @@
 """python -m rag_eval.finetune prune: retention for fine-tune bundles (FT-10; D-29, D-31).
 
 Bundles are the run directories directly under --root (default eval/out/finetune) that hold a valid manifest.json; other
-directories are left alone. A bundle is pruned when its manifest's created_at is more than --older-than-days ago (default
+directories are left alone, except that under --tenant a directory without a manifest that holds text-bearing files is
+listed as skipped (no_manifest) and the prune exits 1, since it cannot tell whose text it holds. Staging directories left
+by an interrupted run (export .partial-* and kit .<out>.<pid>.staging directly under --root) are removed whole: always
+under --tenant, and in age mode when the directory itself is older than the retention. A bundle is pruned when its manifest's created_at is more than --older-than-days ago (default
 finetune.json retention.retention_days, 30); reading or touching files does not extend it. Or, with
 --tenant <key>, whenever its manifest lists that tenant, whatever its age (D-29 revocation; bundles of other tenants only are
-untouched).
+untouched). A relative --root is resolved against the repository root, whatever the working directory (`uv run
+--directory eval` changes it). A missing root, or a directory skipped for an invalid manifest, exits 1.
 
 Pruning deletes the text-bearing files: every *.jsonl (chunks, queries, pairs, training and dev sets), vector files
 (*.f32 and the vectors/ directory), the generate and judge caches (cache/), kit directories inside the bundle (kit*/) and
@@ -16,6 +20,7 @@ names and their count; it never prints tenant keys or file contents.
 import argparse
 import os
 import re
+import shutil
 import sys
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -24,6 +29,7 @@ from typing import TextIO
 
 from rag_sidecar.contracts.cache import TENANT_KEY_PATTERN
 
+from rag_eval import paths
 from rag_eval.finetune import bundle
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.export import DEFAULT_OUT
@@ -32,8 +38,10 @@ TEXT_DIRS = ("vectors", "cache")
 KIT_DIR_PREFIX = "kit"
 TEXT_SUFFIXES = (".jsonl", ".f32", ".tmp")
 EXIT_OK = 0
+EXIT_FAILED = 1
 EXIT_USAGE = 2
 _TENANT = re.compile(TENANT_KEY_PATTERN)
+_STAGING = re.compile(r"\.partial-.+|\..+\.\d+\.staging")
 
 
 @dataclass
@@ -82,6 +90,17 @@ def prune_bundle(run_dir: Path) -> list[str]:
     return sorted(deleted)
 
 
+def is_staging(name: str) -> bool:
+    """An export staging directory (.partial-*) or a kit staging directory (.<out>.<pid>.staging)."""
+    return _STAGING.fullmatch(name) is not None
+
+
+def remove_staging(directory: Path) -> list[str]:
+    deleted = [path.relative_to(directory).as_posix() for path in _files(directory)]
+    shutil.rmtree(directory)
+    return deleted
+
+
 def run_prune(
     root: Path,
     *,
@@ -103,11 +122,24 @@ def run_prune(
         print("[Finetune] prune refused: older_than_days_invalid (at least 1)", file=err)
         return PruneResult(EXIT_USAGE)
     root = Path(root)
+    if not root.is_dir():
+        print("[Finetune] prune failed: root_not_found (the bundle root does not exist; nothing was deleted)", file=err)
+        return PruneResult(EXIT_FAILED)
     result = PruneResult(EXIT_OK)
     cutoff = now - timedelta(days=older_than_days)
-    candidates = sorted(p for p in root.iterdir() if p.is_dir() and not p.is_symlink()) if root.is_dir() else []
+    candidates = sorted(p for p in root.iterdir() if p.is_dir() and not p.is_symlink())
     for run_dir in candidates:
+        if is_staging(run_dir.name):
+            age = datetime.fromtimestamp(run_dir.stat().st_mtime, UTC)
+            if tenant is not None or age < cutoff:
+                deleted = remove_staging(run_dir)
+                result.deleted[run_dir.name] = deleted
+                print(f"[Finetune] prune: {run_dir.name}: removed staging directory, {len(deleted)} files", file=out)
+            continue
         if not (run_dir / bundle.MANIFEST_FILE).is_file():
+            if tenant is not None and any(is_text_bearing(path.relative_to(run_dir)) for path in _files(run_dir)):
+                result.skipped.append(run_dir.name)
+                print(f"[Finetune] prune: skipped {run_dir.name}: no_manifest (holds text files)", file=err)
             continue
         try:
             manifest = bundle.read_manifest(run_dir)
@@ -130,6 +162,9 @@ def run_prune(
         print(f"[Finetune] prune: {total} files in {len(result.deleted)} bundles", file=out)
     else:
         print("[Finetune] prune: nothing to prune", file=out)
+    if result.skipped:
+        print(f"[Finetune] prune incomplete: {len(result.skipped)} directories skipped; check them by hand", file=err)
+        result.exit_code = EXIT_FAILED
     return result
 
 
@@ -152,7 +187,7 @@ def main(argv: list[str] | None = None, *, now: datetime | None = None) -> int:
     except SystemExit as exc:
         return EXIT_USAGE if exc.code else EXIT_OK
     try:
-        return run_prune(args.root, older_than_days=args.older_than_days, tenant=args.tenant, now=now).exit_code
+        return run_prune(paths.resolve_cli_path(args.root), older_than_days=args.older_than_days, tenant=args.tenant, now=now).exit_code
     except ValueError:
         print("[Finetune] prune refused: config_invalid", file=sys.stderr)
         return EXIT_USAGE

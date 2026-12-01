@@ -11,7 +11,8 @@ import type { TenantScope } from '@/lib/rag/tenant/scope';
 
 /**
  * Phase 6.2 fixture documents (D-09, D-15, D-27, P-25): scope-tagged documents for scoped_compound items, documents whose answers
- * depend on an invented term with a seeded glossary row, and passages adjacent to an off-domain topic. They would act as distractors
+ * depend on an invented term with a seeded glossary row, passages adjacent to an off-domain topic, and (06.2-31) one rule document per
+ * language in two versions with distinct effective dates, the older one superseded, for version_compare items. They would act as distractors
  * for the existing items, so they load into an isolated fixture tenant: its own database, served by the same fake edge only while a
  * q62 item runs, and in multi-tenant mode also its own tenant key. Every other item runs against the main fixture tenant unchanged.
  */
@@ -75,11 +76,19 @@ export interface Q62GlossaryEntry {
   target_language: string;
 }
 
+/** Plan 06.2-31 (D-09): the effective dates of one document version (Phase 3.2 D-43 columns); `to` null leaves the window open. */
+export interface Q62EffectiveDates {
+  from: string | null;
+  to: string | null;
+}
+
 export interface Q62Manifest {
   vocabulary: Q62VocabularyEntry[];
   /** Document filename to its scope tags, `dimension:value`. */
   document_scopes: Record<string, string[]>;
   glossary: Q62GlossaryEntry[];
+  /** Corpus relpath of a document version to its effective dates (06.2-31 version_compare documents). */
+  effective_dates?: Record<string, Q62EffectiveDates>;
 }
 
 export interface IsolatedFixtureTenant {
@@ -198,6 +207,39 @@ async function writeScopes(
   }
 }
 
+/** Effective dates through the Phase 3.2 writer (rag_set_document_effective_dates, service path), on chunks as well as documents. */
+async function writeEffectiveDates(
+  db: PGlite,
+  descriptor: IsolatedTenantDescriptor,
+  tenantKey: string,
+  documentIdByRelpath: ReadonlyMap<string, string>,
+): Promise<void> {
+  for (const [relpath, dates] of Object.entries(loadIsolatedManifest(descriptor).effective_dates ?? {})) {
+    const documentId = documentIdByRelpath.get(relpath);
+    if (!documentId) throw new Error(`[Q62 Fixtures] ${relpath} has effective dates but was not loaded`);
+    const result = await db.query<{ outcome: string }>(
+      "SELECT outcome FROM public.rag_set_document_effective_dates($1::uuid, $2, $3::date, $4::date, 'extracted', NULL, NULL)",
+      [documentId, tenantKey, dates.from, dates.to],
+    );
+    if (result.rows[0]?.outcome !== 'set') throw new Error(`[Q62 Fixtures] effective dates of ${relpath} were not set`);
+  }
+}
+
+/**
+ * Ingest mode: the versions of one lineage are ingested oldest first, so each later upload of the same filename publishes over the
+ * one before it (Phase 3.2 D-41, D-42).
+ */
+function inVersionOrder(documents: readonly CorpusDocument[]): CorpusDocument[] {
+  const seen = new Map<string, number>();
+  for (const doc of documents) {
+    if (!doc.lineage) continue;
+    const previous = seen.get(doc.lineage.id) ?? 0;
+    if (doc.lineage.version <= previous) throw new Error(`[Q62 Fixtures] ${doc.relpath} is not after the earlier versions of its lineage`);
+    seen.set(doc.lineage.id, doc.lineage.version);
+  }
+  return [...documents];
+}
+
 async function finishTenant(
   db: PGlite,
   descriptor: IsolatedTenantDescriptor,
@@ -207,6 +249,7 @@ async function finishTenant(
   seedTerminology: (db: PGlite, rows: readonly TerminologySeedRow[]) => Promise<void>,
 ): Promise<IsolatedFixtureTenant> {
   await writeScopes(db, descriptor, tenantKey, new Map(written.map(({ doc, documentId }) => [doc.filename, documentId])));
+  await writeEffectiveDates(db, descriptor, tenantKey, new Map(written.map(({ doc, documentId }) => [doc.relpath, documentId])));
   await seedTerminology(db, isolatedGlossarySeed(descriptor, tenantKey));
   return {
     db,
@@ -278,7 +321,7 @@ export interface IngestTenantDeps {
  */
 export async function loadIsolatedIngestTenant(descriptor: IsolatedTenantDescriptor, deps: IngestTenantDeps): Promise<IsolatedFixtureTenant> {
   const corpus = isolatedCorpus(descriptor);
-  if (corpus.documents.some((doc) => doc.lineage)) throw new Error('[Q62 Fixtures] lineage versions are seeded only by the prechunked mode');
+  const documents = inVersionOrder(corpus.documents);
   const { db } = await deps.createDatabase();
   deps.edge.useDatabase(db);
   try {
@@ -288,7 +331,7 @@ export async function loadIsolatedIngestTenant(descriptor: IsolatedTenantDescrip
     const tenantKey = deps.scopeKey(scope);
     if (tenantKey !== isolatedTenantKey(descriptor, deps.deploymentMode)) throw new Error(`[Q62 Fixtures] unexpected tenant key ${tenantKey}`);
     const written: Array<{ doc: CorpusDocument; documentId: string }> = [];
-    for (const doc of corpus.documents) {
+    for (const doc of documents) {
       const result = await deps.ingest({
         scope,
         source: 'config_upload',

@@ -53,12 +53,15 @@ function accessSetsArg(sets: EnqueueReviewItemInput['accessSets']): string[][] |
   return [...out.values()];
 }
 
+/** rag_enqueue_review_item accepts at most 50 ids per list (0944, 0950); more would fail the whole enqueue (05.2.1 WR-07). */
+const MAX_SOURCE_IDS = 50;
+
 function sortedIds(ids: readonly string[] | undefined): string[] {
   const out = new Set<string>();
   for (const id of ids ?? []) {
     if (typeof id === 'string') out.add(id.trim().toLowerCase());
   }
-  return [...out].sort();
+  return [...out].sort().slice(0, MAX_SOURCE_IDS);
 }
 
 function errorCode(error: unknown): string {

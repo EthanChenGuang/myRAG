@@ -492,3 +492,57 @@ def test_slice_callbacks_wait_longer_than_the_app_slice_and_below_the_route_limi
     assert ADVANCE_DEADLINE_MS / 1000 + 10 <= reads["advance"]
     assert parse_slice_s + 10 <= reads["parse-external"] < route_limit_s
     assert reads["advance"] == app_client._SLICE_READ_TIMEOUT
+
+
+def _callback_reads(monkeypatch: pytest.MonkeyPatch, value: str | None, **kwargs: float) -> dict[str, float]:
+    from rag_sidecar.contracts.queue import TranslateCallbackRequest
+
+    if value is None:
+        monkeypatch.delenv("RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS", raising=False)
+    else:
+        monkeypatch.setenv("RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS", value)
+    reads: dict[str, float] = {}
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        reads[request.url.path.rsplit("/", 1)[-1]] = request.extensions["timeout"]["read"]
+        return httpx.Response(500, json={"error": "x"})
+
+    async def run() -> None:
+        http_client = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url=_APP_URL)
+        app = AppClient(app_base_url=_APP_URL, secret=SecretStr("x" * 32), client=http_client, rate_per_second=100, **kwargs)
+        for call in (
+            lambda: app.advance(_JOB_ID, AdvanceRequest(worker_id="worker-1", attempt_no=1, phase="begin", deadline_ms=1000)),
+            lambda: app.parse_external(_JOB_ID, ParseExternalRequest(worker_id="worker-1", attempt_no=1, mode="chain")),
+            lambda: app.translate(_JOB_ID, TranslateCallbackRequest.model_validate({"worker_id": "worker-1", "deadline_ms": 1000})),
+        ):
+            try:
+                await call()
+            except Exception:  # noqa: BLE001 - only the timeout each request was sent with matters here
+                pass
+        await app.aclose()
+
+    asyncio.run(run())
+    return reads
+
+
+def test_callback_read_timeout_defaults_to_55_seconds(monkeypatch: pytest.MonkeyPatch):
+    assert _callback_reads(monkeypatch, None) == {"advance": 55.0, "parse-external": 55.0, "translate": 55.0}
+    assert _callback_reads(monkeypatch, "") == {"advance": 55.0, "parse-external": 55.0, "translate": 55.0}
+
+
+def test_callback_read_timeout_follows_the_environment(monkeypatch: pytest.MonkeyPatch):
+    """A slow database (a write that outlasts 55 s) can be given more time without a code change; the app route limit moves with it."""
+    assert _callback_reads(monkeypatch, "90") == {"advance": 90.0, "parse-external": 90.0, "translate": 90.0}
+    assert _callback_reads(monkeypatch, "42.5") == {"advance": 42.5, "parse-external": 42.5, "translate": 42.5}
+
+
+@pytest.mark.parametrize("value", ["abc", "0", "-5", "nan", "inf", "100000"])
+def test_an_invalid_callback_read_timeout_keeps_the_default(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, value: str):
+    with caplog.at_level("WARNING"):
+        reads = _callback_reads(monkeypatch, value)
+    assert reads == {"advance": 55.0, "parse-external": 55.0, "translate": 55.0}
+    assert any("RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS" in record.getMessage() for record in caplog.records)
+
+
+def test_an_explicit_callback_read_timeout_wins_over_the_environment(monkeypatch: pytest.MonkeyPatch):
+    assert _callback_reads(monkeypatch, "90", callback_read_timeout=30.0) == {"advance": 30.0, "parse-external": 30.0, "translate": 30.0}

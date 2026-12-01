@@ -1437,12 +1437,18 @@ async function runVoicePipeline(input: RunRetrievalInput, collector: TraceCollec
       'search',
     );
 
+    const keywordSpec = spec('voice_keyword_fallback', 'skip');
     const expanded = await runStage(
-      spec('voice_keyword_fallback', 'skip'),
+      keywordSpec,
       signal,
-      (stageSignal) => voiceKeywordFallback({ query, scope, admin: requireAdmin(), signal: stageSignal, existing: searched, access }),
+      (stageSignal) =>
+        voiceKeywordFallback({ query, scope, admin: requireAdmin(), signal: stageSignal, existing: searched, access, timeoutMs: keywordSpec.timeoutMs }),
       collector,
-      { candidatesIn: searched.length, candidatesOut: (value) => value.length },
+      {
+        candidatesIn: searched.length,
+        candidatesOut: (value) => value.length,
+        counts: (value) => ({ candidates_in: searched.length, candidates_out: value.length }),
+      },
     );
     let merged = expanded.skipped ? searched : expanded.value;
 

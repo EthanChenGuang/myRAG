@@ -94,6 +94,7 @@ export async function signInWithSocial(provider: Provider): Promise<void> {
       provider,
       options: {
         redirectTo: `${siteUrl}/auth/callback`,
+        ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}),
       }
     });
     if (error) throw error;

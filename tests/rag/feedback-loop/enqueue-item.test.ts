@@ -140,3 +140,15 @@ describe('enqueueReviewItem (D-55)', () => {
     expect(lines).toEqual([]);
   });
 });
+
+describe('05.2.1 WR-07: never more ids than the SQL accepts', () => {
+  it('sends at most 50 chunk ids and 50 document ids', async () => {
+    const ids = (prefix: string) =>
+      Array.from({ length: 60 }, (_, i) => `00000000-0000-4000-8000-${prefix}${String(i).padStart(10, '0')}`);
+    const h = harness();
+    await enqueueReviewItem({ ...INPUT, sourceChunkIds: ids('aa'), documentIds: ids('bb') }, h.deps);
+    const source = h.calls[0].args.p_source as { chunk_ids: string[]; document_ids: string[] };
+    expect(source.chunk_ids).toHaveLength(50);
+    expect(source.document_ids).toHaveLength(50);
+  });
+});

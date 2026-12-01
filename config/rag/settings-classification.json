@@ -61,6 +61,10 @@
       "mechanism": "recaption"
     },
     {
+      "name": "RAG_CHUNKING_PUBLISH_WRITE",
+      "side": "query"
+    },
+    {
       "name": "RAG_CITATIONS",
       "side": "query"
     },
@@ -375,6 +379,14 @@
     },
     {
       "name": "RAG_INGEST_ASYNC",
+      "side": "query"
+    },
+    {
+      "name": "RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS",
+      "side": "query"
+    },
+    {
+      "name": "RAG_INGEST_EMBED_CHECKPOINT",
       "side": "query"
     },
     {

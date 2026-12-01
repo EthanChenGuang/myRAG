@@ -133,8 +133,9 @@ describe('access startup: vector sync access readiness', () => {
 
   test('switch off: the function is never called and the verdict and logs equal today', async () => {
     const verdict = await verifyAccessGroupsStartup({ ...deps(DRIFT, EXTERNAL), ragEnv: () => ({ RAG_DOC_ACCESS_GROUPS: 'off', ...EXTERNAL }) });
-    expect(calls.map((c) => c.fn)).toEqual(['rag_access_set_enforced', 'rag_access_enforced']);
-    expect(verdict).toMatchObject({ status: 'off', flagValue: false, reasons: [], objects: [], checkedAt: 42 });
+    // 04.3 review H3: a switch-off startup only reads the flag; it never writes it.
+    expect(calls.map((c) => c.fn)).toEqual(['rag_access_enforced']);
+    expect(verdict).toMatchObject({ status: 'off', reasons: [], objects: [], checkedAt: 42 });
     expect(logged()).toBe('');
   });
 

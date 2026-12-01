@@ -424,9 +424,15 @@ RAG_INGEST_ASYNC=off
 # Publish chunks incrementally while parsing: true | false
 # Progressive publishing
 RAG_PARSE_PROGRESSIVE=false
+# Queued slices store each embedded batch and reuse it when a slice is retried; an aborted slice keeps its version writable: true | false
+# Embedding checkpoint
+RAG_INGEST_EMBED_CHECKPOINT=false
 # Embedding batch mode for backfill: sync | batch_api
 # Embedding batch mode
 RAG_EMBED_BATCH_MODE=sync
+# Chunking profiles a v2 publish writes: live (every building, ready or active profile) | active (only the active one; rag:rechunk fills the rest)
+# Chunking profiles written at publish
+RAG_CHUNKING_PUBLISH_WRITE=live
 # Browser realtime job updates (Supabase broadcast): true | false
 # Realtime job updates
 NEXT_PUBLIC_RAG_INGEST_REALTIME=false
@@ -786,6 +792,9 @@ RAG_PROMPT_BUDGET=false
 # When documents do not fit the window: truncate | refine (refine needs RAG_PROMPT_BUDGET)
 # Context overflow
 RAG_CONTEXT_OVERFLOW=truncate
+# Sources and citations in the web chat open the original file, a PDF at the cited page (inlined at build time; needs a rebuild)
+# Source links
+NEXT_PUBLIC_RAG_SOURCE_LINKS=false
 
 # -----------------------------
 # RAG: Evaluation
@@ -985,6 +994,9 @@ RAG_INGEST_WORKER_CONCURRENCY=2
 # Terminal ingestion jobs older than this many days are archived and purged (maintenance task)
 # Job retention (days)
 RAG_INGEST_JOB_RETENTION_DAYS=90
+# Read timeout of the sidecar's advance, parse-external and translate callbacks to the app, in seconds (sidecar)
+# Callback read timeout (seconds)
+RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=55
 # Sidecar maintenance loop interval (seconds); off via RAG_INGEST_MAINTENANCE=off
 # Maintenance interval (seconds)
 RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS=3600

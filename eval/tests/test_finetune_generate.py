@@ -450,9 +450,9 @@ def test_generate_second_run_makes_no_llm_call(tmp_path):
     assert report.cached_chunks == 11 and report.llm_calls == 0
 
 
-def test_generate_cache_key_is_content_hash_prompt_version_and_model():
-    expected = hashlib.sha256(b"abc|ft-generate-v1|some-model").hexdigest()
-    assert generate.cache_key("abc", "ft-generate-v1", "some-model") == expected
+def test_generate_cache_key_is_content_hash_prompt_version_model_and_split():
+    expected = hashlib.sha256(b"abc|ft-generate-v1|some-model|train").hexdigest()
+    assert generate.cache_key("abc", "ft-generate-v1", "some-model", "train") == expected
 
 
 def test_generate_stops_before_the_call_that_exceeds_the_budget_and_resumes(tmp_path):
@@ -460,7 +460,7 @@ def test_generate_stops_before_the_call_that_exceeds_the_budget_and_resumes(tmp_
     probe = _config(batch_chars=1000, **PRICED)
     batches = generate.plan_batches(generate.load_chunks(run_dir), probe)
     assert len(batches) >= 3
-    estimate = generate.estimate_batch_usage(batches[0], probe)
+    estimate = generate.worst_case_batch_usage(batches[0], probe)
     per_token = 0.00006 / (estimate.input_tokens + estimate.output_tokens) * 1_000_000
     config = _config(batch_chars=1000, input_price=per_token, output_price=per_token)
     first = FakeQueryLLM(usage_override=estimate)
@@ -555,3 +555,109 @@ def test_generate_refuses_a_chunk_of_a_tenant_outside_the_manifest(tmp_path, cap
     result = generate.run_generate(run_dir, budget_usd=1.0, llm=fake, config=_config(**PRICED))
     assert result.exit_code == 1
     assert fake.generate_calls == 0
+
+
+# --- review 06.1 H6, H7, M2 -----------------------------------------------------------------------------------------
+
+
+def _short_zh_chunks(count: int) -> list[ExportedChunk]:
+    rows = []
+    for i in range(count):
+        text = f"这是第{i}号短示例段落，描述一个中性的样本记录与它的三个通用属性，仅用于测试批次大小的估算是否合理。"
+        rows.append(
+            ExportedChunk(
+                tenant_key=TENANT,
+                document_id=f"00000000-0000-4000-8000-{i:012d}",
+                chunk_id=f"short-{i:04d}",
+                chunk_index=0,
+                content_hash=hashlib.sha256(text.encode()).hexdigest(),
+                language="zh",
+                split="train",
+                text=text,
+                token_count=60,
+                is_golden_test_evidence=False,
+            )
+        )
+    return rows
+
+
+def test_h6_short_chunk_batches_keep_the_estimated_output_under_the_max_tokens_cap():
+    config = load_finetune_config()
+    batches = generate.plan_batches(_short_zh_chunks(600), config)
+    assert len(batches) > 1
+    for batch in batches:
+        estimate = generate.estimate_batch_usage(batch, config)
+        assert estimate.output_tokens <= 0.7 * config.generation.max_tokens
+
+
+def test_h6_a_truncated_batch_is_split_and_retried_until_it_fits(tmp_path):
+    run_dir = _bundle(tmp_path)
+    config = _config(**PRICED)
+    fake = FakeQueryLLM(truncate_above=2)
+    result = generate.run_generate(run_dir, budget_usd=1.0, llm=fake, config=config)
+    report = generate.GenerateReport.model_validate_json((run_dir / generate.REPORT_FILE).read_text())
+    assert result.exit_code == 0
+    assert report.missing_chunks == 0 and report.complete is True
+    assert report.split_batches > 0
+
+
+def test_h6_budget_check_assumes_the_worst_case_output_of_max_tokens(tmp_path):
+    run_dir = _bundle(tmp_path)
+    config = _config(**PRICED)
+    batches = generate.plan_batches(generate.load_chunks(run_dir), config)
+    realistic = generate.estimate_batch_usage(batches[0], config)
+    worst = generate.worst_case_batch_usage(batches[0], config)
+    assert worst.output_tokens == config.generation.max_tokens
+    assert worst.input_tokens == realistic.input_tokens
+    between = (budget.cost_usd(realistic, config.prices.generator) + budget.cost_usd(worst, config.prices.generator)) / 2
+    fake = FakeQueryLLM()
+    result = generate.run_generate(run_dir, budget_usd=between, llm=fake, config=config)
+    assert result.exit_code == 5 and fake.generate_calls == 0
+
+
+def test_h7_generate_with_unrecoverable_invalid_batches_is_incomplete_and_exits_1(tmp_path):
+    run_dir = _bundle(tmp_path)
+    config = _config(**PRICED)
+    fake = FakeQueryLLM(truncate_above=0, usage_override=llm.Usage(input_tokens=10, output_tokens=10))
+    result = generate.run_generate(run_dir, budget_usd=1.0, llm=fake, config=config)
+    report = generate.GenerateReport.model_validate_json((run_dir / generate.REPORT_FILE).read_text())
+    assert result.exit_code == 1
+    assert report.complete is False
+    assert report.stopped_reason == "llm_invalid"
+    assert report.invalid_batches > 0 and report.missing_chunks == 11
+
+
+def test_h7_main_returns_non_zero_when_chunks_are_missing(tmp_path):
+    run_dir = _bundle(tmp_path)
+    fake = FakeQueryLLM(truncate_above=0, usage_override=llm.Usage(input_tokens=10, output_tokens=10))
+    assert generate.main(["--bundle", str(run_dir), "--budget-usd", "1"], llm=fake, config=_config(**PRICED)) == 1
+
+
+def test_m2_spend_is_cumulative_across_resumed_runs(tmp_path):
+    run_dir = _bundle(tmp_path)
+    probe = _config(batch_chars=1000, **PRICED)
+    batches = generate.plan_batches(generate.load_chunks(run_dir), probe)
+    worst = generate.worst_case_batch_usage(batches[0], probe)
+    per_token = 0.00006 / (worst.input_tokens + worst.output_tokens) * 1_000_000
+    config = _config(batch_chars=1000, input_price=per_token, output_price=per_token)
+    first = FakeQueryLLM(usage_override=worst)
+    assert generate.run_generate(run_dir, budget_usd=0.0001, llm=first, config=config).exit_code == 5
+    assert first.generate_calls == 1
+    again = FakeQueryLLM(usage_override=worst)
+    result = generate.run_generate(run_dir, budget_usd=0.0001, llm=again, config=config)
+    assert result.exit_code == 5
+    assert again.generate_calls == 0
+    report = generate.GenerateReport.model_validate_json((run_dir / generate.REPORT_FILE).read_text())
+    assert report.spent_usd == 0
+    assert report.cumulative_spent_usd == pytest.approx(0.00006)
+
+
+def test_m2_invalid_batch_spend_is_recorded_in_the_ledger(tmp_path):
+    run_dir = _bundle(tmp_path)
+    config = _config(**PRICED)
+    usage = llm.Usage(input_tokens=1000, output_tokens=1000)
+    fake = FakeQueryLLM(truncate_above=0, usage_override=usage)
+    generate.run_generate(run_dir, budget_usd=1.0, llm=fake, config=config)
+    ledger = budget.SpendLedger(run_dir, "generate")
+    assert ledger.total_usd() == pytest.approx(fake.generate_calls * budget.cost_usd(usage, config.prices.generator))
+    assert oct((run_dir / budget.SPEND_LEDGER).stat().st_mode & 0o777) == "0o600"

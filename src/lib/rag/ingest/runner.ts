@@ -114,6 +114,11 @@ async function markFailed(ctx: StageContext, reason: string): Promise<void> {
   }
 }
 
+/** A queued slice aborted by its caller, with RAG_INGEST_EMBED_CHECKPOINT on: the ledger, not this slice, decides when the job has failed. */
+function keepsVersionForRetry(ctx: StageContext): boolean {
+  return ctx.signal.aborted && ctx.store !== undefined && ctx.config.embedCheckpoint === true && ctx.document !== undefined && ctx.document !== null;
+}
+
 async function failRun(ctx: StageContext, stage: StageName, reason: string, error?: unknown): Promise<IngestResult> {
   if (error !== undefined) logFailure(stage, reason, error);
   await markFailed(ctx, reason);
@@ -257,6 +262,12 @@ export async function runIngestStages(
       });
     } catch (error) {
       const reason = failureReason(stage.name, error, ctx.signal);
+      if (keepsVersionForRetry(ctx)) {
+        // RAG_INGEST_EMBED_CHECKPOINT: the worker that aborted this slice retries it under the same lease; a failed version could not be written again.
+        console.warn('[Ingest] slice aborted; the version stays processing for the retry', { stage: stage.name });
+        close({ status: 'aborted', reason: 'aborted' }, { fallbackReason: 'aborted', outcome: 'yielded' });
+        return processingResult(ctx, 'aborted');
+      }
       close(ctx.signal.aborted ? { status: 'aborted', reason: 'aborted' } : { status: 'error', reason: 'failed' }, { fallbackReason: reason, outcome: 'failed' });
       return failRun(ctx, stage.name, reason, error);
     }

@@ -1,4 +1,5 @@
 import importlib.util
+import copy
 import tempfile
 import unittest
 from pathlib import Path
@@ -743,16 +744,20 @@ if __name__ == "__main__":
     unittest.main()
 
 
-WEEKLY_CRON = "23 4 * * 1"
+DAILY_IF = check_workflows.DAILY_IF
+WEEKLY_IF = check_workflows.WEEKLY_IF
+NIGHTLY_ON = {
+    "workflow_dispatch": {"inputs": {"tier": {"type": "choice", "options": ["all", "daily", "weekly"], "default": "all"}}}
+}
 
 
 def weekly_fixture() -> dict:
     gate = "env.HAS_PRIVATE_EVAL == 'true'"
     return {
-        "on": {"schedule": [{"cron": "0 3 * * *"}, {"cron": WEEKLY_CRON}], "workflow_dispatch": None},
+        "on": copy.deepcopy(NIGHTLY_ON),
         "jobs": {
             "weekly-report": {
-                "if": f"github.event_name == 'workflow_dispatch' || github.event.schedule == '{WEEKLY_CRON}'",
+                "if": WEEKLY_IF,
                 "runs-on": "ubuntu-latest",
                 "steps": [
                     {
@@ -836,15 +841,15 @@ class WeeklyReportJobTest(unittest.TestCase):
         del self.steps(data)[3]
         self.assertTrue(any("rag_eval.failure_report" in e for e in self.errors_for(data)))
 
-    def test_the_job_runs_only_on_the_weekly_schedule_or_dispatch(self):
+    def test_the_job_runs_only_on_the_weekly_tier(self):
         data = weekly_fixture()
         del data["jobs"]["weekly-report"]["if"]
-        self.assertTrue(any("weekly schedule" in e for e in self.errors_for(data)))
+        self.assertTrue(any("weekly tier" in e for e in self.errors_for(data)))
 
-    def test_the_weekly_cron_must_be_scheduled(self):
+    def test_the_job_must_not_run_on_the_daily_tier(self):
         data = weekly_fixture()
-        data["on"]["schedule"] = [{"cron": "0 3 * * *"}]
-        self.assertTrue(any("weekly schedule" in e for e in self.errors_for(data)))
+        data["jobs"]["weekly-report"]["if"] = DAILY_IF
+        self.assertTrue(any("weekly tier" in e for e in self.errors_for(data)))
 
     def test_checkout_must_keep_the_private_data(self):
         data = weekly_fixture()
@@ -870,10 +875,10 @@ TENANT_GATE = "env.HAS_PRIVATE_EVAL == 'true'"
 
 def tenant_nightly_fixture() -> dict:
     return {
-        "on": {"schedule": [{"cron": "0 3 * * *"}, {"cron": WEEKLY_CRON}], "workflow_dispatch": None},
+        "on": copy.deepcopy(NIGHTLY_ON),
         "jobs": {
             "tenant-nightly": {
-                "if": f"github.event.schedule != '{WEEKLY_CRON}'",
+                "if": DAILY_IF,
                 "runs-on": "ubuntu-latest",
                 "env": {"HAS_ADMIN_BEARER": "${{ secrets.RAG_ADMIN_BEARER != '' }}"},
                 "steps": [
@@ -960,10 +965,10 @@ class TenantNightlyJobTest(unittest.TestCase):
         del self.steps(data)[3]["env"]
         self.assertTrue(any("step env" in e for e in self.errors_for(data)))
 
-    def test_the_job_does_not_run_on_the_weekly_schedule(self):
+    def test_the_job_does_not_run_on_the_weekly_tier(self):
         data = tenant_nightly_fixture()
         del data["jobs"]["tenant-nightly"]["if"]
-        self.assertTrue(any("daily schedule" in e for e in self.errors_for(data)))
+        self.assertTrue(any("daily tier" in e for e in self.errors_for(data)))
 
 
 MONITOR_GATE = "env.HAS_MONITOR_SECRETS == 'true'"
@@ -971,10 +976,10 @@ MONITOR_GATE = "env.HAS_MONITOR_SECRETS == 'true'"
 
 def monitor_fixture() -> dict:
     return {
-        "on": {"schedule": [{"cron": "0 3 * * *"}, {"cron": WEEKLY_CRON}], "workflow_dispatch": None},
+        "on": copy.deepcopy(NIGHTLY_ON),
         "jobs": {
             "monitor": {
-                "if": f"github.event.schedule != '{WEEKLY_CRON}'",
+                "if": DAILY_IF,
                 "runs-on": "ubuntu-latest",
                 "env": {
                     "HAS_MONITOR_SECRETS": "${{ secrets.NEXT_PUBLIC_SUPABASE_URL != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}"
@@ -1090,10 +1095,10 @@ SAMPLE_JOB = "weekly-sample"
 def weekly_sample_fixture() -> dict:
     sample_env = {name: f"${{{{ {source}.{name} }}}}" for name, source in check_workflows.WEEKLY_SAMPLE_STEP_ENV.items()}
     return {
-        "on": {"schedule": [{"cron": "0 3 * * *"}, {"cron": WEEKLY_CRON}], "workflow_dispatch": None},
+        "on": copy.deepcopy(NIGHTLY_ON),
         "jobs": {
             SAMPLE_JOB: {
-                "if": f"github.event.schedule == '{WEEKLY_CRON}' || github.event_name == 'workflow_dispatch'",
+                "if": WEEKLY_IF,
                 "runs-on": "ubuntu-latest",
                 "env": {
                     "HAS_MONITOR_SECRETS": "${{ secrets.NEXT_PUBLIC_SUPABASE_URL != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}"
@@ -1117,7 +1122,7 @@ def weekly_sample_fixture() -> dict:
             },
             "weekly-report": {
                 "needs": [SAMPLE_JOB],
-                "if": f"always() && (github.event.schedule == '{WEEKLY_CRON}' || github.event_name == 'workflow_dispatch')",
+                "if": f"always() && {WEEKLY_IF}",
                 "runs-on": "ubuntu-latest",
                 "steps": [{"run": "true"}],
             },
@@ -1147,10 +1152,10 @@ class WeeklySampleJobTest(unittest.TestCase):
         del data["jobs"][SAMPLE_JOB]
         self.assertTrue(any(f"'{SAMPLE_JOB}' missing" in e for e in self.errors_for(data)))
 
-    def test_it_runs_on_the_weekly_schedule_only(self):
+    def test_it_runs_on_the_weekly_tier_only(self):
         data = weekly_sample_fixture()
-        data["jobs"][SAMPLE_JOB]["if"] = f"github.event.schedule != '{WEEKLY_CRON}'"
-        self.assertTrue(any("weekly schedule" in e for e in self.errors_for(data)))
+        data["jobs"][SAMPLE_JOB]["if"] = DAILY_IF
+        self.assertTrue(any("weekly tier" in e for e in self.errors_for(data)))
 
     def test_the_sample_must_run(self):
         data = weekly_sample_fixture()
@@ -1181,7 +1186,7 @@ class WeeklySampleJobTest(unittest.TestCase):
         del data["jobs"]["weekly-report"]["needs"]
         self.assertTrue(any("needs" in e for e in self.errors_for(data)))
         data = weekly_sample_fixture()
-        data["jobs"]["weekly-report"]["if"] = f"github.event.schedule == '{WEEKLY_CRON}' || github.event_name == 'workflow_dispatch'"
+        data["jobs"]["weekly-report"]["if"] = WEEKLY_IF
         self.assertTrue(any("always()" in e for e in self.errors_for(data)))
 
     def test_an_upload_artifact_step_is_reported(self):
@@ -1234,7 +1239,7 @@ JUDGE_GATE = "env.HAS_JUDGE_KEYS == 'true'"
 
 def judge_calibration_fixture() -> dict:
     return {
-        "on": {"schedule": [{"cron": "41 5 1 * *"}], "workflow_dispatch": None},
+        "on": {"workflow_dispatch": None},
         "permissions": {"contents": "read"},
         "env": dict(check_workflows.TELEMETRY),
         "jobs": {
@@ -1285,10 +1290,17 @@ class JudgeCalibrationWorkflowTest(unittest.TestCase):
         self.assertTrue(check_workflows.JUDGE_CALIBRATION_WORKFLOW.exists())
         self.assertEqual(self.errors_for(check_workflows.load(check_workflows.JUDGE_CALIBRATION_WORKFLOW)[0]), [])
 
-    def test_a_missing_schedule_is_reported(self):
-        data = judge_calibration_fixture()
-        del data["on"]["schedule"]
-        self.assertTrue(any("schedule" in e for e in self.errors_for(data)))
+    def test_automatic_triggers_are_reported(self):
+        for trigger, value in (
+            ("schedule", [{"cron": "41 5 1 * *"}]),
+            ("push", {"branches": ["main"]}),
+            ("pull_request", None),
+            ("pull_request_target", None),
+            ("workflow_run", {"workflows": ["nightly"]}),
+        ):
+            data = judge_calibration_fixture()
+            data["on"][trigger] = value
+            self.assertTrue(any("only the manual workflow_dispatch trigger" in e and trigger in e for e in self.errors_for(data)), trigger)
 
     def test_a_missing_dispatch_is_reported(self):
         data = judge_calibration_fixture()
@@ -1648,13 +1660,11 @@ class ReleaseGateWorkflowTest(unittest.TestCase):
             self.on(data)[trigger] = {"branches": ["main"]}
             self.assert_error(data, f"trigger '{trigger}' must not be used")
 
-    def test_push_to_another_branch_fails(self):
-        data = self.workflow()
-        self.on(data)["push"] = {"branches": ["main", "feature"]}
-        self.assert_error(data, "push must trigger on branches [main] only")
-        data = self.workflow()
-        self.on(data)["push"] = {"branches": ["main"], "tags": ["v*"]}
-        self.assert_error(data, "push must trigger on branches [main] only")
+    def test_any_automatic_trigger_fails(self):
+        for trigger in ("push", "release", "workflow_call"):
+            data = self.workflow()
+            self.on(data)[trigger] = {"branches": ["main"]} if trigger == "push" else {}
+            self.assert_error(data, "only the manual workflow_dispatch trigger is allowed")
 
     def test_dispatch_inputs_are_required(self):
         data = self.workflow()
@@ -2157,3 +2167,40 @@ class CalcLiveNightlyJobTest(unittest.TestCase):
         data = self.nightly()
         self.runner(data, "calc-live-tool-off")["run"] += " ${{ secrets.OPENROUTER_API_KEY }}"
         self.assertTrue(any("not interpolated into run" in e for e in self.errors_for(data)))
+
+
+class NightlyManualOnlyTests(unittest.TestCase):
+    """Owner decision 2026-11-28: nightly runs only by hand; the tier input keeps every job reachable."""
+
+    def data(self) -> dict:
+        import yaml
+
+        return yaml.safe_load(check_workflows.NIGHTLY.read_text(encoding="utf-8"))
+
+    def errors_for(self, data: dict) -> list[str]:
+        errors: list[str] = []
+        check_workflows.check_nightly_triggers(data, errors)
+        return errors
+
+    def test_repository_nightly_is_manual_only(self):
+        self.assertEqual(self.errors_for(self.data()), [])
+
+    def test_a_schedule_is_reported(self):
+        data = self.data()
+        check_workflows.triggers(data)["schedule"] = [{"cron": "0 3 * * *"}]
+        self.assertTrue(any("'schedule' must not be used" in e for e in self.errors_for(data)))
+
+    def test_a_missing_dispatch_is_reported(self):
+        data = self.data()
+        del check_workflows.triggers(data)["workflow_dispatch"]
+        self.assertTrue(any("'workflow_dispatch' missing" in e for e in self.errors_for(data)))
+
+    def test_the_tier_input_is_required(self):
+        data = self.data()
+        check_workflows.triggers(data)["workflow_dispatch"]["inputs"]["tier"]["options"] = ["daily", "weekly"]
+        self.assertTrue(any("'tier'" in e for e in self.errors_for(data)))
+
+    def test_a_job_without_a_tier_condition_is_reported(self):
+        data = self.data()
+        data["jobs"]["judge"]["if"] = "github.event.schedule != '23 4 * * 1'"
+        self.assertTrue(any("job 'judge'" in e for e in self.errors_for(data)))

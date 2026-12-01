@@ -8,6 +8,9 @@
  *       tokens from the exported tokenizer) and checks that the rebuilt scores reproduce the traced rerank scores to 1e-9. A pool run
  *       makes no statistics read, so it takes the candidate ids from a tenant run of the same mode (--inputs-from). One JSON line per
  *       selected item: ids, counts, df, N, lengths, scores and codes; never a query, chunk text or token (terms are query-token indexes).
+ *       Plan 04.4-25: --run-config <file under eval/config/runs/ or eval/out/> runs that configuration instead (RAG_RERANK_LOCAL_STATS still
+ *       from --stats; an idf other than classic is refused; a voice entry profile is served as the harness serves it), and
+ *       --classes-out <file under eval/out/> (with --all-zero) writes the all-zero ids of that run by class: ids and codes only.
  *   --report --runs <dir> --out <dir>
  *       diagnosis.json and diagnosis.md from the four runs <dir>/04.4-23-<mode>-<stats>.
  *
@@ -29,6 +32,7 @@ import type { LocalStatsGroup, RerankScore } from '../../src/lib/rag/rerank/type
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT_ROOT = path.join(REPO_ROOT, 'eval/out');
 const REPORT_DIR = path.join(REPO_ROOT, 'eval/reports/phase-04.4-local-rerank-diagnosis');
+const RUN_CONFIG_DIR = path.join(REPO_ROOT, 'eval/config/runs');
 const STATS_RPC = 'rag_lexical_rerank_stats';
 export const SCANNED_ITEM = 'en-scanned-001';
 /** The 04.4-22 artifacts this plan must leave byte-identical (read for their hashes only). */
@@ -521,10 +525,94 @@ export function explainItem(args: {
   };
 }
 
+// ---------- classes file (plan 04.4-25)
+
+export const DEFAULT_RUN_CONFIG = 'eval/config/runs/v2-default.json';
+
+export interface ClassesFile {
+  schema_version: 1;
+  run_config: string;
+  fixture_mode: 'prechunked' | 'ingest';
+  stats: 'pool' | 'tenant';
+  idf: 'classic';
+  golden_in_force_sha256: string;
+  items_scored: number;
+  classes: Record<AllZeroClass, string[]>;
+}
+
+/** The classes file of one classic run (the contract the 04.4-25 gate reads): the all-zero item ids by class, sorted. */
+export function buildClassesFile(args: {
+  runConfig: string;
+  fixtureMode: 'prechunked' | 'ingest';
+  stats: 'pool' | 'tenant';
+  goldenInForceSha256: string;
+  itemsScored: number;
+  explained: ReadonlyArray<Pick<ItemExplanation, 'item_id' | 'all_zero' | 'class'>>;
+}): ClassesFile {
+  const classes = Object.fromEntries(ALL_ZERO_CLASSES.map((name) => [name, [] as string[]])) as Record<AllZeroClass, string[]>;
+  for (const entry of args.explained) {
+    if (!entry.all_zero) continue;
+    if (entry.class === null) throw new Error(`[Local Rerank Explain] all-zero item ${entry.item_id} has no class`);
+    classes[entry.class].push(entry.item_id);
+  }
+  for (const name of ALL_ZERO_CLASSES) classes[name].sort();
+  return {
+    schema_version: 1,
+    run_config: args.runConfig,
+    fixture_mode: args.fixtureMode,
+    stats: args.stats,
+    idf: 'classic',
+    golden_in_force_sha256: args.goldenInForceSha256,
+    items_scored: args.itemsScored,
+    classes,
+  };
+}
+
+/**
+ * The run config handed to runEval with a retained session: its env is applied when the session is prepared (runEval refuses an env
+ * beside a retained session), and the entry profile and overrides go to the requests as the harness sends them.
+ */
+export function harnessRunConfig<T extends { env: Record<string, string> }>(config: T): T {
+  return { ...config, env: {} };
+}
+
+/** --run-config: what the explain tool cannot serve, a statistics value other than --stats, or an idf other than classic is refused. */
+function checkRunConfigFile(file: string, stats: 'pool' | 'tenant'): void {
+  const shown = path.relative(REPO_ROOT, file);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    throw new Error(`--run-config: run config ${shown} is not readable JSON`);
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`--run-config: run config ${shown} must be a JSON object`);
+  const body = raw as Record<string, unknown>;
+  for (const key of ['chunking_profiles', 'generator_model', 'selected_model']) {
+    if (body[key] !== undefined) throw new Error(`--run-config: ${key} is not served by the explain tool (retrieval of the eval and voice entries only)`);
+  }
+  const env = body.env && typeof body.env === 'object' ? (body.env as Record<string, unknown>) : {};
+  if (env.RAG_RERANK_LOCAL_STATS !== undefined && env.RAG_RERANK_LOCAL_STATS !== stats) {
+    throw new Error(`--run-config sets RAG_RERANK_LOCAL_STATS to another value than --stats ${stats}; the statistics come from --stats`);
+  }
+  if (env.RAG_RERANK_LOCAL_IDF !== undefined && env.RAG_RERANK_LOCAL_IDF !== 'classic') {
+    throw new Error('--run-config sets RAG_RERANK_LOCAL_IDF to a value other than classic; the classes are taken from classic inputs only');
+  }
+}
+
 // ---------- CLI
 
 export type CliOptions =
-  | { command: 'explain'; mode: 'prechunked' | 'ingest'; stats: 'pool' | 'tenant'; items: string[]; allZero: boolean; out: string; inputsFrom: string | null }
+  | {
+      command: 'explain';
+      mode: 'prechunked' | 'ingest';
+      stats: 'pool' | 'tenant';
+      items: string[];
+      allZero: boolean;
+      out: string;
+      inputsFrom: string | null;
+      runConfig: string | null;
+      classesOut: string | null;
+    }
   | { command: 'report'; runs: string; out: string };
 
 function underDir(file: string, dir: string): boolean {
@@ -547,6 +635,8 @@ export function parseCli(argv: string[]): CliOptions {
       'inputs-from': { type: 'string' },
       report: { type: 'boolean', default: false },
       runs: { type: 'string' },
+      'run-config': { type: 'string' },
+      'classes-out': { type: 'string' },
     },
   });
   if (values.report) {
@@ -565,7 +655,30 @@ export function parseCli(argv: string[]): CliOptions {
   const inputsFrom = values['inputs-from'] ?? null;
   if (stats === 'pool' && !inputsFrom) throw new Error('--stats pool needs --inputs-from <a tenant run of the same mode>: a pool rerank reads no statistics');
   if (inputsFrom && !underDir(inputsFrom, OUT_ROOT)) throw new Error('--inputs-from must be a directory under eval/out/');
-  return { command: 'explain', mode, stats, items, allZero: values['all-zero'], out: path.resolve(REPO_ROOT, values.out), inputsFrom: inputsFrom ? path.resolve(REPO_ROOT, inputsFrom) : null };
+  let runConfig: string | null = null;
+  if (values['run-config'] !== undefined) {
+    const file = path.resolve(REPO_ROOT, values['run-config']);
+    if (!underDir(file, RUN_CONFIG_DIR) && !underDir(file, OUT_ROOT)) throw new Error('--run-config must be a run config under eval/config/runs/ or eval/out/');
+    checkRunConfigFile(file, stats);
+    runConfig = file;
+  }
+  let classesOut: string | null = null;
+  if (values['classes-out'] !== undefined) {
+    if (!values['all-zero']) throw new Error('--classes-out needs --all-zero: the classes are those of the all-zero items');
+    if (!underDir(values['classes-out'], OUT_ROOT)) throw new Error('--classes-out must be a file under eval/out/');
+    classesOut = path.resolve(REPO_ROOT, values['classes-out']);
+  }
+  return {
+    command: 'explain',
+    mode,
+    stats,
+    items,
+    allZero: values['all-zero'],
+    out: path.resolve(REPO_ROOT, values.out),
+    inputsFrom: inputsFrom ? path.resolve(REPO_ROOT, inputsFrom) : null,
+    runConfig,
+    classesOut,
+  };
 }
 
 interface RecordedCall {
@@ -587,7 +700,34 @@ interface GoldenLine {
 interface TraceLine {
   item_id: string;
   candidates?: Array<{ chunk_id: string; rerank_score?: number | null }>;
+  /** 04.4-25: voice-entry traces carry the reranked list here; `candidates` stays [] for voice. */
+  voice_rank_candidates?: Array<{ chunk_id: string; rerank_score?: number | null }>;
   stage_status?: Record<string, string>;
+  query_transforms?: TraceQueryTransform[] | null;
+}
+
+interface TraceQueryTransform {
+  transform?: string;
+  kind?: string;
+  status?: string;
+  text?: string | null;
+}
+
+/** The reranked list of one trace: the voice field on voice-entry traces, else the candidates. */
+export function rankedCandidatesOf(trace: Pick<TraceLine, 'candidates' | 'voice_rank_candidates'>) {
+  return trace.voice_rank_candidates ?? trace.candidates ?? [];
+}
+
+/**
+ * 04.4-25: the query the reranker scored. Under the query layer (the voice entry's condense_history) a multi_turn item is reranked on
+ * the condensed standalone query, so a condense step with status ok and kind condensed gives its text; otherwise the golden question.
+ * The statistics-read term check and the 1e-9 reproduction check still stop a run whose choice is wrong.
+ */
+export function rerankQueryOf(trace: { query_transforms?: ReadonlyArray<TraceQueryTransform> | null }, question: string): string {
+  const condensed = (trace.query_transforms ?? []).find(
+    (step) => step.transform === 'condense' && step.status === 'ok' && step.kind === 'condensed' && typeof step.text === 'string' && step.text.trim() !== '',
+  );
+  return condensed ? (condensed.text as string) : question;
 }
 
 /** rag_eval.matching.normalize_text: NFKC, case-folded, whitespace and punctuation removed. */
@@ -706,9 +846,10 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
   const byId = new Map(golden.map((item) => [item.id, item]));
   for (const id of options.items) if (!byId.has(id)) throw new Error(`[Local Rerank Explain] unknown item ${id}`);
 
-  // The default v2 configuration of the 04.4-22 spec's arms: the base run config plus the arm's RAG_RERANK_LOCAL_STATS.
-  const runConfigPath = 'eval/config/runs/v2-default.json';
-  const env: Record<string, string> = { ...loadRunConfig(path.join(REPO_ROOT, runConfigPath)).env, RAG_RERANK_LOCAL_STATS: stats };
+  // The default v2 configuration of the 04.4-22 spec's arms (or the --run-config file): the run config plus the arm's RAG_RERANK_LOCAL_STATS.
+  const runConfigPath = options.runConfig ? path.relative(REPO_ROOT, options.runConfig) : DEFAULT_RUN_CONFIG;
+  const loadedConfig = loadRunConfig(path.join(REPO_ROOT, runConfigPath));
+  const env: Record<string, string> = { ...loadedConfig.env, RAG_RERANK_LOCAL_STATS: stats };
   const routed = partitionIngestModeItems(golden as never[]);
   const layered: Record<string, string> = { ...phase33BuildEnv(env) };
   for (const name of ['RAG_INGEST_PIPELINE', 'RAG_EMBEDDING_PROFILES']) if (env[name] !== undefined) layered[name] = env[name];
@@ -745,7 +886,15 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
     },
   };
   try {
-    await runEval({ goldenPath, corpusDir: path.join(REPO_ROOT, 'eval/fixtures/corpus'), outDir: harnessDir, deploymentMode: 'single-tenant', fixtureMode: mode, retainInProcess: retained });
+    await runEval({
+      goldenPath,
+      corpusDir: path.join(REPO_ROOT, 'eval/fixtures/corpus'),
+      outDir: harnessDir,
+      deploymentMode: 'single-tenant',
+      fixtureMode: mode,
+      retainInProcess: retained,
+      ...(options.runConfig ? { runConfig: harnessRunConfig(loadedConfig) } : {}),
+    });
   } catch (error) {
     deps.setRagDepsForTests({ adminClient: previous });
     await session.close();
@@ -773,6 +922,7 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
       : null;
     const inputsLines: string[] = [];
     const explainLines: string[] = [];
+    const explainedItems: ItemExplanation[] = [];
     let scored = 0;
     let negativeNormalized = 0;
     let reproduced = 0;
@@ -781,7 +931,7 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
     const unavailable: string[] = [];
     const servedBy: Record<string, number> = {};
     for (const trace of traces) {
-      const tracedScores = (trace.candidates ?? []).filter((c) => typeof c.rerank_score === 'number');
+      const tracedScores = rankedCandidatesOf(trace).filter((c) => typeof c.rerank_score === 'number');
       if (tracedScores.length === 0) continue;
       scored += 1;
       const scores = tracedScores.map((c) => c.rerank_score as number);
@@ -800,7 +950,8 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
         continue;
       }
       if (stats === 'tenant') inputsLines.push(JSON.stringify({ item_id: trace.item_id, chunk_ids: chunkIds }));
-      const queryTokens = queryLexicalTokens(item.question);
+      const rerankQuery = rerankQueryOf(trace, item.question);
+      const queryTokens = queryLexicalTokens(rerankQuery);
       if (statsCall && JSON.stringify(statsCall.args.p_terms) !== JSON.stringify([...new Set(queryTokens)])) {
         throw new RerankCaptureMismatch(`rerank_capture_seam_missing: item ${trace.item_id} query terms differ from the statistics read`);
       }
@@ -810,7 +961,7 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
         return doc;
       });
       // A tenant-mode request whose read answered nothing was served by the pool (rerank_stats_unavailable); rebuild it so.
-      const input = rebuildInput({ query: item.question, docs, statsRows: servedTenant ? statsRows : null });
+      const input = rebuildInput({ query: rerankQuery, docs, statsRows: servedTenant ? statsRows : null });
       servedBy[servedTenant ? 'tenant' : 'pool'] = (servedBy[servedTenant ? 'tenant' : 'pool'] ?? 0) + 1;
       const indexById = new Map(chunkIds.map((id, index) => [id, index]));
       const traced = tracedScores.map((c) => {
@@ -846,10 +997,11 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
           }),
         );
       }
-      const explained = explainItem({ itemId: trace.item_id, chunkIds, input, groups, traced, boundary: (trace.candidates ?? []).length, goldIndices });
+      const explained = explainItem({ itemId: trace.item_id, chunkIds, input, groups, traced, boundary: rankedCandidatesOf(trace).length, goldIndices });
       maxDiff = Math.max(maxDiff, explained.reproduced.max_abs_diff);
       reproduced += 1;
       explainLines.push(JSON.stringify({ ...explained, rerank_status: trace.stage_status?.rerank ?? null, served_by: servedTenant ? 'tenant' : 'pool' }));
+      explainedItems.push(explained);
     }
     for (const id of options.items) if (unavailable.includes(id)) throw new RerankCaptureMismatch(`rerank_capture_seam_missing: item ${id} has no rerank input ids`);
     if (stats === 'tenant') fs.writeFileSync(path.join(out, 'inputs.jsonl'), inputsLines.length ? `${inputsLines.join('\n')}\n` : '');
@@ -872,6 +1024,20 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
       explained: explainLines.length,
     };
     fs.writeFileSync(path.join(out, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
+    if (options.classesOut) {
+      const missing = allZeroIds.filter((id) => unavailable.includes(id));
+      if (missing.length > 0) throw new RerankCaptureMismatch(`rerank_capture_seam_missing: ${missing.length} all-zero item(s) have no rerank input ids`);
+      const classes = buildClassesFile({
+        runConfig: runConfigPath,
+        fixtureMode: mode,
+        stats,
+        goldenInForceSha256: goldenInForceSha256(mode, REPO_ROOT),
+        itemsScored: scored,
+        explained: explainedItems,
+      });
+      fs.mkdirSync(path.dirname(options.classesOut), { recursive: true });
+      fs.writeFileSync(options.classesOut, `${JSON.stringify(classes, null, 2)}\n`);
+    }
     console.log('[Local Rerank Explain] done', { mode, stats, items: scored, all_zero: allZeroIds.length, reproduced, explained: explainLines.length, unavailable: unavailable.length });
     return 0;
   } finally {

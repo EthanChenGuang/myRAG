@@ -193,6 +193,12 @@ def test_legacy_population_all_parts_pass(env):
     assert check_runs[0].url.path == f"/repos/{REPO}/commits/{SHA}/check-runs"
 
 
+def test_release_gate_runs_nightly_absolute_in_report_mode(env):
+    _run(env)
+    assert env["state"]["calls"][0]["absolute_mode"] == "report"
+    assert release_gate.NIGHTLY_ABSOLUTE_MODE == "report"
+
+
 def test_nightly_runs_without_the_github_token(env):
     _run(env)
     assert "GITHUB_TOKEN" in env["state"]["calls"][0]["exclude_env"]
@@ -261,6 +267,54 @@ def test_failing_absolute_gate_fails_with_its_check_names(env):
         "failed",
         "false_answer_rate_exceeded",
     )
+
+
+REPORT_ONLY_FAIL = (
+    "passed",
+    "report_only__false_answer_rate_exceeded__false_refusal_rate_exceeded",
+)
+
+
+def test_report_only_absolute_failure_passes_when_other_parts_pass(env, capsys):
+    env["state"]["outcome"] = _outcome(absolute=REPORT_ONLY_FAIL)
+    code, result = _run(env)
+    assert code == 0
+    assert result.result == "passed"
+    assert _parts(result)["nightly_absolute"] == REPORT_ONLY_FAIL
+    assert status_for(result) == ("success", "passed")
+    out = capsys.readouterr().out
+    assert "::warning::nightly_absolute is report-only" in out
+    assert "false_answer_rate_exceeded" in out
+
+
+def test_report_only_absolute_with_failed_judge_floors_fails(env):
+    env["state"]["outcome"] = _outcome(
+        absolute=REPORT_ONLY_FAIL, floors=("failed", "floor_not_met")
+    )
+    code, result = _run(env)
+    assert code == 1
+    assert result.result == "failed"
+    assert _parts(result)["judge_floors"] == ("failed", "floor_not_met")
+
+
+def test_report_only_absolute_with_failed_pr_smoke_fails(env):
+    env["state"]["outcome"] = _outcome(absolute=REPORT_ONLY_FAIL)
+    env["github"].check_runs = [
+        {"status": "completed", "conclusion": "failure", "id": 3}
+    ]
+    code, result = _run(env)
+    assert code == 1
+    assert result.result == "failed"
+    assert status_for(result)[0] == "failure"
+
+
+def test_report_only_absolute_with_skipped_pr_smoke_is_skipped(env):
+    env["state"]["outcome"] = _outcome(absolute=REPORT_ONLY_FAIL)
+    env["github"].check_runs = []
+    code, result = _run(env)
+    assert code == 1
+    assert result.result == "skipped"
+    assert status_for(result)[0] == "failure"
 
 
 def test_changed_gate_file_against_previous_prints_a_notice(env, capsys):

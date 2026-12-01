@@ -2,24 +2,24 @@
 gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
-stopped_at: 2026-11-27 state sync from origin/main 00afa6d9 and ci/merge-train-39 c6f1b3f7; 704/833 plans have a SUMMARY on main, 42 only on a train branch, 10 only on an exec branch, 77 none; see Blockers/Concerns
-last_updated: "2026-11-28T20:36:55.705Z"
-state_head: e09a1bfceb823a17f647ba381e23bdb3525396fc
+stopped_at: 2026-12-01 state sync on ci/merge-train-60 (train 59b + 11 branches); 856/925 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
+last_updated: "2026-12-01T12:00:00.000Z"
+state_head: 615b4af19e00854f57e0c4b167def024e4591aec
 progress:
-  total_phases: 25
-  completed_phases: 12
-  total_plans: 833
-  completed_plans: 706
+  total_phases: 27
+  completed_phases: 14
+  total_plans: 925
+  completed_plans: 856
 package_legitimacy_03_1_04:
   approved_at: 2026-11-24
   lock_commit: 3e83978e482f67da5ce6d463f39251f3e21e8bf4
   pdfplumber: 0.11.11
   pdfminer_six: 20260107
   ray_data: 2.60.1
-last_activity: 2026-11-28
+last_activity: 2026-12-01
 current_phase: "06.2"
 current_phase_name: Query Layer Additions (4.3, 5.2.1, 6.2, 6.3, 7 still open; see Current Position)
-last_activity_desc: Quick 261128-qph - scoped Next build file tracing (no whole-project trace)
+last_activity_desc: Quick 261201-g6x - Phase 5.2.1 review fixes (CR-01, WR-01..WR-07)
 ---
 
 # Project State
@@ -33,15 +33,15 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 
 ## Current Position
 
-State sync 2026-11-27 (quick 261127-sync). Source of truth: `*-SUMMARY.md` existence on `origin/main` (00afa6d9), `origin/ci/merge-train-*` (base train 39 c6f1b3f7; train 40 also read) and `origin/exec/*`, `origin/verify/*`. Phase counts are in ROADMAP.md Progress; the per-plan list is in `.planning/quick/261127-sync-state-roadmap/261127-sync-SUMMARY.md`. Plan totals counted from PLAN.md files at train 39 (833).
+State sync 2026-12-01 (train 60). Source of truth: `*-SUMMARY.md` existence on `ci/merge-train-60` (train 59b plus the 11 train-60 branches) against the PLAN.md files there (925). Train 59 sync: 847/878 on main 3330cc6d (train 58). Phase counts are in ROADMAP.md Progress.
 
-- **SUMMARY on main (704/833):** Phases 1, 2, 3.1, 3.2, 3.2.1, 4, 4.1, 4.1.1, 5, 5.1, 5.1.1 and 6.1 have a SUMMARY for every plan; the rest are partly done. A SUMMARY does not mean live checks passed (03.1-53 partial, 03.1-54 blocked, 05-26 partial, 05.1.1-23 halted, 05.1-18 and 05.1-25 skipped by owner, 04.1-09 closed-not-flipped, 04-43 live calibration open).
-- **Done, pending merge (not shipped):** train only (42): 04.2-33; 04.3-08..11, 14, 15, 23, 32, 41..49, 51, 52; 05.2.1-12, 16, 17, 21, 22; 05.3-48; 06.2-06, 10, 11, 12, 14..18, 20, 21, 27; 06.3-01..03; 07-42. Exec/verify branch only (11): 03.3-25; 06.2-19, 24, 36, 39; 06.3-06, 07, 10, 27; 07-28, 07-34 (SUMMARY on exec/07-28).
-- **No SUMMARY anywhere (76):** 03 follow-ups (03-48-FOLLOWUP-SECURITY-RPC, -RPC-2, -SETUP-IDEMPOTENT), 03.1.1-15, 03.3-26, 04.3-53/54, 04.4-15, 05.2-39/40, 05.2.1-20, 23..26, 05.3-49/50, 06-46, 06.2-13, 22, 23, 25, 26, 28..33, 35, 38, 06.3-04, 05, 08, 09, 11..23, 25, 26, 28, 29, 07-22, 23, 25..27, 29..33, 37..39, 43..52 (07-28 and 07-34 excepted above).
-- **Quick tasks:** 261127-acc, ras, sbd, sbh, tfs are on train 39 only; 261127-dta, rwa, cmt, irl and 2026-11-27-openrouter-fallback only on exec/quick-* (see Quick Tasks table).
+- **SUMMARY on train 60 (856/925; main 847/878):** Phases 1, 2, 3.1, 3.2, 3.2.1, 4, 4.1, 4.1.1, 4.2, 5, 5.1, 5.1.1, 5.5 and 6.1 have a SUMMARY for every plan; the rest are partly done. A SUMMARY does not mean live checks passed (03.1-53 partial, 03.1-54 blocked, 05-26 partial, 05.1.1-23 halted, 05.1-18 and 05.1-25 skipped by owner, 04.1-09 closed-not-flipped, 04-43 live calibration open, 05.5 owner live checks open).
+- **Done, pending merge (not shipped):** none. No plan without a SUMMARY on main has one on an `exec/*`, `verify/*` or `quick/*` branch.
+- **No SUMMARY on train 60 (69):** 03.1.1-15, 03.3-26, 04.3-54, 04.4-15, 05.2-40, 05.2.1-25, 05.3-49, 50, 53..69 (60..69 are the checked carry-forward plans), 05.4-01..37 (planned, not started), 06-46, 06.2-33, 06.3-25, 26, 07-32, 33, 50. Train 60 closed 03-48 follow-ups, 06.2-13, 07-22, 23, 26, 29 and 07-56.
 - **Prod state (from `origin/ops/owner-actions` handoff, not verified here):** migrations applied through train 36 (and train 37 on 2026-11-27 ~20:10 UTC per the owner queue); `rag_access_group_settings.enforced = false`. Anything later: unknown.
 - **Phase 3.2 owner approvals (2026-11-25, given in advance):** 03.2-36 approved: python-docx 1.2.0, lxml 6.1.3 and defusedxml 0.7.1 as direct dependencies of the `hidden-text` extra, at the versions already in rag-sidecar/uv.lock. Any other version or package stops and asks again. 03.2-65 approved: the orchestrator applies migrations 0801–0810 to the live project itself through the Supabase tools when the plan is reached. 03.2-53: approved to proceed, but its items need real-world inputs (a LlamaCloud key, real scanned zh/it pages, a real terminal, and native-speaker reviewers). No script or model may mark golden items reviewed, so those items are recorded as not done until the owner supplies them.
 - **Owner rules (2026-11-25):** free options first, ask before paying; give a direct link whenever a key or dashboard setting is needed; merge trains go to main through PRs and merge automatically when the 8 checks pass; phases 3.1.1, 3.2, 4.1, 4.1.1, 4.2, 4.3, 5.1.1, 5.2, 5.3, 6.1 and 6.2 are held until the planning session releases them.
+- **Phase 05.5 Source links (2026-11-30):** 12/12 plans have a SUMMARY on `exec/05.5-12` @ `a819c077`. Gates G-01..G-09 pass on fixtures (`05.5-GATES.md`). Phase review: `05.5-REVIEW.md` 0 critical / 2 warning (host on refuse Location; 5-tenant batch cap), `05.5-SECURITY.md` SECURED, `05.5-UAT.md` partial (7/13 fixture pass, 6 owner-live blocked). Not merged/deployed. Next: train-builder merges to main; deploy with `NEXT_PUBLIC_RAG_SOURCE_LINKS=false`; owner live checks in `05.5-GATES.md`. Legacy PROD docs: no link until re-import (D-09).
 - **Live DB order for operators:** migrations through 0425 (pgvector must be in `public`; run 0425's header dry-run query first), then 0501–0502, 0601–0603 (re-run 0410 after 0603), 0701–0703.
 
 ## Performance Metrics
@@ -231,6 +231,17 @@ None yet.
 | 261128-t49a | Merge train 49 conflict resolutions (STATE, config-ui Reranker label i18n beside the local idf switch, 06.2 CONTEXT) | 2026-11-28 | train 49 | [261128-t49a-train49-merge-resolutions](./quick/261128-t49a-train49-merge-resolutions/) |
 | 261128-qka | zh and it copy for the Phase 4 retrieval switch box (Config UI), with the 04.4-24 IDF keys | 2026-11-28 | 9f21003e | [261128-qka-phase4-switch-i18n](./quick/261128-qka-phase4-switch-i18n/) |
 | 261128-sex | Release gate judge speed: DeepEval and Ragas concurrently, judge max_concurrency 4 -> 12 | 2026-11-28 | e09a1bfc | [261128-sex-release-gate-judge-speed](./quick/261128-sex-release-gate-judge-speed/) |
+| 261128-uxy | Release gate nightly_absolute in report mode (owner decision); judge_floors, pr_smoke stay enforced | 2026-11-28 | f22510a1 | [261128-uxy-nightly-absolute-release-gate-sub-gate-i](./quick/261128-uxy-nightly-absolute-release-gate-sub-gate-i/) |
+| 261128-wj6 | rag-release-gate runs only by manual dispatch (push trigger removed) | 2026-11-28 | f2de7b42 | [261128-wj6-release-gate-manual-only](./quick/261128-wj6-release-gate-manual-only/) |
+| 261128-wzt | nightly.yml manual-only (tier input, no schedule) | 2026-11-28 | 3222bb08 | [261128-wzt-nightly-yml-manual-only](./quick/261128-wzt-nightly-yml-manual-only/) |
+| 261129-h2b | judge-calibration workflow manual-only | 2026-11-29 | 8d3e2559 | [261129-h2b-judge-calibration-workflow-manual-only](./quick/261129-h2b-judge-calibration-workflow-manual-only/) |
+| 261128-ues | PROD add Italian: it baseline (fixture), plan/dry-run, owner-desk steps | 2026-11-28 | 679e30d1 | [261128-ues-prod-add-italian-language-baseline-plan-](./quick/261128-ues-prod-add-italian-language-baseline-plan-/) |
+| 261128-w5v | General-site test corpus research (public documents and questions) | 2026-11-28 | 01dc1466 | [261128-w5v-general-test-corpus-research-public-gene](./quick/261128-w5v-general-test-corpus-research-public-gene/) |
+| 261128-woi | Voice keyword fallback speed: one RPC (migration 1016, trigram indexes, access-filter fix), candidates_in/out in stage_counts | 2026-11-29 | 568c49d6 | [261128-woi-voice-keyword-fallback-speed](./quick/261128-woi-voice-keyword-fallback-speed/) |
+| 261129-lgr | Eval-only voice_rank_candidates on voice-entry traces (unblocks 04.4-25); voice payload and logs unchanged | 2026-11-29 | deb66237 | [261129-lgr-voice-trace-candidates](./quick/261129-lgr-voice-trace-candidates/) |
+| 261201-g6x | Phase 5.2.1 review fixes: CR-01, WR-01..WR-07 (T-54/T-55/T-SC deferred to owner) | 2026-12-01 | 0f209706 | [261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07](./quick/261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07/) |
+| 261201-prc | Plan reconcile (docs only): SUMMARYs for 03-48 follow-ups (superseded-by-evidence), 07-22/23/26/29 (retired), 07-56 (both live projects ready) | 2026-12-01 | see `git log` on quick/plan-reconcile | [quick/plan-reconcile](./phases/) |
+| 261201-hns | 04.4 verification gap closure: gates re-run on 533/681 (b FAIL, D-53a item only), record + AGENTS.md + security 20-26 + verification | 2026-12-01 | 0b2e8536 | [261201-hns-04-4-verification-gap-closure](./quick/261201-hns-04-4-verification-gap-closure/) |
 
 ### Roadmap Evolution
 
@@ -239,6 +250,7 @@ None yet.
 - Phase 4.1.1 inserted after Phase 4.1: Domain terminology dictionary in DB, expert-maintained; query expansion, index-time synonyms, zero-result log mining
 - Phase 5.1.1 inserted after Phase 5.1: Feedback loop + real domain test set (pulls EVAL-16/EVAL-17 forward): thumbs, failed-query mining into dictionary, training data and golden set
 - Phase 6.1 inserted after Phase 6: Embedding fine-tuning: synthetic queries, filtering, hard negatives, MNRL, document-level split, re-embed + profile switch
+- Phase 05.4 inserted after Phase 5: Prompt Injection Defense Layer 2: red-team gate registered per technique, existing switches as arms, carrier-aware rules, optional semantic detector (owner decision 2026-11-28) (URGENT)
 
 ## Deferred Items
 

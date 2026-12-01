@@ -56,6 +56,8 @@ export interface CalcCheckSlotInput {
   blocks: readonly CalcBlock[];
   question: string;
   answerLanguage: string;
+  /** WR-03: languages tried for a block without a language, after the answer language. */
+  fallbackLanguages?: readonly string[];
   /** Whether the tool or the block instruction was offered on this turn. */
   offered: boolean;
   sink: CalcCheckSink;
@@ -118,6 +120,7 @@ export function calcCheckTransform(input: CalcCheckSlotInput): Transform {
           blocks: input.blocks,
           question: input.question,
           answerLanguage: input.answerLanguage,
+          fallbackLanguages: input.fallbackLanguages,
         });
         outcome = {
           run: { checks: result.checks, primary: result.primary, reviewReasons: result.reviewReasons, durationMs: Math.max(0, Date.now() - startedAt) },

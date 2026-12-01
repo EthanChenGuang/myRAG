@@ -135,6 +135,22 @@ describe('planPromptBudget', () => {
     expect(voice(2500).status).toBe('exceeded');
   });
 
+  it('05.2.1 WR-04: reserved history that alone overflows the window is exceeded, never ok with a zero document budget', () => {
+    const plan = planPromptBudget(
+      input({
+        window: 8192,
+        parts: { system: '', rules: '', tools: '', question: chars(50, 'q') },
+        history: [],
+        answerReserve: 600,
+        documentTarget: 2000,
+        reservedTokens: { system: 1200, history: 9000 },
+      }),
+    );
+    expect(plan.status).toBe('exceeded');
+    expect(plan.documentBudget).toBe(0);
+    expect(PromptBudgetTraceSchema.safeParse(plan.trace).success).toBe(true);
+  });
+
   it('uses the default window with the unknown flag when the window is not known', () => {
     const plan = planPromptBudget(input({ window: null }));
     expect(plan.trace.window).toBe(16384);

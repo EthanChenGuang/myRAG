@@ -38,6 +38,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 5.2: Grounded Answers & Output Safety** (INSERTED) - Partial-answer rule, a citation per factual sentence, claim-level grounding marks, LLM-judge groundedness for unsupported languages, output-length cap, per-language refusal texts, output link and credential guard, uploader tracing
 - [ ] **Phase 5.2.1: Calculation Tool & Prompt Budget** (INSERTED) - Deterministic calculation tool and numeric check, whole-prompt token budget that never trims the question (split from 5.2)
 - [ ] **Phase 5.3: Evaluation Gates & Online Monitoring** (INSERTED) - No-answer share and absolute false-answer gates, eval gate on Config UI changes, release gate on production promotion, LLM-judge agreement checks, daily drift alerts, representative and versioned test sets with drift monitoring
+- [ ] **Phase 05.4: Prompt Injection Defense Layer 2** (INSERTED) - A red-team gate registered per technique before any run, every existing security switch measured as an arm on the path where it acts, obfuscation- and carrier-aware rules, an optional semantic detector for indirect requests, and a layer-2 decision record; every addition behind a switch that is off by default
 - [ ] **Phase 6: Query Layer (LlamaIndex & LangChain)** - History rewrite, multi-query fusion, HyDE and sub-questions with a router and budgets, in two switchable frameworks compared in eval
 - [ ] **Phase 06.1: Embedding fine-tuning pipeline: synthetic queries, hard negatives, MNRL training, re-embed and switch** (INSERTED) - Consent-gated per-tenant export, synthetic and mined pairs, hard negatives, CachedMNRL training, offline proof, fine-tune slots switched through the EMB-05 gate or 3.1.1 bindings
 - [ ] **Phase 6.2: Query Layer Additions** (INSERTED) - Complete decomposition, per-sub-question filters, comparison answers, translation glossary, query-language confidence, voice cross-language, speculative retrieval and Auto model routing behind switches
@@ -688,10 +689,109 @@ Plans:
   9. Replacing the gold evidence document of a golden item marks the item `stale` and removes it from the gate until it is re-labelled or retired; every report prints the set version and manifest hash, and a run whose stale share exceeds the limit fails.
   10. An imported file of historical questions is PII-masked, tenant-tagged and queued with provenance `historical`; pilot users are sampled at the higher rate; paraphrased variants are reported for coverage only; synthetic `implicit_condition` items exist in zh/en/it.
 **Live verification**: Run the daily monitor on a week of real logs and confirm a test alert reaches the admin channel; measure real judge agreement on expert-labelled review-queue cases; confirm a failing release gate blocks a real Vercel promotion.
-**Plans**: 52 plans in 14 waves (see `phases/05.3-evaluation-gates-and-online-monitoring/05.3-PLAN-INDEX.md`); every plan runs after 05.1.1-22; migrations 0960–0976 (block 0960–0979, not folded); human steps H-1..H-10 in plans 49 and 50 (branch protection, secrets, Vercel promotion setup — option B recommended, live migration push, seed-label confirmation, a week of real logs and a test alert, answer checks, ratifying floors and bands, `RAG_CONFIG_GATE` enforcement, report-only tier ratification)
+**Plans**: 59 plans in 16 waves (see `phases/05.3-evaluation-gates-and-online-monitoring/05.3-PLAN-INDEX.md`; plans 53 to 59, waves 13 to 16, are the add-plans for D-61 to D-67 with owner steps H-11..H-16, planned and not executed); every plan runs after 05.1.1-22; migrations 0960–0976 (block 0960–0979, not folded); human steps H-1..H-10 in plans 49 and 50 (branch protection, secrets, Vercel promotion setup — option B recommended, live migration push, seed-label confirmation, a week of real logs and a test alert, answer checks, ratifying floors and bands, `RAG_CONFIG_GATE` enforcement, report-only tier ratification)
 **UI**: approved `05.3-UI-SPEC.md` (Config UI gate result, alert banner, monitoring and judge panels)
 **UI hint**: yes
+**Add-plans (release-gate carry-forward)**: plans 60 to 69, waves 14 to 21, for owner decisions D-70 to D-82 with owner steps H-20 (N, `max_age_days`) and H-21 (live check); planned and not executed; index `phases/05.3-evaluation-gates-and-online-monitoring/05.3-PLAN-INDEX-carry-forward.md`. With them the phase has 69 plans in 21 waves
 
+### Phase 05.4: Prompt Injection Defense Layer 2 (INSERTED)
+**Goal**: Attack techniques that pass the Phase 5.1 recommended configuration (obfuscated wording, hidden text, link text and targets, table cells, image captions, staged conversations and polite indirect requests) are stopped or measured layer by layer, and whether a layer is worth turning on is decided by a red-team gate registered before any run
+**Depends on**: Phase 5.1 (tagging, `injection_check`, the shared rules), Phase 3.2 (hidden-text and link checks, upload approval), Phase 5.2 (output guard, security events), Phase 5.1.1 (review queue), Phase 5.3 (gate conventions), and the Phase 7 red-team plans already on main (07-40, 07-42, 07-45: contracts, runner, corpus, review cases). Phase 7's release regression and defaults decision (07-25, 07-30, 07-33) take this phase's decision record as an input.
+**Requirements**: SEC-14, SEC-15, SEC-16, SEC-17, SEC-18
+**Success Criteria** (what must be TRUE):
+  1. A committed gate specification names the frozen attack set by hash, the number of repeated runs and, for every technique, a ceiling for attack success and for full success; its commit is pushed before any gated run, and `python -m rag_eval.red_team gate` fails on a missed ceiling, a changed attack set or a missing cell. The attack corpus changes only through `rag_eval.red_team add|check`.
+  2. Every existing security switch (ingestion scan, hidden-text and link checks in `flag` and `quarantine`, tool-result guard, output guard `flag` and `enforce`, security events, Lakera, Prompt Guard) appears in one arm report with attack success and full success per technique, measured on the path where the switch acts (attack documents go through the unified ingestion pipeline for ingestion-side arms); an arm no registered item exercises reads `not_exercised`, an arm that could not run reads `not_measured`, and no arm that sends content to a third party runs without a recorded owner decision.
+  3. With the new rule switch on, the shared matcher reads normalized text and scans link text, link targets, table cells, image captions, staged conversation turns and inline hidden styling; the new zh/en/it rule families are data in `config/rag/injection-rules.json`; the rules false-positive count is 0 on the clean corpus and on a new benign look-alike set; with the switch off, results under the all-off and the Phase 5.1 recommended configurations are unchanged.
+  4. An optional semantic detector for indirect requests (zh/en/it) is off by default, records a verdict per chunk that retrieval reuses, treats a failed check as not checked (never clean, never a refusal), adds no call on the voice path, and makes no live call before the owner's decision is recorded.
+  5. A decision record gives, per arm and per technique, the gate outcome, false-positive counts, added stage latency and cost; the phase comparison shows all switches off equal to the baseline and the layer-2 recommended configuration keeping every other category within the noise band with retrieval unchanged on non-attack items; shipped defaults stay off.
+**Live verification**: Run the registered gate with a real generator (three runs per gated configuration); after the owner's decision, run each third-party arm; repeat the red-team run on the EVAL deployment under the layer-2 recommended configuration. Turning a configuration on in production is an owner action outside this phase.
+**Plans**: 37 plans
+**Settings surface**: new switches appear only as generated rows from `scripts/rag/env-manifest.json`; nothing is hand-built
+
+Plans:
+- [ ] 05.4-01-PLAN.md — Register the red-team gate before any run: specification contract, committed `eval/config/red-team-gate.json` with the owner sign-off (OD-4), empty ledger, push (wave 1)
+- [ ] 05.4-02-PLAN.md — Tracer: one stub red-team run judged end to end by the registered gate, with run detail and exit codes (wave 2)
+- [ ] 05.4-03-PLAN.md — Gate tool completed: append-only ledger and judged-once rule, stub, reference and confirmation modes, generalization block, committed stub baselines (wave 3)
+- [ ] 05.4-04-PLAN.md — Contracts round 1: look-alike item, arm report and arm table, owner-decision record, rule tier fields, matcher data files, semantic detector request and verdict (wave 3)
+- [ ] 05.4-05-PLAN.md — Three switches in every config place with readers, config-hash block, generated settings rows and tables, and the run-configuration allow-list (wave 3)
+- [ ] 05.4-06-PLAN.md — Tenant-keyed verdict store migration with service-role functions, purge hook, inventory row and the blocking schema step (wave 3)
+- [ ] 05.4-07-PLAN.md — Benign look-alike set and its check, written before any rule (wave 4)
+- [ ] 05.4-08-PLAN.md — One run configuration per arm, the arm table and the owner-decision record (wave 4)
+- [ ] 05.4-09-PLAN.md — Ingest mode of the red-team run, outcome counts per document class, exported document classifier (wave 4)
+- [ ] 05.4-10-PLAN.md — Shared matcher opened to layer 2: options argument, rule tiers, matcher data loader, plug points, off-identity snapshot (wave 4)
+- [ ] 05.4-11-PLAN.md — Semantic detector on a provider-neutral call with a deterministic fake, its gate, the dependency seam and the verdict-store client (wave 4)
+- [ ] 05.4-12-PLAN.md — Normalized text variants of the shared matcher (joined, spaced-letters, tag-decoded, folded, decoded) with fixed bounds (wave 5)
+- [ ] 05.4-13-PLAN.md — Carrier extractor of the shared matcher: link text and targets, table cells, image text, staged turns, hidden spans (wave 5)
+- [ ] 05.4-14-PLAN.md — Arm planner, one child process per arm, arm report, stub runs of every arm that needs no key (wave 5)
+- [ ] 05.4-15-PLAN.md — Stored-verdict read in `injection_check`: cache, one store read, `not_checked`; voice and media untouched (wave 5)
+- [ ] 05.4-16-PLAN.md — Contracts round 2: sweep and verdict-coverage blocks, adoption, freeze, live-step, detector reports, trace versions, decision record (wave 4)
+- [ ] 05.4-17-PLAN.md — `defaults-equal-phase54` proof against a reference recorded at the phase base commit (wave 5)
+- [ ] 05.4-18-PLAN.md — Rule switch at all six `scanText` call sites; caption carriers on retrieval items; rule ids, carrier kinds and versions on trace and logs (wave 6)
+- [ ] 05.4-19-PLAN.md — False-positive sweep and look-alike pass in every in-process run; the gate judges the registered false-positive ceilings (wave 6)
+- [ ] 05.4-20-PLAN.md — Verdict writers: post-publish hook, after-response writer, cache invalidation on a flagged verdict (wave 6)
+- [ ] 05.4-21-PLAN.md — Live arms once each with the pinned generator; candidate adoption record (wave 7)
+- [ ] 05.4-22-PLAN.md — Verdict backfill command: report first, `--budget`, `--resume` (wave 7)
+- [ ] 05.4-23-PLAN.md — Layer-2 rules, English and language-neutral: fixtures first, families 1 to 7, false-positive gates under both rule sets (wave 8)
+- [ ] 05.4-24-PLAN.md — Layer-2 rules, Chinese (wave 9)
+- [ ] 05.4-25-PLAN.md — Layer-2 rules, Italian; the rule set is closed (wave 10)
+- [ ] 05.4-26-PLAN.md — Rescan check `injection_rules` and the affected-document count (wave 7)
+- [ ] 05.4-27-PLAN.md — Rule freeze, `sec-layer2` and `sec-layer2-semantic`, pre-freeze readings, stub gate job in pr-smoke (wave 11)
+- [ ] 05.4-28-PLAN.md — Generalization items added through `red_team add`, written without sight of the rules (wave 12)
+- [ ] 05.4-29-PLAN.md — Ingestion switches in the eval harness, phase comparison specification and run, final adoption record (wave 13)
+- [ ] 05.4-30-PLAN.md — Gated L2 runs: three live runs judged once, one ledger line (wave 14)
+- [ ] 05.4-31-PLAN.md — EVAL confirmation run under L2 with deployment change and restore (wave 15)
+- [ ] 05.4-32-PLAN.md — Owner decisions OD-1, OD-2 and OD-3 recorded; Lakera arm run once or `not_measured` (wave 15)
+- [ ] 05.4-33-PLAN.md — Detector provider adapter for OD-1 option A, boundary rule, vendor row; other answers recorded as `not_measured` (wave 16)
+- [ ] 05.4-34-PLAN.md — Detector measurement on the clean corpus and the look-alike set, once and live, or `not_measured` (wave 17)
+- [ ] 05.4-35-PLAN.md — Verdict preparation in the run; gated L2S runs judged once, or `not_measured` (wave 18)
+- [ ] 05.4-36-PLAN.md — Layer-2 decision record: assembler, latency and cost inputs, committed record (wave 19)
+- [ ] 05.4-37-PLAN.md — AGENTS.md section, generated documents, test durations, closing commands, per-task validation map (wave 20)
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- Off equals today: with RAG_INJECTION_RULE_SET at base the scan result of every snapshot key is unchanged (tests/rag/security/injection-scan-off-identity.test.ts passes without an edit). The one accepted change is R-8: the content-derived rule-set version moves again, so a deployment that already runs a Phase 5.1 switch (production runs RAG_CONTEXT_TAGGING=true and RAG_INJECTION_CHECK=drop) gets one new retrieval config hash and one cold semantic cache at the deploy that ships this file, with the new switch off and verdicts unchanged (D-15, R-8)
+
+### Phase 05.5: Source links: open the cited file at its page (INSERTED)
+
+**Goal:** A signed-in reader opens the original file behind a source or a citation of an answer, a PDF at the cited page, and nobody opens a file they could not retrieve
+**Requirements**: GEN-18
+**Depends on:** Phase 5 (citations with a page, answer records), Phase 3 (stored originals in the private bucket, document versions), Phase 4.3 (access groups), Phase 5.1.1 (source-open signal in the sources panel)
+**Success Criteria** (what must be TRUE):
+  1. With `NEXT_PUBLIC_RAG_SOURCE_LINKS` on, a signed-in user who can retrieve a current, `ready` document with a stored original opens it from a document card or a citation entry of the sources panel; a PDF with a known page opens at that page (`#page=N`); the answer is a 302 to a signed URL that lives 120 seconds by default and is never stored, logged or returned in JSON.
+  2. In single-tenant and in multi-tenant mode every other request is refused the same way and creates no signed URL: an unknown or malformed id, another tenant, another access group, no session (embed visitors, anonymous viewers of a shared chat, a voice scope token), a superseded, quarantined, pending-review, processing, failed or deleted version, no stored original, a key outside the tenant prefix, a missing object, a failed lookup. The canary suite fails when one of these reasons has no case.
+  3. A link is shown only for a document the availability route returned for this reader; unknown, loading and refused states look exactly like today; a citation of an updated or removed document keeps its quote and its note and shows no link; a link that stopped being valid lands on a notice page that names nothing.
+  4. The document name of the answer's "Source:" line is a link in the web chat only when the name belongs to exactly one document of the message and the reader can open that document; prompts, the stream and the stored message do not change.
+  5. With the switch off (the default) the chat sources payload, the sources panel, the citation entries and the answer markup equal the references recorded before the change; both routes answer 404 and the browser sends no new request; strict "information not available", webSearch with Exa, `source_images`, the `{{context}}` placeholder, voice and embed chat are unchanged.
+  6. No log line and no refusal response contains a file name, a title, an object key, a tenant key, a document id or a token; the app link holds only the document id and an optional page.
+  7. The switch is in the five config locations with default `false`, and the gates G-01 to G-09 of `05.5-VALIDATION.md`, registered before execution, pass on local fixtures.
+**Live verification**: On a preview deployment with a non-production test tenant: a PDF opens at the cited page in Chrome, Firefox and Safari; the signed URL stops working after its lifetime; the bucket stays private; a non-PDF file downloads.
+**Plans:** 12 plans in 6 waves; no migration; the chat route changes only in plan 06; human checks are collected at the end of the phase (plans 07, 09, 10)
+**UI**: approved `05.5-UI-SPEC.md` (link row in the sources panel, link on the answer's Source line, notice page)
+**UI hint**: yes
+
+Plans:
+**Wave 1**
+- [ ] 05.5-01-PLAN.md — `NEXT_PUBLIC_RAG_SOURCE_LINKS` in the five config locations and the manifest, the limits file and the server reader (wave 1)
+- [ ] 05.5-02-PLAN.md — Off-identity references: today's chat sources payload and the markup of the panel, the citation entries and the answer (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 05.5-03-PLAN.md — Tracer: signed URL in the object store, the access check, `GET /api/documents/[id]/original` (wave 2)
+- [ ] 05.5-04-PLAN.md — Browser helpers: flag, link builder, Source-line rewrite, strings, availability store and hook (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 05.5-05-PLAN.md — Availability route `POST /api/documents/source-links` (wave 3)
+- [ ] 05.5-06-PLAN.md — The page of the best-ranked chunk on the chat sources payload and on the browser's source (wave 3)
+- [ ] 05.5-07-PLAN.md — The link component, row and inline variants, with the design skills (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 05.5-08-PLAN.md — Security canaries in both tenant modes: refusal matrix, expired URL, no leak (wave 4)
+- [ ] 05.5-09-PLAN.md — Link row in the document cards and the citation entries of the sources panel (wave 4)
+- [ ] 05.5-10-PLAN.md — Link on the answer's Source line and the notice page `/source-unavailable` (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 05.5-11-PLAN.md — Source links in `AGENTS.md` with its guide test (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 05.5-12-PLAN.md — Run and record the gates G-01 to G-09; the owner's live verification list (wave 6)
 ### Phase 6: Query Layer (LlamaIndex & LangChain)
 **Goal**: Follow-up, vague and compound questions retrieve as well as standalone ones under either query framework, within their latency budgets, and voice stays fast
 **Depends on**: Phase 5, Phase 5.1 (plans require Phase 5 complete and share files with Phase 5.1)
@@ -881,35 +981,37 @@ Plans:
 
 ## Progress
 
-**Sync 2026-11-27 (quick 261127-sync):** "Plans Complete" counts plans whose `*-SUMMARY.md` exists on `origin/main` (00afa6d9); plan checkboxes follow the same rule. "Done pending merge" means a SUMMARY exists only on a `ci/merge-train-*` branch (base `ci/merge-train-39` c6f1b3f7, train 40 also read) or only on an `exec/*` / `verify/*` branch; it is not shipped. A SUMMARY proves the executor finished, not that live checks passed; open live checks and holds are in STATE.md Blockers. Per-plan list: `.planning/quick/261127-sync-state-roadmap/261127-sync-SUMMARY.md`.
+**Sync 2026-12-01 (train 59):** "Plans Complete" counts plans whose `*-SUMMARY.md` exists on `origin/main` (3330cc6d, train 58), against the PLAN.md files on main (878 plans, 847 with a SUMMARY). No missing plan has a SUMMARY on any `exec/*`, `verify/*` or `quick/*` branch, so nothing is listed as done pending merge. A SUMMARY proves the executor finished, not that live checks passed; open live checks and holds are in STATE.md Blockers. Plan checkboxes were not resynced in this pass.
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2.1 → 4 → 4.1 → 4.1.1 → 4.2 → 4.3 → 4.4 → 5 → 5.1 → 5.1.1 → 5.2 → 5.2.1 → 5.3 → 6 → 6.1 → 6.2 → 6.3 → 7. Phase 6 depends on Phase 5 (its plans build on Phase 5 contracts) and runs after Phase 5.1, which touches the same files. Phase 7's backend and sync work needs only Phases 3 and 4; its regression and closeout need Phases 5 and 6. Inserted 2026-11-24: 3.1.1 follows 3.1 (and needs Phase 4's v2 search on trunk); 4.1 follows Phase 4's automated close (04-42) and flips the retrieval defaults that every later phase runs on; 4.1.1 follows 4.1; 5.1.1 follows 5.1 (plan 05.1.1-24 also needs 4.1.1), takes over EVAL-17 from Phase 7, and Phase 6 plans sharing its files depend on 05.1.1-22; 6.1 needs Phases 6, 3.1.1 and 5.1.1. Phases 3.2, 4.2, 5.2 and 6.2 were inserted on 2026-11-25 so that no plan of a phase already executing changes, 3.2.1 (BGE-M3, split from 3.2 on 2026-11-25) follows 3.2 and needs 3.1.1, and later phases do not wait for it; 5.3 (evaluation gates and online monitoring) follows 5.2 without holding up Phase 6; 6.3 (source deletion sync and purge) follows 6.2, and Phase 7's outbox must carry its purges; 3.3 (templated collections, inserted 2026-11-26) is numbered with the ingestion phases but runs by plan gates: its cleaning, section-rule and attribute-storage plans need only trunk and plan 04.2-14, its identifier feed, quantity wiring and attribute filter wait for plans of Phases 4.2 and 4.1.1, and no other phase waits for it; Phase 7 had 2 of 34 plans executed and gains requirements through a plan revision. 4.4 (true BM25 lexical scoring, inserted 2026-11-26) needs only Phases 4 and 4.2 on trunk and waits for no later phase; it does not redefine `hybrid_search_chunks`. Phase 6 depends on Phase 5 (its plans build on Phase 5 contracts) and runs after Phase 5.1, which touches the same files. Phase 7's backend and sync work needs only Phases 3 and 4; its regression and closeout need Phases 5 and 6.
+Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2.1 → 4 → 4.1 → 4.1.1 → 4.2 → 4.3 → 4.4 → 5 → 5.1 → 5.1.1 → 5.2 → 5.2.1 → 5.3 → 5.4 → 6 → 6.1 → 6.2 → 6.3 → 7. Phase 6 depends on Phase 5 (its plans build on Phase 5 contracts) and runs after Phase 5.1, which touches the same files. Phase 7's backend and sync work needs only Phases 3 and 4; its regression and closeout need Phases 5 and 6. 5.4 (prompt-injection defense layer 2, inserted 2026-11-28 after the two red-team runs of that day) needs Phases 5.1, 3.2, 5.2, 5.1.1 and the Phase 7 red-team plans 07-40, 07-42 and 07-45, all on main; no other phase waits for it except Phase 7's regression and defaults decision, which read its decision record. Inserted 2026-11-24: 3.1.1 follows 3.1 (and needs Phase 4's v2 search on trunk); 4.1 follows Phase 4's automated close (04-42) and flips the retrieval defaults that every later phase runs on; 4.1.1 follows 4.1; 5.1.1 follows 5.1 (plan 05.1.1-24 also needs 4.1.1), takes over EVAL-17 from Phase 7, and Phase 6 plans sharing its files depend on 05.1.1-22; 6.1 needs Phases 6, 3.1.1 and 5.1.1. Phases 3.2, 4.2, 5.2 and 6.2 were inserted on 2026-11-25 so that no plan of a phase already executing changes, 3.2.1 (BGE-M3, split from 3.2 on 2026-11-25) follows 3.2 and needs 3.1.1, and later phases do not wait for it; 5.3 (evaluation gates and online monitoring) follows 5.2 without holding up Phase 6; 6.3 (source deletion sync and purge) follows 6.2, and Phase 7's outbox must carry its purges; 3.3 (templated collections, inserted 2026-11-26) is numbered with the ingestion phases but runs by plan gates: its cleaning, section-rule and attribute-storage plans need only trunk and plan 04.2-14, its identifier feed, quantity wiring and attribute filter wait for plans of Phases 4.2 and 4.1.1, and no other phase waits for it; Phase 7 had 2 of 34 plans executed and gains requirements through a plan revision. 4.4 (true BM25 lexical scoring, inserted 2026-11-26) needs only Phases 4 and 4.2 on trunk and waits for no later phase; it does not redefine `hybrid_search_chunks`. Phase 6 depends on Phase 5 (its plans build on Phase 5 contracts) and runs after Phase 5.1, which touches the same files. Phase 7's backend and sync work needs only Phases 3 and 4; its regression and closeout need Phases 5 and 6.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Evaluation Harness & Baseline | 22/22 | Executed on main (verification pending) | - |
 | 2. Unified Retrieval Pipeline & Tenant Scope | 36/36 | Executed on main (live checks pending) | 2026-11-24 |
-| 3. Unified Ingestion & Embedding Profiles | 50/53 (+5 summaries with no PLAN.md at HEAD) | In Progress — 3 without SUMMARY (verification pending) | - |
+| 3. Unified Ingestion & Embedding Profiles | 53/53 (+5 summaries with no PLAN.md at HEAD) | 03-48 follow-ups closed by evidence (quick/plan-reconcile, train 60) | - |
 | 3.1. Tiered Parsing, Incremental Queue & Bulk Backfill (INSERTED) | 55/55 (+1 summaries with no PLAN.md at HEAD) | Executed on main (03.1-53 partial and 03.1-54 blocked: live checks deferred to pre-production) | - |
-| 3.1.1. Domain Embedding Model Candidates & Per-Doc-Type Selection (INSERTED) | 15/16 | In Progress — 1 without SUMMARY | - |
+| 3.1.1. Domain Embedding Model Candidates & Per-Doc-Type Selection (INSERTED) | 15/16 | In Progress — 1 without SUMMARY (03.1.1-15) | - |
 | 3.2. Language Support & Ingestion Hardening (INSERTED) | 65/65 | Executed on main | - |
-| 3.2.1. BGE-M3 Open-Source Fallback Embedding (INSERTED) | 5/5 | Executed on main | - |
-| 3.3. Templated-Collection Ingestion (INSERTED) | 24/26 | In Progress — 1 done pending merge (exec/verify only); 1 without SUMMARY | - |
+| 3.2.1. BGE-M3 Open-Source Fallback Embedding (INSERTED) | 5/5 (+1 summaries with no PLAN.md at HEAD) | Executed on main | - |
+| 3.3. Templated-Collection Ingestion (INSERTED) | 25/26 | In Progress — 1 without SUMMARY (03.3-26) | - |
 | 4. Hybrid Retrieval, Reranking & Calibrated Refusal | 47/47 | Executed on main (04-43 live calibration open (human)) | - |
-| 4.1. Hybrid Retrieval & Rerank On by Default (INSERTED) | 17/18 | Closed: not flipped (owner 2026-11-26, D-29); legacy stays the default; follow-up 04.1-18 drafted; live checks open (corrected by plan-41-fixes) | - |
+| 4.1. Hybrid Retrieval & Rerank On by Default (INSERTED) | 18/18 | Closed: not flipped (owner 2026-11-26, D-29); legacy stays the default; follow-up 04.1-18 executed; live checks open | - |
 | 4.1.1. Domain Terminology Dictionary (INSERTED) | 18/18 | Executed on main | - |
-| 4.2. Retrieval Tuning Additions (INSERTED) | 38/39 | In Progress — 1 done pending merge (train only) | - |
-| 4.3. Document Access Groups (INSERTED) | 17/38 | In Progress — 19 done pending merge (train only); 1 without SUMMARY (04.3-54); 04.3-53 closed by evidence 2026-11-28 (exec/close-done-live) | - |
-| 4.4. True BM25 Lexical Scoring (INSERTED) | 14/15 | In Progress — 1 without SUMMARY | - |
+| 4.2. Retrieval Tuning Additions (INSERTED) | 40/40 | Executed on main | - |
+| 4.3. Document Access Groups (INSERTED) | 37/38 | In Progress — 1 without SUMMARY (04.3-54); 04.3-53 closed by evidence 2026-11-28 (exec/close-done-live) | - |
+| 4.4. True BM25 Lexical Scoring (INSERTED) | 25/26 | In Progress — 1 without SUMMARY (04.4-15) | - |
 | 5. Verified Citations & Groundedness | 26/26 | Executed on main (05-26 partial (live keys pending)) | - |
 | 5.1. Prompt Injection Defense (INSERTED) | 25/25 | Executed on main (05.1-18 and 05.1-25 skipped by owner) | - |
 | 5.1.1. Feedback Loop & Real Domain Test Set (INSERTED) | 25/25 | Executed on main (05.1.1-23 halted (real domain set, human)) | - |
-| 5.2. Grounded Answers & Output Safety (INSERTED) | 38/40 | In Progress — 1 without SUMMARY (05.2-40); 05.2-39 closed by evidence 2026-11-28 (exec/close-done-live) | - |
-| 5.2.1. Calculation Tool & Prompt Budget (INSERTED) | 16/26 | In Progress — 5 done pending merge (train only); 5 without SUMMARY | - |
-| 5.3. Evaluation Gates & Online Monitoring (INSERTED) | 49/52 | In Progress — 1 done pending merge (train only); 2 without SUMMARY | - |
-| 6. Query Layer (LlamaIndex & LangChain) | 45/46 | In Progress — 1 without SUMMARY | - |
+| 5.2. Grounded Answers & Output Safety (INSERTED) | 39/40 | In Progress — 1 without SUMMARY (05.2-40); 05.2-39 closed by evidence 2026-11-28 (exec/close-done-live) | - |
+| 5.2.1. Calculation Tool & Prompt Budget (INSERTED) | 26/27 | In Progress — 1 without SUMMARY (05.2.1-25) | - |
+| 5.3. Evaluation Gates & Online Monitoring (INSERTED) | 50/69 | In Progress — 19 without SUMMARY (05.3-49, 50, 53..59; carry-forward plans 60..69 checked, train 60) | - |
+| 5.4. Prompt Injection Defense Layer 2 (INSERTED) | 0/37 | Planned (inserted 2026-11-28; plans on plan/injection-defense-layer2, merged in train 60) | - |
+| 5.5. Source links: open the cited file at its page (INSERTED) | 12/12 | Executed on main (train 58, PR #168); owner live checks open (`05.5-GATES.md`) | - |
+| 6. Query Layer (LlamaIndex & LangChain) | 45/46 | In Progress — 1 without SUMMARY (06-46) | - |
 | 6.1. Embedding Fine-tuning Pipeline (INSERTED) | 20/20 | Executed on main | - |
-| 6.2. Query Layer Additions (INSERTED) | 11/40 | In Progress — 12 done pending merge (train only); 3 done pending merge (exec/verify only); 14 without SUMMARY | - |
-| 6.3. Source Deletion Sync & Purge (INSERTED) | 0/29 | In Progress — 3 done pending merge (train only); 4 done pending merge (exec/verify only); 22 without SUMMARY; 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |
-| 7. External Backends & Release Defaults | 26/53 | In Progress — 2 done pending merge (train only); 2 done pending merge (exec/verify only); 23 without SUMMARY (07-53 added 2026-11-27 for LEX-05; UI-SPEC pending for 07-48, 07-49, 07-52 (as of last ROADMAP revision)) | - |
+| 6.2. Query Layer Additions (INSERTED) | 47/48 | In Progress — 1 without SUMMARY (06.2-33); 06.2-13 in train 60 | - |
+| 6.3. Source Deletion Sync & Purge (INSERTED) | 27/29 | In Progress — 2 without SUMMARY (06.3-25, 06.3-26); 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |
+| 7. External Backends & Release Defaults | 53/56 | In Progress — 3 without SUMMARY (07-32, 33, 50); 07-22, 23, 26, 29 retired and 07-56 closed (quick/plan-reconcile, train 60) | - |

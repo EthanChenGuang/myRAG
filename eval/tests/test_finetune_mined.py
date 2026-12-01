@@ -141,7 +141,8 @@ def test_validate_and_filter_the_sample_counts_every_reason_and_never_calls_the_
     assert report.dropped["verbatim_copy"] == 1
     assert sum(report.dropped.values()) == 4
     assert report.kept == 4
-    assert report.by_split == {"train": 3, "dev": 0, "test": 1}
+    # review H3: the last sample row is a train pair on the held_out pair's document, so it moves to test
+    assert report.by_split == {"train": 2, "dev": 0, "test": 2}
     assert report.held_out == 1
     assert report.judge == "skipped"
     assert judge.judge_calls == 0 and judge.generate_calls == 0
@@ -266,8 +267,8 @@ def test_filter_manifest_records_the_pairs_file_and_mined_counts(tmp_path):
     _run(run_dir, SAMPLE)
     manifest = bundle.read_manifest(run_dir)
     assert manifest.files[mined.PAIRS_FILE] == bundle.sha256_file(run_dir / mined.PAIRS_FILE)
-    assert manifest.counts["train"] == {"synthetic": 5, "mined": 3}
-    assert manifest.counts["test"]["mined"] == 1
+    assert manifest.counts["train"] == {"synthetic": 5, "mined": 2}
+    assert manifest.counts["test"]["mined"] == 2
     assert manifest.counts["dev"]["mined"] == 0
 
 
@@ -382,3 +383,85 @@ def test_cluster_never_straddles_splits_in_the_written_pairs(tmp_path):
 @pytest.mark.parametrize("splits,expected", [(("train", "dev"), "dev"), (("dev", "test", "train"), "test"), (("train",), "train")])
 def test_cluster_strictest_split(splits, expected):
     assert mined.strictest_split(splits) == expected
+
+
+def test_h4_import_mined_accepts_golden_files_on_the_command_line(tmp_path):
+    import json as _json
+
+    from rag_eval.paths import REPO_ROOT
+
+    line = _json.loads((REPO_ROOT / "eval" / "fixtures" / "golden.jsonl").read_text().splitlines()[0])
+    line.update({"id": "en-ambiguous-995", "split": "test", "question": "Which record has a trio of properties?"})
+    golden = tmp_path / "golden.jsonl"
+    golden.write_text(_json.dumps(line) + "\n", encoding="utf-8")
+    run_dir = _bundle(tmp_path)
+    rows = [_row(1, "which record has a trio of properties", "c-train-1"), _row(2, "how often is the placeholder reviewed", "c-train-3")]
+    argv = ["--bundle", str(run_dir), "--input", str(_write_rows(tmp_path, rows)), "--golden", str(golden)]
+    assert mined.main(argv) == 0
+    assert [p.positive_chunk_id for p in _pairs(run_dir)] == ["c-train-3"]
+
+
+# --- review 06.1 H3: a held_out pair's document (and group) leaves train ---------------------------------------------
+
+
+def _chunks(run_dir):
+    return {c.chunk_id: c for c in bundle.read_jsonl(run_dir / bundle.CHUNKS_FILE, ExportedChunk)}
+
+
+def test_h3_import_mined_moves_every_chunk_of_a_held_out_document_to_test(tmp_path):
+    extra = ExportedChunk(
+        tenant_key=TENANT_A,
+        document_id=_doc(2),
+        chunk_id="c-train-2b",
+        chunk_index=1,
+        content_hash=hashlib.sha256(b"second chunk of doc 2").hexdigest(),
+        language="en",
+        split="train",
+        text="A second paragraph of the same generic document with a short code.",
+        token_count=20,
+        is_golden_test_evidence=False,
+    )
+    run_dir = _bundle(tmp_path, extra_chunks=[extra])
+    rows = [_row(1, "which neutral item has a short code", "c-train-2", split="held_out")]
+    result = _run(run_dir, _write_rows(tmp_path, rows))
+    assert result.exit_code == 0
+    chunks = _chunks(run_dir)
+    assert chunks["c-train-2"].split == "test" and chunks["c-train-2b"].split == "test"
+    assert chunks["c-train-1"].split == "train"
+    manifest = bundle.read_manifest(run_dir)
+    assert manifest.files[bundle.CHUNKS_FILE] == bundle.sha256_file(run_dir / bundle.CHUNKS_FILE)
+    report = json.loads((run_dir / mined.REPORT_FILE).read_text(encoding="utf-8"))
+    assert report["forced_test_documents"] == 1 and report["forced_test_chunks"] == 2
+
+
+def test_h3_held_out_group_pulls_the_documents_of_its_other_pairs_to_test(tmp_path):
+    run_dir = _bundle(tmp_path)
+    held = _row(1, "which neutral item has a short code", "c-train-2", split="held_out")
+    same_group = _row(2, "how often is the placeholder reviewed", "c-train-3")
+    same_group["document_group"] = held["document_group"]
+    _run(run_dir, _write_rows(tmp_path, [held, same_group]))
+    chunks = _chunks(run_dir)
+    assert chunks["c-train-3"].split == "test"
+    assert {p.positive_chunk_id: p.split for p in _pairs(run_dir)}["c-train-3"] == "test"
+
+
+def test_h3_a_negative_from_a_held_out_document_is_dropped_from_a_train_pair(tmp_path):
+    run_dir = _bundle(tmp_path)
+    rows = [
+        _row(1, "which neutral item has a short code", "c-train-2", split="held_out"),
+        _row(2, "how often is the placeholder reviewed", "c-train-3", negatives=[("c-train-2", True), ("c-neg-1", True)]),
+    ]
+    _run(run_dir, _write_rows(tmp_path, rows))
+    train = next(p for p in _pairs(run_dir) if p.positive_chunk_id == "c-train-3")
+    assert train.split == "train"
+    assert [n.chunk_id for n in train.negatives] == ["c-neg-1"]
+
+
+def test_m9_a_held_out_document_pulls_its_content_copies_to_test(tmp_path):
+    copy = _chunk("c-train-2").model_copy(update={"document_id": _doc(9), "chunk_id": "c-copy-2"})
+    run_dir = _bundle(tmp_path, extra_chunks=[copy])
+    rows = [_row(1, "which neutral item has a short code", "c-train-2", split="held_out")]
+    assert _run(run_dir, _write_rows(tmp_path, rows)).exit_code == 0
+    chunks = _chunks(run_dir)
+    assert chunks["c-train-2"].split == "test" and chunks["c-copy-2"].split == "test"
+    assert chunks["c-train-1"].split == "train"

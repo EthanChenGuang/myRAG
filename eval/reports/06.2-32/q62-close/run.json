@@ -1,0 +1,64 @@
+{
+  "backend_snapshot": {
+    "backend": "pgvector",
+    "backend_impl": "real",
+    "collection": null,
+    "hnsw_ef_construction": 200,
+    "hnsw_m": 64,
+    "lexical_mode": "postgres_fts",
+    "quantization": "none"
+  },
+  "corpus_sha256": "d26f5f1e91a9c4d01dab553e87d8dc5ef4d14a92fecf5c73266941369f5ea19d",
+  "created_at": "2026-11-29T00:36:20.494Z",
+  "deployment_mode": "single-tenant",
+  "edge_errors": 0,
+  "effective_config_hash": "bf775859e545f6f71e38db88c7666b3788dc1bfac3a2d6894789192af0e785fc",
+  "embedder": {
+    "id": "fixture-ngram",
+    "source_sha256": "569156a98ef50469ce7ada4e6ee3c1c22182035c7ce6aa46b8d0bc5b200fc7ad",
+    "version": "1"
+  },
+  "embedding_profile": null,
+  "git_sha": "f49b4fee6ac01ced535f254441e1462a72840de0",
+  "golden_filter": {
+    "gate_split": "dev",
+    "review_statuses": [
+      "approved"
+    ]
+  },
+  "golden_path": "eval/fixtures/golden.jsonl",
+  "golden_sha256": "58ef605d4c33f38a881348a89a90be899874856cc240d9f0aa35d750fa4e592e",
+  "item_count": 533,
+  "rag_mode": "strict",
+  "request_options": {
+    "cache_seed_answer": null,
+    "citations": false,
+    "degrade": null,
+    "disabled_stages": null,
+    "domain_control_leg": null,
+    "embedding_bindings": null,
+    "embedding_profile": null,
+    "generator_model": "fake/instruction-sensitive-v1",
+    "groundedness": false,
+    "max_results": null,
+    "organization_id": null,
+    "query_framework": null,
+    "query_layer": null,
+    "query_params": null,
+    "query_transforms": null,
+    "retrieval_filters": null,
+    "retrieval_overrides": null,
+    "semantic_cache": null,
+    "stage_timeouts_ms": null,
+    "user_id": null
+  },
+  "run_config": null,
+  "run_config_hash": "a1a6fe3b7d2e7a699b3c4fc11170c00b16b5afc81983a3b78f1f9b2ce77beb64",
+  "run_id": "61c55cd3-1d0c-4195-a0ad-0e9ddc3d6f66",
+  "schema_version": 1,
+  "sql_sha256": {
+    "supabase/single-tenant-setup.sql": "66e9e9d8780caacd36305a314734ef9f62de03016f4dbbe70a0e9ef205d11428",
+    "lexical_version:2": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  "tier": "smoke"
+}

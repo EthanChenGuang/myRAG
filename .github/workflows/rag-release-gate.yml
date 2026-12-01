@@ -13,8 +13,6 @@ on:
         required: false
         type: string
         default: ''
-  push:
-    branches: [main]
 
 permissions:
   contents: read

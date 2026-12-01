@@ -87,6 +87,9 @@ import {
   createCitationLabeler,
   mayOfferCalc,
   runCalcChecks,
+  calcBlocksFromRetrieval,
+  calcFallbackLanguages,
+  calcToolSources,
   shouldOfferCalcTool,
   turnCanUseTools,
   observeCalc,
@@ -1066,7 +1069,14 @@ export async function POST(req: NextRequest) {
           }
           return composed;
         };
-        const calcTool = calcOffer?.mode === 'tool' ? buildCalculateTool({ aliases: calcOffer.aliases, holder: calcHolder }) : undefined;
+        const calcTool =
+          calcOffer?.mode === 'tool'
+            ? buildCalculateTool({
+                aliases: calcOffer.aliases,
+                holder: calcHolder,
+                sources: calcToolSources(calcBlocksFromRetrieval(result), query, answerTurn?.answerLanguage ?? ''),
+              })
+            : undefined;
         // Phase 5.2.1 D-80 to D-84: the built request is checked against the window; history goes before any document and the
         // question stays last. A request that still does not fit is not sent.
         let budgetConversation = conversation;
@@ -1197,7 +1207,8 @@ export async function POST(req: NextRequest) {
                       invalid: calcHolder.invalid(),
                       offered: true,
                       rawText,
-                      blocks: textBlocks.filter((block) => block.alias).map((block) => ({ alias: block.alias ?? '', text: block.text })),
+                      blocks: calcBlocksFromRetrieval(result),
+                      fallbackLanguages: calcFallbackLanguages(),
                       question: query,
                       answerLanguage: calcLanguage,
                     }),
@@ -1333,6 +1344,23 @@ export async function POST(req: NextRequest) {
       const keptIdentifiers = identifierTrace
         ? await contentIdentifierNorms(scope, result.kept.map((chunk) => chunk.content), { signal: req.signal })
         : null;
+      const traceCandidate = (chunk: (typeof candidates)[number], index: number) => ({
+        chunk_id: chunk.chunk_id,
+        document_id: chunk.document_id,
+        document_name: documentNames.get(chunk.document_id) ?? null,
+        content: chunk.content,
+        similarity: chunk.similarity,
+        final_score: chunk.final_score ?? null,
+        match_reason: chunk.match_reason ?? null,
+        has_image: !!chunk.metadata?.image_url,
+        rank: index + 1,
+        ...(chunk.rerank_score !== undefined ? { rerank_score: chunk.rerank_score } : {}),
+        ...(chunk.fused_score !== undefined ? { fused_score: chunk.fused_score } : {}),
+        ...(chunk.legs !== undefined ? { legs: chunk.legs } : {}),
+        ...(chunk.language !== undefined ? { language: chunk.language } : {}),
+        // Phase 6 D-06 revision 1: the value the refusal floor read; present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective.
+        ...(chunk.floorSimilarity !== undefined ? { floor_similarity: chunk.floorSimilarity } : {}),
+      });
       const trace = {
         schema_version: 1 as const,
         item_id: itemId ?? null,
@@ -1348,23 +1376,9 @@ export async function POST(req: NextRequest) {
           suggested_threshold: queryContext.suggestedThreshold,
         },
         retrieval_strategy: retrievalStrategy,
-        candidates: candidates.map((chunk, index) => ({
-          chunk_id: chunk.chunk_id,
-          document_id: chunk.document_id,
-          document_name: documentNames.get(chunk.document_id) ?? null,
-          content: chunk.content,
-          similarity: chunk.similarity,
-          final_score: chunk.final_score ?? null,
-          match_reason: chunk.match_reason ?? null,
-          has_image: !!chunk.metadata?.image_url,
-          rank: index + 1,
-          ...(chunk.rerank_score !== undefined ? { rerank_score: chunk.rerank_score } : {}),
-          ...(chunk.fused_score !== undefined ? { fused_score: chunk.fused_score } : {}),
-          ...(chunk.legs !== undefined ? { legs: chunk.legs } : {}),
-          ...(chunk.language !== undefined ? { language: chunk.language } : {}),
-          // Phase 6 D-06 revision 1: the value the refusal floor read; present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective.
-          ...(chunk.floorSimilarity !== undefined ? { floor_similarity: chunk.floorSimilarity } : {}),
-        })),
+        candidates: candidates.map(traceCandidate),
+        // 04.4-25: voice entry only; the reranked list the voice branch kept, read only by the local-rerank tooling.
+        ...(voiceEntry && result.voiceRankCandidates ? { voice_rank_candidates: result.voiceRankCandidates.map(traceCandidate) } : {}),
         kept: voiceResults ? voiceKept(voiceResults) : result.kept.map(({ dupClusterId, alsoIn: _alsoIn, isCurrent, documentVersion, ...chunk }, index) => ({
           ...chunk,
           ...(dupClusterId ? { dup_cluster_id: dupClusterId } : {}),

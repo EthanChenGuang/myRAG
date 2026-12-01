@@ -21,6 +21,10 @@ import {
   createCitationSession,
   buildAliasMap,
   buildCalculateTool,
+  calcBlocksFromRetrieval,
+  calcFallbackLanguages,
+  calcReviewIds,
+  calcToolSources,
   CALCULATE_TOOL_NAME,
   createCalcTraceHolder,
   createCalcCheckSink,
@@ -72,6 +76,7 @@ import {
   mintAnswerId,
   cacheSourcesFromResult,
   sourceDocumentFields,
+  createSourcePageLookup,
   hashSystemPromptTemplate,
   isCacheHitResult,
   isSemanticCacheActive,
@@ -115,6 +120,7 @@ import {
   modelFamily,
   planPromptBudget,
   prepareRefine,
+  narrowToFirstBatch,
   promptBudgetConfig,
   runRefine,
   swapDocuments,
@@ -158,6 +164,7 @@ import { SystemPromptManager, SystemPromptTemplate } from '@/lib/system-prompt-m
 import { Language } from '@/translations';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { writeCustomChunk, buildDocumentSources } from '@/lib/ui-stream-chunks';
+import { usedDocumentIdsMetadata } from '@/lib/chat-share-access';
 
 // Use Node.js runtime instead of Edge
 export const runtime = 'nodejs';
@@ -2597,6 +2604,7 @@ Context:
     // Initialize variables for RAG
     let context = '';
     let retrievalResult: RetrievalResult | null = null;
+    const sourcePageOf = createSourcePageLookup(() => retrievalResult);
     let smallTalkTurn = false;
     let ragStartTime = 0;
     let ragDuration = 0;
@@ -2902,7 +2910,7 @@ Context:
           streamCachedAnswer(cacheHit, {
             writer,
             startMetadata: { ...answerFields, ...(cached.is_refusal ? { refusal: true } : {}) },
-            finishMetadata: { ...answerFields, ...ragTurnField() },
+            finishMetadata: { ...answerFields, ...ragTurnField(), ...usedDocumentIdsMetadata(cachedSourceDocumentIds(cacheHit)) },
           });
         },
         onFinish: ({ isAborted }) => {
@@ -3107,7 +3115,7 @@ Context:
     }
     // Phase 5.2.1 D-73: RAG_CALC_CHECK checks the answer at the end of a stream that offered the calculation
     const calcCheckSink: CalcCheckSink | null = calcOffer && answerTurn.config.calcCheck ? createCalcCheckSink() : null;
-    const calcEvidenceBlocks = calcCheckSink ? (retrievalResult?.blocks ?? []).filter((block) => !block.isImage && block.alias) : [];
+    let calcEvidenceBlocks = calcCheckSink ? (retrievalResult?.blocks ?? []).filter((block) => !block.isImage && block.alias) : [];
 
     const resolvedSystemPrompt = await resolveRagSystemPrompt();
     let ragSystemPrompt = resolvedSystemPrompt.ragSystemPrompt;
@@ -4064,7 +4072,11 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
         if (Object.prototype.hasOwnProperty.call(allTools, CALCULATE_TOOL_NAME)) {
           console.log('[Calc]', { origin: 'tool', offered: false, reason: 'name_collision' });
         } else {
-          allTools[CALCULATE_TOOL_NAME] = buildCalculateTool({ aliases: calcOffer.aliases, holder: calcHolder });
+          allTools[CALCULATE_TOOL_NAME] = buildCalculateTool({
+            aliases: calcOffer.aliases,
+            holder: calcHolder,
+            sources: calcToolSources(() => calcBlocksFromRetrieval(retrievalResult), calcQuestion, answerTurn.answerLanguage ?? ''),
+          });
         }
       }
 
@@ -4437,7 +4449,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             ? {
                 calcCheck: {
                   holder: calcHolder,
-                  blocks: calcEvidenceBlocks.map((block) => ({ alias: block.alias ?? '', text: block.text })),
+                  blocks: calcBlocksFromRetrieval({ ...retrievalResult, blocks: calcEvidenceBlocks }),
+                  fallbackLanguages: calcFallbackLanguages(),
                   question: calcQuestion,
                   offered: true,
                   sink: calcCheckSink,
@@ -4615,6 +4628,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                   title: doc.name || doc.filename || 'Document Source',
                   image_url: doc.image_url,
                   url: doc.external_url || DOCUMENT_URL_MAP[doc.name || doc.filename] || undefined,
+                  ...sourcePageOf(doc.id),
                   ...sourceDocumentFields(doc)
                 })),
                 // [FIX] Add images directly to the tool result
@@ -4636,6 +4650,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                 uploadedAt: doc.created_at,
                 explicitly_referenced: doc.explicitly_referenced || false,
                 image_url: doc.image_url,
+                ...sourcePageOf(doc.id),
                 ...sourceDocumentFields(doc)
               }))
             });
@@ -4888,6 +4903,15 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           calls: outcome.mode === 'refine' ? outcome.calls : outcome.calls + 1,
         });
       }
+      // 05.2.1 WR-06: a turn split for refine whose answer is not the refine stream saw the first batch only; citations,
+      // sources, calc evidence and premise blocks follow what was sent
+      if (!claudeStream && !refineStream && refinePrepared?.kind === 'refine' && retrievalResult) {
+        const narrowed = narrowToFirstBatch(refinePrepared, { blocks: retrievalResult.blocks ?? [], usedDocuments });
+        citationSession.restrictAliases(narrowed.aliases);
+        calcEvidenceBlocks = calcEvidenceBlocks.filter((block) => block.alias !== null && narrowed.aliases.has(block.alias));
+        usedDocuments = narrowed.usedDocuments;
+        retrievalResult = { ...retrievalResult, blocks: narrowed.blocks, usedDocuments: narrowed.usedDocuments };
+      }
       let result = claudeStream ? null : refineStream ?? (await startOpenRouterStream());
       if (ragTrace?.result.logOutcome?.value === 'unknown') setRagLogOutcome('answered');
 
@@ -4974,6 +4998,15 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           metadata.documentSources = buildDocumentSources(usedDocuments);
         }
 
+        // H4 (04.3 review): ids only, while access groups are on, so the share check sees the documents of a text-only answer
+        Object.assign(
+          metadata,
+          usedDocumentIdsMetadata([
+            ...(usedDocuments ?? []).map((doc) => doc.id),
+            ...(retrievalResult?.usedDocuments ?? []).map((doc) => doc.id),
+          ]),
+        );
+
         // Phase 5.2.1 D-75: both values and the status of every checked calculation, only when the check ran
         const calcRun = calcCheckSink?.result();
         if (calcRun) {
@@ -5010,6 +5043,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                 similarity: doc.similarity,
                 image_url: doc.image_url,
                 url: doc.external_url || DOCUMENT_URL_MAP[doc.name || doc.filename] || undefined,
+                ...sourcePageOf(doc.id),
                 ...sourceDocumentFields(doc)
               }))
             });
@@ -5153,8 +5187,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             scheduleCalcReviewEnqueue({
               tenantKey: scopeKey(scope),
               reasons: calcRunAtFinish.reviewReasons,
-              sourceChunkIds: [...new Set(calcEvidenceBlocks.flatMap((block) => block.chunkIds))],
-              documentIds: [...new Set(calcEvidenceBlocks.map((block) => block.documentId))],
+              ...calcReviewIds(calcEvidenceBlocks, calcHolder.traces() ?? []),
               traceId: ragTraceId ?? null,
               ghost: typeof data?.chatId === 'string' && data.chatId.startsWith('ghost-'),
             });

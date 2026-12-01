@@ -124,3 +124,20 @@ Moves beyond the band in the cluster run: `category:general` MRR 0.8684 against 
 - v2-lexical-bm25-on-rerank-none-prechunked: overlap df_mode: cluster (399 measured, mean 1.0, min 1.0)
 
 Each line was read from that run's `lexical-bm25-overlap.json`. All three files carry `df_mode: "cluster"`, so the gate (c) result is valid.
+
+## Re-run 2026-12-01 (quick 04.4 gap closure)
+
+`gate.json` and `gate.md` were rewritten by a re-run of the same derived spec, unchanged, on branch `quick/04.4-gap-closure` (from `origin/verify/04.4` ef01724c). The fixture was 533 prechunked and 681 ingest items (golden v13 / v15, sha256 `58ef605d…` / `58e8fca4…`). The run used PGlite with no network (loopback only) and cost USD 0. The numbers above are from the 413/561 run and are kept as they were.
+
+- (a) PASS, with 0 differing cells in both modes.
+- (b) FAIL, with one offender: `v2-lexical-bm25-on-ingest` `category:scanned` Recall@10 0.9286 < 0.9800 (reference 1.0000). This is the same item as D-53a.
+- (c) PASS, with mean overlap@10 1.0 (399 / 529 measured).
+- Overall numbers, reference against cluster bm25:
+  - prechunked Recall@10: 0.7439 against 0.7439.
+  - ingest Recall@10: 0.7604 against 0.7560.
+  - Refusal differences: 0 and 0.
+- `duplicate_flood` (n=6, not gated) has two cells beyond the band:
+  - prechunked Recall@5: 0.8333 against 1.0000.
+  - ingest Recall@5: 0.7500 against 0.8333.
+
+The verdict is the same as in the 413/561 run, and nothing was changed to make it pass. The details are in `eval/decisions/04.4-lexical-scoring.md`, under "Re-run 2026-12-01".

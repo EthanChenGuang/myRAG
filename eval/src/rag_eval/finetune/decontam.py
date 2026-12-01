@@ -1,5 +1,6 @@
 """Golden decontamination (D-09): training queries that duplicate a golden question are dropped, and documents holding gold
-evidence of a test-split golden item are forced into the fine-tune test split."""
+evidence of a test-split golden item are forced into the fine-tune test split. The golden sets are the committed fixture set,
+the private golden file and the Phase 5.1.1 domain set of each exported tenant (the gate population under `mode: real`)."""
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
@@ -11,16 +12,37 @@ from rag_eval.paths import REPO_ROOT
 
 FIXTURE_GOLDEN_PATH = REPO_ROOT / "eval" / "fixtures" / "golden.jsonl"
 PRIVATE_GOLDEN_PATH = REPO_ROOT / "eval" / "golden" / "private" / "golden.jsonl"
+DOMAIN_DIR = REPO_ROOT / "eval" / "golden" / "private" / "domain"
+DOMAIN_GOLDEN_NAME = "golden.jsonl"
 GOLDEN_NGRAM = 3
 GOLDEN_OVERLAP_JACCARD = 0.8
 
 
-def default_golden_paths() -> list[Path]:
-    """The committed golden set plus the private golden file when it exists."""
+def domain_golden_paths(tenants: Iterable[str] | None = None) -> list[Path]:
+    """The Phase 5.1.1 domain golden files of the given tenants (every tenant's when None) that exist."""
+    if tenants is None:
+        return sorted(DOMAIN_DIR.glob(f"*/{DOMAIN_GOLDEN_NAME}")) if DOMAIN_DIR.is_dir() else []
+    from rag_eval.review_queue import tenant_hash
+
+    paths = [DOMAIN_DIR / tenant_hash(tenant) / DOMAIN_GOLDEN_NAME for tenant in sorted(set(tenants))]
+    return [path for path in paths if path.is_file()]
+
+
+def default_golden_paths(tenants: Iterable[str] | None = None) -> list[Path]:
+    """The committed golden set, the private golden file when it exists and the domain sets of the tenants."""
     paths = [FIXTURE_GOLDEN_PATH]
     if PRIVATE_GOLDEN_PATH.is_file():
         paths.append(PRIVATE_GOLDEN_PATH)
-    return paths
+    return paths + domain_golden_paths(tenants)
+
+
+def golden_paths_for(tenants: Iterable[str], explicit: Iterable[Path] | None = None) -> list[Path]:
+    """Explicit --golden files (or the default sets) plus, always, the domain sets of the tenants."""
+    tenants = list(tenants)
+    if explicit is None:
+        return default_golden_paths(tenants)
+    paths = [Path(path) for path in explicit]
+    return paths + [path for path in domain_golden_paths(tenants) if path not in paths]
 
 
 def load_golden_items(paths: Iterable[Path] | None = None) -> list[GoldenItem]:

@@ -516,6 +516,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     }
   }, [input]);
 
+  const [isMountAutofocused, setIsMountAutofocused] = useState(false);
+
   // Auto-focus input on mount for desktop devices
   useEffect(() => {
     // Check if it's a desktop device (not mobile/tablet)
@@ -528,6 +530,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
         // Only focus if the textarea is not disabled
         const isDisabled = parentIsLoading || isProcessingDoc || isGenerating3D || isRecording || isTranscribing || isMediaLoading;
         if (!isDisabled) {
+          setIsMountAutofocused(true);
           textareaRef.current?.focus();
         }
       }, 100);
@@ -535,6 +538,18 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
       return () => clearTimeout(focusTimeout);
     }
   }, []); // Empty dependency array means this runs once on mount
+
+  // The mount autofocus must not paint the orange focus border before the user interacts.
+  useEffect(() => {
+    if (!isMountAutofocused) return;
+    const clear = () => setIsMountAutofocused(false);
+    window.addEventListener('pointerdown', clear, { capture: true, once: true });
+    window.addEventListener('keydown', clear, { capture: true, once: true });
+    return () => {
+      window.removeEventListener('pointerdown', clear, { capture: true });
+      window.removeEventListener('keydown', clear, { capture: true });
+    };
+  }, [isMountAutofocused]);
 
   // Cleanup timeouts on unmount
   useEffect(() => {
@@ -4418,6 +4433,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           <form
             ref={formRef}
             data-chat-input-form=""
+            data-autofocused={isMountAutofocused ? '' : undefined}
             onSubmit={handleFormSubmit}
             onClick={handleFormClick}
             className={cn(

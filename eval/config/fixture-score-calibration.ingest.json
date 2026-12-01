@@ -2,13 +2,13 @@
   "modes": {
     "ingest": {
       "dev": {
-        "answerable_count": 348,
+        "answerable_count": 352,
         "correct_refusal_rate": 0.5478260869565217,
-        "false_refusal_rate": 0.04310344827586207,
-        "false_refusal_rate_upper_bound": 0.06559717894199786,
+        "false_refusal_rate": 0.04261363636363636,
+        "false_refusal_rate_upper_bound": 0.06486047092737185,
         "no_answer_count": 115
       },
-      "golden_sha256": "5ef7f3f2ece42bbd3ac39372c589d4dab1fa0571aa28d68e4262d0f6af2d6698",
+      "golden_sha256": "58e8fca4f65958e0dd8ad76cbb51d4a8ea91583d1a993b4ed24a598d3c2fef52",
       "score_calibration": {
         "context_threshold": 0.17608269474830868
       },

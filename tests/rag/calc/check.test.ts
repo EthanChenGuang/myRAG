@@ -276,3 +276,39 @@ describe('stepsListed', () => {
     expect(stepsListed('140', PER_ITEM, evaluateCalc({}, { aliases: new Set() }), 'en')).toBe(false);
   });
 });
+
+describe('CR-01: a percent-written stated number', () => {
+  const SHARE_BLOCKS: Record<string, string> = { S9: 'We sold 10 of the 30 units. Rates were 5% and 3%.' };
+  const shareInput = (t: CalcTrace, raw: string): CheckInput =>
+    input(t, raw, { blockText: (alias) => SHARE_BLOCKS[alias] ?? null, blockLanguage: () => 'en' });
+  const SHARE = trace(req([chunk('sold', '10', 'S9'), chunk('total', '30', 'S9')], [step('share', 'divide', ['sold', 'total'])]));
+
+  test('a ratio stated as a percent at its own precision is verified', () => {
+    const { check, noticeValue } = checkCalculation(shareInput(SHARE, 'The share is 33.3% [S9].'));
+    valid(check);
+    expect(check.status).toBe('verified');
+    expect(noticeValue).toBeNull();
+  });
+
+  test('a wrong percent is corrected in percent, and the span value keeps the percent scale', () => {
+    const { check, noticeValue, spanValue } = checkCalculation(shareInput(SHARE, 'The share is 25.0% [S9].'));
+    valid(check);
+    expect(check.status).toBe('corrected');
+    expect(noticeValue).toBe('33.3%');
+    expect(spanValue).toBe('33.3');
+  });
+
+  test('a percent-unit result is compared without scaling', () => {
+    const t = trace(
+      req([chunk('a', '5', 'S9', { unit: '%' }), chunk('b', '3', 'S9', { unit: '%' })], [step('d', 'subtract', ['a', 'b'])]),
+    );
+    expect(checkCalculation(shareInput(t, 'The gap is 2% [S9].')).check.status).toBe('verified');
+    const wrong = checkCalculation(shareInput(t, 'The gap is 4% [S9].'));
+    expect(wrong.check.status).toBe('corrected');
+    expect(wrong.noticeValue).toBe('2%');
+  });
+
+  test('a plain ratio without a percent sign keeps today\'s comparison', () => {
+    expect(checkCalculation(shareInput(SHARE, 'The share is 0.33 [S9].')).check.status).toBe('verified');
+  });
+});
