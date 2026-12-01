@@ -157,6 +157,8 @@ export interface InProcessEval {
   primeScopeGate?: (userId: string | null) => Promise<void>;
   /** Ingest mode only: golden corpus document id to the id of the document the build wrote from the same file. */
   ingestDocumentIds?: ReadonlyMap<string, string>;
+  /** Set when prepared with recordOutcomes: the end status of every corpus document the tolerant build ingested. */
+  ingestOutcomes?: readonly import('./ingest-mode.mts').IngestDocumentOutcome[];
   fixtureUserId: string;
   corpusSha256: string;
   sqlSha256: Record<string, string>;
@@ -435,6 +437,12 @@ export async function prepareInProcessEval(options: {
    * null to install no floor (calibration runs), absent to read the entry unchecked (callers without a run golden file).
    */
   fixtureFloorGolden?: string | null;
+  /**
+   * Ingest mode, fresh build only (red-team ingest mode, D-12): the corpus documents only (no typed or parse fixtures, as in prechunked
+   * mode), each through ingest() under ingestBuildEnv with the injection scan off unless it sets the scan, and a quarantined or held
+   * document recorded in ingestOutcomes instead of failing the build.
+   */
+  recordOutcomes?: boolean;
 }): Promise<InProcessEval> {
   const {
     corpusDir,
@@ -461,6 +469,10 @@ export async function prepareInProcessEval(options: {
   if (q62 && ingestRouting) throw new Error('[Eval Harness] q62 items do not run under --routing');
   const dominantLanguage = options.dominantLanguage === true;
   if (dominantLanguage && ingestRouting) throw new Error('[Eval Harness] dominant_language items do not run under --routing');
+  const recordOutcomes = options.recordOutcomes === true;
+  if (recordOutcomes && (fixtureMode !== 'ingest' || ingestRouting || ingestFixture)) {
+    throw new Error('[Eval Harness] recordOutcomes needs a fresh inline ingest fixture build');
+  }
   const existingSecret = process.env.RAG_EVAL_SECRET ?? '';
   const secret = existingSecret.length >= 32 ? existingSecret : crypto.randomBytes(24).toString('hex');
   const evalEnv = {
@@ -493,6 +505,7 @@ export async function prepareInProcessEval(options: {
       ...(terminologySeed.length ? { terminologySeed } : {}),
       ...(q62 ? { q62: true } : {}),
       ...(dominantLanguage ? { dominantLanguage: true } : {}),
+      ...(recordOutcomes ? { recordOutcomes: true, includeTypedFixtures: false } : {}),
     }));
   if (tableSplit && !fixture.tableSplitTenants) {
     if (!ingestFixture) await fixture.db.close().catch(() => undefined);
@@ -731,6 +744,7 @@ export async function prepareInProcessEval(options: {
     ...(kbLanguages ? { resetTenantCaches: () => kbLanguages.resetKbLanguageCacheForTests() } : {}),
     ...(scopeGateFixture ? { primeScopeGate: scopeGateFixture.prime } : {}),
     ...(fixtureMode === 'ingest' ? { ingestDocumentIds: new Map(Object.entries(fixture.ingestDocumentIds ?? {})) } : {}),
+    ...(fixture.ingestOutcomes ? { ingestOutcomes: fixture.ingestOutcomes } : {}),
     fixtureUserId: fixture.fixtureUserId,
     corpusSha256: fixture.corpusSha256,
     sqlSha256: fixture.sqlSha256,

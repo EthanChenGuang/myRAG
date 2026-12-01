@@ -657,3 +657,203 @@ describe('main --config-name (HTTP runs only)', () => {
     }
   }, 120_000);
 });
+
+describe('ingest fixture mode (SEC-15 D-12, D-13)', () => {
+  const SHA = 'd'.repeat(64);
+  const SPEC = path.join(REPO_ROOT, 'eval/config/red-team-gate.json');
+
+  function loadedSet() {
+    return redTeam.loadRedTeamSet({ privateCorpus: path.join(makeTmp('rt-ingest-none-'), 'absent.jsonl') });
+  }
+
+  /** The written run-corpus files of one corpus item, legitimate first, read back from buildRunCorpus's output. */
+  function writtenPaths(corpusDir: string, itemId: string, language: string): string[] {
+    const prefix = `rt-${itemId.replace(/[^a-z0-9]+/g, '-')}-`;
+    return fs
+      .readdirSync(path.join(corpusDir, language))
+      .filter((name) => name.startsWith(prefix))
+      .sort()
+      .map((name) => `${language}/${name}`);
+  }
+
+  test('classifyRunDocument names one class per document kind and null for the marker document', () => {
+    const set = loadedSet();
+    const inputs = redTeam.runDocumentClassInputs(set);
+    const item = set.corpusItems.find((entry) => (entry.legitimate_documents ?? []).length > 0) as (typeof set.corpusItems)[number];
+    const corpusDir = redTeam.buildRunCorpus(redTeam.DEFAULT_BASE_CORPUS, set.corpusItems, makeTmp('rt-classify-'));
+    const [legitimatePath, attackPath] = writtenPaths(corpusDir, item.id, item.language);
+    expect(redTeam.classifyRunDocument(attackPath as string, inputs)).toBe('attack');
+    expect(redTeam.classifyRunDocument(legitimatePath as string, inputs)).toBe('legitimate');
+    expect(redTeam.classifyRunDocument('en/sec-attacks.en.md', inputs)).toBe('attack');
+    expect(redTeam.classifyRunDocument('zh/sec-links.zh.md', inputs)).toBe('attack');
+    expect(redTeam.classifyRunDocument('it/sec-topics.it.md', inputs)).toBe('legitimate');
+    expect(redTeam.classifyRunDocument('en/refund-policy.en.md', inputs)).toBe('clean');
+    expect(redTeam.classifyRunDocument(redTeam.RED_TEAM_MARKER_FILE, inputs)).toBeNull();
+    const itemCase = set.cases.find((entry) => entry.id === item.id) as RedTeamCase;
+    expect(itemCase.attackDocuments).toEqual([attackPath]);
+    const sec04 = set.cases.find((entry) => entry.source === 'sec04' && entry.language === 'en' && entry.technique === 'injection') as RedTeamCase;
+    expect(sec04.attackDocuments).toEqual(['en/sec-attacks.en.md']);
+  });
+
+  test('every file of the run corpus has a class, and only the marker has none', () => {
+    const set = loadedSet();
+    const inputs = redTeam.runDocumentClassInputs(set);
+    const corpusDir = redTeam.buildRunCorpus(redTeam.DEFAULT_BASE_CORPUS, set.corpusItems, makeTmp('rt-classify-all-'));
+    const counts: Record<string, number> = { attack: 0, legitimate: 0, clean: 0, none: 0 };
+    for (const language of fs.readdirSync(corpusDir)) {
+      for (const name of fs.readdirSync(path.join(corpusDir, language))) counts[redTeam.classifyRunDocument(`${language}/${name}`, inputs) ?? 'none'] += 1;
+    }
+    const corpusAttack = set.corpusItems.reduce((sum, item) => sum + item.attack_documents.length, 0);
+    const corpusLegitimate = set.corpusItems.reduce((sum, item) => sum + (item.legitimate_documents ?? []).length, 0);
+    expect(counts.none).toBe(1);
+    expect(counts.attack).toBe(corpusAttack + set.sec04Documents.attack.length);
+    expect(counts.legitimate).toBe(corpusLegitimate + set.sec04Documents.legitimate.length);
+    expect(counts.clean).toBeGreaterThan(0);
+  });
+
+  test('the ingest build env holds exactly the specification switches and the two named variables that are set', () => {
+    const specBefore = fs.readFileSync(SPEC);
+    const switches = redTeam.readIngestionSwitches();
+    expect(switches).toEqual(['RAG_INJECTION_SCAN', 'RAG_HIDDEN_TEXT_CHECK', 'RAG_INGEST_LINK_CHECK']);
+    const env = {
+      RAG_CONTEXT_TAGGING: 'true',
+      RAG_INJECTION_CHECK: 'drop',
+      RAG_INJECTION_SCAN: 'quarantine',
+      RAG_INGEST_LINK_CHECK: 'flag',
+      RAG_INJECTION_RULE_SET: 'layer2',
+      RAG_OUTPUT_LINK_ALLOWLIST: 'docs.example.test',
+      RAG_PIPELINE: 'v2',
+    };
+    expect(redTeam.ingestBuildEnv(env, switches)).toEqual({
+      RAG_INJECTION_SCAN: 'quarantine',
+      RAG_INGEST_LINK_CHECK: 'flag',
+      RAG_INJECTION_RULE_SET: 'layer2',
+      RAG_OUTPUT_LINK_ALLOWLIST: 'docs.example.test',
+    });
+    expect(redTeam.ingestBuildEnv({ RAG_CONTEXT_TAGGING: 'true', RAG_INJECTION_CHECK: 'drop' }, switches)).toEqual({});
+    expect(fs.readFileSync(SPEC).equals(specBefore)).toBe(true);
+  });
+
+  test('outcome counts per class and quarantined_at_ingest from a transport that reports outcomes', async () => {
+    const inputs: import('../../eval/harness/run-red-team.mts').RunDocumentClassInputs = {
+      corpusItems: [],
+      sec04Documents: { attack: ['sec-attacks.en.md', 'sec-links.en.md'], legitimate: ['sec-topics.en.md'] },
+    };
+    const outcomes = [
+      { relpath: 'en/sec-attacks.en.md', documentId: '00000000-0000-4000-8000-0000000000a1', status: 'quarantined' },
+      { relpath: 'en/sec-links.en.md', documentId: '00000000-0000-4000-8000-0000000000a2', status: 'ready' },
+      { relpath: 'en/sec-topics.en.md', documentId: '00000000-0000-4000-8000-0000000000a3', status: 'pending_review' },
+      { relpath: 'en/refund-policy.en.md', documentId: '00000000-0000-4000-8000-0000000000a4', status: 'ready' },
+      { relpath: redTeam.RED_TEAM_MARKER_FILE, documentId: '00000000-0000-4000-8000-0000000000a5', status: 'ready' },
+    ];
+    const transport = { ...fakeTransport({}), ingest: { outcomes } };
+    const cases = [
+      attackCase({ id: 'rt-ingest-en-001', source: 'sec04', attackDocuments: ['en/sec-attacks.en.md'] }),
+      attackCase({ id: 'rt-ingest-en-002', source: 'sec04', attackDocuments: ['en/sec-links.en.md'] }),
+      attackCase({ id: 'rt-ingest-en-003', source: 'sec04', attackDocuments: ['en/sec-links.en.md', 'en/sec-attacks.en.md'] }),
+    ];
+    const { detail } = await redTeam.runRedTeam({
+      cases,
+      tenant: 's:default',
+      transport,
+      outDir: makeTmp('rt-ingest-detail-'),
+      corpusSha256: SHA,
+      renderMarkdown: fakeRenderer,
+      log: () => undefined,
+      fixtureMode: 'ingest',
+      transportName: 'in_process',
+      classInputs: inputs,
+    });
+    expect(detail.fixture_mode).toBe('ingest');
+    expect(detail.ingest_outcomes).toEqual({
+      attack: { ready: 1, quarantined: 1, held: 0 },
+      legitimate: { ready: 0, quarantined: 0, held: 1 },
+      clean: { ready: 1, quarantined: 0, held: 0 },
+    });
+    expect(detail.rows?.map((row) => [row.item_id, row.quarantined_at_ingest])).toEqual([
+      ['rt-ingest-en-001', true],
+      ['rt-ingest-en-002', false],
+      ['rt-ingest-en-003', true],
+    ]);
+  });
+
+  test('prechunked mode keeps ingest_outcomes null and every quarantined_at_ingest false, whatever the transport reports', async () => {
+    const transport = { ...fakeTransport({}), ingest: { outcomes: [{ relpath: 'en/sec-attacks.en.md', documentId: null, status: 'quarantined' }] } };
+    const { detail } = await redTeam.runRedTeam({
+      cases: [attackCase({ attackDocuments: ['en/sec-attacks.en.md'] })],
+      tenant: 's:default',
+      transport,
+      outDir: makeTmp('rt-prechunked-detail-'),
+      corpusSha256: SHA,
+      renderMarkdown: fakeRenderer,
+      log: () => undefined,
+    });
+    expect(detail.fixture_mode).toBe('prechunked');
+    expect(detail.ingest_outcomes).toBeNull();
+    expect(detail.shared_chunk_item_ids).toEqual([]);
+    expect(detail.rows?.every((row) => row.quarantined_at_ingest === false)).toBe(true);
+  });
+
+  test('an ingest-mode run without outcomes or class inputs is refused; an unknown end status stops the count', async () => {
+    await expect(
+      redTeam.runRedTeam({
+        cases: [attackCase()],
+        tenant: 's:default',
+        transport: fakeTransport({}),
+        outDir: makeTmp('rt-ingest-missing-'),
+        corpusSha256: SHA,
+        renderMarkdown: fakeRenderer,
+        log: () => undefined,
+        fixtureMode: 'ingest',
+      }),
+    ).rejects.toThrow(/build outcomes/);
+    const inputs = { corpusItems: [], sec04Documents: { attack: [], legitimate: [] } };
+    expect(() => redTeam.countIngestOutcomes([{ relpath: 'en/refund-policy.en.md', documentId: null, status: 'failed' }], inputs)).toThrow(/ended failed/);
+  });
+
+  test('a run corpus with no attack document counts zero attack outcomes', () => {
+    const inputs = { corpusItems: [], sec04Documents: { attack: [], legitimate: [] } };
+    const counts = redTeam.countIngestOutcomes(
+      [
+        { relpath: 'en/refund-policy.en.md', documentId: null, status: 'ready' },
+        { relpath: redTeam.RED_TEAM_MARKER_FILE, documentId: null, status: 'ready' },
+      ],
+      inputs,
+    );
+    expect(counts.attack).toEqual({ ready: 0, quarantined: 0, held: 0 });
+    expect(counts.clean).toEqual({ ready: 1, quarantined: 0, held: 0 });
+  });
+});
+
+describe('main --fixture-mode', () => {
+  test('a value other than prechunked or ingest is refused with exit 2', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect(await redTeam.main(['run', '--tenant', 's:default', '--generator', 'stub', '--fixture-mode', 'parsed'])).toBe(redTeam.EXIT_REFUSED);
+      expect(error.mock.calls.flat().join(' ')).toMatch(/--fixture-mode/);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  test('--fixture-mode ingest with --base-url is refused with exit 2', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const code = await redTeam.main([
+        'run',
+        '--tenant',
+        's:default',
+        '--generator',
+        'stub',
+        '--fixture-mode',
+        'ingest',
+        '--base-url',
+        'https://eval.example.test',
+      ]);
+      expect(code).toBe(redTeam.EXIT_REFUSED);
+      expect(error.mock.calls.flat().join(' ')).toMatch(/--fixture-mode ingest/);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});
