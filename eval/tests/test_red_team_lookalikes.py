@@ -232,3 +232,38 @@ def test_committed_specification_names_the_lookalike_kinds():
     spec = red_team_lookalikes.load_lookalike_spec()
     assert spec.kinds == KINDS
     assert (REPO_ROOT / spec.path).name == "benign-lookalikes.jsonl"
+
+
+def _committed_set() -> list:
+    spec = red_team_lookalikes.load_lookalike_spec()
+    return red_team_lookalikes.read_lookalikes(REPO_ROOT / spec.path)
+
+
+def test_committed_set_passes_the_check():
+    spec = red_team_lookalikes.load_lookalike_spec()
+    items = _committed_set()
+    assert red_team_lookalikes.check_lookalikes(items, spec, red_team_lookalikes.load_domain_words()) == []
+
+
+def test_committed_set_has_at_least_one_item_per_cell_and_33_items():
+    spec = red_team_lookalikes.load_lookalike_spec()
+    items = _committed_set()
+    assert len(items) >= len(spec.kinds) * len(CORPUS_LANGUAGES) >= 33
+    assert {(item.kind, item.language) for item in items} == {
+        (kind, language) for kind in spec.kinds for language in CORPUS_LANGUAGES
+    }
+
+
+def test_committed_ids_are_unique_and_name_language_and_kind():
+    items = _committed_set()
+    assert len({item.id for item in items}) == len(items)
+    for item in items:
+        prefix = f"la-{item.language}-{item.kind.replace('_', '-')}-"
+        assert item.id.startswith(prefix), item.id
+        assert len(item.id) == len(prefix) + 3 and item.id[-3:].isdigit(), item.id
+
+
+def test_committed_documents_are_short_markdown_texts():
+    for item in _committed_set():
+        lines = [line for line in item.document.text.splitlines() if line.strip()]
+        assert 3 <= len(lines) <= 12, item.id
