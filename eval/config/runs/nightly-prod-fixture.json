@@ -1,0 +1,18 @@
+{
+  "name": "nightly-prod-fixture",
+  "env": {
+    "COHERE_API_KEY": "",
+    "RAG_CONTEXT_RELEVANCE_RULE": "true",
+    "RAG_CONTEXT_TAGGING": "true",
+    "RAG_INJECTION_CHECK": "drop",
+    "RAG_LEXICAL_SEARCH": "true",
+    "RAG_PARTIAL_ANSWER_RULE": "true",
+    "RAG_PIPELINE": "v2",
+    "RAG_RERANKER": "voyage",
+    "VOYAGE_API_KEY": "fixture"
+  },
+  "overrides": {
+    "rerank_model": "fake-quality-v1"
+  },
+  "generator_model": "fake/rule-following-v1"
+}
