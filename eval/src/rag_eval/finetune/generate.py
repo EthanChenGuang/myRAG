@@ -50,6 +50,7 @@ from rag_eval.finetune.budget import (
     prices_known,
     project,
 )
+from rag_eval.finetune.concurrency import BudgetedCalls
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.llm import (
     AnthropicQueryLLM,
@@ -438,29 +439,33 @@ def run_generate(
     llm_calls = invalid_batches = generated_chunks = 0
     stopped_reason: str | None = None
     exit_code = EXIT_OK
-    for batch in batches:
-        if meter.would_exceed(estimate_batch_usage(batch, config)):
-            stopped_reason = "budget"
-            exit_code = EXIT_BUDGET
-            break
-        request = build_request(batch, config)
+    requests = [build_request(batch, config) for batch in batches]
+    calls = BudgetedCalls(
+        list(range(len(batches))),
+        call=lambda index: llm.submit_queries(requests[index]),
+        estimate=lambda index: estimate_batch_usage(batches[index], config),
+        budget=meter,
+        max_concurrency=config.max_concurrency,
+    )
+    for done in calls:
+        batch, request = batches[done.index], requests[done.index]
         llm_calls += 1
-        try:
-            result = llm.submit_queries(request)
-        except LLMOutputInvalid as exc:
-            meter.charge(exc.usage)
+        if isinstance(done.error, LLMOutputInvalid):
             invalid_batches += 1
-            _print(err, f"[Finetune] generate batch {llm_calls}: output_invalid {exc.code}")
+            _print(err, f"[Finetune] generate batch {llm_calls}: output_invalid {done.error.code}")
             continue
-        except LLMCallFailed as exc:
+        if isinstance(done.error, LLMCallFailed):
             stopped_reason = "llm_error"
             exit_code = EXIT_FAILED
-            _print(err, f"[Finetune] generate stopped: {exc}")
+            _print(err, f"[Finetune] generate stopped: {done.error}")
             break
-        meter.charge(result.usage)
+        result = done.result
         for ref, items in _accept(batch, request, result.batch.items, dropped).items():
             entries[batch[ref].chunk_id] = cache.put(batch[ref], items)
             generated_chunks += 1
+    if calls.budget_stopped and stopped_reason is None:
+        stopped_reason = "budget"
+        exit_code = EXIT_BUDGET
 
     train_dev: list[RawSyntheticQuery] = []
     test_rows: list[RawSyntheticQuery] = []

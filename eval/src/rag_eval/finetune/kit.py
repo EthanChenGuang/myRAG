@@ -118,7 +118,7 @@ def _canonical(payload: object) -> bytes:
 
 
 def config_sha256(config: FinetuneConfig) -> str:
-    return hashlib.sha256(_canonical(config.model_dump(mode="json"))).hexdigest()
+    return hashlib.sha256(_canonical(config.model_dump(mode="json", exclude={"max_concurrency"}))).hexdigest()
 
 
 def git_head() -> str | None:

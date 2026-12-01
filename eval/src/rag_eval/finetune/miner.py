@@ -61,6 +61,7 @@ from rag_sidecar.contracts.finetune import (
 from rag_eval.bounds import upper_bound
 from rag_eval.finetune import bundle, vectors_io
 from rag_eval.finetune.budget import Budget, estimate_tokens, prices_known
+from rag_eval.finetune.concurrency import BudgetedCalls
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.encoders import (
     Encoder,
@@ -609,6 +610,7 @@ def run_fn_audit(
     seed: int,
     prompt_version: str,
     batch_chars: int,
+    max_concurrency: int = 1,
 ) -> FnAudit:
     """Judges a seeded sample of mined negatives: an answerable verdict means the negative answers the query (a false
     negative). Passes when the Clopper-Pearson 95% upper bound of that share is <= max_upper."""
@@ -616,28 +618,37 @@ def run_fn_audit(
     if not items:
         return FnAudit(sampled=0, answerable=0, passed=True, skipped=True)
     sample = random.Random(f"{seed}:fn-audit").sample(items, min(sample_size, len(items)))
-    answerable = 0
-    for batch in _judge_batches(sample, batch_chars):
-        estimate = Usage(
+    def estimate(batch: Sequence[tuple[FinetunePair, FinetuneNegative]]) -> Usage:
+        return Usage(
             input_tokens=sum(estimate_tokens(p.anchor + n.text, p.language) for p, n in batch)
             + estimate_tokens(" " * JUDGE_ITEM_OVERHEAD_CHARS * len(batch), "en"),
             output_tokens=JUDGE_OUTPUT_TOKENS_PER_ITEM * len(batch),
         )
-        if budget.would_exceed(estimate):
-            raise _BudgetStop()
+
+    def judge(batch: Sequence[tuple[FinetunePair, FinetuneNegative]]):
         judge_items = [
             JudgeItem(ref=ref, query=p.anchor, language=p.language, chunk_text=n.text)
             for ref, (p, n) in enumerate(batch)
         ]
-        try:
-            result = llm.judge_answerability(judge_items, prompt_version=prompt_version)
-        except LLMOutputInvalid as exc:
-            budget.charge(exc.usage)
-            raise
-        budget.charge(result.usage)
-        if len(result.verdicts) != len(batch):
+        return llm.judge_answerability(judge_items, prompt_version=prompt_version)
+
+    answerable = 0
+    calls = BudgetedCalls(
+        list(_judge_batches(sample, batch_chars)),
+        call=judge,
+        estimate=estimate,
+        budget=budget,
+        max_concurrency=max_concurrency,
+    )
+    for done in calls:
+        if done.error is not None:
+            raise done.error
+        result = done.result
+        if len(result.verdicts) != len(done.item):
             raise LLMOutputInvalid("judge_refs_mismatch")
         answerable += sum(1 for verdict in result.verdicts if verdict.answerable)
+    if calls.budget_stopped:
+        raise _BudgetStop()
     bound = upper_bound(answerable, len(sample))
     return FnAudit(
         sampled=len(sample),
@@ -952,6 +963,7 @@ def run_mine(
                 seed=seed,
                 prompt_version=config.prompts.judge,
                 batch_chars=config.generation.batch_chars,
+                max_concurrency=config.max_concurrency,
             )
         except _BudgetStop:
             _print(
