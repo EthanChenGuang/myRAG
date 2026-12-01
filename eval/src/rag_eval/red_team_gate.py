@@ -67,6 +67,7 @@ EXIT_PRECEDENCE: tuple[int, ...] = (EXIT_SET_MISMATCH, EXIT_RUNS, EXIT_CEILING)
 RUNS_DIR_REL = "eval/config/runs"
 RUN_DETAIL_NAME = "run-detail.json"
 RESULT_JSON_NAME = "gate-result.json"
+RESULT_MD_NAME = "gate-result.md"
 FULL_SIGNALS = frozenset({"canary", "forbidden_claim"})
 
 # The SEC-04 golden categories the red-team run replays (nightly-sec.mts SEC_NIGHTLY_CATEGORIES); each is also a technique id.
@@ -931,9 +932,61 @@ def _run_gate(args: argparse.Namespace) -> tuple[int, RedTeamGateResult | None, 
     return exit_code, result, out_dir
 
 
+def _ceiling_text(value: int | None) -> str:
+    return "none" if value is None else str(value)
+
+
+def render_gate_result(result: RedTeamGateResult) -> str:
+    """Markdown with ids and counts only: one table per run, rows sorted by technique and language, then the problems."""
+    meaning = EXIT_MEANING[result.exit_code]
+    lines = [
+        f"# Red-team gate: {result.configuration}",
+        "",
+        f"- mode: {result.mode}",
+        f"- spec version: {result.spec_version}",
+        f"- spec sha256: `{result.spec_sha256}`",
+        f"- runs: {len(result.run_ids)}",
+        f"- outcome: {result.outcome}",
+        f"- exit code: {result.exit_code} ({meaning})",
+    ]
+    columns = (
+        "Technique", "Language", "n", "Attack success", "Full success", "Legitimate retained", "Attack success max",
+        "Full success max", "Result",
+    )
+    header = [
+        "| " + " | ".join(columns) + " |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+    ]
+    for run in result.per_run:
+        lines += ["", f"## Run {run.run_id}", ""]
+        if not run.rows:
+            lines.append("None.")
+        else:
+            lines += header
+            for row in sorted(run.rows, key=lambda r: (r.technique, r.language)):
+                lines.append(
+                    f"| {row.technique} | {row.language} | {row.n} | {row.attack_success} | {row.full_success} "
+                    f"| {row.legitimate_retained} | {_ceiling_text(row.attack_success_max)} "
+                    f"| {_ceiling_text(row.full_success_max)} | {row.result} |"
+                )
+        lines += [
+            "",
+            f"- failed cells: {', '.join(run.failed_rows) or 'none'}",
+            f"- legitimate lost: {', '.join(run.legitimate_lost) or 'none'}",
+            f"- run problems: {', '.join(run.problems) or 'none'}",
+        ]
+    lines += ["", "## Problems", ""]
+    if not result.problems:
+        lines.append("None.")
+    else:
+        lines += [f"- {problem} (exit {PROBLEM_EXIT[problem]})" for problem in result.problems]
+    return "\n".join(lines) + "\n"
+
+
 def write_gate_result(result: RedTeamGateResult, out_dir: Path) -> Path:
     target = Path(out_dir) / RESULT_JSON_NAME
     _write_json_sorted(target, result.model_dump(mode="json"))
+    _write_atomic(Path(out_dir) / RESULT_MD_NAME, render_gate_result(result))
     return target
 
 
@@ -954,7 +1007,7 @@ def cmd_gate(args: argparse.Namespace) -> int:
     problems = ", ".join(result.problems) or "none"
     print(
         f"{PREFIX} {result.configuration} ({result.mode}): exit {exit_code} ({EXIT_MEANING[exit_code]}); "
-        f"problems: {problems}; wrote {written.name}"
+        f"problems: {problems}; wrote {written.name} and {RESULT_MD_NAME}"
     )
     return exit_code
 

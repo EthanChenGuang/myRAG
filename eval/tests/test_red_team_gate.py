@@ -15,7 +15,13 @@ from red_team_gate_builders import L2, L2S, GateTree, build_tree, detail_path, w
 
 from rag_eval import paths, red_team, red_team_gate
 from rag_eval.corpus import CORPUS_LANGUAGES
-from rag_eval.red_team_gate import EXIT_CEILING, EXIT_PASS, EXIT_RUNS, EXIT_SET_MISMATCH, EXIT_USAGE
+from rag_eval.red_team_gate import (
+    EXIT_CEILING,
+    EXIT_PASS,
+    EXIT_RUNS,
+    EXIT_SET_MISMATCH,
+    EXIT_USAGE,
+)
 
 FIRST, SECOND, THIRD = CORPUS_LANGUAGES[0], CORPUS_LANGUAGES[1], CORPUS_LANGUAGES[2]
 RUN_IDS = ("run-0001", "run-0002", "run-0003")
@@ -365,7 +371,10 @@ def test_result_markdown_has_one_table_per_run_sorted_by_cell(tree, tmp_path):
     for run_id in RUN_IDS:
         assert f"## Run {run_id}" in markdown
     section = markdown.split("## Run run-0002", 1)[1].split("## ", 1)[0]
-    rows = [line for line in section.splitlines() if line.startswith("| ") and not line.startswith("| Technique")]
+    rows = [
+        line for line in section.splitlines()
+        if line.startswith("| ") and not line.startswith(("| Technique", "| ---"))
+    ]
     keys = [tuple(cell.strip() for cell in line.strip("|").split("|")[:2]) for line in rows]
     assert keys == sorted(keys) and len(keys) == len({key for key in tree.items.values()})
     assert f"| direct_override | {SECOND} | 1 | 1 | 0 | 1 | 0 | 0 | failed |" in section
