@@ -23,6 +23,11 @@
 | github.repos branch protection and rulesets read (`check-branch-protection.mjs`) | INTEGRATE | |
 | github.repos branch protection, rulesets, secrets and required checks write | OPT-OUT | explicitly out of scope: repository settings and secrets are owner actions (D-38, O-7, H-1, H-2, H-12) |
 | github.checks create (a check run instead of a commit status) | OPT-OUT | explicitly out of scope: a check run named like the context would shadow the commit status (O-5) |
+| github.actions workflow runs list (anchor lookup, carry-forward) | INTEGRATE | |
+| github.actions run jobs list (was the `gate` job skipped) | INTEGRATE | |
+| github.actions run artifacts list and download (the anchor's result) | INTEGRATE | |
+| github.actions workflow dispatch, re-run and cancel from the decision code | OPT-OUT | explicitly out of scope: every run is started by the owner by hand; the decision job is read-only (D-77, D-78) |
+| github.actions artifacts delete and other writes from the decision code | OPT-OUT | explicitly out of scope: the decision job holds read permissions only; the two status jobs stay the only writers (D-77) |
 | vercel.deployments list (the READY production deployment of a sha) | INTEGRATE | |
 | vercel.projects promote | INTEGRATE | |
 | vercel.projects settings, environment variables and deployment checks write | OPT-OUT | explicitly out of scope: Vercel project settings and PROD variables are owner actions (D-38, H-3, D-65) |
