@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-12-01 state sync on ci/merge-train-60 (train 59b + 11 branches); 856/925 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-01T12:00:00.000Z"
-state_head: 615b4af19e00854f57e0c4b167def024e4591aec
+last_updated: "2026-12-01T18:54:53.691Z"
+state_head: a357532346a7546eeab96ccc5ccada9076ad66df
 progress:
   total_phases: 27
   completed_phases: 14
@@ -242,6 +242,7 @@ None yet.
 | 261201-g6x | Phase 5.2.1 review fixes: CR-01, WR-01..WR-07 (T-54/T-55/T-SC deferred to owner) | 2026-12-01 | 0f209706 | [261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07](./quick/261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07/) |
 | 261201-prc | Plan reconcile (docs only): SUMMARYs for 03-48 follow-ups (superseded-by-evidence), 07-22/23/26/29 (retired), 07-56 (both live projects ready) | 2026-12-01 | see `git log` on quick/plan-reconcile | [quick/plan-reconcile](./phases/) |
 | 261201-hns | 04.4 verification gap closure: gates re-run on 533/681 (b FAIL, D-53a item only), record + AGENTS.md + security 20-26 + verification | 2026-12-01 | 0b2e8536 | [261201-hns-04-4-verification-gap-closure](./quick/261201-hns-04-4-verification-gap-closure/) |
+| 261201-q9k | embed-queries reads RawSyntheticQuery kept rows (08.1-15 FT-DATA step 5 blocker) | 2026-12-01 | a3575323 | [261201-q9k-finetune-kept-queries-raw-rows](./quick/261201-q9k-finetune-kept-queries-raw-rows/) |
 
 ### Roadmap Evolution
 
