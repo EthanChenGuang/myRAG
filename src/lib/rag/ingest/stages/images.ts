@@ -1,6 +1,7 @@
 import { enrichChunkWithURLs } from '@/lib/url-extractor';
 import { detectLanguage } from '../../lang/detect';
 import { scanText, type InjectionScanResult } from '../../security/injection-scan';
+import { ingestScanOptions } from '../../security/scan-options';
 import { isArtifactName, loadArtifact, originalName, saveArtifact } from '../artifacts';
 import { captionLanguageOf, captionTargetForRun } from '../caption-language';
 import { CaptionError, captionImage } from '../captioner';
@@ -99,7 +100,8 @@ async function runCaptionOnly(ctx: StageContext): Promise<StageOutcome> {
   if (ctx.config.injectionScan !== 'off') {
     let result: InjectionScanResult;
     try {
-      result = scanText(caption);
+      const options = ingestScanOptions(ctx.config, [{ kind: 'image_text', text: caption }]);
+      result = options === undefined ? scanText(caption) : scanText(caption, options);
     } catch (error) {
       console.error('[Ingest] injection scan unavailable', { reason: error instanceof Error ? error.message : 'unknown' });
       return { kind: 'fail', reason: 'injection_scan_unavailable' };
@@ -266,7 +268,8 @@ async function runPictures(ctx: StageContext): Promise<StageOutcome> {
     if (ctx.config.injectionScan !== 'off') {
       let result: InjectionScanResult;
       try {
-        result = scanText(caption);
+        const options = ingestScanOptions(ctx.config, [{ kind: 'image_text', text: caption }]);
+        result = options === undefined ? scanText(caption) : scanText(caption, options);
       } catch (error) {
         console.error('[Ingest] injection scan unavailable', { reason: error instanceof Error ? error.message : 'unknown' });
         return { kind: 'fail', reason: 'injection_scan_unavailable' };
