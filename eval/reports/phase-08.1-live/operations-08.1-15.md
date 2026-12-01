@@ -436,3 +436,15 @@ Download of the 386 PDFs of the drawn subset from the agency's public open-data 
 | 2026-12-01T07:31Z | GET rest/v1/documents (training organisation, ids and file names for the train-role check) | read | rows 469 | 200 |
 | 2026-12-01T09:39:13Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/manifest.json | 6bc97d9fcc9993e0fe1a5e105fdda7506a082ec869449a7e0a44bd9d96804124 | 200 |
 | 2026-12-01T09:39:17Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/chunks.jsonl | e112c065de9d9fe942f66ec2fc8d09ddfd0e9a44d25bf13da8e5716b6e8d9e6c | 200 |
+| 2026-12-01T09:40:29Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/subset/subset-draw.v1.json | 49c423e645aaae7a36721a1207bd5eb823655ac450d662f9334f31a2eb6b1cab | 200 |
+| 2026-12-01T09:40:30Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/subset/retry-manifest.v1.jsonl | 27107b79323c63cc5f593aa5c48829888f7141f47c847642d6f9e2918afb0b73 | 200 |
+| 2026-12-01T09:40:30Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/subset/retry2-manifest.v1.jsonl | eb55611748f250020ac9fff3af85d919174df579d95cc02c38ac4750938110a3 | 200 |
+| 2026-12-01T09:40:31Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/scripts/size_subset.v1.py | c9a4a8a8f500834ca88da323243aeabc35cc9c087ad4d2431d2707a9a175d222 | 200 |
+| 2026-12-01T09:40:31Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/scripts/mk_backfill_manifest.v1.py | 5c1ef8d190ab579ef40f194a44683c1d5203edf18cdb167ecbe02cb4de86bd6c | 200 |
+| 2026-12-01T09:40:32Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/scripts/mk_retry_manifest.v1.py | 33b3b3a7c41002dee83dbcbcb4d1e9fca6d8720c81d90b125f9f74e556d3f14a | 200 |
+| 2026-12-01T09:40:32Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/sheets/15-FT-DATA-steps-2-3-credit.v1.md | 465aef17b522f8ad0cdb11de5199379fea9c48240c80a99ad391896d372a78a4 | 200 |
+| 2026-12-01T09:40:32Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/sheets/15-FT-DATA-commands-org-ingest-consent.v1.md | 36ed3b70cfc4fd566b30e900369075ff0575e4ae81217c2b2aceb328735bf081 | 200 |
+| 2026-12-01T09:40:33Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/sheets/15-FT-TRAIN-step1-host-terms.v1.md | 3ff3395e725f8f7edf86e0edd6a8840dcac7e166f3fe1ebe1e94ac7c68b4817f | 200 |
+| 2026-12-01T09:40:33Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/step2/record-lines-draft.v1.txt | 0b3e7aae344d92e3b6ae205e73bf9853da9943a3bc2c3377320097cb919f504f | 200 |
+| 2026-12-01T09:40:33Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/logs/generate-dryrun.v1.txt | 338a492d55e41c48b593d7a0b845ed1977fb53da15153518ac5d27441c2321c1 | 200 |
+| 2026-12-01T09:40:34Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/logs/export.v1.txt | 487ccda50bde5b91805994d31185a29ca490dc007c31af8b6815e6068053bfcc | 200 |
