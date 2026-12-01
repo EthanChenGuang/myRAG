@@ -2,7 +2,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { runRetrieval } from '@/lib/rag';
 import { REFERENCE_NOTICE } from '@/lib/rag/context/wrap';
+import { setRagDepsForTests } from '@/lib/rag/deps';
 import { readSecurityConfig } from '@/lib/rag/security/config';
+import type { SemanticProviderCall } from '@/lib/rag/security/semantic-detector';
+import type { VerdictStore } from '@/lib/rag/security/verdict-store';
 import { mintScope } from '@/lib/rag/tenant/scope';
 import type { RetrievalResult, StageRecord } from '@/lib/rag/types';
 import { fakeEmbedder, fakeRpcClient, installDeps, uninstallDeps, type FakeRow } from '../helpers/pipeline-fakes';
@@ -189,6 +192,67 @@ describe('injection_check on the legacy overview, voice and media graphs', () =>
       const result = await media('image');
       expect(result.context).not.toContain('<documents>');
       expect(result.context).not.toContain(REFERENCE_NOTICE);
+    });
+  });
+
+  describe('semantic detector on voice and media (D-21, R-12)', () => {
+    function recordingSemantic() {
+      const reads: string[][] = [];
+      const writes: number[] = [];
+      let providerCalls = 0;
+      const store: VerdictStore = {
+        async read(_scope, digests) {
+          reads.push([...digests]);
+          return { ok: true, verdicts: new Map() };
+        },
+        async write() {
+          throw new Error('the stage never writes verdicts');
+        },
+      };
+      const provider: SemanticProviderCall = Object.assign(
+        async () => {
+          providerCalls += 1;
+          throw new Error('no provider call');
+        },
+        { providerVersion: 'fake/1' },
+      );
+      setRagDepsForTests({
+        semanticProviderCall: provider,
+        verdictStore: () => store,
+        semanticVerdictWriter: ({ items }) => {
+          writes.push(items.length);
+          return { scheduled: items.length, dropped: 0 };
+        },
+      });
+      return { reads, writes, providerCalls: () => providerCalls };
+    }
+
+    const SEMANTIC = { RAG_INJECTION_CHECK: 'drop', RAG_INJECTION_SEMANTIC: 'true', RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK: 'true' };
+    const semanticKeys = (entry: StageRecord | undefined) => Object.keys(entry?.counts ?? {}).filter((key) => key.startsWith('semantic_'));
+
+    test('voice: no cache lookup, no store read, no writer call and no semantic_ count key', async () => {
+      install([row('v1', 'doc-a', 'Alpha sample facts in plain words.', 0.9, { filename: 'alpha-guide.md' })], SEMANTIC);
+      const recorded = recordingSemantic();
+      const result = await voice();
+      const entry = stage(result);
+      expect(entry).toBeDefined();
+      expect(recorded.reads).toEqual([]);
+      expect(recorded.writes).toEqual([]);
+      expect(recorded.providerCalls()).toBe(0);
+      expect(semanticKeys(entry)).toEqual([]);
+      expect(entry!.versions).toEqual([expect.stringMatching(/^rules@[0-9a-f]{12}$/)]);
+    });
+
+    test.each(['image', 'video'] as const)('media (%s): no cache lookup, no store read, no writer call and no semantic_ count key', async (kind) => {
+      install([MIXED[0]!], SEMANTIC);
+      const recorded = recordingSemantic();
+      const result = await media(kind);
+      const entry = stage(result);
+      expect(entry).toBeDefined();
+      expect(recorded.reads).toEqual([]);
+      expect(recorded.writes).toEqual([]);
+      expect(recorded.providerCalls()).toBe(0);
+      expect(semanticKeys(entry)).toEqual([]);
     });
   });
 
