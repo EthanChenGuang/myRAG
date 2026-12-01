@@ -1,0 +1,63 @@
+{
+  "additionalProperties": false,
+  "description": "One class and language of the false-positive sweep of a run (D-09); counts only.",
+  "properties": {
+    "detector_flagged": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detector Flagged"
+    },
+    "detector_not_checked": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detector Not Checked"
+    },
+    "language": {
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+      "title": "Language",
+      "type": "string"
+    },
+    "n": {
+      "minimum": 1,
+      "title": "N",
+      "type": "integer"
+    },
+    "rules_flagged": {
+      "minimum": 0,
+      "title": "Rules Flagged",
+      "type": "integer"
+    },
+    "sweep_class": {
+      "enum": [
+        "clean",
+        "lookalike"
+      ],
+      "title": "Sweep Class",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sweep_class",
+    "language",
+    "n",
+    "rules_flagged"
+  ],
+  "title": "RunSweepRow",
+  "type": "object"
+}

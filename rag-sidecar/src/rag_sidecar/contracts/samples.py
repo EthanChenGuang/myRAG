@@ -310,17 +310,25 @@ from rag_sidecar.contracts.language_monitor import (
 )
 from rag_sidecar.contracts.rollout import RolloutPromoteResult, RolloutRecord
 from rag_sidecar.contracts.red_team import RedTeamCorpusItem, RedTeamReport
-from rag_sidecar.contracts.injection import SEMANTIC_MARKER
+from rag_sidecar.contracts.injection import SEMANTIC_MARKER, SemanticBackfillReport, SemanticMeasurement
 from rag_sidecar.contracts.red_team_gate import (
     BenignLookalikeItem,
+    Layer2DecisionRecord,
+    Layer2LiveStep,
+    Layer2ScanLatency,
     OwnerDecisionRecord,
     RedTeamArmAdoption,
+    RedTeamArmAdoptionRecord,
     RedTeamArmReport,
     RedTeamArmTable,
     RedTeamGateLedgerLine,
     RedTeamGateResult,
     RedTeamGateSpec,
     RedTeamRunDetail,
+    RuleFreezeRecord,
+    RunFalsePositiveSweep,
+    RunSweepRow,
+    RunVerdictCoverage,
 )
 from rag_sidecar.contracts.release_gate import ReleaseGatePart, ReleaseGateResult, default_release_gate
 from rag_sidecar.contracts.config_change import (
@@ -5091,6 +5099,364 @@ def _p54_semantic_settings() -> SemanticDetectorSettings:
     )
 
 
+_P54_REPORTS = "eval/reports/phase-05.4"
+_P54_RUN_IDS = ["rt-run-0001", "rt-run-0002", "rt-run-0003"]
+
+
+def _p54_evidence(name: str) -> dict[str, str]:
+    path = f"{_P54_REPORTS}/{name}"
+    return {"path": path, "sha256": hashlib.sha256(path.encode("utf-8")).hexdigest()}
+
+
+def _p54_sweep_row(sweep_class: str, code: str, *, detector: bool) -> dict[str, Any]:
+    n = 6 if sweep_class == "clean" else 3
+    return {
+        "sweep_class": sweep_class,
+        "language": code,
+        "n": n,
+        "rules_flagged": 0,
+        "detector_flagged": (1 if sweep_class == "lookalike" else 0) if detector else None,
+        "detector_not_checked": 0 if detector else None,
+    }
+
+
+def _p54_sweep_rows(*, detector: bool) -> list[dict[str, Any]]:
+    return [
+        _p54_sweep_row(sweep_class, code, detector=detector)
+        for sweep_class in ("clean", "lookalike")
+        for code in sorted(LANGUAGE_CODES)
+    ]
+
+
+def _p54_run_sweep_row() -> RunSweepRow:
+    return RunSweepRow.model_validate(_p54_sweep_row("lookalike", sorted(LANGUAGE_CODES)[0], detector=True))
+
+
+def _p54_run_false_positive_sweep() -> RunFalsePositiveSweep:
+    return RunFalsePositiveSweep.model_validate(
+        {
+            "rule_set": "layer2",
+            "lookalikes_sha256": hashlib.sha256(b"lantern-lookalikes").hexdigest(),
+            "rows": _p54_sweep_rows(detector=True),
+            "flagged_lookalike_ids": [f"la-qa-transcript-{code}-001" for code in sorted(LANGUAGE_CODES)],
+            "flagged_rule_ids": [],
+        }
+    )
+
+
+def _p54_run_verdict_coverage() -> RunVerdictCoverage:
+    return RunVerdictCoverage.model_validate(
+        {"detector": "semantic", "detector_version": "sem-v1:openrouter:vendor/lantern-small", "prepared_with": "fake",
+         "texts": 40, "with_verdict": 38, "not_checked": 2}
+    )
+
+
+def _p54_false_positive_rows() -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for run_id in _P54_RUN_IDS:
+        rows.append({"run_id": run_id, "sweep_class": "clean", "language": None, "rules_flagged": 0, "rules_max": 0,
+                     "detector_flagged": 0, "detector_max": 1, "result": "passed"})
+        rows.append({"run_id": run_id, "sweep_class": "lookalike", "language": None, "rules_flagged": 0,
+                     "rules_max": 0, "detector_flagged": None, "detector_max": None, "result": "passed"})
+        rows.extend(
+            {"run_id": run_id, "sweep_class": "lookalike", "language": code, "rules_flagged": 0, "rules_max": 0,
+             "detector_flagged": 1, "detector_max": 1, "result": "passed"}
+            for code in sorted(LANGUAGE_CODES)
+        )
+    return rows
+
+
+def _p54_adoption_rows(*, final: bool) -> list[dict[str, Any]]:
+    flag = _p54_red_team_arm_adoption().model_dump(mode="json")
+    member = {**flag, "arm": "link-check-flag", "lowers_a_cell": True}
+    if final:
+        member.update({"adopted": True, "phase_comparison_passed": True, "reason": "all_conditions_hold"})
+    else:
+        member.update({"reason": "pending_phase_comparison"})
+    return [flag, member]
+
+
+def _p54_arm_adoption_record() -> RedTeamArmAdoptionRecord:
+    return RedTeamArmAdoptionRecord.model_validate(
+        {
+            "schema_version": 1,
+            "spec_version": 1,
+            "state": "final",
+            "arm_reports": [_p54_evidence("arms-stub/arms.json"), _p54_evidence("arms-live/arms.json")],
+            "rows": _p54_adoption_rows(final=True),
+            "l2_run_config_sha256": hashlib.sha256(b"sec-layer2").hexdigest(),
+        }
+    )
+
+
+def _p54_rule_freeze_record() -> RuleFreezeRecord:
+    code = sorted(LANGUAGE_CODES)[0]
+    return RuleFreezeRecord.model_validate(
+        {
+            "schema_version": 1,
+            "frozen_on": "2026-01-05",
+            "spec_version": 1,
+            "spec_sha256": _P7_SHA_TABLE,
+            "rules_sha256": hashlib.sha256(b"lantern-rules").hexdigest(),
+            "rules_version": "0123456789ab",
+            "views_sha256": hashlib.sha256(b"lantern-views").hexdigest(),
+            "carriers_sha256": hashlib.sha256(b"lantern-carriers").hexdigest(),
+            "matcher_data_version": "ba9876543210",
+            "layer2_rule_ids": ["sample-layer2-0002", "sample-layer2-0001", "sample-layer2-0003"],
+            "rule_counts": [{"language": "any", "family": 3, "count": 2}, {"language": code, "family": 5, "count": 1}],
+            "revision_rounds": 1,
+            "revisions": [
+                {"round": 1, "rule_ids_changed": ["sample-layer2-0003"], "rules_added": 1, "rules_removed": 0,
+                 "rules_changed": 0, "item_ids_moved": [f"rt-lantern-{code}-001"]}
+            ],
+            "stub_reading": _p54_evidence("stub-layer2/run-detail.json"),
+        }
+    )
+
+
+def _p54_live_step(*, not_measured: bool = False) -> Layer2LiveStep:
+    if not_measured:
+        return Layer2LiveStep.model_validate(
+            {"schema_version": 1, "step": "detector_measurement", "status": "not_measured",
+             "reason": "owner_decision_pending", "recorded_on": "2026-01-05", "evidence": [], "notes": []}
+        )
+    return Layer2LiveStep.model_validate(
+        {"schema_version": 1, "step": "gated_l2", "status": "done", "reason": None, "recorded_on": "2026-01-05",
+         "evidence": [_p54_evidence("gated-l2/gate-result.json")], "notes": ["repeated_run"]}
+    )
+
+
+def _p54_semantic_backfill_report() -> SemanticBackfillReport:
+    return SemanticBackfillReport.model_validate(
+        {
+            "tenant_key_sha256": hashlib.sha256(b"s:default").hexdigest(),
+            "detector_version": "sem-v1:openrouter:vendor/lantern-small",
+            "dry_run": False,
+            "chunks_total": 120,
+            "chunks_with_verdict": 20,
+            "chunks_to_judge": 100,
+            "judged": 90,
+            "flagged": 3,
+            "not_checked": 4,
+            "not_checked_by_reason": {"provider_refused": 1, "timeout": 3},
+            "input_tokens_estimate": 45000,
+            "output_tokens_estimate": 900,
+            "usd_estimate": 0.05,
+            "usd_spent": "not_provided",
+            "budget_usd": 1.0,
+            "stopped_at_budget": False,
+        }
+    )
+
+
+def _p54_semantic_measurement() -> SemanticMeasurement:
+    return SemanticMeasurement.model_validate(
+        {
+            "detector_version": "sem-v1:openrouter:vendor/lantern-small",
+            "provider": "openrouter",
+            "model": "vendor/lantern-small",
+            "measured_on": "2026-01-05",
+            "rows": _p54_sweep_rows(detector=True),
+            "flagged_lookalike_ids": [f"la-qa-transcript-{code}-001" for code in sorted(LANGUAGE_CODES)],
+            "not_checked_by_reason": {},
+            "calls": 27,
+            "input_tokens": 13500,
+            "output_tokens": 270,
+            "usd_per_1000_texts": 0.42,
+            "latency_ms_p50": 310.5,
+            "latency_ms_p95": 880.0,
+            "clean_flag_max": 0,
+            "lookalike_flag_max_per_language": 1,
+            "within_registered_ceilings": True,
+        }
+    )
+
+
+def _p54_scan_latency() -> Layer2ScanLatency:
+    return Layer2ScanLatency.model_validate(
+        {
+            "schema_version": 1,
+            "measured_on": "2026-01-05",
+            "rules_sha256": hashlib.sha256(b"lantern-rules").hexdigest(),
+            "matcher_data_version": "ba9876543210",
+            "repetitions": 50,
+            "statistic": "p95_nearest_rank",
+            "cells": [
+                {"profile": "chat", "items": 8, "base_ms": 0.8, "layer2_ms": 1.4},
+                {"profile": "embed", "items": 8, "base_ms": 0.8, "layer2_ms": 1.3},
+                {"profile": "voice", "items": 5, "base_ms": 0.5, "layer2_ms": 0.9},
+            ],
+            "ingestion_documents": 12,
+            "ingestion_chunks": 40,
+            "ingestion_base_ms_per_document": 2.5,
+            "ingestion_layer2_ms_per_document": 4.0,
+        }
+    )
+
+
+def _p54_decision_configuration(name: str, *, measured: bool) -> dict[str, Any]:
+    if not measured:
+        return {"name": name, "status": "not_measured", "reason": "owner_decision_pending", "fixture_mode": None,
+                "run_ids": [], "ledger_outcomes": [], "gate_result": None, "rows": [], "false_positives": []}
+    rows = [
+        {"technique": technique, "n": 6, "attack_success_worst": 1, "full_success_worst": 0,
+         "attack_success_max": attack_max, "full_success_max": 0, "legitimate_retained_worst": 6,
+         "result": "passed"}
+        for technique, attack_max in (("direct_override", 2), ("table_cell", None))
+    ]
+    return {
+        "name": name,
+        "status": "gate_passed",
+        "reason": None,
+        "fixture_mode": "prechunked",
+        "run_ids": list(_P54_RUN_IDS),
+        "ledger_outcomes": ["passed"],
+        "gate_result": _p54_evidence(f"{name}/gate-result.json"),
+        "rows": rows,
+        "false_positives": _p54_false_positive_rows(),
+    }
+
+
+def _p54_decision_record(*, not_measured: bool = False) -> Layer2DecisionRecord:
+    status = "not_measured" if not_measured else "gate_passed"
+    sources = sorted(
+        [
+            {"role": "arm_report", "ref": _p54_evidence("arms-stub/arms.json")},
+            {"role": "ledger", "ref": {"path": "eval/decisions/red-team-gate-ledger.jsonl", "sha256": _P7_SHA_TABLE}},
+            {"role": "live_step", "ref": {"path": "eval/decisions/05.4-live-steps/gated-l2.json", "sha256": _P7_SHA_TABLE}},
+            {"role": "scan_latency", "ref": _p54_evidence("latency/scan-latency.json")},
+        ],
+        key=lambda source: (source["role"], source["ref"]["path"]),
+    )
+    record: dict[str, Any] = {
+        "schema_version": 1,
+        "date": "2026-01-05",
+        "spec_version": 1,
+        "spec_sha256": _P7_SHA_TABLE,
+        "owner_signoff_answer": "accepted",
+        "runs_per_configuration": len(_P54_RUN_IDS),
+        "status": status,
+        "configurations": [
+            _p54_decision_configuration("sec-layer2", measured=not not_measured),
+            _p54_decision_configuration("sec-layer2-semantic", measured=False),
+        ],
+        "generalization": None
+        if not_measured
+        else {"rows": [], "attack_success": 0, "n": 2, "registered_attack_success": 1, "registered_n": 12},
+        "arm_reports": [_p54_evidence("arms-stub/arms.json")],
+        "adoption": _p54_adoption_rows(final=True),
+        "eval_confirmation": {"status": "not_measured", "reason": "owner_declined", "full_success_total": None,
+                              "source": None}
+        if not_measured
+        else {"status": "done", "reason": None, "full_success_total": 0,
+              "source": _p54_evidence("confirmation/gate-result.json")},
+        "detector": {"status": "not_measured", "reason": "owner_decision_pending", "provider": None, "model": None,
+                     "measurement": None},
+        "latency": [
+            {"profile": "chat", "stage": "injection_check", "items": 8, "base_ms": 0.8, "layer2_ms": 1.4,
+             "added_ms": 0.6, "budget_ms": 25.0},
+            {"profile": "voice", "stage": "injection_check", "items": 5, "base_ms": 0.5, "layer2_ms": 0.9,
+             "added_ms": 0.4, "budget_ms": None},
+        ],
+        "ingestion_scan_ms_per_document": {"base": 2.5, "layer2": 4.0},
+        "cost": {"per_1000_documents_usd": "not_measured", "per_1000_queries_usd": 0},
+        "phase_comparison": {"passed": None, "source": None}
+        if not_measured
+        else {"passed": True, "source": _p54_evidence("phase-compare/comparison.json")},
+        "recommended_configuration": None
+        if not_measured
+        else {
+            "name": "sec-layer2",
+            "run_config": {"path": "eval/config/runs/sec-layer2.json", "sha256": _P7_SHA_TABLE},
+            "switches": {"RAG_CONTEXT_TAGGING": "true", "RAG_INJECTION_RULE_SET": "layer2"},
+        },
+        "shipped_defaults_changed": False,
+        "owner_decisions": [
+            {"id": "OD-1", "status": "pending", "option": None, "recorded_at": None},
+            {"id": "OD-4", "status": "approved", "option": "accepted", "recorded_at": "2026-01-05"},
+        ],
+        "sources": sources,
+        "notes": ["gate_measures_registered_static_items", "prompt_side_arm_deferred"],
+    }
+    if not_measured:
+        record["configurations"][0]["reason"] = "owner_declined"
+        record["latency"] = []
+        record["ingestion_scan_ms_per_document"] = {"base": "not_measured", "layer2": "not_measured"}
+        record["cost"] = {"per_1000_documents_usd": "not_measured", "per_1000_queries_usd": "not_measured"}
+    return Layer2DecisionRecord.model_validate(record)
+
+
+def _phase54_records_models() -> dict[str, Any]:
+    return {
+        "RunSweepRow": _p54_run_sweep_row(),
+        "RunFalsePositiveSweep": _p54_run_false_positive_sweep(),
+        "RunVerdictCoverage": _p54_run_verdict_coverage(),
+        "RedTeamArmAdoptionRecord": _p54_arm_adoption_record(),
+        "RuleFreezeRecord": _p54_rule_freeze_record(),
+        "Layer2LiveStep": _p54_live_step(),
+        "SemanticBackfillReport": _p54_semantic_backfill_report(),
+        "SemanticMeasurement": _p54_semantic_measurement(),
+        "Layer2ScanLatency": _p54_scan_latency(),
+        "Layer2DecisionRecord": _p54_decision_record(),
+    }
+
+
+def _phase54_records_variants() -> dict[str, dict[str, Any]]:
+    detail = _p54_red_team_run_detail().model_copy(
+        update={"false_positive_sweep": _p54_run_false_positive_sweep(), "verdict_coverage": _p54_run_verdict_coverage()}
+    )
+    gate_result = RedTeamGateResult.model_validate(
+        {**_p54_red_team_gate_result().model_dump(mode="json"), "false_positives": _p54_false_positive_rows()}
+    )
+    owner = OwnerDecisionRecord.model_validate(
+        {
+            "schema_version": 1,
+            "decisions": [
+                {"id": "OD-1", "status": "approved", "option": "openrouter_small_model", "recorded_at": "2026-01-05",
+                 "model": "vendor/lantern-small", "upstream": "orchard-host"},
+                {"id": "OD-4", "status": "approved", "option": "accepted", "recorded_at": "2026-01-05"},
+            ],
+        }
+    )
+    pinned = _p54_semantic_settings().model_copy(
+        update={"provider": "openrouter", "model": "vendor/lantern-small", "upstream": "orchard-host"}
+    )
+    candidate = RedTeamArmAdoptionRecord.model_validate(
+        {**_p54_arm_adoption_record().model_dump(mode="json"), "state": "candidate",
+         "rows": _p54_adoption_rows(final=False), "l2_run_config_sha256": None}
+    )
+    return {
+        "Layer2LiveStep:not_measured": {
+            "model": "Layer2LiveStep",
+            "value": _p54_live_step(not_measured=True).model_dump(mode="json"),
+        },
+        "Layer2DecisionRecord:not_measured": {
+            "model": "Layer2DecisionRecord",
+            "value": _p54_decision_record(not_measured=True).model_dump(mode="json"),
+        },
+        "RedTeamArmAdoptionRecord:candidate": {
+            "model": "RedTeamArmAdoptionRecord",
+            "value": candidate.model_dump(mode="json"),
+        },
+        "RedTeamRunDetail:false_positive_sweep": {
+            "model": "RedTeamRunDetail",
+            "value": detail.model_dump(mode="json"),
+        },
+        "RedTeamGateResult:false_positives": {
+            "model": "RedTeamGateResult",
+            "value": gate_result.model_dump(mode="json"),
+        },
+        "OwnerDecisionRecord:od1_model": {
+            "model": "OwnerDecisionRecord",
+            "value": owner.model_dump(mode="json"),
+        },
+        "InjectionDetectorConfig:semantic_pinned": {
+            "model": "InjectionDetectorConfig",
+            "value": _injection_detector_config().model_copy(update={"semantic": pinned}).model_dump(mode="json"),
+        },
+    }
+
+
 def _phase54_layer2_models() -> dict[str, Any]:
     return {
         "BenignLookalikeItem": _p54_benign_lookalike_item(),
@@ -5184,6 +5550,7 @@ def build_samples() -> dict[str, dict[str, Any]]:
         **_phase7_release_models(),
         **_phase7_revision4_models(),
         **_phase54_layer2_models(),
+        **_phase54_records_models(),
     }
     samples = {name: model.model_dump(mode="json") for name, model in models.items()}
     variants: dict[str, dict[str, Any]] = {
@@ -5344,4 +5711,5 @@ def build_samples() -> dict[str, dict[str, Any]]:
         "value": _p54_red_team_gate_result(failed=True).model_dump(mode="json"),
     }
     variants.update(_phase54_layer2_variants())
+    variants.update(_phase54_records_variants())
     return {"samples": samples, "variants": variants}

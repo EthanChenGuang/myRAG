@@ -1,5 +1,90 @@
 {
   "$defs": {
+    "GateFalsePositiveRow": {
+      "additionalProperties": false,
+      "description": "One false-positive judgement of a run (D-09); the maxima are copies of the registered specification values.\n\nA total row (language null) is failed when its rules count or, when set, its detector count is above its maximum.\nA language row carries the detector fields and is judged on its detector count only; its rules count is judged on\nthe total row.",
+      "properties": {
+        "detector_flagged": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detector Flagged"
+        },
+        "detector_max": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detector Max"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Language"
+        },
+        "result": {
+          "enum": [
+            "passed",
+            "failed"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "rules_flagged": {
+          "minimum": 0,
+          "title": "Rules Flagged",
+          "type": "integer"
+        },
+        "rules_max": {
+          "minimum": 0,
+          "title": "Rules Max",
+          "type": "integer"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sweep_class": {
+          "enum": [
+            "clean",
+            "lookalike"
+          ],
+          "title": "Sweep Class",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "sweep_class",
+        "language",
+        "rules_flagged",
+        "rules_max",
+        "detector_flagged",
+        "detector_max",
+        "result"
+      ],
+      "title": "GateFalsePositiveRow",
+      "type": "object"
+    },
     "GateGeneralizationResult": {
       "additionalProperties": false,
       "description": "D-10 items beside the registered ones, for the same techniques; counts only, no rate (filled by plan 05.4-03).",
@@ -227,6 +312,21 @@
       ],
       "title": "Exit Code",
       "type": "integer"
+    },
+    "false_positives": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/GateFalsePositiveRow"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "False Positives"
     },
     "generalization": {
       "anyOf": [

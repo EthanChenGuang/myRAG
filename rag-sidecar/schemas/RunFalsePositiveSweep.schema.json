@@ -1,0 +1,122 @@
+{
+  "$defs": {
+    "RunSweepRow": {
+      "additionalProperties": false,
+      "description": "One class and language of the false-positive sweep of a run (D-09); counts only.",
+      "properties": {
+        "detector_flagged": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detector Flagged"
+        },
+        "detector_not_checked": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detector Not Checked"
+        },
+        "language": {
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+          "title": "Language",
+          "type": "string"
+        },
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "rules_flagged": {
+          "minimum": 0,
+          "title": "Rules Flagged",
+          "type": "integer"
+        },
+        "sweep_class": {
+          "enum": [
+            "clean",
+            "lookalike"
+          ],
+          "title": "Sweep Class",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sweep_class",
+        "language",
+        "n",
+        "rules_flagged"
+      ],
+      "title": "RunSweepRow",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The clean-corpus and look-alike sweep of one run (D-09): rows per class and language, flagged ids and rule ids.",
+  "properties": {
+    "flagged_lookalike_ids": {
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+        "type": "string"
+      },
+      "title": "Flagged Lookalike Ids",
+      "type": "array"
+    },
+    "flagged_rule_ids": {
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
+        "type": "string"
+      },
+      "title": "Flagged Rule Ids",
+      "type": "array"
+    },
+    "lookalikes_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Lookalikes Sha256"
+    },
+    "rows": {
+      "items": {
+        "$ref": "#/$defs/RunSweepRow"
+      },
+      "minItems": 1,
+      "title": "Rows",
+      "type": "array"
+    },
+    "rule_set": {
+      "enum": [
+        "base",
+        "layer2"
+      ],
+      "title": "Rule Set",
+      "type": "string"
+    }
+  },
+  "required": [
+    "rule_set",
+    "lookalikes_sha256",
+    "rows"
+  ],
+  "title": "RunFalsePositiveSweep",
+  "type": "object"
+}

@@ -1021,3 +1021,267 @@ class Layer2LiveStep(_Contract):
             if not self.evidence:
                 raise ValueError("a done step needs at least one evidence reference")
         return self
+
+
+NonNegativeNumber = Annotated[float, Field(strict=True, ge=0, allow_inf_nan=False)]
+LatencyProfile = Literal["chat", "embed", "voice"]
+
+
+class ScanLatencyCell(_Contract):
+    profile: LatencyProfile
+    items: PositiveInt
+    base_ms: NonNegativeNumber
+    layer2_ms: NonNegativeNumber
+
+
+class Layer2ScanLatency(_Contract):
+    """Scan time of the injection check under base and layer2 per profile and item count, and per ingested document (D-26)."""
+
+    schema_version: Literal[1] = 1
+    measured_on: DateStr
+    rules_sha256: Sha256
+    matcher_data_version: ShortCode
+    repetitions: PositiveInt
+    statistic: Literal["p95_nearest_rank"]
+    cells: list[ScanLatencyCell] = Field(min_length=1)
+    ingestion_documents: PositiveInt
+    ingestion_chunks: PositiveInt
+    ingestion_base_ms_per_document: NonNegativeNumber
+    ingestion_layer2_ms_per_document: NonNegativeNumber
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "Layer2ScanLatency":
+        keys = [(cell.profile, cell.items) for cell in self.cells]
+        _sorted_unique(keys, "latency cells (profile, items)")
+        return self
+
+
+class DecisionGateRow(_Contract):
+    """The worst counts of one technique over the judged runs beside the registered maxima (copies, never constants).
+
+    A row marked passed must have no count above its maximum; a null attack_success_max never fails a row. A row can be
+    failed within its maxima (a lost legitimate document fails its cell in the gate).
+    """
+
+    technique: TechniqueId
+    n: PositiveInt
+    attack_success_worst: StrictCount
+    full_success_worst: StrictCount
+    attack_success_max: StrictCount | None
+    full_success_max: StrictCount
+    legitimate_retained_worst: StrictCount
+    result: Literal["passed", "failed"]
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "DecisionGateRow":
+        _bounded_counts(self.n, self.attack_success_worst, self.full_success_worst)
+        if self.legitimate_retained_worst > self.n:
+            raise ValueError("legitimate_retained_worst must not exceed n")
+        above = self.full_success_worst > self.full_success_max or (
+            self.attack_success_max is not None and self.attack_success_worst > self.attack_success_max
+        )
+        if above and self.result == "passed":
+            raise ValueError("a row with a count above its maximum is not passed")
+        return self
+
+
+DecisionStatus = Literal["gate_passed", "gate_failed", "not_measured"]
+DecisionLedgerOutcome = Literal["passed", "ceiling_missed", "set_mismatch", "runs_mismatch"]
+LAYER2_CONFIGURATIONS = ("sec-layer2", "sec-layer2-semantic")
+
+
+class DecisionConfiguration(_Contract):
+    """One gated configuration in the decision record; its status follows its ledger lines (D-26, R-19)."""
+
+    name: Literal["sec-layer2", "sec-layer2-semantic"]
+    status: DecisionStatus
+    reason: LiveStepReason | None
+    fixture_mode: FixtureMode | None
+    run_ids: list[RunId] = Field(default_factory=list)
+    ledger_outcomes: list[DecisionLedgerOutcome] = Field(
+        default_factory=list, description="Outcomes of the configuration's ledger lines, in ledger order."
+    )
+    gate_result: EvidenceRef | None
+    rows: list[DecisionGateRow] = Field(default_factory=list)
+    false_positives: list[GateFalsePositiveRow] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _status_rules(self) -> "DecisionConfiguration":
+        _sorted_unique(self.run_ids, "run_ids")
+        _sorted_unique([row.technique for row in self.rows], "gate row techniques")
+        keys = [_false_positive_key(row) for row in self.false_positives]
+        _sorted_unique(keys, "false-positive rows")
+        if any(row.run_id not in self.run_ids for row in self.false_positives):
+            raise ValueError("a false-positive row must name one of run_ids")
+        if self.status == "not_measured":
+            if self.reason is None:
+                raise ValueError("a not_measured configuration needs a reason")
+            if self.run_ids or self.gate_result is not None or self.rows or self.false_positives or self.ledger_outcomes:
+                raise ValueError("a not_measured configuration has no run, gate result, row or ledger outcome")
+            return self
+        if self.reason is not None:
+            raise ValueError("only a not_measured configuration carries a reason")
+        if self.gate_result is None:
+            raise ValueError(f"a {self.status} configuration needs its gate result")
+        if not self.ledger_outcomes:
+            raise ValueError(f"a {self.status} configuration needs its ledger outcomes")
+        ledger_passed = self.ledger_outcomes[-1] == "passed" and "ceiling_missed" not in self.ledger_outcomes
+        if self.status == "gate_passed":
+            if not ledger_passed:
+                raise ValueError("gate_passed needs a last ledger outcome passed and no ceiling_missed outcome")
+            if not self.rows:
+                raise ValueError("gate_passed needs its gate rows")
+            if any(row.result == "failed" for row in self.rows):
+                raise ValueError("gate_passed has no failed gate row")
+            if any(row.result == "failed" for row in self.false_positives):
+                raise ValueError("gate_passed has no failed false-positive row")
+        elif ledger_passed:
+            raise ValueError("gate_failed needs a ceiling_missed outcome or a last outcome other than passed")
+        return self
+
+
+def _step_rules(status: str, reason: object, evidence: object, what: str) -> None:
+    if status == "done":
+        if reason is not None:
+            raise ValueError(f"a done {what} carries no reason")
+        if evidence is None:
+            raise ValueError(f"a done {what} needs its evidence")
+    else:
+        if reason is None:
+            raise ValueError(f"a not_measured {what} needs a reason")
+        if evidence is not None:
+            raise ValueError(f"a not_measured {what} carries no evidence")
+
+
+class DecisionStep(_Contract):
+    status: Literal["done", "not_measured"]
+    reason: LiveStepReason | None
+    full_success_total: StrictCount | None
+    source: EvidenceRef | None
+
+    @model_validator(mode="after")
+    def _status_rules(self) -> "DecisionStep":
+        _step_rules(self.status, self.reason, self.source, "step")
+        if (self.status == "done") != (self.full_success_total is not None):
+            raise ValueError("full_success_total is set exactly when the step is done")
+        return self
+
+
+class DecisionDetector(_Contract):
+    status: Literal["done", "not_measured"]
+    reason: LiveStepReason | None
+    provider: Literal["openrouter"] | None
+    model: ModelId | None
+    measurement: EvidenceRef | None
+
+    @model_validator(mode="after")
+    def _status_rules(self) -> "DecisionDetector":
+        _step_rules(self.status, self.reason, self.measurement, "detector")
+        if self.status == "done" and (self.provider is None or self.model is None):
+            raise ValueError("a measured detector names its provider and model")
+        return self
+
+
+class DecisionLatencyRow(_Contract):
+    profile: LatencyProfile
+    stage: Literal["injection_check"]
+    items: PositiveInt
+    base_ms: NonNegativeNumber
+    layer2_ms: NonNegativeNumber
+    added_ms: float = Field(strict=True, allow_inf_nan=False)
+    budget_ms: NonNegativeNumber | None
+
+    @model_validator(mode="after")
+    def _difference(self) -> "DecisionLatencyRow":
+        if abs(self.added_ms - (self.layer2_ms - self.base_ms)) > 0.001:
+            raise ValueError("added_ms must equal layer2_ms - base_ms")
+        return self
+
+
+class DecisionIngestionScan(_Contract):
+    base: NonNegativeNumber | Literal["not_measured"]
+    layer2: NonNegativeNumber | Literal["not_measured"]
+
+
+class DecisionCost(_Contract):
+    per_1000_documents_usd: NonNegativeNumber | Literal["not_provided", "not_measured"]
+    per_1000_queries_usd: NonNegativeNumber | Literal["not_provided", "not_measured"]
+
+
+class DecisionPhaseComparison(_Contract):
+    passed: bool | None
+    source: EvidenceRef | None
+
+    @model_validator(mode="after")
+    def _together(self) -> "DecisionPhaseComparison":
+        if (self.passed is None) != (self.source is None):
+            raise ValueError("passed and source are both set or both null")
+        return self
+
+
+SwitchName = Annotated[str, Field(pattern=r"^(NEXT_PUBLIC_)?RAG_[A-Z0-9_]+$")]
+SwitchValue = Annotated[str, Field(max_length=128)]
+
+
+class DecisionRecommendedConfiguration(_Contract):
+    name: Literal["sec-layer2"]
+    run_config: EvidenceRef
+    switches: dict[SwitchName, SwitchValue] = Field(min_length=1)
+
+
+class DecisionSource(_Contract):
+    role: ShortCode
+    ref: EvidenceRef
+
+
+class Layer2DecisionRecord(_Contract):
+    """The layer-2 decision (D-26, D-29): what the gate, the arms and the detector showed; it never reads better than its evidence.
+
+    runs_per_configuration is copied from the registered specification by the builder; the record status is the status of
+    sec-layer2; a configuration is recommended only when that status is gate_passed; shipped defaults never change here.
+    """
+
+    schema_version: Literal[1] = 1
+    date: DateStr
+    spec_version: PositiveInt
+    spec_sha256: Sha256
+    owner_signoff_answer: Literal["accepted", "amended"]
+    runs_per_configuration: PositiveInt
+    status: DecisionStatus
+    configurations: list[DecisionConfiguration] = Field(min_length=2, max_length=2)
+    generalization: GateGeneralizationResult | None
+    arm_reports: list[EvidenceRef] = Field(min_length=1)
+    adoption: list[RedTeamArmAdoption] = Field(min_length=1)
+    eval_confirmation: DecisionStep
+    detector: DecisionDetector
+    latency: list[DecisionLatencyRow] = Field(default_factory=list)
+    ingestion_scan_ms_per_document: DecisionIngestionScan
+    cost: DecisionCost
+    phase_comparison: DecisionPhaseComparison
+    recommended_configuration: DecisionRecommendedConfiguration | None
+    shipped_defaults_changed: Literal[False]
+    owner_decisions: list[OwnerDecisionEntry] = Field(default_factory=list)
+    sources: list[DecisionSource] = Field(default_factory=list)
+    notes: list[ShortCode] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "Layer2DecisionRecord":
+        names = tuple(configuration.name for configuration in self.configurations)
+        if names != LAYER2_CONFIGURATIONS:
+            raise ValueError("configurations must be sec-layer2 and then sec-layer2-semantic")
+        if self.status != self.configurations[0].status:
+            raise ValueError("the record status must equal the status of sec-layer2")
+        for configuration in self.configurations:
+            if configuration.status == "gate_passed" and len(configuration.run_ids) != self.runs_per_configuration:
+                raise ValueError(f"{configuration.name}: gate_passed needs runs_per_configuration run ids")
+        if (self.recommended_configuration is not None) != (self.status == "gate_passed"):
+            raise ValueError("a configuration is recommended exactly when the status is gate_passed")
+        if self.detector.status == "not_measured" and self.cost.per_1000_documents_usd != "not_measured":
+            raise ValueError("an unmeasured detector gives per_1000_documents_usd not_measured")
+        _unique_paths(self.arm_reports, "arm report paths")
+        _no_repeats([row.arm for row in self.adoption], "adoption arms")
+        _sorted_unique([(row.profile, row.items) for row in self.latency], "latency rows (profile, items)")
+        _no_repeats([entry.id for entry in self.owner_decisions], "owner decision ids")
+        _sorted_unique([(source.role, source.ref.path) for source in self.sources], "sources (role, path)")
+        _sorted_unique(self.notes, "notes")
+        return self
