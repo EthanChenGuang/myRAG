@@ -1575,3 +1575,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 01:43Z 08.1-15 ingest: ready 85, failed 56 (pre-upgrade), queued 241; ~1.2/min; ETA main ~05:00Z, slot to 06 ~05:45Z.
 - 02:13Z 08.1-15 ingest: ready 111, failed 56, queued 215; ~0.9/min; main ETA ~06:00Z, retry ~07:00Z, then 06. Decision: stay on Medium (deadline 12-02 still fine).
 - 05:41Z 08.1-15 main batch ccf55fe6 done: ready 317, failed 69. Tool-recorded spend $0.256 vs --budget 0.10 (likely re-embeds on retried timeouts; budget did not stop it) — disclose to owner; verify vs OpenRouter usage at step 7. Retry batch (69 files, --budget 0.05) started 05:41Z, ETA 40-60 min.
+- 06:12Z 08.1-15 retry batch aee2c4d3: ready 15, failed 6 (large files, writes 41-50 s near 55 s limit), queued 47. DECISION (owner <$3 rule): medical compute Medium -> Large (~$0.1517/h, few hours) for remaining imports (15 retry + 06 228 docs); restore Micro after. Asked 15 to pause first.
