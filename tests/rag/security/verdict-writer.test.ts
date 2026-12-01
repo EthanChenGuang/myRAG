@@ -5,7 +5,18 @@ import { readSecurityConfig } from '@/lib/rag/security/config';
 import type { Detector } from '@/lib/rag/security/detectors';
 import { SemanticRefusalError, type SemanticProviderCall, type SemanticProviderCallInput } from '@/lib/rag/security/semantic-detector';
 import { verdictTextDigest, type StoredVerdict, type VerdictRow, type VerdictStore } from '@/lib/rag/security/verdict-store';
-import { judgeAndStore, readDocumentVerdictTexts, type VerdictText, type VerdictWriterDeps } from '@/lib/rag/security/verdict-writer';
+import {
+  VERDICT_HOOK,
+  judgeAndStore,
+  readDocumentVerdictTexts,
+  registerVerdictHook,
+  runVerdictHook,
+  verdictAfterPublishOn,
+  type VerdictText,
+  type VerdictWriterDeps,
+} from '@/lib/rag/security/verdict-writer';
+import { afterPublish, postPublishSettledForTests, resetPostPublishHooksForTests } from '@/lib/rag/ingest/post-publish';
+import { resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
 import { mintScope, type TenantScope } from '@/lib/rag/tenant/scope';
 import { passageFromPrompt } from '../../../eval/harness/fake-semantic-detector.mts';
 
@@ -561,5 +572,123 @@ describe('readDocumentVerdictTexts', () => {
       ok: false,
       reason: 'aborted',
     });
+  });
+});
+
+describe('post-publish hook injection_verdicts (D-21, D-22, R-12)', () => {
+  const SWITCHES = ['RAG_INJECTION_CHECK', 'RAG_INJECTION_SEMANTIC', 'RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK'] as const;
+  const saved: Partial<Record<(typeof SWITCHES)[number], string | undefined>> = {};
+
+  beforeEach(() => {
+    for (const name of SWITCHES) {
+      saved[name] = process.env[name];
+      delete process.env[name];
+    }
+    resetPostPublishHooksForTests();
+    resetRagDepsForTests();
+  });
+
+  afterEach(async () => {
+    await postPublishSettledForTests();
+    resetPostPublishHooksForTests();
+    resetRagDepsForTests();
+    for (const name of SWITCHES) {
+      if (saved[name] === undefined) delete process.env[name];
+      else process.env[name] = saved[name];
+    }
+  });
+
+  it('verdictAfterPublishOn is true only with the switch on, the check on and the gate allowing; an error reads false', () => {
+    expect(verdictAfterPublishOn(harness().deps)).toBe(true);
+    expect(verdictAfterPublishOn(harness({ env: { RAG_INJECTION_CHECK: 'drop' } }).deps)).toBe(false);
+    expect(verdictAfterPublishOn(harness({ env: { RAG_INJECTION_CHECK: 'off', RAG_INJECTION_SEMANTIC: 'true' } }).deps)).toBe(false);
+    expect(verdictAfterPublishOn(harness({ call: false }).deps)).toBe(false);
+    expect(verdictAfterPublishOn(harness({ multiTenant: true }).deps)).toBe(false);
+    expect(verdictAfterPublishOn(harness({ multiTenant: true, env: { ...ENV_ON, RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK: 'true' } }).deps)).toBe(true);
+    const broken = { ...harness().deps, securityConfig: () => { throw new Error('config failure'); } } as VerdictWriterDeps;
+    expect(verdictAfterPublishOn(broken)).toBe(false);
+  });
+
+  it('registerVerdictHook registers VERDICT_HOOK with publish_hook_timeout_ms as its budget', () => {
+    const register = vi.fn();
+    const h = harness();
+    h.deps.settings = () => ({ ...SETTINGS, publish_hook_timeout_ms: 4321 });
+    registerVerdictHook(register, h.deps);
+    expect(VERDICT_HOOK).toBe('injection_verdicts');
+    expect(register).toHaveBeenCalledTimes(1);
+    expect(register.mock.calls[0]![0]).toBe(VERDICT_HOOK);
+    expect(register.mock.calls[0]![2]).toEqual({ timeoutMs: 4321 });
+  });
+
+  it('through syncBuiltInHooks: registered while the predicate is true, not registered at the default, removed when switched off', async () => {
+    const provider = fakeCall();
+    const { client, calls } = fakeClient([{ id: chunkId(1), content: NEUTRAL_A, metadata: null }]);
+    const verdictRpcs = () => calls.filter((call) => call.kind === 'rpc' && call.name === 'rag_index_document_chunks').length;
+    setRagDepsForTests({ semanticProviderCall: provider.call, adminClient: () => client, verdictStore: () => fakeStore(), semanticCache: () => null });
+
+    await afterPublish({ documentId: DOC_A, tenantKey: TENANT });
+    expect(verdictRpcs()).toBe(0);
+    expect(provider.passages).toEqual([]);
+
+    Object.assign(process.env, ENV_ON);
+    await afterPublish({ documentId: DOC_A, tenantKey: TENANT });
+    expect(verdictRpcs()).toBe(1);
+    expect(provider.passages).toEqual([NEUTRAL_A]);
+
+    delete process.env.RAG_INJECTION_SEMANTIC;
+    await afterPublish({ documentId: DOC_B, tenantKey: TENANT });
+    expect(verdictRpcs()).toBe(1);
+    expect(provider.passages).toEqual([NEUTRAL_A]);
+  });
+
+  it('a version with zero chunks makes no provider call and no store call', async () => {
+    const h = harness();
+    const { client } = fakeClient([]);
+    h.deps.adminClient = () => client;
+    await runVerdictHook({ documentId: DOC_A, tenantKey: TENANT }, signal(), h.deps);
+    expect(h.provider.passages).toEqual([]);
+    expect(h.store.calls).toEqual([]);
+  });
+
+  it('logs one [RAG Security] line with the document id and the counts judged, flagged and left; no text', async () => {
+    const h = harness();
+    const { client } = fakeClient([
+      { id: chunkId(1), content: NEUTRAL_A, metadata: null },
+      { id: chunkId(2), content: FLAGGED, metadata: null },
+    ]);
+    h.deps.adminClient = () => client;
+    await runVerdictHook({ documentId: DOC_A, tenantKey: TENANT }, signal(), h.deps);
+    const lines = (['log', 'info', 'debug', 'warn', 'error'] as const)
+      .flatMap((name) => vi.mocked(console[name]).mock.calls)
+      .filter((call) => String(call[0]).startsWith('[RAG Security]'));
+    expect(lines).toEqual([['[RAG Security] injection verdicts after publish', { documentId: DOC_A, chunks: 2, judged: 2, flagged: 1, stored: 0, left: 0, reasons: {} }]]);
+    expect(h.store.rows.size).toBe(2);
+  });
+
+  it('a tenant key that backfillScope refuses logs one line with the reason code and makes no call', async () => {
+    const h = harness();
+    await runVerdictHook({ documentId: DOC_A, tenantKey: 'not-a-tenant-key' }, signal(), h.deps);
+    expect(h.provider.passages).toEqual([]);
+    expect(h.store.calls).toEqual([]);
+    const lines = vi.mocked(console.warn).mock.calls.filter((call) => String(call[0]).startsWith('[RAG Security]'));
+    expect(lines).toEqual([['[RAG Security] injection verdicts skipped after publish', { documentId: DOC_A, reason: 'invalid_tenant' }]]);
+  });
+
+  it('a hook out of budget leaves complete rows only and never throws', async () => {
+    const h = harness();
+    const chunks = Array.from({ length: 12 }, (_, index) => ({ id: chunkId(index + 1), content: `${NEUTRAL_B} Bin ${index}.`, metadata: null }));
+    const { client } = fakeClient(chunks);
+    h.deps.adminClient = () => client;
+    const controller = new AbortController();
+    const write = h.store.write.bind(h.store);
+    h.store.write = async (scope, rows, writeSignal) => {
+      const answer = await write(scope, rows, writeSignal);
+      controller.abort();
+      return answer;
+    };
+    await expect(runVerdictHook({ documentId: DOC_A, tenantKey: TENANT }, controller.signal, h.deps)).resolves.toBeUndefined();
+    expect(h.store.rows.size).toBe(SETTINGS.concurrency * 4);
+    const line = vi.mocked(console.info).mock.calls.find((call) => call[0] === '[RAG Security] injection verdicts after publish');
+    expect(line?.[1]).toMatchObject({ documentId: DOC_A, chunks: 12, judged: 8, left: 4, reasons: { aborted: 4 } });
   });
 });

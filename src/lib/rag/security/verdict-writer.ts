@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SemanticCache } from '../cache/types';
+import type { PostPublishEvent } from '../ingest/post-publish';
+import { backfillScope, type BackfillScopeAdmin, type BackfillScopeResult } from '../tenant/backfill-scope';
 import type { TenantScope } from '../tenant/scope';
 import type { SecurityConfig } from './config';
 import type { Detector } from './detectors';
@@ -312,4 +314,68 @@ export async function readDocumentVerdictTexts(
     return failure();
   }
   return { ok: true, texts };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Publish path (D-21, D-22): a post-publish hook while the switch is on, the check is on and the gate allows.
+
+export const VERDICT_HOOK = 'injection_verdicts';
+
+/** True only while RAG_INJECTION_SEMANTIC is on, RAG_INJECTION_CHECK is not off and semanticAllowed allows; any error reads false. */
+export function verdictAfterPublishOn(deps: VerdictWriterDeps): boolean {
+  try {
+    const security = deps.securityConfig();
+    if (security.semantic !== true || security.injectionCheck === 'off') return false;
+    return semanticAllowed(gateSettings(deps)).allowed;
+  } catch {
+    return false;
+  }
+}
+
+type Register = (name: string, run: (event: PostPublishEvent, signal: AbortSignal) => Promise<void>, options: { timeoutMs: number }) => void;
+
+async function resolveScope(tenantKey: string, deps: VerdictWriterDeps, signal: AbortSignal): Promise<BackfillScopeResult> {
+  let admin: BackfillScopeAdmin | null;
+  try {
+    admin = deps.adminClient();
+  } catch {
+    admin = null;
+  }
+  return backfillScope(tenantKey, { admin, signal });
+}
+
+/** The hook body: judges the chunks of the version that became current and logs one line with ids and counts; never throws. */
+export async function runVerdictHook(event: PostPublishEvent, signal: AbortSignal, deps: VerdictWriterDeps): Promise<void> {
+  try {
+    if (!verdictAfterPublishOn(deps)) return;
+    const scoped = await resolveScope(event.tenantKey, deps, signal);
+    if (!scoped.ok) {
+      console.warn(`${TAG} injection verdicts skipped after publish`, { documentId: event.documentId, reason: scoped.reason });
+      return;
+    }
+    const read = await readDocumentVerdictTexts({ tenantKey: event.tenantKey, documentId: event.documentId, signal }, deps);
+    if (!read.ok) {
+      console.warn(`${TAG} injection verdicts skipped after publish`, { documentId: event.documentId, reason: `chunks_${read.reason}` });
+      return;
+    }
+    if (read.texts.length === 0) return;
+    const result = await judgeAndStore({ scope: scoped.scope, texts: read.texts, signal, log: false }, deps);
+    console.info(`${TAG} injection verdicts after publish`, {
+      documentId: event.documentId,
+      chunks: read.texts.length,
+      judged: result.judged,
+      flagged: result.flagged,
+      stored: result.stored,
+      left: Math.max(0, result.distinct - result.stored - result.written),
+      ...(result.refused ? { refused: result.refused } : {}),
+      reasons: result.reasons,
+    });
+  } catch {
+    // the hook never fails the publish; runOne logs its own timeout
+  }
+}
+
+/** Registers the hook with the detector's publish_hook_timeout_ms as its own budget. */
+export function registerVerdictHook(register: Register, deps: VerdictWriterDeps): void {
+  register(VERDICT_HOOK, (event, signal) => runVerdictHook(event, signal, deps), { timeoutMs: deps.settings().publish_hook_timeout_ms });
 }
