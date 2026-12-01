@@ -146,7 +146,29 @@ function boundHistory(history: HistoryTurn[]): HistoryTurn[] {
 
 export type RAGFailureReason = 'unauthorized' | 'unavailable' | 'error';
 
-export type RAGQueryResult = ({ ok: true; serverQueryRewrite: boolean } & RAGResponse) | { ok: false; reason: RAGFailureReason };
+/** 05.2.1 WR-05: the prompt budget refused the turn; `message` is the server's registry text in the answer language. */
+export interface RAGPromptTooLong {
+    ok: false;
+    reason: 'prompt_too_long';
+    message: string;
+}
+
+export type RAGQueryResult =
+    | ({ ok: true; serverQueryRewrite: boolean } & RAGResponse)
+    | { ok: false; reason: RAGFailureReason }
+    | RAGPromptTooLong;
+
+const MAX_PROMPT_TOO_LONG_MESSAGE = 500;
+
+/** A 413 with error prompt_budget_exceeded and a usable message; any other shape is an ordinary failure. */
+function promptTooLong(error: unknown): RAGPromptTooLong | null {
+    if (!axios.isAxiosError(error) || error.response?.status !== 413) return null;
+    const data = error.response.data as { error?: unknown; message?: unknown } | undefined;
+    if (!data || data.error !== 'prompt_budget_exceeded') return null;
+    const message = typeof data.message === 'string' ? data.message.trim() : '';
+    if (message.length === 0 || message.length > MAX_PROMPT_TOO_LONG_MESSAGE) return null;
+    return { ok: false, reason: 'prompt_too_long', message };
+}
 
 function classifyFailure(error: unknown): RAGFailureReason {
     const status = axios.isAxiosError(error) ? error.response?.status : undefined;
@@ -346,6 +368,11 @@ export class RAGClient {
             };
 
         } catch (error) {
+            const tooLong = promptTooLong(error);
+            if (tooLong) {
+                console.warn('[RAG] Prompt budget exceeded; the server message is spoken instead of the knowledge-base line');
+                return tooLong;
+            }
             const reason = classifyFailure(error);
             const status = axios.isAxiosError(error) ? error.response?.status : undefined;
             console.error('[RAG] Error querying internal API:', { reason, status, message: error instanceof Error ? error.message : String(error) });
