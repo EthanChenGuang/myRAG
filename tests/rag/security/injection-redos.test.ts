@@ -138,7 +138,7 @@ describe('adversarial scanning under layer2 (05.4-12, D-16)', () => {
 
   it(`scanText with bounded-gap layer2 rules stays within ${LIMIT_MS} ms per adversarial item`, () => {
     setInjectionRulesForTests(GAP_RULES);
-    const inputs = Object.entries(ADVERSARIAL).flatMap(([kind, entries]) => Object.entries(entries).map(([name, text]) => [`${kind}/${name}`, text] as const));
+    const inputs = Object.entries(ADVERSARIAL).flatMap(([kind, entries]) => Object.entries(entries).map(([name, text]): readonly [string, string] => [`${kind}/${name}`, text]));
     inputs.push(['near-miss gaps', fill('velnor plindo marvex trasku ')]);
     inputs.push(['zh near-miss gaps', fill('青石，青石，青石，')]);
     for (const [name, text] of inputs) {
