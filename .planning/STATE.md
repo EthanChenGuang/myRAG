@@ -2,14 +2,14 @@
 gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
-stopped_at: 2026-11-27 state sync from origin/main 00afa6d9 and ci/merge-train-39 c6f1b3f7; 704/833 plans have a SUMMARY on main, 42 only on a train branch, 10 only on an exec branch, 77 none; see Blockers/Concerns
-last_updated: "2026-11-30T12:00:00.000Z"
-state_head: 615b4af19e00854f57e0c4b167def024e4591aec
+stopped_at: 2026-12-01 state sync from origin/main 3330cc6d (train 58); 847/878 plans have a SUMMARY on main, none only on an exec, verify or quick branch, 31 none; see Blockers/Concerns
+last_updated: "2026-12-01T14:55:43.862Z"
+state_head: 1144bcfc6851d6326ada966623cd99f936675f92
 progress:
-  total_phases: 25
-  completed_phases: 12
-  total_plans: 833
-  completed_plans: 706
+  total_phases: 26
+  completed_phases: 14
+  total_plans: 878
+  completed_plans: 847
 package_legitimacy_03_1_04:
   approved_at: 2026-11-24
   lock_commit: 3e83978e482f67da5ce6d463f39251f3e21e8bf4
@@ -33,12 +33,11 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 
 ## Current Position
 
-State sync 2026-11-27 (quick 261127-sync). Source of truth: `*-SUMMARY.md` existence on `origin/main` (00afa6d9), `origin/ci/merge-train-*` (base train 39 c6f1b3f7; train 40 also read) and `origin/exec/*`, `origin/verify/*`. Phase counts are in ROADMAP.md Progress; the per-plan list is in `.planning/quick/261127-sync-state-roadmap/261127-sync-SUMMARY.md`. Plan totals counted from PLAN.md files at train 39 (833).
+State sync 2026-12-01 (train 59). Source of truth: `*-SUMMARY.md` existence on `origin/main` (3330cc6d, train 58) against the PLAN.md files on main (878). Phase counts are in ROADMAP.md Progress.
 
-- **SUMMARY on main (704/833):** Phases 1, 2, 3.1, 3.2, 3.2.1, 4, 4.1, 4.1.1, 5, 5.1, 5.1.1 and 6.1 have a SUMMARY for every plan; the rest are partly done. A SUMMARY does not mean live checks passed (03.1-53 partial, 03.1-54 blocked, 05-26 partial, 05.1.1-23 halted, 05.1-18 and 05.1-25 skipped by owner, 04.1-09 closed-not-flipped, 04-43 live calibration open).
-- **Done, pending merge (not shipped):** train only (42): 04.2-33; 04.3-08..11, 14, 15, 23, 32, 41..49, 51, 52; 05.2.1-12, 16, 17, 21, 22; 05.3-48; 06.2-06, 10, 11, 12, 14..18, 20, 21, 27; 06.3-01..03; 07-42. Exec/verify branch only (11): 03.3-25; 06.2-19, 24, 36, 39; 06.3-06, 07, 10, 27; 07-28, 07-34 (SUMMARY on exec/07-28).
-- **No SUMMARY anywhere (76):** 03 follow-ups (03-48-FOLLOWUP-SECURITY-RPC, -RPC-2, -SETUP-IDEMPOTENT), 03.1.1-15, 03.3-26, 04.3-53/54, 04.4-15, 05.2-39/40, 05.2.1-20, 23..26, 05.3-49/50, 06-46, 06.2-13, 22, 23, 25, 26, 28..33, 35, 38, 06.3-04, 05, 08, 09, 11..23, 25, 26, 28, 29, 07-22, 23, 25..27, 29..33, 37..39, 43..52 (07-28 and 07-34 excepted above).
-- **Quick tasks:** 261127-acc, ras, sbd, sbh, tfs are on train 39 only; 261127-dta, rwa, cmt, irl and 2026-11-27-openrouter-fallback only on exec/quick-* (see Quick Tasks table).
+- **SUMMARY on main (847/878):** Phases 1, 2, 3.1, 3.2, 3.2.1, 4, 4.1, 4.1.1, 4.2, 5, 5.1, 5.1.1, 5.5 and 6.1 have a SUMMARY for every plan; the rest are partly done. A SUMMARY does not mean live checks passed (03.1-53 partial, 03.1-54 blocked, 05-26 partial, 05.1.1-23 halted, 05.1-18 and 05.1-25 skipped by owner, 04.1-09 closed-not-flipped, 04-43 live calibration open, 05.5 owner live checks open).
+- **Done, pending merge (not shipped):** none. No plan without a SUMMARY on main has one on an `exec/*`, `verify/*` or `quick/*` branch.
+- **No SUMMARY anywhere (31):** 03 follow-ups (03-48-FOLLOWUP-SECURITY-RPC, -RPC-2, -SETUP-IDEMPOTENT; their work is recorded under 03-48-SEC-RPC*, -SETUP-IDEMPOTENT summaries), 03.1.1-15, 03.3-26, 04.3-54, 04.4-15, 05.2-40, 05.2.1-25, 05.3-49, 50, 53..59, 06-46, 06.2-13, 33, 06.3-25, 26, 07-22, 23, 26, 29, 32, 33, 50, 56.
 - **Prod state (from `origin/ops/owner-actions` handoff, not verified here):** migrations applied through train 36 (and train 37 on 2026-11-27 ~20:10 UTC per the owner queue); `rag_access_group_settings.enforced = false`. Anything later: unknown.
 - **Phase 3.2 owner approvals (2026-11-25, given in advance):** 03.2-36 approved: python-docx 1.2.0, lxml 6.1.3 and defusedxml 0.7.1 as direct dependencies of the `hidden-text` extra, at the versions already in rag-sidecar/uv.lock. Any other version or package stops and asks again. 03.2-65 approved: the orchestrator applies migrations 0801–0810 to the live project itself through the Supabase tools when the plan is reached. 03.2-53: approved to proceed, but its items need real-world inputs (a LlamaCloud key, real scanned zh/it pages, a real terminal, and native-speaker reviewers). No script or model may mark golden items reviewed, so those items are recorded as not done until the owner supplies them.
 - **Owner rules (2026-11-25):** free options first, ask before paying; give a direct link whenever a key or dashboard setting is needed; merge trains go to main through PRs and merge automatically when the 8 checks pass; phases 3.1.1, 3.2, 4.1, 4.1.1, 4.2, 4.3, 5.1.1, 5.2, 5.3, 6.1 and 6.2 are held until the planning session releases them.
@@ -240,6 +239,7 @@ None yet.
 | 261128-w5v | General-site test corpus research (public documents and questions) | 2026-11-28 | 01dc1466 | [261128-w5v-general-test-corpus-research-public-gene](./quick/261128-w5v-general-test-corpus-research-public-gene/) |
 | 261128-woi | Voice keyword fallback speed: one RPC (migration 1016, trigram indexes, access-filter fix), candidates_in/out in stage_counts | 2026-11-29 | 568c49d6 | [261128-woi-voice-keyword-fallback-speed](./quick/261128-woi-voice-keyword-fallback-speed/) |
 | 261129-lgr | Eval-only voice_rank_candidates on voice-entry traces (unblocks 04.4-25); voice payload and logs unchanged | 2026-11-29 | deb66237 | [261129-lgr-voice-trace-candidates](./quick/261129-lgr-voice-trace-candidates/) |
+| 261201-kq7 | Pin the eval clock so date-relative items reproduce the committed baselines (2026-11-28) | 2026-12-01 | 1144bcfc | [261201-kq7-eval-pin-clock](./quick/261201-kq7-eval-pin-clock/) |
 
 ### Roadmap Evolution
 

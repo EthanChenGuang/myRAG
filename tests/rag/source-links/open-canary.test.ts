@@ -55,7 +55,7 @@ async function tuple(response: Response): Promise<ResponseTuple> {
 
 const REFUSAL: Omit<ResponseTuple, 'headers'> = {
   status: 303,
-  location: 'http://app.test/source-unavailable',
+  location: '/source-unavailable',
   cacheControl: 'private, no-store',
   body: '',
 };

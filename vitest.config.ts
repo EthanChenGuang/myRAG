@@ -1,6 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
+// Date-formatted UI baselines (sources panel uploadedAt) must not depend on the machine timezone.
+process.env.TZ = 'UTC';
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -9,6 +12,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    env: { TZ: 'UTC' },
     setupFiles: ['tests/setup-env.ts'],
     include: ['tests/**/*.test.ts'],
     testTimeout: 120000,

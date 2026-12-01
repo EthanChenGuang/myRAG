@@ -2666,9 +2666,7 @@ const TextPartRenderer = React.memo(({
 }) => {
   const rawTrim = part.text.trim();
   // Skip if original text is just JSON braces/brackets or whitespace
-  if (/^[\{\}\[\]\s]+$/.test(rawTrim)) {
-    return null;
-  }
+  const bracesOnly = /^[\{\}\[\]\s]+$/.test(rawTrim);
   const toolCleanedText = cleanToolCallMetadata(part.text);
   const cleanedText = markerCitations
     ? renderCitationMarkers(toolCleanedText, { citations: markerCitations, phase: markerPhase })
@@ -2718,6 +2716,7 @@ const TextPartRenderer = React.memo(({
     return formattedLines.join('\n').trim();
   }, [cleanedText, inlineSourcesEnabled]);
 
+  if (bracesOnly) return null;
   if (!cleanedText) return null;
   const shownText = sourceLinkTargets && sourceLinkTargets.length > 0 && inlineSourcesEnabled && markerPhase === 'final'
     ? linkSourceLines(displayText, sourceLinkTargets)
