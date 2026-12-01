@@ -60,7 +60,7 @@ from rag_sidecar.contracts.finetune import (
 
 from rag_eval.bounds import upper_bound
 from rag_eval.finetune import bundle, vectors_io
-from rag_eval.finetune.budget import Budget, estimate_tokens, prices_known
+from rag_eval.finetune.budget import Budget, SpendLedger, estimate_tokens, prices_known
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.encoders import (
     Encoder,
@@ -941,7 +941,7 @@ def run_mine(
             from rag_eval.finetune.llm import AnthropicQueryLLM
 
             llm = AnthropicQueryLLM(config)
-        meter = Budget(budget_usd, config.prices.judge)
+        meter = Budget(budget_usd, config.prices.judge, SpendLedger(run_dir, "mine_fn_audit"))
         try:
             audit = run_fn_audit(
                 mined,
@@ -956,7 +956,8 @@ def run_mine(
         except _BudgetStop:
             _print(
                 err,
-                f"[Finetune] mine stopped: budget (spent_usd={meter.spent_usd:.6f}); nothing written",
+                f"[Finetune] mine stopped: budget (spent_usd={meter.spent_usd:.6f} "
+                f"cumulative_spent_usd={meter.cumulative_usd:.6f}); nothing written",
             )
             return MineResult(EXIT_BUDGET)
         except (LLMCallFailed, LLMOutputInvalid) as exc:

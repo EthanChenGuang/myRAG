@@ -7,14 +7,17 @@ chunks go to queries.raw.jsonl (dev queries drive the trainer's evaluator); test
 are used only for offline evaluation (D-10, D-19).
 
 Cost control (D-06): a real run needs --budget-usd and both generator prices in finetune.json; each batch's cost is
-estimated before the call and the run stops cleanly (exit 5, stopped_reason budget) before the call that would cross the
-budget. --dry-run projects tokens and cost and calls nothing. Every accepted chunk result is cached under
+bounded before the call by its worst case (input plus max_tokens of output) and the run stops cleanly (exit 5,
+stopped_reason budget) before the call that could cross the budget; the budget caps the cumulative spend recorded in
+<bundle>/cache/spend.jsonl across runs. Batches are sized so the estimated output stays within 70% of max_tokens, and a
+truncated batch is split in two and retried. Chunks that stay without queries make the run incomplete (exit 1). --dry-run projects tokens and cost and calls nothing. Every accepted chunk result is cached under
 <bundle>/cache/generate/ keyed by sha256(content_hash|prompt_version|model), so a re-run resumes without calling the LLM
 for cached chunks. Output files are rewritten from the cache on every run. Stdout, stderr and the report carry counts,
 ids and codes only, never chunk or query text (D-31).
 """
 import argparse
 import hashlib
+from collections import deque
 import json
 import math
 import os
@@ -46,6 +49,7 @@ from rag_eval.finetune.budget import (
     DEFAULT_CHARS_PER_TOKEN,
     Budget,
     BudgetUnenforceable,
+    SpendLedger,
     estimate_tokens,
     prices_known,
     project,
@@ -70,8 +74,10 @@ CACHE_DIR = Path("cache") / "generate"
 CROSS_LANGUAGE_STYLE = "cross_language"
 CROSS_LANGUAGE_SALT = "ft-cross-language"
 CHUNK_OVERHEAD_CHARS = 80
-OUTPUT_TOKENS_PER_QUERY = 40
+OUTPUT_TOKENS_PER_QUERY = 60
+OUTPUT_CAP_SHARE = 0.7
 MAX_ITEMS_PER_BATCH = 2000
+LEDGER_COMMAND = "generate"
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -126,6 +132,7 @@ class GenerateReport(_Row):
     missing_chunks: int = Field(ge=0)
     llm_calls: int = Field(ge=0)
     invalid_batches: int = Field(ge=0)
+    split_batches: int = Field(ge=0)
     queries: dict[Literal["train_dev", "test"], int]
     cross_language_queries: int = Field(ge=0)
     dropped: dict[Literal["unknown_chunk_ref", "language", "style", "surplus"], int]
@@ -133,7 +140,8 @@ class GenerateReport(_Row):
     output_tokens: int = Field(ge=0)
     budget_usd: float = Field(ge=0)
     spent_usd: float = Field(ge=0)
-    stopped_reason: Literal["budget", "llm_error"] | None = None
+    cumulative_spent_usd: float = Field(ge=0)
+    stopped_reason: Literal["budget", "llm_error", "llm_invalid", "missing_chunks"] | None = None
     complete: bool
 
 
@@ -223,7 +231,11 @@ def _eligible(chunk: ExportedChunk, config: FinetuneConfig) -> bool:
 
 
 def _max_chunks_per_batch(config: FinetuneConfig) -> int:
-    return max(1, MAX_ITEMS_PER_BATCH // (config.generation.queries_per_chunk + 1))
+    """Chunks per batch so that the worst case (every chunk with a cross_language query) stays within
+    OUTPUT_CAP_SHARE of max_tokens at OUTPUT_TOKENS_PER_QUERY per tool item."""
+    per_chunk = config.generation.queries_per_chunk + 1
+    by_output = int(OUTPUT_CAP_SHARE * config.generation.max_tokens) // (OUTPUT_TOKENS_PER_QUERY * per_chunk)
+    return max(1, min(MAX_ITEMS_PER_BATCH // per_chunk, by_output))
 
 
 def plan_batches(chunks: Sequence[ExportedChunk], config: FinetuneConfig) -> list[list[ExportedChunk]]:
@@ -276,6 +288,12 @@ def estimate_batch_usage(batch: Sequence[ExportedChunk], config: FinetuneConfig)
     )
     queries = len(request.chunks) * len(request.styles) + sum(1 for chunk in request.chunks if chunk.cross_language)
     return Usage(input_tokens=input_tokens, output_tokens=queries * OUTPUT_TOKENS_PER_QUERY)
+
+
+def worst_case_batch_usage(batch: Sequence[ExportedChunk], config: FinetuneConfig) -> Usage:
+    """The most a batch can be billed: its input plus a response that runs to max_tokens."""
+    estimate = estimate_batch_usage(batch, config)
+    return Usage(input_tokens=estimate.input_tokens, output_tokens=config.generation.max_tokens)
 
 
 # --- cache ---------------------------------------------------------------------------------------------------------
@@ -427,7 +445,7 @@ def run_generate(
         return GenerateResult(EXIT_OK, projection={"input_tokens": projection.input_tokens, "output_tokens": projection.output_tokens, "cost_usd": projection.cost_usd})
 
     try:
-        meter = Budget(budget_usd, price)
+        meter = Budget(budget_usd, price, SpendLedger(run_dir, LEDGER_COMMAND))
     except (BudgetUnenforceable, ValueError) as exc:
         _print(err, f"[Finetune] generate refused: {str(exc).split(':')[0]}")
         return GenerateResult(EXIT_USAGE)
@@ -435,11 +453,13 @@ def run_generate(
         llm = AnthropicQueryLLM(config)
 
     dropped: Counter = Counter({reason: 0 for reason in DROP_REASONS})
-    llm_calls = invalid_batches = generated_chunks = 0
+    llm_calls = invalid_batches = split_batches = unrecovered_batches = generated_chunks = 0
     stopped_reason: str | None = None
     exit_code = EXIT_OK
-    for batch in batches:
-        if meter.would_exceed(estimate_batch_usage(batch, config)):
+    queue = deque(batches)
+    while queue:
+        batch = queue.popleft()
+        if meter.would_exceed(worst_case_batch_usage(batch, config)):
             stopped_reason = "budget"
             exit_code = EXIT_BUDGET
             break
@@ -450,6 +470,14 @@ def run_generate(
         except LLMOutputInvalid as exc:
             meter.charge(exc.usage)
             invalid_batches += 1
+            if exc.code == "truncated" and len(batch) > 1:
+                half = len(batch) // 2
+                queue.appendleft(batch[half:])
+                queue.appendleft(batch[:half])
+                split_batches += 1
+                _print(err, f"[Finetune] generate batch {llm_calls}: output_invalid truncated; split into 2 and retried")
+                continue
+            unrecovered_batches += 1
             _print(err, f"[Finetune] generate batch {llm_calls}: output_invalid {exc.code}")
             continue
         except LLMCallFailed as exc:
@@ -475,6 +503,13 @@ def run_generate(
     files.update({RAW_FILE: raw_sha, TEST_RAW_FILE: test_sha})
     bundle.write_manifest(run_dir, manifest.model_copy(update={"files": files}))
 
+    missing_chunks = sum(1 for chunk in eligible if chunk.chunk_id not in entries)
+    if stopped_reason is None and unrecovered_batches:
+        stopped_reason = "llm_invalid"
+    elif stopped_reason is None and missing_chunks:
+        stopped_reason = "missing_chunks"
+    if stopped_reason in ("llm_invalid", "missing_chunks"):
+        exit_code = EXIT_FAILED
     split_counts = Counter(chunk.split for chunk in eligible)
     report = GenerateReport(
         run_id=manifest.run_id,
@@ -485,9 +520,10 @@ def run_generate(
         skipped={"short": len(chunks) - len(eligible)},
         cached_chunks=cached_chunks,
         generated_chunks=generated_chunks,
-        missing_chunks=sum(1 for chunk in eligible if chunk.chunk_id not in entries),
+        missing_chunks=missing_chunks,
         llm_calls=llm_calls,
         invalid_batches=invalid_batches,
+        split_batches=split_batches,
         queries={"train_dev": len(train_dev), "test": len(test_rows)},
         cross_language_queries=sum(1 for row in train_dev + test_rows if row.style == CROSS_LANGUAGE_STYLE),
         dropped={reason: dropped[reason] for reason in DROP_REASONS},
@@ -495,6 +531,7 @@ def run_generate(
         output_tokens=meter.usage.output_tokens,
         budget_usd=meter.limit_usd,
         spent_usd=meter.spent_usd,
+        cumulative_spent_usd=meter.cumulative_usd,
         stopped_reason=stopped_reason,
         complete=stopped_reason is None,
     )
@@ -506,21 +543,32 @@ def run_generate(
         f"eligible_train={report.eligible['train']} eligible_dev={report.eligible['dev']} "
         f"eligible_test={report.eligible['test']} skipped_short={report.skipped['short']} "
         f"cached={report.cached_chunks} generated={report.generated_chunks} missing={report.missing_chunks} "
-        f"llm_calls={report.llm_calls} invalid_batches={report.invalid_batches} "
+        f"llm_calls={report.llm_calls} invalid_batches={report.invalid_batches} split_batches={report.split_batches} "
         f"queries_train_dev={report.queries['train_dev']} queries_test={report.queries['test']} "
         f"cross_language={report.cross_language_queries} "
         + " ".join(f"dropped_{reason}={count}" for reason, count in report.dropped.items())
-        + f" spent_usd={report.spent_usd:.6f} stopped={report.stopped_reason or 'none'}",
+        + f" spent_usd={report.spent_usd:.6f} cumulative_spent_usd={report.cumulative_spent_usd:.6f}"
+        f" stopped={report.stopped_reason or 'none'} complete={str(report.complete).lower()}",
     )
     if stopped_reason == "budget":
-        _print(err, "[Finetune] generate stopped: budget spent; re-run with a larger --budget-usd to resume from the cache")
+        _print(
+            err,
+            "[Finetune] generate stopped: budget spent; --budget-usd caps the cumulative spend on this bundle "
+            f"(cumulative_spent_usd={report.cumulative_spent_usd:.6f}); re-run with a higher cap to resume from the cache",
+        )
+    elif stopped_reason in ("llm_invalid", "missing_chunks"):
+        _print(
+            err,
+            f"[Finetune] generate incomplete: missing_chunks={missing_chunks} invalid_batches={invalid_batches}; "
+            "the output is partial and later steps must not run on it",
+        )
     return GenerateResult(exit_code, report=report)
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m rag_eval.finetune generate")
     parser.add_argument("--bundle", required=True, type=Path, help="run directory written by export")
-    parser.add_argument("--budget-usd", type=float, default=None, help="spend limit for this run (required without --dry-run)")
+    parser.add_argument("--budget-usd", type=float, default=None, help="cumulative spend cap on this bundle (required without --dry-run)")
     parser.add_argument("--dry-run", action="store_true", help="project tokens and cost, call nothing")
     parser.add_argument("--config", type=Path, default=None, help="finetune.json (default eval/config/finetune.json)")
     return parser

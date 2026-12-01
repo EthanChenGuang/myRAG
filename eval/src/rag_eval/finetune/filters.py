@@ -45,6 +45,7 @@ from rag_eval.finetune.budget import (
     DEFAULT_CHARS_PER_TOKEN,
     Budget,
     BudgetUnenforceable,
+    SpendLedger,
     estimate_tokens,
     prices_known,
     project,
@@ -498,7 +499,7 @@ def run_filter(
 
     if batches:
         try:
-            meter = Budget(budget_usd, price)
+            meter = Budget(budget_usd, price, SpendLedger(run_dir, "filter"))
         except (BudgetUnenforceable, ValueError) as exc:
             _print(err, f"[Finetune] filter refused: {str(exc).split(':')[0]}")
             return FilterResult(EXIT_USAGE)
@@ -509,8 +510,9 @@ def run_filter(
             if meter.would_exceed(estimate_judge_usage(batch, config)):
                 _print(
                     err,
-                    f"[Finetune] filter stopped: budget spent after {calls} judge calls (spent_usd={meter.spent_usd:.6f}); "
-                    "re-run with a larger --budget-usd to resume from the cache",
+                    f"[Finetune] filter stopped: budget spent after {calls} judge calls (spent_usd={meter.spent_usd:.6f} "
+                    f"cumulative_spent_usd={meter.cumulative_usd:.6f}); --budget-usd caps the cumulative spend on this "
+                    "bundle; re-run with a higher cap to resume from the cache",
                 )
                 return FilterResult(EXIT_BUDGET)
             calls += 1

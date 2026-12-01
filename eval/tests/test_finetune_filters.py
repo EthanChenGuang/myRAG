@@ -378,3 +378,14 @@ def test_filter_refuses_a_modified_raw_file(tmp_path, capsys):
 
 def test_filter_missing_bundle_exits_2(tmp_path):
     assert filters.main(["--bundle", str(tmp_path / "nope"), "--budget-usd", "1"], llm=_fake([]), config=_priced()) == 2
+
+
+def test_m2_filter_judge_spend_goes_to_the_bundle_ledger(tmp_path):
+    from rag_eval.finetune import budget
+
+    run_dir, _, _ = _filter_bundle(tmp_path)
+    fake = _fake([])
+    assert filters.run_filter(run_dir, budget_usd=1.0, llm=fake, config=_priced()).exit_code == 0
+    spent = budget.SpendLedger(run_dir, "filter").total_usd()
+    assert spent > 0
+    assert budget.SpendLedger(run_dir, "generate").total_usd() == 0
