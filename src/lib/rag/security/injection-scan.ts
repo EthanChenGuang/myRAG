@@ -436,7 +436,8 @@ export function scanText(text: string, options?: InjectionScanOptions): Injectio
   if (typeof text !== 'string') return EMPTY();
   if (options?.ruleSet === 'layer2') {
     if (text.length === 0 && !(options.carriers ?? []).some(usable)) return EMPTY();
-    const { truncated: _truncated, ...result } = scanLayer2(text, loadedRules.compiled, options);
+    const result = scanLayer2(text, loadedRules.compiled, options);
+    delete result.truncated;
     return result;
   }
   if (text.length === 0) return EMPTY();

@@ -72,7 +72,8 @@ describe('committed matcher data (05.4-10)', () => {
     }
     for (const [from, to] of Object.entries(views.lookalikes)) {
       expect(to).toMatch(/^[A-Za-z]$/);
-      expect(from).not.toMatch(/^[\x00-\x7f]$/);
+      expect([...from]).toHaveLength(1);
+      expect(from.codePointAt(0)).toBeGreaterThan(0x7f);
     }
   });
 
