@@ -118,6 +118,10 @@ BEGIN
     REVOKE ALL ON FUNCTION public.rag_approve_upload(uuid, uuid) FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.rag_approve_upload(uuid, uuid) TO service_role;
   END IF;
+  IF to_regprocedure('public.rag_batch_budget_state(uuid)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_batch_budget_state(uuid) FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_batch_budget_state(uuid) TO service_role;
+  END IF;
   IF to_regprocedure('public.rag_batch_has_room(uuid)') IS NOT NULL THEN
     REVOKE ALL ON FUNCTION public.rag_batch_has_room(uuid) FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.rag_batch_has_room(uuid) TO service_role;

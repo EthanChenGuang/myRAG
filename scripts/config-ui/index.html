@@ -9367,6 +9367,14 @@
                                         </div>
 
                                         <div class="form-control mb-4">
+                                            <label class="label" for="RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS">
+                                                <span class="label-text">Callback read timeout (seconds)</span>
+                                            </label>
+                                            <input type="number" min="1" max="3600" step="1" placeholder="55" id="RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS" name="RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS" inputmode="numeric" autocomplete="off"
+                                                class="input input-bordered w-full">
+                                        </div>
+
+                                        <div class="form-control mb-4">
                                             <label class="label" for="RAG_INGEST_MAINTENANCE">
                                                 <span class="label-text">Maintenance loop</span>
                                             </label>
@@ -9389,6 +9397,16 @@
                                                 <span class="label-text">Progressive publish</span>
                                             </label>
                                             <select id="RAG_PARSE_PROGRESSIVE" name="RAG_PARSE_PROGRESSIVE" translate="no" class="select select-bordered w-full">
+                                                <option value="false">false</option>
+                                                <option value="true">true</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="form-control mb-4">
+                                            <label class="label" for="RAG_INGEST_EMBED_CHECKPOINT">
+                                                <span class="label-text">Embedding checkpoint</span>
+                                            </label>
+                                            <select id="RAG_INGEST_EMBED_CHECKPOINT" name="RAG_INGEST_EMBED_CHECKPOINT" translate="no" class="select select-bordered w-full">
                                                 <option value="false">false</option>
                                                 <option value="true">true</option>
                                             </select>

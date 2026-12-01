@@ -1541,6 +1541,17 @@
       "default": "90"
     },
     {
+      "name": "RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "sidecar",
+      "label": "Callback read timeout (seconds)",
+      "type": "number",
+      "requires": [],
+      "default": "55"
+    },
+    {
       "name": "RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS",
       "status": "managed",
       "knownGaps": [],
@@ -2250,6 +2261,17 @@
       "ragAffecting": true,
       "group": "data",
       "label": "Progressive publishing",
+      "type": "bool",
+      "requires": [],
+      "default": "false"
+    },
+    {
+      "name": "RAG_INGEST_EMBED_CHECKPOINT",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "data",
+      "label": "Embedding checkpoint",
       "type": "bool",
       "requires": [],
       "default": "false"

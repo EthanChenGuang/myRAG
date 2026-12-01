@@ -378,6 +378,14 @@
       "side": "query"
     },
     {
+      "name": "RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS",
+      "side": "query"
+    },
+    {
+      "name": "RAG_INGEST_EMBED_CHECKPOINT",
+      "side": "query"
+    },
+    {
       "name": "RAG_INGEST_JOB_RETENTION_DAYS",
       "side": "query"
     },
