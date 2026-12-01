@@ -22,6 +22,7 @@ import {
   semanticSettingsFrom,
   type SemanticProviderCall,
 } from './security/semantic-detector';
+import { createVerdictStore, type VerdictStore } from './security/verdict-store';
 import { createQueryLlm, type QueryLlm } from './query/llm';
 import type { RpcClient } from './backend/supabase-rpc';
 import { createSemanticCacheBackend, getSemanticCache, type SemanticCacheIo } from './cache/index';
@@ -56,6 +57,8 @@ export interface RagDeps {
   semanticProviderCall: SemanticProviderCall | null;
   /** The semantic detector over semanticProviderCall; its gate re-checks semanticAllowed before every call. */
   semanticDetector: () => Detector;
+  /** D-21: the semantic verdict store on the service-role client; answers unavailable without one. */
+  verdictStore: () => VerdictStore;
   /** The only way pipeline code reaches the query LLM (D-13); tests and eval inject the deterministic fake. */
   queryLlm: () => QueryLlm;
   fetch: typeof fetch;
@@ -245,6 +248,15 @@ const defaults: RagDeps = {
       providerVersion: semanticProviderVersionOf(call),
       gate: () => semanticSettingsFrom(getRagDeps().securityConfig(), isMultiTenant(), call !== null),
     });
+  },
+  verdictStore: () => {
+    let db: RpcClient | null = null;
+    try {
+      db = getRagDeps().adminClient() as unknown as RpcClient | null;
+    } catch {
+      db = null;
+    }
+    return createVerdictStore(db);
   },
   queryLlm: defaultQueryLlmClient,
   fetch: globalThis.fetch.bind(globalThis),
