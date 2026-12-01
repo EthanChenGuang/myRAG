@@ -287,6 +287,8 @@ target ref8: e9539992
 | 2026-12-01T18:28:05Z | GET | storage, private eval bucket (service role, read) | fourth sitting: restore of the split record addendum | 200 |
 | 2026-12-01T18:28:06Z | GET | storage, private eval bucket (service role, read) | fourth sitting: restore of the v2 addition manifest (sha256 d4af939c…, matches; 228 lines) | 200 |
 | 2026-12-01T18:28:13Z to 2026-12-01T18:28:36Z | GET | storage, private eval bucket (service role, read) | fourth sitting: restore of the 228 addition PDFs (228 calls, six in parallel; every sha256 matches its upload row below) | 200 (all 228) |
+| 2026-12-01T18:43:16Z | PATCH | management API, billing addons of the medical project | fourth sitting: compute to Large (ci_large) under the owner's words of 18:32:30Z in this session ("允许把医疗库算力调到 Large，继续 08.1-06 的 Part B 和 C"), orchestrator go for the resize only | 200 |
+| 2026-12-01T18:44:06Z | GET | management API, project status (polled from 18:43:25Z) | fourth sitting: RESIZING from 18:43:33Z, ACTIVE_HEALTHY at 18:44:06Z, addon ci_large | 200 |
 
 ## Uploads to the private eval bucket (D-46, prefix `medical/phase-08.1/`, no overwrite; Part 0 of the run sheet, allowed by the owner on 2026-11-30)
 
