@@ -9,7 +9,8 @@ The command reads <bundle>/queries.raw.jsonl and queries.test.raw.jsonl (written
 the rules, (d) the LLM answerability judge (D-07d) sees only the surviving (query, chunk) pairs, in batches, under the
 budget meter; a verdict that is not answerable or below `judge_min_confidence` drops the query. Verdicts are cached under
 <bundle>/cache/judge/ keyed by sha256(query|chunk content_hash|prompt_version|model), so a run stopped by the budget
-resumes without calling the judge again for judged pairs. A stopped or incomplete run writes no kept file and no report.
+resumes without calling the judge again for judged pairs. A failed judge call is retried and charged as in `generate`, and
+a run other than --dry-run holds the bundle lock. A stopped or incomplete run writes no kept file and no report.
 (e) Round-trip consistency needs production query vectors and lives in `mine --round-trip-k` (06.1-11): the report
 records round_trip: not_applied. --skip-judge is accepted only with --fixture and is recorded in the report. Stdout,
 stderr and the report carry counts and codes only, never query or chunk text (D-31).
@@ -44,8 +45,12 @@ from rag_eval.finetune import bundle
 from rag_eval.finetune.budget import (
     DEFAULT_CHARS_PER_TOKEN,
     Budget,
+    BudgetStop,
     BudgetUnenforceable,
+    BundleLocked,
     SpendLedger,
+    bundle_lock,
+    charged_call,
     estimate_tokens,
     prices_known,
     project,
@@ -445,8 +450,37 @@ def run_filter(
     out: TextIO | None = None,
     err: TextIO | None = None,
 ) -> FilterResult:
+    """A dry run reads only; any other run holds the bundle lock for its whole length (M2)."""
     out = out or sys.stdout
     err = err or sys.stderr
+    kwargs = dict(
+        budget_usd=budget_usd, skip_judge=skip_judge, fixture=fixture, dry_run=dry_run, llm=llm, config=config,
+        golden=golden, golden_paths=golden_paths, out=out, err=err,
+    )
+    if dry_run:
+        return _run_filter(run_dir, **kwargs)
+    try:
+        with bundle_lock(Path(run_dir)):
+            return _run_filter(run_dir, **kwargs)
+    except BundleLocked:
+        _print(err, "[Finetune] filter refused: bundle_locked (another run holds this bundle)")
+        return FilterResult(EXIT_FAILED)
+
+
+def _run_filter(
+    run_dir: Path,
+    *,
+    budget_usd: float | None,
+    skip_judge: bool,
+    fixture: bool,
+    dry_run: bool,
+    llm: QueryLLM | None,
+    config: FinetuneConfig | None,
+    golden: GoldenIndex | None,
+    golden_paths: Sequence[Path] | None,
+    out: TextIO,
+    err: TextIO,
+) -> FilterResult:
     config = config or load_finetune_config()
     price = config.prices.judge
     run_dir = Path(run_dir)
@@ -514,7 +548,14 @@ def run_filter(
             llm = AnthropicQueryLLM(config)
         calls = invalid = 0
         for batch in batches:
-            if meter.would_exceed(estimate_judge_usage(batch, config)):
+            items = [_judge_item(ref, c) for ref, c in enumerate(batch)]
+            try:
+                result = charged_call(
+                    meter,
+                    estimate_judge_usage(batch, config),
+                    lambda items=items: llm.judge_answerability(items, prompt_version=config.prompts.judge),
+                )
+            except BudgetStop:
                 _print(
                     err,
                     f"[Finetune] filter stopped: budget spent after {calls} judge calls (spent_usd={meter.spent_usd:.6f} "
@@ -522,20 +563,15 @@ def run_filter(
                     "bundle; re-run with a higher cap to resume from the cache",
                 )
                 return FilterResult(EXIT_BUDGET)
-            calls += 1
-            try:
-                result = llm.judge_answerability(
-                    [_judge_item(ref, c) for ref, c in enumerate(batch)], prompt_version=config.prompts.judge
-                )
             except LLMOutputInvalid as exc:
-                meter.charge(exc.usage)
+                calls += 1
                 invalid += 1
                 _print(err, f"[Finetune] filter judge batch {calls}: output_invalid {exc.code}")
                 continue
             except LLMCallFailed as exc:
                 _print(err, f"[Finetune] filter stopped: {exc}")
                 return FilterResult(EXIT_FAILED)
-            meter.charge(result.usage)
+            calls += 1
             if len(result.verdicts) != len(batch):
                 invalid += 1
                 _print(err, f"[Finetune] filter judge batch {calls}: output_invalid judge_refs_mismatch")

@@ -4,7 +4,8 @@
 an `AnswerabilityVerdict` per item, both through forced tool use with the Pydantic JSON Schema as the tool input schema
 (the pattern of draft/claude_drafter.py). `AnthropicQueryLLM` is the real implementation; model ids come from
 eval/config/finetune.json. The anthropic package is imported only when a client is built, and the API key is read from
-ANTHROPIC_API_KEY at call time and scrubbed from every error. Chunk text is escaped inside numbered delimiters and the
+ANTHROPIC_API_KEY at call time and scrubbed from every error. The SDK's own retries are off (max_retries=0): a retry is made
+by the caller through budget.charged_call, so every attempt is checked against the budget and charged. Chunk text is escaped inside numbered delimiters and the
 system prompt tells the model to treat it as data; exceptions carry codes, never chunk or query text.
 """
 import html
@@ -91,7 +92,32 @@ class LLMOutputInvalid(Exception):
 
 
 class LLMCallFailed(Exception):
-    """The call could not be made or the provider returned an error; the message is scrubbed of the API key."""
+    """The call could not be made or the provider returned an error; the message is scrubbed of the API key.
+
+    `billed` is true when the request may have reached the provider and been processed (a timeout, a dropped connection,
+    a server error), so the caller charges its estimate; `retryable` is true when a later attempt can succeed (timeouts,
+    connection errors, 408, 409, 429 and 5xx). A missing key or a rejected request (another 4xx) is neither.
+    """
+
+    def __init__(self, message: str, *, billed: bool = False, retryable: bool = False):
+        super().__init__(message)
+        self.billed = billed
+        self.retryable = retryable
+
+
+_TRANSIENT_ERRORS = frozenset({"APITimeoutError", "APIConnectionError", "TimeoutException", "ConnectError", "ReadTimeout"})
+_RETRYABLE_STATUS = frozenset({408, 409, 429})
+
+
+def classify_failure(exc: BaseException) -> tuple[bool, bool]:
+    """(billed, retryable) for an exception raised by the provider call."""
+    status = getattr(exc, "status_code", None)
+    if not isinstance(status, int):
+        transient = type(exc).__name__ in _TRANSIENT_ERRORS or isinstance(exc, (TimeoutError, ConnectionError))
+        return True, transient
+    if status >= 500:
+        return True, True
+    return False, status in _RETRYABLE_STATUS
 
 
 class QueryLLM(Protocol):
@@ -188,7 +214,7 @@ def _scrub(message: str, secret: str | None) -> str:
 def _default_client_factory(api_key: str) -> Any:
     import anthropic
 
-    return anthropic.Anthropic(api_key=api_key)
+    return anthropic.Anthropic(api_key=api_key, max_retries=0)
 
 
 def _usage_of(response: Any) -> Usage:
@@ -234,7 +260,12 @@ class AnthropicQueryLLM:
                 tool_choice={"type": "tool", "name": tool_name},
             )
         except Exception as exc:  # noqa: BLE001 - any provider error is re-raised scrubbed of the key
-            raise LLMCallFailed(f"anthropic_call_failed: {type(exc).__name__}: {_scrub(str(exc), self._key)}") from None
+            billed, retryable = classify_failure(exc)
+            raise LLMCallFailed(
+                f"anthropic_call_failed: {type(exc).__name__}: {_scrub(str(exc), self._key)}",
+                billed=billed,
+                retryable=retryable,
+            ) from None
 
     @staticmethod
     def _tool_input(response: Any, tool_name: str, usage: Usage) -> Any:

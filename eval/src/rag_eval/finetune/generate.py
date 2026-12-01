@@ -10,7 +10,9 @@ Cost control (D-06): a real run needs --budget-usd and both generator prices in 
 bounded before the call by its worst case (input plus max_tokens of output) and the run stops cleanly (exit 5,
 stopped_reason budget) before the call that could cross the budget; the budget caps the cumulative spend recorded in
 <bundle>/cache/spend.jsonl across runs. Batches are sized so the estimated output stays within 70% of max_tokens, and a
-truncated batch is split in two and retried. Chunks that stay without queries make the run incomplete (exit 1). --dry-run projects tokens and cost and calls nothing. Every accepted chunk result is cached under
+truncated batch is split in two and retried. A failed call is retried up to budget.MAX_CALL_ATTEMPTS times when it can
+succeed later, each attempt checked against the budget and, when it may have been billed, charged its worst case. The run
+holds the bundle lock (a second run on the same bundle exits 1, bundle_locked). Chunks that stay without queries make the run incomplete (exit 1). --dry-run projects tokens and cost and calls nothing. Every accepted chunk result is cached under
 <bundle>/cache/generate/ keyed by sha256(content_hash|prompt_version|model|split), so a re-run resumes without calling the LLM
 for cached chunks. Output files are rewritten from the cache on every run. Stdout, stderr and the report carry counts,
 ids and codes only, never chunk or query text (D-31).
@@ -47,8 +49,12 @@ from rag_eval.finetune import bundle
 from rag_eval.finetune.budget import (
     DEFAULT_CHARS_PER_TOKEN,
     Budget,
+    BudgetStop,
     BudgetUnenforceable,
+    BundleLocked,
     SpendLedger,
+    bundle_lock,
+    charged_call,
     estimate_tokens,
     prices_known,
     project,
@@ -399,8 +405,29 @@ def run_generate(
     out: TextIO | None = None,
     err: TextIO | None = None,
 ) -> GenerateResult:
+    """A dry run reads only; any other run holds the bundle lock for its whole length (M2)."""
     out = out or sys.stdout
     err = err or sys.stderr
+    if dry_run:
+        return _run_generate(run_dir, budget_usd=budget_usd, dry_run=True, llm=llm, config=config, out=out, err=err)
+    try:
+        with bundle_lock(Path(run_dir)):
+            return _run_generate(run_dir, budget_usd=budget_usd, dry_run=False, llm=llm, config=config, out=out, err=err)
+    except BundleLocked:
+        _print(err, "[Finetune] generate refused: bundle_locked (another run holds this bundle)")
+        return GenerateResult(EXIT_FAILED)
+
+
+def _run_generate(
+    run_dir: Path,
+    *,
+    budget_usd: float | None,
+    dry_run: bool,
+    llm: QueryLLM | None,
+    config: FinetuneConfig | None,
+    out: TextIO,
+    err: TextIO,
+) -> GenerateResult:
     config = config or load_finetune_config()
     price = config.prices.generator
     run_dir = Path(run_dir)
@@ -458,16 +485,17 @@ def run_generate(
     queue = deque(batches)
     while queue:
         batch = queue.popleft()
-        if meter.would_exceed(worst_case_batch_usage(batch, config)):
+        request = build_request(batch, config)
+        try:
+            result = charged_call(
+                meter, worst_case_batch_usage(batch, config), lambda request=request: llm.submit_queries(request)
+            )
+        except BudgetStop:
             stopped_reason = "budget"
             exit_code = EXIT_BUDGET
             break
-        request = build_request(batch, config)
-        llm_calls += 1
-        try:
-            result = llm.submit_queries(request)
         except LLMOutputInvalid as exc:
-            meter.charge(exc.usage)
+            llm_calls += 1
             invalid_batches += 1
             if exc.code == "truncated" and len(batch) > 1:
                 half = len(batch) // 2
@@ -480,11 +508,12 @@ def run_generate(
             _print(err, f"[Finetune] generate batch {llm_calls}: output_invalid {exc.code}")
             continue
         except LLMCallFailed as exc:
+            llm_calls += 1
             stopped_reason = "llm_error"
             exit_code = EXIT_FAILED
             _print(err, f"[Finetune] generate stopped: {exc}")
             break
-        meter.charge(result.usage)
+        llm_calls += 1
         for ref, items in _accept(batch, request, result.batch.items, dropped).items():
             entries[batch[ref].chunk_id] = cache.put(batch[ref], items)
             generated_chunks += 1

@@ -265,7 +265,7 @@ def test_m2_the_anthropic_client_is_built_with_sdk_retries_off(monkeypatch):
     assert seen["max_retries"] == 0
 
 
-class _Timeout(Exception):
+class _Unknown(Exception):
     pass
 
 
@@ -289,7 +289,7 @@ def _adapter(errors: list):
 
 @pytest.mark.parametrize(
     "error,billed,retryable",
-    [(_Timeout("t"), True, True), (_Overloaded("o"), True, True), (_BadRequest("b"), False, False)],
+    [(_Unknown("u"), True, False), (_Overloaded("o"), True, True), (_BadRequest("b"), False, False)],
 )
 def test_m2_a_provider_failure_says_whether_it_may_be_billed_and_retried(monkeypatch, error, billed, retryable):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "placeholder-key")

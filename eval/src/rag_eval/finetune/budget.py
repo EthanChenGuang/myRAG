@@ -5,24 +5,32 @@ DENSE_SCRIPT_CHARS_PER_TOKEN for scripts written without spaces (Han, kana, Hang
 script in the registry. Prices come from the price table in eval/config/finetune.json (USD per million tokens); a missing
 price makes the cost unknown, and a Budget cannot be enforced without both prices. Reused by `generate`, `filter` (judge)
 and the false-negative audit of `mine`. Spend is kept per bundle and command in <bundle>/cache/spend.jsonl, so
---budget-usd caps the cumulative spend across resumed runs, billed but unusable calls included.
+--budget-usd caps the cumulative spend across resumed runs, billed but unusable calls included. A failed call that may have
+been billed is charged its estimate; retries are made here, not by the SDK, each one checked and charged (charged_call).
+A command that spends or writes outputs holds the bundle lock (<bundle>/cache/.lock), so two runs never share a bundle.
 """
+import contextlib
+import fcntl
 import json
 import math
 import os
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol, TypeVar
 
 from rag_sidecar.contracts.finetune import TokenPrice
 from rag_sidecar.contracts.languages import get_language_pack
 
-from rag_eval.finetune.llm import Usage
+from rag_eval.finetune.llm import LLMCallFailed, LLMOutputInvalid, Usage
 
 DEFAULT_CHARS_PER_TOKEN = 4.0
 DENSE_SCRIPT_CHARS_PER_TOKEN = 1.5
 DENSE_SCRIPTS = frozenset({"Hani", "Hans", "Hant", "Hira", "Kana", "Jpan", "Hang", "Kore"})
 TOKENS_PER_MILLION = 1_000_000
 SPEND_LEDGER = Path("cache") / "spend.jsonl"
+BUNDLE_LOCK = Path("cache") / ".lock"
+MAX_CALL_ATTEMPTS = 3
 
 
 class BudgetUnenforceable(ValueError):
@@ -89,7 +97,7 @@ class SpendLedger:
                     total += float(cost)
         return total
 
-    def append(self, cost: float, usage: Usage) -> None:
+    def append(self, cost: float, usage: Usage, kind: str = "call") -> None:
         for directory in (self.path.parent.parent, self.path.parent):
             directory.mkdir(mode=0o700, exist_ok=True)
         os.chmod(self.path.parent, 0o700)
@@ -97,6 +105,7 @@ class SpendLedger:
             {
                 "command": self.command,
                 "cost_usd": cost,
+                "kind": kind,
                 "input_tokens": usage.input_tokens,
                 "output_tokens": usage.output_tokens,
             },
@@ -145,10 +154,72 @@ class Budget:
     def would_exceed(self, estimate: Usage) -> bool:
         return self.cumulative_usd + (cost_usd(estimate, self.price) or 0.0) > self.limit_usd
 
-    def charge(self, usage: Usage) -> float:
+    def charge(self, usage: Usage, kind: str = "call") -> float:
         cost = cost_usd(usage, self.price) or 0.0
         self.spent_usd += cost
         self.usage = self.usage + usage
         if self.ledger is not None:
-            self.ledger.append(cost, usage)
+            self.ledger.append(cost, usage, kind)
         return cost
+
+
+class BudgetStop(Exception):
+    """The next attempt could cross the budget; nothing was called."""
+
+
+class _Charged(Protocol):
+    usage: Usage
+
+
+T = TypeVar("T", bound=_Charged)
+
+
+def charged_call(meter: Budget, estimate: Usage, call: Callable[[], T], *, attempts: int = MAX_CALL_ATTEMPTS) -> T:
+    """Runs `call` at most `attempts` times. Before each attempt the estimate is checked against the budget (BudgetStop);
+    a result or an unusable output is charged its usage; a failure that may have been billed is charged the estimate
+    (kind failed_call). Only a retryable failure is tried again; the last failure is re-raised."""
+    for attempt in range(1, attempts + 1):
+        if meter.would_exceed(estimate):
+            raise BudgetStop()
+        try:
+            result = call()
+        except LLMOutputInvalid as exc:
+            meter.charge(exc.usage, "invalid_output")
+            raise
+        except LLMCallFailed as exc:
+            if exc.billed:
+                meter.charge(estimate, "failed_call")
+            if not exc.retryable or attempt == attempts:
+                raise
+            continue
+        meter.charge(result.usage)
+        return result
+    raise AssertionError("unreachable")
+
+
+class BundleLocked(Exception):
+    """Another run holds the bundle."""
+
+
+@contextlib.contextmanager
+def bundle_lock(run_dir: Path) -> Iterator[None]:
+    """Exclusive, non-blocking lock on <bundle>/cache/.lock for the life of the block; released when the process ends,
+    also on SIGKILL. A missing bundle directory takes no lock (the command refuses it on its own)."""
+    run_dir = Path(run_dir)
+    if not run_dir.is_dir():
+        yield
+        return
+    path = run_dir / BUNDLE_LOCK
+    path.parent.mkdir(mode=0o700, exist_ok=True)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise BundleLocked() from None
+        try:
+            yield
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
