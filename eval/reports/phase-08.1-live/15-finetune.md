@@ -159,3 +159,18 @@ Steps 3 and 6 are started by the owner (D-38), each with the owner's word on fou
 Advance owner starts for steps 3 and 6, typed by the owner in the executor session (2026-12-01, about 14:23Z, originals "开始第 3 步过滤，并发 4，上限 40" and "开始第 6 步挖掘审计，并发 4，上限 2"). The orchestrator asked for them in advance because of the deadline (steps 3 and 6 must start by 2026-12-02). Each counts only when its step is reached, and step 3 is held until the last segment of step 2 has ended and its report is recorded. The owner thereby allows request concurrency 4 for both steps (CHECKPOINT 7 rule 5): the limit is USD 40.00 for step 3 (filter) and USD 2.00 for step 6 (mining audit). Each step's run budget is its limit less a margin for four requests in flight, worked out from that step's free dry run when it is reached. When each step is reached, its estimate line is written first and its line `FT-DATA step <k> owner start: 2026-12-01` below it, as the record checks require; this sentence is the source of both.
 
 Run 4 of step 2, segments 1 to 4 (sequential, sequential, concurrent, concurrent), from the tool's reports: spent_usd 4.97, 5.03, 4.45 and 4.50 (sum USD 18.94); llm_calls 41, 41, 36 and 36; invalid_batches 1, 1, 3 and 3, all schema_invalid and none truncated. After segment 4 the free dry run reads cached=7344 pending=2295 batches=60. The orchestrator had set a watch rule for segment 4: three or more schema_invalid batches should switch the rest of step 2 back to sequential. Segment 4 met it. The orchestrator then ruled (2026-12-01, about 14:36Z) that step 2 continues at concurrency 4 to its end, because invalid batches are not cached and are sent again automatically, and switching back would need a further amendment of the registered configuration. The limit of USD 30.00 is unchanged.
+
+Step 2 ended with run 4, segment 6 (2026-12-01T14:51:17Z, exit 5 on its budget of USD 1.10, spent_usd 1.26, llm_calls 10, invalid_batches 0). Over run 4 the tool's reports add up to spent_usd USD 24.70 (segments 4.97, 5.03, 4.45, 4.50, 4.51, 1.26), llm_calls 201 and invalid_batches 10 (all schema_invalid, none truncated). Together with the USD 4.57 the owner read from the console for runs 1 to 3, step 2 spent about USD 29.27 against the limit of USD 30.00. The tool's spend does not see retries by the client library, so the actual figure is the one the owner reads from the console, and the line FT-DATA step 2 actual is written only from that reading. The tool's last report reads cached_chunks 8689, generated 391 and missing_chunks 559 (of 9639 eligible chunks): 559 chunks have no questions because the limit was reached, and no further run of step 2 is made.
+
+generated queries: 28561
+
+The questions are 25030 train and dev and 3531 test, from the tool's last report.
+
+filter projection: $19.50
+
+mining audit budget: $0.04
+
+FT-DATA step 3 estimate: $19.50 (model call; anthropic; items=28561; certain; no site change; run=filter) paid from credit
+FT-DATA step 3 owner start: 2026-12-01
+
+Step 3 runs on the owner's advance start recorded above (original "开始第 3 步过滤，并发 4，上限 40", 2026-12-01). The limit of USD 40.00 is above the registered estimate of USD 19.50; that is a deviation the owner made, as for step 2. Request concurrency 4 is the owner's word under gates amendment paragraph 24. The filter dry run on the final cache reads raw=28561 judge_items=18266 pending=18266 batches=500 cost_usd=19.496022 (1.6 times that is USD 31.19, below the advisory USD 35 of CHECKPOINT 8). The first run gets a budget of USD 35.12 (40.00 − 4.00 kept for re-judging unusable batches − 0.88 for four requests in flight).
