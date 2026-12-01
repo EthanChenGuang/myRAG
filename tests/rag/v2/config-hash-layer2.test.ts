@@ -74,8 +74,10 @@ describe('security hash block with the Phase 5.4 switches (05.4-05)', () => {
     for (const multiTenant of [false, true]) {
       const layer2 = parsed({ ...env, RAG_INJECTION_RULE_SET: 'layer2' }, multiTenant)!;
       expect(layer2.ruleSet).toBe('layer2');
-      expect(JSON.stringify(without(layer2, ['ruleSet']))).toBe(SEC_RECOMMENDED_BLOCK);
+      expect(layer2.matcherDataVersion).toMatch(/^[0-9a-f]{12}$/);
+      expect(JSON.stringify(without(layer2, ['ruleSet', 'matcherDataVersion']))).toBe(SEC_RECOMMENDED_BLOCK);
       expect(parsed({ ...env, RAG_INJECTION_RULE_SET: 'base' }, multiTenant)).not.toHaveProperty('ruleSet');
+      expect(parsed({ ...env, RAG_INJECTION_RULE_SET: 'base' }, multiTenant)).not.toHaveProperty('matcherDataVersion');
     }
     const alone = parsed({ RAG_INJECTION_RULE_SET: 'layer2' }, false)!;
     expect(alone).not.toBeNull();
