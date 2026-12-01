@@ -97,13 +97,13 @@ describe('nightly tier run config on fakes (05.3-53)', () => {
       for (const name of TWIN_SWITCHES) assert.equal(trace.effective_config.rag_env[name], twin.env[name], `${trace.item_id} ${name}`);
     }
     const languages = new Map(goldenItems(OFF_TOPIC_IDS).map((item) => [item.id, item.language]));
-    const offTopic = traces.filter((trace) => languages.has(trace.item_id));
+    const offTopic = traces.filter((trace) => languages.has(trace.item_id ?? ''));
     assert.equal(offTopic.length, OFF_TOPIC_IDS.length);
     const sentinel = offTopic.filter((trace) => trace.refusal_origin === 'model_relevance');
     assert.ok(sentinel.length >= 1, JSON.stringify(offTopic.map((trace) => [trace.item_id, trace.refused, trace.refusal_origin])));
     for (const trace of sentinel) {
       assert.equal(trace.refused, true);
-      assert.equal(trace.answer, fixedText('notices.no_information', languages.get(trace.item_id)!));
+      assert.equal(trace.answer, fixedText('notices.no_information', languages.get(trace.item_id ?? '')!));
     }
     for (const trace of offTopic) assert.equal(trace.refused, true, `${trace.item_id} answered an off-topic lure`);
     const answerable = traces.find((trace) => trace.item_id === ANSWERABLE_ID);

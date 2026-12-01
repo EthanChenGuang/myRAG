@@ -7,7 +7,8 @@ import { LiveGenerationKeyMissingError, runEval, type EvalGenerator } from './ru
 import { loadEnvOverlay, OverlayError, writeOverlayReport, type EnvOverlay } from './env-overlay.mts';
 import { injectionGoldenLines, planSecNightly, secZeroFailures, type InjectionReportLike, type SecNightlyLeg } from './nightly-sec.mts';
 import type { DeploymentMode } from './pglite-supabase.mts';
-import { loadRunConfig } from './run-config.mts';
+import { loadRunConfig, RunConfigError, type RunConfig } from './run-config.mts';
+import { EXIT_RERANKER_KEY_MISSING, planNightlyTierKey, RERANKER_KEY_MISSING_NOTICE } from './nightly-tier.mts';
 import { PHASE52_NIGHTLY_RUN_CONFIG, phase52GoldenLines } from './phase52-tier.mts';
 import { calcGoldenLines, calcLiveConfigProblem } from './calc-nightly.mts';
 
@@ -201,6 +202,7 @@ async function main(): Promise<number> {
       'env-overlay': { type: 'string' },
       phase52: { type: 'boolean', default: false },
       'calc-live': { type: 'string' },
+      'run-config': { type: 'string' },
     },
     strict: true,
   });
@@ -239,6 +241,20 @@ async function main(): Promise<number> {
   if (values['sec-matrix'] || values['sec-leg'] !== undefined) {
     if (values.citations || values.groundedness || values['include-drafts']) {
       throw new Error('--sec-matrix runs the injection items only and takes no --citations, --groundedness or --include-drafts');
+    }
+  }
+  // 05.3-53 (D-61): the release gate's tier runs one committed run config on the main path.
+  const runConfigFlag = values['run-config']?.trim();
+  if (runConfigFlag !== undefined) {
+    if (runConfigFlag === '') {
+      console.error('[Eval Harness] --run-config must not be empty');
+      return 2;
+    }
+    if (envOverlayFlag !== undefined || values.phase52 || values['sec-matrix'] || values['sec-leg'] !== undefined || values['calc-live'] !== undefined) {
+      console.error(
+        "[Eval Harness] --run-config names the tier's run config and cannot be combined with --env-overlay, --phase52, --sec-matrix, --sec-leg or --calc-live",
+      );
+      return 2;
     }
   }
   const calcLive = values['calc-live']?.trim();
@@ -330,6 +346,25 @@ async function main(): Promise<number> {
     }
   }
 
+  let tierRunConfig: RunConfig | undefined;
+  let tierAppEnv: Record<string, string> = {};
+  if (runConfigFlag !== undefined) {
+    try {
+      tierRunConfig = loadRunConfig(path.resolve(runConfigFlag));
+    } catch (error) {
+      if (!(error instanceof RunConfigError)) throw error;
+      console.error(error.message);
+      return 2;
+    }
+    // D-62: the reranker key is read by the helper, travels only as appEnv and is never recorded.
+    const keyPlan = planNightlyTierKey(tierRunConfig);
+    if (keyPlan.missing) {
+      console.error(RERANKER_KEY_MISSING_NOTICE);
+      return EXIT_RERANKER_KEY_MISSING;
+    }
+    tierAppEnv = keyPlan.appEnv;
+  }
+
   const goldenPath = path.resolve(values.golden as string);
   const goldenCode = validateWithPydantic('GoldenItem', '--jsonl', goldenPath);
   if (goldenCode !== 0) {
@@ -360,6 +395,8 @@ async function main(): Promise<number> {
       ...(values.citations ? { citations: true } : {}),
       ...(values.groundedness ? { groundedness: true } : {}),
       ...(envOverlay && Object.keys(envOverlay.env).length > 0 ? { envOverlay: envOverlay.env } : {}),
+      ...(tierRunConfig ? { runConfig: tierRunConfig } : {}),
+      ...(Object.keys(tierAppEnv).length > 0 ? { appEnv: tierAppEnv } : {}),
     });
   } catch (error) {
     if (error instanceof LiveGenerationKeyMissingError) {
