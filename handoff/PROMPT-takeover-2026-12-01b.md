@@ -92,7 +92,7 @@ Owner rules (verbatim, in force):
 
 ## PRIORITY 2 — plan 08.1-06 Part B (import 228 public benchmark docs into the eval tenant)
 **Where it stands:**
-- Branch `exec/08.1-06` @ **677e7f1c**. Nothing has run since 10:23Z.
+- Branch `exec/08.1-06` @ **73ffe906**. Nothing has run since 10:23Z.
 - Batch `e3a63ed2-cdf9-4b85-b217-5bd2e7d8d564`, tenant o:83d6f698-2623-49e5-9188-ad3326198cfa:
   - ready 52
   - queued 160 (47 after callback_transient)
@@ -105,7 +105,7 @@ Owner rules (verbatim, in force):
 - The owner types 「继续 Part B 和 C」 in the new executing session.
 - **Warning:** any worker without a sidecar parser fails the 160 queued jobs.
 
-**COST LEAK:** medical DB compute is still **ci_large (~$0.15/h ≈ $3.6/day)**. If the import will not run within hours, first dispatch a child to set `ci_micro` (Management API PATCH /v1/projects/fsgaeysipkukqoocgzbx/billing/addons). It needs the owner's own words in that child. Upgrade again before the import, because large files hit the 55 s callback limit on Micro/Medium.
+**Compute:** medical DB was restored to **ci_micro** at 10:48Z (owner typed it; exec/08.1-06@73ffe906). Before resuming the import, have the executing child upgrade it again (owner words in that child) — large files hit the 55 s callback limit on Micro/Medium; restore Micro afterwards.
 
 **After 06:** plans 08.1-21 (formal headroom) and 08.1-07 (tracer) unblock.
 
@@ -130,7 +130,7 @@ Owner rules (verbatim, in force):
 
 ## Questions to put to the owner (in Chinese, recommendation first)
 1. 08.1-15: raise max_tokens (recommended) or resume as is. Then type 「继续生成」 in the executing session. **Steps 3 and 6 by 2026-12-02.**
-2. Medical DB back to Micro now? (recommended if 06 won't run today)
+2. (done 10:48Z: medical DB is on Micro.)
 3. 08.1-06: 「继续 Part B 和 C」 in the executing session.
 4. 05.3-53/54/56: continue the release-gate code (no runs) or drop it.
 5. Open fix sessions for the 06.1 review H1–H7 and the 05.2.1 CR-01/WR-01..07? (code only)
@@ -138,6 +138,6 @@ Owner rules (verbatim, in force):
 
 ## Your first message to the owner
 In Chinese, plain language:
-- What is paused, and that nothing is spending money except the Large DB compute.
+- What is paused, and that nothing is spending money (DB already back on Micro).
 - What the owner needs to type, and in which session.
 - The 2026-12-02 / 2026-12-03 deadline.
