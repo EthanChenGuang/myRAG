@@ -281,6 +281,8 @@ target ref8: e9539992
 | 2026-12-01T13:06:00Z | LOCAL | the local sidecar parse service reached the session's 2-hour background limit and was stopped by the harness; not restarted (the harness forbids restarting a process that already had the longest limit). The runner, Ray, CLI and local app were stopped by the session at once, so no queued job met a worker without a parser | — | stopped |
 | 2026-12-01T13:07:00Z | GET | rest, ingestion ledger (service role, read) | batch e3a63ed2 after the stop: ready 176; failed 34 (embed_failed 22, no_parser_available 12, one of them from the sidecar stop); queued 16 (12 after callback_transient); 2 locked by the stopped runner (leases lapse); batch status running, spent_usd 0.000000 | 200 |
 | 2026-12-01T13:08:00Z | GET | openrouter, key usage (read) | key usage today $0.72; the key is shared with other sessions' work, so this is not this batch's cost | 200 |
+| 2026-12-01T13:08:01Z | PATCH | management API, billing addons | medical DB compute back to Micro (ci_micro), owner's own words in this session: "医疗库算力改回 Micro" | 200 |
+| 2026-12-01T13:08:50Z | GET | management API, project status | resize finished: ACTIVE_HEALTHY, compute ci_micro | 200 |
 
 ## Uploads to the private eval bucket (D-46, prefix `medical/phase-08.1/`, no overwrite; Part 0 of the run sheet, allowed by the owner on 2026-11-30)
 
