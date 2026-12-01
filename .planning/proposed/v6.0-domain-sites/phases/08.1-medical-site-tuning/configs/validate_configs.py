@@ -65,6 +65,21 @@ assert v0_diff == {
 }, v0_diff
 assert all(k in v0 for k in ref_b.env)
 
+# The control DEP (gates amendment paragraph 29, owner decision D-53): the medical deployment as the inventory of plan
+# 08.1-02 recorded it. It carries V0's keys and differs from V0 in four values: the two of the backbone (no lexical leg,
+# no reranker) and the two security values, which the deployment has at their defaults. No override. It is a control and
+# no arm of a family: the two security values of REF-B are not asked of it, and no combined arm is built on it.
+dep = RegressionRunConfig.model_validate_json((d / "dep-site-recorded.json").read_text())
+dep_diff = {k: v for k, v in dep.env.items() if v0.get(k) != v}
+assert dep_diff == {
+    "RAG_LEXICAL_SEARCH": "false",
+    "RAG_RERANKER": "none",
+    "RAG_CONTEXT_TAGGING": "false",
+    "RAG_INJECTION_CHECK": "off",
+}, dep_diff
+assert set(dep.env) == set(v0) and dep.overrides == {}, "dep-site-recorded.json"
+assert json.loads((d / "harness" / "dep-site-recorded.json").read_text()) == {"name": "dep-site-recorded"}
+
 # A combined arm file (G13-1) holds only keys and values of its family's base file or of a component group.
 groups = [RegressionRunConfig.model_validate_json((d / f"c-{n}.json").read_text()).env for n in ("bm25", "attr-filter", "terms")]
 for family in ("v", "l"):
