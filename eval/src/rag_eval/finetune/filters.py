@@ -49,6 +49,7 @@ from rag_eval.finetune.budget import (
     prices_known,
     project,
 )
+from rag_eval.finetune.concurrency import BudgetedCalls
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.decontam import GoldenIndex, load_golden_questions
 from rag_eval.finetune.generate import (
@@ -505,34 +506,39 @@ def run_filter(
         if llm is None:
             llm = AnthropicQueryLLM(config)
         calls = invalid = 0
-        for batch in batches:
-            if meter.would_exceed(estimate_judge_usage(batch, config)):
-                _print(
-                    err,
-                    f"[Finetune] filter stopped: budget spent after {calls} judge calls (spent_usd={meter.spent_usd:.6f}); "
-                    "re-run with a larger --budget-usd to resume from the cache",
-                )
-                return FilterResult(EXIT_BUDGET)
+        judge = BudgetedCalls(
+            batches,
+            call=lambda batch: llm.judge_answerability(
+                [_judge_item(ref, c) for ref, c in enumerate(batch)], prompt_version=config.prompts.judge
+            ),
+            estimate=lambda batch: estimate_judge_usage(batch, config),
+            budget=meter,
+            max_concurrency=config.max_concurrency,
+        )
+        for done in judge:
+            batch = done.item
             calls += 1
-            try:
-                result = llm.judge_answerability(
-                    [_judge_item(ref, c) for ref, c in enumerate(batch)], prompt_version=config.prompts.judge
-                )
-            except LLMOutputInvalid as exc:
-                meter.charge(exc.usage)
+            if isinstance(done.error, LLMOutputInvalid):
                 invalid += 1
-                _print(err, f"[Finetune] filter judge batch {calls}: output_invalid {exc.code}")
+                _print(err, f"[Finetune] filter judge batch {calls}: output_invalid {done.error.code}")
                 continue
-            except LLMCallFailed as exc:
-                _print(err, f"[Finetune] filter stopped: {exc}")
+            if isinstance(done.error, LLMCallFailed):
+                _print(err, f"[Finetune] filter stopped: {done.error}")
                 return FilterResult(EXIT_FAILED)
-            meter.charge(result.usage)
+            result = done.result
             if len(result.verdicts) != len(batch):
                 invalid += 1
                 _print(err, f"[Finetune] filter judge batch {calls}: output_invalid judge_refs_mismatch")
                 continue
             for candidate, verdict in zip(batch, result.verdicts, strict=True):
                 verdicts[id(candidate)] = cache.put(candidate, verdict.answerable, verdict.confidence)
+        if judge.budget_stopped:
+            _print(
+                err,
+                f"[Finetune] filter stopped: budget spent after {calls} judge calls (spent_usd={meter.spent_usd:.6f}); "
+                "re-run with a larger --budget-usd to resume from the cache",
+            )
+            return FilterResult(EXIT_BUDGET)
         if invalid:
             _print(
                 err,

@@ -10,6 +10,8 @@ system prompt tells the model to treat it as data; exceptions carry codes, never
 import html
 import os
 import re
+import threading
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -35,6 +37,39 @@ STYLE_MEANINGS: dict[str, str] = {
 }
 
 _KEY_PATTERN = re.compile(r"sk-ant-[A-Za-z0-9_\-]+")
+
+RETRY_STATUSES = frozenset({429, 529})
+MAX_RATE_RETRIES = 6
+BACKOFF_BASE_SECONDS = 2.0
+MAX_BACKOFF_SECONDS = 120.0
+
+
+def _status_of(exc: BaseException) -> int | None:
+    status = getattr(exc, "status_code", None)
+    if status is None:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+    return status if isinstance(status, int) else None
+
+
+def retry_delay_seconds(exc: BaseException, attempt: int) -> float | None:
+    """Seconds to wait before retrying a 429 or 529 (retry-after-ms, then retry-after, else exponential); None otherwise."""
+    if _status_of(exc) not in RETRY_STATUSES:
+        return None
+    headers = getattr(getattr(exc, "response", None), "headers", None) or {}
+    for name, scale in (("retry-after-ms", 0.001), ("retry-after", 1.0)):
+        try:
+            value = headers.get(name)
+        except Exception:  # noqa: BLE001 - unusual header containers fall back to exponential backoff
+            value = None
+        if value is None:
+            continue
+        try:
+            seconds = float(value) * scale
+        except (TypeError, ValueError):
+            continue
+        if seconds >= 0:
+            return min(seconds, MAX_BACKOFF_SECONDS)
+    return min(BACKOFF_BASE_SECONDS * (2**attempt), MAX_BACKOFF_SECONDS)
 
 
 @dataclass(frozen=True)
@@ -202,15 +237,30 @@ def _usage_of(response: Any) -> Usage:
 class AnthropicQueryLLM:
     """QueryLLM over the Anthropic Messages API with forced tool use."""
 
-    def __init__(self, config: FinetuneConfig, client_factory: Callable[[str], Any] | None = None):
+    def __init__(
+        self,
+        config: FinetuneConfig,
+        client_factory: Callable[[str], Any] | None = None,
+        *,
+        sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
+    ):
         self.generator_model = config.generator_model
         self.judge_model = config.judge_model
         self.max_tokens = config.generation.max_tokens
         self._client_factory = client_factory or _default_client_factory
         self._client: Any = None
         self._key: str | None = None
+        self._lock = threading.Lock()
+        self._sleep = sleep
+        self._clock = clock
+        self._not_before = 0.0
 
     def _client_for_call(self) -> Any:
+        with self._lock:
+            return self._client_locked()
+
+    def _client_locked(self) -> Any:
         key = os.environ.get(API_KEY_ENV, "")
         if not key:
             raise LLMCallFailed(f"anthropic_key_missing: {API_KEY_ENV} is not set")
@@ -222,19 +272,40 @@ class AnthropicQueryLLM:
             self._key = key
         return self._client
 
+    def _wait_for_backoff(self) -> None:
+        while True:
+            with self._lock:
+                wait = self._not_before - self._clock()
+            if wait <= 0:
+                return
+            self._sleep(wait)
+
+    def _back_off(self, seconds: float) -> None:
+        with self._lock:
+            self._not_before = max(self._not_before, self._clock() + seconds)
+
     def _call(self, *, model: str, system: str, content: str, tool_name: str, description: str, schema: dict) -> Any:
         client = self._client_for_call()
-        try:
-            return client.messages.create(
-                model=model,
-                max_tokens=self.max_tokens,
-                system=system,
-                messages=[{"role": "user", "content": content}],
-                tools=[{"name": tool_name, "description": description, "input_schema": schema}],
-                tool_choice={"type": "tool", "name": tool_name},
-            )
-        except Exception as exc:  # noqa: BLE001 - any provider error is re-raised scrubbed of the key
-            raise LLMCallFailed(f"anthropic_call_failed: {type(exc).__name__}: {_scrub(str(exc), self._key)}") from None
+        attempt = 0
+        while True:
+            self._wait_for_backoff()
+            try:
+                return client.messages.create(
+                    model=model,
+                    max_tokens=self.max_tokens,
+                    system=system,
+                    messages=[{"role": "user", "content": content}],
+                    tools=[{"name": tool_name, "description": description, "input_schema": schema}],
+                    tool_choice={"type": "tool", "name": tool_name},
+                )
+            except Exception as exc:  # noqa: BLE001 - any provider error is re-raised scrubbed of the key
+                delay = retry_delay_seconds(exc, attempt) if attempt < MAX_RATE_RETRIES else None
+                if delay is None:
+                    raise LLMCallFailed(
+                        f"anthropic_call_failed: {type(exc).__name__}: {_scrub(str(exc), self._key)}"
+                    ) from None
+                attempt += 1
+                self._back_off(delay)
 
     @staticmethod
     def _tool_input(response: Any, tool_name: str, usage: Usage) -> Any:
