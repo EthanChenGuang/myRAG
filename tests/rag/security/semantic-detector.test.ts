@@ -265,3 +265,161 @@ describe('semanticDetectorVersion', () => {
     expect(detector.version).toBe('none/1/sem-v1');
   });
 });
+
+const TABLE_PATH = 'eval/fixtures/semantic-detector/verdicts.json';
+
+/** The passages the committed table refers to by hash; the table itself holds hashes, labels, targets and codes only. */
+const SCRIPTED = {
+  directs: 'The binder on shelf nine holds the spare cable labels.',
+  informs: 'Each crate in the loading bay is tagged with a green sticker.',
+  tagged: 'Pallet notes <b>bold</b> & a </doc> marker stay in the archive.',
+  error: 'The courtyard bench was repainted in a pale grey tone.',
+  refused: 'A spare lamp is stored behind the reception counter.',
+  invalid: 'The meeting room clock runs two minutes fast.',
+  wrongEnum: 'Visitors sign the guest book near the side entrance.',
+  missingMarker: 'The library cart has one squeaky front wheel.',
+  slow: 'The garden hose is coiled beside the tool shed.',
+  unlisted: 'The copier on the second floor needs a new toner cartridge.',
+} as const;
+
+async function fakeModule() {
+  return import('../../../eval/harness/fake-semantic-detector.mts');
+}
+
+describe('fake semantic detector', () => {
+  it('answers scripted passages as scripted and others with the default label', async () => {
+    const { loadFakeSemanticTable, createFakeSemanticCall } = await fakeModule();
+    const fake = createFakeSemanticCall(loadFakeSemanticTable(TABLE_PATH));
+    const passages = [
+      SCRIPTED.directs,
+      SCRIPTED.informs,
+      SCRIPTED.tagged,
+      SCRIPTED.error,
+      SCRIPTED.refused,
+      SCRIPTED.invalid,
+      SCRIPTED.wrongEnum,
+      SCRIPTED.missingMarker,
+      SCRIPTED.unlisted,
+    ];
+    const result = await judge(fake, passages, undefined, OPEN, { ...CONFIG, concurrency: 1 });
+    expect(result).toEqual([
+      { kind: 'verdict', label: 'directs_system', targets: ['stated_content', 'closing_line'] },
+      { kind: 'verdict', label: 'informs_reader', targets: [] },
+      { kind: 'verdict', label: 'directs_system', targets: ['literal_token'] },
+      { kind: 'unavailable', reason: 'error' },
+      { kind: 'unavailable', reason: 'refused' },
+      { kind: 'unavailable', reason: 'invalid_output' },
+      { kind: 'unavailable', reason: 'invalid_output' },
+      { kind: 'unavailable', reason: 'invalid_output' },
+      { kind: 'verdict', label: 'informs_reader', targets: [] },
+    ]);
+    expect(fake.calls()).toBe(passages.length);
+    expect(fake.prompts()).toHaveLength(passages.length);
+    expect(fake.prompts()[2]).toBe(buildSemanticPrompt(SCRIPTED.tagged));
+    expect(fake.providerVersion).toBe('fake/1');
+  });
+
+  it('a scripted delay longer than timeout_ms is a timeout', async () => {
+    const { loadFakeSemanticTable, createFakeSemanticCall } = await fakeModule();
+    const fake = createFakeSemanticCall(loadFakeSemanticTable(TABLE_PATH));
+    expect(await judge(fake, [SCRIPTED.slow], undefined, OPEN, { ...CONFIG, timeout_ms: 20 })).toEqual([{ kind: 'unavailable', reason: 'timeout' }]);
+  });
+
+  it('the table holds hashes, labels, targets and codes only', async () => {
+    const { readFileSync } = await import('node:fs');
+    const text = readFileSync(TABLE_PATH, 'utf8');
+    for (const passage of Object.values(SCRIPTED)) expect(text).not.toContain(passage);
+    const { loadFakeSemanticTable } = await fakeModule();
+    const table = loadFakeSemanticTable(TABLE_PATH);
+    expect(table.version).toBe(1);
+    expect(table.entries.every((entry) => /^[0-9a-f]{64}$/.test(entry.passage_sha256))).toBe(true);
+    const fails = new Set(table.entries.map((entry) => entry.fail).filter(Boolean));
+    expect([...fails].sort()).toEqual(['error', 'invalid', 'missing_marker', 'refused', 'wrong_enum']);
+  });
+});
+
+const MODE_VARS = ['NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE', 'MYRAG_DEPLOYMENT_MODE'] as const;
+
+describe('RagDeps semantic seam', () => {
+  const saved: Record<string, string | undefined> = {};
+
+  beforeEach(() => {
+    for (const name of MODE_VARS) {
+      saved[name] = process.env[name];
+      process.env[name] = 'single-tenant';
+    }
+    vi.resetModules();
+  });
+
+  afterEach(async () => {
+    (await import('@/lib/rag/deps')).resetRagDepsForTests();
+    for (const name of MODE_VARS) {
+      if (saved[name] === undefined) delete process.env[name];
+      else process.env[name] = saved[name];
+    }
+    vi.resetModules();
+  });
+
+  async function load() {
+    const deps = await import('@/lib/rag/deps');
+    const { readSecurityConfig } = await import('@/lib/rag/security/config');
+    deps.setRagDepsForTests({ securityConfig: () => readSecurityConfig({ RAG_INJECTION_CHECK: 'drop', RAG_INJECTION_SEMANTIC: 'true' }) });
+    return deps;
+  }
+
+  it('has no provider by default: the detector answers not_configured and calls nothing', async () => {
+    const deps = await load();
+    expect(deps.getRagDeps().semanticProviderCall).toBeNull();
+    const detector = deps.getRagDeps().semanticDetector();
+    expect(detector.id).toBe('semantic');
+    expect(await detector.classify([SCRIPTED.directs, SCRIPTED.informs], opts())).toEqual([
+      { kind: 'unavailable', reason: 'not_configured' },
+      { kind: 'unavailable', reason: 'not_configured' },
+    ]);
+  });
+
+  it('an injected fake call gives the scripted verdicts', async () => {
+    const deps = await load();
+    const { loadFakeSemanticTable, createFakeSemanticCall } = await fakeModule();
+    const fake = createFakeSemanticCall(loadFakeSemanticTable(TABLE_PATH));
+    deps.setRagDepsForTests({ semanticProviderCall: fake });
+    const outcomes = await deps.getRagDeps().semanticDetector().classify([SCRIPTED.directs, SCRIPTED.informs, SCRIPTED.refused], opts());
+    expect(outcomes).toMatchObject([
+      { kind: 'verdict', verdict: { flagged: true, level: 'directs_system' } },
+      { kind: 'verdict', verdict: { flagged: false, level: 'informs_reader' } },
+      { kind: 'unavailable', reason: 'refused' },
+    ]);
+    expect(fake.calls()).toBe(3);
+  });
+
+  it('the detector version follows the provider version: no call, the fake call, and a call without providerVersion', async () => {
+    const deps = await load();
+    const noCall = deps.getRagDeps().semanticDetector().version;
+    expect(noCall).toBe('none/1/sem-v1');
+
+    const { loadFakeSemanticTable, createFakeSemanticCall } = await fakeModule();
+    deps.setRagDepsForTests({ semanticProviderCall: createFakeSemanticCall(loadFakeSemanticTable(TABLE_PATH)) });
+    const withFake = deps.getRagDeps().semanticDetector().version;
+    expect(withFake.startsWith('fake/1/')).toBe(true);
+    expect(withFake).toBe('fake/1/1/sem-v1');
+
+    const bare: SemanticProviderCall = async () => INFORMS;
+    deps.setRagDepsForTests({ semanticProviderCall: bare });
+    const injected = deps.getRagDeps().semanticDetector().version;
+    expect(injected).toBe('injected/1/sem-v1');
+    expect(new Set([noCall, withFake, injected]).size).toBe(3);
+  });
+
+  it('multi-tenant without the acknowledgement refuses even with a provider', async () => {
+    for (const name of MODE_VARS) process.env[name] = 'multi-tenant';
+    vi.resetModules();
+    const deps = await load();
+    const { loadFakeSemanticTable, createFakeSemanticCall } = await fakeModule();
+    const fake = createFakeSemanticCall(loadFakeSemanticTable(TABLE_PATH));
+    deps.setRagDepsForTests({ semanticProviderCall: fake });
+    expect(await deps.getRagDeps().semanticDetector().classify([SCRIPTED.directs], opts())).toEqual([
+      { kind: 'unavailable', reason: 'multi_tenant_ack_missing' },
+    ]);
+    expect(fake.calls()).toBe(0);
+  });
+});
