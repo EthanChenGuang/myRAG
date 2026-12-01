@@ -1,0 +1,26 @@
+# Debug summary: Phase 06.1 review, medium findings (second pass)
+
+Source: `.planning/phases/06.1-embedding-fine-tuning-pipeline-synthetic-queries-hard-negati/06.1-REVIEW.md` on `review/06.1` @ e251f0a1. Branch `debug/06.1-review-fixes-2`, cut from `origin/debug/06.1-review-fixes` @ a0dde3d6. Each item got a failing test first, then the fix. No live or paid call was made (USD 0). `configs/finetune.medical.json` and the exec/08.1-* branches were not touched. Code only: no migration, no TypeScript, no documentation outside `.planning/debug/`.
+
+## Findings
+
+| Finding | Status | Fix | Tests (failed before, pass after) |
+|---|---|---|---|
+| M9: duplicate content crosses splits | fixed | `split.unify_duplicate_splits`: documents that share a chunk `content_hash` or a `document_content_hash`, in any tenant of the export, form one group (union-find). Every chunk of the group takes the group's strictest split (test > dev > train). `export` applies it to the staged `chunks.jsonl` before the manifest, so copies of a forced-test (golden) document become test too (D-09). Counts come from the unified rows, and the result and stdout gain `duplicate_split_documents`. `import-mined` applies it after forcing held-out documents, so their copies also move to test and count in `forced_test_documents`. The generate cache key is now `sha256(content_hash\|prompt_version\|model\|split)`. `filter` drops a train or dev query whose normalised text is also a surviving test query, with reason `near_duplicate` (no contract change). | `test_finetune_review_medium.py` M9 (6), `test_finetune_mined.py` (1); `test_finetune_generate.py` cache-key test updated for the fourth field |
+| M2, rest: lock, SDK retries, failed calls | fixed | `budget.bundle_lock`: an exclusive, non-blocking `flock` on `<bundle>/cache/.lock`, released on exit and on SIGKILL. `generate`, `filter` (every run except `--dry-run`) and `mine` hold it for the whole run. A second run exits 1 with `bundle_locked`. `anthropic.Anthropic(..., max_retries=0)`. `LLMCallFailed` carries `billed` (timeouts, dropped connections, unknown errors and 5xx; not a missing key or a 4xx) and `retryable` (timeouts, connection errors, 408, 409, 429, 5xx). `budget.charged_call` makes at most `MAX_CALL_ATTEMPTS` (3) attempts. It checks the estimate against the budget before each attempt (`BudgetStop`, exit 5) and charges a result its usage and an unusable output its usage (`invalid_output`). A possibly billed failure is charged the estimate (`failed_call`): the worst case for `generate`, the judge estimate for `filter` and the `mine` audit. Only retryable failures are retried. Ledger rows gain `kind`. | `test_finetune_review_medium.py` M2 (13), `test_finetune_miner.py` (1) |
+| M10, rest: staging directories | fixed | `prune` removes `.partial-*` (export) and `.<out>.<pid>.staging` (kit) directories directly under `--root`. It removes them whole: always under `--tenant` (revocation), and in age mode when the directory's own mtime is older than the retention. Under `--tenant`, a directory without a manifest that holds text-bearing files is listed as skipped (`no_manifest`) and the prune exits 1. Age mode still leaves such directories alone. Invalid manifests stay as in the first pass: skipped, exit 1. | `test_finetune_review_medium.py` M10 (3) |
+| M3: consent checked once (export.py, same file) | partly fixed | `run_export` calls the consent RPC again after the bundle is staged and before the rename that publishes it, so a revoke during the export leaves nothing published. Not done: a per-page re-check through a SECURITY DEFINER keyset RPC (needs a migration), and the misleading `FOR SHARE` comment in 0651. | `test_finetune_review_medium.py` M3 (1) |
+| M4: exports ignore access groups (export.py) | deferred | Needs an owner decision (default `{all}` only, or an explicit flag recorded in the manifest and card, or D-27). |  |
+| M2: cache invalid outcomes and audit verdicts | deferred | The `mine` false-negative audit still has no verdict cache. Every judged batch is now charged, so a re-run costs money again but no longer escapes the budget. |  |
+
+## Operational notes
+
+- A `--tenant` prune also removes a staging directory that a run still in progress is writing to. During a revoke this is intended: the interrupted export or kit then fails and publishes nothing.
+- `cache/.lock` lives in the bundle's `cache/` directory, which `prune` already treats as text-bearing and removes.
+- An existing generate cache (keys without the split) is not reused after this change. The next `generate` on an old bundle regenerates, and is charged as such.
+
+## Verification
+
+- `uv run --directory eval pytest` over the 14 fine-tune files plus `test_feedback_exports.py`: 315 passed, 7 skipped. Before this change: 290 passed, 7 skipped. The difference is the 25 new tests. The eval venv needed `uv sync --extra finetune-data --extra online` and `uv pip install regex` (a sidecar dependency CI gets through `--all-extras`).
+- `ruff check` on `eval/src/rag_eval/finetune` and the touched tests: clean. `tests/test_finetune_pipeline.py` has a pre-existing I001, not touched.
+- `npx next typegen && npx tsc --noEmit -p tsconfig.json`: 0 errors. `npm run typecheck:new`: clean ("no Phase 1 type errors; ignored 0 legacy diagnostic(s)"). No TypeScript was changed, so no vitest run was needed.
