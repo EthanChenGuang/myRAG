@@ -272,6 +272,11 @@ target ref8: e9539992
 | 2026-12-01T10:48:57Z | GET | management API, project status | resize finished: ACTIVE_HEALTHY, compute ci_micro | 200 |
 | 2026-12-01T10:57:01Z | PATCH | management API, billing addons | medical DB compute to Large (ci_large) before a later import resume, owner's own instruction in this session | 200 |
 | 2026-12-01T10:57:59Z | GET | management API, project status | resize finished: ACTIVE_HEALTHY, compute ci_large | 200 |
+| 2026-12-01T11:01:30Z | GET | management API, billing addons (read) | compute before the resume: ci_large, ACTIVE_HEALTHY (no resize needed) | 200 |
+| 2026-12-01T11:02:00Z | GET | eval-artifacts/medical/phase-08.1/benchmark/ (service role, read; 230 objects) | new container: addendum, manifest and 228 PDFs restored into the git-ignored addition folder; manifest sha256 d4af939c… matches | 200 |
+| 2026-12-01T11:05:00Z | LOCAL | `uv sync --locked` (sidecar extras ray, preflight, chunking, docling) and `npm ci` (CUDA binaries of onnxruntime-node skipped) | lockfiles only, no package added | 0 |
+| 2026-12-01T11:10:00Z | LOCAL | sidecar HTTP parse service on 127.0.0.1:8090 (worker off, session-only secret) and `next dev` on 127.0.0.1:3100 (site plain values, placeholder keys incl. anon) | internal ingest route refuses a call without the secret | 401 probe |
+| 2026-12-01T11:12:00Z | GET | rest, ingestion ledger (service role, read) | batch e3a63ed2 before the resume: ready 52, queued 160, failed 14, locked 2 (leases lapsed), budget 1.00, status running | 200 |
 
 ## Uploads to the private eval bucket (D-46, prefix `medical/phase-08.1/`, no overwrite; Part 0 of the run sheet, allowed by the owner on 2026-11-30)
 
