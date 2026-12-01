@@ -1,7 +1,7 @@
 ---
 quick_id: 261201-s5g
 slug: 05.5-gaps
-status: complete (full vitest suite pending, see Gates run)
+status: complete
 base: 2b41c5cc (origin/ci/merge-train-58)
 branch: quick/05.5-gaps
 completed: 2026-12-01
@@ -70,12 +70,32 @@ Branch `quick/05.5-gaps`, cut from `origin/ci/merge-train-58` @ `2b41c5cc`. Noth
 
 ## Gates run
 
-- `npx next typegen && npx tsc --noEmit -p tsconfig.json`: 0 errors.
+- `npx next typegen && npx tsc --noEmit -p tsconfig.json`: 0 errors (rerun at 684441e0, 2026-12-01).
+- `npm run typecheck:new`: no Phase 1 type errors, 0 legacy diagnostics ignored.
 - ESLint (`--no-ignore`) on the changed files: no new findings, and `chat-message.tsx` has one fewer error than at base.
 - vitest, targeted: the new tests, all of `tests/rag/source-links/` (11 files, 283 tests) and the `tests/ui` source and panel files (11 files, 176 tests, also under `TZ=Pacific/Kiritimati`). All pass.
 - Full `npx vitest run`, because the test setup changed: see "Full suite" below.
 - `node scripts/ci/check-rag-boundary.mjs`, `scripts/check-config.mjs`, `scripts/ci/check-language-literals.mjs`, `scripts/ci/check-settings-classification.mjs`, `scripts/ci/check-zod-isolation.mjs`: all exit 0.
 - `node scripts/ci/check-frontend-design-summary.mjs .planning/quick/261201-s5g-05.5-gaps`: PASS.
+
+## Full suite
+
+`TZ=UTC npx vitest run` at 684441e0 (2026-12-01, after `npm ci --ignore-scripts`, with the Python envs set up the same way as the pr-smoke `ts-vitest` job: `uv sync --directory rag-sidecar --locked --extra chunking --extra preflight`, `uv sync --directory eval --locked --all-extras`, `scripts/ci/fill-tiktoken-cache.py`):
+
+- Files: 1025 passed, 0 failed, 4 skipped (1029).
+- Tests: 19119 passed, 0 failed, 177 skipped (19296). Duration 1401 s.
+
+The first run, before the Python envs were synced, had 1 failed file: `tests/rag/embeddings/finetune-probe-parity.test.ts` (`ModuleNotFoundError: numpy`, then `regex`, from `uv run --frozen --directory eval`). That is an environment gap, not a regression. The branch touches nothing under `eval/` or `tests/rag/embeddings/`, and the file passes once the envs are synced as CI does.
+
+The 177 skips are not passes:
+
+| Gate | Tests | Files |
+| --- | --- | --- |
+| Environment: no `QDRANT_URL` / `WEAVIATE_URL` (external vector backends) | 42 | `backend-conformance/qdrant` (20), `weaviate` (20), `lexical-params-parity` ranking level (2) |
+| Environment: `RAG_CANARY_BACKENDS` unset, so only pgvector runs (external-backend and backend-specific cases) | 119 | `tests/rag/canary/*` (12 files) |
+| Configuration matrix: `runIf` on the default pipeline (`legacy` here) | 7 | `characterize-chat` (1), `characterize-defaults` (3), `characterize-embed` (1), `characterize-voice` (2) |
+| Configuration matrix: write-only cases on read-only routes | 8 | `terminology-routes` |
+| Unconditional `test.skip` already on the base | 1 | `ingest/advance-outcomes` ("does not publish when needs_review and the merged parse has no text") |
 
 ## Design skills
 
