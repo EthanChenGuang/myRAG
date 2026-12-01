@@ -1,0 +1,148 @@
+{
+  "$defs": {
+    "InjectionDecodeLimits": {
+      "additionalProperties": false,
+      "description": "Bounds of the decoded view: one decoding step, few runs, a printable share in tenths (D-16).",
+      "properties": {
+        "base64_min_chars": {
+          "default": 24,
+          "maximum": 4096,
+          "minimum": 8,
+          "title": "Base64 Min Chars",
+          "type": "integer"
+        },
+        "depth": {
+          "const": 1,
+          "default": 1,
+          "title": "Depth",
+          "type": "integer"
+        },
+        "hex_min_digits": {
+          "default": 16,
+          "maximum": 4096,
+          "minimum": 8,
+          "title": "Hex Min Digits",
+          "type": "integer"
+        },
+        "max_decoded_bytes": {
+          "default": 2048,
+          "maximum": 4096,
+          "minimum": 1,
+          "title": "Max Decoded Bytes",
+          "type": "integer"
+        },
+        "max_runs_per_item": {
+          "default": 8,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Max Runs Per Item",
+          "type": "integer"
+        },
+        "min_printable_tenths": {
+          "default": 9,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Min Printable Tenths",
+          "type": "integer"
+        },
+        "skip_decoded_for_profiles": {
+          "items": {
+            "enum": [
+              "chat",
+              "embed",
+              "voice",
+              "media",
+              "eval"
+            ],
+            "type": "string"
+          },
+          "title": "Skip Decoded For Profiles",
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "title": "InjectionDecodeLimits",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Matcher data of the layer-2 views (D-16): separators, run bounds, the look-alike table and decode limits.",
+  "properties": {
+    "decode": {
+      "$ref": "#/$defs/InjectionDecodeLimits"
+    },
+    "function_word_min_joined_runs": {
+      "default": 2,
+      "maximum": 16,
+      "minimum": 1,
+      "title": "Function Word Min Joined Runs",
+      "type": "integer"
+    },
+    "join_max_letters": {
+      "default": 64,
+      "maximum": 256,
+      "minimum": 2,
+      "title": "Join Max Letters",
+      "type": "integer"
+    },
+    "join_min_letters": {
+      "default": 4,
+      "maximum": 64,
+      "minimum": 2,
+      "title": "Join Min Letters",
+      "type": "integer"
+    },
+    "lookalikes": {
+      "additionalProperties": {
+        "maxLength": 1,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxProperties": 512,
+      "propertyNames": {
+        "maxLength": 1,
+        "minLength": 1
+      },
+      "title": "Lookalikes",
+      "type": "object"
+    },
+    "max_runs_per_item": {
+      "default": 200,
+      "maximum": 2000,
+      "minimum": 1,
+      "title": "Max Runs Per Item",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "separators": {
+      "items": {
+        "maxLength": 1,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "title": "Separators",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "version": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.[1-9][0-9]*$",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "separators",
+    "lookalikes",
+    "decode"
+  ],
+  "title": "InjectionViewConfig",
+  "type": "object"
+}

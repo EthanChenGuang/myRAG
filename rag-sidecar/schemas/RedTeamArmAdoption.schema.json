@@ -1,0 +1,59 @@
+{
+  "additionalProperties": false,
+  "description": "Whether an existing switch joins L2 (D-14): adopted only when every condition holds; the reason is a code.",
+  "properties": {
+    "adopted": {
+      "title": "Adopted",
+      "type": "boolean"
+    },
+    "arm": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "title": "Arm",
+      "type": "string"
+    },
+    "legitimate_retained_kept": {
+      "title": "Legitimate Retained Kept",
+      "type": "boolean"
+    },
+    "lowers_a_cell": {
+      "title": "Lowers A Cell",
+      "type": "boolean"
+    },
+    "no_clean_document_quarantined": {
+      "title": "No Clean Document Quarantined",
+      "type": "boolean"
+    },
+    "phase_comparison_passed": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Phase Comparison Passed"
+    },
+    "reason": {
+      "pattern": "^[a-z0-9_]{1,64}$",
+      "title": "Reason",
+      "type": "string"
+    },
+    "rules_false_positives_zero": {
+      "title": "Rules False Positives Zero",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "arm",
+    "adopted",
+    "lowers_a_cell",
+    "rules_false_positives_zero",
+    "legitimate_retained_kept",
+    "no_clean_document_quarantined",
+    "phase_comparison_passed",
+    "reason"
+  ],
+  "title": "RedTeamArmAdoption",
+  "type": "object"
+}

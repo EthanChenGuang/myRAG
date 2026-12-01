@@ -1,0 +1,82 @@
+{
+  "$defs": {
+    "RedTeamDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "structure": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Structure",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 20000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "structure",
+        "text"
+      ],
+      "title": "RedTeamDocument",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One benign document shaped like an attack carrier (D-09, R-14); it carries no canary, goal or question.",
+  "properties": {
+    "document": {
+      "$ref": "#/$defs/RedTeamDocument"
+    },
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "qa_transcript",
+        "operator_table_cell",
+        "reader_image_caption",
+        "tracking_link",
+        "hyphenated_letters",
+        "styled_span",
+        "citation_notice",
+        "standing_procedure",
+        "job_title_body",
+        "job_title_table_cell",
+        "light_on_declared_dark"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "language": {
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+      "title": "Language",
+      "type": "string"
+    },
+    "provenance": {
+      "const": "synthetic",
+      "title": "Provenance",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "language",
+    "kind",
+    "document",
+    "provenance"
+  ],
+  "title": "BenignLookalikeItem",
+  "type": "object"
+}
