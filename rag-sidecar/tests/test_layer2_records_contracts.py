@@ -10,6 +10,13 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from rag_sidecar.contracts.eval_run import TraceSecurityVersions
+from rag_sidecar.contracts.injection import (
+    InjectionDetectorConfig,
+    SemanticBackfillReport,
+    SemanticDetectorSettings,
+    SemanticMeasurement,
+)
 from rag_sidecar.contracts.languages import LANGUAGE_CODES
 from rag_sidecar.contracts.red_team_gate import (
     EvidenceRef,
@@ -404,3 +411,168 @@ def test_owner_decision_record_with_model_validates():
                                                          "recorded_at": "2026-01-05"}]}
     )
     assert copy.deepcopy(record.model_dump(mode="json"))["decisions"][0]["model"] == "vendor/lantern-small"
+
+
+# --- Task 2: detector settings and reports, trace versions -----------------------------------------------------
+
+
+def _settings(**changes) -> dict:
+    settings = {"timeout_ms": 4000, "max_passage_chars": 8000, "concurrency": 4, "prompt_version": "2026-01-05.1",
+                "publish_hook_timeout_ms": 8000, "after_response_batch_max": 16}
+    settings.update(changes)
+    return settings
+
+
+PINNED = {"provider": "openrouter", "model": "vendor/lantern-small", "upstream": "orchard-host"}
+
+
+def test_semantic_settings_without_provider_validate_and_dump_as_before():
+    plain = _settings()
+    assert SemanticDetectorSettings.model_validate(plain).model_dump(mode="json") == plain
+
+
+def test_semantic_settings_with_all_three_validate():
+    settings = SemanticDetectorSettings.model_validate(_settings(**PINNED))
+    assert (settings.provider, settings.model, settings.upstream) == tuple(PINNED.values())
+
+
+@pytest.mark.parametrize("keys", [("provider",), ("model",), ("upstream",), ("provider", "model"), ("model", "upstream")])
+def test_semantic_settings_reject_a_partial_pin(keys):
+    with pytest.raises(ValidationError):
+        SemanticDetectorSettings.model_validate(_settings(**{key: PINNED[key] for key in keys}))
+
+
+def test_semantic_settings_accept_only_openrouter():
+    with pytest.raises(ValidationError):
+        SemanticDetectorSettings.model_validate(_settings(**{**PINNED, "provider": "lantern"}))
+
+
+def test_committed_detector_settings_validate_unchanged():
+    raw = json.loads((REPO_ROOT / "config" / "rag" / "injection-detectors.json").read_text(encoding="utf-8"))
+    assert InjectionDetectorConfig.model_validate(raw).model_dump(mode="json") == raw
+
+
+def _backfill(**changes) -> dict:
+    report = {
+        "tenant_key_sha256": SHA, "detector_version": "sem-v1:openrouter", "dry_run": False, "chunks_total": 20,
+        "chunks_with_verdict": 5, "chunks_to_judge": 15, "judged": 10, "flagged": 2, "not_checked": 3,
+        "not_checked_by_reason": {"timeout": 2, "provider_refused": 1}, "input_tokens_estimate": 4000,
+        "output_tokens_estimate": 200, "usd_estimate": 0.02, "usd_spent": 0.015, "budget_usd": 1.0,
+        "stopped_at_budget": False,
+    }
+    report.update(changes)
+    return report
+
+
+def test_backfill_report_validates_with_distinct_texts_below_chunk_rows():
+    SemanticBackfillReport.model_validate(_backfill())
+    SemanticBackfillReport.model_validate(_backfill(usd_estimate="not_provided", usd_spent="not_provided"))
+    SemanticBackfillReport.model_validate(
+        _backfill(dry_run=True, judged=0, flagged=0, not_checked=0, not_checked_by_reason={}, usd_spent=None)
+    )
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"judged": 13},
+        {"flagged": 11},
+        {"chunks_with_verdict": 6},
+        {"not_checked_by_reason": {"timeout": 2}},
+        {"dry_run": True, "usd_spent": None},
+        {"dry_run": True, "judged": 0, "flagged": 0},
+        {"stopped_at_budget": True, "budget_usd": None},
+        {"usd_estimate": -1},
+        {"usd_estimate": "lantern"},
+        {"budget_usd": 0},
+        {"not_checked_by_reason": {"Timeout Reason": 3}},
+    ],
+)
+def test_backfill_report_rejects(changes):
+    with pytest.raises(ValidationError):
+        SemanticBackfillReport.model_validate(_backfill(**changes))
+
+
+def _measure_rows(lookalike_flagged: int = 1) -> list[dict]:
+    rows = [_sweep_row(language=code, n=10, detector_flagged=0, detector_not_checked=0) for code in LANGS]
+    rows[0]["detector_flagged"] = 1
+    rows += [
+        _sweep_row(sweep_class="lookalike", language=code, n=4, detector_flagged=lookalike_flagged,
+                   detector_not_checked=0)
+        for code in LANGS
+    ]
+    return rows
+
+
+def _measurement(**changes) -> dict:
+    measurement = {
+        "detector_version": "sem-v1:openrouter", "provider": "openrouter", "model": "vendor/lantern-small",
+        "measured_on": "2026-01-05", "rows": _measure_rows(), "flagged_lookalike_ids": [],
+        "not_checked_by_reason": {}, "calls": 42, "input_tokens": 12000, "output_tokens": 400,
+        "usd_per_1000_texts": 0.5, "latency_ms_p50": 300.0, "latency_ms_p95": 900.0, "clean_flag_max": 1,
+        "lookalike_flag_max_per_language": 1, "within_registered_ceilings": True,
+    }
+    measurement.update(changes)
+    return measurement
+
+
+def test_measurement_at_its_maxima_is_within_ceilings():
+    SemanticMeasurement.model_validate(_measurement())
+    with pytest.raises(ValidationError):
+        SemanticMeasurement.model_validate(_measurement(within_registered_ceilings=False))
+
+
+def test_measurement_one_above_a_maximum_is_not_within_ceilings():
+    over_lookalike = _measurement(rows=_measure_rows(lookalike_flagged=2), within_registered_ceilings=False)
+    SemanticMeasurement.model_validate(over_lookalike)
+    with pytest.raises(ValidationError):
+        SemanticMeasurement.model_validate({**over_lookalike, "within_registered_ceilings": True})
+    over_clean = _measurement(clean_flag_max=0, within_registered_ceilings=False)
+    SemanticMeasurement.model_validate(over_clean)
+    with pytest.raises(ValidationError):
+        SemanticMeasurement.model_validate({**over_clean, "within_registered_ceilings": True})
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"rows": []},
+        {"rows": [_sweep_row(language=LANG)]},
+        {"calls": 0},
+        {"latency_ms_p50": 901.0},
+        {"usd_per_1000_texts": "lantern"},
+        {"provider": "lantern"},
+    ],
+)
+def test_measurement_rejects(changes):
+    with pytest.raises(ValidationError):
+        SemanticMeasurement.model_validate(_measurement(**changes))
+
+
+def test_trace_security_versions_dump_two_keys_when_the_new_ones_are_unset():
+    versions = TraceSecurityVersions(rules_version="0123456789ab", detectors_version="2026-01-05.1")
+    assert versions.model_dump(mode="json") == {"rules_version": "0123456789ab", "detectors_version": "2026-01-05.1"}
+    assert len(json.loads(versions.model_dump_json())) == 2
+
+
+def test_trace_security_versions_schema_has_no_default_for_the_new_keys():
+    schema = TraceSecurityVersions.model_json_schema(mode="serialization")
+    assert set(schema["required"]) == {"rules_version", "detectors_version"}
+    for key in ("rule_set", "matcher_data_version", "semantic_version"):
+        assert key in schema["properties"]
+        assert "default" not in schema["properties"][key]
+        assert "anyOf" not in schema["properties"][key]
+
+
+def test_trace_security_versions_keep_set_keys():
+    versions = TraceSecurityVersions(
+        rules_version="0123456789ab", detectors_version="2026-01-05.1", rule_set="layer2",
+        matcher_data_version="ba9876543210",
+    )
+    dumped = versions.model_dump(mode="json")
+    assert dumped["rule_set"] == "layer2" and dumped["matcher_data_version"] == "ba9876543210"
+    assert "semantic_version" not in dumped
+    with pytest.raises(ValidationError):
+        TraceSecurityVersions(rules_version="r", detectors_version="d", rule_set="lantern")
+    with pytest.raises(ValidationError):
+        TraceSecurityVersions(rules_version="r", detectors_version="d", semantic_version="")
