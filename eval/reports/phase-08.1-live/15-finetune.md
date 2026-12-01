@@ -215,3 +215,6 @@ mining audit: above its limit (exit 6)
 fine-tune arm: not run (mining audit)
 
 gates commit: 0fcd5566ddbbdd0bb5a9e9efdaf87ad76abbca78
+FT-DATA step 8 estimate: $32.00 (model call; anthropic; items=48685; certain; no site change; run=denoise) paid from credit
+FT-DATA step 8 owner start: 2026-12-01
+The owner started step 8 in the executor session (2026-12-01, about 20:48Z, original "开始第 8 步去噪复审，并发 4，上限 32"): limit USD 32.00 (at most the USD 33.81 that paragraph 27 leaves), four requests in flight; the run's `--budget-usd` is 32.00 − 0.88 = 31.12, of which USD 1.00 is held back for the audit. The free dry run (gates commit 0fcd5566) read complete_rows=9737, blocks=10, round0_items=9737 (none cached), round0_usd=9.769914, worst_case_items=48685, worst_case_usd=49.013266.
