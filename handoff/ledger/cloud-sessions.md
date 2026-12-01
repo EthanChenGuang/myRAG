@@ -1242,3 +1242,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-01 15:51Z debug/finetune-export-volatile fd55b98f: migration 1020 (ALTER ... VOLATILE), tests green; folded into train 60. Medical apply of 1020 needs owner OK.
 - 2026-12-01 16:09Z PR #170 ts-db 6/12 + pr-smoke: real test gap (0351 re-apply list missed 0428); fixed test-only, head 0b174fca.
 - 2026-12-01 16:42Z train 60 PR #170 merged (31/31 green at f289dfde) → main a942f0c4. Includes 1020 (not applied live). Migrations 0428/0927/1018/1020 pending owner starts; 1020 asked.
+- 2026-12-01 ~18:20Z OWNER (verbatim, this session): 「同意，医疗库应用 1020」 and 「06.2-52: a」. Dispatched apply session session_01X342shmta1dYUtj5j3S2EU (1020 only on medical). 06.2 executor told option (a).
