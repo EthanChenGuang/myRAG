@@ -142,5 +142,6 @@
     },
     "gpu_hour_usd": null,
     "reembed_usd_per_mtok": null
-  }
+  },
+  "max_concurrency": 4
 }
