@@ -2517,6 +2517,1220 @@
           }
         ]
       }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-004",
+      "query": "How often is the battery of each lantern swapped for Zone Arden, Unit Heron, for Zone Brevik, Unit Ibex, for Zone Calder, Unit Ibex and for Zone Brevik, Unit Heron, respectively?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Arden, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Brevik, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Calder, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Brevik, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-005",
+      "query": "How many coils of rope are kept in the rope locker for Zone Arden, Unit Ibex, for Zone Brevik, Unit Heron as well as for Zone Calder, Unit Heron?",
+      "output": {
+        "questions": [
+          {
+            "text": "How many coils of rope are kept in the rope locker for Zone Arden, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How many coils of rope are kept in the rope locker for Zone Brevik, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How many coils of rope are kept in the rope locker for Zone Calder, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-006",
+      "query": "How often is the signal flag inspection round walked for Zone Brevik, Unit Heron, for Zone Arden, Unit Ibex, for Zone Arden, Unit Heron and also for Zone Calder, Unit Heron?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Brevik, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Arden, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Arden, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-007",
+      "query": "How long is each gauge reading shift staffed for Zone Calder, Unit Heron, for Zone Arden, Unit Ibex and for Zone Brevik, Unit Ibex, respectively?",
+      "output": {
+        "questions": [
+          {
+            "text": "How long is each gauge reading shift staffed for Zone Calder, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How long is each gauge reading shift staffed for Zone Arden, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How long is each gauge reading shift staffed for Zone Brevik, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-008",
+      "query": "How often is the battery of each lantern swapped for Zone Calder, Unit Ibex, for Zone Arden, Unit Heron, for Zone Brevik, Unit Heron as well as for Zone Arden, Unit Ibex?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Calder, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Arden, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Brevik, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Arden, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-009",
+      "query": "How many coils of rope are kept in the rope locker for Zone Arden, Unit Heron, for Zone Brevik, Unit Ibex and also for Zone Calder, Unit Heron?",
+      "output": {
+        "questions": [
+          {
+            "text": "How many coils of rope are kept in the rope locker for Zone Arden, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How many coils of rope are kept in the rope locker for Zone Brevik, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-010",
+      "query": "How often is the signal flag inspection round walked for Zone Arden, Unit Ibex, for Zone Brevik, Unit Heron, for Zone Calder, Unit Ibex and for Zone Arden, Unit Heron, respectively?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Arden, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Brevik, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Calder, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Arden, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-011",
+      "query": "How long is each gauge reading shift staffed for Zone Brevik, Unit Heron, for Zone Calder, Unit Ibex as well as for Zone Arden, Unit Heron?",
+      "output": {
+        "questions": [
+          {
+            "text": "How long is each gauge reading shift staffed for Zone Brevik, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How long is each gauge reading shift staffed for Zone Calder, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How long is each gauge reading shift staffed for Zone Arden, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-012",
+      "query": "How often is the battery of each lantern swapped for Zone Calder, Unit Ibex, for Zone Brevik, Unit Heron, for Zone Brevik, Unit Ibex and also for Zone Arden, Unit Ibex?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Calder, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Brevik, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Brevik, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-013",
+      "query": "How many coils of rope are kept in the rope locker for Zone Brevik, Unit Ibex, for Zone Calder, Unit Heron and for Zone Arden, Unit Ibex, respectively?",
+      "output": {
+        "questions": [
+          {
+            "text": "How many coils of rope are kept in the rope locker for Zone Brevik, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How many coils of rope are kept in the rope locker for Zone Calder, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How many coils of rope are kept in the rope locker for Zone Arden, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-014",
+      "query": "How often is the signal flag inspection round walked for Zone Calder, Unit Heron, for Zone Arden, Unit Ibex, for Zone Brevik, Unit Ibex as well as for Zone Calder, Unit Ibex?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Calder, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Arden, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Brevik, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Calder, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-015",
+      "query": "How long is each gauge reading shift staffed for Zone Arden, Unit Ibex, for Zone Brevik, Unit Heron and also for Zone Calder, Unit Ibex?",
+      "output": {
+        "questions": [
+          {
+            "text": "How long is each gauge reading shift staffed for Zone Arden, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How long is each gauge reading shift staffed for Zone Brevik, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-016",
+      "query": "How often is the battery of each lantern swapped for Zone Brevik, Unit Heron, for Zone Calder, Unit Heron, for Zone Arden, Unit Ibex and for Zone Calder, Unit Ibex, respectively?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Brevik, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Calder, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Arden, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the battery of each lantern swapped for Zone Calder, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-017",
+      "query": "How many coils of rope are kept in the rope locker for Zone Calder, Unit Ibex, for Zone Arden, Unit Heron as well as for Zone Brevik, Unit Ibex?",
+      "output": {
+        "questions": [
+          {
+            "text": "How many coils of rope are kept in the rope locker for Zone Calder, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-calder"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How many coils of rope are kept in the rope locker for Zone Arden, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How many coils of rope are kept in the rope locker for Zone Brevik, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-scoped-compound-018",
+      "query": "How often is the signal flag inspection round walked for Zone Arden, Unit Heron, for Zone Brevik, Unit Ibex, for Zone Brevik, Unit Heron and also for Zone Calder, Unit Heron?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Arden, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-arden"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Brevik, Unit Ibex?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-ibex"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          },
+          {
+            "text": "How often is the signal flag inspection round walked for Zone Brevik, Unit Heron?",
+            "filter": {
+              "date_range": null,
+              "scopes": {
+                "region": [
+                  "zone-brevik"
+                ],
+                "department": [
+                  "unit-heron"
+                ]
+              },
+              "doc_types": null,
+              "languages": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-004",
+      "query": "What is the difference in the gangway inspection interval between the 2024 edition and the 2025 edition of the Tarn depot rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often was each gangway inspected under the 2024 edition of the Tarn depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "How often is each gangway inspected under the 2025 edition of the Tarn depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-005",
+      "query": "How does the fender spacing along a quay compare between the 2024 edition and the 2025 edition of the Tarn depot rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How far apart were the fenders along a quay spaced under the 2024 edition of the Tarn depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "How far apart are the fenders along a quay spaced under the 2025 edition of the Tarn depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-006",
+      "query": "What is the difference in the height of a marker post between the 2024 edition and the 2025 edition of the Tarn depot rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How high did a marker post stand under the 2024 edition of the Tarn depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-007",
+      "query": "How does the retention period of a logbook compare between the 2024 edition and the 2025 edition of the Tarn depot rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How long was a logbook kept under the 2024 edition of the Tarn depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "How long is a logbook kept under the 2025 edition of the Tarn depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-008",
+      "query": "What is the difference in the gangway inspection interval between the 2024 edition and the 2025 edition of the Wessel depot rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often was each gangway inspected under the 2024 edition of the Wessel depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "How often is each gangway inspected under the 2025 edition of the Wessel depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-009",
+      "query": "How does the fender spacing along a quay compare between the 2024 edition and the 2025 edition of the Wessel depot rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How far apart were the fenders along a quay spaced under the 2024 edition of the Wessel depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-010",
+      "query": "What is the difference in the height of a marker post between the 2024 edition and the 2025 edition of the Wessel depot rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How high did a marker post stand under the 2024 edition of the Wessel depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "How high does a marker post stand under the 2025 edition of the Wessel depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-011",
+      "query": "How does the retention period of a logbook compare between the 2024 edition and the 2025 edition of the Wessel depot rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How long was a logbook kept under the 2024 edition of the Wessel depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "How long is a logbook kept under the 2025 edition of the Wessel depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-012",
+      "query": "What is the difference in the gangway inspection interval between the 2024 edition and the 2025 edition of the Yarrow depot rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How often was each gangway inspected under the 2024 edition of the Yarrow depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-013",
+      "query": "How does the fender spacing along a quay compare between the 2024 edition and the 2025 edition of the Yarrow depot rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How far apart were the fenders along a quay spaced under the 2024 edition of the Yarrow depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "How far apart are the fenders along a quay spaced under the 2025 edition of the Yarrow depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "transform": "decompose",
+      "item_id": "en-version-compare-014",
+      "query": "What is the difference in the height of a marker post between the 2024 edition and the 2025 edition of the Yarrow depot rules?",
+      "output": {
+        "questions": [
+          {
+            "text": "How high did a marker post stand under the 2024 edition of the Yarrow depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": {
+                "to": "2024-12-31"
+              }
+            }
+          },
+          {
+            "text": "How high does a marker post stand under the 2025 edition of the Yarrow depot rules?",
+            "filter": {
+              "date_range": null,
+              "scopes": null,
+              "doc_types": null,
+              "languages": null,
+              "versions": "current"
+            }
+          }
+        ]
+      }
     }
   ],
   "scenarios": {
