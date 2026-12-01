@@ -60,7 +60,6 @@ DIGITS = 6
 
 VOICE_TRANSLATE = "RAG_QUERY_VOICE_TRANSFORMS:translate"
 SUBQ_TARGETS = ("category:scoped_compound", "category:version_compare")
-REQUIRED_TARGET = "category:scoped_compound"
 SUBQ_FAMILIES = (
     ("all_evidence_recall_at_5", "all_evidence_recall_at_10"),
     ("subq_coverage_at_5", "subq_coverage_at_10"),
@@ -249,6 +248,8 @@ class SwitchReport(_Model):
     improved_slices: list[str]
     regressions: list[str]
     notes: str
+    guard_arm: str | None = None
+    guard_reference_arm: str | None = None
 
 
 class QueryAdditionsReport(_Model):
@@ -282,6 +283,11 @@ NOTES = [
         "confident detector; report-only."
     ),
     "Fixture numbers prove the wiring and the rules; the live comparison is an operator run.",
+    (
+        "Sub-question entries and letter b (rule subq_vs, 06.2-49-GATES.md section C): decided on the version-scope arm pair "
+        "with both targets at gated n >= 10, improved on both families with a gain beyond the band; regressions on the base "
+        "guard pair (prefix base:) also block."
+    ),
 ]
 
 
@@ -614,21 +620,6 @@ def _improved(candidate: ArmSummary, reference: ArmSummary, slice_name: str, met
     return seen and better
 
 
-def _subq_rule(candidate: ArmSummary, reference: ArmSummary, noise: NoiseConfig) -> tuple[bool, list[str], list[str], str]:
-    present = [
-        target
-        for target in SUBQ_TARGETS
-        if any(candidate.slices.get(target, {}).get(m) is not None and reference.slices.get(target, {}).get(m) is not None for family in SUBQ_FAMILIES for m in family)
-    ]
-    improved = [target for target in present if all(_improved(candidate, reference, target, family, noise) for family in SUBQ_FAMILIES)]
-    drops = regressions(candidate, reference, noise)
-    notes = [f"targets measured: {', '.join(present) or 'none'}"]
-    if REQUIRED_TARGET not in present:
-        notes.append(f"{REQUIRED_TARGET} not measured in both arms")
-    eligible = REQUIRED_TARGET in present and set(improved) == set(present) and not drops
-    return eligible, improved, drops, "; ".join(notes)
-
-
 def _target_n(arm: ArmSummary, target: str) -> int:
     """Gated items of a target slice: the smallest scored count over the sub-question metrics (0 when the slice is absent)."""
     return min(arm.slice_n.get(target, {}).get(metric, 0) for family in SUBQ_FAMILIES for metric in family)
@@ -728,8 +719,6 @@ def _decide_switch(
     off_equal: tuple[bool, str],
 ) -> tuple[bool, list[str], list[str], str]:
     band = _band(noise)
-    if rule == "subq":
-        return _subq_rule(candidate, reference, noise)
     if rule == "glossary":
         drops = regressions(candidate, reference, noise)
         passed, evidence = _tests_passed(tests, "c")
@@ -896,6 +885,23 @@ def decide(
     for name, arm, reference_arm, rule in SWITCHES:
         if rule == "floor_translated":
             switches.append(floor_translated_switch(arms, noise, translated_floor))
+            continue
+        if rule == "subq":
+            vs_arm, vs_reference, guard_arm, guard_reference = SUBQ_VS_PAIRS[name]
+            eligible, improved, drops, notes = _subq_vs_for(name, arms, noise)
+            switches.append(
+                SwitchReport(
+                    name=name,
+                    arm=vs_arm,
+                    reference_arm=vs_reference,
+                    eligible=eligible,
+                    improved_slices=improved,
+                    regressions=drops,
+                    notes=notes[:2000],
+                    guard_arm=guard_arm,
+                    guard_reference_arm=guard_reference,
+                )
+            )
             continue
         candidate, reference = arms.get(arm), arms.get(reference_arm)
         if candidate is None or reference is None:
@@ -1114,7 +1120,8 @@ def render_markdown(report: QueryAdditionsReport) -> str:
         "|---|---|---|---|---|---|",
     ]
     for s in report.switches:
-        lines.append(f"| `{s.name}` | {s.arm} vs {s.reference_arm} | {'yes' if s.eligible else 'no'} | {', '.join(s.improved_slices) or '-'} | {', '.join(s.regressions) or '-'} | {s.notes} |")
+        guard = f" (guard {s.guard_arm} vs {s.guard_reference_arm})" if s.guard_arm and s.guard_reference_arm else ""
+        lines.append(f"| `{s.name}` | {s.arm} vs {s.reference_arm}{guard} | {'yes' if s.eligible else 'no'} | {', '.join(s.improved_slices) or '-'} | {', '.join(s.regressions) or '-'} | {s.notes} |")
     lines += ["", "## D-31 checklist", "", "| Letter | Passed | Evidence |", "|---|---|---|"]
     lines += [f"| {c.letter} | {'yes' if c.passed else 'no'} | {c.evidence} |" for c in report.d31_checklist]
     lines += ["", "## Pre-retrieval latency (D-37)", "", "| Arm | All turns p50/p95 (n) | New variant p95 (n) | No new variant p95 (n) |", "|---|---|---|---|"]
