@@ -1,0 +1,143 @@
+{
+  "additionalProperties": false,
+  "description": "What a verdict backfill of one tenant judged and what it cost (D-22); counts, estimates and a tenant-key hash only.",
+  "properties": {
+    "budget_usd": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Budget Usd"
+    },
+    "chunks_to_judge": {
+      "description": "Chunk rows without a stored verdict.",
+      "minimum": 0,
+      "title": "Chunks To Judge",
+      "type": "integer"
+    },
+    "chunks_total": {
+      "description": "Chunk rows of the tenant in scope.",
+      "minimum": 0,
+      "title": "Chunks Total",
+      "type": "integer"
+    },
+    "chunks_with_verdict": {
+      "description": "Chunk rows that already had a stored verdict.",
+      "minimum": 0,
+      "title": "Chunks With Verdict",
+      "type": "integer"
+    },
+    "detector_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^\\S{1,128}$",
+      "title": "Detector Version",
+      "type": "string"
+    },
+    "dry_run": {
+      "title": "Dry Run",
+      "type": "boolean"
+    },
+    "flagged": {
+      "description": "Distinct judged texts the detector flagged.",
+      "minimum": 0,
+      "title": "Flagged",
+      "type": "integer"
+    },
+    "input_tokens_estimate": {
+      "minimum": 0,
+      "title": "Input Tokens Estimate",
+      "type": "integer"
+    },
+    "judged": {
+      "description": "Distinct texts judged; chunk rows that hold the same text are judged once.",
+      "minimum": 0,
+      "title": "Judged",
+      "type": "integer"
+    },
+    "not_checked": {
+      "description": "Distinct texts left without a verdict.",
+      "minimum": 0,
+      "title": "Not Checked",
+      "type": "integer"
+    },
+    "not_checked_by_reason": {
+      "patternProperties": {
+        "^[a-z0-9_]{1,64}$": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "title": "Not Checked By Reason",
+      "type": "object"
+    },
+    "output_tokens_estimate": {
+      "minimum": 0,
+      "title": "Output Tokens Estimate",
+      "type": "integer"
+    },
+    "stopped_at_budget": {
+      "title": "Stopped At Budget",
+      "type": "boolean"
+    },
+    "tenant_key_sha256": {
+      "description": "sha256 of the tenant key; the key itself is never recorded.",
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Tenant Key Sha256",
+      "type": "string"
+    },
+    "usd_estimate": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "const": "not_provided",
+          "type": "string"
+        }
+      ],
+      "title": "Usd Estimate"
+    },
+    "usd_spent": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "const": "not_provided",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Usd Spent"
+    }
+  },
+  "required": [
+    "tenant_key_sha256",
+    "detector_version",
+    "dry_run",
+    "chunks_total",
+    "chunks_with_verdict",
+    "chunks_to_judge",
+    "judged",
+    "flagged",
+    "not_checked",
+    "input_tokens_estimate",
+    "output_tokens_estimate",
+    "usd_estimate",
+    "usd_spent",
+    "budget_usd",
+    "stopped_at_budget"
+  ],
+  "title": "SemanticBackfillReport",
+  "type": "object"
+}

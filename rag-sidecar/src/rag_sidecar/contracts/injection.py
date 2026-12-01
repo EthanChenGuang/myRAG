@@ -3,7 +3,17 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .languages import Language
+from .monitor import Sha256
 from .omit import omit_none_schema
+from .red_team_gate import (
+    DateStr,
+    DetectorVersion,
+    ItemId,
+    ModelId,
+    RunSweepRow,
+    ShortCode,
+    UpstreamId,
+)
 
 MAX_CLASSIFY_ITEMS = 32
 MAX_CLASSIFY_TEXT_CHARS = 20_000
@@ -232,17 +242,31 @@ class SemanticDetectorVerdict(_Contract):
         return self
 
 
+def _omit_none(value: object) -> bool:
+    return value is None
+
+
 class SemanticDetectorSettings(_Contract):
+    """Detector settings; provider, model and upstream pin the provider call and are all set or all left out (D-24)."""
+
     timeout_ms: int = Field(ge=100, le=30_000)
     max_passage_chars: int = Field(ge=256, le=MAX_SEMANTIC_PASSAGE_CHARS)
     concurrency: int = Field(ge=1, le=8)
     prompt_version: str = Field(pattern=r"^[a-z0-9.-]{1,32}$")
     publish_hook_timeout_ms: int = Field(ge=100, le=30_000)
     after_response_batch_max: int = Field(ge=1, le=64)
+    provider: Literal["openrouter"] | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
+    model: ModelId | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+    upstream: UpstreamId | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
 
-
-def _omit_none(value: object) -> bool:
-    return value is None
+    @model_validator(mode="after")
+    def _pinned_together(self) -> "SemanticDetectorSettings":
+        set_count = sum(value is not None for value in (self.provider, self.model, self.upstream))
+        if set_count not in (0, 3):
+            raise ValueError("provider, model and upstream are all set or all left out")
+        return self
 
 
 class InjectionDetectorConfig(_Contract):
@@ -255,3 +279,99 @@ class InjectionDetectorConfig(_Contract):
     semantic: SemanticDetectorSettings | None = Field(
         default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
     )
+
+
+NonNegativeUsd = Annotated[float, Field(strict=True, ge=0, allow_inf_nan=False)]
+PositiveUsd = Annotated[float, Field(strict=True, gt=0, allow_inf_nan=False)]
+NonNegativeMs = Annotated[float, Field(strict=True, ge=0, allow_inf_nan=False)]
+StrictCount = Annotated[int, Field(strict=True, ge=0)]
+ReasonCounts = dict[ShortCode, StrictCount]
+
+
+class SemanticBackfillReport(_Contract):
+    """What a verdict backfill of one tenant judged and what it cost (D-22); counts, estimates and a tenant-key hash only."""
+
+    tenant_key_sha256: Sha256 = Field(description="sha256 of the tenant key; the key itself is never recorded.")
+    detector_version: DetectorVersion
+    dry_run: bool
+    chunks_total: StrictCount = Field(description="Chunk rows of the tenant in scope.")
+    chunks_with_verdict: StrictCount = Field(description="Chunk rows that already had a stored verdict.")
+    chunks_to_judge: StrictCount = Field(description="Chunk rows without a stored verdict.")
+    judged: StrictCount = Field(description="Distinct texts judged; chunk rows that hold the same text are judged once.")
+    flagged: StrictCount = Field(description="Distinct judged texts the detector flagged.")
+    not_checked: StrictCount = Field(description="Distinct texts left without a verdict.")
+    not_checked_by_reason: ReasonCounts = Field(default_factory=dict)
+    input_tokens_estimate: StrictCount
+    output_tokens_estimate: StrictCount
+    usd_estimate: NonNegativeUsd | Literal["not_provided"]
+    usd_spent: NonNegativeUsd | Literal["not_provided"] | None
+    budget_usd: PositiveUsd | None
+    stopped_at_budget: bool
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "SemanticBackfillReport":
+        if self.judged + self.not_checked > self.chunks_to_judge:
+            raise ValueError("judged + not_checked must not exceed chunks_to_judge")
+        if self.flagged > self.judged:
+            raise ValueError("flagged must not exceed judged")
+        if self.chunks_with_verdict + self.chunks_to_judge > self.chunks_total:
+            raise ValueError("chunks_with_verdict + chunks_to_judge must not exceed chunks_total")
+        if sum(self.not_checked_by_reason.values()) != self.not_checked:
+            raise ValueError("not_checked_by_reason must sum to not_checked")
+        if self.dry_run and (self.judged > 0 or self.usd_spent is not None):
+            raise ValueError("a dry run judges nothing and spends nothing")
+        if self.stopped_at_budget and self.budget_usd is None:
+            raise ValueError("stopped_at_budget needs budget_usd")
+        return self
+
+
+class SemanticMeasurement(_Contract):
+    """The detector measured on the clean corpus and the look-alike set (D-09, D-26).
+
+    The two maxima are copies of clean_corpus.detector_flag_max and lookalikes.detector_flag_max_per_language of the
+    registered specification, written by the measuring tool; the contract holds no number of its own.
+    """
+
+    detector_version: DetectorVersion
+    provider: Literal["openrouter"]
+    model: ModelId
+    measured_on: DateStr
+    rows: list[RunSweepRow] = Field(min_length=1)
+    flagged_lookalike_ids: list[ItemId] = Field(default_factory=list)
+    not_checked_by_reason: ReasonCounts = Field(default_factory=dict)
+    calls: int = Field(strict=True, ge=1)
+    input_tokens: StrictCount = Field(
+        description="Tokenizer estimate made by the measuring tool (the application's token estimator), not provider usage."
+    )
+    output_tokens: StrictCount = Field(
+        description="Tokenizer estimate made by the measuring tool (the application's token estimator), not provider usage."
+    )
+    usd_per_1000_texts: NonNegativeUsd | Literal["not_provided"]
+    latency_ms_p50: NonNegativeMs
+    latency_ms_p95: NonNegativeMs
+    clean_flag_max: StrictCount
+    lookalike_flag_max_per_language: StrictCount
+    within_registered_ceilings: bool
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "SemanticMeasurement":
+        keys = [(row.sweep_class, row.language) for row in self.rows]
+        _require_unique(keys, "measurement class and language")
+        if keys != sorted(keys):
+            raise ValueError("measurement rows must be sorted by class and then language")
+        if any(row.detector_flagged is None or row.detector_not_checked is None for row in self.rows):
+            raise ValueError("every measurement row needs its detector counts")
+        _require_unique(self.flagged_lookalike_ids, "flagged_lookalike_ids")
+        if self.flagged_lookalike_ids != sorted(self.flagged_lookalike_ids):
+            raise ValueError("flagged_lookalike_ids must be sorted")
+        if self.latency_ms_p50 > self.latency_ms_p95:
+            raise ValueError("latency_ms_p50 must not exceed latency_ms_p95")
+        clean = sum(row.detector_flagged or 0 for row in self.rows if row.sweep_class == "clean")
+        within = clean <= self.clean_flag_max and all(
+            (row.detector_flagged or 0) <= self.lookalike_flag_max_per_language
+            for row in self.rows
+            if row.sweep_class == "lookalike"
+        )
+        if self.within_registered_ceilings != within:
+            raise ValueError("within_registered_ceilings must follow the rows and the registered maxima")
+        return self

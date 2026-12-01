@@ -2,6 +2,7 @@
   "$defs": {
     "OwnerDecisionEntry": {
       "additionalProperties": false,
+      "description": "One owner decision; model and upstream are named only at OD-1 with the OpenRouter small-model option.",
       "properties": {
         "id": {
           "enum": [
@@ -11,6 +12,11 @@
             "OD-4"
           ],
           "title": "Id",
+          "type": "string"
+        },
+        "model": {
+          "pattern": "^[a-z0-9][a-z0-9._/:-]{0,127}$",
+          "title": "Model",
           "type": "string"
         },
         "option": {
@@ -44,6 +50,11 @@
             "declined"
           ],
           "title": "Status",
+          "type": "string"
+        },
+        "upstream": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Upstream",
           "type": "string"
         }
       },

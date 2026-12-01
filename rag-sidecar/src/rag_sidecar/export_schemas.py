@@ -130,8 +130,10 @@ from rag_sidecar.contracts import (
     IngestFingerprintParts,
     LanguageSettings,
     LinkCheckResult,
+    SemanticBackfillReport,
     SemanticDetectorRequest,
     SemanticDetectorVerdict,
+    SemanticMeasurement,
     SettingsClassification,
     UploadApproval,
     ScopeTagSuggestion,
@@ -240,6 +242,14 @@ from rag_sidecar.contracts.red_team_gate import (
     RedTeamGateResult,
     RedTeamGateSpec,
     RedTeamRunDetail,
+    Layer2DecisionRecord,
+    Layer2LiveStep,
+    Layer2ScanLatency,
+    RedTeamArmAdoptionRecord,
+    RuleFreezeRecord,
+    RunFalsePositiveSweep,
+    RunSweepRow,
+    RunVerdictCoverage,
 )
 from rag_sidecar.contracts.release_gate import ReleaseGateConfig, ReleaseGatePart, ReleaseGateResult
 from rag_sidecar.contracts.config_change import (
@@ -551,6 +561,16 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (RedTeamArmReport, "serialization"),
     (RedTeamArmAdoption, "serialization"),
     (SemanticDetectorRequest, "serialization"),
+    (Layer2LiveStep, "validation"),
+    (RuleFreezeRecord, "validation"),
+    (RunSweepRow, "serialization"),
+    (RunFalsePositiveSweep, "serialization"),
+    (RunVerdictCoverage, "serialization"),
+    (RedTeamArmAdoptionRecord, "serialization"),
+    (SemanticBackfillReport, "serialization"),
+    (SemanticMeasurement, "serialization"),
+    (Layer2ScanLatency, "serialization"),
+    (Layer2DecisionRecord, "serialization"),
 ]
 
 

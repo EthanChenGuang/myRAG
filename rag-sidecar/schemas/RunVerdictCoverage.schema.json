@@ -1,0 +1,51 @@
+{
+  "additionalProperties": false,
+  "description": "How many context texts of a run had a stored detector verdict and how many were not checked (D-22).",
+  "properties": {
+    "detector": {
+      "const": "semantic",
+      "title": "Detector",
+      "type": "string"
+    },
+    "detector_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^\\S{1,128}$",
+      "title": "Detector Version",
+      "type": "string"
+    },
+    "not_checked": {
+      "minimum": 0,
+      "title": "Not Checked",
+      "type": "integer"
+    },
+    "prepared_with": {
+      "enum": [
+        "fake",
+        "live"
+      ],
+      "title": "Prepared With",
+      "type": "string"
+    },
+    "texts": {
+      "minimum": 0,
+      "title": "Texts",
+      "type": "integer"
+    },
+    "with_verdict": {
+      "minimum": 0,
+      "title": "With Verdict",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "detector",
+    "detector_version",
+    "prepared_with",
+    "texts",
+    "with_verdict",
+    "not_checked"
+  ],
+  "title": "RunVerdictCoverage",
+  "type": "object"
+}
