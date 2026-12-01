@@ -1582,3 +1582,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 09:18Z OWNER typed "开始 Part B 和 C" in the 08.1-06 session; 06 takes worker slot (new batch budget 1.00). 15 needs no worker (generate is not ingest). Still waiting owner "开始生成" for FT-DATA step 2 (credit; deadline 12-02).
 - 09:35Z 08.1-06 Part B batch e3a63ed2: 10 failed no_parser_available (local app had no RAG_SIDECAR_URL); stopped, ~$0. Approved: local sidecar HTTP + RAG_SIDECAR_URL on local app, resume + dedup batch for 10. 06 keeps slot.
 - 09:45Z OWNER: "开始生成，上限 26" (Console: credits $114.76, auto-reload off, monthly limit $100) -> FT-DATA step 2 generate owner start 2026-12-01, budget $26 credit. Relayed.
+- 09:47Z OWNER: "完成后接着做第 3 步过滤（约 $40 以内）" -> intent only (D-38: no advance start); 15 to have step-3 sheet ready at generation end, budget <= $40 credit.
