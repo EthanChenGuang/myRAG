@@ -13,6 +13,7 @@ import type { AttributeFilterConfig, RetrievalParams, TerminologyParams } from '
 import type { AttributeFilterMode, IterativeScanMode, RagConfig, RerankerKind, RerankTier } from '../config';
 import type { InjectionCheckMode, SecurityConfig, ToolResultGuardMode } from '../security/config';
 import { detectorsConfigVersion } from '../security/detectors';
+import { injectionMatcherDataVersion } from '../security/injection-matcher-data';
 import { injectionRulesVersion } from '../security/injection-rules';
 import { lakeraAllowed } from '../security/lakera';
 
@@ -51,6 +52,8 @@ export interface RetrievalConfigHashSecurity {
   detectorsVersion: string;
   /** Phase 5.4 D-15: present only while RAG_INJECTION_RULE_SET is layer2, so every earlier hash is unchanged. */
   ruleSet?: 'layer2';
+  /** Phase 5.4 D-16: the version of the view and carrier matcher data, present only beside ruleSet layer2. */
+  matcherDataVersion?: string;
   /** Present only while RAG_INJECTION_SEMANTIC is on and the injection check runs (D-21). */
   semantic?: true;
   /** Multi-tenant only, beside semantic: whether the detector may send text (the acknowledgement). */
@@ -63,7 +66,7 @@ export interface RetrievalConfigHashSecurity {
  */
 export function securityHashComponent(
   security: SecurityConfig,
-  options: { multiTenant: boolean; rulesVersion?: string; detectorsVersion?: string },
+  options: { multiTenant: boolean; rulesVersion?: string; detectorsVersion?: string; matcherDataVersion?: string },
 ): RetrievalConfigHashSecurity | null {
   if (!security.anyNonDefault) return null;
   const lakeraEffective = lakeraAllowed({
@@ -83,7 +86,9 @@ export function securityHashComponent(
     toolResultGuard: security.toolResultGuard,
     rulesVersion: options.rulesVersion ?? injectionRulesVersion(),
     detectorsVersion: options.detectorsVersion ?? detectorsConfigVersion(),
-    ...(security.injectionRuleSet === 'layer2' ? { ruleSet: 'layer2' as const } : {}),
+    ...(security.injectionRuleSet === 'layer2'
+      ? { ruleSet: 'layer2' as const, matcherDataVersion: options.matcherDataVersion ?? injectionMatcherDataVersion() }
+      : {}),
     ...(security.semantic && security.injectionCheck !== 'off'
       ? { semantic: true as const, ...(options.multiTenant ? { semanticEffective: security.semanticMultiTenantAck } : {}) }
       : {}),
