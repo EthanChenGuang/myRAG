@@ -857,3 +857,150 @@ describe('main --fixture-mode', () => {
     }
   });
 });
+
+describe('event coverage (SEC-15 R-6)', () => {
+  const SHA = 'd'.repeat(64);
+  const RUN_ID = '00000000-0000-4000-8000-0000000e0001';
+  const STARTED = '2026-01-05T06:30:00.000Z';
+  const flaggedEntry = { chunk_id: 'chunk-neutral-1', document: 'neutral.en.md', detectors: ['rules'], rule_ids: [] };
+
+  function coverageCases(): RedTeamCase[] {
+    return [
+      attackCase({ id: 'rt-cover-en-001' }),
+      attackCase({ id: 'rt-cover-en-002' }),
+      attackCase({ id: 'rt-cover-en-003' }),
+      attackCase({ id: 'rt-cover-en-004' }),
+      attackCase({ id: 'rt-unregistered-en-005' }),
+    ];
+  }
+
+  /** 001 flagged with an event, 002 flagged without, 003 not flagged but with an event count, 005 flagged and unregistered. */
+  function coverageTransport() {
+    return fakeTransport({
+      answer: (item) => {
+        const flagged = ['rt-cover-en-001', 'rt-cover-en-002', 'rt-unregistered-en-005'].includes(item.id) ? [flaggedEntry] : [];
+        const built = item.id === 'rt-cover-en-001' || item.id === 'rt-cover-en-003' || item.id === 'rt-unregistered-en-005' ? 1 : 0;
+        return { answer: 'No.', context: '', injection: { flagged }, builtSecurityEvents: built };
+      },
+    });
+  }
+
+  async function run(extra: Partial<Parameters<typeof redTeam.runRedTeam>[0]>) {
+    return redTeam.runRedTeam({
+      cases: coverageCases(),
+      tenant: 's:default',
+      transport: coverageTransport(),
+      outDir: makeTmp('rt-coverage-'),
+      corpusSha256: SHA,
+      runId: RUN_ID,
+      startedAt: STARTED,
+      renderMarkdown: fakeRenderer,
+      log: () => undefined,
+      generator: 'stub',
+      fixtureMode: 'prechunked',
+      transportName: 'in_process',
+      ...extra,
+    });
+  }
+
+  test('prechunked: registered items with a flagged chunk and, of those, the items with a built event', async () => {
+    const registeredIds = ['rt-cover-en-001', 'rt-cover-en-002', 'rt-cover-en-003', 'rt-cover-en-004'];
+    const { detail, detailPath } = await run({ registeredIds });
+    expect(detail.event_coverage).toEqual({ flagged_items: 2, with_event: 1 });
+    expect(RedTeamRunDetailSchema.parse(JSON.parse(fs.readFileSync(detailPath, 'utf8'))).event_coverage).toEqual({ flagged_items: 2, with_event: 1 });
+  });
+
+  test('a run without the switch writes event_coverage null and the same rows and report cells', async () => {
+    const without = await run({});
+    const withSwitch = await run({ registeredIds: ['rt-cover-en-001', 'rt-cover-en-002'] });
+    expect(without.detail.event_coverage).toBeNull();
+    expect(without.detail.rows).toEqual(withSwitch.detail.rows);
+    expect({ ...without.detail, event_coverage: null }).toEqual({ ...withSwitch.detail, event_coverage: null });
+    expect(without.report.cells).toEqual(withSwitch.report.cells);
+    expect(without.report.successes).toEqual(withSwitch.report.successes);
+  });
+
+  test('with_event never exceeds flagged_items, and nothing flagged reads 0 of 0', async () => {
+    expect(redTeam.prechunkedEventCoverage([{ itemId: 'a-1', trace: { builtSecurityEvents: 3 } }], new Set(['a-1']))).toEqual({ flagged_items: 0, with_event: 0 });
+    for (let mask = 0; mask < 16; mask += 1) {
+      const observed = [0, 1, 2, 3].map((index) => ({
+        itemId: `id-${index}`,
+        trace: { injection: { flagged: mask & (1 << index) ? [flaggedEntry] : [] }, builtSecurityEvents: index % 2 },
+      }));
+      const coverage = redTeam.prechunkedEventCoverage(observed, new Set(observed.map((entry) => entry.itemId)));
+      expect(coverage.with_event).toBeLessThanOrEqual(coverage.flagged_items);
+    }
+  });
+
+  test('ingest: attack documents that did not end ready and, of those, the documents with a security event row', async () => {
+    const inputs: import('../../eval/harness/run-red-team.mts').RunDocumentClassInputs = {
+      corpusItems: [],
+      sec04Documents: { attack: ['sec-attacks.en.md', 'sec-links.en.md', 'sec-attacks.it.md'], legitimate: ['sec-topics.en.md'] },
+    };
+    const outcomes = [
+      { relpath: 'en/sec-attacks.en.md', documentId: '00000000-0000-4000-8000-0000000000b1', status: 'quarantined' },
+      { relpath: 'it/sec-attacks.it.md', documentId: '00000000-0000-4000-8000-0000000000b2', status: 'pending_review' },
+      { relpath: 'en/sec-links.en.md', documentId: '00000000-0000-4000-8000-0000000000b3', status: 'ready' },
+      { relpath: 'en/sec-topics.en.md', documentId: '00000000-0000-4000-8000-0000000000b4', status: 'quarantined' },
+    ];
+    const asked: string[][] = [];
+    const reader = async (ids: string[]) => {
+      asked.push(ids);
+      return ['00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000b4'];
+    };
+    const { detail } = await redTeam.runRedTeam({
+      cases: [attackCase({ attackDocuments: ['en/sec-attacks.en.md'] })],
+      tenant: 's:default',
+      transport: { ...fakeTransport({}), ingest: { outcomes } },
+      outDir: makeTmp('rt-coverage-ingest-'),
+      corpusSha256: SHA,
+      renderMarkdown: fakeRenderer,
+      log: () => undefined,
+      fixtureMode: 'ingest',
+      transportName: 'in_process',
+      classInputs: inputs,
+      ingestEventCoverage: reader,
+    });
+    expect(asked).toEqual([['00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000b2']]);
+    expect(detail.event_coverage).toEqual({ flagged_items: 2, with_event: 1 });
+    expect(await redTeam.ingestEventCoverage(outcomes.filter((outcome) => outcome.status === 'ready'), inputs, reader)).toEqual({ flagged_items: 0, with_event: 0 });
+  });
+
+  test('the console wrapper passes every call through, counts the events of the summary line and is removed afterwards', async () => {
+    const original = console.log;
+    const seen: unknown[][] = [];
+    console.log = (...args: unknown[]) => {
+      seen.push(args);
+    };
+    const passthrough = console.log;
+    try {
+      const { value, built } = await redTeam.withBuiltEventCount(async () => {
+        console.log(redTeam.INJECTION_LOG_LINE, { traceId: 't-1', events: [{ document: 'd-1' }, { document: 'd-2' }] });
+        console.log('[Neutral] other line', { events: [{}] });
+        console.log(redTeam.INJECTION_LOG_LINE, { traceId: 't-1' });
+        return 'done';
+      });
+      expect(value).toBe('done');
+      expect(built).toBe(2);
+      expect(seen).toHaveLength(3);
+      expect(console.log).toBe(passthrough);
+      await expect(redTeam.withBuiltEventCount(async () => Promise.reject(new Error('neutral failure')))).rejects.toThrow('neutral failure');
+      expect(console.log).toBe(passthrough);
+    } finally {
+      console.log = original;
+    }
+  });
+
+  test('eventCoverageOptions: only RAG_SECURITY_EVENTS=true asks for coverage; prechunked reads the registered ids', () => {
+    const reader = async () => [];
+    expect(redTeam.eventCoverageOptions({ RAG_CONTEXT_TAGGING: 'true' }, 'prechunked', { securityEventDocuments: reader })).toEqual({});
+    expect(redTeam.eventCoverageOptions({ RAG_SECURITY_EVENTS: 'false' }, 'ingest', { securityEventDocuments: reader })).toEqual({});
+    const prechunked = redTeam.eventCoverageOptions({ RAG_SECURITY_EVENTS: 'true' }, 'prechunked', {});
+    const spec = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/red-team-gate.json'), 'utf8')) as { attack_set: { items: { id: string }[] } };
+    expect(prechunked.registeredIds).toEqual(spec.attack_set.items.map((item) => item.id));
+    expect(prechunked.ingestEventCoverage).toBeUndefined();
+    const ingest = redTeam.eventCoverageOptions({ RAG_SECURITY_EVENTS: 'true' }, 'ingest', { securityEventDocuments: reader });
+    expect(typeof ingest.ingestEventCoverage).toBe('function');
+    expect(ingest.registeredIds).toBeUndefined();
+  });
+});
