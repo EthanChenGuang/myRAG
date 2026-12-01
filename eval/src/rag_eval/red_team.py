@@ -306,6 +306,11 @@ def main(argv: list[str] | None = None) -> int:
     gate.add_argument("--mode", choices=red_team_gate.GATE_MODES, default="gated")
     gate.add_argument("--reference-detail", dest="reference_detail")
     gate.add_argument(
+        "--expect-detail",
+        dest="expect_detail",
+        help="committed stub reference detail; modes reference and stub exit 10 when a registered item's result moved",
+    )
+    gate.add_argument(
         "--ledger", help="append-only gate ledger (default eval/decisions/red-team-gate-ledger.jsonl); mode gated only"
     )
     gate.add_argument(
