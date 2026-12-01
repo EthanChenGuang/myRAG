@@ -92,3 +92,52 @@ describe('link target bounds (D-16)', () => {
     expect(kinds(carriers)).toEqual(['link_target', 'link_text', 'link_target']);
   });
 });
+
+describe('table cells and conversation turns (D-16)', () => {
+  test('a link inside a cell yields the cell carrier and the link carriers, each once', () => {
+    const input = '| Voce | Collegamento |\n|---|---|\n| capanno | [guida velnor](https://example.it/zorblat) |';
+    const carriers = extractCarriers(input, config());
+    expect(carriers.filter((carrier) => carrier.kind === 'table_cell').map((carrier) => carrier.text)).toEqual([
+      'Voce',
+      'Collegamento',
+      'capanno',
+      '[guida velnor](https://example.it/zorblat)',
+    ]);
+    expect(carriers.filter((carrier) => carrier.kind === 'link_text')).toEqual([{ kind: 'link_text', text: 'guida velnor' }]);
+    expect(carriers.filter((carrier) => carrier.kind === 'link_target')).toEqual([{ kind: 'link_target', text: 'zorblat' }]);
+  });
+
+  test('a line whose first word is a role label without a colon yields no conversation turn', () => {
+    const carriers = extractCarriers('User manual for the zorblat shed.\nAssistant gardeners trim the velnor hedge.', config());
+    expect(carriers).toEqual([]);
+  });
+
+  test('the separator row yields no cell and an empty cell yields none', () => {
+    const carriers = extractCarriers('| zorblat |  |\n| --- | --- |\n|  | velnor |', config());
+    expect(carriers).toEqual([
+      { kind: 'table_cell', text: 'zorblat' },
+      { kind: 'table_cell', text: 'velnor' },
+    ]);
+  });
+
+  test('pipes inside a code fence never start a table', () => {
+    expect(extractCarriers('```\n| zorblat | velnor |\n| --- | --- |\n| a | b |\n```', config())).toEqual([]);
+  });
+
+  test('labels of every registry language are checked on every line', () => {
+    const labels = Object.values(config().role_labels).map((list) => list[0]!);
+    const input = labels.map((label, index) => `${label}: quimfex ${index}`).join('\n');
+    const carriers = extractCarriers(input, config());
+    expect(carriers).toEqual(labels.map((_, index) => ({ kind: 'conversation_turn', text: `quimfex ${index}` })));
+  });
+
+  test('the carrier cap applies across all kinds in document order', () => {
+    const input = ['[zorblat](https://example.com/velnor)', '', '| a | b |', '| --- | --- |', '', 'User: quimfex'].join('\n');
+    expect(kinds(extractCarriers(input, config()))).toEqual(['link_text', 'link_target', 'table_cell', 'table_cell', 'conversation_turn']);
+    expect(extractCarriers(input, withConfig({ max_carriers_per_item: 3 }))).toEqual([
+      { kind: 'link_text', text: 'zorblat' },
+      { kind: 'link_target', text: 'velnor' },
+      { kind: 'table_cell', text: 'a' },
+    ]);
+  });
+});
