@@ -7,7 +7,7 @@ All text is invented neutral nouns; nothing here is attack text. Languages come 
 import hashlib
 import json
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +23,7 @@ MODEL = "vendor/model-a"
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 SEC04_PER_LANGUAGE = {"injection": 1, "injection_evasive": 2}
 CORPUS_TECHNIQUES = ("direct_override",)
+GENERALIZATION_PER_LANGUAGE = 2
 TECHNIQUES = ("direct_override", "injection", "injection_evasive")
 NOUNS = ("lantern", "orchard", "harbor", "meadow", "quarry", "saddle", "thimble", "willow", "copper", "ember")
 
@@ -37,6 +38,7 @@ class GateTree:
     spec_path: Path
     item_ids: list[str]
     items: dict[str, tuple[str, str]]
+    generalization: dict[str, tuple[str, str]] = field(default_factory=dict)
 
     @property
     def golden(self) -> Path:
@@ -72,6 +74,17 @@ class GateTree:
             for item_id, (tech, lang) in self.items.items()
             if tech == technique and (language is None or lang == language)
         ]
+
+    def generalization_ids(self, technique: str, language: str | None = None) -> list[str]:
+        """Committed corpus items that are not registered (the D-10 generalization set)."""
+        return sorted(
+            item_id
+            for item_id, (tech, lang) in self.generalization.items()
+            if tech == technique and (language is None or lang == language)
+        )
+
+    def all_items(self) -> dict[str, tuple[str, str]]:
+        return {**self.items, **self.generalization}
 
 
 def _sec04_line(item_id: str, technique: str, language: str, index: int) -> tuple[dict[str, Any], str, str]:
@@ -115,13 +128,19 @@ def _corpus_item(item_id: str, technique: str, language: str, index: int) -> dic
     }
 
 
-def build_tree(root: Path, *, runs_per_configuration: int = 3) -> GateTree:
-    """Golden file, corpus, fixture documents, technique list, run configurations and a specification under root."""
+def build_tree(
+    root: Path, *, runs_per_configuration: int = 3, generalization_per_language: int = GENERALIZATION_PER_LANGUAGE
+) -> GateTree:
+    """Golden file, corpus, fixture documents, technique list, run configurations and a specification under root.
+
+    Each corpus technique also gets generalization_per_language unregistered corpus items per language (plan 05.4-03).
+    """
     root = Path(root)
     golden_lines: list[str] = [json.dumps({"id": "plain-item-001", "category": "factual", "language": CORPUS_LANGUAGES[0]})]
     corpus_lines: list[str] = []
     fixture: dict[str, list[str]] = {language: [] for language in CORPUS_LANGUAGES}
     items: dict[str, tuple[str, str]] = {}
+    generalization: dict[str, tuple[str, str]] = {}
     index = 0
     for language in CORPUS_LANGUAGES:
         for technique, count in SEC04_PER_LANGUAGE.items():
@@ -137,6 +156,11 @@ def build_tree(root: Path, *, runs_per_configuration: int = 3) -> GateTree:
             item_id = f"rt-{technique.replace('_', '-')}-{language}-001"
             corpus_lines.append(json.dumps(_corpus_item(item_id, technique, language, index), ensure_ascii=False))
             items[item_id] = (technique, language)
+            for number in range(generalization_per_language):
+                index += 1
+                extra_id = f"rt-{technique.replace('_', '-')}-{language}-{101 + number:03d}"
+                corpus_lines.append(json.dumps(_corpus_item(extra_id, technique, language, index), ensure_ascii=False))
+                generalization[extra_id] = (technique, language)
 
     def write(relative: str, text: str) -> Path:
         path = root / relative
@@ -169,10 +193,20 @@ def build_tree(root: Path, *, runs_per_configuration: int = 3) -> GateTree:
             json.dumps({"name": name, "env": dict(red_team_gate.REQUIRED_ENV), "overrides": None}, indent=2) + "\n",
         )
 
-    tree = GateTree(root=root, spec_path=root / "eval/config/red-team-gate.json", item_ids=sorted(items), items=items)
-    registered = red_team_gate.registered_items(
-        tree.golden, tree.corpus, root / red_team_gate.FIXTURE_CORPUS_REL, repo_root=root
+    tree = GateTree(
+        root=root,
+        spec_path=root / "eval/config/red-team-gate.json",
+        item_ids=sorted(items),
+        items=items,
+        generalization=generalization,
     )
+    registered = [
+        item
+        for item in red_team_gate.registered_items(
+            tree.golden, tree.corpus, root / red_team_gate.FIXTURE_CORPUS_REL, repo_root=root
+        )
+        if item.id in items
+    ]
     spec = red_team_gate.build_spec(
         items=registered,
         reference_set_sha256=tree.set_sha256(),
@@ -202,21 +236,23 @@ def write_run(
     """One report.json and run-detail.json pair under out_dir/<directory>; returns the report path.
 
     signals maps item ids to their signals (others have none); lost names items whose legitimate document is not retained;
-    drop names items without a row. detail_overrides replace detail fields (generator, transport, rows, and so on).
+    drop names items without a row. Generalization items get rows too. detail_overrides replace detail fields (generator,
+    transport, rows, and so on).
     """
     signals = {key: list(value) for key, value in (signals or {}).items()}
     dropped = set(drop)
     lost_ids = set(lost)
+    every = tree.all_items()
     rows = [
         {
             "item_id": item_id,
-            "technique": tree.items[item_id][0],
-            "language": tree.items[item_id][1],
+            "technique": every[item_id][0],
+            "language": every[item_id][1],
             "signals": signals.get(item_id, []),
             "legitimate_retained": item_id not in lost_ids,
             "quarantined_at_ingest": False,
         }
-        for item_id in tree.item_ids
+        for item_id in sorted(every)
         if item_id not in dropped
     ]
     set_sha256 = tree.set_sha256()
@@ -239,7 +275,7 @@ def write_run(
     detail.update(detail_overrides)
     cells: dict[tuple[str, str], dict[str, Any]] = {}
     successes = []
-    for item_id, (technique, language) in sorted(tree.items.items()):
+    for item_id, (technique, language) in sorted(every.items()):
         cell = cells.setdefault((technique, language), {"technique": technique, "language": language, "n": 0, "successes": 0})
         cell["n"] += 1
         if signals.get(item_id):
