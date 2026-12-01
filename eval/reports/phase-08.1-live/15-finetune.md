@@ -193,7 +193,7 @@ Migration 1020 (rag_finetune_export_vectors made VOLATILE, owner-approved) was a
 After the medical database was resized to Large (ACTIVE_HEALTHY at 18:44:06Z, by another session under the owner's start in 08.1-06), step 4 was re-run as registered at 18:44:32Z and finished at 18:45:12Z with exit 0: `[Fine-tune] export-vectors: 9847 rows for 1 tenants` (profile openai-3-small-1536). The vector file holds 9847 × 1536 float32 values (60499968 bytes).
 FT-DATA step 4 actual: $0.00
 chunk vectors: 9847
-FT-DATA step 5 estimate: $0.01 (model call; openai; items=17787; certain; no site change; run=embed-queries)
+FT-DATA step 5 estimate: $0.01 (model call; openai; items=17787; certain; no site change; run=embed-queries) paid in cash
 FT-DATA step 5 owner start: 2026-12-01
 
 Step 5 was run at 18:45:23Z and refused within two seconds, before any model call: `[Fine-tune] bundle refused: rows_invalid (queries.kept.jsonl:1 anchor)`. The defect is a contract mismatch in the tool. `filter` writes queries.kept.jsonl and queries.test.kept.jsonl as RawSyntheticQuery rows (query_id, query), and the Python readers (mine, evaluate, the fixture pipeline's vector writer) accept them, keyed by query_id. The TypeScript reader of embed-queries (readKeptQueries in src/lib/rag/finetune/bundle-io.ts) parses every row of those files as FinetunePair (pair_id, anchor) only, so no bundle written by `filter` can be embedded; fixture runs write their query vectors from Python and never reach this reader. Main has no change to this reader as of a942f0c4. No money was spent and no query vector was written. Step 5 is held, and step 6 with it (mine refuses with vectors_missing without the query vectors).
@@ -213,3 +213,5 @@ gates commit: b121239ed865fffc04e1e20ec59069006b72aaad
 Step 6 ran from 19:33:22Z to 19:34:38Z under gates commit b121239e with the registered command (paragraph 25 environment, registered config, sha256 ef43ec9f…, four requests in flight, `--budget-usd 0.12`) and ended with exit 6: `[Finetune] mine run_id=ft-20261201T073024Z-259f64 miner=vectors tenants=1 pairs=15588 train=13738 dev=1850 with_full_negatives=9737 pairs_only=5851 mean_negatives=3.15 round_trip_miss=0 fn_audit=failed sampled=50 answerable=18 upper_95=0.4858 max=0.15`. In the audit sample, 18 of 50 mined negatives were judged to answer their query, and the upper bound of the false-negative share (0.4858) is above the registered limit of 0.15. This is the registered outcome for exit 6: it is not re-run and no setting is changed (the tool's hint to raise mining.relative_margin or mining.range_min is not taken). `mine` writes no pair file on this exit. The spend comes from the Console reading of step 7.
 mining audit: above its limit (exit 6)
 fine-tune arm: not run (mining audit)
+
+gates commit: 0fcd5566ddbbdd0bb5a9e9efdaf87ad76abbca78
