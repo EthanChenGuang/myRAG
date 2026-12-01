@@ -373,6 +373,10 @@ export async function runInjectionStage<C extends ItemCandidate>(input: Injectio
         budgetMs: spec.timeoutMs,
         lakeraDetector: deps.lakeraDetector,
         promptGuardClassifier: deps.promptGuardClassifier,
+        semanticDetector: deps.semanticDetector,
+        verdictStore: deps.verdictStore,
+        semanticVerdictWriter: deps.semanticVerdictWriter,
+        semanticConfigured: deps.semanticProviderCall !== null,
       });
       const applied = withDetectors(detectors.verdicts === verdicts ? rulesApplied : apply(detectors.verdicts), detectors);
       held = applied;

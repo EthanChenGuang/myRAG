@@ -6,9 +6,11 @@ import { readSecurityConfig, type InjectionCheckMode, type SecurityConfig } from
 import { detectorsConfigVersion, loadInjectionDetectorConfig, type Detector, type DetectorProfile } from './detectors';
 import { injectionRulesVersion, scanText } from './injection-rules';
 import { lakeraAllowed } from './lakera';
+import { semanticAllowed, semanticSettingsFrom } from './semantic-detector';
 import type { PromptGuardItem, PromptGuardOutcome } from './prompt-guard-client';
 import { buildSecurityEvent, recordSecurityEvents, type SecurityEvent } from './security-events';
 import { createVerdictCache, verdictCacheKey, type VerdictCache } from './verdict-cache';
+import { verdictTextDigest, type VerdictReadResult, type VerdictStore } from './verdict-store';
 import type { InjectionItemRecord, InjectionSummary, Profile, ReferencedSection, ReferencedState } from '../types';
 
 export type ActiveInjectionMode = Exclude<InjectionCheckMode, 'off'>;
@@ -105,18 +107,21 @@ export function releasedRulesFromRows(rows: Iterable<ReleasedRow> | ReadonlyMap<
   return released;
 }
 
-export type InjectionDetectorId = 'rules' | 'prompt_guard' | 'lakera';
+export type InjectionDetectorId = 'rules' | 'prompt_guard' | 'lakera' | 'semantic';
 
 const RULES_ONLY_PROFILES: readonly Profile[] = ['voice', 'media'];
 
 export type MlDetectorId = Exclude<InjectionDetectorId, 'rules'>;
 
-const WIRED_ML_DETECTORS: readonly MlDetectorId[] = ['prompt_guard', 'lakera'];
+const WIRED_ML_DETECTORS: readonly MlDetectorId[] = ['prompt_guard', 'lakera', 'semantic'];
 
 /** The detectors a profile runs: voice and media run the rules only whatever the ML switches say (D-09, A-11). */
-export function injectionDetectorsFor(profile: Profile, config: Pick<SecurityConfig, 'promptGuard' | 'lakera'>): InjectionDetectorId[] {
+export function injectionDetectorsFor(
+  profile: Profile,
+  config: Pick<SecurityConfig, 'promptGuard' | 'lakera'> & { semantic?: boolean },
+): InjectionDetectorId[] {
   if (RULES_ONLY_PROFILES.includes(profile)) return ['rules'];
-  const enabled = WIRED_ML_DETECTORS.filter((id) => (id === 'prompt_guard' ? config.promptGuard : config.lakera));
+  const enabled = WIRED_ML_DETECTORS.filter((id) => (id === 'prompt_guard' ? config.promptGuard : id === 'lakera' ? config.lakera : config.semantic === true));
   return ['rules', ...enabled];
 }
 
@@ -413,6 +418,15 @@ export function afterRules<T>(value: T): T | Promise<T> {
 // ML detectors (D-07, D-09, A-3, A-9, A-11, A-12): run in parallel on the items the rules did not flag, under an
 // inner deadline below the stage race, with every failure reported as a value.
 
+/**
+ * D-21: hands the chunk items no stored verdict covered to the after-response judge (plan 05.4-20). Synchronous: it schedules work and
+ * returns the counts at once; it never throws and never returns a promise. The default does nothing.
+ */
+export type SemanticVerdictWriter = (input: { scope: TenantScope; items: ReadonlyArray<{ documentId: string; text: string }> }) => {
+  scheduled: number;
+  dropped: number;
+};
+
 export type PromptGuardClassifier = (items: PromptGuardItem[], opts: { signal?: AbortSignal; timeoutMs: number }) => Promise<PromptGuardOutcome>;
 
 export interface InjectionDetectorsInput {
@@ -430,6 +444,14 @@ export interface InjectionDetectorsInput {
   budgetMs: number;
   lakeraDetector: () => Detector;
   promptGuardClassifier: PromptGuardClassifier;
+  /** The semantic detector; the stage reads only its version and never calls it (D-21). */
+  semanticDetector: () => Detector;
+  /** The stored semantic verdicts (migration 1021). */
+  verdictStore: () => VerdictStore;
+  /** Receives the chunk items left not checked, for the chat and embed profiles only. */
+  semanticVerdictWriter: SemanticVerdictWriter;
+  /** Whether a semantic provider call is wired; the gate refuses not_configured without one. */
+  semanticConfigured: boolean;
   /** Defaults to the real deployment-mode resolver. */
   multiTenant?: () => boolean;
 }
@@ -677,6 +699,37 @@ async function runLakera(
 }
 
 /**
+ * D-21: the semantic detector on the answer path only reads recorded verdicts: the process cache first, then one store read for the
+ * misses inside the inner deadline. It never calls the provider. A miss is never cached.
+ */
+async function runSemantic(state: DetectorState, unflagged: readonly InjectionCheckItem[], input: ScopedInput, inner: AbortSignal): Promise<void> {
+  const version = input.semanticDetector().version;
+  const keyOf = (item: InjectionCheckItem) => verdictCacheKey(input.scope, 'semantic', version, item.text);
+  const misses = lookup(state, unflagged, keyOf);
+  if (misses.length === 0) return;
+  state.inFlight = misses;
+  const digests = [...new Set(misses.map((item) => verdictTextDigest(item.text)))];
+  let result: VerdictReadResult;
+  try {
+    result = await input.verdictStore().read(input.scope, digests, 'semantic', version, inner);
+  } catch {
+    result = { ok: false, reason: 'unavailable' };
+  }
+  if (!result.ok) {
+    markUnavailable(state, misses, result.reason === 'aborted' && !input.signal.aborted ? 'timeout' : result.reason);
+    return;
+  }
+  for (const item of misses) {
+    const stored = result.verdicts.get(verdictTextDigest(item.text));
+    if (!stored) continue;
+    const flagged = stored.label === 'directs_system';
+    state.outcomes.set(item.key, { kind: 'verdict', flagged });
+    state.counts.checked += 1;
+    cache().set(keyOf(item), { flagged, level: stored.label, at: Date.now() });
+  }
+}
+
+/**
  * The gate for each ML detector and the parallel fan-out. Voice and media never reach a detector; the Lakera gate is
  * lakeraAllowed with the real deployment mode, evaluated before any Lakera call is built.
  */
@@ -700,6 +753,12 @@ export async function runInjectionDetectors(input: InjectionDetectorsInput): Pro
     if (!gate.allowed) state.disabledReason = gate.reason;
     states.set('lakera', state);
   }
+  if (security.semantic) {
+    const state = newState();
+    const gate = semanticAllowed(semanticSettingsFrom(security, (input.multiTenant ?? isMultiTenant)(), input.semanticConfigured));
+    if (!gate.allowed) state.disabledReason = gate.reason;
+    states.set('semantic', state);
+  }
   if (states.size === 0) return none;
 
   const unflagged = input.items.filter((item) => input.verdicts.get(item.key)?.flagged !== true);
@@ -715,6 +774,10 @@ export async function runInjectionDetectors(input: InjectionDetectorsInput): Pro
   const lakera = states.get('lakera');
   if (lakera && lakera.disabledReason === null && unflagged.length > 0) {
     runs.push({ id: 'lakera', items: unflagged, run: runLakera(lakera, unflagged, scoped, profile, inner) });
+  }
+  const semantic = states.get('semantic');
+  if (semantic && semantic.disabledReason === null && unflagged.length > 0) {
+    runs.push({ id: 'semantic', items: unflagged, run: runSemantic(semantic, unflagged, scoped, inner) });
   }
   if (runs.length > 0) {
     const settled = await Promise.race([Promise.all(runs.map((entry) => entry.run.catch(() => undefined))), abortPromise(inner)]);

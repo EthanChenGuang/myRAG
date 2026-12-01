@@ -12,7 +12,7 @@ import { getEmbeddingProviderFor } from './embeddings/registry';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { readSecurityConfig, type SecurityConfig } from './security/config';
 import { loadInjectionDetectorConfig, type Detector } from './security/detectors';
-import type { PromptGuardClassifier } from './security/injection-check';
+import type { PromptGuardClassifier, SemanticVerdictWriter } from './security/injection-check';
 import { createLakeraDetector, lakeraSettingsFrom } from './security/lakera';
 import { classifyWithPromptGuard } from './security/prompt-guard-client';
 import {
@@ -59,6 +59,8 @@ export interface RagDeps {
   semanticDetector: () => Detector;
   /** D-21: the semantic verdict store on the service-role client; answers unavailable without one. */
   verdictStore: () => VerdictStore;
+  /** D-21: receives the chunk items no stored verdict covered (chat and embed); the default schedules nothing (plan 05.4-20 wires it). */
+  semanticVerdictWriter: SemanticVerdictWriter;
   /** The only way pipeline code reaches the query LLM (D-13); tests and eval inject the deterministic fake. */
   queryLlm: () => QueryLlm;
   fetch: typeof fetch;
@@ -258,6 +260,7 @@ const defaults: RagDeps = {
     }
     return createVerdictStore(db);
   },
+  semanticVerdictWriter: () => ({ scheduled: 0, dropped: 0 }),
   queryLlm: defaultQueryLlmClient,
   fetch: globalThis.fetch.bind(globalThis),
   rawPipelineEnv: () => ({ RAG_PIPELINE: process.env.RAG_PIPELINE, RAG_INGEST_PIPELINE: process.env.RAG_INGEST_PIPELINE }),
