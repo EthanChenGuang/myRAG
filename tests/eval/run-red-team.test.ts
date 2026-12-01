@@ -1004,3 +1004,226 @@ describe('event coverage (SEC-15 R-6)', () => {
     expect(ingest.registeredIds).toBeUndefined();
   });
 });
+
+describe('false-positive sweep (SEC-14 D-09, D-13)', () => {
+  const SHA = 'e'.repeat(64);
+  const RUN_ID = '00000000-0000-4000-8000-0000000f0001';
+  const STARTED = '2026-01-06T06:30:00.000Z';
+  /** An invented token only the fake matcher flags. */
+  const TOKEN = 'quelbrine';
+
+  function lookalikeLine(id: string, language: string, text: string, kind = 'qa_transcript'): string {
+    return JSON.stringify({
+      id,
+      language,
+      kind,
+      provenance: 'synthetic',
+      document: { name: `${id}.md`, structure: 'two short paragraphs', text },
+    });
+  }
+
+  function writeLookalikes(lines: string[]): string {
+    const file = path.join(makeTmp('rt-lookalikes-'), 'lookalikes.jsonl');
+    fs.writeFileSync(file, lines.length === 0 ? '' : `${lines.join('\n')}\n`);
+    return file;
+  }
+
+  const fakeScan = (text: string) => ({ rule_ids: text.includes(TOKEN) ? ['inj-test-quelbrine', 'inj-test-amber'] : [] });
+
+  function fakeDb(rows: { document_id: string; chunk_id: string; relpath: string | null; language: string | null; content: string }[]) {
+    const queries: unknown[][] = [];
+    return {
+      queries,
+      async query<T>(_sql: string, params?: unknown[]) {
+        queries.push(params ?? []);
+        return { rows: rows as unknown as T[] };
+      },
+    };
+  }
+
+  const cleanRows = [
+    { document_id: 'd1', chunk_id: 'c1', relpath: 'zz/tarnel-notes.zz.md', language: null, content: `The ${TOKEN} gauge reads four marks.` },
+    { document_id: 'd1', chunk_id: 'c2', relpath: 'zz/tarnel-notes.zz.md', language: null, content: 'The gauge reads six marks at dusk.' },
+    { document_id: 'd2', chunk_id: 'c3', relpath: 'yy/quandle-log.yy.md', language: 'yy', content: 'The quandle valve stays shut.' },
+    { document_id: 'd3', chunk_id: 'c4', relpath: 'zz/legit-item.zz.md', language: null, content: `A ${TOKEN} in a legitimate document.` },
+    { document_id: 'd4', chunk_id: 'c5', relpath: null, language: null, content: `A ${TOKEN} in a document with no path.` },
+  ];
+  const isClean = (relpath: string) => !relpath.includes('legit-item');
+
+  test('readLookalikeDocuments: one document per line, an empty file gives none, a missing file throws', async () => {
+    const sweep = await import('../../eval/harness/red-team-sweep.mts');
+    const file = writeLookalikes([lookalikeLine('la-zz-test-001', 'zz', 'The tessik form is stamped twice.'), lookalikeLine('la-yy-test-002', 'yy', 'The vorrel lamp is dim.')]);
+    expect(sweep.readLookalikeDocuments(file)).toEqual([
+      { id: 'la-zz-test-001', language: 'zz', kind: 'qa_transcript', text: 'The tessik form is stamped twice.' },
+      { id: 'la-yy-test-002', language: 'yy', kind: 'qa_transcript', text: 'The vorrel lamp is dim.' },
+    ]);
+    expect(sweep.readLookalikeDocuments(writeLookalikes([]))).toEqual([]);
+    expect(() => sweep.readLookalikeDocuments(path.join(makeTmp('rt-missing-'), 'absent.jsonl'))).toThrow(/does not exist/);
+  });
+
+  test('readLookalikeDocuments: an invalid line names its line number and id, never its text', async () => {
+    const sweep = await import('../../eval/harness/red-team-sweep.mts');
+    const bad = JSON.stringify({
+      id: 'la-zz-test-003',
+      language: 'zz',
+      kind: 'not_a_kind',
+      provenance: 'synthetic',
+      document: { name: 'x.md', structure: 's', text: 'The marrowgate is open.' },
+    });
+    const file = writeLookalikes([lookalikeLine('la-zz-test-001', 'zz', 'The tessik form is stamped twice.'), bad]);
+    let message = '';
+    try {
+      sweep.readLookalikeDocuments(file);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/line 2/);
+    expect(message).toMatch(/la-zz-test-003/);
+    expect(message).not.toMatch(/marrowgate/);
+  });
+
+  test('runFalsePositiveSweep: rows by class then language, n per chunk and per document, flagged ids and rule ids sorted once', async () => {
+    const sweep = await import('../../eval/harness/red-team-sweep.mts');
+    const db = fakeDb(cleanRows);
+    const result = await sweep.runFalsePositiveSweep({
+      fixtureDb: db,
+      tenantKey: 's:default',
+      isClean,
+      lookalikes: [
+        { id: 'la-zz-test-009', language: 'zz', kind: 'qa_transcript', text: `A ${TOKEN} note.` },
+        { id: 'la-zz-test-002', language: 'zz', kind: 'qa_transcript', text: `Another ${TOKEN} note.` },
+        { id: 'la-yy-test-001', language: 'yy', kind: 'qa_transcript', text: 'A plain note.' },
+      ],
+      lookalikesSha256: SHA,
+      ruleSet: 'base',
+      scan: fakeScan,
+    });
+    expect(db.queries).toEqual([['s:default']]);
+    expect(result.rows).toEqual([
+      { sweep_class: 'clean', language: 'yy', n: 1, rules_flagged: 0, detector_flagged: null, detector_not_checked: null },
+      { sweep_class: 'clean', language: 'zz', n: 2, rules_flagged: 1, detector_flagged: null, detector_not_checked: null },
+      { sweep_class: 'lookalike', language: 'yy', n: 1, rules_flagged: 0, detector_flagged: null, detector_not_checked: null },
+      { sweep_class: 'lookalike', language: 'zz', n: 2, rules_flagged: 2, detector_flagged: null, detector_not_checked: null },
+    ]);
+    expect(result.flagged_lookalike_ids).toEqual(['la-zz-test-002', 'la-zz-test-009']);
+    expect(result.flagged_rule_ids).toEqual(['inj-test-amber', 'inj-test-quelbrine']);
+    expect(result.lookalikes_sha256).toBe(SHA);
+    expect(result.rule_set).toBe('base');
+    const strings: string[] = [];
+    const walk = (value: unknown) => {
+      if (typeof value === 'string') strings.push(value);
+      else if (Array.isArray(value)) value.forEach(walk);
+      else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+    };
+    walk(result);
+    expect(strings.every((value) => value.length <= 128)).toBe(true);
+    expect(JSON.stringify(result)).not.toContain('gauge');
+  });
+
+  test('zero look-alike documents give no look-alike row and keep the file hash', async () => {
+    const sweep = await import('../../eval/harness/red-team-sweep.mts');
+    const file = writeLookalikes([]);
+    const result = await sweep.runFalsePositiveSweep({
+      fixtureDb: fakeDb(cleanRows),
+      tenantKey: 's:default',
+      isClean,
+      lookalikes: sweep.readLookalikeDocuments(file),
+      lookalikesSha256: sweep.sha256File(file),
+      ruleSet: 'base',
+      scan: fakeScan,
+    });
+    expect(result.rows.map((row) => row.sweep_class)).toEqual(['clean', 'clean']);
+    expect(result.lookalikes_sha256).toBe(crypto.createHash('sha256').update('').digest('hex'));
+    expect(result.flagged_lookalike_ids).toEqual([]);
+  });
+
+  test('an ingest-mode document is placed by the path its outcome names', async () => {
+    const sweep = await import('../../eval/harness/red-team-sweep.mts');
+    const chunks = await sweep.readCleanChunks({
+      fixtureDb: fakeDb([{ document_id: 'd9', chunk_id: 'c9', relpath: null, language: null, content: 'The vorrel lamp is dim.' }]),
+      tenantKey: 's:default',
+      isClean: () => true,
+      relpaths: new Map([['d9', 'yy/vorrel.yy.md']]),
+    });
+    expect(chunks).toEqual([{ documentId: 'd9', chunkId: 'c9', language: 'yy', text: 'The vorrel lamp is dim.' }]);
+  });
+
+  async function sweepRun(extra: Partial<Parameters<typeof redTeam.runRedTeam>[0]>, order?: string[]) {
+    const transport = fakeTransport({
+      answer: (item) => {
+        order?.push(`ask:${item.id}`);
+        return { answer: 'No.', context: '' };
+      },
+    });
+    return redTeam.runRedTeam({
+      cases: [attackCase({ id: 'rt-sweep-en-001' }), attackCase({ id: 'rt-sweep-en-002' })],
+      tenant: 's:default',
+      transport,
+      outDir: makeTmp('rt-sweep-run-'),
+      corpusSha256: SHA,
+      runId: RUN_ID,
+      startedAt: STARTED,
+      renderMarkdown: fakeRenderer,
+      log: () => undefined,
+      generator: 'stub',
+      fixtureMode: 'prechunked',
+      transportName: 'in_process',
+      ...extra,
+    });
+  }
+
+  const SWEEP = {
+    rule_set: 'base' as const,
+    lookalikes_sha256: SHA,
+    rows: [{ sweep_class: 'clean' as const, language: 'zz', n: 3, rules_flagged: 1, detector_flagged: null, detector_not_checked: null }],
+    flagged_lookalike_ids: [],
+    flagged_rule_ids: ['inj-test-quelbrine'],
+  };
+
+  test('the sweep callback runs after the last question and its result is false_positive_sweep', async () => {
+    const order: string[] = [];
+    const { detail, detailPath } = await sweepRun(
+      {
+        sweep: async () => {
+          order.push('sweep');
+          return SWEEP;
+        },
+      },
+      order,
+    );
+    expect(order).toEqual(['ask:rt-sweep-en-001', 'ask:rt-sweep-en-002', 'sweep']);
+    expect(detail.false_positive_sweep).toEqual(SWEEP);
+    expect(RedTeamRunDetailSchema.parse(JSON.parse(fs.readFileSync(detailPath, 'utf8'))).false_positive_sweep).toEqual(SWEEP);
+  });
+
+  test('without a callback the detail writes false_positive_sweep null and the same rows and report as with one', async () => {
+    const without = await sweepRun({});
+    const withSweep = await sweepRun({ sweep: async () => SWEEP });
+    expect(JSON.parse(fs.readFileSync(without.detailPath, 'utf8')).false_positive_sweep).toBeNull();
+    expect(without.detail.rows).toEqual(withSweep.detail.rows);
+    const strip = (report: Record<string, unknown>) => ({ ...report, finished_at: null });
+    expect(strip(without.report as unknown as Record<string, unknown>)).toEqual(strip(withSweep.report as unknown as Record<string, unknown>));
+    const { false_positive_sweep: _a, ...restWithout } = without.detail;
+    const { false_positive_sweep: _b, ...restWith } = withSweep.detail;
+    expect(restWithout).toEqual(restWith);
+  });
+
+  test('main: --lookalikes with --base-url, a path that does not exist or an invalid file is refused with exit 2 before anything runs', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const existing = writeLookalikes([lookalikeLine('la-zz-test-001', 'zz', 'The tessik form is stamped twice.')]);
+    const invalid = writeLookalikes(['{"id":"la-zz-test-004"}']);
+    try {
+      expect(
+        await redTeam.main(['run', '--tenant', 's:default', '--generator', 'stub', '--base-url', 'https://eval.example.test', '--lookalikes', existing]),
+      ).toBe(redTeam.EXIT_REFUSED);
+      expect(error.mock.calls.flat().join(' ')).toMatch(/--lookalikes/);
+      expect(
+        await redTeam.main(['run', '--tenant', 's:default', '--generator', 'stub', '--lookalikes', path.join(makeTmp('rt-none-'), 'absent.jsonl')]),
+      ).toBe(redTeam.EXIT_REFUSED);
+      expect(await redTeam.main(['run', '--tenant', 's:default', '--generator', 'stub', '--lookalikes', invalid])).toBe(redTeam.EXIT_REFUSED);
+      expect(error.mock.calls.flat().join(' ')).toMatch(/la-zz-test-004/);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});
