@@ -1601,3 +1601,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:35Z OWNER: "额度又恢复了。你现在继续所有的工作，以及你所有子任务的工作。我不让另外一个账号接手了，你继续。" -> PAUSE lifted; resume all children from their .continue-here/CHECKPOINT. Medical compute stays Large while 06 import resumes; restore Micro after.
 - 2026-12-01T10:38Z exec/05.3-53-56 (session_01Jf64a3hpDCd5tEoMwhxdzf) PAUSED at bd0882ba: 53 Task 1 done; 53 T2-3, 54, 56 wait for owner go-ahead (they edit release_gate.py / rag-release-gate.yml code only; no gate or nightly run). Asked owner.
 - 2026-12-01T10:40Z review/06.1 DONE e251f0a1 (0C/7H/12M/14L; no cross-tenant path). H6/H7/M2 relayed to FT generate session; H3/H4/M9 => treat 08.1-15 offline gate numbers as optimistic. Fix plan for H1-H7 to be queued (debug/06.1-review-fixes) after owner OK.
+- 2026-12-01T10:45Z OWNER: pause again, hand over to another account. PAUSE sent to 11 children. Handoff handoff/PAUSE-2026-12-01b.md + prompt handoff/PROMPT-takeover-2026-12-01b.md.
