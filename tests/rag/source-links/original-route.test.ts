@@ -17,14 +17,14 @@ const fixture = createSourceLinksFixture(store);
 
 type Route = { GET: (request: NextRequest, context: { params: Promise<{ id: string }> }) => Promise<Response> };
 
-async function open(id: string, query = ''): Promise<Response> {
+async function open(id: string, query = '', origin = 'http://app.test'): Promise<Response> {
   const route = await loadWithSourceLinksFixture<Route>(fixture, '@/app/api/documents/[id]/original/route');
-  return route.GET(new NextRequest(`http://app.test/api/documents/${id}/original${query}`), { params: Promise.resolve({ id }) });
+  return route.GET(new NextRequest(`${origin}/api/documents/${id}/original${query}`), { params: Promise.resolve({ id }) });
 }
 
 function expectRefusal(response: Response): void {
   expect(response.status).toBe(303);
-  expect(response.headers.get('location')).toBe('http://app.test/source-unavailable');
+  expect(response.headers.get('location')).toBe('/source-unavailable');
   expect(response.headers.get('cache-control')).toBe('private, no-store');
 }
 
@@ -53,6 +53,13 @@ function expectNothingLeakedInLogs(...secrets: string[]): void {
 }
 
 describe('GET /api/documents/[id]/original', () => {
+  it('WR-01: the refusal Location is same-origin relative, never built from the request host', async () => {
+    fixture.state.session = null;
+    const response = await open(DOC, '', 'http://forged-host.test');
+    expectRefusal(response);
+    expect(response.headers.get('location')).not.toContain('forged-host.test');
+  });
+
   it('single-tenant: a permitted user opens a PDF at the asked page through a 120-second signed URL', async () => {
     fixture.state.session = USER_A;
     const row = fixture.seedDocument({ id: DOC, tenantKey: 's:default' });
