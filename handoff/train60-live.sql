@@ -4,6 +4,7 @@
 --   0428_batch_budget_hard_stop.sql                     debug/ingest-retry-budget @ 59cac3cf   (common file only)
 --   0927_access_review_fixes.sql + .<mode>.sql          debug/04.3-review-fixes @ fe0178e9     (common file, then the mode file)
 --   1018_finetune_taint_stops_serving.sql               debug/06.1-review-fixes-2 @ 8d48dfb3   (common file only)
+--   1020_finetune_export_volatile.sql                   debug/finetune-export-volatile @ fd55b98f (common file only; standalone block at the end)
 -- No other branch in the train (quick/finetune-data-regex included) touches supabase/. All three are idempotent, not folded into the setup files, service_role only.
 --
 -- Prerequisites (on the live project before applying):
@@ -75,5 +76,27 @@ WHERE tgfoid = 'public.rag_finetune_version_taint_guard()'::regprocedure AND NOT
 
 -- V1018-c: server role only.
 SELECT r.rolname, has_function_privilege(r.rolname, 'public.rag_finetune_version_taint_guard()', 'EXECUTE') AS can_execute
+FROM pg_roles r WHERE r.rolname IN ('anon', 'authenticated', 'service_role') ORDER BY 1;
+-- expect anon false, authenticated false, service_role true
+
+-- ================================================================ 1020 (standalone block)
+-- 1020_finetune_export_volatile.sql   debug/finetune-export-volatile @ fd55b98f (folded into train 60; common file only)
+-- Runnable on its own and ahead of the files above (planned: applied to the medical project first, on an owner start).
+-- It does not depend on 0428, 0927 or 1018, and 1018 does not define rag_finetune_export_vectors, so the order between them does not
+-- matter. Prerequisite: 0653 (rag_finetune_export_vectors; folded into the setup files). The file is a guarded
+-- ALTER FUNCTION ... VOLATILE (body, signature, SECURITY DEFINER, search_path and grants unchanged) plus NOTIFY pgrst.
+-- Re-run rule (AGENTS.md): after re-running 0653 or a setup file, re-run 1020.
+-- Apply:
+--   supabase/migrations/1020_finetune_export_volatile.sql
+
+-- V1020-a: the export function is VOLATILE ('v'), still SECURITY DEFINER with an empty search_path.
+SELECT p.proname, p.provolatile, p.prosecdef, p.proconfig
+FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'public' AND p.proname = 'rag_finetune_export_vectors';
+-- expect 1 row: provolatile = 'v', prosecdef = true, proconfig = {search_path=""}
+
+-- V1020-b: server role only (unchanged from 0653/0410).
+SELECT r.rolname, has_function_privilege(r.rolname,
+  'public.rag_finetune_export_vectors(text, text, text, uuid, integer)', 'EXECUTE') AS can_execute
 FROM pg_roles r WHERE r.rolname IN ('anon', 'authenticated', 'service_role') ORDER BY 1;
 -- expect anon false, authenticated false, service_role true
