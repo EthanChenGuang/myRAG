@@ -359,7 +359,13 @@ export async function runInjectionStage<C extends ItemCandidate>(input: Injectio
     { ...spec, timeoutMs: spec.timeoutMs + INJECTION_STAGE_GUARD_MS },
     input.signal,
     async (stageSignal) => {
-      const verdicts = runInjectionCheck({ items, mode, ...(input.released ? { released: input.released } : {}) });
+      const verdicts = runInjectionCheck({
+        items,
+        mode,
+        ...(input.released ? { released: input.released } : {}),
+        ruleSet: input.security.injectionRuleSet,
+        profile: input.profile,
+      });
       const rulesApplied = apply(verdicts);
       held = rulesApplied;
       const detectors = await runInjectionDetectors({

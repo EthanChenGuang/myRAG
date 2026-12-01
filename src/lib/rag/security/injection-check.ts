@@ -2,12 +2,14 @@ import { isMultiTenant } from '@/lib/deployment-mode';
 import { readAnswerConfig } from '../generation/answer-config';
 import { detectLanguage } from '../lang/detect';
 import type { TenantScope } from '../tenant/scope';
-import { readSecurityConfig, type InjectionCheckMode, type SecurityConfig } from './config';
+import { readSecurityConfig, type InjectionCheckMode, type InjectionRuleSet, type SecurityConfig } from './config';
 import { detectorsConfigVersion, loadInjectionDetectorConfig, type Detector, type DetectorProfile } from './detectors';
 import { injectionRulesVersion, scanText } from './injection-rules';
 import { lakeraAllowed } from './lakera';
 import { semanticAllowed, semanticSettingsFrom } from './semantic-detector';
+import type { CarrierText } from './injection-carriers';
 import type { PromptGuardItem, PromptGuardOutcome } from './prompt-guard-client';
+import { retrievalScanOptions } from './scan-options';
 import { buildSecurityEvent, recordSecurityEvents, type SecurityEvent } from './security-events';
 import { createVerdictCache, verdictCacheKey, type VerdictCache } from './verdict-cache';
 import { verdictTextDigest, type VerdictReadResult, type VerdictStore } from './verdict-store';
@@ -30,6 +32,8 @@ export interface InjectionCheckItem {
    * without the v2 parent text. Absent when it equals `text`.
    */
   verdictText?: string;
+  /** D-16: structured parts read by the matcher under layer2 only, e.g. the image caption as one image_text carrier. */
+  carriers?: CarrierText[];
 }
 
 /** The text whose digest keys a stored semantic verdict. */
@@ -94,6 +98,7 @@ export function injectionItems(
       chunkIds: [candidate.chunk_id],
       text,
       ...(verdictText !== text ? { verdictText } : {}),
+      ...(typeof caption === 'string' && caption !== '' ? { carriers: [{ kind: 'image_text' as const, text: caption }] } : {}),
     });
   }
   return items;
@@ -168,11 +173,18 @@ export function runInjectionCheck(input: {
   mode: ActiveInjectionMode;
   /** Rule ids ignored for the named document version only; other rules still apply. */
   released?: ReleasedRules;
+  /** RAG_INJECTION_RULE_SET; absent means base, the one-argument matcher call (D-15). */
+  ruleSet?: InjectionRuleSet;
+  /** The caller's profile, read by the matcher under layer2 only; defaults to chat. */
+  profile?: Profile;
 }): InjectionVerdicts {
   const verdicts = new Map<string, InjectionVerdict>();
+  const ruleSet = input.ruleSet ?? 'base';
+  const profile = input.profile ?? 'chat';
   for (const item of input.items) {
     try {
-      const scan = scanText(item.text);
+      const options = retrievalScanOptions({ injectionRuleSet: ruleSet }, profile, item.carriers);
+      const scan = options === undefined ? scanText(item.text) : scanText(item.text, options);
       const exempt = input.released?.get(item.documentId);
       const ruleIds = exempt ? scan.rule_ids.filter((ruleId) => !exempt.has(ruleId)) : [...scan.rule_ids];
       verdicts.set(item.key, { flagged: ruleIds.length > 0, ruleIds, error: false });
