@@ -57,11 +57,17 @@ export function calcFallbackLanguages(): string[] {
 }
 
 /** WR-02: the operand sources the calculate tool checks against, from the turn's calculation blocks. */
-export function calcToolSources(blocks: readonly CalcBlock[], question: string, answerLanguage: string) {
-  const byAlias = new Map(blocks.map((block) => [block.alias, block]));
+export function calcToolSources(
+  blocks: readonly CalcBlock[] | (() => readonly CalcBlock[]),
+  question: string,
+  answerLanguage: string,
+) {
+  // A getter is read on every call, so a turn whose blocks are narrowed later (refine fallback, WR-06) checks the narrowed set
+  const current = () => (typeof blocks === 'function' ? blocks() : blocks);
+  const find = (alias: string) => current().find((block) => block.alias === alias);
   return {
-    blockText: (alias: string) => byAlias.get(alias)?.text ?? null,
-    blockLanguage: (alias: string) => byAlias.get(alias)?.language ?? null,
+    blockText: (alias: string) => find(alias)?.text ?? null,
+    blockLanguage: (alias: string) => find(alias)?.language ?? null,
     question,
     answerLanguage,
     fallbackLanguages: calcFallbackLanguages(),

@@ -118,6 +118,7 @@ import {
   modelFamily,
   planPromptBudget,
   prepareRefine,
+  narrowToFirstBatch,
   promptBudgetConfig,
   runRefine,
   swapDocuments,
@@ -3110,7 +3111,7 @@ Context:
     }
     // Phase 5.2.1 D-73: RAG_CALC_CHECK checks the answer at the end of a stream that offered the calculation
     const calcCheckSink: CalcCheckSink | null = calcOffer && answerTurn.config.calcCheck ? createCalcCheckSink() : null;
-    const calcEvidenceBlocks = calcCheckSink ? (retrievalResult?.blocks ?? []).filter((block) => !block.isImage && block.alias) : [];
+    let calcEvidenceBlocks = calcCheckSink ? (retrievalResult?.blocks ?? []).filter((block) => !block.isImage && block.alias) : [];
 
     const resolvedSystemPrompt = await resolveRagSystemPrompt();
     let ragSystemPrompt = resolvedSystemPrompt.ragSystemPrompt;
@@ -4070,7 +4071,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           allTools[CALCULATE_TOOL_NAME] = buildCalculateTool({
             aliases: calcOffer.aliases,
             holder: calcHolder,
-            sources: calcToolSources(calcBlocksFromRetrieval(retrievalResult), calcQuestion, answerTurn.answerLanguage ?? ''),
+            sources: calcToolSources(() => calcBlocksFromRetrieval(retrievalResult), calcQuestion, answerTurn.answerLanguage ?? ''),
           });
         }
       }
@@ -4895,6 +4896,15 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           result: outcome.mode,
           calls: outcome.mode === 'refine' ? outcome.calls : outcome.calls + 1,
         });
+      }
+      // 05.2.1 WR-06: a turn split for refine whose answer is not the refine stream saw the first batch only; citations,
+      // sources, calc evidence and premise blocks follow what was sent
+      if (!claudeStream && !refineStream && refinePrepared?.kind === 'refine' && retrievalResult) {
+        const narrowed = narrowToFirstBatch(refinePrepared, { blocks: retrievalResult.blocks ?? [], usedDocuments });
+        citationSession.restrictAliases(narrowed.aliases);
+        calcEvidenceBlocks = calcEvidenceBlocks.filter((block) => block.alias !== null && narrowed.aliases.has(block.alias));
+        usedDocuments = narrowed.usedDocuments;
+        retrievalResult = { ...retrievalResult, blocks: narrowed.blocks, usedDocuments: narrowed.usedDocuments };
       }
       let result = claudeStream ? null : refineStream ?? (await startOpenRouterStream());
       if (ragTrace?.result.logOutcome?.value === 'unknown') setRagLogOutcome('answered');
