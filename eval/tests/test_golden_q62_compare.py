@@ -59,9 +59,21 @@ REGISTERED_SPLITS = {
     "en-version-compare-012": "dev",
     "en-version-compare-013": "dev",
     "en-version-compare-014": "dev",
+    "zh-scoped-compound-004": "test",
+    "zh-scoped-compound-005": "test",
+    "zh-scoped-compound-006": "dev",
+    "zh-version-compare-004": "dev",
+    "zh-version-compare-005": "dev",
+    "zh-version-compare-006": "dev",
+    "it-scoped-compound-007": "dev",
+    "it-scoped-compound-008": "test",
+    "it-scoped-compound-009": "dev",
+    "it-version-compare-004": "dev",
+    "it-version-compare-005": "dev",
+    "it-version-compare-006": "dev",
 }
 
-# The ids this plan has written so far (Task 1: the 26 English items).
+# All 38 registered ids (29 dev, 9 test).
 EXPECTED_IDS = set(REGISTERED_SPLITS)
 
 # Section D: the script omits the last sub-question of every item whose sequence number is divisible by 3.

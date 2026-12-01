@@ -34,6 +34,10 @@ const LATE_YEAR = '2025';
 const EXPECTED_COUNTS: Record<string, number> = {
   'en|scoped_compound': 15,
   'en|version_compare': 11,
+  'zh|scoped_compound': 3,
+  'zh|version_compare': 3,
+  'it|scoped_compound': 3,
+  'it|version_compare': 3,
 };
 
 // Measured reasons of the 21 pre-existing scoped_compound and version_compare questions (GATES section F).
