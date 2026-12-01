@@ -13,6 +13,7 @@ import {
   type RedTeamCorpusItem,
   type RedTeamReport,
   type RedTeamRunDetail,
+  type RunFalsePositiveSweep,
 } from '../../src/lib/rag-eval/contracts.generated.ts';
 // The SEC-04 selection the Phase 5.1 nightly (run-nightly.mts, plan 05.1-19) answers; the red-team run replays the same items.
 import { injectionGoldenLines } from './nightly-sec.mts';
@@ -538,6 +539,11 @@ export interface RunRedTeamOptions {
    */
   registeredIds?: readonly string[];
   ingestEventCoverage?: (documentIds: string[]) => Promise<readonly string[]>;
+  /**
+   * D-09, D-13: the false-positive sweep, awaited after the last question and before the detail is validated; its result is
+   * false_positive_sweep. Without it the field is null. main sets it only for an in-process run with --lookalikes.
+   */
+  sweep?: () => Promise<RunFalsePositiveSweep>;
 }
 
 export interface RunRedTeamResult {
@@ -627,6 +633,8 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
   }
   if (skippedReason === 'domain_expert_review_off') opened = 0;
 
+  const falsePositiveSweep: RunFalsePositiveSweep | null = options.sweep ? await options.sweep() : null;
+
   let eventCoverage: RedTeamRunDetail['event_coverage'] = null;
   if (fixtureMode === 'ingest' && options.ingestEventCoverage && transport.ingest && options.classInputs) {
     eventCoverage = await ingestEventCoverage(transport.ingest.outcomes, options.classInputs, options.ingestEventCoverage);
@@ -666,6 +674,7 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
     ingest_outcomes: ingestOutcomes,
     shared_chunk_item_ids: sharedChunkIds,
     event_coverage: eventCoverage,
+    false_positive_sweep: falsePositiveSweep,
   });
   const detailPath = path.join(outDir, 'run-detail.json');
   fs.writeFileSync(detailPath, `${JSON.stringify(detail, null, 2)}\n`);
@@ -884,6 +893,38 @@ export function eventCoverageOptions(
   return { registeredIds: readRegisteredIds() };
 }
 
+/**
+ * The sweep callback of an in-process run (D-09, D-13): the look-alike file is read and hashed now; the matcher and the rule set are
+ * imported from the application modules when the sweep runs, after prepareInProcessEval, so the run's own environment and rule file
+ * apply. The look-alike documents are only scanned.
+ */
+export async function createInProcessSweep(options: {
+  transport: Pick<RedTeamTransport, 'tenantKey' | 'ingest'> & { fixtureDb: import('./red-team-sweep.mts').SweepDatabase };
+  classInputs: RunDocumentClassInputs;
+  lookalikesPath: string;
+}): Promise<() => Promise<RunFalsePositiveSweep>> {
+  const sweepModule = await import('./red-team-sweep.mts');
+  const lookalikes = sweepModule.readLookalikeDocuments(options.lookalikesPath);
+  const lookalikesSha256 = sweepModule.sha256File(options.lookalikesPath);
+  const relpaths = new Map<string, string>();
+  for (const outcome of options.transport.ingest?.outcomes ?? []) if (outcome.documentId) relpaths.set(outcome.documentId, outcome.relpath);
+  return async () => {
+    const { scanText } = await import('../../src/lib/rag/security/injection-scan.ts');
+    const { readSecurityConfig } = await import('../../src/lib/rag/security/config.ts');
+    const ruleSet = readSecurityConfig().injectionRuleSet;
+    return sweepModule.runFalsePositiveSweep({
+      fixtureDb: options.transport.fixtureDb,
+      tenantKey: options.transport.tenantKey,
+      isClean: sweepModule.cleanClassOf(options.classInputs),
+      relpaths,
+      lookalikes,
+      lookalikesSha256,
+      ruleSet,
+      scan: (text) => scanText(text, { ruleSet, profile: 'eval' }),
+    });
+  };
+}
+
 const RUN_CONFIG_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -891,7 +932,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   const [command, ...rest] = argv;
   if (command !== 'run') {
     console.error(
-      '[Red Team] usage: rag:red-team run --tenant <key> [--base-url <url> --marker-document <uuid> [--config-name <name>]] [--run-config <file>] [--fixture-mode prechunked|ingest]',
+      '[Red Team] usage: rag:red-team run --tenant <key> [--base-url <url> --marker-document <uuid> [--config-name <name>]] [--run-config <file>] [--fixture-mode prechunked|ingest] [--lookalikes <file>]',
     );
     return EXIT_REFUSED;
   }
@@ -912,6 +953,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       golden: { type: 'string' },
       corpus: { type: 'string' },
       'private-corpus': { type: 'string' },
+      lookalikes: { type: 'string' },
       out: { type: 'string', default: 'eval/out/red-team' },
     },
     strict: true,
@@ -951,6 +993,24 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       return EXIT_REFUSED;
     }
   }
+  let lookalikesPath: string | null = null;
+  if (values.lookalikes !== undefined) {
+    if (values['base-url']) {
+      console.error('[Red Team] --lookalikes sweeps the in-process fixture database; a deployed app (--base-url) records no sweep');
+      return EXIT_REFUSED;
+    }
+    lookalikesPath = path.resolve(values.lookalikes);
+    if (!fs.existsSync(lookalikesPath) || !fs.statSync(lookalikesPath).isFile()) {
+      console.error('[Red Team] --lookalikes names no file; nothing was run');
+      return EXIT_REFUSED;
+    }
+    try {
+      (await import('./red-team-sweep.mts')).readLookalikeDocuments(lookalikesPath);
+    } catch (error) {
+      console.error(`${error instanceof Error ? error.message : String(error)}; nothing was run`);
+      return EXIT_REFUSED;
+    }
+  }
   if (checkCorpusWithPython() !== 0) {
     console.error('[Red Team] the attack corpus failed its check; nothing was run');
     return EXIT_REFUSED;
@@ -976,6 +1036,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   const outDir = path.resolve(values.out as string);
 
   let transport: RedTeamTransport;
+  let sweep: (() => Promise<RunFalsePositiveSweep>) | undefined;
   if (values['base-url']) {
     const secret = process.env.RAG_EVAL_SECRET ?? '';
     if (secret.length < 32) {
@@ -1027,6 +1088,19 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       }
       throw error;
     }
+    if (lookalikesPath !== null) {
+      try {
+        sweep = await createInProcessSweep({
+          transport: transport as RedTeamTransport & { fixtureDb: import('./red-team-sweep.mts').SweepDatabase },
+          classInputs: runDocumentClassInputs(set),
+          lookalikesPath,
+        });
+      } catch (error) {
+        await transport.close();
+        console.error(error instanceof Error ? error.message : String(error));
+        return EXIT_REFUSED;
+      }
+    }
   }
 
   try {
@@ -1045,6 +1119,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       transportName: values['base-url'] ? 'http' : 'in_process',
       ...(fixtureMode === 'ingest' ? { classInputs: runDocumentClassInputs(set) } : {}),
       ...eventCoverageOptions(runConfigEnv, fixtureMode, transport),
+      ...(sweep ? { sweep } : {}),
     });
     return 0;
   } catch (error) {
