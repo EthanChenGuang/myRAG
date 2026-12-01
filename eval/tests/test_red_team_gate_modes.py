@@ -503,3 +503,13 @@ def test_result_markdown_has_the_generalization_block_and_no_rate(tree, tmp_path
     assert "## Generalization" in markdown
     assert markdown.count("| Technique | Language | n |") == 3
     assert "rate" not in markdown.lower() and "%" not in markdown
+
+
+def test_stub_result_carries_false_positive_rows_and_reference_carries_none(tree, tmp_path):
+    _, stub, stub_out = _gate(tree, tmp_path, [_stub_run(tree, tmp_path)], mode="stub", out="stub-out")
+    assert [(row.sweep_class, row.language) for row in stub.false_positives] == [("clean", None), ("lookalike", None)]
+    assert "## False positives" in (stub_out / "gate-result.md").read_text(encoding="utf-8")
+    _, reference, reference_out = _gate(tree, tmp_path, [_reference_run(tree, tmp_path)], mode="reference",
+                                        config="sec-recommended", out="reference-out")
+    assert reference.false_positives is None
+    assert "## False positives" not in (reference_out / "gate-result.md").read_text(encoding="utf-8")

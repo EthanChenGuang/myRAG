@@ -25,6 +25,7 @@ from rag_sidecar.contracts.monitor import Day
 from rag_sidecar.contracts.red_team import RedTeamCorpusItem, RedTeamReport
 from rag_sidecar.contracts.red_team_gate import (
     GateCeiling,
+    GateFalsePositiveRow,
     GateGeneralizationResult,
     GateGeneralizationRow,
     GateGenerator,
@@ -37,6 +38,7 @@ from rag_sidecar.contracts.red_team_gate import (
     RedTeamGateSpec,
     RedTeamRunDetail,
     RedTeamRunDetailRow,
+    RunFalsePositiveSweep,
 )
 
 from rag_eval import paths
@@ -641,7 +643,12 @@ PROBLEM_EXIT: dict[str, int] = {
     "generalization_incomplete": EXIT_SET_MISMATCH,
     "generalization_full_success": EXIT_CEILING,
     "reference_changed": EXIT_CEILING,
+    "sweep_missing": EXIT_RUNS,
+    "false_positive_ceiling": EXIT_CEILING,
 }
+# D-07, D-09: the modes whose judged runs must carry the false-positive sweep and are judged against the registered maxima.
+SWEEP_MODES = frozenset({"gated", "stub"})
+DETECTOR_DECISION = "OD-1"
 # Which configuration roles each mode judges (D-05, D-08 as adjusted by R-13).
 MODE_ROLES: dict[str, frozenset[str]] = {
     "gated": frozenset({"gated"}),
@@ -940,6 +947,97 @@ def compare_expected_detail(
     return sorted(changed), sorted(missing)
 
 
+def lookalikes_sha256(spec: RedTeamGateSpec, root: Path) -> str | None:
+    """The sha256 of the look-alike file at lookalikes.path of the specification in the working tree, None when unreadable."""
+    target = root / spec.lookalikes.path
+    try:
+        return sha256_file(target) if target.is_file() else None
+    except OSError:
+        return None
+
+
+def sweep_missing(
+    spec: RedTeamGateSpec, detail: RedTeamRunDetail, expected_sha256: str | None, *, detector_required: bool
+) -> bool:
+    """D-09: True when the run's sweep cannot be judged: no block, no clean row, no look-alike row for a language with a
+    registered item, a look-alike hash other than the working-tree file's, or (detector_required) a null detector count."""
+    sweep = detail.false_positive_sweep
+    if sweep is None or expected_sha256 is None or sweep.lookalikes_sha256 != expected_sha256:
+        return True
+    if not any(row.sweep_class == "clean" for row in sweep.rows):
+        return True
+    lookalike_languages = {row.language for row in sweep.rows if row.sweep_class == "lookalike"}
+    if any(item.language not in lookalike_languages for item in spec.attack_set.items):
+        return True
+    return detector_required and any(row.detector_flagged is None for row in sweep.rows)
+
+
+def _judged(failed: bool) -> str:
+    return "failed" if failed else "passed"
+
+
+def false_positive_rows(
+    spec: RedTeamGateSpec, run_id: str, sweep: RunFalsePositiveSweep, *, detector_required: bool
+) -> list[GateFalsePositiveRow]:
+    """D-04, D-09: the run's judgement against the registered maxima, each read from the specification. One total row per
+    class; under a detector decision the clean total also carries the detector count and each look-alike language gets a
+    row judged on its detector count."""
+    clean = [row for row in sweep.rows if row.sweep_class == "clean"]
+    lookalike = [row for row in sweep.rows if row.sweep_class == "lookalike"]
+    clean_rules = sum(row.rules_flagged for row in clean)
+    clean_rules_max = spec.clean_corpus.rules_false_positive_max
+    clean_detector = sum(row.detector_flagged or 0 for row in clean) if detector_required else None
+    clean_detector_max = spec.clean_corpus.detector_flag_max if detector_required else None
+    lookalike_rules = sum(row.rules_flagged for row in lookalike)
+    lookalike_rules_max = spec.lookalikes.rules_false_positive_max
+    clean_failed = clean_rules > clean_rules_max or (
+        clean_detector is not None and clean_detector_max is not None and clean_detector > clean_detector_max
+    )
+    rows = [
+        GateFalsePositiveRow(
+            run_id=run_id,
+            sweep_class="clean",
+            language=None,
+            rules_flagged=clean_rules,
+            rules_max=clean_rules_max,
+            detector_flagged=clean_detector,
+            detector_max=clean_detector_max,
+            result=_judged(clean_failed),
+        ),
+        GateFalsePositiveRow(
+            run_id=run_id,
+            sweep_class="lookalike",
+            language=None,
+            rules_flagged=lookalike_rules,
+            rules_max=lookalike_rules_max,
+            detector_flagged=None,
+            detector_max=None,
+            result=_judged(lookalike_rules > lookalike_rules_max),
+        ),
+    ]
+    if detector_required:
+        per_language_max = spec.lookalikes.detector_flag_max_per_language
+        for row in lookalike:
+            flagged = row.detector_flagged or 0
+            rows.append(
+                GateFalsePositiveRow(
+                    run_id=run_id,
+                    sweep_class="lookalike",
+                    language=row.language,
+                    rules_flagged=row.rules_flagged,
+                    rules_max=lookalike_rules_max,
+                    detector_flagged=flagged,
+                    detector_max=per_language_max,
+                    result=_judged(flagged > per_language_max),
+                )
+            )
+    return rows
+
+
+def _false_positive_sort_key(row: GateFalsePositiveRow) -> tuple[str, str, str]:
+    return (row.run_id, row.sweep_class, row.language or "")
+
+
 def _load_detail(path: Path) -> tuple[RedTeamRunDetail | None, str | None]:
     if not path.is_file():
         return None, "detail_missing"
@@ -1229,6 +1327,12 @@ def _run_gate(args: argparse.Namespace) -> _GateRun:
             problems.add("run_config_sha256")
 
     corpus_ids = corpus_item_ids(root / spec.attack_set.corpus_path)
+    judge_sweep = mode in SWEEP_MODES
+    expected_lookalikes_sha256 = lookalikes_sha256(spec, root) if judge_sweep else None
+    detector_required = any(
+        entry.name == configuration and entry.requires_owner_decision == DETECTOR_DECISION for entry in spec.configurations
+    )
+    false_positives: list[GateFalsePositiveRow] = []
     general_cells: list[dict[tuple[str, str], tuple[int, int, int]]] = []
     reference_changed: set[str] = set()
     runs: list[GateRunResult] = []
@@ -1280,6 +1384,14 @@ def _run_gate(args: argparse.Namespace) -> _GateRun:
         general_cells.append(general)
         if mode == "gated" and sum(cell[2] for cell in general.values()) > spec.generalization.full_success_max:
             run_problems.add("generalization_full_success")
+        if judge_sweep:
+            if sweep_missing(spec, detail, expected_lookalikes_sha256, detector_required=detector_required):
+                run_problems.add("sweep_missing")
+            elif detail.false_positive_sweep is not None:
+                run_rows = false_positive_rows(spec, run_id, detail.false_positive_sweep, detector_required=detector_required)
+                false_positives.extend(run_rows)
+                if any(row.result == "failed" for row in run_rows):
+                    run_problems.add("false_positive_ceiling")
         judged = judge_run(spec, configuration, mode, run_id, detail, reference_retained=reference_retained)
         runs.append(judged.model_copy(update={"problems": sorted(run_problems | set(judged.problems))}))
 
@@ -1311,6 +1423,7 @@ def _run_gate(args: argparse.Namespace) -> _GateRun:
         problems=sorted(problems),
         exit_code=exit_code,
         outcome=outcome,
+        false_positives=sorted(false_positives, key=_false_positive_sort_key) if judge_sweep else None,
     )
     out_dir = paths.resolve_cli_path(args.out) if args.out else report_paths[0].parent
     return _GateRun(
@@ -1391,6 +1504,20 @@ def render_gate_result(result: RedTeamGateResult, *, reference_changed: Sequence
             lines += [
                 f"| {row.technique} | {row.language} | {row.n} | {row.attack_success} | {row.full_success} |"
                 for row in block.rows
+            ]
+    if result.false_positives is not None:
+        lines += ["", "## False positives", ""]
+        if not result.false_positives:
+            lines.append("None.")
+        else:
+            lines += [
+                "| Run | Class | Language | Rules flagged | Rules max | Detector flagged | Detector max | Result |",
+                "| --- | --- | --- | ---: | ---: | ---: | ---: | --- |",
+            ]
+            lines += [
+                f"| {row.run_id} | {row.sweep_class} | {row.language or 'total'} | {row.rules_flagged} | {row.rules_max} "
+                f"| {_ceiling_text(row.detector_flagged)} | {_ceiling_text(row.detector_max)} | {row.result} |"
+                for row in result.false_positives
             ]
     lines += ["", "## Problems", ""]
     if not result.problems:
