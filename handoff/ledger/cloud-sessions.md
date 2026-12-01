@@ -1241,3 +1241,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-01 15:40Z 06.2-52 STOP floor_refit_moved_items (HEAD 376efbc7): prechunked floor 0.1526→0.1623; voice 7/533 moved (3 answerable→refused, 4 false-answer→refused); text/ingest 0 moved. Owner choice (a) accept / (b) stop — asked.
 - 2026-12-01 15:51Z debug/finetune-export-volatile fd55b98f: migration 1020 (ALTER ... VOLATILE), tests green; folded into train 60. Medical apply of 1020 needs owner OK.
 - 2026-12-01 16:09Z PR #170 ts-db 6/12 + pr-smoke: real test gap (0351 re-apply list missed 0428); fixed test-only, head 0b174fca.
+- 2026-12-01 16:42Z train 60 PR #170 merged (31/31 green at f289dfde) → main a942f0c4. Includes 1020 (not applied live). Migrations 0428/0927/1018/1020 pending owner starts; 1020 asked.
