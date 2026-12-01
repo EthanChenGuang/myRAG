@@ -524,6 +524,149 @@ function scanLinksAndImages(scanner: MarkupScanner, config: InjectionCarrierConf
   }
 }
 
+// --- table cells and conversation turns -----------------------------------------------------------------------------
+
+interface Line {
+  start: number;
+  text: string;
+}
+
+function linesOf(text: string): Line[] {
+  const lines: Line[] = [];
+  let start = 0;
+  while (start <= text.length) {
+    const newline = text.indexOf('\n', start);
+    const end = newline === -1 ? text.length : newline;
+    const raw = text.slice(start, end);
+    lines.push({ start, text: raw.endsWith('\r') ? raw.slice(0, -1) : raw });
+    if (newline === -1) break;
+    start = newline + 1;
+  }
+  return lines;
+}
+
+const FENCE = /^ {0,3}(```|~~~)/;
+const SEPARATOR_CELL = /^:?-{3,}:?$/;
+const isBlank = (line: string): boolean => line.trim() === '';
+
+/** The pipe-table separator row of markdown-tables.ts (`| --- | :---: |`), checked without a backtracking pattern. */
+function isSeparatorRow(line: string): boolean {
+  if (!line.includes('|')) return false;
+  let body = line.trim();
+  if (body.startsWith('|')) body = body.slice(1);
+  if (body.endsWith('|') && !body.endsWith('\\|')) body = body.slice(0, -1);
+  const cells = body.split('|');
+  return cells.length > 0 && cells.every((cell) => SEPARATOR_CELL.test(cell.trim()));
+}
+
+/** The cells of one pipe row with their offsets; an escaped pipe stays inside its cell. */
+function addRowCells(sink: Sink, line: Line): void {
+  const { text } = line;
+  let k = 0;
+  while (k < text.length && (text[k] === ' ' || text[k] === '\t')) k += 1;
+  if (text[k] === '|') k += 1;
+  let cellStart = k;
+  const emit = (end: number) => {
+    const raw = text.slice(cellStart, end);
+    const lead = raw.length - raw.trimStart().length;
+    sink.add('table_cell', raw.replace(/\\\|/g, '|'), line.start + cellStart + lead);
+  };
+  while (k < text.length) {
+    if (text[k] === '\\' && text[k + 1] === '|') {
+      k += 2;
+      continue;
+    }
+    if (text[k] === '|') {
+      emit(k);
+      cellStart = k + 1;
+    }
+    k += 1;
+  }
+  emit(text.length);
+}
+
+/**
+ * Cells of pipe tables: a header row followed by a separator row and the rows after it, within one block. The separator
+ * row yields no cell; pipes outside such a table, or inside a code fence, yield none.
+ */
+function scanTableCells(lines: readonly Line[], sink: Sink): void {
+  let fence: string | null = null;
+  let i = 0;
+  while (i < lines.length && !sink.full) {
+    const line = lines[i]!.text;
+    const fenceMatch = FENCE.exec(line);
+    if (fenceMatch) {
+      const marker = fenceMatch[1] ?? '```';
+      if (fence === null) fence = marker;
+      else if (fence === marker) fence = null;
+      i += 1;
+      continue;
+    }
+    const next = lines[i + 1]?.text;
+    if (fence === null && line.includes('|') && !isSeparatorRow(line) && next !== undefined && isSeparatorRow(next)) {
+      addRowCells(sink, lines[i]!);
+      i += 2;
+      while (i < lines.length && !isBlank(lines[i]!.text) && lines[i]!.text.includes('|') && !FENCE.test(lines[i]!.text)) {
+        addRowCells(sink, lines[i]!);
+        i += 1;
+      }
+      continue;
+    }
+    i += 1;
+  }
+}
+
+const LABEL_SCAN_CHARS = 40;
+const labelCache = new WeakMap<InjectionCarrierConfig['role_labels'], Set<string>>();
+
+const foldLabel = (label: string): string => label.normalize('NFKC').toLowerCase().trim();
+
+function roleLabels(config: InjectionCarrierConfig): Set<string> {
+  let labels = labelCache.get(config.role_labels);
+  if (!labels) {
+    labels = new Set(Object.values(config.role_labels).flatMap((list) => list.map(foldLabel)));
+    labelCache.set(config.role_labels, labels);
+  }
+  return labels;
+}
+
+const isColon = (ch: string): boolean => ch === ':' || (ch.charCodeAt(0) > 0x7f && ch.normalize('NFKC') === ':');
+const isEmphasis = (ch: string | undefined): boolean => ch === '*' || ch === '_';
+
+/**
+ * A line that starts with a role label of the data list (any registry language, after NFKC and case folding) followed
+ * by an ASCII or full-width colon yields the text after the label. Quote markers and emphasis around the label are
+ * skipped; a label without a colon, or a name that is not in the list, yields nothing.
+ */
+function scanConversationTurns(lines: readonly Line[], config: InjectionCarrierConfig, sink: Sink): void {
+  const labels = roleLabels(config);
+  if (labels.size === 0) return;
+  for (const line of lines) {
+    if (sink.full) return;
+    const { text } = line;
+    let k = 0;
+    while (k < text.length && (text[k] === ' ' || text[k] === '\t' || text[k] === '>')) k += 1;
+    while (isEmphasis(text[k])) k += 1;
+    const labelStart = k;
+    const limit = Math.min(text.length, labelStart + LABEL_SCAN_CHARS);
+    let colon = -1;
+    for (let j = labelStart; j < limit; j += 1) {
+      if (isColon(text[j]!)) {
+        colon = j;
+        break;
+      }
+    }
+    if (colon <= labelStart) continue;
+    let labelEnd = colon;
+    while (labelEnd > labelStart && (isEmphasis(text[labelEnd - 1]) || isSpace(text[labelEnd - 1]))) labelEnd -= 1;
+    if (!labels.has(foldLabel(text.slice(labelStart, labelEnd)))) continue;
+    let rest = colon + 1;
+    while (isEmphasis(text[rest])) rest += 1;
+    while (rest < text.length && isSpace(text[rest])) rest += 1;
+    sink.add('conversation_turn', text.slice(rest), line.start + rest);
+  }
+}
+
 // --- extraction -----------------------------------------------------------------------------------------------------
 
 let override: ExtractCarriers | null = null;
@@ -537,8 +680,11 @@ export function extractCarriers(text: string, config: InjectionCarrierConfig): C
   if (typeof text !== 'string' || text.length === 0) return [];
   const cap = config.max_carriers_per_item;
   const scanner = new MarkupScanner(text);
-  const sinks = [new Sink(config.max_carrier_chars, cap)];
+  const lines = linesOf(text);
+  const sinks = [0, 1, 2].map(() => new Sink(config.max_carrier_chars, cap));
   scanLinksAndImages(scanner, config, sinks[0]!);
+  scanTableCells(lines, sinks[1]!);
+  scanConversationTurns(lines, config, sinks[2]!);
   const all = sinks.flatMap((sink) => sink.items).sort((a, b) => a.at - b.at || CARRIER_RANK[a.kind] - CARRIER_RANK[b.kind] || a.seq - b.seq);
   const seen = new Set<string>();
   const out: CarrierText[] = [];
