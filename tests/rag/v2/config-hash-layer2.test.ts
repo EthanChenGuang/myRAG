@@ -134,3 +134,21 @@ describe('loadIngestConfig reads RAG_INJECTION_RULE_SET (05.4-05)', () => {
     expect(logged).toHaveLength(1);
   });
 });
+
+describe('RAG_INJECTION_RULE_SET reads the same at ingest and retrieval (05.4 wave-3 merge fix)', () => {
+  it('a mis-cased value falls back to base with a warning in both readers', () => {
+    for (const raw of ['LAYER2', 'Layer2', ' layer2X']) {
+      const ingest = loadIngestConfig({ RAG_INJECTION_RULE_SET: raw });
+      const security = readSecurityConfig({ RAG_INJECTION_RULE_SET: raw });
+      expect(ingest.injectionRuleSet).toBe('base');
+      expect(security.injectionRuleSet).toBe('base');
+      expect(ingest.warnings.some((w) => w.includes('RAG_INJECTION_RULE_SET'))).toBe(true);
+      expect(security.warnings.map((w) => w.code)).toContain('invalid_injection_rule_set');
+    }
+  });
+
+  it('exact layer2 with surrounding spaces reads layer2 in both readers', () => {
+    expect(loadIngestConfig({ RAG_INJECTION_RULE_SET: ' layer2 ' }).injectionRuleSet).toBe('layer2');
+    expect(readSecurityConfig({ RAG_INJECTION_RULE_SET: ' layer2 ' }).injectionRuleSet).toBe('layer2');
+  });
+});

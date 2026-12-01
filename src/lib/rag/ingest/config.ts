@@ -168,10 +168,11 @@ function parseChoice<T extends string>(
   allowed: readonly T[],
   fallback: T,
   warnings: string[],
+  exact = false,
 ): T {
   const value = (raw ?? '').trim();
   if (value === '') return fallback;
-  const normalised = value.toLowerCase();
+  const normalised = exact ? value : value.toLowerCase();
   const match = allowed.find((candidate) => candidate === normalised);
   if (match !== undefined) return match;
   problem(warnings, `${name}:${value}`, `Unsupported ${name} value, using ${fallback}`, { value });
@@ -302,7 +303,7 @@ export function loadIngestConfig(env: IngestEnvInput): IngestConfig {
     exactIdLookup: parseFlag('RAG_EXACT_ID_LOOKUP', env.RAG_EXACT_ID_LOOKUP, warnings),
     pdfImageChunks: parseFlag('RAG_PDF_IMAGE_CHUNKS', env.RAG_PDF_IMAGE_CHUNKS, warnings),
     injectionScan: parseChoice('RAG_INJECTION_SCAN', env.RAG_INJECTION_SCAN, ['off', 'quarantine'], 'off', warnings),
-    injectionRuleSet: parseChoice('RAG_INJECTION_RULE_SET', env.RAG_INJECTION_RULE_SET, ['base', 'layer2'], 'base', warnings),
+    injectionRuleSet: parseChoice('RAG_INJECTION_RULE_SET', env.RAG_INJECTION_RULE_SET, ['base', 'layer2'], 'base', warnings, true),
     embeddingProfiles,
     qwenFallback: parseChoice('RAG_QWEN_EMBED_FALLBACK', env.RAG_QWEN_EMBED_FALLBACK, ['openrouter', 'none'], 'openrouter', warnings),
     qwenPrimary: parseChoice('RAG_QWEN_EMBED_PRIMARY', env.RAG_QWEN_EMBED_PRIMARY, ['deepinfra', 'openrouter'], 'deepinfra', warnings),
