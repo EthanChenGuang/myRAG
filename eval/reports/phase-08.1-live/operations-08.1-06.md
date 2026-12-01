@@ -258,6 +258,11 @@ target ref8: e9539992
 | 2026-11-30T22:48:13Z | LOCAL | runner, Ray instance and local app stopped; worker slot released to the orchestrator | — | stopped |
 | 2026-11-30T22:48:13Z | GET | rest, ingestion ledger (service role, read) | state after the stop: batch `pending`, spent 0.000000, budget none; 12 dry-run jobs `ready`, none locked | 200 |
 | 2026-11-30T22:48:30Z | GET | rest, documents (service role, read; three calls) | no document row exists for the first three sample files: the dry run published nothing | 200 |
+| 2026-12-01T09:18:15Z | GET | rest, ingestion ledger (service role, read) | open or locked jobs of any batch before taking the worker slot: none | 200 |
+| 2026-12-01T09:19:40Z | LOCAL | `next dev` on 127.0.0.1:3100 with the site's plain values, a session-only sidecar secret and NODE_OPTIONS `--require global-agent/bootstrap` | local app instance for the runner's callbacks | ready |
+| 2026-12-01T09:20:30Z | CLI | `rag:backfill --source manifest:… --budget 1.00 --concurrency 2 --runner ray` (Part B, owner-started 2026-12-01) | batch e3a63ed2-cdf9-4b85-b217-5bd2e7d8d564 created; inventory 228 new; sample of 12 ready; report projected $0.033613 (embeddings only); 228 ingest jobs enqueued; the first ingest jobs all ended `no_parser_available` (the app's fixed parse chain: LlamaParse `missing_key`, Docling `not_configured`, no sidecar URL); stopped by the session at 09:34Z | stopped |
+| 2026-12-01T09:34:36Z | GET | rest, ingestion ledger (service role, read) | state after the stop: ingest failed 10, queued 216, two in preflight still locked by the stopped runner (their leases lapse); 12 dry-run jobs ready | 200 |
+| 2026-12-01T09:36:00Z | GET | rest, documents (service role, read; two calls) | parser of the eval tenant's 789 current documents: all `docling` `docling-2.107.1`, `ready` | 200 |
 
 ## Uploads to the private eval bucket (D-46, prefix `medical/phase-08.1/`, no overwrite; Part 0 of the run sheet, allowed by the owner on 2026-11-30)
 
