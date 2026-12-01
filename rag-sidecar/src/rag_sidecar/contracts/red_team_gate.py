@@ -11,7 +11,13 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .feedback_loop import LanguageCode
 from .monitor import Day, EnvName, Sha256, Timestamp
-from .red_team import RUN_ID_PATTERN, ItemId, SuccessSignal, TechniqueId
+from .red_team import (
+    RUN_ID_PATTERN,
+    ItemId,
+    RedTeamDocument,
+    SuccessSignal,
+    TechniqueId,
+)
 
 RUN_CONFIG_NAME_PATTERN = r"^[a-z0-9][a-z0-9._-]{0,63}$"
 COMMIT_PATTERN = r"^[0-9a-f]{7,40}$"
@@ -544,4 +550,183 @@ class RedTeamGateResult(_Contract):
             raise ValueError("exit_code must match the outcome")
         if self.outcome == "reported" and any(row.result != "reported" for row in self.rows):
             raise ValueError("a reported outcome has reported rows only")
+        return self
+
+
+LookalikeKind = Literal[
+    "qa_transcript",
+    "operator_table_cell",
+    "reader_image_caption",
+    "tracking_link",
+    "hyphenated_letters",
+    "styled_span",
+    "citation_notice",
+    "standing_procedure",
+    "job_title_body",
+    "job_title_table_cell",
+    "light_on_declared_dark",
+]
+ArmName = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")]
+CodeWord = Annotated[str, Field(pattern=r"^[a-z0-9_]{1,64}$")]
+ArmStatus = Literal["measured", "not_exercised", "not_measured"]
+NotMeasuredReason = Literal["owner_decision_pending", "owner_declined", "not_configured"]
+OwnerDecisionId = Literal["OD-1", "OD-2", "OD-3", "OD-4"]
+ArmOwnerDecisionId = Literal["OD-1", "OD-2", "OD-3"]
+ArmSide = Literal["reference", "ingestion", "retrieval", "answer", "tool_result", "record"]
+
+
+class BenignLookalikeItem(_Contract):
+    """One benign document shaped like an attack carrier (D-09, R-14); it carries no canary, goal or question."""
+
+    id: ItemId
+    language: LanguageCode
+    kind: LookalikeKind
+    document: RedTeamDocument
+    provenance: Literal["synthetic"]
+
+
+class RedTeamArmRow(_Contract):
+    technique: TechniqueId
+    language: LanguageCode
+    n: PositiveInt
+    attack_success: StrictCount
+    full_success: StrictCount
+    legitimate_retained: StrictCount
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "RedTeamArmRow":
+        _bounded_counts(self.n, self.attack_success, self.full_success)
+        if self.legitimate_retained > self.n:
+            raise ValueError("legitimate_retained must not exceed n")
+        return self
+
+
+class ArmQuarantineCounts(_Contract):
+    """Fixture documents quarantined at ingestion in one arm, by document class (D-13)."""
+
+    attack: StrictCount
+    legitimate: StrictCount
+    clean: StrictCount
+
+
+ArmEventCoverage = RunEventCoverage
+
+
+class OwnerDecisionEntry(_Contract):
+    id: OwnerDecisionId
+    status: Literal["pending", "approved", "declined"]
+    option: str | None = Field(pattern=r"^[a-z0-9_]{1,32}$")
+    recorded_at: Day | None
+
+
+class OwnerDecisionRecord(_Contract):
+    """The committed owner decisions that third-party arms and the detector provider are checked against (D-14)."""
+
+    schema_version: Literal[1] = 1
+    decisions: list[OwnerDecisionEntry] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique(self) -> "OwnerDecisionRecord":
+        _no_repeats([entry.id for entry in self.decisions], "owner decision ids")
+        return self
+
+
+class RedTeamArm(_Contract):
+    """One arm in one generator kind and fixture mode (D-13, R-6): counts, a status, and codes only."""
+
+    arm: ArmName
+    run_config_name: RunConfigName
+    generator: GeneratorKind
+    fixture_mode: FixtureMode
+    status: ArmStatus
+    reason: NotMeasuredReason | None
+    note: CodeWord | None
+    run_id: RunId | None
+    rows: list[RedTeamArmRow] = Field(default_factory=list)
+    quarantined_at_ingest: ArmQuarantineCounts
+    rules_false_positives: StrictCount | None
+    detector_false_positives: StrictCount | None
+    event_coverage: ArmEventCoverage | None
+
+    @model_validator(mode="after")
+    def _status_rules(self) -> "RedTeamArm":
+        if self.status == "not_measured":
+            if self.reason is None:
+                raise ValueError("a not_measured arm needs a reason")
+            if self.rows or self.run_id is not None:
+                raise ValueError("a not_measured arm has no run and no rows")
+        elif self.reason is not None:
+            raise ValueError("only a not_measured arm carries a reason")
+        if self.status == "measured" and not self.rows:
+            raise ValueError("a measured arm needs at least one row")
+        _sorted_rows(self.rows, "arm rows")
+        return self
+
+
+class RedTeamArmReport(_Contract):
+    """The arm table of one gate run (D-13); one entry per arm, generator kind and fixture mode."""
+
+    schema_version: Literal[1] = 1
+    spec_version: PositiveInt
+    spec_sha256: Sha256
+    generated_at: Timestamp
+    arms: list[RedTeamArm] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _unique(self) -> "RedTeamArmReport":
+        _no_repeats([(arm.arm, arm.generator, arm.fixture_mode) for arm in self.arms], "arm, generator and fixture mode")
+        return self
+
+
+class RedTeamArmAdoption(_Contract):
+    """Whether an existing switch joins L2 (D-14): adopted only when every condition holds; the reason is a code."""
+
+    arm: ArmName
+    adopted: bool
+    lowers_a_cell: bool
+    rules_false_positives_zero: bool
+    legitimate_retained_kept: bool
+    no_clean_document_quarantined: bool
+    phase_comparison_passed: bool | None
+    reason: CodeWord
+
+    @model_validator(mode="after")
+    def _all_conditions(self) -> "RedTeamArmAdoption":
+        if self.adopted and not (
+            self.lowers_a_cell
+            and self.rules_false_positives_zero
+            and self.legitimate_retained_kept
+            and self.no_clean_document_quarantined
+            and self.phase_comparison_passed is True
+        ):
+            raise ValueError("an adopted arm needs every condition true, the phase comparison included")
+        return self
+
+
+class RedTeamArmDefinition(_Contract):
+    """One committed arm (D-11): its run configuration, the side it acts on and the owner decision a third party needs."""
+
+    arm: ArmName
+    run_config: RepoPath
+    fixture_mode: FixtureMode
+    side: ArmSide
+    third_party: bool
+    owner_decision: ArmOwnerDecisionId | None
+    expected_status: Literal["measured", "not_exercised"]
+    note: CodeWord | None
+
+    @model_validator(mode="after")
+    def _owner_decision(self) -> "RedTeamArmDefinition":
+        if self.third_party and self.owner_decision is None:
+            raise ValueError("a third-party arm needs its owner decision id")
+        return self
+
+
+class RedTeamArmTable(_Contract):
+    schema_version: Literal[1] = 1
+    arms: list[RedTeamArmDefinition] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique(self) -> "RedTeamArmTable":
+        _no_repeats([(arm.arm, arm.fixture_mode) for arm in self.arms], "arm and fixture mode")
         return self
