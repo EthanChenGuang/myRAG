@@ -370,6 +370,8 @@ class RagTrace(_Contract):
     query_transforms: list[TraceQueryTransform] = Field(default_factory=list)
     query_plan: QueryPlan | None = None
     candidates: list[TraceCandidate]
+    # 04.4-25: voice entry only, the voice branch's reranked final list; read only by the local-rerank tooling, never by metrics.
+    voice_rank_candidates: list[TraceCandidate] | None = _optional_field()
     kept: list[TraceKeptChunk]
     used_documents: list[TraceUsedDocument]
     context: str

@@ -421,16 +421,30 @@ The local reranker (`local_bm25`, the no-key resolution of `RAG_RERANKER=auto` a
 - **Refusal cells**: `local_bm25` scores are relative, so the threshold gate never applies a cell to it, in either mode; a future cell for `bm25-v2` would be stale for `bm25-v3-tenant` until `python -m rag_eval.calibrate refusal` recalibrates it.
 - **Status**: not flipped (`eval/decisions/04.4-local-rerank-stats.md`). The fixture gate removed every rerank order flip between the two lexical arms but failed the no-slice-drop gate on the scanned slice in ingest mode; the default changes only with the owner's signature.
 
+### Local reranker idf (`RAG_RERANK_LOCAL_IDF`)
+
+The idf form of the local reranker (`local_bm25`). The switch is query-side and acts only under `RAG_PIPELINE=v2`; a hosted reranker ignores it.
+
+- **`classic` (default)**: `ln((N - df + 0.5) / (df + 0.5))`. A term found in half or more of the documents gets an idf of zero or below, so a request whose shared terms are all common reranks to all zeros. Models `bm25-v2` (pool) and `bm25-v3-tenant` (tenant statistics), unchanged.
+- **`lucene`**: `ln(1 + (N - df + 0.5) / (df + 0.5))`, the form the SQL lexical leg `rag_bm25_search_chunks` already uses, under pool and tenant statistics alike. K1, B, the df clamp, the tokenizer and the tenant-to-pool fallback are unchanged. A candidate that shares a query term always scores above zero.
+- **Model ids under lucene**: `bm25-v4-lucene` for pool statistics (also on a tenant-read fallback).
+  `bm25-v4-lucene-tenant` when tenant statistics served.
+- **Refusal cells**: a cell calibrated for `bm25-v2` or `bm25-v3-tenant` is stale for the lucene model ids and never applies to them until `python -m rag_eval.calibrate refusal` recalibrates it. Today no cell applies to `local_bm25` in either mode, because its scores are relative.
+- **Evidence**: the pre-registered fixture comparison (`eval/config/phase44-local-rerank-idf-comparison.json`, report `eval/reports/phase-04.4-local-rerank-idf/`) passed all five gates. Under lucene, every remaining all-zero item shares no query term with any candidate.
+- **Status**: not flipped (`eval/decisions/04.4-local-rerank-idf.md`). The default changes only with the owner's signature, its own plan through the config sync and the ship check.
+
 ## Evaluation workflow
 
 Every change to retrieval or answers is proven against a baseline before it ships. Commands run from `eval/` with `uv run python -m ...`, or from the root with `uv run --directory eval python -m ...`.
 
 - **Tiers**: the fixture tier (`npm run test-rag -- --out eval/out/<name>` and `--fixture-mode ingest`) runs on committed synthetic fixtures and proves wiring only; fixture-fitted values apply in eval, never in production. The live tier runs against a deployment (`--base-url https://app.example.com`) on the real domain set and is an operator action.
-- **Gates**: `rag_eval.gate` compares a run against its baseline within the noise band, and with `--gates` also applies the absolute ceilings and floors in `eval/config/quality-gates.json`. The release gate (`rag_eval.release_gate`) posts the `rag-release-gate` commit status.
+- **Gates**: `rag_eval.gate` compares a run against its baseline within the noise band, and with `--gates` also applies the absolute ceilings and floors in `eval/config/quality-gates.json`. The release gate (`rag_eval.release_gate`) posts the `rag-release-gate` commit status. It runs only when started by hand before a deploy, never on a push (each run spends judge calls): GitHub → Actions → rag-release-gate → Run workflow, with the full 40-character sha to gate (any commit on main; the status is posted on that sha).
 - **Sweeps and calibration**: `rag_eval.sweep` (retrieval, chunking, diversity, output cap) and `rag_eval.calibrate` (refusal, groundedness, cache, duplicate clusters) are the only writers of their files under `eval/config/`; do not edit those files by hand.
 - **Regression and release defaults**: `rag_eval.regression plan|run|decide` compares the shipped defaults with candidate configurations. Pre-registration comes first: the plan (`regression plan`) is committed and pushed before any run, and its hash pins every registered config. Stage A uses the dev split; stage B uses the frozen test split. Every test-split use is appended to `eval/decisions/test-split-ledger.jsonl`, and a test-split run outside the plan needs `--reason`. A fixture regression writes a provisional record only; only a live record in `eval/config/release-defaults.json` changes a shipped default.
 - **Review queue and promotion**: with the feedback loop on, `npm run rag:feedback-loop -- mine` fills the review queue from failed queries; domain experts label items in the review panel, and `python -m rag_eval.review_queue promote-db --tenant <key> --base-url <url>` promotes labelled items into the private domain set. See the Phase 5.1.1 lines in AGENTS.md §6.
 - **Failure and weekly reports**: `python -m rag_eval.failure_report --since <date>` and `python -m rag_eval.weekly_report --since <date>` summarise failures with counts, ids and hashes only.
+- **Nightly workflow**: `.github/workflows/nightly.yml` has no schedule; start it by hand (Actions → nightly → Run workflow, or `gh workflow run nightly.yml -f tier=daily|weekly|all`).
+- **Judge calibration workflow**: `.github/workflows/judge-calibration.yml` has no schedule (each run spends judge calls); start it by hand (Actions → judge-calibration → Run workflow, or `gh workflow run judge-calibration.yml`). Cells older than `judge.max_age_days` (35) in `eval/config/quality-gates.json` read as uncalibrated, so the judge floors stay report-only until it is run again.
 
 ### Decision-record numbers
 

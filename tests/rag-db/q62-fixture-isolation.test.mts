@@ -156,7 +156,8 @@ async function assertQ62Tenant(fixture: Q62Fixture, tenantKey: string): Promise<
   const docs = await tenant.db.query<{ filename: string; status: string; tenant_key: string; scopes: string[] | null }>(
     'SELECT filename, status, tenant_key, scopes FROM documents ORDER BY filename',
   );
-  assert.equal(docs.rows.length, 12);
+  // 06.2-22: twelve documents; 06.2-31: one document per language in two versions (the older one superseded, still ready).
+  assert.equal(docs.rows.length, 18);
   for (const row of docs.rows) {
     assert.match(row.filename, Q62_FILE);
     assert.equal(row.status, 'ready', row.filename);
@@ -230,7 +231,8 @@ describe('routing', () => {
       .filter((item) => (item.tags ?? []).includes('phase62') && !(item.tags ?? []).includes('dominant_language'))
       .map((item) => item.id)
       .sort();
-    assert.equal(tagged.length, 33);
+    // 33 items of 06.2-22, 9 version_compare items of 06.2-31.
+    assert.equal(tagged.length, 42);
     assert.deepEqual(routed.q62.map((item) => item.id).sort(), tagged);
   });
 });

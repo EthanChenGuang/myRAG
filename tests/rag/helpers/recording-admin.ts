@@ -19,25 +19,32 @@ const CHAIN_METHODS = ['select', 'insert', 'update', 'delete', 'eq', 'in', 'is',
 export function recordingAdmin(respond: Responder): { admin: SupabaseClient; calls: RecordedCall[] } {
   const calls: RecordedCall[] = [];
 
-  const admin = {
-    from(table: string) {
-      const call: RecordedCall = { table, ops: [], signal: null };
-      const builder: Record<string, unknown> = {};
-      for (const method of CHAIN_METHODS) {
-        builder[method] = (...args: unknown[]) => {
-          call.ops.push({ op: method, args });
-          return builder;
-        };
-      }
-      builder.abortSignal = (signal: AbortSignal) => {
-        call.signal = signal;
+  const chain = (call: RecordedCall) => {
+    const builder: Record<string, unknown> = {};
+    for (const method of CHAIN_METHODS) {
+      builder[method] = (...args: unknown[]) => {
+        call.ops.push({ op: method, args });
         return builder;
       };
-      builder.then = (onFulfilled: (value: RecordedResponse) => unknown, onRejected?: (reason: unknown) => unknown) => {
-        calls.push(call);
-        return Promise.resolve(respond(call)).then(onFulfilled, onRejected);
-      };
+    }
+    builder.abortSignal = (signal: AbortSignal) => {
+      call.signal = signal;
       return builder;
+    };
+    builder.then = (onFulfilled: (value: RecordedResponse) => unknown, onRejected?: (reason: unknown) => unknown) => {
+      calls.push(call);
+      return Promise.resolve(respond(call)).then(onFulfilled, onRejected);
+    };
+    return builder;
+  };
+
+  const admin = {
+    /** Recorded with table `rpc:<name>` and one `rpc` op holding the arguments. */
+    rpc(fn: string, args: Record<string, unknown> = {}) {
+      return chain({ table: `rpc:${fn}`, ops: [{ op: 'rpc', args: [args] }], signal: null });
+    },
+    from(table: string) {
+      return chain({ table, ops: [], signal: null });
     },
   };
 

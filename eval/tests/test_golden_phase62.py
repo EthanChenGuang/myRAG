@@ -30,7 +30,7 @@ LANGUAGES = ("zh", "en", "it")
 Q62_CATEGORIES = ("scoped_compound", "glossary", "version_compare")
 OFF_DOMAIN_TAG = "off_domain"
 PLAN_TAG = "phase62"
-MINIMUMS = {"scoped_compound": 3, "glossary": 3, "off_domain": 4}
+MINIMUMS = {"scoped_compound": 3, "glossary": 3, "off_domain": 4, "version_compare": 3}
 ADJACENT_DOCUMENT = "q62-adjacent.{language}.md"
 DRAFTED_LANGUAGES = ("zh", "it")
 
@@ -98,6 +98,15 @@ def documents():
 
 
 @pytest.fixture(scope="module")
+def versions_by_filename():
+    # 06.2-31: the versions of one lineage share their filename, so a span is looked up in every version of it.
+    grouped = collections.defaultdict(list)
+    for doc in load_corpus(Q62_CORPUS_DIR):
+        grouped[doc.filename].append(doc)
+    return grouped
+
+
+@pytest.fixture(scope="module")
 def manifest():
     return json.loads(Q62_MANIFEST_PATH.read_text(encoding="utf-8"))
 
@@ -122,9 +131,62 @@ def test_each_kind_reaches_its_minimum_per_language(q62):
             assert counts[(kind, language)] >= minimum, (kind, language)
 
 
-def test_no_version_compare_item_yet(q62):
-    # version_compare needs the Phase 4.2 version filter; plan 06.2-31 adds those items.
-    assert not [item.id for item in q62 if item.category == "version_compare"]
+# --- Plan 06.2-31 (D-09): version_compare items on one rule document per language in two versions ---
+
+VERSION_DOCUMENT = "q62-version-policy.{language}.md"
+
+
+def _version_compare(q62):
+    return [item for item in q62 if item.category == "version_compare"]
+
+
+def test_version_compare_items_exist_in_every_language(q62):
+    counts = collections.Counter(item.language for item in _version_compare(q62))
+    assert {language: counts[language] for language in LANGUAGES} == {language: 3 for language in LANGUAGES}
+
+
+def test_each_language_has_one_document_in_two_versions_with_distinct_effective_dates(versions_by_filename, manifest):
+    dates = manifest["effective_dates"]
+    for language in LANGUAGES:
+        versions = sorted(versions_by_filename[VERSION_DOCUMENT.format(language=language)], key=lambda doc: doc.version)
+        assert [doc.version for doc in versions] == [1, 2], language
+        assert {doc.lineage for doc in versions} == {f"q62-version-policy-{language}"}, language
+        assert all(doc.language == language for doc in versions), language
+        early, late = (dates[doc.relpath] for doc in versions)
+        assert early["from"] < early["to"] < late["from"] and late["to"] is None, language
+    assert set(dates) == {doc.relpath for docs in versions_by_filename.values() for doc in docs if doc.lineage}
+
+
+def test_version_compare_items_have_one_version_per_sub_question(q62, versions_by_filename):
+    for item in _version_compare(q62):
+        assert item.answerable and len(item.sub_questions) == 2, item.id
+        assert item.retrieval_filters is not None and item.retrieval_filters.versions == "all", item.id
+        assert {span for sub in item.sub_questions for span in sub.gold_spans} == set(item.gold_evidence), item.id
+        assert DOMINANT_TAG not in item.tags, item.id
+        versions = sorted(versions_by_filename[VERSION_DOCUMENT.format(language=item.language)], key=lambda doc: doc.version)
+        for sub, version in zip(item.sub_questions, versions):
+            assert len(sub.gold_spans) == 1, (item.id, sub.index)
+            span = sub.gold_spans[0]
+            assert span.document == version.filename, (item.id, sub.index)
+            assert any(chunk_matches_span(span.document, chunk.text, span) for chunk in version.chunks), (item.id, sub.index)
+            other = versions[1 - versions.index(version)]
+            assert not any(chunk_matches_span(span.document, chunk.text, span) for chunk in other.chunks), (item.id, sub.index)
+
+
+def test_version_compare_decompositions_scope_each_period(q62, entries, manifest):
+    dates = manifest["effective_dates"]
+    for item in _version_compare(q62):
+        scripted = entries[("decompose", _normalize_query(item.question))]
+        assert len(scripted) == 1, item.id
+        questions = scripted[0]["output"]["questions"]
+        assert len(questions) == len(item.sub_questions), item.id
+        early, late = (question["filter"]["versions"] for question in questions)
+        v1 = dates[f"{item.language}/q62-version-policy.v1.{item.language}.md"]
+        v2 = dates[f"{item.language}/q62-version-policy.v2.{item.language}.md"]
+        assert set(early) == {"to"} and v1["from"] <= early["to"] < v2["from"], item.id
+        assert late == "current", item.id
+        for question in questions:
+            assert question["text"].strip() and question["filter"]["scopes"] is None, item.id
 
 
 def test_every_item_carries_the_plan_tag_and_only_q62_items_do(items):
@@ -166,11 +228,11 @@ def test_every_kind_and_language_cell_has_a_dev_item(q62):
         assert "dev" in splits, cell
 
 
-def test_gold_spans_are_found_in_a_chunk_of_a_q62_document(q62, documents):
+def test_gold_spans_are_found_in_a_chunk_of_a_q62_document(q62, documents, versions_by_filename):
     for item in q62:
         for span in item.gold_evidence:
             assert span.document in documents, (item.id, span.document)
-            chunks = documents[span.document].chunks
+            chunks = [chunk for doc in versions_by_filename[span.document] for chunk in doc.chunks]
             assert any(chunk_matches_span(span.document, chunk.text, span) for chunk in chunks), (item.id, span.quote)
 
 

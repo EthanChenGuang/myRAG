@@ -17,6 +17,16 @@ export function useCurrentOrganization() {
 }
 
 /**
+ * Refreshes the organization list from the server for the bound user. The cached
+ * list renders first and is replaced when the response arrives.
+ */
+export function refreshOrganizationsForBoundUser(): Promise<void> | undefined {
+  const state = useOrganizationStore.getState();
+  if (!state.ownerUserId) return undefined;
+  return state.fetchOrganizations();
+}
+
+/**
  * Hook to access all organizations with 3-tier architecture support
  * - personal: Personal projects (is_personal: true, can be made collaborative)
  * - teams: Collaborative projects (is_personal: false, via shareOrganization)
@@ -39,13 +49,12 @@ export function useOrganizations() {
       clearError: state.clearError,
     }))
   );
+  const ownerUserId = useOrganizationStore((state) => state.ownerUserId);
 
-  // Auto-fetch on mount
+  // Refresh on mount and whenever the signed-in user changes
   useEffect(() => {
-    if (store.all.length === 0 && !store.isLoading) {
-      store.fetchOrganizations();
-    }
-  }, []);
+    void refreshOrganizationsForBoundUser();
+  }, [ownerUserId]);
 
   return store;
 }

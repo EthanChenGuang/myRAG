@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-11-27 state sync from origin/main 00afa6d9 and ci/merge-train-39 c6f1b3f7; 704/833 plans have a SUMMARY on main, 42 only on a train branch, 10 only on an exec branch, 77 none; see Blockers/Concerns
-last_updated: "2026-11-28T22:50:30.427Z"
-state_head: c5308abcdbb1c084b6cfde6b8fcfa6d8e6111bf3
+last_updated: "2026-11-29T15:28:03.137Z"
+state_head: 615b4af19e00854f57e0c4b167def024e4591aec
 progress:
   total_phases: 26
   completed_phases: 12
@@ -16,10 +16,10 @@ package_legitimacy_03_1_04:
   pdfplumber: 0.11.11
   pdfminer_six: 20260107
   ray_data: 2.60.1
-last_activity: 2026-11-28
+last_activity: 2026-11-29
 current_phase: "06.2"
 current_phase_name: Query Layer Additions (4.3, 5.2.1, 6.2, 6.3, 7 still open; see Current Position)
-last_activity_desc: Quick 261128-qph - scoped Next build file tracing (no whole-project trace)
+last_activity_desc: Quick 261129-h2b - judge-calibration workflow runs only by manual dispatch
 ---
 
 # Project State
@@ -231,6 +231,14 @@ None yet.
 | 261128-t49a | Merge train 49 conflict resolutions (STATE, config-ui Reranker label i18n beside the local idf switch, 06.2 CONTEXT) | 2026-11-28 | train 49 | [261128-t49a-train49-merge-resolutions](./quick/261128-t49a-train49-merge-resolutions/) |
 | 261128-qka | zh and it copy for the Phase 4 retrieval switch box (Config UI), with the 04.4-24 IDF keys | 2026-11-28 | 9f21003e | [261128-qka-phase4-switch-i18n](./quick/261128-qka-phase4-switch-i18n/) |
 | 261128-sex | Release gate judge speed: DeepEval and Ragas concurrently, judge max_concurrency 4 -> 12 | 2026-11-28 | e09a1bfc | [261128-sex-release-gate-judge-speed](./quick/261128-sex-release-gate-judge-speed/) |
+| 261128-uxy | Release gate nightly_absolute in report mode (owner decision); judge_floors, pr_smoke stay enforced | 2026-11-28 | f22510a1 | [261128-uxy-nightly-absolute-release-gate-sub-gate-i](./quick/261128-uxy-nightly-absolute-release-gate-sub-gate-i/) |
+| 261128-wj6 | rag-release-gate runs only by manual dispatch (push trigger removed) | 2026-11-28 | f2de7b42 | [261128-wj6-release-gate-manual-only](./quick/261128-wj6-release-gate-manual-only/) |
+| 261128-wzt | nightly.yml manual-only (tier input, no schedule) | 2026-11-28 | 3222bb08 | [261128-wzt-nightly-yml-manual-only](./quick/261128-wzt-nightly-yml-manual-only/) |
+| 261129-h2b | judge-calibration workflow manual-only | 2026-11-29 | 8d3e2559 | [261129-h2b-judge-calibration-workflow-manual-only](./quick/261129-h2b-judge-calibration-workflow-manual-only/) |
+| 261128-ues | PROD add Italian: it baseline (fixture), plan/dry-run, owner-desk steps | 2026-11-28 | 679e30d1 | [261128-ues-prod-add-italian-language-baseline-plan-](./quick/261128-ues-prod-add-italian-language-baseline-plan-/) |
+| 261128-w5v | General-site test corpus research (public documents and questions) | 2026-11-28 | 01dc1466 | [261128-w5v-general-test-corpus-research-public-gene](./quick/261128-w5v-general-test-corpus-research-public-gene/) |
+| 261128-woi | Voice keyword fallback speed: one RPC (migration 1016, trigram indexes, access-filter fix), candidates_in/out in stage_counts | 2026-11-29 | 568c49d6 | [261128-woi-voice-keyword-fallback-speed](./quick/261128-woi-voice-keyword-fallback-speed/) |
+| 261129-lgr | Eval-only voice_rank_candidates on voice-entry traces (unblocks 04.4-25); voice payload and logs unchanged | 2026-11-29 | deb66237 | [261129-lgr-voice-trace-candidates](./quick/261129-lgr-voice-trace-candidates/) |
 
 ### Roadmap Evolution
 

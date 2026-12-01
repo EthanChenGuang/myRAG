@@ -46,6 +46,7 @@ const FILTERED_COMMON = [
   'rag_attribute_filter_values',
   'rag_attribute_documents',
   'rag_tenant_doc_types',
+  'rag_voice_keyword_candidates',
 ];
 
 const FILTERED: Record<DeploymentMode, string[]> = {
@@ -250,6 +251,10 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
   {
     reason: 'Semantic cache store side: resolves the sources of an answer being stored; the lookup rag_cache_check is FILTERED (0931).',
     functions: ['rag_cache_resolve_sources', 'rag_cache_sources_current'],
+  },
+  {
+    reason: 'Document list helper (1017): integer counts of current ready chunks for document ids the list route already selected under its tenant and access filters; returns those ids and counts, no content.',
+    functions: ['rag_document_chunk_counts'],
   },
   {
     reason: 'Query-time helper: version labels of documents a filtered leg already returned; it takes only those ids and returns no content.',

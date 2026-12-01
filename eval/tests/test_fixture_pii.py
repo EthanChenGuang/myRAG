@@ -76,9 +76,9 @@ def _fixture_files():
     assert len(ingest) == INGEST_FILE_COUNT
     parse_files = _parse_files()
     assert len(parse_files) >= 13
-    # 06.2-34: the twelve q62 documents of the isolated Phase 6.2 tenant and their manifest.
+    # 06.2-34: the twelve q62 documents of the isolated Phase 6.2 tenant and their manifest; 06.2-31 adds six version files.
     q62 = sorted((FIXTURES / "q62-corpus").rglob("*.md")) + [FIXTURES / "q62-corpus" / "manifest.json"]
-    assert len(q62) == 12 + 1
+    assert len(q62) == 12 + 6 + 1
     # 06.2-41: the ten documents of the isolated dominant-language tenant (zh 8, en 1, it 1) and their manifest.
     dominant = sorted((FIXTURES / "q62-dominant-corpus").rglob("*.md")) + [FIXTURES / "q62-dominant-corpus" / "manifest.json"]
     assert len(dominant) == 10 + 1

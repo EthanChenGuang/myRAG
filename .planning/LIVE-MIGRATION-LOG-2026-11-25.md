@@ -1609,3 +1609,16 @@ Rehearsed on PGlite from a train-41 database (0410 and 0728 at their train-41 te
 - `eval/harness/pglite-supabase.mts`: `seedRunLexicalStats` also seeds the isolated q62 and dominant-language tenants (the 4.4 gate's bm25 run stopped on `lexical_stats_not_ready`).
 - `tests/rag-e2e/defaults-equal-phase53.reference.json` re-recorded: 446 items unchanged, 8 added (06.2-41).
 - Gates: phase 4.2 FAIL (diversity: colloquial MRR under MMR 0.3344 < 0.3352, n=21); phase 4.4 FAIL (ingest scanned R@10 0.9286, n=14, known). Recorded as measured.
+
+## Train 51: no migrations
+
+Branches (merged `--no-ff` onto main `1bfc41a5a381`, in this order): `exec/06.2-31` @ `6d0934fb8495` (its `.continue-here.md` left out), `quick/prod-add-italian` @ `4515a0fd9de5`, `quick/general-test-corpus-research` @ `bf243f1895bd`, `plan/domain-briefs` @ `474f705f7769`.
+
+No file under `supabase/migrations/` changes; nothing to apply live and no 0410 delta.
+
+### Train notes
+- `eval/baselines/languages/it.json` re-recorded with `npm run rag:languages -- baseline it` (fixture, prechunked, 3 runs) on golden set v13 (06.2-31 added nine version_compare items, three in it). Slice metrics unchanged; golden, manifest, corpus and run-config hashes updated.
+- `tests/rag-e2e/defaults-equal-phase53.reference.json` re-recorded (`PHASE53_RECORD_REFERENCE=1`): 524 items unchanged, 9 added (06.2-31 version_compare); CI ts-tsx (2/3) failed on the item set.
+- CI python: `rag-sidecar/tests/test_golden_contract.py` expects `sub_questions` on `version_compare` items too (the contract's `SUB_QUESTION_CATEGORIES`); `eval/tests/test_committed_contract_files.py` checks `eval/baselines/languages/*.json` as language records (fixed key set, slice stats as `BaselineMetricStat`) instead of as a `Baseline`.
+- Re-recorded with their writers on golden v13: `eval/config/language-confidence-calibration.json` (`npx tsx eval/harness/calibrate-language-confidence.mts`; two bins +3 and +6 items) and `eval/reports/q62-scope-separation/report.json` (`node --import tsx eval/harness/scope-separation.mts`; 9 items added, thresholds, verdict and existing scores unchanged). CI ts-vitest (1/3) and ts-db (4/12) had failed on them.
+- `.planning/STATE.md` from main plus the 261128-ues and 261128-w5v quick rows; `06.2-CONTEXT.md` keeps both tails (main's D-41, then 06.2-31's D-39 extension, D-42, D-43).

@@ -59,18 +59,26 @@ function chunkRow(id: string, documentId: string, metadata: Record<string, unkno
   return { id, document_id: documentId, content: `content ${id}`, metadata };
 }
 
+const MISSING_FUNCTION = { data: null, error: { message: 'Could not find the function', code: 'PGRST202' } };
+
+/** Answers the 1016 function as missing, so the fallback takes the table reads it made before that migration. */
 function responderFor(options: { documentIds?: string[]; chunks?: Array<Record<string, unknown>> }) {
   return (call: RecordedCall) => {
+    if (call.table.startsWith('rpc:')) return MISSING_FUNCTION;
     if (call.table === 'documents') return { data: (options.documentIds ?? []).map((id) => ({ id })), error: null };
     return { data: options.chunks ?? [], error: null };
   };
+}
+
+function tableReads(calls: RecordedCall[]): RecordedCall[] {
+  return calls.filter((call) => !call.table.startsWith('rpc:'));
 }
 
 function orFilters(call: RecordedCall): string[] {
   return opsOf(call, 'or').map((args) => String(args[0]));
 }
 
-describe('voiceKeywordFallback', () => {
+describe('voiceKeywordFallback before migration 1016 (table reads)', () => {
   const quiet = () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -78,7 +86,7 @@ describe('voiceKeywordFallback', () => {
 
   test('single scope issues exactly the three query shapes and reads no documents', async () => {
     quiet();
-    const { admin, calls } = recordingAdmin(responderFor({}));
+    const { admin, calls: recorded } = recordingAdmin(responderFor({}));
     await voiceKeywordFallback({
       access: { mode: 'off' },
       query: 'show me the logo',
@@ -87,6 +95,7 @@ describe('voiceKeywordFallback', () => {
       signal: new AbortController().signal,
       existing: [],
     });
+    const calls = tableReads(recorded);
 
     expect(calls.map((call) => call.table)).toEqual(['document_chunks', 'document_chunks', 'document_chunks']);
     const [images, phrase, keywords] = calls;
@@ -108,7 +117,7 @@ describe('voiceKeywordFallback', () => {
 
   test('personal scope reads in-scope document ids first and restricts every chunk query to them', async () => {
     quiet();
-    const { admin, calls } = recordingAdmin(responderFor({ documentIds: [DOC_1, DOC_2] }));
+    const { admin, calls: recorded } = recordingAdmin(responderFor({ documentIds: [DOC_1, DOC_2] }));
     await voiceKeywordFallback({
       access: { mode: 'off' },
       query: 'show me the logo',
@@ -117,6 +126,7 @@ describe('voiceKeywordFallback', () => {
       signal: new AbortController().signal,
       existing: [],
     });
+    const calls = tableReads(recorded);
 
     expect(calls[0].table).toBe('documents');
     expect(opsOf(calls[0], 'eq')).toEqual([['is_current', true], ['status', 'ready'], ['user_id', USER_A]]);
@@ -132,7 +142,7 @@ describe('voiceKeywordFallback', () => {
 
   test('org scope filters documents by organization', async () => {
     quiet();
-    const { admin, calls } = recordingAdmin(responderFor({ documentIds: [DOC_1] }));
+    const { admin, calls: recorded } = recordingAdmin(responderFor({ documentIds: [DOC_1] }));
     await voiceKeywordFallback({
       access: { mode: 'off' },
       query: 'who created this',
@@ -141,6 +151,7 @@ describe('voiceKeywordFallback', () => {
       signal: new AbortController().signal,
       existing: [],
     });
+    const calls = tableReads(recorded);
 
     expect(calls[0].table).toBe('documents');
     expect(opsOf(calls[0], 'eq')).toEqual([['is_current', true], ['status', 'ready'], ['organization_id', ORG_O]]);
@@ -150,7 +161,7 @@ describe('voiceKeywordFallback', () => {
 
   test('zero in-scope documents issues no chunk query and returns the existing candidates', async () => {
     quiet();
-    const { admin, calls } = recordingAdmin(responderFor({ documentIds: [] }));
+    const { admin, calls: recorded } = recordingAdmin(responderFor({ documentIds: [] }));
     const existing: VoiceChunk[] = [{ id: 'c1', document_id: DOC_1, content: 'x', similarity: 0.5, metadata: {} }];
     const merged = await voiceKeywordFallback({
       access: { mode: 'off' },
@@ -160,6 +171,7 @@ describe('voiceKeywordFallback', () => {
       signal: new AbortController().signal,
       existing,
     });
+    const calls = tableReads(recorded);
 
     expect(calls.map((call) => call.table)).toEqual(['documents']);
     expect(merged).toEqual(existing);
@@ -167,7 +179,7 @@ describe('voiceKeywordFallback', () => {
 
   test('a query that tries to close the filter cannot inject a condition', async () => {
     quiet();
-    const { admin, calls } = recordingAdmin(responderFor({}));
+    const { admin, calls: recorded } = recordingAdmin(responderFor({}));
     await voiceKeywordFallback({
       access: { mode: 'off' },
       query: 'logo),id.eq.x',
@@ -176,6 +188,7 @@ describe('voiceKeywordFallback', () => {
       signal: new AbortController().signal,
       existing: [],
     });
+    const calls = tableReads(recorded);
 
     const filters = calls.flatMap(orFilters);
     expect(filters.length).toBeGreaterThan(0);
@@ -204,6 +217,112 @@ describe('voiceKeywordFallback', () => {
     const boosted = merged.find((chunk) => chunk.id === 'img-logo');
     expect(boosted?.similarity).toBe(3.0);
     expect(merged.filter((chunk) => chunk.id === 'img-person').every((chunk) => chunk.similarity !== 3.0)).toBe(true);
+  });
+});
+
+describe('voiceKeywordFallback with migration 1016 (one statement)', () => {
+  const quiet = () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  };
+  const rpcArgs = (call: RecordedCall) => opsOf(call, 'rpc')[0][0] as Record<string, unknown>;
+
+  test.each([
+    ['single', mintScope('single', null, null), 's:default'],
+    ['personal', mintScope('personal', USER_A, null), `u:${USER_A}`],
+    ['org', mintScope('org', USER_A, ORG_O), `o:${ORG_O}`],
+  ] as const)('%s scope sends one call keyed by the tenant key and reads no table', async (_name, scope, tenantKey) => {
+    quiet();
+    const { admin, calls } = recordingAdmin(() => ({ data: [], error: null }));
+    const controller = new AbortController();
+    await voiceKeywordFallback({ access: { mode: 'off' }, query: 'show me the logo', scope, admin, signal: controller.signal, existing: [], timeoutMs: 3000 });
+
+    expect(calls.map((call) => call.table)).toEqual(['rpc:rag_voice_keyword_candidates']);
+    expect(calls[0].signal).toBe(controller.signal);
+    expect(rpcArgs(calls[0])).toEqual({
+      p_tenant_key: tenantKey,
+      p_image_patterns: ['%logo%', '%icon%', '%symbol%'],
+      p_image_limit: 20,
+      p_phrase_pattern: '%logo%',
+      p_phrase_limit: 100,
+      p_keyword_patterns: ['%logo%', '%icon%', '%symbol%'],
+      p_content_patterns: null,
+      p_keyword_limit: 50,
+      p_timeout_ms: 3000,
+    });
+  });
+
+  test('access keys, the image switch, content patterns and a missing timeout are sent as before', async () => {
+    quiet();
+    const { admin, calls } = recordingAdmin(() => ({ data: [], error: null }));
+    await voiceKeywordFallback({
+      access: { mode: 'keys', keys: ['all', 'g:x'], setHash: 'h' },
+      query: 'pricing carlos notes',
+      scope: mintScope('org', USER_A, ORG_O),
+      admin,
+      signal: new AbortController().signal,
+      existing: [],
+    });
+    const args = rpcArgs(calls[0]);
+    expect(args.p_access_keys).toEqual(['all', 'g:x']);
+    expect(args.p_access_all).toBe(false);
+    expect(args.p_image_patterns).toBeNull();
+    expect(args.p_phrase_pattern).toBe('%pricing%carlos%notes%');
+    expect(args.p_content_patterns).toEqual(['%carlos%']);
+    expect(args.p_timeout_ms).toBeNull();
+  });
+
+  test('admin_all sends the access keys with p_access_all, so the guard passes and nothing is restricted', async () => {
+    quiet();
+    const { admin, calls } = recordingAdmin(() => ({ data: [], error: null }));
+    await voiceKeywordFallback({
+      access: { mode: 'admin_all' },
+      query: 'show me the logo',
+      scope: mintScope('org', USER_A, ORG_O),
+      admin,
+      signal: new AbortController().signal,
+      existing: [],
+    });
+    const args = rpcArgs(calls[0]);
+    expect(args.p_access_keys).toEqual(['all']);
+    expect(args.p_access_all).toBe(true);
+  });
+
+  test('patterns hold only word characters and wildcards', async () => {
+    quiet();
+    const { admin, calls } = recordingAdmin(() => ({ data: [], error: null }));
+    await voiceKeywordFallback({ access: { mode: 'off' }, query: 'logo),id.eq.x', scope: mintScope('single', null, null), admin, signal: new AbortController().signal, existing: [] });
+    const args = rpcArgs(calls[0]);
+    const all = [...(args.p_image_patterns as string[]), args.p_phrase_pattern as string, ...(args.p_keyword_patterns as string[])];
+    for (const pattern of all) expect(pattern).toMatch(/^%[a-z0-9_%]+%$/);
+  });
+
+  test('splits the rows by read and merges them with the same scores as before', async () => {
+    quiet();
+    const logo = { query_kind: 'image', ...chunkRow('img-logo', DOC_1, { name: 'Brand logo', image_context: 'logo mark', image_url: 'https://example.invalid/logo.png' }) };
+    const phrase = { query_kind: 'phrase', ...chunkRow('phrase-1', DOC_2, { name: 'logo guide' }) };
+    const { admin } = recordingAdmin(() => ({ data: [logo, phrase], error: null }));
+    const merged = await voiceKeywordFallback({
+      access: { mode: 'off' },
+      query: 'show me the logo',
+      scope: mintScope('single', null, null),
+      admin,
+      signal: new AbortController().signal,
+      existing: [{ id: 'img-logo', document_id: DOC_1, content: 'v', similarity: 0.2, metadata: {} }],
+    });
+    expect(merged.map((chunk) => [chunk.id, chunk.similarity])).toEqual([
+      ['img-logo', 3.0],
+      ['phrase-1', 2.0],
+    ]);
+    expect(merged.every((chunk) => !('query_kind' in chunk))).toBe(true);
+  });
+
+  test('a database error fails the stage instead of returning partial reads', async () => {
+    quiet();
+    const { admin } = recordingAdmin(() => ({ data: null, error: { message: 'canceling statement', code: '57014' } }));
+    await expect(
+      voiceKeywordFallback({ access: { mode: 'off' }, query: 'show me the logo', scope: mintScope('single', null, null), admin, signal: new AbortController().signal, existing: [] }),
+    ).rejects.toThrow('keyword candidates failed');
   });
 });
 

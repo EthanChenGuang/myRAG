@@ -1,10 +1,13 @@
 name: nightly
 
 on:
-  schedule:
-    - cron: '0 3 * * *'
-    - cron: '23 4 * * 1'
   workflow_dispatch:
+    inputs:
+      tier:
+        description: 'daily: the nightly jobs; weekly: weekly-sample and weekly-report; all: both'
+        type: choice
+        options: [all, daily, weekly]
+        default: all
 
 permissions:
   contents: read
@@ -20,7 +23,7 @@ env:
 
 jobs:
   judge:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -95,7 +98,7 @@ jobs:
             eval/out/nightly/absolute.json
           if-no-files-found: warn
   injection-sec:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -146,7 +149,7 @@ jobs:
           path: eval/out/nightly-sec
           if-no-files-found: warn
   answer-rules:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -206,7 +209,7 @@ jobs:
           path: eval/out/nightly-p52
           if-no-files-found: warn
   calc-live:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -261,7 +264,7 @@ jobs:
             eval/out/nightly-calc-tool-on
           if-no-files-found: warn
   online-judge:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -293,7 +296,7 @@ jobs:
           RAG_ADMIN_BEARER: ${{ secrets.RAG_ADMIN_BEARER }}
         run: uv run --directory eval python -m rag_eval.online_judge --base-url "$RAG_APP_URL"
   tenant-nightly:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ${{ vars.PRIVATE_EVAL_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 120
     env:
@@ -342,7 +345,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: uv run --directory eval python -m rag_eval.tenant_nightly --drain --base-url "$RAG_APP_URL"
   monitor:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -376,7 +379,7 @@ jobs:
           LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
         run: npm run rag:monitor
   real-docling:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -441,7 +444,7 @@ jobs:
           path: ${{ runner.temp }}/real-docling-report.json
           if-no-files-found: warn
   bge-m3-identity:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -494,7 +497,7 @@ jobs:
           path: ${{ runner.temp }}/bge-m3/compare-*.txt
           if-no-files-found: warn
   weekly-sample:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 4 * * 1'
+    if: inputs.tier != 'daily'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -529,7 +532,7 @@ jobs:
         run: npm run rag:monitor -- sample
   weekly-report:
     needs: [weekly-sample]
-    if: always() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 4 * * 1')
+    if: always() && inputs.tier != 'daily'
     runs-on: ${{ vars.PRIVATE_EVAL_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 60
     permissions:

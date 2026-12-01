@@ -1012,3 +1012,90 @@ test('eval-harness-import: tests, scripts and the harness itself may import it; 
     [],
   );
 });
+
+test('exports the Phase 6.2 rule ids (D-30)', () => {
+  const ids = RULES.map((r) => r.id);
+  for (const id of ['scope-gate-reach', 'model-routing-retrieval', 'whatsapp-history-retrieval']) {
+    assert.ok(ids.includes(id), `missing rule ${id}`);
+  }
+});
+
+test('scope-gate-reach: rag_scope_* names and centroid loading fail outside src/lib/rag and pass inside (D-30)', () => {
+  const call = "const r = await db.rpc('rag_scope_centroids_list', { p_tenant_key: key });\n";
+  assert.deepEqual(onlyRule({ 'src/app/api/x/route.ts': call }, 'scope-gate-reach'), ['src/app/api/x/route.ts:scope-gate-reach']);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/scope/x.ts': call }, 'scope-gate-reach'), []);
+  const held = "const FN = \"rag_scope_status\";\nawait db.rpc(FN, {});\n";
+  assert.deepEqual(onlyRule({ 'scripts/rag/x.mjs': held }, 'scope-gate-reach'), ['scripts/rag/x.mjs:scope-gate-reach']);
+  const table = 'await db.from(`rag_scope_centroids`).select("id");\n';
+  assert.deepEqual(onlyRule({ 'src/lib/x.ts': table }, 'scope-gate-reach'), ['src/lib/x.ts:scope-gate-reach']);
+  const load = "import { getCentroidSnapshot } from '@/lib/rag';\n";
+  assert.deepEqual(onlyRule({ 'src/app/api/y/route.ts': load }, 'scope-gate-reach'), ['src/app/api/y/route.ts:scope-gate-reach']);
+  const refresh = "const { refreshCentroidSnapshot } = await import('@/lib/rag');\n";
+  assert.deepEqual(onlyRule({ 'src/lib/z.ts': refresh }, 'scope-gate-reach'), ['src/lib/z.ts:scope-gate-reach']);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/v2/pipeline-x.ts': load }, 'scope-gate-reach'), []);
+});
+
+test('scope-gate-reach: the voice scope token key, comments and admin routes through @/lib/rag pass', () => {
+  assert.deepEqual(onlyRule({ 'src/app/api/livekit/x/route.ts': 'const m = { rag_scope_token: scopeToken };\n' }, 'scope-gate-reach'), []);
+  assert.deepEqual(onlyRule({ 'voice-agent/src/x.ts': 'const token = record.rag_scope_token;\n' }, 'scope-gate-reach'), []);
+  assert.deepEqual(onlyRule({ 'src/lib/a.ts': "// db.rpc('rag_scope_status') is banned here\nexport const a = 1;\n" }, 'scope-gate-reach'), []);
+  assert.deepEqual(
+    onlyRule({ 'src/app/api/rag/admin/scope-gate/x/route.ts': "import { scopeGateStatus, startScopeRebuild } from '@/lib/rag';\n" }, 'scope-gate-reach'),
+    [],
+  );
+});
+
+test('model-routing-retrieval: model-routing code importing retrieval, a search backend or an embedder fails (D-30)', () => {
+  const rel = 'src/lib/rag/generation/model-router.ts';
+  const cases = [
+    "import { runRetrieval } from '../pipeline';\n",
+    "import { runRetrieval } from '@/lib/rag';\n",
+    "import { createPgvectorBackend } from '../backend/pgvector';\n",
+    "import { hybridSearch } from '@/lib/rag/retrieval/hybrid';\n",
+    "import { embedText } from '../embeddings/openai';\n",
+    "const m = await import('../v2/pipeline');\n",
+    "import { QdrantClient } from '@qdrant/js-client-rest';\n",
+    "const r = await db.rpc('hybrid_search_chunks', args);\n",
+  ];
+  for (const code of cases) assert.deepEqual(onlyRule({ [rel]: code }, 'model-routing-retrieval'), [`${rel}:model-routing-retrieval`], code);
+});
+
+test('model-routing-retrieval: the real router imports, other generation files and type-only config pass', () => {
+  const rel = 'src/lib/rag/generation/model-router.ts';
+  const ok =
+    "import type { QueryClassification } from '@/lib/query-classifier';\n" +
+    "import type { QueryParams, QueryPlan } from '@/lib/rag-eval/contracts.generated';\n" +
+    "import { DEFAULT_ROUTING_QUALITY_MODEL, type ModelRoutingConfig } from '../config';\n" +
+    "import { isLongQuery, type GateResult } from '../query/rewrite-gate';\n";
+  assert.deepEqual(onlyRule({ [rel]: ok }, 'model-routing-retrieval'), []);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/generation/answer.ts': "import { runRetrieval } from '../pipeline';\n" }, 'model-routing-retrieval'), []);
+  assert.deepEqual(onlyRule({ [rel]: "// runRetrieval( must not be called here\nexport const a = 1;\n" }, 'model-routing-retrieval'), []);
+});
+
+test('whatsapp-history-retrieval: WhatsApp history code calling embeddings or search fails (D-30)', () => {
+  const rel = 'src/lib/whatsapp/history.ts';
+  const cases = [
+    "import { embedText } from '@/lib/rag';\n",
+    "import { runRetrieval } from '@/lib/rag';\n",
+    "import { getQueryEmbedding } from '@/lib/document-processor';\n",
+    "import { searchSimilarChunks } from '@/lib/supabase';\n",
+    "import { createPgvectorBackend } from '@/lib/rag/backend/pgvector';\n",
+    "const r = await openai.embeddings.create({ input: text });\n",
+    "const r = await db.rpc('match_document_chunks', args);\n",
+  ];
+  for (const code of cases) assert.deepEqual(onlyRule({ [rel]: code }, 'whatsapp-history-retrieval'), [`${rel}:whatsapp-history-retrieval`], code);
+});
+
+test('whatsapp-history-retrieval: buildHistoryWindow from @/lib/rag and other WhatsApp files pass', () => {
+  const rel = 'src/lib/whatsapp/history.ts';
+  const ok =
+    "import { buildHistoryWindow, loadRagConfig, type HistoryWindowLimits } from '@/lib/rag';\n" +
+    "import { RagTurnMetadataSchema, type RagTurnMetadata } from '@/lib/rag-eval/contracts.generated';\n";
+  assert.deepEqual(onlyRule({ [rel]: ok }, 'whatsapp-history-retrieval'), []);
+  assert.deepEqual(onlyRule({ 'src/lib/whatsapp/webhook-handler.ts': "import { embedText } from '@/lib/rag';\n" }, 'whatsapp-history-retrieval'), []);
+});
+
+test('the current tree passes the Phase 6.2 boundary rules', () => {
+  const ids = new Set(['scope-gate-reach', 'model-routing-retrieval', 'whatsapp-history-retrieval']);
+  assert.deepEqual(checkBoundary(ROOT).filter((v) => ids.has(v.rule)), []);
+});
