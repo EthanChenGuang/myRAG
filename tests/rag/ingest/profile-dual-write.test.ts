@@ -78,13 +78,25 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function runWith(options: { profiles?: Row[]; pipeline?: string; embedDocuments?: (texts: string[]) => Promise<number[][]> }) {
+async function runWith(options: {
+  profiles?: Row[];
+  pipeline?: string;
+  embedDocuments?: (texts: string[]) => Promise<number[][]>;
+  env?: Record<string, string>;
+}) {
   pipeline = options.pipeline;
   const { db, calls } = fakeIngestDb({ chunkingProfiles: options.profiles ?? [LEGACY_CONTRACT] });
   const embedDocuments = vi.fn(options.embedDocuments ?? (async (texts: string[]) => texts.map(() => unitVector())));
-  installIngestDeps({ db, embedDocuments: (texts) => embedDocuments(texts) });
+  installIngestDeps({ db, embedDocuments: (texts) => embedDocuments(texts), ...(options.env ? { env: options.env } : {}) });
   const result = await upload();
   return { result, calls, embedDocuments };
+}
+
+/** Between two runs of one test: keeps the RAG_PIPELINE override that resetRagDepsForTests would otherwise drop. */
+function betweenRuns(): void {
+  uninstallIngestDeps();
+  resetRagDepsForTests();
+  setRagDepsForTests({ ragEnv: () => ({ RAG_PIPELINE: pipeline }) });
 }
 
 describe('buildProfileChunks', () => {
@@ -185,6 +197,49 @@ describe('ingestion dual-write of chunking profiles', () => {
     });
     expect(run.result.status).toBe('ready');
     expect(callsOf(run.calls, 'rag_write_profile_chunks').map((call) => call.args.p_profile_id)).toEqual(['p-building', 'p-ready']);
+  });
+
+  test('RAG_CHUNKING_PUBLISH_WRITE=active writes no building or ready variant at publish, so a tenant gets only the legacy chunks', async () => {
+    const baseline = await runWith({});
+    betweenRuns();
+    const run = await runWith({
+      pipeline: 'v2',
+      env: { RAG_CHUNKING_PUBLISH_WRITE: 'active' },
+      profiles: [
+        LEGACY_CONTRACT,
+        chunkingRow('p-building', 'contract_legal', 'building'),
+        chunkingRow('p-ready', 'contract_legal', 'ready', { child_tokens: 128, parent_tokens: 512 }),
+      ],
+    });
+    expect(run.result.status).toBe('ready');
+    expect(callsOf(run.calls, 'rag_write_profile_chunks')).toHaveLength(0);
+    expect(run.embedDocuments).toHaveBeenCalledTimes(baseline.embedDocuments.mock.calls.length);
+    expect(callsOf(run.calls, 'rag_write_chunks').map((call) => call.args)).toEqual(callsOf(baseline.calls, 'rag_write_chunks').map((call) => call.args));
+  });
+
+  test('RAG_CHUNKING_PUBLISH_WRITE=active still writes the active non-legacy profile of the type, so retrieval of the new version stays complete', async () => {
+    const run = await runWith({
+      pipeline: 'v2',
+      env: { RAG_CHUNKING_PUBLISH_WRITE: 'active' },
+      profiles: [
+        chunkingRow('legacy', 'contract_legal', 'ready', { child_tokens: 768, parent_mode: 'none', parent_tokens: null }),
+        chunkingRow('p-active', 'contract_legal', 'active'),
+        chunkingRow('p-building', 'contract_legal', 'building'),
+        chunkingRow('p-ready', 'contract_legal', 'ready'),
+      ],
+    });
+    expect(run.result.status).toBe('ready');
+    expect(callsOf(run.calls, 'rag_write_profile_chunks').map((call) => call.args.p_profile_id)).toEqual(['p-active']);
+  });
+
+  test('an unset or invalid RAG_CHUNKING_PUBLISH_WRITE keeps today: every live non-legacy profile of the type is written', async () => {
+    const profiles = [LEGACY_CONTRACT, chunkingRow('p-building', 'contract_legal', 'building'), chunkingRow('p-ready', 'contract_legal', 'ready')];
+    for (const env of [undefined, { RAG_CHUNKING_PUBLISH_WRITE: 'live' }, { RAG_CHUNKING_PUBLISH_WRITE: 'bogus' }]) {
+      const run = await runWith({ pipeline: 'v2', profiles, ...(env ? { env } : {}) });
+      expect(run.result.status).toBe('ready');
+      expect(callsOf(run.calls, 'rag_write_profile_chunks').map((call) => call.args.p_profile_id)).toEqual(['p-building', 'p-ready']);
+      betweenRuns();
+    }
   });
 
   test('a doc type with no live non-legacy profile makes no extra write or embedding call', async () => {

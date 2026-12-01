@@ -253,7 +253,8 @@ function logProfileFailure(step: string, error: unknown): void {
 }
 
 /**
- * Under RAG_PIPELINE=v2 only (D-23): every non-legacy chunking profile of the document's type that is building, ready or active gets the
+ * Under RAG_PIPELINE=v2 only (D-23): every non-legacy chunking profile of the document's type that is building, ready or active (only the
+ * active one with RAG_CHUNKING_PUBLISH_WRITE=active, whose other profiles are filled by rag:rechunk) gets the
  * parents and children of this version, embedded for the same targets as the legacy chunks, so a new upload is complete in every built profile
  * before it is published (D-21). A failing active embedding target or a failing profile write fails the run, so no half-built version is
  * published; a failing other target leaves its vectors out and records a gap like the legacy chunks do.
@@ -280,7 +281,8 @@ async function dualWriteProfiles(
     logProfileFailure('list', error);
     throw new IngestStageError('embed', 'chunking_profiles_unavailable');
   }
-  const profiles = liveProfilesByDocType(rows).get(identity.docType) ?? [];
+  const live = liveProfilesByDocType(rows).get(identity.docType) ?? [];
+  const profiles = ctx.config?.chunkingPublishWrite === 'active' ? live.filter((profile) => profile.status === 'active') : live;
 
   for (const profile of profiles) {
     ctx.signal.throwIfAborted();

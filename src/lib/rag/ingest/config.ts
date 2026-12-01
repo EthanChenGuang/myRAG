@@ -49,6 +49,7 @@ export interface IngestEnvInput {
   RAG_DOC_ATTRIBUTES?: string;
   RAG_ATTRIBUTE_HEADER?: string;
   RAG_INGEST_EMBED_CHECKPOINT?: string;
+  RAG_CHUNKING_PUBLISH_WRITE?: string;
 }
 
 export interface IngestConfig {
@@ -94,8 +95,15 @@ export interface IngestConfig {
    * and a slice the worker aborted leaves the version processing for that retry. Off: today's behaviour.
    */
   embedCheckpoint: boolean;
+  /**
+   * RAG_CHUNKING_PUBLISH_WRITE: which non-legacy chunking profiles a v2 publish writes. `live` (default, today) writes every building, ready or
+   * active profile of the doc type; `active` writes only the type's active profile, and `rag:rechunk -- --profile <id>` fills the others.
+   */
+  chunkingPublishWrite: ChunkingPublishWrite;
   warnings: string[];
 }
+
+export type ChunkingPublishWrite = 'live' | 'active';
 
 export const DEFAULT_PARSE_POLL_BUDGET_MS = 45000;
 const MIN_POLL_BUDGET_MS = 1000;
@@ -134,6 +142,7 @@ const ENV_NAMES = [
   'RAG_DOC_ATTRIBUTES',
   'RAG_ATTRIBUTE_HEADER',
   'RAG_INGEST_EMBED_CHECKPOINT',
+  'RAG_CHUNKING_PUBLISH_WRITE',
 ] as const satisfies readonly (keyof IngestEnvInput)[];
 
 const loggedProblems = new Set<string>();
@@ -309,6 +318,7 @@ export function loadIngestConfig(env: IngestEnvInput): IngestConfig {
     domainEmbeddings: parseDomainEmbeddings(env.RAG_DOMAIN_EMBEDDINGS, embeddingProfiles, warnings),
     ...parseTemplatedCollection(env, pipeline, warnings),
     embedCheckpoint: parseFlag('RAG_INGEST_EMBED_CHECKPOINT', env.RAG_INGEST_EMBED_CHECKPOINT, warnings),
+    chunkingPublishWrite: parseChoice('RAG_CHUNKING_PUBLISH_WRITE', env.RAG_CHUNKING_PUBLISH_WRITE, ['live', 'active'], 'live', warnings),
     warnings,
   };
   memo.set(snapshot, config);
