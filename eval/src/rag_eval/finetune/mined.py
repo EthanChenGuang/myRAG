@@ -42,9 +42,9 @@ from rag_sidecar.contracts.languages import LANGUAGE_CODES
 from rag_eval.finetune import bundle, filters
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.decontam import GoldenIndex, golden_paths_for, load_golden_questions
-from rag_eval.paths import resolve_cli_path
 from rag_eval.finetune.generate import load_chunks
 from rag_eval.finetune.textnorm import char_ngrams, jaccard, normalize
+from rag_eval.paths import resolve_cli_path
 
 PAIRS_FILE = "pairs.mined.jsonl"
 REPORT_FILE = "mined-report.json"

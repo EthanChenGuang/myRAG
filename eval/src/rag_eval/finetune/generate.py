@@ -17,12 +17,11 @@ ids and codes only, never chunk or query text (D-31).
 """
 import argparse
 import hashlib
-from collections import deque
 import json
 import math
 import os
 import sys
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path

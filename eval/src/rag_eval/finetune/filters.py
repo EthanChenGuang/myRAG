@@ -52,7 +52,6 @@ from rag_eval.finetune.budget import (
 )
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.decontam import GoldenIndex, golden_paths_for, load_golden_questions
-from rag_eval.paths import resolve_cli_path
 from rag_eval.finetune.generate import (
     RAW_FILE,
     TEST_RAW_FILE,
@@ -70,6 +69,7 @@ from rag_eval.finetune.llm import (
     render_judge_items,
 )
 from rag_eval.finetune.textnorm import char_ngrams, containment, jaccard, normalize
+from rag_eval.paths import resolve_cli_path
 
 STYLE_ORDER = ("keyword", "question", "colloquial", "cross_language")
 MAX_QUERY_CHARS = 400
