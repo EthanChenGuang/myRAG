@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-11-27 state sync from origin/main 00afa6d9 and ci/merge-train-39 c6f1b3f7; 704/833 plans have a SUMMARY on main, 42 only on a train branch, 10 only on an exec branch, 77 none; see Blockers/Concerns
-last_updated: "2026-11-29T15:28:03.137Z"
-state_head: 615b4af19e00854f57e0c4b167def024e4591aec
+last_updated: "2026-12-01T11:40:03.617Z"
+state_head: 0f209706013a0e96e7ddc0ebba2aea6c4ec6f3ec
 progress:
   total_phases: 25
   completed_phases: 12
@@ -16,10 +16,10 @@ package_legitimacy_03_1_04:
   pdfplumber: 0.11.11
   pdfminer_six: 20260107
   ray_data: 2.60.1
-last_activity: 2026-11-29
+last_activity: 2026-12-01
 current_phase: "06.2"
 current_phase_name: Query Layer Additions (4.3, 5.2.1, 6.2, 6.3, 7 still open; see Current Position)
-last_activity_desc: Quick 261129-h2b - judge-calibration workflow runs only by manual dispatch
+last_activity_desc: Quick 261201-g6x - Phase 5.2.1 review fixes (CR-01, WR-01..WR-07)
 ---
 
 # Project State
@@ -239,6 +239,7 @@ None yet.
 | 261128-w5v | General-site test corpus research (public documents and questions) | 2026-11-28 | 01dc1466 | [261128-w5v-general-test-corpus-research-public-gene](./quick/261128-w5v-general-test-corpus-research-public-gene/) |
 | 261128-woi | Voice keyword fallback speed: one RPC (migration 1016, trigram indexes, access-filter fix), candidates_in/out in stage_counts | 2026-11-29 | 568c49d6 | [261128-woi-voice-keyword-fallback-speed](./quick/261128-woi-voice-keyword-fallback-speed/) |
 | 261129-lgr | Eval-only voice_rank_candidates on voice-entry traces (unblocks 04.4-25); voice payload and logs unchanged | 2026-11-29 | deb66237 | [261129-lgr-voice-trace-candidates](./quick/261129-lgr-voice-trace-candidates/) |
+| 261201-g6x | Phase 5.2.1 review fixes: CR-01, WR-01..WR-07 (T-54/T-55/T-SC deferred to owner) | 2026-12-01 | 0f209706 | [261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07](./quick/261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07/) |
 
 ### Roadmap Evolution
 
