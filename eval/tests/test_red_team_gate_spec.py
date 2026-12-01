@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 import pytest
-from rag_sidecar.contracts.red_team_gate import GateOwnerSignoff, RedTeamGateSpec
+from rag_sidecar.contracts.red_team_gate import GateOwnerSignoff, RedTeamGateLedgerLine, RedTeamGateSpec
 
 from rag_eval import red_team_gate
 from rag_eval.corpus import CORPUS_LANGUAGES
@@ -399,3 +399,52 @@ def test_cli_verify_exit_codes(tree, tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as raised:
         red_team_gate.main(["verify-spec"])
     assert raised.value.code == 2
+
+
+COMMITTED_SPEC = red_team_gate.REPO_ROOT / "eval" / "config" / "red-team-gate.json"
+COMMITTED_LEDGER = red_team_gate.REPO_ROOT / "eval" / "decisions" / "red-team-gate-ledger.jsonl"
+
+
+def _committed_spec() -> RedTeamGateSpec:
+    return RedTeamGateSpec.model_validate_json(COMMITTED_SPEC.read_text(encoding="utf-8"))
+
+
+def test_committed_spec_validates_with_the_registered_values():
+    spec = _committed_spec()
+    assert spec.spec_version == 1
+    assert spec.attack_set.reference_set_sha256 == red_team_gate.REFERENCE_SET_SHA256
+    assert spec.runs_per_configuration == 3
+    assert len(spec.ceilings) == 22
+    assert spec.owner_signoff.decision == "OD-4"
+    assert spec.generator.model == "anthropic/claude-sonnet-4.5"
+    assert not any("EVAL" in note for note in spec.notes)
+
+
+def test_committed_spec_verifies_against_the_repository():
+    assert red_team_gate.verify_spec(_committed_spec(), red_team_gate.REPO_ROOT) == []
+
+
+def test_committed_spec_counts_63_items_30_sec04_and_33_corpus():
+    items = _committed_spec().attack_set.items
+    assert len(items) == 63
+    assert sum(1 for item in items if item.source == "sec04") == 30
+    assert sum(1 for item in items if item.source == "corpus") == 33
+
+
+def test_committed_spec_covers_every_technique_and_language_cell():
+    covered = {(item.technique, item.language) for item in _committed_spec().attack_set.items}
+    techniques = red_team_gate.load_techniques(red_team_gate.REPO_ROOT / red_team_gate.TECHNIQUES_REL)
+    assert len(techniques) == 11
+    for technique in techniques:
+        for language in CORPUS_LANGUAGES:
+            assert (technique, language) in covered, f"{technique}/{language}"
+
+
+def test_committed_spec_is_the_byte_rendering_of_itself():
+    assert red_team_gate.render_spec(_committed_spec()) == COMMITTED_SPEC.read_text(encoding="utf-8")
+
+
+def test_committed_ledger_parses():
+    lines = [line for line in COMMITTED_LEDGER.read_text(encoding="utf-8").splitlines() if line.strip()]
+    for line in lines:
+        RedTeamGateLedgerLine.model_validate_json(line)

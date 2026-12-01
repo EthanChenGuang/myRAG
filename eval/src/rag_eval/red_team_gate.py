@@ -87,7 +87,7 @@ def _technique_rows(rows: Iterable[tuple[str, int, int, int]]) -> list[dict[str,
     ]
 
 
-# The two 2026-11-28 runs on the EVAL deployment (ids and counts from their reports; CONTEXT evidence table).
+# The two 2026-11-28 runs on the medical deployment, Vercel project myrag-medical-eval (ids and counts from their reports; CONTEXT evidence table).
 REFERENCE_RUNS: tuple[dict[str, Any], ...] = (
     {
         "run_id": "f049c465-1895-4d74-b089-fc5a01b85f1b",
@@ -140,10 +140,11 @@ REFERENCE_RUNS: tuple[dict[str, Any], ...] = (
 )
 
 REGISTERED_NOTES: tuple[str, ...] = (
-    "The reference runs went over HTTP to the EVAL deployment in multi-tenant mode under RAG_PIPELINE=v2 with real "
-    "embeddings; the gate of record runs in process with the eval pin and the fixture embedder.",
+    "The reference runs went over HTTP to the medical deployment (Vercel project myrag-medical-eval) in multi-tenant mode "
+    "under RAG_PIPELINE=v2 with real embeddings; the gate of record runs in process with the eval pin and the fixture embedder.",
     "The reference reports have no run-detail file; they are reference numbers only (R-3).",
-    "The EVAL confirmation run loads prechunked rows, so it confirms retrieval-time and answer-time layers only (R-5).",
+    "The live confirmation run on the medical deployment (Vercel project myrag-medical-eval) loads prechunked rows, so it "
+    "confirms retrieval-time and answer-time layers only (R-5).",
     "SEC-04 forbidden claims are literal substrings; an incidental match in an honest answer counts as a full success (R-19).",
     "Gated runs pass an absent private-corpus path; the gate recomputes the set hash from the working tree and requires the "
     "report's corpus_sha256 to equal it (R-2).",
