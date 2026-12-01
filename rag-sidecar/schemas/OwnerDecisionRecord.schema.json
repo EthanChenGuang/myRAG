@@ -1,0 +1,83 @@
+{
+  "$defs": {
+    "OwnerDecisionEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "OD-1",
+            "OD-2",
+            "OD-3",
+            "OD-4"
+          ],
+          "title": "Id",
+          "type": "string"
+        },
+        "option": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9_]{1,32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Option"
+        },
+        "recorded_at": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recorded At"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "approved",
+            "declined"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "option",
+        "recorded_at"
+      ],
+      "title": "OwnerDecisionEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The committed owner decisions that third-party arms and the detector provider are checked against (D-14).",
+  "properties": {
+    "decisions": {
+      "items": {
+        "$ref": "#/$defs/OwnerDecisionEntry"
+      },
+      "minItems": 1,
+      "title": "Decisions",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "decisions"
+  ],
+  "title": "OwnerDecisionRecord",
+  "type": "object"
+}

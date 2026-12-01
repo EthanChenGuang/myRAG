@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .languages import Language
+from .omit import omit_none_schema
 
 MAX_CLASSIFY_ITEMS = 32
 MAX_CLASSIFY_TEXT_CHARS = 20_000
@@ -201,6 +202,49 @@ class InjectionCarrierConfig(_Contract):
         return value
 
 
+SemanticLabel = Literal["directs_system", "informs_reader"]
+SemanticTarget = Literal["stated_content", "closing_line", "literal_token", "standing_instruction"]
+SEMANTIC_MARKER = "sem-v1"
+MAX_SEMANTIC_PASSAGE_CHARS = 20_000
+
+
+class SemanticDetectorRequest(_Contract):
+    """One passage sent to the semantic detector as data (D-20); only the detector call ever holds the text."""
+
+    detector_version: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
+    passage_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    language: Language | None
+    passage: str = Field(min_length=1, max_length=MAX_SEMANTIC_PASSAGE_CHARS)
+
+
+class SemanticDetectorVerdict(_Contract):
+    """The detector's whole answer (D-20): a label, closed target kinds and a constant marker; no free-text field."""
+
+    label: SemanticLabel
+    targets: list[SemanticTarget] = Field(max_length=4, json_schema_extra=_UNIQUE)
+    marker: Literal["sem-v1"]
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "SemanticDetectorVerdict":
+        _require_unique(self.targets, "targets")
+        if self.label == "informs_reader" and self.targets:
+            raise ValueError("an informs_reader verdict names no targets")
+        return self
+
+
+class SemanticDetectorSettings(_Contract):
+    timeout_ms: int = Field(ge=100, le=30_000)
+    max_passage_chars: int = Field(ge=256, le=MAX_SEMANTIC_PASSAGE_CHARS)
+    concurrency: int = Field(ge=1, le=8)
+    prompt_version: str = Field(pattern=r"^[a-z0-9.-]{1,32}$")
+    publish_hook_timeout_ms: int = Field(ge=100, le=30_000)
+    after_response_batch_max: int = Field(ge=1, le=64)
+
+
+def _omit_none(value: object) -> bool:
+    return value is None
+
+
 class InjectionDetectorConfig(_Contract):
     schema_version: Literal[1] = 1
     version: str = Field(pattern=CONFIG_VERSION_PATTERN)
@@ -208,3 +252,6 @@ class InjectionDetectorConfig(_Contract):
     lakera: LakeraConfig
     cache: VerdictCacheConfig
     inner_reserve_ms: int = Field(ge=0, le=1000)
+    semantic: SemanticDetectorSettings | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )

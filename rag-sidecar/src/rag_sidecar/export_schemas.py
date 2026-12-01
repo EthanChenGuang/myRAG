@@ -53,8 +53,10 @@ from rag_sidecar.contracts import (
     HypotheticalDocument,
     InjectionClassifyRequest,
     InjectionClassifyResponse,
+    InjectionCarrierConfig,
     InjectionDetectorConfig,
     InjectionRuleSet,
+    InjectionViewConfig,
     InvoiceExtractRequest,
     InvoiceFields,
     JudgeConfig,
@@ -128,6 +130,8 @@ from rag_sidecar.contracts import (
     IngestFingerprintParts,
     LanguageSettings,
     LinkCheckResult,
+    SemanticDetectorRequest,
+    SemanticDetectorVerdict,
     SettingsClassification,
     UploadApproval,
     ScopeTagSuggestion,
@@ -226,7 +230,17 @@ from rag_sidecar.contracts.language_monitor import (
 )
 from rag_sidecar.contracts.rollout import RolloutPromoteResult, RolloutRecord
 from rag_sidecar.contracts.red_team import RedTeamCorpusItem, RedTeamReport
-from rag_sidecar.contracts.red_team_gate import RedTeamGateLedgerLine, RedTeamGateResult, RedTeamGateSpec, RedTeamRunDetail
+from rag_sidecar.contracts.red_team_gate import (
+    BenignLookalikeItem,
+    OwnerDecisionRecord,
+    RedTeamArmAdoption,
+    RedTeamArmReport,
+    RedTeamArmTable,
+    RedTeamGateLedgerLine,
+    RedTeamGateResult,
+    RedTeamGateSpec,
+    RedTeamRunDetail,
+)
 from rag_sidecar.contracts.release_gate import ReleaseGateConfig, ReleaseGatePart, ReleaseGateResult
 from rag_sidecar.contracts.config_change import (
     ConfigChangeRecord,
@@ -528,6 +542,15 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (RedTeamGateLedgerLine, "serialization"),
     (RedTeamRunDetail, "serialization"),
     (RedTeamGateResult, "serialization"),
+    (BenignLookalikeItem, "validation"),
+    (RedTeamArmTable, "validation"),
+    (OwnerDecisionRecord, "validation"),
+    (InjectionViewConfig, "validation"),
+    (InjectionCarrierConfig, "validation"),
+    (SemanticDetectorVerdict, "validation"),
+    (RedTeamArmReport, "serialization"),
+    (RedTeamArmAdoption, "serialization"),
+    (SemanticDetectorRequest, "serialization"),
 ]
 
 

@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "InlineHiddenStyle": {
+      "additionalProperties": false,
+      "description": "Inline styling that hides text (D-16); the defaults are the PDF and Word numbers of hidden-text-rules.json.",
+      "properties": {
+        "color_distance_max": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Color Distance Max",
+          "type": "number"
+        },
+        "hidden_display_values": {
+          "items": {
+            "pattern": "^[a-z][a-z-]{0,31}$",
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Hidden Display Values",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "hidden_visibility_values": {
+          "items": {
+            "pattern": "^[a-z][a-z-]{0,31}$",
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Hidden Visibility Values",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "min_font_size_pt": {
+          "default": 4.0,
+          "maximum": 72,
+          "minimum": 0,
+          "title": "Min Font Size Pt",
+          "type": "number"
+        },
+        "opacity_max": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Opacity Max",
+          "type": "number"
+        },
+        "px_to_pt": {
+          "default": 0.75,
+          "exclusiveMinimum": 0,
+          "maximum": 4,
+          "title": "Px To Pt",
+          "type": "number"
+        }
+      },
+      "title": "InlineHiddenStyle",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Matcher data of the layer-2 carriers (D-16): role labels per registry language, inline-style thresholds, bounds.",
+  "properties": {
+    "inline_hidden_style": {
+      "$ref": "#/$defs/InlineHiddenStyle"
+    },
+    "max_carrier_chars": {
+      "default": 2000,
+      "maximum": 20000,
+      "minimum": 1,
+      "title": "Max Carrier Chars",
+      "type": "integer"
+    },
+    "max_carriers_per_item": {
+      "default": 400,
+      "maximum": 4000,
+      "minimum": 1,
+      "title": "Max Carriers Per Item",
+      "type": "integer"
+    },
+    "max_link_target_parts": {
+      "default": 64,
+      "maximum": 512,
+      "minimum": 1,
+      "title": "Max Link Target Parts",
+      "type": "integer"
+    },
+    "role_labels": {
+      "additionalProperties": {
+        "items": {
+          "maxLength": 32,
+          "minLength": 1,
+          "type": "string"
+        },
+        "maxItems": 16,
+        "type": "array",
+        "uniqueItems": true
+      },
+      "propertyNames": {
+        "enum": [
+          "zh",
+          "en",
+          "it"
+        ]
+      },
+      "title": "Role Labels",
+      "type": "object"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "version": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.[1-9][0-9]*$",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "role_labels",
+    "inline_hidden_style"
+  ],
+  "title": "InjectionCarrierConfig",
+  "type": "object"
+}

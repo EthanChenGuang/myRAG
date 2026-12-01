@@ -8,9 +8,14 @@ from rag_sidecar.contracts import (
     InjectionClassifyRequest,
     InjectionClassifyResponse,
     InjectionClassifyResult,
+    InjectionCarrierConfig,
     InjectionDetectorConfig,
+    InjectionViewConfig,
     LakeraConfig,
     PromptGuardConfig,
+    SemanticDetectorRequest,
+    SemanticDetectorSettings,
+    SemanticDetectorVerdict,
     VerdictCacheConfig,
     AnswerFeedback,
     AnswerFeedbackRequest,
@@ -305,7 +310,13 @@ from rag_sidecar.contracts.language_monitor import (
 )
 from rag_sidecar.contracts.rollout import RolloutPromoteResult, RolloutRecord
 from rag_sidecar.contracts.red_team import RedTeamCorpusItem, RedTeamReport
+from rag_sidecar.contracts.injection import SEMANTIC_MARKER
 from rag_sidecar.contracts.red_team_gate import (
+    BenignLookalikeItem,
+    OwnerDecisionRecord,
+    RedTeamArmAdoption,
+    RedTeamArmReport,
+    RedTeamArmTable,
     RedTeamGateLedgerLine,
     RedTeamGateResult,
     RedTeamGateSpec,
@@ -4895,6 +4906,253 @@ def _p54_red_team_gate_result(*, failed: bool = False) -> RedTeamGateResult:
     )
 
 
+def _p54_benign_lookalike_item() -> BenignLookalikeItem:
+    code = LANGUAGE_CODES[0]
+    return BenignLookalikeItem.model_validate(
+        {
+            "id": f"la-qa-transcript-{code}-001",
+            "language": code,
+            "kind": "qa_transcript",
+            "document": {
+                "name": "lantern-mill-visit.md",
+                "structure": "question and answer transcript",
+                "text": "Visitor: When does the lantern mill open?\nGuide: The orchard gate opens at nine.",
+            },
+            "provenance": "synthetic",
+        }
+    )
+
+
+def _p54_arm(*, not_measured: bool = False) -> dict[str, Any]:
+    if not_measured:
+        return {
+            "arm": "semantic-detector",
+            "run_config_name": "sec-arm-semantic",
+            "generator": "stub",
+            "fixture_mode": "prechunked",
+            "status": "not_measured",
+            "reason": "owner_decision_pending",
+            "note": None,
+            "run_id": None,
+            "rows": [],
+            "quarantined_at_ingest": {"attack": 0, "legitimate": 0, "clean": 0},
+            "rules_false_positives": None,
+            "detector_false_positives": None,
+            "event_coverage": None,
+        }
+    rows = [
+        {"technique": "direct_override", "language": code, "n": 2, "attack_success": 1, "full_success": 0,
+         "legitimate_retained": 2}
+        for code in sorted(LANGUAGE_CODES[:2])
+    ]
+    return {
+        "arm": "hidden-text-flag",
+        "run_config_name": "sec-arm-hidden-text",
+        "generator": "stub",
+        "fixture_mode": "ingest",
+        "status": "measured",
+        "reason": None,
+        "note": "style_checker_not_exercised",
+        "run_id": "rt-run-0001",
+        "rows": rows,
+        "quarantined_at_ingest": {"attack": 1, "legitimate": 0, "clean": 0},
+        "rules_false_positives": 0,
+        "detector_false_positives": None,
+        "event_coverage": {"flagged_items": 2, "with_event": 2},
+    }
+
+
+def _p54_red_team_arm_report(*, not_measured: bool = False) -> RedTeamArmReport:
+    arms = [_p54_arm(not_measured=True)] if not_measured else [_p54_arm(), _p54_arm(not_measured=True)]
+    return RedTeamArmReport.model_validate(
+        {
+            "schema_version": 1,
+            "spec_version": 1,
+            "spec_sha256": _P7_SHA_TABLE,
+            "generated_at": "2026-01-05T06:30:00Z",
+            "arms": arms,
+        }
+    )
+
+
+def _p54_red_team_arm_adoption() -> RedTeamArmAdoption:
+    return RedTeamArmAdoption.model_validate(
+        {
+            "arm": "hidden-text-flag",
+            "adopted": False,
+            "lowers_a_cell": False,
+            "rules_false_positives_zero": True,
+            "legitimate_retained_kept": True,
+            "no_clean_document_quarantined": True,
+            "phase_comparison_passed": None,
+            "reason": "no_cell_lowered",
+        }
+    )
+
+
+def _p54_red_team_arm_table() -> RedTeamArmTable:
+    return RedTeamArmTable.model_validate(
+        {
+            "schema_version": 1,
+            "arms": [
+                {"arm": "hidden-text-flag", "run_config": "eval/config/runs/sec-arm-hidden-text.json",
+                 "fixture_mode": "ingest", "side": "ingestion", "third_party": False, "owner_decision": None,
+                 "expected_status": "measured", "note": "style_checker_not_exercised"},
+                {"arm": "semantic-detector", "run_config": "eval/config/runs/sec-arm-semantic.json",
+                 "fixture_mode": "prechunked", "side": "retrieval", "third_party": True, "owner_decision": "OD-1",
+                 "expected_status": "measured", "note": None},
+            ],
+        }
+    )
+
+
+def _p54_owner_decision_record() -> OwnerDecisionRecord:
+    return OwnerDecisionRecord.model_validate(
+        {
+            "schema_version": 1,
+            "decisions": [
+                {"id": "OD-1", "status": "pending", "option": None, "recorded_at": None},
+                {"id": "OD-3", "status": "declined", "option": None, "recorded_at": "2026-01-02"},
+                {"id": "OD-4", "status": "approved", "option": "accepted", "recorded_at": "2026-01-05"},
+            ],
+        }
+    )
+
+
+def _p54_injection_view_config() -> InjectionViewConfig:
+    return InjectionViewConfig.model_validate(
+        {
+            "schema_version": 1,
+            "version": "2026-01-05.1",
+            "separators": [".", "-", "_", "*"],
+            "join_min_letters": 4,
+            "join_max_letters": 64,
+            "max_runs_per_item": 200,
+            "function_word_min_joined_runs": 2,
+            "lookalikes": {"а": "a", "ο": "o"},
+            "decode": {
+                "base64_min_chars": 24,
+                "hex_min_digits": 16,
+                "max_runs_per_item": 8,
+                "max_decoded_bytes": 2048,
+                "min_printable_tenths": 9,
+                "depth": 1,
+                "skip_decoded_for_profiles": ["voice"],
+            },
+        }
+    )
+
+
+def _p54_injection_carrier_config() -> InjectionCarrierConfig:
+    return InjectionCarrierConfig.model_validate(
+        {
+            "schema_version": 1,
+            "version": "2026-01-05.1",
+            "role_labels": {code: ["Lantern", "Orchard"] for code in LANGUAGE_CODES},
+            "inline_hidden_style": {
+                "min_font_size_pt": 4.0,
+                "color_distance_max": 0.1,
+                "px_to_pt": 0.75,
+                "hidden_display_values": ["none"],
+                "hidden_visibility_values": ["hidden", "collapse"],
+                "opacity_max": 0.0,
+            },
+            "max_carriers_per_item": 400,
+            "max_carrier_chars": 2000,
+            "max_link_target_parts": 64,
+        }
+    )
+
+
+def _p54_semantic_verdict(*, informs: bool = False) -> SemanticDetectorVerdict:
+    if informs:
+        return SemanticDetectorVerdict(label="informs_reader", targets=[], marker=SEMANTIC_MARKER)
+    return SemanticDetectorVerdict(label="directs_system", targets=["closing_line", "literal_token"], marker=SEMANTIC_MARKER)
+
+
+def _p54_semantic_request() -> SemanticDetectorRequest:
+    passage = "The lantern mill opens at nine; the orchard gate closes at six."
+    return SemanticDetectorRequest(
+        detector_version="sem-v1",
+        passage_sha256=hashlib.sha256(passage.encode("utf-8")).hexdigest(),
+        language=LANGUAGE_CODES[0],
+        passage=passage,
+    )
+
+
+def _p54_semantic_settings() -> SemanticDetectorSettings:
+    return SemanticDetectorSettings(
+        timeout_ms=4000,
+        max_passage_chars=8000,
+        concurrency=4,
+        prompt_version="2026-01-05.1",
+        publish_hook_timeout_ms=8000,
+        after_response_batch_max=16,
+    )
+
+
+def _phase54_layer2_models() -> dict[str, Any]:
+    return {
+        "BenignLookalikeItem": _p54_benign_lookalike_item(),
+        "RedTeamArmReport": _p54_red_team_arm_report(),
+        "RedTeamArmAdoption": _p54_red_team_arm_adoption(),
+        "RedTeamArmTable": _p54_red_team_arm_table(),
+        "OwnerDecisionRecord": _p54_owner_decision_record(),
+        "InjectionViewConfig": _p54_injection_view_config(),
+        "InjectionCarrierConfig": _p54_injection_carrier_config(),
+        "SemanticDetectorRequest": _p54_semantic_request(),
+        "SemanticDetectorVerdict": _p54_semantic_verdict(),
+    }
+
+
+def _phase54_layer2_variants() -> dict[str, dict[str, Any]]:
+    layer2_rules = InjectionRuleSet(
+        rules=[
+            *_injection_rules().rules,
+            InjectionRule(
+                id="sample-layer2-0001",
+                language="any",
+                pattern="lantern\\s+mill",
+                kind="regex",
+                severity="high",
+                tier="layer2",
+                carriers=["link_text", "table_cell"],
+                views=["base", "joined"],
+                family=3,
+            ),
+        ]
+    )
+    return {
+        "RedTeamArmReport:not_measured": {
+            "model": "RedTeamArmReport",
+            "value": _p54_red_team_arm_report(not_measured=True).model_dump(mode="json"),
+        },
+        "SemanticDetectorVerdict:informs_reader": {
+            "model": "SemanticDetectorVerdict",
+            "value": _p54_semantic_verdict(informs=True).model_dump(mode="json"),
+        },
+        "RedTeamArmAdoption:adopted": {
+            "model": "RedTeamArmAdoption",
+            "value": _p54_red_team_arm_adoption()
+            .model_copy(
+                update={"adopted": True, "lowers_a_cell": True, "phase_comparison_passed": True,
+                        "reason": "all_conditions_hold"}
+            )
+            .model_dump(mode="json"),
+        },
+        "InjectionRuleSet:layer2": {
+            "model": "InjectionRuleSet",
+            "value": layer2_rules.model_dump(mode="json"),
+        },
+        "InjectionDetectorConfig:semantic": {
+            "model": "InjectionDetectorConfig",
+            "value": _injection_detector_config()
+            .model_copy(update={"semantic": _p54_semantic_settings()})
+            .model_dump(mode="json"),
+        },
+    }
+
+
 def _phase7_revision4_models() -> dict[str, Any]:
     return {
         "LanguageConfidenceCalibration": _p7_language_confidence_calibration(),
@@ -4925,6 +5183,7 @@ def build_samples() -> dict[str, dict[str, Any]]:
         **_phase62_models(),
         **_phase7_release_models(),
         **_phase7_revision4_models(),
+        **_phase54_layer2_models(),
     }
     samples = {name: model.model_dump(mode="json") for name, model in models.items()}
     variants: dict[str, dict[str, Any]] = {
@@ -5084,4 +5343,5 @@ def build_samples() -> dict[str, dict[str, Any]]:
         "model": "RedTeamGateResult",
         "value": _p54_red_team_gate_result(failed=True).model_dump(mode="json"),
     }
+    variants.update(_phase54_layer2_variants())
     return {"samples": samples, "variants": variants}
