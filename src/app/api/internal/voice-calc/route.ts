@@ -7,6 +7,7 @@ import {
     loadVoiceCalcSources,
     MAX_VOICE_CALC_SOURCES,
     readAnswerConfig,
+    resolveAccessScope,
     resolveVoiceScope,
     runCalcChecks,
 } from '@/lib/rag';
@@ -83,9 +84,20 @@ export async function POST(req: NextRequest) {
         if (!config.calcTool) return NextResponse.json({ error: 'calc_tool_disabled' }, { status: 404 });
         if (body.action === 'check' && !config.calcCheck) return NextResponse.json({ check: null });
 
+        // WR-01: memberships are read now from the token's actor, as voice-rag does; a refusal never widens the read.
+        const access = await resolveAccessScope({
+            scope: scope.scope,
+            identity: scope.actorUserId ? { kind: 'user', userId: scope.actorUserId } : { kind: 'anonymous' },
+            signal: req.signal,
+        });
+        if (!access.ok) {
+            console.warn('[Voice Calc] access scope refused', { action: body.action, reason: access.reason });
+            return NextResponse.json({ error: 'knowledge_base_unavailable' }, { status: 503 });
+        }
+
         let texts: Map<string, string>;
         try {
-            texts = await loadVoiceCalcSources(scope.scope, body.sources, { signal: req.signal });
+            texts = await loadVoiceCalcSources(access.scope, body.sources, { signal: req.signal });
         } catch {
             console.error('[Voice Calc] source read failed', { action: body.action, sources: body.sources.length });
             return NextResponse.json({ error: 'knowledge_base_unavailable' }, { status: 503 });

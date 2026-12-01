@@ -2,10 +2,14 @@
  * Phase 5.2.1 D-76: the voice calculation's sources. The agent names context blocks by alias and chunk id; the text is read
  * here, on the server, restricted to the caller's tenant scope and to current, ready rows (D-08), so a chunk id the agent
  * supplies never reaches another tenant's text. An id outside the scope is simply absent and evaluates as an unknown source.
+ * With document access groups on, both reads also overlap the caller's access keys (Phase 4.3), so a restricted block is
+ * never read (05.2.1 WR-01).
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import calcRequestJson from '../../../../rag-sidecar/schemas/CalcRequest.schema.json';
 import { getRagDeps } from '../deps';
+import { scopeAccessFilter } from '../tenant/access';
+import { accessTableFilter, withAccessGroups } from '../tenant/access-filter';
 import { tenantPredicate, type TenantScope } from '../tenant/scope';
 
 export const MAX_VOICE_CALC_SOURCES = 20;
@@ -29,6 +33,7 @@ interface Filter {
   eq(column: string, value: unknown): Filter;
   is(column: string, value: null): Filter;
   in(column: string, values: string[]): Filter;
+  overlaps(column: string, values: readonly string[]): Filter;
   abortSignal(signal: AbortSignal): PromiseLike<{ data: unknown; error: { message: string } | null }>;
 }
 
@@ -43,6 +48,7 @@ export async function loadVoiceCalcSources(
   options: LoadVoiceCalcSourcesOptions = {},
 ): Promise<Map<string, string>> {
   const predicate = tenantPredicate(scope);
+  const accessKeys = accessTableFilter(scopeAccessFilter(scope));
   const out = new Map<string, string>();
   const wanted = sources.slice(0, MAX_VOICE_CALC_SOURCES).filter((s) => UUID_RE.test(s.chunk_id));
   if (wanted.length === 0) return out;
@@ -51,7 +57,8 @@ export async function loadVoiceCalcSources(
   const signal = options.signal ?? new AbortController().signal;
 
   const chunkIds = [...new Set(wanted.map((s) => s.chunk_id.toLowerCase()))];
-  const chunks = await current(admin.from('document_chunks').select('id,document_id,content')).in('id', chunkIds).abortSignal(signal);
+  const chunkQuery = current(admin.from('document_chunks').select('id,document_id,content')).in('id', chunkIds);
+  const chunks = await withAccessGroups(chunkQuery, accessKeys).abortSignal(signal);
   if (chunks.error) throw new Error('[Voice Calc] chunk read failed');
   const rows = ((chunks.data ?? []) as Array<{ id: string; document_id: string; content: string | null }>).filter(
     (row) => typeof row.content === 'string',
@@ -59,7 +66,7 @@ export async function loadVoiceCalcSources(
   if (rows.length === 0) return out;
 
   const documentIds = [...new Set(rows.map((row) => row.document_id))];
-  let documents = current(admin.from('documents').select('id')).in('id', documentIds);
+  let documents = withAccessGroups(current(admin.from('documents').select('id')).in('id', documentIds), accessKeys);
   if (predicate.kind === 'org') documents = documents.eq('organization_id', predicate.organizationId);
   else if (predicate.kind === 'personal') documents = documents.eq('user_id', predicate.userId).is('organization_id', null);
   const docs = await documents.abortSignal(signal);
