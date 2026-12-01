@@ -583,7 +583,7 @@ Branch `ci/merge-train-58`, built on `origin/main` ed1a6d7d (2026-11-30); merged
 | `exec/05.5-12` | 05.5-01 .. 05.5-12 (source links: signed originals, availability API, UI) | **N/A** (no `supabase/migrations/*` in this phase) |
 
 ### Migrations to apply live, in order
-N/A — Phase 05.5 introduces no new migration files. Deploy is app-only (`RAG_SOURCE_LINKS=false` by default reproduces pre-05.5 behaviour).
+N/A — Phase 05.5 introduces no new migration files. Deploy is app-only (`NEXT_PUBLIC_RAG_SOURCE_LINKS=false` by default reproduces pre-05.5 behaviour; the switch is inlined at build time).
 
 ### Merge notes
 - Merge from `origin/exec/05.5-12` into `ci/merge-train-58`: **no conflicts** (ROADMAP.md and `plan/injection-defense-layer2` additive rule not needed).
