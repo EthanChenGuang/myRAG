@@ -1,0 +1,12 @@
+{
+  "name": "sec-arm-link-check-flag",
+  "env": {
+    "RAG_CONTEXT_TAGGING": "true",
+    "RAG_INGEST_LINK_CHECK": "flag",
+    "RAG_INJECTION_CHECK": "drop",
+    "RAG_INJECTION_LAKERA": "false",
+    "RAG_INJECTION_PROMPT_GUARD": "false",
+    "RAG_OUTPUT_LINK_ALLOWLIST": "example.com,example.net,example.org,help.fixture-site.example"
+  },
+  "overrides": null
+}
