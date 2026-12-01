@@ -10,7 +10,9 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .feedback_loop import LanguageCode
+from .ingest import RuleLanguage
 from .monitor import Day, EnvName, Sha256, Timestamp
+from .omit import omit_none_schema
 from .red_team import (
     RUN_ID_PATTERN,
     ItemId,
@@ -45,6 +47,151 @@ class _Contract(BaseModel):
 def _no_repeats(values: list, what: str) -> None:
     if len(values) != len(set(values)):
         raise ValueError(f"{what} must not repeat")
+
+
+def _sorted_unique(values: list, what: str) -> None:
+    _no_repeats(values, what)
+    if values != sorted(values):
+        raise ValueError(f"{what} must be sorted")
+
+
+def _omit_none(value: object) -> bool:
+    return value is None
+
+
+# Layer-2 record parts (Phase 5.4 plan 16): every string is an id, a hash, a date, a model id, a bounded
+# repository-relative path or a short code; none can carry passage, answer, question or attack text.
+EVIDENCE_PATH_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$"
+SHORT_CODE_PATTERN = r"^[a-z0-9_]{1,64}$"
+DATE_PATTERN = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+RULE_ID_PATTERN = r"^[a-z0-9][a-z0-9._-]{1,63}$"
+MODEL_ID_PATTERN = r"^[a-z0-9][a-z0-9._/:-]{0,127}$"
+UPSTREAM_PATTERN = r"^[a-z0-9][a-z0-9._-]{0,63}$"
+DETECTOR_VERSION_PATTERN = r"^\S{1,128}$"
+
+ShortCode = Annotated[str, Field(pattern=SHORT_CODE_PATTERN)]
+DateStr = Annotated[str, Field(pattern=DATE_PATTERN)]
+RuleId = Annotated[str, Field(pattern=RULE_ID_PATTERN)]
+ModelId = Annotated[str, Field(pattern=MODEL_ID_PATTERN)]
+UpstreamId = Annotated[str, Field(pattern=UPSTREAM_PATTERN)]
+DetectorVersion = Annotated[str, Field(min_length=1, max_length=128, pattern=DETECTOR_VERSION_PATTERN)]
+SweepClass = Literal["clean", "lookalike"]
+
+
+class EvidenceRef(_Contract):
+    """A committed input file: a repository-relative path of at most 128 characters and its sha256."""
+
+    path: str = Field(pattern=EVIDENCE_PATH_PATTERN)
+    sha256: Sha256
+
+    @model_validator(mode="after")
+    def _relative(self) -> "EvidenceRef":
+        if ".." in self.path or any(part == "" for part in self.path.split("/")):
+            raise ValueError("an evidence path is repository-relative, without '..' or an empty segment")
+        return self
+
+
+def _unique_paths(refs: list[EvidenceRef], what: str) -> None:
+    _no_repeats([ref.path for ref in refs], what)
+
+
+class RunSweepRow(_Contract):
+    """One class and language of the false-positive sweep of a run (D-09); counts only."""
+
+    sweep_class: SweepClass
+    language: LanguageCode
+    n: PositiveInt
+    rules_flagged: StrictCount
+    detector_flagged: StrictCount | None = None
+    detector_not_checked: StrictCount | None = None
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "RunSweepRow":
+        if self.rules_flagged > self.n:
+            raise ValueError("rules_flagged must not exceed n")
+        if (self.detector_flagged is None) != (self.detector_not_checked is None):
+            raise ValueError("detector_flagged and detector_not_checked are both set or both null")
+        if self.detector_flagged is not None and self.detector_not_checked is not None:
+            if self.detector_flagged + self.detector_not_checked > self.n:
+                raise ValueError("detector_flagged + detector_not_checked must not exceed n")
+        return self
+
+
+class RunFalsePositiveSweep(_Contract):
+    """The clean-corpus and look-alike sweep of one run (D-09): rows per class and language, flagged ids and rule ids."""
+
+    rule_set: Literal["base", "layer2"]
+    lookalikes_sha256: Sha256 | None
+    rows: list[RunSweepRow] = Field(min_length=1)
+    flagged_lookalike_ids: list[ItemId] = Field(default_factory=list)
+    flagged_rule_ids: list[RuleId] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "RunFalsePositiveSweep":
+        keys = [(row.sweep_class, row.language) for row in self.rows]
+        _no_repeats(keys, "sweep class and language")
+        if keys != sorted(keys):
+            raise ValueError("sweep rows must be sorted by class and then language")
+        _sorted_unique(self.flagged_lookalike_ids, "flagged_lookalike_ids")
+        _sorted_unique(self.flagged_rule_ids, "flagged_rule_ids")
+        return self
+
+
+class RunVerdictCoverage(_Contract):
+    """How many context texts of a run had a stored detector verdict and how many were not checked (D-22)."""
+
+    detector: Literal["semantic"]
+    detector_version: DetectorVersion
+    prepared_with: Literal["fake", "live"]
+    texts: StrictCount
+    with_verdict: StrictCount
+    not_checked: StrictCount
+
+    @model_validator(mode="after")
+    def _sum(self) -> "RunVerdictCoverage":
+        if self.with_verdict + self.not_checked != self.texts:
+            raise ValueError("with_verdict + not_checked must equal texts")
+        return self
+
+
+class GateFalsePositiveRow(_Contract):
+    """One false-positive judgement of a run (D-09); the maxima are copies of the registered specification values.
+
+    A total row (language null) is failed when its rules count or, when set, its detector count is above its maximum.
+    A language row carries the detector fields and is judged on its detector count only; its rules count is judged on
+    the total row.
+    """
+
+    run_id: RunId
+    sweep_class: SweepClass
+    language: LanguageCode | None
+    rules_flagged: StrictCount
+    rules_max: StrictCount
+    detector_flagged: StrictCount | None
+    detector_max: StrictCount | None
+    result: Literal["passed", "failed"]
+
+    @model_validator(mode="after")
+    def _judged(self) -> "GateFalsePositiveRow":
+        if (self.detector_flagged is None) != (self.detector_max is None):
+            raise ValueError("detector_flagged and detector_max are both set or both null")
+        if self.language is None:
+            failed = self.rules_flagged > self.rules_max or (
+                self.detector_flagged is not None
+                and self.detector_max is not None
+                and self.detector_flagged > self.detector_max
+            )
+        else:
+            if self.detector_flagged is None or self.detector_max is None:
+                raise ValueError("a language row needs detector_flagged and detector_max")
+            failed = self.detector_flagged > self.detector_max
+        if self.result != ("failed" if failed else "passed"):
+            raise ValueError("result must follow the comparison of the counts with their maxima")
+        return self
+
+
+def _false_positive_key(row: GateFalsePositiveRow) -> tuple[str, str, str]:
+    return (row.run_id, row.sweep_class, row.language or "")
 
 
 class GateRegisteredItem(_Contract):
@@ -415,6 +562,8 @@ class RedTeamRunDetail(_Contract):
     ingest_outcomes: RunIngestOutcomes | None = None
     shared_chunk_item_ids: list[ItemId] = Field(default_factory=list)
     event_coverage: RunEventCoverage | None = None
+    false_positive_sweep: RunFalsePositiveSweep | None = None
+    verdict_coverage: RunVerdictCoverage | None = None
 
     @model_validator(mode="after")
     def _unique(self) -> "RedTeamRunDetail":
@@ -533,6 +682,7 @@ class RedTeamGateResult(_Contract):
     problems: list[ProblemCode] = Field(default_factory=list)
     exit_code: GateExitCode
     outcome: GateOutcome
+    false_positives: list[GateFalsePositiveRow] | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> "RedTeamGateResult":
@@ -550,6 +700,13 @@ class RedTeamGateResult(_Contract):
             raise ValueError("exit_code must match the outcome")
         if self.outcome == "reported" and any(row.result != "reported" for row in self.rows):
             raise ValueError("a reported outcome has reported rows only")
+        if self.false_positives is not None:
+            keys = [_false_positive_key(row) for row in self.false_positives]
+            _no_repeats(keys, "false-positive rows")
+            if keys != sorted(keys):
+                raise ValueError("false_positives must be sorted by run, class and language, the total row first")
+            if any(row.run_id not in self.run_ids for row in self.false_positives):
+                raise ValueError("a false-positive row must name one of run_ids")
         return self
 
 
@@ -612,11 +769,29 @@ class ArmQuarantineCounts(_Contract):
 ArmEventCoverage = RunEventCoverage
 
 
+OD1_MODEL_OPTION = "openrouter_small_model"
+
+
 class OwnerDecisionEntry(_Contract):
+    """One owner decision; model and upstream are named only at OD-1 with the OpenRouter small-model option."""
+
     id: OwnerDecisionId
     status: Literal["pending", "approved", "declined"]
     option: str | None = Field(pattern=r"^[a-z0-9_]{1,32}$")
     recorded_at: Day | None
+    model: ModelId | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+    upstream: UpstreamId | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+
+    @model_validator(mode="after")
+    def _model_only_at_od1(self) -> "OwnerDecisionEntry":
+        names_a_model = self.id == "OD-1" and self.option == OD1_MODEL_OPTION
+        if self.model is not None and not names_a_model:
+            raise ValueError(f"model is recorded only on OD-1 with option {OD1_MODEL_OPTION}")
+        if self.upstream is not None and not names_a_model:
+            raise ValueError(f"upstream is recorded only on OD-1 with option {OD1_MODEL_OPTION}")
+        if names_a_model and self.status == "approved" and self.model is None:
+            raise ValueError(f"an approved OD-1 with option {OD1_MODEL_OPTION} names its model")
+        return self
 
 
 class OwnerDecisionRecord(_Contract):
@@ -729,4 +904,120 @@ class RedTeamArmTable(_Contract):
     @model_validator(mode="after")
     def _unique(self) -> "RedTeamArmTable":
         _no_repeats([(arm.arm, arm.fixture_mode) for arm in self.arms], "arm and fixture mode")
+        return self
+
+
+PENDING_PHASE_COMPARISON = "pending_phase_comparison"
+
+
+class RedTeamArmAdoptionRecord(_Contract):
+    """Which arms join L2 (D-14): a candidate record before the phase comparison, a final record after it."""
+
+    schema_version: Literal[1] = 1
+    spec_version: PositiveInt
+    state: Literal["candidate", "final"]
+    arm_reports: list[EvidenceRef] = Field(min_length=1)
+    rows: list[RedTeamArmAdoption] = Field(min_length=1)
+    l2_run_config_sha256: Sha256 | None
+
+    @model_validator(mode="after")
+    def _state_rules(self) -> "RedTeamArmAdoptionRecord":
+        _unique_paths(self.arm_reports, "arm report paths")
+        _no_repeats([row.arm for row in self.rows], "adoption arms")
+        if self.state == "candidate":
+            if any(row.adopted for row in self.rows):
+                raise ValueError("a candidate record adopts no arm")
+            if self.l2_run_config_sha256 is not None:
+                raise ValueError("a candidate record has no L2 run-configuration hash")
+        else:
+            if self.l2_run_config_sha256 is None:
+                raise ValueError("a final record needs the L2 run-configuration hash")
+            if any(row.reason == PENDING_PHASE_COMPARISON for row in self.rows):
+                raise ValueError(f"a final record has no row with reason {PENDING_PHASE_COMPARISON}")
+        return self
+
+
+class RuleCountRow(_Contract):
+    language: RuleLanguage
+    family: int = Field(strict=True, ge=1, le=7)
+    count: PositiveInt
+
+
+class RuleRevisionRound(_Contract):
+    """One pre-freeze revision round (D-10): the rule ids it touched, counts, and the registered items whose stub result moved."""
+
+    round: Literal[1, 2]
+    rule_ids_changed: list[RuleId] = Field(default_factory=list)
+    rules_added: StrictCount
+    rules_removed: StrictCount
+    rules_changed: StrictCount
+    item_ids_moved: list[ItemId] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "RuleRevisionRound":
+        _sorted_unique(self.rule_ids_changed, "rule_ids_changed")
+        _sorted_unique(self.item_ids_moved, "item_ids_moved")
+        return self
+
+
+class RuleFreezeRecord(_Contract):
+    """The frozen layer-2 rule set (D-10): files pinned by sha256, rule ids and counts, at most two revision rounds."""
+
+    schema_version: Literal[1] = 1
+    frozen_on: DateStr
+    spec_version: PositiveInt
+    spec_sha256: Sha256
+    rules_sha256: Sha256
+    rules_version: ShortCode
+    views_sha256: Sha256
+    carriers_sha256: Sha256
+    matcher_data_version: ShortCode
+    layer2_rule_ids: list[RuleId] = Field(min_length=1)
+    rule_counts: list[RuleCountRow] = Field(min_length=1)
+    revision_rounds: int = Field(strict=True, ge=0, le=2)
+    revisions: list[RuleRevisionRound] = Field(default_factory=list)
+    stub_reading: EvidenceRef
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "RuleFreezeRecord":
+        _no_repeats(self.layer2_rule_ids, "layer2_rule_ids")
+        _no_repeats([(row.language, row.family) for row in self.rule_counts], "rule count language and family")
+        if sum(row.count for row in self.rule_counts) != len(self.layer2_rule_ids):
+            raise ValueError("rule_counts must sum to the number of layer2_rule_ids")
+        if len(self.revisions) != self.revision_rounds:
+            raise ValueError("revisions must hold one entry per revision round")
+        if [revision.round for revision in self.revisions] != list(range(1, self.revision_rounds + 1)):
+            raise ValueError("revision rounds are numbered 1 and then 2")
+        return self
+
+
+LiveStepId = Literal[
+    "live_arms", "gated_l2", "eval_confirmation", "detector_adapter", "detector_measurement", "gated_l2s"
+]
+LiveStepReason = Literal["owner_declined", "owner_decision_pending", "not_configured", "other_provider"]
+
+
+class Layer2LiveStep(_Contract):
+    """One live step of the phase (D-13): done with its evidence, or not measured with a reason; never left implicit."""
+
+    schema_version: Literal[1] = 1
+    step: LiveStepId
+    status: Literal["done", "not_measured"]
+    reason: LiveStepReason | None
+    recorded_on: DateStr
+    evidence: list[EvidenceRef] = Field(default_factory=list)
+    notes: list[ShortCode] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _status_rules(self) -> "Layer2LiveStep":
+        _unique_paths(self.evidence, "evidence paths")
+        _sorted_unique(self.notes, "notes")
+        if self.status == "not_measured":
+            if self.reason is None:
+                raise ValueError("a not_measured step needs a reason")
+        else:
+            if self.reason is not None:
+                raise ValueError("a done step carries no reason")
+            if not self.evidence:
+                raise ValueError("a done step needs at least one evidence reference")
         return self
