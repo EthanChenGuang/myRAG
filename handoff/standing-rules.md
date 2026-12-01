@@ -177,3 +177,7 @@ Still requires the owner in person (queue these for the morning):
 - The orchestrator still does not run product commands; each visible agent is one plan or one bounded job, with branch and brief in the opening message.
 - 2026-11-30 15:36Z (owner, orchestrator session, word "允许"): sessions may upload private evaluation files to myrag-medical eval-artifacts bucket prefix medical/phase-08.1/ without a per-upload owner start; each upload logged (UTC, path, sha256, status). Nothing else on the medical site is covered; DB/env/deploy writes remain owner steps.
 - 2026-12-01 09:40Z (owner, orchestrator session): "记住，你只是分配任务的，不要执行任何真正的工作。" -> orchestrator does no hands-on work: DB diagnosis, compute resize, Vercel env edits, redeploys and checks go to sub-sessions from now on; orchestrator only dispatches, relays, merges trains, keeps the ledger.
+
+# Owner attention (owner, 2026-12-01 ~11:15Z, in person, orchestrator session)
+- Owner: "下一个继续让我做的时候，在这里告诉我，我只看你的消息，其他的 sub agents 你和他们对话。"
+- The owner reads only the orchestrator session. The orchestrator talks to all children. When a child needs the owner's own typed start (paid / site-write guard), the orchestrator tells the owner in this session exactly: which session (title), what to type, why, cost. Children must not wait silently for the owner: they report "waiting for owner start: <exact phrase>" to the orchestrator.
