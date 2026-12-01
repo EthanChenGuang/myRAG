@@ -113,7 +113,7 @@ Owner rules (verbatim, in force):
 | Work | Branch @ sha | State | Next |
 |---|---|---|---|
 | Train 58 (05.5 clickable sources) | ci/merge-train-58 @ 40a11043, **PR #168** | local gates green; CI was running at handoff | check CI (`gh api repos/EthanChenGuang/myRAG/commits/40a11043/check-runs`); merge with merge commit only if all green; live SQL in handoff/train58-live.sql; continue-here: handoff/train58-continue-here.md |
-| Train 59 (verify docs + quick/finetune-concurrency + checkpoints) | ci/merge-train-59 | no pause reply yet | PR only after 58 merges |
+| Train 59 (verify docs + quick/finetune-concurrency + 03.3-26, 04.4-15, 06-46, 05-26-live, …) | ci/merge-train-59 @ 917b8669b | built, all local gates green, no PR | after #168 merges: merge main, re-run gates, open PR; you merge on all-green |
 | debug ingest retry/budget (migration 0428 hard stop, embed checkpoint, callback timeout) | debug/ingest-retry-budget @ 41f0cbfd0 | done; full vitest not finished | run full `npx vitest run`, record, → train 60; operator later applies 0428 + re-runs 0410 |
 | debug variant profiles (RAG_CHUNKING_PUBLISH_WRITE) | debug/ingest-variant-profiles | done | → train 60; owner decisions on the medical setting / default flip |
 | quick 05.5 gaps | quick/05.5-gaps @ 684441e0 | items done; full vitest not finished | run full vitest, update SUMMARY → train after 58 |
