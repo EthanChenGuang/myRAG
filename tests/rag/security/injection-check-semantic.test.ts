@@ -74,7 +74,8 @@ function stage(result: RetrievalResult): StageRecord | undefined {
 
 /** The stage entry without its timing fields, and the result's injection summary, as JSON strings. */
 function recorded(result: RetrievalResult): { stage: string; injection: string } {
-  const { startedAt: _startedAt, endedAt: _endedAt, latency_ms: _latency, ...rest } = stage(result) ?? ({} as StageRecord);
+  const timing = new Set(['startedAt', 'endedAt', 'latency_ms']);
+  const rest = Object.fromEntries(Object.entries(stage(result) ?? {}).filter(([key]) => !timing.has(key)));
   return { stage: JSON.stringify(rest), injection: JSON.stringify(result.injection ?? null) };
 }
 
