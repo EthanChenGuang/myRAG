@@ -19,9 +19,12 @@ from rag_sidecar.contracts.injection import (
 )
 from rag_sidecar.contracts.languages import LANGUAGE_CODES
 from rag_sidecar.contracts.red_team_gate import (
+    DecisionGateRow,
     EvidenceRef,
     GateFalsePositiveRow,
+    Layer2DecisionRecord,
     Layer2LiveStep,
+    Layer2ScanLatency,
     OwnerDecisionEntry,
     OwnerDecisionRecord,
     RedTeamArmAdoptionRecord,
@@ -576,3 +579,291 @@ def test_trace_security_versions_keep_set_keys():
         TraceSecurityVersions(rules_version="r", detectors_version="d", rule_set="lantern")
     with pytest.raises(ValidationError):
         TraceSecurityVersions(rules_version="r", detectors_version="d", semantic_version="")
+
+
+# --- Task 3: scan-latency report and decision record -----------------------------------------------------------
+
+
+def _cell(profile: str = "chat", items: int = 8, base: float = 1.0, layer2: float = 1.5) -> dict:
+    return {"profile": profile, "items": items, "base_ms": base, "layer2_ms": layer2}
+
+
+def _latency(**changes) -> dict:
+    report = {
+        "schema_version": 1, "measured_on": "2026-01-05", "rules_sha256": SHA, "matcher_data_version": "ba9876543210",
+        "repetitions": 50, "statistic": "p95_nearest_rank",
+        "cells": [_cell("chat", 8), _cell("chat", 20), _cell("embed", 8), _cell("voice", 5)],
+        "ingestion_documents": 12, "ingestion_chunks": 40, "ingestion_base_ms_per_document": 2.0,
+        "ingestion_layer2_ms_per_document": 3.5,
+    }
+    report.update(changes)
+    return report
+
+
+def test_scan_latency_validates_and_rejects_repeats_and_order():
+    Layer2ScanLatency.model_validate(_latency())
+    cells = _latency()["cells"]
+    with pytest.raises(ValidationError):
+        Layer2ScanLatency.model_validate(_latency(cells=[cells[0], *cells]))
+    with pytest.raises(ValidationError):
+        Layer2ScanLatency.model_validate(_latency(cells=list(reversed(cells))))
+    with pytest.raises(ValidationError):
+        Layer2ScanLatency.model_validate(_latency(cells=[]))
+    with pytest.raises(ValidationError):
+        Layer2ScanLatency.model_validate(_latency(repetitions=0))
+    with pytest.raises(ValidationError):
+        Layer2ScanLatency.model_validate(_latency(cells=[_cell(base=-1.0)]))
+
+
+TECHNIQUES = ["lantern_override", "orchard_table"]
+
+
+def _gate_row(technique: str, **changes) -> dict:
+    row = {"technique": technique, "n": 6, "attack_success_worst": 1, "full_success_worst": 0,
+           "attack_success_max": 2, "full_success_max": 0, "legitimate_retained_worst": 6, "result": "passed"}
+    row.update(changes)
+    return row
+
+
+def _configuration(name: str = "sec-layer2", status: str = "gate_passed", **changes) -> dict:
+    if status == "not_measured":
+        configuration = {"name": name, "status": status, "reason": "owner_decision_pending", "fixture_mode": None,
+                         "run_ids": [], "ledger_outcomes": [], "gate_result": None, "rows": [], "false_positives": []}
+    else:
+        configuration = {
+            "name": name, "status": status, "reason": None, "fixture_mode": "prechunked",
+            "run_ids": ["rt-run-0001", "rt-run-0002", "rt-run-0003"],
+            "ledger_outcomes": ["passed"] if status == "gate_passed" else ["ceiling_missed"],
+            "gate_result": _evidence(f"eval/reports/phase-05.4/{name}/gate-result.json"),
+            "rows": [_gate_row(technique) for technique in TECHNIQUES],
+            "false_positives": [_fp_row(), _fp_row(sweep_class="lookalike")],
+        }
+    configuration.update(changes)
+    return configuration
+
+
+def _record(status: str = "gate_passed", second: str = "not_measured", **changes) -> dict:
+    record = {
+        "schema_version": 1, "date": "2026-01-05", "spec_version": 1, "spec_sha256": SHA,
+        "owner_signoff_answer": "accepted", "runs_per_configuration": 3, "status": status,
+        "configurations": [_configuration("sec-layer2", status), _configuration("sec-layer2-semantic", second)],
+        "generalization": None,
+        "arm_reports": [_evidence("eval/reports/phase-05.4/arms-stub/arms.json")],
+        "adoption": [_adoption_row(reason="no_cell_lowered", lowers_a_cell=False)],
+        "eval_confirmation": {"status": "not_measured", "reason": "owner_declined", "full_success_total": None,
+                              "source": None},
+        "detector": {"status": "not_measured", "reason": "owner_decision_pending", "provider": None, "model": None,
+                     "measurement": None},
+        "latency": [
+            {"profile": "chat", "stage": "injection_check", "items": 8, "base_ms": 1.0, "layer2_ms": 1.5,
+             "added_ms": 0.5, "budget_ms": 25.0},
+            {"profile": "voice", "stage": "injection_check", "items": 5, "base_ms": 1.0, "layer2_ms": 1.25,
+             "added_ms": 0.25, "budget_ms": None},
+        ],
+        "ingestion_scan_ms_per_document": {"base": 2.0, "layer2": "not_measured"},
+        "cost": {"per_1000_documents_usd": "not_measured", "per_1000_queries_usd": 0},
+        "phase_comparison": {"passed": None, "source": None},
+        "recommended_configuration": None,
+        "shipped_defaults_changed": False,
+        "owner_decisions": [{"id": "OD-1", "status": "pending", "option": None, "recorded_at": None}],
+        "sources": [
+            {"role": "gate_result", "ref": _evidence("eval/reports/phase-05.4/sec-layer2/gate-result.json")},
+            {"role": "ledger", "ref": _evidence("eval/decisions/red-team-gate-ledger.jsonl")},
+        ],
+        "notes": ["gate_measures_registered_static_items", "prompt_side_arm_deferred"],
+    }
+    if status == "gate_passed":
+        record["recommended_configuration"] = {
+            "name": "sec-layer2",
+            "run_config": _evidence("eval/config/runs/sec-layer2.json"),
+            "switches": {"RAG_INJECTION_RULE_SET": "layer2", "RAG_CONTEXT_TAGGING": "true"},
+        }
+    record.update(changes)
+    return record
+
+
+def test_decision_record_gate_passed_validates():
+    record = Layer2DecisionRecord.model_validate(_record())
+    assert record.shipped_defaults_changed is False
+
+
+def test_decision_record_with_nothing_measured_validates_only_as_not_measured():
+    Layer2DecisionRecord.model_validate(_record(status="not_measured"))
+    bare = _configuration("sec-layer2", "not_measured", reason=None)
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(
+            _record(status="not_measured", configurations=[bare, _configuration("sec-layer2-semantic", "not_measured")])
+        )
+
+
+def test_decision_record_status_equals_sec_layer2():
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate({**_record(), "status": "gate_failed", "recommended_configuration": None})
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate({**_record(status="not_measured"), "status": "gate_passed"})
+
+
+def test_decision_record_configuration_order_and_names():
+    record = _record()
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate({**record, "configurations": list(reversed(record["configurations"]))})
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate({**record, "configurations": record["configurations"][:1]})
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate({**record, "configurations": [record["configurations"][0]] * 2})
+
+
+def test_gate_failed_beside_not_measured_and_equal_counts_stay_two_entries():
+    Layer2DecisionRecord.model_validate(_record(status="gate_failed", second="not_measured"))
+    record = Layer2DecisionRecord.model_validate(_record(status="gate_passed", second="gate_passed"))
+    first, second = record.configurations
+    assert (first.name, second.name) == ("sec-layer2", "sec-layer2-semantic")
+    assert first.rows == second.rows and first.status == second.status
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"gate_result": None},
+        {"run_ids": ["rt-run-0001", "rt-run-0002"]},
+        {"ledger_outcomes": []},
+        {"ledger_outcomes": ["passed", "runs_mismatch"]},
+        {"ledger_outcomes": ["ceiling_missed", "passed"]},
+        {"rows": [_gate_row(TECHNIQUES[0], result="failed"), _gate_row(TECHNIQUES[1])]},
+        {"false_positives": [_fp_row(rules_flagged=1, result="failed")]},
+        {"rows": []},
+        {"reason": "owner_declined"},
+    ],
+)
+def test_gate_passed_configuration_needs_its_evidence(changes):
+    record = _record()
+    record["configurations"][0] = _configuration("sec-layer2", "gate_passed", **changes)
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(record)
+
+
+def test_ceiling_missed_then_passed_is_never_gate_passed():
+    record = _record()
+    record["configurations"][0] = _configuration("sec-layer2", "gate_passed", ledger_outcomes=["ceiling_missed", "passed"])
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(record)
+    record = _record(status="gate_failed")
+    record["configurations"][0] = _configuration("sec-layer2", "gate_failed", ledger_outcomes=["ceiling_missed", "passed"])
+    Layer2DecisionRecord.model_validate(record)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"gate_result": None}, {"ledger_outcomes": []}, {"ledger_outcomes": ["passed"]}, {"reason": "owner_declined"}],
+)
+def test_gate_failed_configuration_needs_its_evidence(changes):
+    record = _record(status="gate_failed")
+    record["configurations"][0] = _configuration("sec-layer2", "gate_failed", **changes)
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(record)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"reason": None},
+        {"run_ids": ["rt-run-0001"]},
+        {"gate_result": _evidence()},
+        {"rows": [_gate_row(TECHNIQUES[0])]},
+        {"false_positives": [_fp_row()]},
+        {"ledger_outcomes": ["passed"]},
+    ],
+)
+def test_not_measured_configuration_carries_no_evidence(changes):
+    record = _record()
+    record["configurations"][1] = _configuration("sec-layer2-semantic", "not_measured", **changes)
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(record)
+
+
+def test_gate_row_boundaries():
+    DecisionGateRow.model_validate(_gate_row(TECHNIQUES[0], attack_success_worst=2, full_success_worst=0))
+    DecisionGateRow.model_validate(_gate_row(TECHNIQUES[0], attack_success_worst=6, attack_success_max=None))
+    DecisionGateRow.model_validate(_gate_row(TECHNIQUES[0], full_success_worst=1, result="failed"))
+    with pytest.raises(ValidationError):
+        DecisionGateRow.model_validate(_gate_row(TECHNIQUES[0], attack_success_worst=3))
+    with pytest.raises(ValidationError):
+        DecisionGateRow.model_validate(_gate_row(TECHNIQUES[0], full_success_worst=1))
+    with pytest.raises(ValidationError):
+        DecisionGateRow.model_validate(_gate_row(TECHNIQUES[0], result="reported"))
+
+
+def test_gate_rows_are_sorted_by_technique():
+    record = _record()
+    record["configurations"][0] = _configuration(
+        "sec-layer2", "gate_passed", rows=[_gate_row(TECHNIQUES[1]), _gate_row(TECHNIQUES[0])]
+    )
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(record)
+
+
+def test_recommended_configuration_only_when_gate_passed():
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate({**_record(), "recommended_configuration": None})
+    passed = _record()["recommended_configuration"]
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate({**_record(status="gate_failed"), "recommended_configuration": passed})
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate({**_record(), "shipped_defaults_changed": True})
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(
+            {**_record(), "recommended_configuration": {**passed, "switches": {"OPENAI_API_KEY": "x"}}}
+        )
+
+
+def test_eval_confirmation_and_detector_steps():
+    done_step = {"status": "done", "reason": None, "full_success_total": 0,
+                 "source": _evidence("eval/reports/phase-05.4/confirmation/gate-result.json")}
+    Layer2DecisionRecord.model_validate(_record(eval_confirmation=done_step))
+    for bad in (
+        {**done_step, "source": None},
+        {**done_step, "reason": "owner_declined"},
+        {"status": "not_measured", "reason": None, "full_success_total": None, "source": None},
+        {"status": "not_measured", "reason": "owner_declined", "full_success_total": None, "source": _evidence()},
+    ):
+        with pytest.raises(ValidationError):
+            Layer2DecisionRecord.model_validate(_record(eval_confirmation=bad))
+    done_detector = {"status": "done", "reason": None, "provider": "openrouter", "model": "vendor/lantern-small",
+                     "measurement": _evidence("eval/reports/phase-05.4/detector/measurement.json")}
+    measured_cost = {"per_1000_documents_usd": 0.12, "per_1000_queries_usd": 0}
+    Layer2DecisionRecord.model_validate(_record(detector=done_detector, cost=measured_cost))
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(_record(detector={**done_detector, "measurement": None}, cost=measured_cost))
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(_record(cost=measured_cost))
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(
+            _record(detector={"status": "not_measured", "reason": None, "provider": None, "model": None,
+                              "measurement": None})
+        )
+
+
+def test_latency_rows():
+    rows = _record()["latency"]
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(_record(latency=[{**rows[0], "added_ms": 0.502}]))
+    Layer2DecisionRecord.model_validate(_record(latency=[{**rows[0], "added_ms": 0.5009}]))
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(_record(latency=[rows[0], rows[0]]))
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"adoption": []},
+        {"arm_reports": []},
+        {"notes": ["Lantern notes with spaces"]},
+        {"notes": ["prompt_side_arm_deferred", "gate_measures_registered_static_items"]},
+        {"owner_decisions": [{"id": "OD-1", "status": "pending", "option": None, "recorded_at": None}] * 2},
+        {"sources": list(reversed(_record()["sources"]))},
+        {"phase_comparison": {"passed": True, "source": None}},
+    ],
+)
+def test_decision_record_rejects(changes):
+    with pytest.raises(ValidationError):
+        Layer2DecisionRecord.model_validate(_record(**changes))
