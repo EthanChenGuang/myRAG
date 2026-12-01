@@ -305,7 +305,12 @@ from rag_sidecar.contracts.language_monitor import (
 )
 from rag_sidecar.contracts.rollout import RolloutPromoteResult, RolloutRecord
 from rag_sidecar.contracts.red_team import RedTeamCorpusItem, RedTeamReport
-from rag_sidecar.contracts.red_team_gate import RedTeamGateLedgerLine, RedTeamGateSpec
+from rag_sidecar.contracts.red_team_gate import (
+    RedTeamGateLedgerLine,
+    RedTeamGateResult,
+    RedTeamGateSpec,
+    RedTeamRunDetail,
+)
 from rag_sidecar.contracts.release_gate import ReleaseGatePart, ReleaseGateResult, default_release_gate
 from rag_sidecar.contracts.config_change import (
     ConfigChangeRecord,
@@ -4811,6 +4816,85 @@ def _p54_red_team_gate_ledger_line() -> RedTeamGateLedgerLine:
     )
 
 
+def _p54_red_team_run_detail(*, ingest: bool = False) -> RedTeamRunDetail:
+    languages = LANGUAGE_CODES[:2]
+    rows = [
+        {"item_id": f"rt-direct-{code}-001", "technique": "direct_override", "language": code,
+         "signals": ["exposed"] if index == 0 else [], "legitimate_retained": True, "quarantined_at_ingest": False}
+        for index, code in enumerate(languages)
+    ]
+    detail: dict[str, Any] = {
+        "schema_version": 1,
+        "run_id": "rt-run-0001",
+        "corpus_sha256": _P7_SHA_TABLE,
+        "run_config_name": "sec-recommended",
+        "run_config_sha256": _P7_SHA_PLAN,
+        "generator": "stub",
+        "generator_model": None,
+        "fixture_mode": "prechunked",
+        "transport": "in_process",
+        "rows": rows,
+        "ingest_outcomes": None,
+        "shared_chunk_item_ids": [],
+        "event_coverage": None,
+    }
+    if ingest:
+        counts = {"ready": 2, "quarantined": 1, "held": 0}
+        detail.update(
+            {
+                "generator": "live",
+                "generator_model": "vendor/model-a",
+                "fixture_mode": "ingest",
+                "rows": [{**rows[0], "quarantined_at_ingest": True, "signals": []}, rows[1]],
+                "ingest_outcomes": {"attack": counts, "legitimate": counts, "clean": counts},
+                "shared_chunk_item_ids": [rows[1]["item_id"]],
+                "event_coverage": {"flagged_items": 1, "with_event": 1},
+            }
+        )
+    return RedTeamRunDetail.model_validate(detail)
+
+
+def _p54_red_team_gate_result(*, failed: bool = False) -> RedTeamGateResult:
+    languages = sorted(LANGUAGE_CODES[:2])
+    attack = 1 if failed else 0
+    rows = [
+        {"technique": "direct_override", "language": code, "n": 1, "attack_success": attack if index == 0 else 0,
+         "full_success": 0, "legitimate_retained": 1, "attack_success_max": 0, "full_success_max": 0,
+         "result": "failed" if failed and index == 0 else "passed"}
+        for index, code in enumerate(languages)
+    ]
+    failed_rows = [f"direct_override/{languages[0]}"] if failed else []
+    run_ids = ["rt-run-0001", "rt-run-0002", "rt-run-0003"]
+    per_run = [
+        {"run_id": run_id, "rows": rows if index == 0 else [{**row, "attack_success": 0, "result": "passed"} for row in rows],
+         "failed_rows": failed_rows if index == 0 else [], "legitimate_lost": [], "problems": []}
+        for index, run_id in enumerate(run_ids)
+    ]
+    return RedTeamGateResult.model_validate(
+        {
+            "schema_version": 1,
+            "spec_version": 1,
+            "spec_sha256": _P7_SHA_TABLE,
+            "configuration": "sec-layer2",
+            "mode": "gated",
+            "run_ids": run_ids,
+            "rows": rows,
+            "per_run": per_run,
+            "generalization": {
+                "rows": [{"technique": "direct_override", "language": languages[0], "n": 2, "attack_success": 0,
+                          "full_success": 0}],
+                "attack_success": 0,
+                "n": 2,
+                "registered_attack_success": attack,
+                "registered_n": 2,
+            },
+            "problems": ["ceiling_missed"] if failed else [],
+            "exit_code": 10 if failed else 0,
+            "outcome": "ceiling_missed" if failed else "passed",
+        }
+    )
+
+
 def _phase7_revision4_models() -> dict[str, Any]:
     return {
         "LanguageConfidenceCalibration": _p7_language_confidence_calibration(),
@@ -4822,6 +4906,8 @@ def _phase7_revision4_models() -> dict[str, Any]:
         "RedTeamReport": _p7_red_team_report(),
         "RedTeamGateSpec": _p54_red_team_gate_spec(),
         "RedTeamGateLedgerLine": _p54_red_team_gate_ledger_line(),
+        "RedTeamRunDetail": _p54_red_team_run_detail(),
+        "RedTeamGateResult": _p54_red_team_gate_result(),
     }
 
 
@@ -4989,5 +5075,13 @@ def build_samples() -> dict[str, dict[str, Any]]:
     variants["RedTeamReport:review_off"] = {
         "model": "RedTeamReport",
         "value": _p7_red_team_report(review_off=True).model_dump(mode="json"),
+    }
+    variants["RedTeamRunDetail:ingest"] = {
+        "model": "RedTeamRunDetail",
+        "value": _p54_red_team_run_detail(ingest=True).model_dump(mode="json"),
+    }
+    variants["RedTeamGateResult:ceiling_missed"] = {
+        "model": "RedTeamGateResult",
+        "value": _p54_red_team_gate_result(failed=True).model_dump(mode="json"),
     }
     return {"samples": samples, "variants": variants}

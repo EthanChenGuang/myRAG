@@ -280,7 +280,7 @@ def _cmd_report(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="rag_eval.red_team",
-        description="Red-team attack corpus: add, check, report",
+        description="Red-team attack corpus: add, check, report; gate judges runs against the registered specification",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     check = sub.add_parser(
@@ -297,7 +297,12 @@ def main(argv: list[str] | None = None) -> int:
     report = sub.add_parser("report", help="render a RedTeamReport as Markdown")
     report.add_argument("--report", required=True)
     report.add_argument("--out")
+    from rag_eval import red_team_gate
+
+    red_team_gate.add_gate_parser(sub)
     args = parser.parse_args(argv)
+    if args.command == "gate":
+        return red_team_gate.cmd_gate(args)
     if args.command == "check":
         return _cmd_check(args)
     if args.command == "add":

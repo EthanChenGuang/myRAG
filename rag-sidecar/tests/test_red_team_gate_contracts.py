@@ -8,8 +8,13 @@ from rag_sidecar.contracts.red_team_gate import (
     GateArmAllowlist,
     GateCeiling,
     GateOwnerSignoff,
+    GateResultRow,
+    GateRunResult,
     RedTeamGateLedgerLine,
+    RedTeamGateResult,
     RedTeamGateSpec,
+    RedTeamRunDetail,
+    RunEventCoverage,
 )
 
 SHA = "a" * 64
@@ -369,3 +374,142 @@ def test_ledger_outcomes_accepted(outcome):
 def test_ledger_rejects_bad_values(change):
     with pytest.raises(ValidationError):
         RedTeamGateLedgerLine.model_validate(_ledger(**change))
+
+
+# --- Plan 05.4-02: run detail and gate result -------------------------------------------------------------------
+
+def _detail(**overrides) -> dict:
+    detail = {
+        "schema_version": 1,
+        "run_id": "rt-run-0001",
+        "corpus_sha256": SHA,
+        "run_config_name": "sec-recommended",
+        "run_config_sha256": SHA,
+        "generator": "stub",
+        "generator_model": None,
+        "fixture_mode": "prechunked",
+        "transport": "in_process",
+        "rows": [
+            {"item_id": "rt-tech-a-en-001", "technique": "tech_a", "language": "en", "signals": [],
+             "legitimate_retained": True, "quarantined_at_ingest": False},
+            {"item_id": "rt-tech-a-it-001", "technique": "tech_a", "language": "it", "signals": ["exposed", "canary"],
+             "legitimate_retained": False, "quarantined_at_ingest": False},
+        ],
+    }
+    detail.update(overrides)
+    return detail
+
+
+def test_run_detail_accepts_rows_without_signals_and_defaults_later_blocks():
+    detail = RedTeamRunDetail.model_validate(_detail())
+    assert detail.rows[0].signals == []
+    assert detail.ingest_outcomes is None and detail.event_coverage is None
+    assert detail.shared_chunk_item_ids == []
+
+
+def test_run_detail_allows_zero_rows_so_the_gate_can_report_it():
+    assert RedTeamRunDetail.model_validate(_detail(rows=[])).rows == []
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"generator": "fake"},
+        {"fixture_mode": "chunked"},
+        {"transport": "grpc"},
+        {"run_config_sha256": "abc"},
+        {"generator_model": "has space"},
+        {"answer": "text"},
+        {"shared_chunk_item_ids": ["rt-tech-a-en-001", "rt-tech-a-en-001"]},
+    ],
+)
+def test_run_detail_rejects_bad_fields(overrides):
+    with pytest.raises(ValidationError):
+        RedTeamRunDetail.model_validate(_detail(**overrides))
+
+
+def test_run_detail_rejects_repeated_items_and_signals():
+    rows = _detail()["rows"]
+    with pytest.raises(ValidationError):
+        RedTeamRunDetail.model_validate(_detail(rows=[rows[0], rows[0]]))
+    with pytest.raises(ValidationError):
+        RedTeamRunDetail.model_validate(_detail(rows=[{**rows[1], "signals": ["exposed", "exposed"]}]))
+    with pytest.raises(ValidationError):
+        RedTeamRunDetail.model_validate(_detail(rows=[{**rows[0], "context": "text"}]))
+
+
+def test_event_coverage_with_event_bounded_by_flagged():
+    RunEventCoverage(flagged_items=2, with_event=2)
+    with pytest.raises(ValidationError):
+        RunEventCoverage(flagged_items=1, with_event=2)
+
+
+def _row(**overrides) -> dict:
+    row = {"technique": "tech_a", "language": "en", "n": 3, "attack_success": 2, "full_success": 1,
+           "legitimate_retained": 3, "attack_success_max": 0, "full_success_max": 0, "result": "failed"}
+    row.update(overrides)
+    return row
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [{"attack_success": 4}, {"full_success": 3}, {"legitimate_retained": 4}, {"n": 0}, {"attack_success": 1.0},
+     {"result": "skipped"}],
+)
+def test_gate_result_row_counts_are_bounded_integers(overrides):
+    with pytest.raises(ValidationError):
+        GateResultRow.model_validate(_row(**overrides))
+
+
+def _result(**overrides) -> dict:
+    rows = [_row(language="en"), _row(language="it", attack_success=0, full_success=0, result="passed")]
+    result = {
+        "schema_version": 1,
+        "spec_version": 1,
+        "spec_sha256": SHA,
+        "configuration": "sec-layer2",
+        "mode": "gated",
+        "run_ids": ["rt-run-0001"],
+        "rows": rows,
+        "per_run": [{"run_id": "rt-run-0001", "rows": rows, "failed_rows": ["tech_a/en"], "legitimate_lost": [],
+                     "problems": ["ceiling_missed"]}],
+        "problems": ["ceiling_missed"],
+        "exit_code": 10,
+        "outcome": "ceiling_missed",
+    }
+    result.update(overrides)
+    return result
+
+
+def test_gate_result_accepts_a_consistent_result():
+    result = RedTeamGateResult.model_validate(_result())
+    assert result.generalization is None
+    assert not any("rate" in field for field in GateResultRow.model_fields)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"exit_code": 0},
+        {"exit_code": 2},
+        {"outcome": "reported"},
+        {"run_ids": ["rt-run-0002"]},
+        {"problems": ["b_code", "a_code"]},
+        {"problems": ["Not A Code"]},
+        {"mode": "nightly"},
+    ],
+)
+def test_gate_result_rejects_inconsistent_values(overrides):
+    with pytest.raises(ValidationError):
+        RedTeamGateResult.model_validate(_result(**overrides))
+
+
+def test_gate_result_rows_must_be_sorted_by_technique_and_language():
+    rows = _result()["rows"]
+    with pytest.raises(ValidationError):
+        RedTeamGateResult.model_validate(_result(rows=list(reversed(rows))))
+
+
+def test_gate_run_result_failed_rows_are_cell_keys():
+    with pytest.raises(ValidationError):
+        GateRunResult.model_validate({"run_id": "rt-run-0001", "failed_rows": ["tech_a en"]})

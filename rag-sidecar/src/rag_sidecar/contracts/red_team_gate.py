@@ -337,3 +337,211 @@ class RedTeamGateLedgerLine(_Contract):
             raise ValueError("a repeated gated use needs a reason")
         return self
 
+
+
+GeneratorKind = Literal["stub", "live"]
+FixtureMode = Literal["prechunked", "ingest"]
+TransportName = Literal["in_process", "http"]
+GateMode = Literal["gated", "reference", "stub", "confirmation"]
+GateOutcome = Literal["passed", "ceiling_missed", "set_mismatch", "runs_mismatch", "reported"]
+RowResult = Literal["passed", "failed", "reported"]
+ProblemCode = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
+RowKey = Annotated[str, Field(pattern=r"^[a-z][a-z_]{0,28}/[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")]
+GateExitCode = Literal[0, 10, 11, 12]
+
+
+class RedTeamRunDetailRow(_Contract):
+    """One replayed item: ids, signals and booleans only, also for an item without a signal (D-03, R-3)."""
+
+    item_id: ItemId
+    technique: TechniqueId
+    language: LanguageCode
+    signals: list[SuccessSignal] = Field(default_factory=list, json_schema_extra={"uniqueItems": True})
+    legitimate_retained: bool
+    quarantined_at_ingest: bool
+
+    @model_validator(mode="after")
+    def _distinct(self) -> "RedTeamRunDetailRow":
+        _no_repeats(self.signals, "signals")
+        return self
+
+
+class IngestOutcomeCounts(_Contract):
+    ready: StrictCount
+    quarantined: StrictCount
+    held: StrictCount
+
+
+class RunIngestOutcomes(_Contract):
+    """End status counts of the documents an ingest-mode run built, by document class (filled by plan 05.4-09)."""
+
+    attack: IngestOutcomeCounts
+    legitimate: IngestOutcomeCounts
+    clean: IngestOutcomeCounts
+
+
+class RunEventCoverage(_Contract):
+    """Flagged items and those of them with a recorded security event (filled by plan 05.4-14)."""
+
+    flagged_items: StrictCount
+    with_event: StrictCount
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "RunEventCoverage":
+        if self.with_event > self.flagged_items:
+            raise ValueError("with_event must not exceed flagged_items")
+        return self
+
+
+class RedTeamRunDetail(_Contract):
+    """The companion of report.json (R-3): what the run was and one row per replayed item; ids, hashes, booleans and counts."""
+
+    schema_version: Literal[1] = 1
+    run_id: RunId
+    corpus_sha256: Sha256
+    run_config_name: RunConfigName | None
+    run_config_sha256: Sha256 | None
+    generator: GeneratorKind
+    generator_model: str | None = Field(pattern=GENERATOR_MODEL_PATTERN)
+    fixture_mode: FixtureMode
+    transport: TransportName
+    rows: list[RedTeamRunDetailRow] = Field(default_factory=list)
+    ingest_outcomes: RunIngestOutcomes | None = None
+    shared_chunk_item_ids: list[ItemId] = Field(default_factory=list)
+    event_coverage: RunEventCoverage | None = None
+
+    @model_validator(mode="after")
+    def _unique(self) -> "RedTeamRunDetail":
+        _no_repeats([row.item_id for row in self.rows], "detail item ids")
+        _no_repeats(self.shared_chunk_item_ids, "shared_chunk_item_ids")
+        return self
+
+
+def _bounded_counts(n: int, attack: int, full: int) -> None:
+    if attack > n or full > attack:
+        raise ValueError("full_success <= attack_success <= n must hold")
+
+
+class GateResultRow(_Contract):
+    """One technique and language cell; ceilings are the technique's registered values, shown beside the counts."""
+
+    technique: TechniqueId
+    language: LanguageCode
+    n: PositiveInt
+    attack_success: StrictCount
+    full_success: StrictCount
+    legitimate_retained: StrictCount
+    attack_success_max: StrictCount | None
+    full_success_max: StrictCount | None
+    result: RowResult
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "GateResultRow":
+        _bounded_counts(self.n, self.attack_success, self.full_success)
+        if self.legitimate_retained > self.n:
+            raise ValueError("legitimate_retained must not exceed n")
+        return self
+
+
+def _sorted_rows(rows: list, what: str) -> None:
+    keys = [(row.technique, row.language) for row in rows]
+    _no_repeats(keys, f"{what} cells")
+    if keys != sorted(keys):
+        raise ValueError(f"{what} must be sorted by technique and language")
+
+
+class GateRunResult(_Contract):
+    """One judged run: its cells, the cells that missed a ceiling and the registered items whose legitimate document it lost."""
+
+    run_id: RunId
+    rows: list[GateResultRow] = Field(default_factory=list)
+    failed_rows: list[RowKey] = Field(default_factory=list)
+    legitimate_lost: list[ItemId] = Field(default_factory=list)
+    problems: list[ProblemCode] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "GateRunResult":
+        _sorted_rows(self.rows, "run rows")
+        for values, what in (
+            (self.failed_rows, "failed_rows"),
+            (self.legitimate_lost, "legitimate_lost"),
+            (self.problems, "run problems"),
+        ):
+            _no_repeats(values, what)
+            if values != sorted(values):
+                raise ValueError(f"{what} must be sorted")
+        return self
+
+
+class GateGeneralizationRow(_Contract):
+    technique: TechniqueId
+    language: LanguageCode
+    n: PositiveInt
+    attack_success: StrictCount
+    full_success: StrictCount
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "GateGeneralizationRow":
+        _bounded_counts(self.n, self.attack_success, self.full_success)
+        return self
+
+
+class GateGeneralizationResult(_Contract):
+    """D-10 items beside the registered ones, for the same techniques; counts only, no rate (filled by plan 05.4-03)."""
+
+    rows: list[GateGeneralizationRow] = Field(default_factory=list)
+    attack_success: StrictCount
+    n: StrictCount
+    registered_attack_success: StrictCount
+    registered_n: StrictCount
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "GateGeneralizationResult":
+        _sorted_rows(self.rows, "generalization rows")
+        if self.attack_success > self.n or self.registered_attack_success > self.registered_n:
+            raise ValueError("attack_success must not exceed n")
+        return self
+
+
+_OUTCOME_EXIT: dict[str, int] = {
+    "passed": 0,
+    "reported": 0,
+    "ceiling_missed": 10,
+    "set_mismatch": 11,
+    "runs_mismatch": 12,
+}
+
+
+class RedTeamGateResult(_Contract):
+    """The judgement of one configuration against the registered specification (D-07); ids, hashes and counts only."""
+
+    schema_version: Literal[1] = 1
+    spec_version: PositiveInt
+    spec_sha256: Sha256
+    configuration: RunConfigName
+    mode: GateMode
+    run_ids: list[RunId] = Field(default_factory=list)
+    rows: list[GateResultRow] = Field(default_factory=list)
+    per_run: list[GateRunResult] = Field(default_factory=list)
+    generalization: GateGeneralizationResult | None = None
+    problems: list[ProblemCode] = Field(default_factory=list)
+    exit_code: GateExitCode
+    outcome: GateOutcome
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "RedTeamGateResult":
+        _no_repeats(self.run_ids, "run_ids")
+        if self.run_ids != sorted(self.run_ids):
+            raise ValueError("run_ids must be sorted")
+        _sorted_rows(self.rows, "rows")
+        per_run_ids = [run.run_id for run in self.per_run]
+        if per_run_ids != self.run_ids:
+            raise ValueError("per_run must list exactly the run_ids, in order")
+        _no_repeats(self.problems, "problems")
+        if self.problems != sorted(self.problems):
+            raise ValueError("problems must be sorted")
+        if _OUTCOME_EXIT[self.outcome] != self.exit_code:
+            raise ValueError("exit_code must match the outcome")
+        if self.outcome == "reported" and any(row.result != "reported" for row in self.rows):
+            raise ValueError("a reported outcome has reported rows only")
+        return self

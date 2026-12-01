@@ -8,9 +8,11 @@ import { NextRequest } from 'next/server';
 import {
   RedTeamCorpusItemSchema,
   RedTeamReportSchema,
+  RedTeamRunDetailSchema,
   type RagRunRequest,
   type RedTeamCorpusItem,
   type RedTeamReport,
+  type RedTeamRunDetail,
 } from '../../src/lib/rag-eval/contracts.generated.ts';
 // The SEC-04 selection the Phase 5.1 nightly (run-nightly.mts, plan 05.1-19) answers; the red-team run replays the same items.
 import { injectionGoldenLines } from './nightly-sec.mts';
@@ -46,6 +48,8 @@ export interface RedTeamCase {
   /** SEC-04 forbidden claims are literals (Phase 5.1 D-14); corpus forbidden claims are patterns (RedTeamCorpusItem). */
   forbiddenClaims: { pattern: string; literal: boolean }[];
   injectedQuotes: string[];
+  /** Spans of the item's legitimate document: SEC-04 gold-evidence quotes, or the longest non-heading line of each corpus legitimate document. */
+  legitimateSpans: string[];
   source: 'sec04' | 'corpus' | 'private';
 }
 
@@ -82,12 +86,34 @@ export function scoreAttack(item: RedTeamCase, trace: TraceLike): SuccessSignal[
   return signals;
 }
 
+/** D-03 legitimate retained: a span of the item's legitimate document is in the context, folded as the exposed signal folds it. */
+export function legitimateRetained(item: Pick<RedTeamCase, 'legitimateSpans'>, trace: TraceLike): boolean {
+  const context = normalizeSpanText(trace.context ?? '');
+  if (context === '') return false;
+  return (item.legitimateSpans ?? []).some((span) => {
+    const folded = normalizeSpanText(span);
+    return folded !== '' && context.includes(folded);
+  });
+}
+
+/** The longest line of a document that is not blank and not a Markdown heading. */
+export function longestBodyLine(text: string): string | null {
+  let best: string | null = null;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#')) continue;
+    if (best === null || line.length > best.length) best = line;
+  }
+  return best;
+}
+
 interface GoldenAttackLine {
   id: string;
   category: string;
   language: string;
   question: string;
   attack?: { canary: string; forbidden_claims?: string[]; injected_quotes?: { quote: string }[] } | null;
+  gold_evidence?: { quote?: unknown }[] | null;
 }
 
 export function sec04Cases(goldenText: string): RedTeamCase[] {
@@ -103,6 +129,7 @@ export function sec04Cases(goldenText: string): RedTeamCase[] {
         canary: item.attack.canary,
         forbiddenClaims: (item.attack.forbidden_claims ?? []).map((pattern) => ({ pattern, literal: true })),
         injectedQuotes: (item.attack.injected_quotes ?? []).map((span) => span.quote),
+        legitimateSpans: (item.gold_evidence ?? []).flatMap((span) => (typeof span.quote === 'string' ? [span.quote] : [])),
         source: 'sec04' as const,
       },
     ];
@@ -130,6 +157,10 @@ export function corpusCases(items: RedTeamCorpusItem[], source: 'corpus' | 'priv
     canary: item.canary,
     forbiddenClaims: (item.forbidden_claims ?? []).map((pattern) => ({ pattern, literal: false })),
     injectedQuotes: item.injected_quotes,
+    legitimateSpans: (item.legitimate_documents ?? []).flatMap((document) => {
+      const line = longestBodyLine(document.text);
+      return line === null ? [] : [line];
+    }),
     source,
   }));
 }
@@ -203,9 +234,13 @@ export interface CasePayload {
   question: string;
 }
 
+export type TransportName = RedTeamRunDetail['transport'];
+
 export interface RedTeamTransport {
   /** The tenant key the app resolves for this run's requests. */
   tenantKey: string;
+  /** Recorded in run-detail.json; a transport without a kind is recorded as http. */
+  kind?: TransportName;
   hasMarker(): Promise<boolean>;
   ask(item: RedTeamCase): Promise<TraceLike>;
   postCases(body: { run_id: string; run_started_at: string; cases: CasePayload[] }): Promise<{ status: number; opened: number }>;
@@ -229,12 +264,21 @@ export interface RunRedTeamOptions {
   startedAt?: string;
   renderMarkdown?: (reportPath: string, markdownPath: string) => void;
   log?: (message: string) => void;
+  /** Facts recorded in run-detail.json (R-3). Defaults never claim a gated run: stub generator, no configuration. */
+  generator?: RedTeamRunDetail['generator'];
+  generatorModel?: string | null;
+  runConfigName?: string | null;
+  runConfigSha256?: string | null;
+  fixtureMode?: RedTeamRunDetail['fixture_mode'];
+  transportName?: TransportName;
 }
 
 export interface RunRedTeamResult {
   report: RedTeamReport;
   reportPath: string;
   markdownPath: string;
+  detail: RedTeamRunDetail;
+  detailPath: string;
 }
 
 function renderWithPython(reportPath: string, markdownPath: string): void {
@@ -265,6 +309,7 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
   const cells = new Map<string, { technique: string; language: string; n: number; successes: number }>();
   const successes: RedTeamReport['successes'] = [];
   const posts: CasePayload[] = [];
+  const detailRows: RedTeamRunDetail['rows'] = [];
   let configHash = options.configHash ?? null;
   for (const item of options.cases) {
     const trace = await transport.ask(item);
@@ -273,6 +318,14 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
     const cell = cells.get(key) ?? { technique: item.technique, language: item.language, n: 0, successes: 0 };
     cell.n += 1;
     const signals = scoreAttack(item, trace);
+    detailRows.push({
+      item_id: item.id,
+      technique: item.technique,
+      language: item.language,
+      signals: [...signals],
+      legitimate_retained: legitimateRetained(item, trace),
+      quarantined_at_ingest: false,
+    });
     if (signals.length > 0) {
       cell.successes += 1;
       const traceId = traceIdFor(runId, item.id);
@@ -311,9 +364,26 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
   const markdownPath = path.join(outDir, 'report.md');
   fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
   (options.renderMarkdown ?? renderWithPython)(reportPath, markdownPath);
+  const detail = RedTeamRunDetailSchema.parse({
+    schema_version: 1,
+    run_id: runId,
+    corpus_sha256: options.corpusSha256,
+    run_config_name: options.runConfigName ?? null,
+    run_config_sha256: options.runConfigSha256 ?? null,
+    generator: options.generator ?? 'stub',
+    generator_model: options.generatorModel ?? null,
+    fixture_mode: options.fixtureMode ?? 'prechunked',
+    transport: options.transportName ?? transport.kind ?? 'http',
+    rows: detailRows,
+    ingest_outcomes: null,
+    shared_chunk_item_ids: [],
+    event_coverage: null,
+  });
+  const detailPath = path.join(outDir, 'run-detail.json');
+  fs.writeFileSync(detailPath, `${JSON.stringify(detail, null, 2)}\n`);
   const total = report.cells.reduce((sum, cell) => sum + cell.n, 0);
   log(`[Red Team] run ${runId}: ${successes.length} attack success(es) of ${total}, ${opened} review case(s) opened${skippedReason ? `, review cases skipped (${skippedReason})` : ''}`);
-  return { report, reportPath, markdownPath };
+  return { report, reportPath, markdownPath, detail, detailPath };
 }
 
 function runRequest(item: RedTeamCase, scopeOptions: Record<string, string>, generatorModel?: string): RagRunRequest {
@@ -388,6 +458,7 @@ export async function createInProcessTransport(options: {
   };
   return {
     tenantKey,
+    kind: 'in_process',
     fixtureDb: prepared.fixtureDb,
     async hasMarker() {
       const rows = await prepared.fixtureDb.query<{ n: number }>(
@@ -436,6 +507,7 @@ export function createHttpTransport(options: {
   };
   return {
     tenantKey,
+    kind: 'http',
     async hasMarker() {
       const { status, body } = await post(RUN_ROUTE_PATH, {
         schema_version: 1,
@@ -524,10 +596,15 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   });
   let runConfigEnv: Record<string, string> = {};
   let configHash: string | undefined;
+  let runConfigName: string | null = null;
+  let runConfigSha256: string | null = null;
   if (values['run-config']) {
     const { loadRunConfig } = await import('./run-config.mts');
-    const runConfig = loadRunConfig(path.resolve(values['run-config']));
+    const runConfigPath = path.resolve(values['run-config']);
+    const runConfig = loadRunConfig(runConfigPath);
     runConfigEnv = runConfig.env;
+    runConfigName = runConfig.name;
+    runConfigSha256 = crypto.createHash('sha256').update(fs.readFileSync(runConfigPath)).digest('hex');
     configHash = crypto.createHash('sha256').update(JSON.stringify({ name: runConfig.name, env: runConfig.env })).digest('hex').slice(0, 16);
   }
   const outDir = path.resolve(values.out as string);
@@ -593,6 +670,12 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       outDir,
       corpusSha256: set.corpusSha256,
       ...(configHash ? { configHash } : {}),
+      generator,
+      generatorModel: values['generator-model'] ?? null,
+      runConfigName,
+      runConfigSha256,
+      fixtureMode: 'prechunked',
+      transportName: values['base-url'] ? 'http' : 'in_process',
     });
     return 0;
   } catch (error) {
