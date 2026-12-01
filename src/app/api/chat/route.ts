@@ -21,6 +21,9 @@ import {
   createCitationSession,
   buildAliasMap,
   buildCalculateTool,
+  calcBlocksFromRetrieval,
+  calcFallbackLanguages,
+  calcToolSources,
   CALCULATE_TOOL_NAME,
   createCalcTraceHolder,
   createCalcCheckSink,
@@ -4064,7 +4067,11 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
         if (Object.prototype.hasOwnProperty.call(allTools, CALCULATE_TOOL_NAME)) {
           console.log('[Calc]', { origin: 'tool', offered: false, reason: 'name_collision' });
         } else {
-          allTools[CALCULATE_TOOL_NAME] = buildCalculateTool({ aliases: calcOffer.aliases, holder: calcHolder });
+          allTools[CALCULATE_TOOL_NAME] = buildCalculateTool({
+            aliases: calcOffer.aliases,
+            holder: calcHolder,
+            sources: calcToolSources(calcBlocksFromRetrieval(retrievalResult), calcQuestion, answerTurn.answerLanguage ?? ''),
+          });
         }
       }
 
@@ -4437,7 +4444,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             ? {
                 calcCheck: {
                   holder: calcHolder,
-                  blocks: calcEvidenceBlocks.map((block) => ({ alias: block.alias ?? '', text: block.text })),
+                  blocks: calcBlocksFromRetrieval({ ...retrievalResult, blocks: calcEvidenceBlocks }),
+                  fallbackLanguages: calcFallbackLanguages(),
                   question: calcQuestion,
                   offered: true,
                   sink: calcCheckSink,

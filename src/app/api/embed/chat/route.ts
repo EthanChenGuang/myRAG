@@ -90,6 +90,8 @@ import {
   routeModel,
   type ModelRouteTrace,
   type RequestedModelResolution,
+  calcBlocksFromRetrieval,
+  calcFallbackLanguages,
 } from '@/lib/rag';
 
 // Use Node.js runtime instead of Edge
@@ -868,7 +870,8 @@ export async function POST(request: NextRequest) {
           ? {
               calcCheck: {
                 holder: calcHolder,
-                blocks: calcEvidenceBlocks.map((block) => ({ alias: block.alias ?? '', text: block.text })),
+                blocks: calcBlocksFromRetrieval({ ...retrievalResult, blocks: calcEvidenceBlocks }),
+                fallbackLanguages: calcFallbackLanguages(),
                 question: queryText,
                 offered: true,
                 sink: calcCheckSink,

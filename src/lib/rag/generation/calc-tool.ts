@@ -1,5 +1,6 @@
 import { tool, type Tool } from 'ai';
 import { CalcRequestSchema, type CalcRequest, type CalcResult } from '@/lib/rag-eval/contracts.generated';
+import { operandsInSources, type OperandSources } from '../calc/check';
 import { evaluateCalc } from '../calc/evaluate';
 import type { CalcTraceHolder } from '../calc/trace-holder';
 
@@ -15,7 +16,14 @@ export interface CalculateToolOptions {
   /** The context-block aliases of this request; a chunk operand must name one of them. */
   aliases: ReadonlySet<string>;
   holder: CalcTraceHolder;
+  /**
+   * 05.2.1 WR-02: the turn's block texts and question. When given, a result whose operands are not written in their named
+   * block (or the question) is rejected as unsourced_operand, whether or not RAG_CALC_CHECK is on.
+   */
+  sources?: OperandSources;
 }
+
+const UNSOURCED: CalcResult = { status: 'rejected', value: null, unit: null, steps: [], reject_reason: 'unsourced_operand' };
 
 const BUILT = new WeakSet<object>();
 
@@ -26,7 +34,8 @@ export function buildCalculateTool(options: CalculateToolOptions): Tool<CalcRequ
     description: DESCRIPTION,
     inputSchema: CalcRequestSchema,
     execute: async (input: CalcRequest): Promise<CalcResult> => {
-      const result = evaluateCalc(input, { aliases });
+      let result = evaluateCalc(input, { aliases });
+      if (result.status === 'ok' && options.sources && !operandsInSources(input, options.sources)) result = { ...UNSOURCED, steps: [] };
       try {
         options.holder.record({ origin: 'tool', request: input, result, anchor_offset: null });
       } catch {

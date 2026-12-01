@@ -38,6 +38,8 @@ export interface CheckInput {
   blockLanguage: (alias: string) => string | null;
   question: string;
   answerLanguage: string;
+  /** WR-03: languages tried, after the answer language, for a block whose language is unknown (the enabled languages). */
+  fallbackLanguages?: readonly string[];
 }
 
 export interface CalcCheckOutcome {
@@ -130,26 +132,49 @@ function operandValues(operand: Request['operands'][number]): Rational[] {
   return [];
 }
 
+/** Where a calculation's operands are looked up: block text and language by alias, the question and its language. */
+export interface OperandSources {
+  blockText: (alias: string) => string | null;
+  blockLanguage: (alias: string) => string | null;
+  question: string;
+  answerLanguage: string;
+  fallbackLanguages?: readonly string[];
+}
+
+/**
+ * D-74 step 2, shared with the calculate tool (05.2.1 WR-02): every operand occurs in its source text. False for an operand
+ * whose block is unknown, whose value is not written in its block or the question, or for a malformed request.
+ */
+export function operandsInSources(request: Request, sources: OperandSources): boolean {
+  try {
+    return operandsLocated({ ...sources, trace: { origin: 'tool', request, result: null, anchor_offset: null }, rawText: '' });
+  } catch {
+    return false;
+  }
+}
+
 /** Every operand occurs in its source text (D-74 step 2). */
 function operandsLocated(input: CheckInput): boolean {
-  const cache = new Map<string, { text: string; numbers: NumberMatch[] }>();
-  const sourceFor = (key: string, text: string, language: string) => {
+  const cache = new Map<string, { text: string; readings: NumberMatch[][] }>();
+  const sourceFor = (key: string, text: string, languages: readonly string[]) => {
     let entry = cache.get(key);
     if (!entry) {
-      entry = { text, numbers: findNumbers(text, numberFormatFor(language)) };
+      entry = { text, readings: [...new Set(languages)].map((language) => findNumbers(text, numberFormatFor(language))) };
       cache.set(key, entry);
     }
     return entry;
   };
+  const unknownBlockLanguages = [input.answerLanguage, ...(input.fallbackLanguages ?? [])];
   for (const operand of input.trace.request.operands) {
-    let source: { text: string; numbers: NumberMatch[] };
+    let source: { text: string; readings: NumberMatch[][] };
     if (operand.source.kind === 'question') {
-      source = sourceFor('question', input.question, input.answerLanguage);
+      source = sourceFor('question', input.question, [input.answerLanguage]);
     } else if (operand.source.kind === 'chunk' && operand.source.alias !== undefined) {
       const alias = operand.source.alias;
       const text = input.blockText(alias);
       if (text === null) return false;
-      source = sourceFor(`block:${alias}`, text, input.blockLanguage(alias) ?? input.answerLanguage);
+      const known = input.blockLanguage(alias);
+      source = sourceFor(`block:${alias}`, text, known ? [known] : unknownBlockLanguages);
     } else {
       return false;
     }
@@ -157,7 +182,9 @@ function operandsLocated(input: CheckInput): boolean {
       if (!source.text.includes(operand.value)) return false;
       continue;
     }
-    for (const value of operandValues(operand)) if (!containsValue(source.numbers, value)) return false;
+    const values = operandValues(operand);
+    // One reading of the block must hold every value of the operand (a block is written in one convention).
+    if (!source.readings.some((numbers) => values.every((value) => containsValue(numbers, value)))) return false;
   }
   return true;
 }

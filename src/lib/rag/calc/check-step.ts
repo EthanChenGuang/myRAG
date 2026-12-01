@@ -34,6 +34,8 @@ export interface RunCalcChecksInput {
   blocks: readonly CalcBlock[];
   question: string;
   answerLanguage: string;
+  /** WR-03: languages tried after the answer language for a block without a language (the enabled languages). */
+  fallbackLanguages?: readonly string[];
 }
 
 export interface CalcChecksOutcome {
@@ -69,7 +71,9 @@ function unsupportedNumber(input: RunCalcChecksInput): NumberMatch | null {
   const language = input.answerLanguage;
   const known = [
     ...findNumbers(input.question, numberFormatFor(language)),
-    ...input.blocks.flatMap((b) => findNumbers(b.text, numberFormatFor(b.language ?? language))),
+    ...input.blocks.flatMap((b) =>
+      (b.language ? [b.language] : [...new Set([language, ...(input.fallbackLanguages ?? [])])]).flatMap((l) => findNumbers(b.text, numberFormatFor(l))),
+    ),
   ];
   for (const m of findNumbers(input.rawText, numberFormatFor(language))) {
     if (isListMarker(input.rawText, m)) continue;
@@ -108,6 +112,7 @@ function checkTraces(input: RunCalcChecksInput): Classified[] {
           blockLanguage: (alias) => blockByAlias.get(alias)?.language ?? null,
           question: input.question,
           answerLanguage: input.answerLanguage,
+          fallbackLanguages: input.fallbackLanguages,
         }),
       );
     } catch {

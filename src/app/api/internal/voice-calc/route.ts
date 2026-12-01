@@ -3,8 +3,11 @@ import { z } from 'zod/v3';
 import { env } from '@/lib/env';
 import {
     createAnswerTurn,
+    calcFallbackLanguages,
+    calcToolSources,
     evaluateCalc,
-    loadVoiceCalcSources,
+    loadVoiceCalcBlocks,
+    operandsInSources,
     MAX_VOICE_CALC_SOURCES,
     readAnswerConfig,
     resolveAccessScope,
@@ -95,17 +98,23 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'knowledge_base_unavailable' }, { status: 503 });
         }
 
-        let texts: Map<string, string>;
+        let blocks: Awaited<ReturnType<typeof loadVoiceCalcBlocks>>;
         try {
-            texts = await loadVoiceCalcSources(access.scope, body.sources, { signal: req.signal });
+            blocks = await loadVoiceCalcBlocks(access.scope, body.sources, { signal: req.signal });
         } catch {
             console.error('[Voice Calc] source read failed', { action: body.action, sources: body.sources.length });
             return NextResponse.json({ error: 'knowledge_base_unavailable' }, { status: 503 });
         }
 
+        const loaded = blocks.length;
+        const language = questionLanguage(body.question);
         if (body.action === 'execute') {
-            const result = evaluateCalc(body.request, { aliases: new Set(texts.keys()) });
-            console.log('[Voice Calc]', { action: 'execute', status: result.status, reason: result.reject_reason, sources: body.sources.length, loaded: texts.size });
+            let result = evaluateCalc(body.request, { aliases: new Set(blocks.map((block) => block.alias)) });
+            // WR-02: an operand value that is not written in its block (or the question) is rejected, as in chat
+            if (result.status === 'ok' && !operandsInSources(body.request, calcToolSources(blocks, body.question, language))) {
+                result = { status: 'rejected', value: null, unit: null, steps: [], reject_reason: 'unsourced_operand' };
+            }
+            console.log('[Voice Calc]', { action: 'execute', status: result.status, reason: result.reject_reason, sources: body.sources.length, loaded });
             return NextResponse.json({ result });
         }
 
@@ -113,15 +122,16 @@ export async function POST(req: NextRequest) {
             traces: body.traces,
             offered: true,
             rawText: body.answer_text,
-            blocks: [...texts].map(([alias, text]) => ({ alias, text })),
+            blocks,
+            fallbackLanguages: calcFallbackLanguages(),
             question: body.question,
-            answerLanguage: questionLanguage(body.question),
+            answerLanguage: language,
         });
         console.log('[Voice Calc]', {
             action: 'check',
             traces: body.traces.length,
             sources: body.sources.length,
-            loaded: texts.size,
+            loaded,
             statuses: outcome.checks.map((c) => c.status),
             corrected: outcome.replacement ? 1 : 0,
         });

@@ -1,0 +1,69 @@
+/**
+ * 05.2.1 WR-03: the calculation blocks of a turn, each with the language of its chunks, so operands are read with the
+ * block's own number format. A block whose chunks carry no language gets null (the check then tries the answer language
+ * and the enabled languages).
+ */
+import { getLanguageSettings } from '../lang/settings';
+import type { CalcBlock } from './check-step';
+
+interface BlockLike {
+  alias: string | null;
+  text: string;
+  isImage: boolean;
+  chunkIds: readonly string[];
+}
+
+interface ChunkLike {
+  chunk_id: string;
+  language?: string | null;
+}
+
+export interface RetrievalLike {
+  blocks?: readonly BlockLike[];
+  relevantChunks?: readonly ChunkLike[];
+  candidates?: readonly ChunkLike[];
+}
+
+export function calcBlocksFromRetrieval(result: RetrievalLike | null | undefined): CalcBlock[] {
+  if (!result?.blocks) return [];
+  const languageById = new Map<string, string>();
+  for (const chunk of [...(result.candidates ?? []), ...(result.relevantChunks ?? [])]) {
+    if (typeof chunk.language === 'string' && chunk.language) languageById.set(chunk.chunk_id, chunk.language);
+  }
+  const out: CalcBlock[] = [];
+  for (const block of result.blocks) {
+    if (block.isImage || !block.alias) continue;
+    let language: string | null = null;
+    for (const id of block.chunkIds) {
+      const found = languageById.get(id);
+      if (found) {
+        language = found;
+        break;
+      }
+    }
+    out.push({ alias: block.alias, text: block.text, language });
+  }
+  return out;
+}
+
+/** WR-03: the enabled languages, tried after the answer language for a block without a language; [] when unconfigured. */
+export function calcFallbackLanguages(): string[] {
+  try {
+    const settings = getLanguageSettings();
+    return settings.configured ? [...settings.languages] : [];
+  } catch {
+    return [];
+  }
+}
+
+/** WR-02: the operand sources the calculate tool checks against, from the turn's calculation blocks. */
+export function calcToolSources(blocks: readonly CalcBlock[], question: string, answerLanguage: string) {
+  const byAlias = new Map(blocks.map((block) => [block.alias, block]));
+  return {
+    blockText: (alias: string) => byAlias.get(alias)?.text ?? null,
+    blockLanguage: (alias: string) => byAlias.get(alias)?.language ?? null,
+    question,
+    answerLanguage,
+    fallbackLanguages: calcFallbackLanguages(),
+  };
+}

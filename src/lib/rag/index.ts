@@ -390,8 +390,11 @@ export { resolveAnswerLanguage, previousTurnLanguage, type AnswerLanguageSource 
 // Phase 5.2.1 D-76, D-87: the voice calculation route and the voice-rag calculation offer and prompt budget.
 export { evaluateCalc } from './calc/evaluate';
 export { runCalcChecks } from './calc/check-step';
+export { calcBlocksFromRetrieval, calcFallbackLanguages, calcToolSources } from './calc/blocks';
+export { operandsInSources } from './calc/check';
 export {
   loadVoiceCalcSources,
+  loadVoiceCalcBlocks,
   voiceCalcSources,
   labelTaggedVoiceContext,
   labelledUntaggedVoiceContext,

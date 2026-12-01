@@ -8,6 +8,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import calcRequestJson from '../../../../rag-sidecar/schemas/CalcRequest.schema.json';
 import { getRagDeps } from '../deps';
+import type { CalcBlock } from './check-step';
 import { scopeAccessFilter } from '../tenant/access';
 import { accessTableFilter, withAccessGroups } from '../tenant/access-filter';
 import { tenantPredicate, type TenantScope } from '../tenant/scope';
@@ -47,9 +48,19 @@ export async function loadVoiceCalcSources(
   sources: readonly VoiceCalcSource[],
   options: LoadVoiceCalcSourcesOptions = {},
 ): Promise<Map<string, string>> {
+  const blocks = await loadVoiceCalcBlocks(scope, sources, options);
+  return new Map(blocks.map((block) => [block.alias, block.text]));
+}
+
+/** WR-03: the voice calculation blocks with each chunk's stored language (null when unknown), in source order. */
+export async function loadVoiceCalcBlocks(
+  scope: TenantScope,
+  sources: readonly VoiceCalcSource[],
+  options: LoadVoiceCalcSourcesOptions = {},
+): Promise<CalcBlock[]> {
   const predicate = tenantPredicate(scope);
   const accessKeys = accessTableFilter(scopeAccessFilter(scope));
-  const out = new Map<string, string>();
+  const out: CalcBlock[] = [];
   const wanted = sources.slice(0, MAX_VOICE_CALC_SOURCES).filter((s) => UUID_RE.test(s.chunk_id));
   if (wanted.length === 0) return out;
   const admin = options.admin === undefined ? getRagDeps().adminClient() : options.admin;
@@ -57,10 +68,10 @@ export async function loadVoiceCalcSources(
   const signal = options.signal ?? new AbortController().signal;
 
   const chunkIds = [...new Set(wanted.map((s) => s.chunk_id.toLowerCase()))];
-  const chunkQuery = current(admin.from('document_chunks').select('id,document_id,content')).in('id', chunkIds);
+  const chunkQuery = current(admin.from('document_chunks').select('id,document_id,content,language')).in('id', chunkIds);
   const chunks = await withAccessGroups(chunkQuery, accessKeys).abortSignal(signal);
   if (chunks.error) throw new Error('[Voice Calc] chunk read failed');
-  const rows = ((chunks.data ?? []) as Array<{ id: string; document_id: string; content: string | null }>).filter(
+  const rows = ((chunks.data ?? []) as Array<{ id: string; document_id: string; content: string | null; language?: string | null }>).filter(
     (row) => typeof row.content === 'string',
   );
   if (rows.length === 0) return out;
@@ -73,11 +84,18 @@ export async function loadVoiceCalcSources(
   if (docs.error) throw new Error('[Voice Calc] document read failed');
   const inScope = new Set(((docs.data ?? []) as Array<{ id: string }>).map((row) => row.id));
 
-  const textById = new Map<string, string>();
-  for (const row of rows) if (inScope.has(row.document_id)) textById.set(row.id.toLowerCase(), row.content as string);
+  const rowById = new Map<string, { text: string; language: string | null }>();
+  for (const row of rows) {
+    if (!inScope.has(row.document_id)) continue;
+    const language = typeof row.language === 'string' && row.language ? row.language : null;
+    rowById.set(row.id.toLowerCase(), { text: row.content as string, language });
+  }
+  const seen = new Set<string>();
   for (const source of wanted) {
-    const text = textById.get(source.chunk_id.toLowerCase());
-    if (text !== undefined && !out.has(source.alias)) out.set(source.alias, text);
+    const row = rowById.get(source.chunk_id.toLowerCase());
+    if (row === undefined || seen.has(source.alias)) continue;
+    seen.add(source.alias);
+    out.push({ alias: source.alias, text: row.text, language: row.language });
   }
   return out;
 }
