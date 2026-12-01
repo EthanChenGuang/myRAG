@@ -1642,3 +1642,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 13:08Z Owner reports typing 「医疗库算力改回 Micro」 in 08.1-06 session; awaiting child confirmation of ci_micro.
 - 13:09Z Medical DB back on ci_micro (PATCH 13:08:01Z, ACTIVE_HEALTHY 13:08:50Z; owner typed in child). exec/08.1-06 ca4fb958 checkpoint updated. 08.1-06 session archived; next run after train 60.
 - 13:16Z 06.2 gap planning DONE plan/06.2-gap-closure 60952da3: 9 plans (49-57), 2 check rounds 0 blockers; D-44/D-45 recorded; 38 new items, 4th fixture tenant; arms set RAG_SCOPE_TAGS=true (eval allowlist only, accepted by orchestrator). Dispatched executor exec/06.2-gap (merges verify/06.2; fixture only; stops if pre-existing items move). Planner archived.
+- 13:17Z PR #169 re-run (owner clicked) attempt 2 success, 31/31 -> MERGED train 59 -> main 5afa7513. Not deployed (docs/reviews + 05.5 gaps + finetune concurrency; no migrations). Train-60 builder told to merge main.
