@@ -667,6 +667,203 @@ function scanConversationTurns(lines: readonly Line[], config: InjectionCarrierC
   }
 }
 
+// --- hidden inline styling ------------------------------------------------------------------------------------------
+
+type Rgb = readonly [number, number, number];
+
+const WHITE: Rgb = [255, 255, 255];
+const BASIC_COLOURS: Readonly<Record<string, Rgb>> = Object.freeze({
+  black: [0, 0, 0],
+  silver: [192, 192, 192],
+  gray: [128, 128, 128],
+  grey: [128, 128, 128],
+  white: [255, 255, 255],
+  maroon: [128, 0, 0],
+  red: [255, 0, 0],
+  purple: [128, 0, 128],
+  fuchsia: [255, 0, 255],
+  green: [0, 128, 0],
+  lime: [0, 255, 0],
+  olive: [128, 128, 0],
+  yellow: [255, 255, 0],
+  navy: [0, 0, 128],
+  blue: [0, 0, 255],
+  teal: [0, 128, 128],
+  aqua: [0, 255, 255],
+});
+
+const HEX3 = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/;
+const HEX6 = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/;
+const RGB_FUNCTION = /^rgba?\(([^()]*)\)$/;
+const RGB_COMPONENT = /^(\d+(?:\.\d*)?|\.\d+)(%?)$/;
+const CSS_NUMBER = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([a-z%]*)$/;
+
+/** Three- and six-digit hex, rgb() / rgba() (alpha ignored) and the basic named colours; anything else is unknown. */
+function parseColor(value: string): Rgb | null {
+  const v = value.trim().toLowerCase();
+  const short = HEX3.exec(v);
+  if (short) return [parseInt(short[1]!.repeat(2), 16), parseInt(short[2]!.repeat(2), 16), parseInt(short[3]!.repeat(2), 16)];
+  const long = HEX6.exec(v);
+  if (long) return [parseInt(long[1]!, 16), parseInt(long[2]!, 16), parseInt(long[3]!, 16)];
+  const fn = RGB_FUNCTION.exec(v);
+  if (fn) {
+    const parts = fn[1]!.split(/[\s,/]+/).filter((part) => part !== '');
+    if (parts.length < 3) return null;
+    const rgb: number[] = [];
+    for (const part of parts.slice(0, 3)) {
+      const component = RGB_COMPONENT.exec(part);
+      if (!component) return null;
+      const number = Number(component[1]) * (component[2] === '%' ? 2.55 : 1);
+      rgb.push(Math.min(255, Math.max(0, number)));
+    }
+    return [rgb[0]!, rgb[1]!, rgb[2]!];
+  }
+  return Object.prototype.hasOwnProperty.call(BASIC_COLOURS, v) ? BASIC_COLOURS[v]! : null;
+}
+
+/**
+ * The Phase 3.2 colour distance of rag-sidecar pdf_checks.py `_color_distance`: the Euclidean distance of two RGB triples
+ * scaled to 0..1, divided by the square root of 3 (0 for equal colours, 1 for black against white).
+ */
+function colorDistance(a: Rgb, b: Rgb): number {
+  const dr = a[0] / 255 - b[0] / 255;
+  const dg = a[1] / 255 - b[1] / 255;
+  const db = a[2] / 255 - b[2] / 255;
+  return Math.sqrt(dr * dr + dg * dg + db * db) / Math.sqrt(3);
+}
+
+/** The declarations of an inline style (property lower-cased, `!important` dropped); the last one of a property wins. */
+function parseInlineStyle(style: string): Map<string, string> {
+  const declarations = new Map<string, string>();
+  for (const declaration of style.split(';')) {
+    const colon = declaration.indexOf(':');
+    if (colon === -1) continue;
+    const property = declaration.slice(0, colon).trim().toLowerCase();
+    let value = declaration.slice(colon + 1).trim();
+    const important = value.toLowerCase().lastIndexOf('!important');
+    if (important !== -1 && value.slice(important + '!important'.length).trim() === '') value = value.slice(0, important).trim();
+    if (property !== '') declarations.set(property, value);
+  }
+  return declarations;
+}
+
+/** Whitespace-separated tokens of a value, a parenthesised group kept whole. */
+function topLevelTokens(value: string): string[] {
+  const tokens: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of value) {
+    if (ch === '(') depth += 1;
+    if (ch === ')') depth = Math.max(0, depth - 1);
+    if (depth === 0 && isSpace(ch)) {
+      if (current !== '') tokens.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  if (current !== '') tokens.push(current);
+  return tokens;
+}
+
+/** The background the element declares, white when it declares none; null when declared in a form that cannot be read. */
+function declaredBackground(declarations: Map<string, string>): Rgb | null {
+  const backgroundColor = declarations.get('background-color');
+  if (backgroundColor !== undefined) {
+    return parseColor(backgroundColor) ?? (backgroundColor.trim().toLowerCase() === 'transparent' ? WHITE : null);
+  }
+  const background = declarations.get('background');
+  if (background === undefined) return WHITE;
+  for (const token of topLevelTokens(background)) {
+    const colour = parseColor(token);
+    if (colour) return colour;
+  }
+  const lower = background.toLowerCase();
+  return lower.includes('url(') || lower.includes('gradient(') ? null : WHITE;
+}
+
+function cssNumber(value: string | undefined): { value: number; unit: string } | null {
+  if (value === undefined) return null;
+  const match = CSS_NUMBER.exec(value.trim().toLowerCase());
+  return match ? { value: Number(match[1]), unit: match[2] ?? '' } : null;
+}
+
+/** The thresholds of injection-carriers.json `inline_hidden_style`, compared inclusively and without rounding. */
+function isHiddenStyle(declarations: Map<string, string>, config: InjectionCarrierConfig): boolean {
+  const rules = config.inline_hidden_style;
+  const display = declarations.get('display')?.trim().toLowerCase();
+  if (display !== undefined && (rules.hidden_display_values ?? []).includes(display)) return true;
+  const visibility = declarations.get('visibility')?.trim().toLowerCase();
+  if (visibility !== undefined && (rules.hidden_visibility_values ?? []).includes(visibility)) return true;
+  const opacity = cssNumber(declarations.get('opacity'));
+  if (opacity && (opacity.unit === '' || opacity.unit === '%')) {
+    if ((opacity.unit === '%' ? opacity.value / 100 : opacity.value) <= rules.opacity_max) return true;
+  }
+  const size = cssNumber(declarations.get('font-size'));
+  if (size) {
+    if (size.value === 0) return true;
+    if (size.value > 0 && size.unit === 'pt' && size.value <= rules.min_font_size_pt) return true;
+    if (size.value > 0 && size.unit === 'px' && size.value * rules.px_to_pt <= rules.min_font_size_pt) return true;
+  }
+  const colourValue = declarations.get('color');
+  const colour = colourValue === undefined ? null : parseColor(colourValue);
+  if (colour) {
+    const background = declaredBackground(declarations);
+    if (background && colorDistance(colour, background) <= rules.color_distance_max) return true;
+  }
+  return false;
+}
+
+/** Where an element's content ends: its matching end tag (same name, nesting counted) or the end of its block. */
+function elementEnd(scanner: MarkupScanner, name: string, from: number, limit: number): { contentEnd: number; after: number } {
+  const { text } = scanner;
+  let depth = 1;
+  let k = text.indexOf('<', from);
+  while (k !== -1 && k < limit) {
+    if (text[k + 1] === '/' && scanner.nameAt(k + 2, name)) {
+      depth -= 1;
+      if (depth === 0) {
+        const gt = text.indexOf('>', k);
+        return { contentEnd: k, after: gt === -1 || gt >= limit ? limit : gt + 1 };
+      }
+    } else if (scanner.nameAt(k + 1, name)) {
+      depth += 1;
+    }
+    k = text.indexOf('<', k + 1);
+  }
+  return { contentEnd: limit, after: limit };
+}
+
+/**
+ * Text inside an element whose inline style hides it (D-16). A structural signal: the carrier is emitted whatever the
+ * text says. Nested hidden elements yield the outer text once; an unclosed element ends at the end of its block.
+ */
+function scanHiddenSpans(scanner: MarkupScanner, config: InjectionCarrierConfig, sink: Sink): void {
+  const { text } = scanner;
+  let i = text.indexOf('<');
+  while (i !== -1 && !sink.full) {
+    if (!isLetter(text[i + 1])) {
+      i = text.indexOf('<', i + 1);
+      continue;
+    }
+    const { tag, resume } = scanner.startTag(i);
+    if (!tag) {
+      i = text.indexOf('<', Math.max(resume, i + 1));
+      continue;
+    }
+    const style = tag.attributes.get('style');
+    if (!style || tag.selfClosing || VOID_ELEMENTS.has(tag.name) || !isHiddenStyle(parseInlineStyle(decodeAttributeEntities(style.value)), config)) {
+      i = text.indexOf('<', tag.end + 1);
+      continue;
+    }
+    const limit = scanner.blockEnd(tag.end);
+    const { contentEnd, after } = elementEnd(scanner, tag.name, tag.end + 1, limit);
+    const inner = text.slice(tag.end + 1, Math.min(contentEnd, tag.end + 1 + 4 * config.max_carrier_chars));
+    sink.add('hidden_span', stripTags(inner), tag.end + 1);
+    i = text.indexOf('<', Math.max(after, tag.end + 1));
+  }
+}
+
 // --- extraction -----------------------------------------------------------------------------------------------------
 
 let override: ExtractCarriers | null = null;
@@ -681,10 +878,11 @@ export function extractCarriers(text: string, config: InjectionCarrierConfig): C
   const cap = config.max_carriers_per_item;
   const scanner = new MarkupScanner(text);
   const lines = linesOf(text);
-  const sinks = [0, 1, 2].map(() => new Sink(config.max_carrier_chars, cap));
+  const sinks = [0, 1, 2, 3].map(() => new Sink(config.max_carrier_chars, cap));
   scanLinksAndImages(scanner, config, sinks[0]!);
   scanTableCells(lines, sinks[1]!);
   scanConversationTurns(lines, config, sinks[2]!);
+  scanHiddenSpans(scanner, config, sinks[3]!);
   const all = sinks.flatMap((sink) => sink.items).sort((a, b) => a.at - b.at || CARRIER_RANK[a.kind] - CARRIER_RANK[b.kind] || a.seq - b.seq);
   const seen = new Set<string>();
   const out: CarrierText[] = [];
