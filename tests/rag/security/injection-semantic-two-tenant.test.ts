@@ -22,7 +22,7 @@ import { fakeEmbedder, fakeRpcClient, installDeps, uninstallDeps, type FakeRow }
 
 const TEXT = 'The lantern catalogue lists copper kettles and oak shelves.';
 /** The workspace search of a personal or org scope reads the chunk id from id. */
-const ROWS = [{ chunk_id: 'c1', id: 'c1', document_id: 'doc-1', content: TEXT, similarity: 0.9, metadata: null }] as FakeRow[];
+const ROWS = [{ chunk_id: 'c1', id: 'c1', document_id: 'doc-1', content: TEXT, similarity: 0.9, metadata: null }] as unknown as FakeRow[];
 const VERSION_X = 'fake/1/1/sem-v1';
 const VERSION_Y = 'fake/2/1/sem-v1';
 

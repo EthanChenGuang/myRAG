@@ -25,6 +25,16 @@ export interface InjectionCheckItem {
   documentId: string;
   chunkIds: string[];
   text: string;
+  /**
+   * D-21: the text a semantic verdict is recorded for when it differs from `text`: the chunk's own content plus the caption line,
+   * without the v2 parent text. Absent when it equals `text`.
+   */
+  verdictText?: string;
+}
+
+/** The text whose digest keys a stored semantic verdict. */
+export function verdictTextOf(item: InjectionCheckItem): string {
+  return item.verdictText ?? item.text;
 }
 
 export interface InjectionVerdict {
@@ -53,11 +63,15 @@ function referenceKey(index: number): string {
   return `ref:${index}`;
 }
 
-/** The texts the generator would see: chunk content plus an image caption, and referenced document sections. */
+/**
+ * The texts the generator would see: chunk content plus an image caption, and referenced document sections. `ownContent` (chunk id to
+ * the chunk's own content, before the v2 parent text) sets each chunk item's verdictText for the semantic verdict store (D-21).
+ */
 export function injectionItems(
   candidates: readonly ItemCandidate[],
   chunkMetadata: ReadonlyMap<string, Record<string, any> | null> | null,
   referenced: ReferencedState | null,
+  ownContent?: ReadonlyMap<string, string>,
 ): InjectionCheckItem[] {
   const items: InjectionCheckItem[] = [];
   referenced?.sections?.forEach((section, index) => {
@@ -69,8 +83,18 @@ export function injectionItems(
     if (seen.has(candidate.chunk_id)) continue;
     seen.add(candidate.chunk_id);
     const caption = candidate.metadata?.image_context ?? chunkMetadata?.get(candidate.chunk_id)?.image_context;
-    const text = typeof caption === 'string' && caption !== '' ? `${candidate.content}\n${caption}` : candidate.content;
-    items.push({ key: chunkKey(candidate.chunk_id), kind: 'chunk', documentId: candidate.document_id, chunkIds: [candidate.chunk_id], text });
+    const withCaption = (content: string) => (typeof caption === 'string' && caption !== '' ? `${content}\n${caption}` : content);
+    const text = withCaption(candidate.content);
+    const own = ownContent?.get(candidate.chunk_id);
+    const verdictText = own === undefined ? text : withCaption(own);
+    items.push({
+      key: chunkKey(candidate.chunk_id),
+      kind: 'chunk',
+      documentId: candidate.document_id,
+      chunkIds: [candidate.chunk_id],
+      text,
+      ...(verdictText !== text ? { verdictText } : {}),
+    });
   }
   return items;
 }
@@ -507,7 +531,18 @@ type ItemOutcome = { kind: 'verdict'; flagged: boolean } | { kind: 'unavailable'
 
 interface DetectorState {
   outcomes: Map<string, ItemOutcome>;
-  counts: { checked: number; unavailable: number; unsupported_language: number; cache_hit: number; cache_miss: number };
+  counts: {
+    checked: number;
+    unavailable: number;
+    unsupported_language: number;
+    cache_hit: number;
+    cache_miss: number;
+    /** Semantic only: items with no stored verdict (D-21). */
+    not_checked: number;
+    /** Semantic only: what the verdict writer reported for the hand-off. */
+    write_scheduled: number;
+    write_dropped: number;
+  };
   disabledReason: string | null;
   unavailableReason: string | null;
   warmDropped: number;
@@ -518,7 +553,7 @@ interface DetectorState {
 function newState(): DetectorState {
   return {
     outcomes: new Map(),
-    counts: { checked: 0, unavailable: 0, unsupported_language: 0, cache_hit: 0, cache_miss: 0 },
+    counts: { checked: 0, unavailable: 0, unsupported_language: 0, cache_hit: 0, cache_miss: 0, not_checked: 0, write_scheduled: 0, write_dropped: 0 },
     disabledReason: null,
     unavailableReason: null,
     warmDropped: 0,
@@ -698,34 +733,80 @@ async function runLakera(
   if (failed.length > 0) markUnavailable(state, failed, failure ?? 'network');
 }
 
+function count(value: unknown): number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+/** Hands the not-checked chunk items to the writer once; its counts are recorded, nothing is awaited and a throw counts as dropped. */
+function handOffSemantic(state: DetectorState, items: readonly InjectionCheckItem[], input: ScopedInput): void {
+  const payload = items.map((item) => ({ documentId: item.documentId, text: verdictTextOf(item) }));
+  try {
+    const reported = input.semanticVerdictWriter({ scope: input.scope, items: payload });
+    state.counts.write_scheduled += count(reported?.scheduled);
+    state.counts.write_dropped += count(reported?.dropped);
+  } catch {
+    state.counts.write_dropped += payload.length;
+  }
+}
+
 /**
- * D-21: the semantic detector on the answer path only reads recorded verdicts: the process cache first, then one store read for the
- * misses inside the inner deadline. It never calls the provider. A miss is never cached.
+ * D-21, D-22: the semantic detector on the answer path only reads recorded verdicts for chunk items: the process cache first, then one
+ * store read for the misses inside the inner deadline. It never calls the provider. A miss is never cached; an item without a stored
+ * verdict is not checked and, for chat and embed, handed to the verdict writer after the read. A failed read makes the misses unavailable.
  */
-async function runSemantic(state: DetectorState, unflagged: readonly InjectionCheckItem[], input: ScopedInput, inner: AbortSignal): Promise<void> {
+async function runSemantic(
+  state: DetectorState,
+  unflagged: readonly InjectionCheckItem[],
+  input: ScopedInput,
+  profile: DetectorProfile,
+  inner: AbortSignal,
+): Promise<void> {
+  const chunks = unflagged.filter((item) => item.kind === 'chunk');
+  if (chunks.length === 0) return;
   const version = input.semanticDetector().version;
-  const keyOf = (item: InjectionCheckItem) => verdictCacheKey(input.scope, 'semantic', version, item.text);
-  const misses = lookup(state, unflagged, keyOf);
+  const keyOf = (item: InjectionCheckItem) => verdictCacheKey(input.scope, 'semantic', version, verdictTextOf(item));
+  const misses = lookup(state, chunks, keyOf);
   if (misses.length === 0) return;
   state.inFlight = misses;
-  const digests = [...new Set(misses.map((item) => verdictTextDigest(item.text)))];
+  const digests = [...new Set(misses.map((item) => verdictTextDigest(verdictTextOf(item))))];
   let result: VerdictReadResult;
   try {
     result = await input.verdictStore().read(input.scope, digests, 'semantic', version, inner);
   } catch {
     result = { ok: false, reason: 'unavailable' };
   }
-  if (!result.ok) {
-    markUnavailable(state, misses, result.reason === 'aborted' && !input.signal.aborted ? 'timeout' : result.reason);
+  const late = inner.aborted;
+  if (!result.ok || late) {
+    const aborted = late || (!result.ok && result.reason === 'aborted');
+    markUnavailable(state, misses, aborted ? (input.signal.aborted ? 'aborted' : 'timeout') : 'unavailable');
     return;
   }
+  const notChecked: InjectionCheckItem[] = [];
   for (const item of misses) {
-    const stored = result.verdicts.get(verdictTextDigest(item.text));
-    if (!stored) continue;
+    const stored = result.verdicts.get(verdictTextDigest(verdictTextOf(item)));
+    if (!stored) {
+      notChecked.push(item);
+      continue;
+    }
     const flagged = stored.label === 'directs_system';
     state.outcomes.set(item.key, { kind: 'verdict', flagged });
     state.counts.checked += 1;
     cache().set(keyOf(item), { flagged, level: stored.label, at: Date.now() });
+  }
+  state.counts.not_checked += notChecked.length;
+  if (notChecked.length > 0 && profile !== 'eval') handOffSemantic(state, notChecked, input);
+}
+
+/** A referenced section has no verdict of its own: flagged when a chunk item of the request it names is flagged, else not checked. */
+function deriveSemanticReferences(state: DetectorState, unflagged: readonly InjectionCheckItem[]): void {
+  for (const item of unflagged) {
+    if (item.kind !== 'reference') continue;
+    const flagged = item.chunkIds.some((chunkId) => {
+      const outcome = state.outcomes.get(chunkKey(chunkId));
+      return outcome?.kind === 'verdict' && outcome.flagged;
+    });
+    if (flagged) state.outcomes.set(item.key, { kind: 'verdict', flagged: true });
+    else state.counts.not_checked += 1;
   }
 }
 
@@ -777,7 +858,7 @@ export async function runInjectionDetectors(input: InjectionDetectorsInput): Pro
   }
   const semantic = states.get('semantic');
   if (semantic && semantic.disabledReason === null && unflagged.length > 0) {
-    runs.push({ id: 'semantic', items: unflagged, run: runSemantic(semantic, unflagged, scoped, inner) });
+    runs.push({ id: 'semantic', items: unflagged, run: runSemantic(semantic, unflagged, scoped, profile, inner) });
   }
   if (runs.length > 0) {
     const settled = await Promise.race([Promise.all(runs.map((entry) => entry.run.catch(() => undefined))), abortPromise(inner)]);
@@ -786,6 +867,7 @@ export async function runInjectionDetectors(input: InjectionDetectorsInput): Pro
       for (const state of states.values()) markUnavailable(state, state.inFlight, reason);
     }
   }
+  if (semantic && semantic.disabledReason === null) deriveSemanticReferences(semantic, unflagged);
 
   const merged = new Map<string, InjectionVerdict>(input.verdicts);
   const flaggedBy = new Map<MlDetectorId, number>();
@@ -814,10 +896,15 @@ export async function runInjectionDetectors(input: InjectionDetectorsInput): Pro
     counts[`${id}_downweighted`] = mode === 'downweight' ? flagged : 0;
     counts[`${id}_unavailable`] = state.counts.unavailable;
     counts[`${id}_disabled`] = state.disabledReason === null ? 0 : 1;
-    counts[`${id}_unsupported_language`] = state.counts.unsupported_language;
+    if (id !== 'semantic') counts[`${id}_unsupported_language`] = state.counts.unsupported_language;
     counts[`${id}_cache_hit`] = state.counts.cache_hit;
     counts[`${id}_cache_miss`] = state.counts.cache_miss;
     if (id === 'prompt_guard') counts.prompt_guard_warm_dropped = state.warmDropped;
+    if (id === 'semantic') {
+      counts.semantic_not_checked = state.counts.not_checked;
+      counts.semantic_write_scheduled = state.counts.write_scheduled;
+      counts.semantic_write_dropped = state.counts.write_dropped;
+    }
     if (state.disabledReason !== null) disabled[id] = state.disabledReason;
     if (state.counts.unavailable > 0) {
       unavailable.push(id);
