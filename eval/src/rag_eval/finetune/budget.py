@@ -7,6 +7,7 @@ price makes the cost unknown, and a Budget cannot be enforced without both price
 and the false-negative audit of `mine`.
 """
 import math
+import threading
 from dataclasses import dataclass
 
 from rag_sidecar.contracts.finetune import TokenPrice
@@ -61,7 +62,11 @@ def project(usage: Usage, price: TokenPrice) -> Projection:
 
 
 class Budget:
-    """Charges actual usage; would_exceed(estimate) is checked before each call so no call starts past the limit."""
+    """Charges actual usage; would_exceed(estimate) is checked before each call so no call starts past the limit.
+
+    Concurrent callers reserve a call's estimate with try_reserve before it starts and settle it (release the
+    reservation, charge the actual usage) when it ends; every method takes the same lock. Without reservations it
+    behaves exactly as the sequential meter."""
 
     def __init__(self, limit_usd: float, price: TokenPrice):
         if limit_usd is None or not math.isfinite(limit_usd) or limit_usd < 0:
@@ -71,7 +76,9 @@ class Budget:
         self.limit_usd = float(limit_usd)
         self.price = price
         self.spent_usd = 0.0
+        self.reserved_usd = 0.0
         self.usage = Usage()
+        self._lock = threading.RLock()
 
     @property
     def remaining_usd(self) -> float:
@@ -82,10 +89,31 @@ class Budget:
         return self.spent_usd >= self.limit_usd
 
     def would_exceed(self, estimate: Usage) -> bool:
-        return self.spent_usd + (cost_usd(estimate, self.price) or 0.0) > self.limit_usd
+        with self._lock:
+            return self.spent_usd + self.reserved_usd + (cost_usd(estimate, self.price) or 0.0) > self.limit_usd
+
+    def try_reserve(self, estimate: Usage) -> bool:
+        """Reserves the estimate when it fits next to what is spent and reserved; False (nothing reserved) otherwise."""
+        with self._lock:
+            if self.would_exceed(estimate):
+                return False
+            self.reserved_usd += cost_usd(estimate, self.price) or 0.0
+            return True
+
+    def release(self, estimate: Usage) -> None:
+        with self._lock:
+            self.reserved_usd = max(0.0, self.reserved_usd - (cost_usd(estimate, self.price) or 0.0))
+            if self.reserved_usd < 1e-12:
+                self.reserved_usd = 0.0
+
+    def settle(self, estimate: Usage, usage: Usage) -> float:
+        with self._lock:
+            self.release(estimate)
+            return self.charge(usage)
 
     def charge(self, usage: Usage) -> float:
-        cost = cost_usd(usage, self.price) or 0.0
-        self.spent_usd += cost
-        self.usage = self.usage + usage
-        return cost
+        with self._lock:
+            cost = cost_usd(usage, self.price) or 0.0
+            self.spent_usd += cost
+            self.usage = self.usage + usage
+            return cost
