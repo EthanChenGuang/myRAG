@@ -27,7 +27,6 @@ const COMPARE_TAG = 'q62_compare';
 const NOW = new Date('2026-12-01T00:00:00Z');
 const MAX_SUB_QUESTIONS = 4;
 const ENABLED_LANGUAGES = ['zh', 'en', 'it'] as const;
-const EARLY_YEAR = '2024';
 const LATE_YEAR = '2025';
 
 // Registered counts per language and category (06.2-49-GATES.md section E).

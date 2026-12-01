@@ -331,7 +331,7 @@ def test_dropped_part_items_keep_the_terms_their_repair_needs(compare, scripts, 
             continue
         kept = [question["text"] for question in _script(item, scripts)["output"]["questions"]]
         if item.category == "scoped_compound":
-            first_zone, first_unit = _labels(manifest, item.sub_questions[0].gold_spans[0].document)
+            _first_zone, first_unit = _labels(manifest, item.sub_questions[0].gold_spans[0].document)
             omitted_zone, omitted_unit = _labels(manifest, item.sub_questions[-1].gold_spans[0].document)
             assert omitted_unit == first_unit, item.id
             assert not any(omitted_zone in text for text in kept), item.id
