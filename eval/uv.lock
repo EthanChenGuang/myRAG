@@ -1705,6 +1705,7 @@ finetune-data = [
     { name = "anthropic" },
     { name = "httpx" },
     { name = "numpy" },
+    { name = "regex" },
 ]
 fixtures = [
     { name = "reportlab" },
@@ -1736,6 +1737,7 @@ requires-dist = [
     { name = "rag-sidecar", editable = "../rag-sidecar" },
     { name = "ragas", marker = "extra == 'draft'", specifier = "==0.4.4" },
     { name = "ragas", marker = "extra == 'judge'", specifier = "==0.4.4" },
+    { name = "regex", marker = "extra == 'finetune-data'", specifier = "==2026.11.19" },
     { name = "reportlab", marker = "extra == 'fixtures'", specifier = "==5.1.0" },
     { name = "sentence-transformers", extras = ["train"], marker = "extra == 'finetune'", specifier = "==6.2.0" },
     { name = "torch", marker = "extra == 'finetune'", specifier = "==2.15.0", index = "https://download.pytorch.org/whl/cpu" },
