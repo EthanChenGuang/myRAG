@@ -75,6 +75,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_BGE_M3_SERVING` | BGE-M3 serving | enum | `hosted` | `hosted`, `sidecar` | - |
 | `RAG_BGE_M3_VIA` | BGE-M3 hosted route | enum | `deepinfra` | `deepinfra`, `openrouter` | - |
 | `RAG_CAPTION_LANGUAGE` | Image caption language | enum | `en` | `en`, `document` | - |
+| `RAG_CHUNKING_PUBLISH_WRITE` | Chunking profiles written at publish | enum | `live` | `live`, `active` | `RAG_PIPELINE=v2` |
 | `RAG_DOC_ATTRIBUTES` | Document attributes | bool | `false` | - | `RAG_INGEST_PIPELINE=unified` |
 | `RAG_DOC_TRANSLATION` | Document translation | enum | `off` | `off`, `on` | - |
 | `RAG_DOC_TRANSLATION_MODEL` | Translation model | string | (empty) | - | `RAG_DOC_TRANSLATION=on` |
@@ -97,6 +98,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_FT_SLOT_B_QUERY_PROMPT` | Slot B query prompt | string | (empty) | - | `RAG_FINETUNE=on` |
 | `RAG_IDENTIFIER_INDEX` | Identifier index | bool | `false` | - | - |
 | `RAG_INGEST_ASYNC` | Queued ingestion | enum | `off` | `off`, `on` | `RAG_INGEST_PIPELINE=unified` |
+| `RAG_INGEST_EMBED_CHECKPOINT` | Embedding checkpoint | bool | `false` | - | - |
 | `RAG_INGEST_PIPELINE` | Ingest pipeline | enum | `legacy` | `legacy`, `unified` | - |
 | `RAG_INVOICE_LLM_EXTRACT` | Model-assisted invoice extraction | bool | `false` | - | - |
 | `RAG_LANGUAGE_AWARE_INGEST` | Language-aware ingestion | enum | `off` | `off`, `on` | - |
@@ -330,6 +332,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 
 | Variable | Label | Type | Default | Options | Requires |
 | --- | --- | --- | --- | --- | --- |
+| `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS` | Callback read timeout (seconds) | number | `55` | - | - |
 | `RAG_INGEST_JOB_RETENTION_DAYS` | Job retention (days) | number | `90` | - | - |
 | `RAG_INGEST_MAINTENANCE` | Ingestion maintenance | enum | `on` | `on`, `off` | - |
 | `RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS` | Maintenance interval (seconds) | number | `3600` | - | `RAG_INGEST_MAINTENANCE=on` |

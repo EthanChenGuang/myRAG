@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
+import os
 import time
+from collections.abc import Mapping
 from typing import Any, Protocol
 
 import httpx
@@ -27,13 +30,34 @@ logger = logging.getLogger(__name__)
 _DEFAULT_CONNECT_TIMEOUT = 10.0
 _DEFAULT_READ_TIMEOUT = 40.0
 _MAX_CALLBACK_RETRIES = 3
-# A translate slice starts chunks for half its deadline and then finishes the one in flight (one model call, at most 30 s): below the
-# route's 60 s limit, above the default read timeout.
-_TRANSLATE_READ_TIMEOUT = 55.0
 # The advance and parse-external routes run a slice of up to 40 s (ADVANCE_SLICE_MS, PARSE_SLICE_MS) and then finish the step in flight
 # (an embed batch and its chunk write can take tens of seconds): wait longer than the slice, below the routes' 60 s limit. A read timeout
 # equal to the slice aborted the request while the app was still answering, and the app then marked the version failed.
+# A translate slice starts chunks for half its deadline and then finishes the one in flight (one model call, at most 30 s): the same wait.
 _SLICE_READ_TIMEOUT = 55.0
+# RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS overrides both waits (advance, parse-external and translate), for an app whose routes may run
+# longer than 60 s or a database whose chunk write outlasts the slice; unset keeps 55 s.
+CALLBACK_READ_TIMEOUT_ENV = "RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS"
+_MAX_CALLBACK_READ_TIMEOUT = 3600.0
+
+
+def callback_read_timeout(environ: Mapping[str, str] | None = None) -> float:
+    """The read timeout of the slice callbacks: the environment's value in (0, 3600] seconds, else the 55 s default."""
+    raw = (os.environ if environ is None else environ).get(CALLBACK_READ_TIMEOUT_ENV, "").strip()
+    if raw == "":
+        return _SLICE_READ_TIMEOUT
+    try:
+        value = float(raw)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value) or value <= 0 or value > _MAX_CALLBACK_READ_TIMEOUT:
+        logger.warning("%s is not a number of seconds in (0, %d]; using %d", CALLBACK_READ_TIMEOUT_ENV, int(_MAX_CALLBACK_READ_TIMEOUT), int(_SLICE_READ_TIMEOUT))
+        return _SLICE_READ_TIMEOUT
+    return value
+
+
+def _callback_read_timeout_from_env() -> float:
+    return callback_read_timeout()
 
 
 class AppAuthError(Exception):
@@ -91,6 +115,7 @@ class AppClient:
         connect_timeout: float = _DEFAULT_CONNECT_TIMEOUT,
         read_timeout: float = _DEFAULT_READ_TIMEOUT,
         clock: Clock | None = None,
+        callback_read_timeout: float | None = None,
     ) -> None:
         if not app_base_url.strip():
             raise ValueError("app_base_url must not be empty")
@@ -100,6 +125,7 @@ class AppClient:
         timeout = httpx.Timeout(connect=connect_timeout, read=read_timeout, write=read_timeout, pool=connect_timeout)
         self._client = client or httpx.AsyncClient(timeout=timeout)
         self._bucket = token_bucket or TokenBucket(rate_per_second, clock=clock)
+        self._slice_read_timeout = callback_read_timeout if callback_read_timeout is not None else _callback_read_timeout_from_env()
 
     def __repr__(self) -> str:
         return f"AppClient(base_url={self._base_url!r})"
@@ -164,7 +190,7 @@ class AppClient:
         response = await self._call_with_retries(
             f"/api/internal/rag/ingest/jobs/{job_id}/parse-external",
             body,
-            read_timeout=_SLICE_READ_TIMEOUT,
+            read_timeout=self._slice_read_timeout,
         )
         if response.status_code >= 400 and response.status_code != 401:
             if response.status_code < 500:
@@ -179,7 +205,7 @@ class AppClient:
         response = await self._call_with_retries(
             f"/api/internal/rag/ingest/jobs/{job_id}/advance",
             body,
-            read_timeout=_SLICE_READ_TIMEOUT,
+            read_timeout=self._slice_read_timeout,
         )
         if response.status_code == 401:
             raise AppAuthError("callback unauthorized")
@@ -193,7 +219,7 @@ class AppClient:
         response = await self._call_with_retries(
             f"/api/internal/rag/ingest/jobs/{job_id}/translate",
             body,
-            read_timeout=_TRANSLATE_READ_TIMEOUT,
+            read_timeout=self._slice_read_timeout,
         )
         if response.status_code == 401:
             raise AppAuthError("callback unauthorized")

@@ -2,24 +2,24 @@
 gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
-stopped_at: 2026-12-01 state sync from origin/main 3330cc6d (train 58); 847/878 plans have a SUMMARY on main, none only on an exec, verify or quick branch, 31 none; see Blockers/Concerns
+stopped_at: 2026-12-01 state sync on ci/merge-train-60 (train 59b + 11 branches); 856/925 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
 last_updated: "2026-12-01T12:00:00.000Z"
 state_head: 615b4af19e00854f57e0c4b167def024e4591aec
 progress:
-  total_phases: 26
+  total_phases: 27
   completed_phases: 14
-  total_plans: 878
-  completed_plans: 847
+  total_plans: 925
+  completed_plans: 856
 package_legitimacy_03_1_04:
   approved_at: 2026-11-24
   lock_commit: 3e83978e482f67da5ce6d463f39251f3e21e8bf4
   pdfplumber: 0.11.11
   pdfminer_six: 20260107
   ray_data: 2.60.1
-last_activity: 2026-11-30
+last_activity: 2026-12-01
 current_phase: "06.2"
 current_phase_name: Query Layer Additions (4.3, 5.2.1, 6.2, 6.3, 7 still open; see Current Position)
-last_activity_desc: Plan 05.5-12 - Phase 05.5 gates G-01..G-09 pass on fixtures (exec/05.5-12, not merged)
+last_activity_desc: Quick 261201-g6x - Phase 5.2.1 review fixes (CR-01, WR-01..WR-07)
 ---
 
 # Project State
@@ -33,11 +33,11 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 
 ## Current Position
 
-State sync 2026-12-01 (train 59). Source of truth: `*-SUMMARY.md` existence on `origin/main` (3330cc6d, train 58) against the PLAN.md files on main (878). Phase counts are in ROADMAP.md Progress.
+State sync 2026-12-01 (train 60). Source of truth: `*-SUMMARY.md` existence on `ci/merge-train-60` (train 59b plus the 11 train-60 branches) against the PLAN.md files there (925). Train 59 sync: 847/878 on main 3330cc6d (train 58). Phase counts are in ROADMAP.md Progress.
 
-- **SUMMARY on main (847/878):** Phases 1, 2, 3.1, 3.2, 3.2.1, 4, 4.1, 4.1.1, 4.2, 5, 5.1, 5.1.1, 5.5 and 6.1 have a SUMMARY for every plan; the rest are partly done. A SUMMARY does not mean live checks passed (03.1-53 partial, 03.1-54 blocked, 05-26 partial, 05.1.1-23 halted, 05.1-18 and 05.1-25 skipped by owner, 04.1-09 closed-not-flipped, 04-43 live calibration open, 05.5 owner live checks open).
+- **SUMMARY on train 60 (856/925; main 847/878):** Phases 1, 2, 3.1, 3.2, 3.2.1, 4, 4.1, 4.1.1, 4.2, 5, 5.1, 5.1.1, 5.5 and 6.1 have a SUMMARY for every plan; the rest are partly done. A SUMMARY does not mean live checks passed (03.1-53 partial, 03.1-54 blocked, 05-26 partial, 05.1.1-23 halted, 05.1-18 and 05.1-25 skipped by owner, 04.1-09 closed-not-flipped, 04-43 live calibration open, 05.5 owner live checks open).
 - **Done, pending merge (not shipped):** none. No plan without a SUMMARY on main has one on an `exec/*`, `verify/*` or `quick/*` branch.
-- **No SUMMARY anywhere (31):** 03 follow-ups (03-48-FOLLOWUP-SECURITY-RPC, -RPC-2, -SETUP-IDEMPOTENT; their work is recorded under 03-48-SEC-RPC*, -SETUP-IDEMPOTENT summaries), 03.1.1-15, 03.3-26, 04.3-54, 04.4-15, 05.2-40, 05.2.1-25, 05.3-49, 50, 53..59, 06-46, 06.2-13, 33, 06.3-25, 26, 07-22, 23, 26, 29, 32, 33, 50, 56.
+- **No SUMMARY on train 60 (69):** 03.1.1-15, 03.3-26, 04.3-54, 04.4-15, 05.2-40, 05.2.1-25, 05.3-49, 50, 53..69 (60..69 are the checked carry-forward plans), 05.4-01..37 (planned, not started), 06-46, 06.2-33, 06.3-25, 26, 07-32, 33, 50. Train 60 closed 03-48 follow-ups, 06.2-13, 07-22, 23, 26, 29 and 07-56.
 - **Prod state (from `origin/ops/owner-actions` handoff, not verified here):** migrations applied through train 36 (and train 37 on 2026-11-27 ~20:10 UTC per the owner queue); `rag_access_group_settings.enforced = false`. Anything later: unknown.
 - **Phase 3.2 owner approvals (2026-11-25, given in advance):** 03.2-36 approved: python-docx 1.2.0, lxml 6.1.3 and defusedxml 0.7.1 as direct dependencies of the `hidden-text` extra, at the versions already in rag-sidecar/uv.lock. Any other version or package stops and asks again. 03.2-65 approved: the orchestrator applies migrations 0801–0810 to the live project itself through the Supabase tools when the plan is reached. 03.2-53: approved to proceed, but its items need real-world inputs (a LlamaCloud key, real scanned zh/it pages, a real terminal, and native-speaker reviewers). No script or model may mark golden items reviewed, so those items are recorded as not done until the owner supplies them.
 - **Owner rules (2026-11-25):** free options first, ask before paying; give a direct link whenever a key or dashboard setting is needed; merge trains go to main through PRs and merge automatically when the 8 checks pass; phases 3.1.1, 3.2, 4.1, 4.1.1, 4.2, 4.3, 5.1.1, 5.2, 5.3, 6.1 and 6.2 are held until the planning session releases them.
@@ -239,6 +239,9 @@ None yet.
 | 261128-w5v | General-site test corpus research (public documents and questions) | 2026-11-28 | 01dc1466 | [261128-w5v-general-test-corpus-research-public-gene](./quick/261128-w5v-general-test-corpus-research-public-gene/) |
 | 261128-woi | Voice keyword fallback speed: one RPC (migration 1016, trigram indexes, access-filter fix), candidates_in/out in stage_counts | 2026-11-29 | 568c49d6 | [261128-woi-voice-keyword-fallback-speed](./quick/261128-woi-voice-keyword-fallback-speed/) |
 | 261129-lgr | Eval-only voice_rank_candidates on voice-entry traces (unblocks 04.4-25); voice payload and logs unchanged | 2026-11-29 | deb66237 | [261129-lgr-voice-trace-candidates](./quick/261129-lgr-voice-trace-candidates/) |
+| 261201-g6x | Phase 5.2.1 review fixes: CR-01, WR-01..WR-07 (T-54/T-55/T-SC deferred to owner) | 2026-12-01 | 0f209706 | [261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07](./quick/261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07/) |
+| 261201-prc | Plan reconcile (docs only): SUMMARYs for 03-48 follow-ups (superseded-by-evidence), 07-22/23/26/29 (retired), 07-56 (both live projects ready) | 2026-12-01 | see `git log` on quick/plan-reconcile | [quick/plan-reconcile](./phases/) |
+| 261201-hns | 04.4 verification gap closure: gates re-run on 533/681 (b FAIL, D-53a item only), record + AGENTS.md + security 20-26 + verification | 2026-12-01 | 0b2e8536 | [261201-hns-04-4-verification-gap-closure](./quick/261201-hns-04-4-verification-gap-closure/) |
 
 ### Roadmap Evolution
 
@@ -247,6 +250,7 @@ None yet.
 - Phase 4.1.1 inserted after Phase 4.1: Domain terminology dictionary in DB, expert-maintained; query expansion, index-time synonyms, zero-result log mining
 - Phase 5.1.1 inserted after Phase 5.1: Feedback loop + real domain test set (pulls EVAL-16/EVAL-17 forward): thumbs, failed-query mining into dictionary, training data and golden set
 - Phase 6.1 inserted after Phase 6: Embedding fine-tuning: synthetic queries, filtering, hard negatives, MNRL, document-level split, re-embed + profile switch
+- Phase 05.4 inserted after Phase 5: Prompt Injection Defense Layer 2: red-team gate registered per technique, existing switches as arms, carrier-aware rules, optional semantic detector (owner decision 2026-11-28) (URGENT)
 
 ## Deferred Items
 

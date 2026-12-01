@@ -222,7 +222,7 @@ def test_generate_default_config_equals_explicit_concurrency_one(tmp_path):
 def test_generate_budget_stop_with_concurrency_matches_sequential(tmp_path):
     probe = generate_tests._config(batch_chars=1000, **generate_tests.PRICED)
     batches = generate.plan_batches(generate.load_chunks(generate_tests._bundle(tmp_path / "probe")), probe)
-    estimate = generate.estimate_batch_usage(batches[0], probe)
+    estimate = generate.worst_case_batch_usage(batches[0], probe)
     per_token = 0.00006 / (estimate.input_tokens + estimate.output_tokens) * 1_000_000
     priced = generate_tests._config(batch_chars=1000, input_price=per_token, output_price=per_token)
     trees = []

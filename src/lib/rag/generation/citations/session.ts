@@ -106,6 +106,11 @@ export interface CitationSession {
   finalModel(): string;
   /** Binds the final context blocks that were sent to the model; null when no context was sent. */
   attach(result: { blocks?: ContextBlock[]; links?: ExtractedURL[]; usedDocuments?: readonly UsedDocument[] } | null): void;
+  /**
+   * 05.2.1 WR-06: keeps only these aliases of the attached map (the blocks the model actually received); a marker for any
+   * other alias is then invalid. No-op without an active strategy.
+   */
+  restrictAliases(keep: ReadonlySet<string>): void;
   /** On a Claude turn the OpenRouter prompt is the fallback prompt, so it carries the alias instruction too. */
   decorateSystemPrompt(prompt: string): string;
   /** D-09: {{context}} becomes the attached-documents sentence, the image captions and the links section; with RAG_CONTEXT_TAGGING the notice, reminder and a documents element wrap them (5.1 D-05). */
@@ -317,6 +322,17 @@ export function createCitationSession(input: CitationSessionInput): CitationSess
         strategy = null;
         logFailure('alias_map_error', { blocks: result?.blocks?.length ?? 0 });
       }
+    },
+    restrictAliases(keep) {
+      if (!strategy || !aliasMap) return;
+      const ordered = aliasMap.ordered.filter((block) => keep.has(block.alias));
+      aliasMap = {
+        ...aliasMap,
+        aliases: new Set(ordered.map((block) => block.alias)),
+        byAlias: new Map(ordered.map((block) => [block.alias, block])),
+        ordered,
+      };
+      parser = createMarkerParser({ aliases: aliasMap.aliases });
     },
     decorateSystemPrompt(prompt) {
       if (strategy !== 'chunk-alias' && strategy !== 'claude-citations') return prompt;

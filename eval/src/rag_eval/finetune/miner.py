@@ -60,7 +60,15 @@ from rag_sidecar.contracts.finetune import (
 
 from rag_eval.bounds import upper_bound
 from rag_eval.finetune import bundle, vectors_io
-from rag_eval.finetune.budget import Budget, estimate_tokens, prices_known
+from rag_eval.finetune.budget import (
+    Budget,
+    BudgetStop,
+    BundleLocked,
+    SpendLedger,
+    bundle_lock,
+    estimate_tokens,
+    prices_known,
+)
 from rag_eval.finetune.concurrency import BudgetedCalls
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.encoders import (
@@ -582,10 +590,6 @@ def round_trip_misses(
     return misses
 
 
-class _BudgetStop(Exception):
-    pass
-
-
 def _judge_batches(items: Sequence[tuple[FinetunePair, FinetuneNegative]], batch_chars: int):
     batch: list[tuple[FinetunePair, FinetuneNegative]] = []
     size = 0
@@ -648,7 +652,7 @@ def run_fn_audit(
             raise LLMOutputInvalid("judge_refs_mismatch")
         answerable += sum(1 for verdict in result.verdicts if verdict.answerable)
     if calls.budget_stopped:
-        raise _BudgetStop()
+        raise BudgetStop()
     bound = upper_bound(answerable, len(sample))
     return FnAudit(
         sampled=len(sample),
@@ -831,7 +835,18 @@ def _print(stream: TextIO, line: str) -> None:
     print(line, file=stream)
 
 
-def run_mine(
+def run_mine(run_dir: Path, **kwargs: Any) -> MineResult:
+    """Holds the bundle lock for the whole run (M2); see _run_mine for the arguments."""
+    err = kwargs.get("err") or sys.stderr
+    try:
+        with bundle_lock(Path(run_dir)):
+            return _run_mine(run_dir, **kwargs)
+    except BundleLocked:
+        _print(err, "[Finetune] mine refused: bundle_locked (another run holds this bundle)")
+        return MineResult(EXIT_FAILED)
+
+
+def _run_mine(
     run_dir: Path,
     *,
     miner: str = "vectors",
@@ -952,7 +967,7 @@ def run_mine(
             from rag_eval.finetune.llm import AnthropicQueryLLM
 
             llm = AnthropicQueryLLM(config)
-        meter = Budget(budget_usd, config.prices.judge)
+        meter = Budget(budget_usd, config.prices.judge, SpendLedger(run_dir, "mine_fn_audit"))
         try:
             audit = run_fn_audit(
                 mined,
@@ -965,10 +980,11 @@ def run_mine(
                 batch_chars=config.generation.batch_chars,
                 max_concurrency=config.max_concurrency,
             )
-        except _BudgetStop:
+        except BudgetStop:
             _print(
                 err,
-                f"[Finetune] mine stopped: budget (spent_usd={meter.spent_usd:.6f}); nothing written",
+                f"[Finetune] mine stopped: budget (spent_usd={meter.spent_usd:.6f} "
+                f"cumulative_spent_usd={meter.cumulative_usd:.6f}); nothing written",
             )
             return MineResult(EXIT_BUDGET)
         except (LLMCallFailed, LLMOutputInvalid) as exc:

@@ -120,12 +120,15 @@ for (const mode of ['multi-tenant', 'single-tenant'] as DeploymentMode[]) {
       languageModule.resetLanguageSettingsForTests();
     }
 
-    /** Sets the access switch and syncs the database flag through the product startup check (D-10). */
+    /**
+     * Sets the access switch and syncs the database flag through the product's explicit sync (D-10). Since the 04.3 review fix H3 a
+     * switch-off startup never lowers the flag; the Config UI sync (syncAccessEnforcementNow) is the operator path that does.
+     */
     async function setAccessSwitch(on: boolean): Promise<void> {
       process.env.RAG_DOC_ACCESS_GROUPS = on ? 'on' : 'off';
       resetModules();
       startupModule.resetAccessStartupForTests();
-      const verdict = await startupModule.verifyAccessGroupsStartup();
+      const verdict = await startupModule.syncAccessEnforcementNow();
       assert.equal(verdict.status, on ? 'ready' : 'off', `access startup: ${verdict.reasons.join(',')}`);
     }
 

@@ -1040,3 +1040,15 @@ def test_st_run_writes_the_same_outputs_shape(tmp_path):
     report = MiningReport.model_validate_json((run_dir / "mining-report.json").read_text())
     assert report.miner == "st" and report.pairs == 10
     assert (run_dir / "train_ntuple.jsonl").is_file() and (run_dir / "train_pairs.jsonl").is_file()
+
+
+def test_m2_mine_refuses_a_bundle_another_run_holds(tmp_path, capsys):
+    from rag_eval.finetune import budget
+
+    run_dir, _ = _write_bundle(tmp_path, n_chunks=10, n_queries=4, split_of=lambda i: "train")
+    config = load_finetune_config()
+    with budget.bundle_lock(run_dir):
+        result = miner.run_mine(run_dir, fixture=True, skip_audit=True, config=config)
+    assert result.exit_code == 1
+    assert "bundle_locked" in capsys.readouterr().err
+    assert not (run_dir / "train_ntuple.jsonl").exists()

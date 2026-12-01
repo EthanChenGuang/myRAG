@@ -321,6 +321,12 @@ const MULTI_RECURSIVE_ORG_POLICIES_OLD_STATE = `
 DROP POLICY IF EXISTS rag_access_groups_restrict ON documents;
 DROP POLICY IF EXISTS rag_access_groups_restrict ON document_chunks;
 DROP POLICY IF EXISTS rag_access_groups_restrict ON document_parents;
+DROP POLICY IF EXISTS rag_access_groups_restrict_update ON documents;
+DROP POLICY IF EXISTS rag_access_groups_restrict_update ON document_chunks;
+DROP POLICY IF EXISTS rag_access_groups_restrict_update ON document_parents;
+DROP POLICY IF EXISTS rag_access_groups_restrict_delete ON documents;
+DROP POLICY IF EXISTS rag_access_groups_restrict_delete ON document_chunks;
+DROP POLICY IF EXISTS rag_access_groups_restrict_delete ON document_parents;
 DROP POLICY "Users can view their organizations" ON organizations;
 DROP POLICY "Users can update organizations" ON organizations;
 DROP POLICY "Users can view org members" ON organization_members;
@@ -605,6 +611,7 @@ multiTenantSuite('existing database after the patch, applied twice', async () =>
   await fixture.db.exec(read('supabase/patches/2026-11-security-review-multi-tenant.sql'));
   await fixture.db.exec(read('supabase/patches/2026-11-security-review-multi-tenant.sql'));
   await fixture.db.exec(read('supabase/migrations/0926_access_rls.multi-tenant.sql'));
+  await fixture.db.exec(read('supabase/migrations/0927_access_review_fixes.multi-tenant.sql'));
   return fixture;
 });
 

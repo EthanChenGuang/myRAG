@@ -201,6 +201,23 @@ export type PreparedRefine =
       render: (blocks: readonly ContextBlock[], drafts: readonly string[], language: string) => string;
     };
 
+/**
+ * 05.2.1 WR-06: when refine does not produce the answer, the model saw the first batch only, so the turn's citation aliases,
+ * blocks and documents are narrowed to that batch. Image blocks and documents with an image stay (source_images unchanged).
+ */
+export function narrowToFirstBatch<D extends { id: string; image_url?: string | null }>(
+  prepared: Extract<PreparedRefine, { kind: 'refine' }>,
+  state: { blocks: readonly ContextBlock[]; usedDocuments: readonly D[] },
+): { aliases: Set<string>; blocks: ContextBlock[]; usedDocuments: D[] } {
+  const first = prepared.batches[0] ?? [];
+  const aliases = new Set(first.flatMap((block) => (block.alias && !block.isImage ? [block.alias] : [])));
+  const firstKeys = new Set(first.map((block) => blockKey(block)));
+  const blocks = state.blocks.filter((block) => block.isImage || firstKeys.has(blockKey(block)));
+  const documentIds = new Set(blocks.map((block) => block.documentId));
+  const usedDocuments = state.usedDocuments.filter((doc) => documentIds.has(doc.id) || Boolean(doc.image_url));
+  return { aliases, blocks, usedDocuments };
+}
+
 export interface PrepareRefineInput {
   /** The context as retrieval assembled it with the enlarged document budget. */
   context: string;

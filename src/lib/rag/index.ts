@@ -390,8 +390,11 @@ export { resolveAnswerLanguage, previousTurnLanguage, type AnswerLanguageSource 
 // Phase 5.2.1 D-76, D-87: the voice calculation route and the voice-rag calculation offer and prompt budget.
 export { evaluateCalc } from './calc/evaluate';
 export { runCalcChecks } from './calc/check-step';
+export { calcBlocksFromRetrieval, calcFallbackLanguages, calcReviewIds, calcToolSources } from './calc/blocks';
+export { operandsInSources } from './calc/check';
 export {
   loadVoiceCalcSources,
+  loadVoiceCalcBlocks,
   voiceCalcSources,
   labelTaggedVoiceContext,
   labelledUntaggedVoiceContext,
@@ -400,7 +403,7 @@ export {
   type VoiceCalcSource,
 } from './calc/voice-sources';
 export { factorFor, promptBudgetConfig } from './context/prompt-budget-config';
-export { prepareRefine, runRefine, splitIntoBatches, swapDocuments } from './context/refine';
+export { prepareRefine, narrowToFirstBatch, runRefine, splitIntoBatches, swapDocuments } from './context/refine';
 export type { PreparedRefine, RefineOutcome, RefineRequest } from './context/refine';
 export { fixedText } from './lang/texts';
 export { identifierSuggestionMessage } from './generation/messages';
