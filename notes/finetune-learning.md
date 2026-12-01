@@ -225,3 +225,15 @@ uv run python scripts/demo_finetune_local.py --skip-run   # 只打印步骤说�
 ## 总复习测验结果（2026-11-30）
 8 题基本全对。需要记住的细节：审计门槛是 15%（不是 16%）；no_duplicates 说的是"同一批"里的重复文本；第 7 课写 `fine-tune bundle reading: better beyond band`（+0.03 > 0.02）；train-role 读到 1 → 写 not run (training guard)、报告数字、不改 bundle、查清后从头重新导出（混进来的是 SELECT 或 VERDICT 文档）。
 课程第 0–8 步和总复习完成；之后等计划 01（决定清单）和计划 08（headroom）的进展，真正执行时一步一步来。
+
+## Resume here（暂停，2026-12-01 约 10:24Z，调度员额度将用完）
+课程：第 0–8 步和总复习已全部讲完；复习手册见 `notes/finetune-course.md`。
+
+调度员报告的执行状态（老师会话未核实）：
+- 临时 headroom：shown；
+- 训练租户已导入 372 / 386 篇 TRAIN 文档；
+- bundle 已导出（9,639 个合格片段）；
+- FT-DATA step 2（generate）已在运行，约 24 / 248 批，现正暂停；
+- owner 须在 2026-12-02 前启动：step 2 续跑、step 3（filter）、step 6（mine + 审计），以赶在 credit 12-03 过期前用上。
+
+下一位老师接手时：先向新调度员核实上述状态和 FT-DATA 上限/抽样规模；每一步仍先讲后做（D-38），owner 说"开始这一步"才执行。
