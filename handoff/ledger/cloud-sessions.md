@@ -1234,3 +1234,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-01 15:00Z owner: future similar jobs use max parallelism; 08.1-15 step 3 stays at 4. Rule added to standing-rules.
 - 2026-12-01 15:09Z 08.1-15 step 3 DONE (15:08Z, exit 0): kept 17787/28561 (15588 train/dev, 2199 test); spend actual awaits settled Console re-read. Owner asked for step 4 「开始第 4 步取向量」 and step 5 「开始第 5 步问题向量，现金，上限 1」 in session 08.1-15 FT-DATA step 2 generate resume (run 3).
 - 2026-12-01 15:15Z owner: Anthropic credit on current org ~$57 (owner reading). If it runs out, owner will switch FT_ANTHROPIC_API_KEY/ANTHROPIC_API_KEY to a second org ($200 promo credit) by editing env vars in the environment settings (never in chat); then add a record note on the paying org for FT-DATA (row E6).
+- 2026-12-01 ~15:20Z owner says step 4/5 starts typed in the 08.1-15 session; step 5 estimate $0.01 certain cash (387,047 tok × $0.02/M via OpenRouter). Running 4→5→6.
