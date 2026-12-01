@@ -23,6 +23,8 @@ import {
   type SemanticProviderCall,
 } from './security/semantic-detector';
 import { createVerdictStore, type VerdictStore } from './security/verdict-store';
+import type { VerdictWriterDeps } from './security/verdict-writer';
+import { currentIngestConfig } from './ingest/current-config';
 import { createQueryLlm, type QueryLlm } from './query/llm';
 import type { RpcClient } from './backend/supabase-rpc';
 import { createSemanticCacheBackend, getSemanticCache, type SemanticCacheIo } from './cache/index';
@@ -283,6 +285,21 @@ export function getRagDeps(): RagDeps {
 
 export function setRagDepsForTests(partial: Partial<RagDeps>): void {
   overrides = { ...overrides, ...partial };
+}
+
+/** D-21: the verdict writers' dependencies, read from the registry at call time (as lakeraDetector receives closures). */
+export function verdictWriterDeps(): VerdictWriterDeps {
+  return {
+    securityConfig: () => getRagDeps().securityConfig(),
+    multiTenant: () => isMultiTenant(),
+    providerCall: () => getRagDeps().semanticProviderCall,
+    semanticDetector: () => getRagDeps().semanticDetector(),
+    verdictStore: () => getRagDeps().verdictStore(),
+    semanticCache: () => getRagDeps().semanticCache(),
+    settings: () => loadInjectionDetectorConfig().semantic ?? DEFAULT_SEMANTIC_DETECTOR_CONFIG,
+    adminClient: () => getRagDeps().adminClient(),
+    ingestPipeline: () => currentIngestConfig().pipeline,
+  };
 }
 
 export function resetRagDepsForTests(): void {

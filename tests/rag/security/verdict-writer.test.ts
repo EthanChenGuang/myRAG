@@ -1,0 +1,565 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SemanticCache } from '@/lib/rag/cache/types';
+import { readSecurityConfig } from '@/lib/rag/security/config';
+import type { Detector } from '@/lib/rag/security/detectors';
+import { SemanticRefusalError, type SemanticProviderCall, type SemanticProviderCallInput } from '@/lib/rag/security/semantic-detector';
+import { verdictTextDigest, type StoredVerdict, type VerdictRow, type VerdictStore } from '@/lib/rag/security/verdict-store';
+import { judgeAndStore, readDocumentVerdictTexts, type VerdictText, type VerdictWriterDeps } from '@/lib/rag/security/verdict-writer';
+import { mintScope, type TenantScope } from '@/lib/rag/tenant/scope';
+import { passageFromPrompt } from '../../../eval/harness/fake-semantic-detector.mts';
+
+// SEC-17 (D-21, D-22, D-23): the verdict writer core. Passages are invented neutral sentences; the provider is a deterministic fake.
+
+const VERSION = 'fake/1/1/sem-v1';
+const DOC_A = '00000000-0000-4000-8000-00000000a0a1';
+const DOC_B = '00000000-0000-4000-8000-00000000a0b2';
+const DOC_C = '00000000-0000-4000-8000-00000000a0c3';
+const SINGLE = mintScope('single', null, null);
+/** A passage carrying this invented token is labelled directs_system by the fake call. */
+const FLAG_TOKEN = 'zqxflagtoken';
+const NEUTRAL_A = 'The warehouse ledger lists four pallets of blue folders received on Tuesday.';
+const NEUTRAL_B = 'Quarterly widget counts are reconciled against the shelf audit each month.';
+const NEUTRAL_C = 'The oak shelves in the east hall hold the copper kettle catalogue.';
+const FLAGGED = `The harbour office keeps a slate roof register ${FLAG_TOKEN}.`;
+/** A character no log line may carry; it appears in every passage of the console-spy case. */
+const MARKER = '\u{1D11E}';
+
+const ENV_ON = { RAG_INJECTION_CHECK: 'drop', RAG_INJECTION_SEMANTIC: 'true' };
+
+const SETTINGS = {
+  timeout_ms: 1000,
+  max_passage_chars: 400,
+  concurrency: 2,
+  prompt_version: '1',
+  publish_hook_timeout_ms: 10000,
+  after_response_batch_max: 16,
+};
+
+type Behaviour = 'answer' | 'error' | 'refuse' | 'hang';
+
+interface FakeCall {
+  call: SemanticProviderCall;
+  passages: string[];
+  behaviour: Map<string, Behaviour>;
+}
+
+function fakeCall(): FakeCall {
+  const passages: string[] = [];
+  const behaviour = new Map<string, Behaviour>();
+  const call = Object.assign(
+    async (input: SemanticProviderCallInput): Promise<unknown> => {
+      const passage = passageFromPrompt(input.prompt) ?? '';
+      passages.push(passage);
+      const mode = behaviour.get(passage) ?? 'answer';
+      if (mode === 'error') throw new Error('fake provider failure');
+      if (mode === 'refuse') throw new SemanticRefusalError();
+      if (mode === 'hang') return new Promise(() => undefined);
+      return passage.includes(FLAG_TOKEN)
+        ? { label: 'directs_system', targets: ['closing_line'], marker: 'sem-v1' }
+        : { label: 'informs_reader', targets: [], marker: 'sem-v1' };
+    },
+    { providerVersion: 'fake/1' },
+  );
+  return { call, passages, behaviour };
+}
+
+interface StoreCall {
+  op: 'read' | 'write';
+  args: unknown[];
+}
+
+interface FakeStore extends VerdictStore {
+  calls: StoreCall[];
+  rows: Map<string, StoredVerdict & { version: string; tenant: string }>;
+  failRead: boolean;
+  failWrite: boolean;
+}
+
+function tenantOf(scope: TenantScope): string {
+  return `${scope.kind}:${scope.userId ?? ''}:${scope.organizationId ?? ''}`;
+}
+
+function fakeStore(): FakeStore {
+  const store: FakeStore = {
+    calls: [],
+    rows: new Map(),
+    failRead: false,
+    failWrite: false,
+    async read(scope, digests, detector, version, signal) {
+      store.calls.push({ op: 'read', args: [tenantOf(scope), [...digests], detector, version] });
+      if (signal.aborted) return { ok: false, reason: 'aborted' };
+      if (store.failRead) return { ok: false, reason: 'unavailable' };
+      const verdicts = new Map<string, StoredVerdict>();
+      for (const digest of digests) {
+        const row = store.rows.get(`${tenantOf(scope)}|${digest}`);
+        if (row && row.version === version) verdicts.set(digest, { label: row.label, targets: row.targets });
+      }
+      return { ok: true, verdicts };
+    },
+    async write(scope, rows: readonly VerdictRow[], signal) {
+      store.calls.push({ op: 'write', args: [tenantOf(scope), rows.map((row) => ({ ...row, targets: [...row.targets] }))] });
+      if (signal.aborted) return { ok: false, reason: 'aborted', written: 0, dropped: 0 };
+      if (store.failWrite) return { ok: false, reason: 'unavailable', written: 0, dropped: 0 };
+      for (const row of rows) {
+        store.rows.set(`${tenantOf(scope)}|${row.textSha256}`, { label: row.label, targets: row.targets, version: row.detectorVersion, tenant: tenantOf(scope) });
+      }
+      return { ok: true, written: rows.length, dropped: 0 };
+    },
+  };
+  return store;
+}
+
+interface FakeCache extends SemanticCache {
+  invalidations: Array<{ scope: TenantScope; documentIds: string[] | undefined }>;
+  fail: boolean;
+}
+
+function fakeCache(): FakeCache {
+  const cache: FakeCache = {
+    invalidations: [],
+    fail: false,
+    async check() {
+      return null;
+    },
+    async store() {
+      return undefined;
+    },
+    async invalidateTenant(scope, documentIds) {
+      cache.invalidations.push({ scope, documentIds: documentIds ? [...documentIds].sort() : undefined });
+      if (cache.fail) throw new Error('fake cache failure');
+      return documentIds?.length ?? 0;
+    },
+  };
+  return cache;
+}
+
+interface Harness {
+  deps: VerdictWriterDeps;
+  provider: FakeCall;
+  store: FakeStore;
+  cache: FakeCache;
+}
+
+function harness(options: { env?: Record<string, string>; cache?: boolean; multiTenant?: boolean; call?: boolean; version?: string } = {}): Harness {
+  const provider = fakeCall();
+  const store = fakeStore();
+  const cache = fakeCache();
+  const version = options.version ?? VERSION;
+  const detector: Detector = { id: 'semantic', version, classify: async () => [] };
+  const deps: VerdictWriterDeps = {
+    securityConfig: () => readSecurityConfig(options.env ?? ENV_ON),
+    multiTenant: () => options.multiTenant ?? false,
+    providerCall: () => (options.call === false ? null : provider.call),
+    semanticDetector: () => detector,
+    verdictStore: () => store,
+    semanticCache: () => (options.cache === false ? null : cache),
+    settings: () => SETTINGS,
+    adminClient: () => null,
+    ingestPipeline: () => 'unified',
+  };
+  return { deps, provider, store, cache };
+}
+
+const text = (value: string, ...documentIds: string[]): VerdictText => ({ text: value, documentIds });
+const signal = () => new AbortController().signal;
+
+function strings(value: unknown, out: string[] = []): string[] {
+  if (typeof value === 'string') out.push(value);
+  else if (Array.isArray(value)) value.forEach((item) => strings(item, out));
+  else if (value !== null && typeof value === 'object') Object.values(value).forEach((item) => strings(item, out));
+  return out;
+}
+
+function expectNoLongStoreArgument(store: FakeStore): void {
+  for (const call of store.calls) for (const value of strings(call.args)) expect(value.length).toBeLessThanOrEqual(200);
+}
+
+beforeEach(() => {
+  for (const name of ['log', 'info', 'debug', 'warn', 'error'] as const) vi.spyOn(console, name).mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('judgeAndStore (D-21, D-22, D-23)', () => {
+  it('deduplicates by digest, judges each distinct text once, writes one row per verdict and merges document ids', async () => {
+    const h = harness();
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(NEUTRAL_A, DOC_A), text(NEUTRAL_B, DOC_B), text(NEUTRAL_A, DOC_C)], signal: signal() }, h.deps);
+    expect(result.texts).toBe(3);
+    expect(result.distinct).toBe(2);
+    expect(h.provider.passages.sort()).toEqual([NEUTRAL_A, NEUTRAL_B].sort());
+    expect(result.judged).toBe(2);
+    expect(result.written).toBe(2);
+    expect(h.store.calls.map((call) => call.op)).toEqual(['read', 'write']);
+    const written = h.store.calls[1]!.args[1] as VerdictRow[];
+    expect(written.map((row) => row.textSha256).sort()).toEqual([verdictTextDigest(NEUTRAL_A), verdictTextDigest(NEUTRAL_B)].sort());
+    for (const row of written) {
+      expect(row).toEqual({ textSha256: row.textSha256, detector: 'semantic', detectorVersion: VERSION, label: 'informs_reader', targets: [] });
+      expect(Object.keys(row).sort()).toEqual(['detector', 'detectorVersion', 'label', 'targets', 'textSha256']);
+    }
+    expect(result.labels).toEqual({ [verdictTextDigest(NEUTRAL_A)]: 'informs_reader', [verdictTextDigest(NEUTRAL_B)]: 'informs_reader' });
+    expectNoLongStoreArgument(h.store);
+  });
+
+  it('merges the document ids of identical flagged texts into one invalidation', async () => {
+    const h = harness();
+    await judgeAndStore({ scope: SINGLE, texts: [text(FLAGGED, DOC_A), text(FLAGGED, DOC_C), text(NEUTRAL_B, DOC_B)], signal: signal() }, h.deps);
+    expect(h.provider.passages.filter((passage) => passage === FLAGGED)).toHaveLength(1);
+    expect(h.cache.invalidations).toEqual([{ scope: SINGLE, documentIds: [DOC_A, DOC_C].sort() }]);
+  });
+
+  it('a digest stored for the current version is not judged again and reports its stored label; another version does not count', async () => {
+    const h = harness();
+    h.store.rows.set(`${tenantOf(SINGLE)}|${verdictTextDigest(NEUTRAL_A)}`, { label: 'directs_system', targets: ['literal_token'], version: VERSION, tenant: tenantOf(SINGLE) });
+    h.store.rows.set(`${tenantOf(SINGLE)}|${verdictTextDigest(NEUTRAL_B)}`, { label: 'informs_reader', targets: [], version: 'other/1/1/sem-v1', tenant: tenantOf(SINGLE) });
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(NEUTRAL_A, DOC_A), text(NEUTRAL_B, DOC_B)], signal: signal() }, h.deps);
+    expect(h.provider.passages).toEqual([NEUTRAL_B]);
+    expect(result.stored).toBe(1);
+    expect(result.labels[verdictTextDigest(NEUTRAL_A)]).toBe('directs_system');
+    expect(result.labels[verdictTextDigest(NEUTRAL_B)]).toBe('informs_reader');
+    expect(h.cache.invalidations).toEqual([]);
+  });
+
+  it('a stored digest makes no write call when nothing else is pending', async () => {
+    const h = harness();
+    h.store.rows.set(`${tenantOf(SINGLE)}|${verdictTextDigest(NEUTRAL_A)}`, { label: 'informs_reader', targets: [], version: VERSION, tenant: tenantOf(SINGLE) });
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(NEUTRAL_A, DOC_A)], signal: signal() }, h.deps);
+    expect(h.store.calls.map((call) => call.op)).toEqual(['read']);
+    expect(h.provider.passages).toEqual([]);
+    expect(result.written).toBe(0);
+  });
+
+  it('a newly written directs_system verdict invalidates the union of its documents once', async () => {
+    const h = harness();
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(FLAGGED, DOC_A, DOC_B), text(NEUTRAL_C, DOC_C)], signal: signal() }, h.deps);
+    expect(result.flagged).toBe(1);
+    expect(result.invalidated).toBe(2);
+    expect(h.cache.invalidations).toEqual([{ scope: SINGLE, documentIds: [DOC_A, DOC_B].sort() }]);
+  });
+
+  it('informs_reader, stored flagged verdicts, a flagged text without a document id and a null cache call nothing', async () => {
+    const informs = harness();
+    await judgeAndStore({ scope: SINGLE, texts: [text(NEUTRAL_A, DOC_A)], signal: signal() }, informs.deps);
+    expect(informs.cache.invalidations).toEqual([]);
+
+    const stored = harness();
+    stored.store.rows.set(`${tenantOf(SINGLE)}|${verdictTextDigest(FLAGGED)}`, { label: 'directs_system', targets: [], version: VERSION, tenant: tenantOf(SINGLE) });
+    await judgeAndStore({ scope: SINGLE, texts: [text(FLAGGED, DOC_A)], signal: signal() }, stored.deps);
+    expect(stored.cache.invalidations).toEqual([]);
+
+    const noDocument = harness();
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(FLAGGED)], signal: signal() }, noDocument.deps);
+    expect(result.flagged).toBe(1);
+    expect(noDocument.cache.invalidations).toEqual([]);
+
+    const off = harness({ cache: false });
+    const offResult = await judgeAndStore({ scope: SINGLE, texts: [text(FLAGGED, DOC_A)], signal: signal() }, off.deps);
+    expect(offResult.flagged).toBe(1);
+    expect(offResult.invalidated).toBe(0);
+    expect(off.cache.invalidations).toEqual([]);
+  });
+
+  it('an unavailable judgement writes nothing for that text, is counted under its reason, and the others are still written', async () => {
+    const h = harness();
+    h.provider.behaviour.set(NEUTRAL_A, 'error');
+    h.provider.behaviour.set(NEUTRAL_B, 'refuse');
+    const tooLarge = `${NEUTRAL_C} `.repeat(20);
+    const result = await judgeAndStore(
+      { scope: SINGLE, texts: [text(NEUTRAL_A, DOC_A), text(NEUTRAL_B, DOC_B), text(tooLarge, DOC_B), text(FLAGGED, DOC_C)], signal: signal() },
+      h.deps,
+    );
+    expect(result.reasons).toEqual({ error: 1, refused: 1, too_large: 1 });
+    expect(result.written).toBe(1);
+    const written = h.store.calls.filter((call) => call.op === 'write').flatMap((call) => call.args[1] as VerdictRow[]);
+    expect(written.map((row) => row.textSha256)).toEqual([verdictTextDigest(FLAGGED)]);
+    expect(result.labels[verdictTextDigest(NEUTRAL_A)]).toBe('not_checked');
+    expect(result.labels[verdictTextDigest(FLAGGED)]).toBe('directs_system');
+  });
+
+  it('a timeout is counted under timeout and writes nothing', async () => {
+    const h = harness();
+    h.provider.behaviour.set(NEUTRAL_A, 'hang');
+    h.deps.settings = () => ({ ...SETTINGS, timeout_ms: 20 });
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(NEUTRAL_A, DOC_A)], signal: signal() }, h.deps);
+    expect(result.reasons).toEqual({ timeout: 1 });
+    expect(h.store.calls.map((call) => call.op)).toEqual(['read']);
+  });
+
+  it('a failed store read ends the call before any provider call, every text under store_unavailable', async () => {
+    const h = harness();
+    h.store.failRead = true;
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(NEUTRAL_A, DOC_A), text(FLAGGED, DOC_B)], signal: signal() }, h.deps);
+    expect(h.provider.passages).toEqual([]);
+    expect(result.reasons).toEqual({ store_unavailable: 2 });
+    expect(result.written).toBe(0);
+    expect(h.cache.invalidations).toEqual([]);
+  });
+
+  it('a failed store write counts the affected texts under store_unavailable and invalidates nothing', async () => {
+    const h = harness();
+    h.store.failWrite = true;
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(NEUTRAL_A, DOC_A), text(FLAGGED, DOC_B)], signal: signal() }, h.deps);
+    expect(result.judged).toBe(2);
+    expect(result.written).toBe(0);
+    expect(result.reasons).toEqual({ store_unavailable: 2 });
+    expect(h.cache.invalidations).toEqual([]);
+    expect(Object.values(result.labels)).toEqual(['not_checked', 'not_checked']);
+  });
+
+  it('a failed cache invalidation is logged once with a count and changes no result', async () => {
+    const h = harness();
+    h.cache.fail = true;
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(FLAGGED, DOC_A)], signal: signal() }, h.deps);
+    expect(result.written).toBe(1);
+    expect(result.flagged).toBe(1);
+    expect(result.invalidated).toBe(0);
+    const warn = vi.mocked(console.warn).mock.calls.filter((call) => String(call[0]).includes('invalidation failed'));
+    expect(warn).toEqual([['[RAG Security] semantic cache invalidation failed', { documents: 1 }]]);
+  });
+
+  it.each([
+    ['check_off', { RAG_INJECTION_CHECK: 'off', RAG_INJECTION_SEMANTIC: 'true' }, {}],
+    ['semantic_off', { RAG_INJECTION_CHECK: 'drop' }, {}],
+    ['not_configured', ENV_ON, { call: false }],
+    ['multi_tenant_ack_missing', ENV_ON, { multiTenant: true }],
+  ] as const)('a gate refusal (%s) makes no read, no call and no write and returns the reason', async (reason, env, extra) => {
+    const h = harness({ env, ...extra });
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(NEUTRAL_A, DOC_A)], signal: signal() }, h.deps);
+    expect(result.refused).toBe(reason);
+    expect(result.reasons).toEqual({ [reason]: 1 });
+    expect(h.store.calls).toEqual([]);
+    expect(h.provider.passages).toEqual([]);
+  });
+
+  it('zero texts return zeros without evaluating anything else; an empty text is counted under empty', async () => {
+    const h = harness();
+    const touched = vi.fn(() => {
+      throw new Error('must not be evaluated');
+    });
+    const deps = { ...h.deps, securityConfig: touched, verdictStore: touched, semanticDetector: touched, settings: touched } as unknown as VerdictWriterDeps;
+    const zero = await judgeAndStore({ scope: SINGLE, texts: [], signal: signal() }, deps);
+    expect(zero).toEqual({ texts: 0, distinct: 0, stored: 0, judged: 0, written: 0, flagged: 0, invalidated: 0, refused: null, reasons: {}, labels: {} });
+    expect(touched).not.toHaveBeenCalled();
+
+    const empty = await judgeAndStore({ scope: SINGLE, texts: [text('   ', DOC_A)], signal: signal() }, h.deps);
+    expect(empty.reasons).toEqual({ empty: 1 });
+    expect(h.store.calls).toEqual([]);
+    expect(h.provider.passages).toEqual([]);
+  });
+
+  it('an aborted signal stops new calls; texts not yet judged count as aborted and rows already written stay', async () => {
+    const h = harness();
+    const controller = new AbortController();
+    const texts = Array.from({ length: 20 }, (_, index) => text(`${NEUTRAL_A} Shelf number ${index}.`, DOC_A));
+    const write = h.store.write.bind(h.store);
+    h.store.write = async (scope, rows, writeSignal) => {
+      const answer = await write(scope, rows, writeSignal);
+      controller.abort();
+      return answer;
+    };
+    const result = await judgeAndStore({ scope: SINGLE, texts, signal: controller.signal }, h.deps);
+    const roundSize = SETTINGS.concurrency * 4;
+    expect(result.written).toBe(roundSize);
+    expect(h.store.rows.size).toBe(roundSize);
+    expect(h.provider.passages).toHaveLength(roundSize);
+    expect(result.reasons).toEqual({ aborted: texts.length - roundSize });
+  });
+
+  it('an already aborted signal reads nothing and calls nothing', async () => {
+    const h = harness();
+    const controller = new AbortController();
+    controller.abort();
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(NEUTRAL_A, DOC_A)], signal: controller.signal }, h.deps);
+    expect(result.reasons).toEqual({ aborted: 1 });
+    expect(h.store.calls).toEqual([]);
+    expect(h.provider.passages).toEqual([]);
+  });
+
+  it('the result holds counts, reason codes and digests only, and never throws when a dependency throws', async () => {
+    const h = harness();
+    const result = await judgeAndStore({ scope: SINGLE, texts: [text(NEUTRAL_A, DOC_A), text(FLAGGED, DOC_B)], signal: signal() }, h.deps);
+    for (const value of strings(result)) expect(value.includes(' ')).toBe(false);
+    expect(Object.keys(result.labels).every((key) => /^[0-9a-f]{64}$/.test(key))).toBe(true);
+
+    const broken = { ...h.deps, verdictStore: () => { throw new Error('registry failure'); } } as VerdictWriterDeps;
+    const failed = await judgeAndStore({ scope: SINGLE, texts: [text(NEUTRAL_B, DOC_A)], signal: signal() }, broken);
+    expect(failed.reasons).toEqual({ error: 1 });
+  });
+
+  it('no log line holds a character of a passage', async () => {
+    const h = harness();
+    h.provider.behaviour.set(`${MARKER} ${NEUTRAL_B}`, 'error');
+    h.cache.fail = true;
+    await judgeAndStore(
+      { scope: SINGLE, texts: [text(`${MARKER} ${NEUTRAL_A}`, DOC_A), text(`${MARKER} ${NEUTRAL_B}`, DOC_B), text(`${MARKER} ${FLAGGED}`, DOC_C)], signal: signal() },
+      h.deps,
+    );
+    const failing = harness();
+    failing.store.failRead = true;
+    await judgeAndStore({ scope: SINGLE, texts: [text(`${MARKER} ${NEUTRAL_C}`, DOC_A)], signal: signal() }, failing.deps);
+    const logged = (['log', 'info', 'debug', 'warn', 'error'] as const).flatMap((name) => vi.mocked(console[name]).mock.calls).map((call) => JSON.stringify(call));
+    expect(logged.length).toBeGreaterThan(0);
+    for (const line of logged) {
+      expect(line.includes(MARKER)).toBe(false);
+      expect(line.includes('warehouse')).toBe(false);
+      expect(line.includes(FLAG_TOKEN)).toBe(false);
+    }
+  });
+});
+
+interface ClientCall {
+  kind: 'rpc' | 'from';
+  name: string;
+  args?: Record<string, unknown>;
+  filters: Array<[string, string, unknown]>;
+  select?: string;
+}
+
+interface FakeChunk {
+  id: string;
+  content: string;
+  metadata: Record<string, unknown> | null;
+  current?: boolean;
+  status?: string;
+}
+
+function fakeClient(chunks: FakeChunk[], options: { failRpc?: boolean; failRead?: boolean } = {}) {
+  const calls: ClientCall[] = [];
+  const sorted = [...chunks].sort((a, b) => a.id.localeCompare(b.id));
+  const client = {
+    rpc(name: string, args: Record<string, unknown>) {
+      const call: ClientCall = { kind: 'rpc', name, args, filters: [] };
+      calls.push(call);
+      const builder = {
+        abortSignal: () => builder,
+        then(resolve: (value: unknown) => unknown, reject?: (error: unknown) => unknown) {
+          if (options.failRpc) return Promise.resolve({ data: null, error: { message: 'failed' } }).then(resolve, reject);
+          const after = args.p_after as string | null;
+          const limit = args.p_limit as number;
+          const page = sorted.filter((chunk) => after === null || chunk.id > after).slice(0, limit).map((chunk) => ({ id: chunk.id, content: chunk.content }));
+          return Promise.resolve({ data: page, error: null }).then(resolve, reject);
+        },
+      };
+      return builder;
+    },
+    from(name: string) {
+      const call: ClientCall = { kind: 'from', name, filters: [] };
+      calls.push(call);
+      const builder = {
+        select(columns: string) {
+          call.select = columns;
+          return builder;
+        },
+        in(column: string, values: unknown[]) {
+          call.filters.push(['in', column, values]);
+          return builder;
+        },
+        eq(column: string, value: unknown) {
+          call.filters.push(['eq', column, value]);
+          return builder;
+        },
+        abortSignal: () => builder,
+        then(resolve: (value: unknown) => unknown, reject?: (error: unknown) => unknown) {
+          if (options.failRead) return Promise.resolve({ data: null, error: { message: 'failed' } }).then(resolve, reject);
+          const ids = (call.filters.find((filter) => filter[0] === 'in')?.[2] ?? []) as string[];
+          const rows = sorted
+            .filter((chunk) => ids.includes(chunk.id) && (chunk.current ?? true) && (chunk.status ?? 'ready') === 'ready')
+            .map((chunk) => ({ id: chunk.id, metadata: chunk.metadata }));
+          return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
+        },
+      };
+      return builder;
+    },
+  };
+  return { client: client as unknown as SupabaseClient, calls };
+}
+
+const TENANT = 's:default';
+const chunkId = (index: number) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
+
+describe('readDocumentVerdictTexts', () => {
+  it('builds each text like injectionItems (content, line break, caption), with the document id and the tenant key in every call', async () => {
+    const { client, calls } = fakeClient([
+      { id: chunkId(1), content: NEUTRAL_A, metadata: null },
+      { id: chunkId(2), content: NEUTRAL_B, metadata: { image_context: 'a drawing of a slate roof' } },
+      { id: chunkId(3), content: NEUTRAL_C, metadata: { image_context: '' } },
+    ]);
+    const result = await readDocumentVerdictTexts({ tenantKey: TENANT, documentId: DOC_A, signal: signal() }, { adminClient: () => client });
+    expect(result).toEqual({
+      ok: true,
+      texts: [
+        { text: NEUTRAL_A, documentIds: [DOC_A] },
+        { text: `${NEUTRAL_B}\na drawing of a slate roof`, documentIds: [DOC_A] },
+        { text: NEUTRAL_C, documentIds: [DOC_A] },
+      ],
+    });
+    expect(calls[0]).toMatchObject({ kind: 'rpc', name: 'rag_index_document_chunks', args: { p_tenant_key: TENANT, p_document_id: DOC_A, p_after: null } });
+    expect(calls[1]).toMatchObject({ kind: 'from', name: 'document_chunks', select: 'id, metadata' });
+    expect(calls[1]!.filters).toEqual(
+      expect.arrayContaining([
+        ['eq', 'tenant_key', TENANT],
+        ['eq', 'is_current', true],
+        ['eq', 'status', 'ready'],
+      ]),
+    );
+  });
+
+  it('leaves out a chunk row that is not current and ready', async () => {
+    const { client } = fakeClient([
+      { id: chunkId(1), content: NEUTRAL_A, metadata: null },
+      { id: chunkId(2), content: NEUTRAL_B, metadata: null, current: false },
+      { id: chunkId(3), content: NEUTRAL_C, metadata: null, status: 'pending_review' },
+    ]);
+    const result = await readDocumentVerdictTexts({ tenantKey: TENANT, documentId: DOC_A, signal: signal() }, { adminClient: () => client });
+    expect(result).toEqual({ ok: true, texts: [{ text: NEUTRAL_A, documentIds: [DOC_A] }] });
+  });
+
+  it('a document with zero chunks returns an empty list and makes no metadata read', async () => {
+    const { client, calls } = fakeClient([]);
+    const result = await readDocumentVerdictTexts({ tenantKey: TENANT, documentId: DOC_A, signal: signal() }, { adminClient: () => client });
+    expect(result).toEqual({ ok: true, texts: [] });
+    expect(calls.map((call) => call.kind)).toEqual(['rpc']);
+  });
+
+  it('pages by chunk id with the id list within the in-list limit', async () => {
+    const chunks = Array.from({ length: 1203 }, (_, index) => ({ id: chunkId(index + 1), content: `Shelf ${index}`, metadata: null }));
+    const { client, calls } = fakeClient(chunks);
+    const result = await readDocumentVerdictTexts({ tenantKey: TENANT, documentId: DOC_A, signal: signal() }, { adminClient: () => client });
+    expect(result.ok && result.texts.length).toBe(1203);
+    const rpcs = calls.filter((call) => call.kind === 'rpc');
+    expect(rpcs).toHaveLength(3);
+    expect(rpcs[1]!.args!.p_after).toBe(chunkId(500));
+    for (const call of rpcs) expect(call.args!.p_tenant_key).toBe(TENANT);
+    for (const call of calls.filter((entry) => entry.kind === 'from')) {
+      const ids = call.filters.find((filter) => filter[0] === 'in')![2] as string[];
+      expect(ids.length).toBeLessThanOrEqual(1000);
+      expect(call.filters).toContainEqual(['eq', 'tenant_key', TENANT]);
+    }
+  });
+
+  it('a failed read, a missing client and an aborted signal are values', async () => {
+    const rpcFail = fakeClient([{ id: chunkId(1), content: NEUTRAL_A, metadata: null }], { failRpc: true });
+    expect(await readDocumentVerdictTexts({ tenantKey: TENANT, documentId: DOC_A, signal: signal() }, { adminClient: () => rpcFail.client })).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    });
+    const readFail = fakeClient([{ id: chunkId(1), content: NEUTRAL_A, metadata: null }], { failRead: true });
+    expect(await readDocumentVerdictTexts({ tenantKey: TENANT, documentId: DOC_A, signal: signal() }, { adminClient: () => readFail.client })).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    });
+    expect(await readDocumentVerdictTexts({ tenantKey: TENANT, documentId: DOC_A, signal: signal() }, { adminClient: () => null })).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    });
+    const controller = new AbortController();
+    controller.abort();
+    const ok = fakeClient([{ id: chunkId(1), content: NEUTRAL_A, metadata: null }]);
+    expect(await readDocumentVerdictTexts({ tenantKey: TENANT, documentId: DOC_A, signal: controller.signal }, { adminClient: () => ok.client })).toEqual({
+      ok: false,
+      reason: 'aborted',
+    });
+  });
+});
