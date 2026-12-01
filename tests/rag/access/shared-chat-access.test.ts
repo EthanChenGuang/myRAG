@@ -412,3 +412,81 @@ describe('shared page and generateMetadata (D-27, UI-SPEC 6.13)', () => {
     expect((await renderPage()).notFound).toBe(false);
   });
 });
+
+describe('H4 (04.3 review): text-only RAG answers without citation metadata', () => {
+  /** The shape the client stores for a default-config RAG answer: answer text and the trace id, nothing cited. */
+  function textOnly(extra: Row = {}): Row {
+    return { id: 'm2', role: 'assistant', content: 'A synthetic answer quoting a record.', metadata: { ragTraceId: 'trace-1', ...extra } };
+  }
+
+  it('refuses to share an answer that records the restricted document only as a used-document id', async () => {
+    seed([textOnly({ usedDocumentIds: [DOC_RESTRICTED] })]);
+    expect(await share()).toEqual({ status: 403, body: { error: 'restricted_content' } });
+  });
+
+  it('denies an anonymous viewer of a shared answer that records the restricted document only as a used-document id', async () => {
+    seed([textOnly({ usedDocumentIds: [DOC_RESTRICTED] })], { shared: true });
+    expect((await readShared()).status).toBe(404);
+    h.cookieUser = MEMBER_A;
+    expect((await readShared()).status).toBe(200);
+  });
+
+  it('fails closed on a RAG answer that records no used-document ids at all (unverifiable)', async () => {
+    seed([textOnly()]);
+    expect((await share()).status).toBe(403);
+    seed([textOnly()], { shared: true });
+    expect((await readShared()).status).toBe(404);
+    h.cookieUser = MEMBER_A;
+    expect((await readShared()).status).toBe(404);
+  });
+
+  it('a RAG answer that used only open documents, or none, shares and reads as today', async () => {
+    seed([textOnly({ usedDocumentIds: [DOC_OPEN] })]);
+    expect((await share()).status).toBe(200);
+    seed([textOnly({ usedDocumentIds: [] })], { shared: true });
+    expect((await readShared()).status).toBe(200);
+  });
+
+  it('a refusal and a plain answer without a trace id stay shareable', async () => {
+    seed([textOnly({ refusal: true }), { id: 'm3', role: 'assistant', content: 'A plain answer.' }]);
+    expect((await share()).status).toBe(200);
+  });
+
+  it('a cited id with no documents row (deleted or purged) fails closed', async () => {
+    seed([citing('00000000-0000-4000-8000-00000000d0ff')]);
+    expect((await share()).status).toBe(403);
+    seed([citing('00000000-0000-4000-8000-00000000d0ff')], { shared: true });
+    expect((await readShared()).status).toBe(404);
+  });
+
+  it('switch off: the unverifiable answer shares as today', async () => {
+    env.RAG_DOC_ACCESS_GROUPS = 'off';
+    seed([textOnly()]);
+    expect((await share()).status).toBe(200);
+  });
+
+  it('usedDocumentIdsMetadata writes ids only while the switch is on, and nothing while it is off', async () => {
+    const { usedDocumentIdsMetadata } = await import('@/lib/chat-share-access');
+    expect(usedDocumentIdsMetadata([DOC_OPEN, DOC_OPEN.toUpperCase(), 'not-a-uuid', 7])).toEqual({ usedDocumentIds: [DOC_OPEN] });
+    expect(usedDocumentIdsMetadata([])).toEqual({ usedDocumentIds: [] });
+    env.RAG_DOC_ACCESS_GROUPS = 'off';
+    expect(usedDocumentIdsMetadata([DOC_OPEN])).toEqual({});
+  });
+
+  it('the client stream reader keeps usedDocumentIds from the finish metadata', async () => {
+    const { extractStreamAnswerMetadata } = await import('@/lib/chat/answer-metadata');
+    const start = extractStreamAnswerMetadata({ ragTraceId: 't' });
+    const finished = extractStreamAnswerMetadata({ ragTraceId: 't', usedDocumentIds: [DOC_RESTRICTED] }, start);
+    expect(finished).toMatchObject({ ragTraceId: 't', usedDocumentIds: [DOC_RESTRICTED] });
+    expect(extractStreamAnswerMetadata({ usedDocumentIds: ['nope'] })).toEqual({});
+  });
+
+  it('the client keeps usedDocumentIds when it stores and reloads a message', async () => {
+    const { toDBMessages, toExtendedMessages } = await import('@/types/chat');
+    const stored = toDBMessages([{ id: 'm2', role: 'assistant', content: 'x', metadata: { ragTraceId: 't', usedDocumentIds: [DOC_RESTRICTED] } }]);
+    expect(stored[0].metadata).toMatchObject({ ragTraceId: 't', usedDocumentIds: [DOC_RESTRICTED] });
+    expect(toExtendedMessages(stored)[0].metadata).toMatchObject({ usedDocumentIds: [DOC_RESTRICTED] });
+    const bad = toDBMessages([{ id: 'm3', role: 'assistant', content: 'x', metadata: { ragTraceId: 't', usedDocumentIds: ['nope'] } }]);
+    expect(bad[0].metadata).toEqual({ ragTraceId: 't' });
+  });
+});

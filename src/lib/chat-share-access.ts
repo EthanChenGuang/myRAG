@@ -45,6 +45,8 @@ export interface SharedChatSource {
 export interface CitedRefs {
   documentIds: string[];
   imageUrls: string[];
+  /** H4: some assistant RAG answer records no used-document ids, so the chat cannot be checked. */
+  unverifiable?: boolean;
 }
 
 export interface CitedDocument {
@@ -88,8 +90,15 @@ function addCitations(out: Set<string>, list: unknown): void {
   }
 }
 
+function addIdList(out: Set<string>, list: unknown): void {
+  if (!Array.isArray(list)) return;
+  for (const entry of list) addId(out, entry);
+}
+
 function addCarrier(ids: Set<string>, urls: Set<string>, carrier: Row | null): void {
   if (!carrier) return;
+  addIdList(ids, carrier.usedDocumentIds);
+  addDocuments(ids, carrier.documentSources);
   addDocuments(ids, carrier.usedDocuments);
   addDocuments(ids, carrier.documents);
   addImages(urls, carrier.source_images);
@@ -98,16 +107,39 @@ function addCarrier(ids: Set<string>, urls: Set<string>, carrier: Row | null): v
 }
 
 /**
- * D-27: the documents a chat names, from citation metadata, used-document and document-reference parts, source images and the citations
+ * H4 (04.3 review): the id-only metadata field the chat route writes on every RAG answer while access groups are on, so the share check
+ * can see which documents a text-only answer used. Empty while the switch is off (no new field, the stream is unchanged).
+ */
+export function usedDocumentIdsMetadata(ids: readonly unknown[]): { usedDocumentIds?: string[] } {
+  if (!accessGroupsEnabled()) return {};
+  const out = new Set<string>();
+  addIdList(out, ids);
+  return { usedDocumentIds: [...out] };
+}
+
+/**
+ * H4: an assistant RAG answer (it carries a trace id and is not a refusal) that records no used-document ids cannot be checked, for
+ * example an answer stored before the field existed. The share check treats it as restricted (fail closed).
+ */
+function unverifiableAnswer(record: Row, metadata: Row | null): boolean {
+  if (record.role !== 'assistant' || !metadata) return false;
+  if (typeof metadata.ragTraceId !== 'string' || metadata.ragTraceId === '' || metadata.refusal === true) return false;
+  return !Array.isArray(metadata.usedDocumentIds);
+}
+
+/**
+ * D-27: the documents a chat names, from citation metadata, used-document ids and document-reference parts, source images and the citations
  * of the chat's answer records. A message without any of these carries nothing that can be checked.
  */
 export function citedDocumentIds(messages: unknown, answerCitations: readonly unknown[] = []): CitedRefs {
   const ids = new Set<string>();
   const urls = new Set<string>();
+  let unverifiable = false;
   for (const message of Array.isArray(messages) ? messages : []) {
     const record = asRecord(message);
     if (!record) continue;
     const metadata = asRecord(record.metadata);
+    if (unverifiableAnswer(record, metadata)) unverifiable = true;
     addCarrier(ids, urls, metadata);
     addCarrier(ids, urls, record);
     for (const key of ['content', 'parts']) {
@@ -122,7 +154,7 @@ export function citedDocumentIds(messages: unknown, answerCitations: readonly un
     }
   }
   for (const citations of answerCitations) addCitations(ids, citations);
-  return { documentIds: [...ids], imageUrls: [...urls] };
+  return { documentIds: [...ids], imageUrls: [...urls], unverifiable };
 }
 
 function dbOf(deps: ShareAccessDeps): ShareAccessDb | null {
@@ -154,6 +186,11 @@ function toCited(row: Row): CitedDocument | null {
 
 const DOCUMENT_COLUMNS = 'id, lineage_id, tenant_key, access_groups, is_current';
 
+/** A cited document the check cannot resolve: no tenant and no label, so it is never labelled all and no viewer sees its tenant. */
+function unresolved(id: string): CitedDocument {
+  return { id, lineageId: `unresolved:${id}`, tenantKey: null, accessGroups: null, isCurrent: true };
+}
+
 /** Every version of every lineage the chat cites; null when a lookup failed (callers fail closed). */
 export async function loadCitedDocuments(chat: SharedChatSource, deps: ShareAccessDeps = {}): Promise<CitedDocument[] | null> {
   const db = dbOf(deps);
@@ -174,7 +211,9 @@ export async function loadCitedDocuments(chat: SharedChatSource, deps: ShareAcce
       for (const chunk of chunks) addId(ids, chunk.document_id);
       if (refs.imageUrls.length > MAX_IMAGE_URLS) throw new Error('too_many');
     }
-    if (ids.size === 0) return [];
+    // H4: an unverifiable answer counts as one restricted document of no tenant, so the share is refused and every viewer is denied.
+    const unknowns: CitedDocument[] = refs.unverifiable ? [unresolved('unverifiable')] : [];
+    if (ids.size === 0) return unknowns;
     if (ids.size > MAX_IDS) throw new Error('too_many');
 
     const named = await rowsOf(db.from('documents').select(DOCUMENT_COLUMNS).in('id', [...ids]).abortSignal(signal));
@@ -183,6 +222,8 @@ export async function loadCitedDocuments(chat: SharedChatSource, deps: ShareAcce
       const doc = toCited(row);
       if (doc) byId.set(doc.id, doc);
     }
+    // 04.3 review (lane E, medium): a cited id with no documents row (deleted or purged) is unknown, and unknown fails closed like restricted.
+    for (const id of ids) if (!byId.has(id)) unknowns.push(unresolved(id));
     const lineages = [...new Set([...byId.values()].map((doc) => doc.lineageId))];
     if (lineages.length > 0) {
       const versions = await rowsOf(db.from('documents').select(DOCUMENT_COLUMNS).in('lineage_id', lineages).abortSignal(signal));
@@ -191,7 +232,7 @@ export async function loadCitedDocuments(chat: SharedChatSource, deps: ShareAcce
         if (doc) byId.set(doc.id, doc);
       }
     }
-    return [...byId.values()];
+    return [...byId.values(), ...unknowns];
   } catch {
     console.warn('[RAG Access] shared chat lookup failed');
     return null;

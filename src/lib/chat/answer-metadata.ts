@@ -60,8 +60,11 @@ export type StreamAnswerMetadata = AnswerTurnMetadata & {
   citations?: CitationRecord[];
   citationStrategy?: AnswerCitationStrategy;
   invalidCitations?: number;
+  /** H4 (04.3 review): ids only, written while access groups are on; the share check reads it from the stored message. */
+  usedDocumentIds?: string[];
 };
 
+const UsedDocumentIdsSchema = z.array(z.string().uuid()).max(200);
 const AnswerIdSchema = z.string().uuid();
 const StrategySchema = CitationRecordSchema.shape.strategy;
 const InvalidCountSchema = z.number().int().gte(0);
@@ -150,6 +153,8 @@ export function extractStreamAnswerMetadata(metadata: unknown, previous: StreamA
   if (source.refusal === true) next.refusal = true;
   const rag = pickRagTurnMetadata(source.rag);
   if (rag) next.rag = rag;
+  const usedDocumentIds = UsedDocumentIdsSchema.safeParse(source.usedDocumentIds);
+  if (usedDocumentIds.success) next.usedDocumentIds = usedDocumentIds.data;
   return { ...next, ...pickCitationFields(source), ...pickTurnFields(source) };
 }
 

@@ -8,7 +8,8 @@ import { createFixtureDatabase, type DeploymentMode } from '../../eval/harness/p
 import { embedText } from '../../eval/harness/fixture-embedder.mts';
 
 // Phase 4.3 plan 23 (SEC-12, D-16, D-19, RESEARCH Pitfall 7): an upload's access label is on the version (and its chunks) before
-// rag_publish_document_version runs, a new version without a choice inherits it, and an explicit choice relabels the whole lineage.
+// rag_publish_document_version runs, a new version without a choice inherits it, and an explicit choice labels only the new version
+// (04.3 review H1; an admin relabel still covers the whole lineage).
 // Fixtures are neutral synthetic sentences.
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -186,20 +187,36 @@ for (const mode of ['single-tenant', 'multi-tenant'] as DeploymentMode[]) {
       assert.equal(audit[0]?.n, 1, 'inheritance writes no audit row');
     });
 
-    test('an explicit everyone choice relabels the whole lineage', async () => {
+    test('H1: an explicit everyone choice labels only the new version; the published restricted versions and their chunks stay restricted', async () => {
       atPublish.length = 0;
+      const before = await rows("SELECT id FROM documents WHERE lineage_id = $1 AND is_current AND status = 'ready'", [lineage]);
+      assert.equal(before.length, 1, 'one published restricted version');
+      const restrictedId = String(before[0]?.id);
       const result = await upload(3, ['all']);
       assert.equal(result.status, 'ready');
       const seen = atPublish.find((entry) => entry.documentId === result.documentId);
       assert.deepEqual(seen?.documentLabel, ['all']);
-      const versions = await rows('SELECT access_groups FROM documents WHERE lineage_id = $1 ORDER BY version', [lineage]);
-      assert.equal(versions.length, 3);
-      for (const row of versions) assert.deepEqual(row.access_groups, ['all']);
-      const chunks = await rows(
-        'SELECT DISTINCT c.access_groups FROM document_chunks c JOIN documents d ON d.id = c.document_id WHERE d.lineage_id = $1',
+      const versions = await rows('SELECT id, version, access_groups FROM documents WHERE lineage_id = $1 ORDER BY version', [lineage]);
+      assert.deepEqual(versions.map((row) => row.access_groups), [[GROUP_KEY], [GROUP_KEY], ['all']]);
+      const restrictedChunks = await rows('SELECT DISTINCT access_groups FROM document_chunks WHERE document_id = $1', [restrictedId]);
+      assert.deepEqual(restrictedChunks.map((row) => row.access_groups), [[GROUP_KEY]], 'the earlier version\'s chunks keep their label');
+      const newChunks = await rows('SELECT DISTINCT access_groups FROM document_chunks WHERE document_id = $1', [result.documentId]);
+      assert.deepEqual(newChunks.map((row) => row.access_groups), [['all']]);
+      const audit = await rows(
+        "SELECT document_id::text AS document_id, before_groups, after_groups FROM rag_access_audit WHERE action = 'document_set' AND lineage_id = $1 ORDER BY created_at DESC LIMIT 1",
         [lineage],
       );
-      assert.deepEqual(chunks.map((row) => row.access_groups), [['all']]);
+      assert.deepEqual(audit, [{ document_id: result.documentId, before_groups: [GROUP_KEY], after_groups: ['all'] }]);
+    });
+
+    test('H1: an admin relabel still relabels every version of the lineage', async () => {
+      const out = await rows(
+        "SELECT outcome FROM rag_set_document_access_groups($1, ARRAY[(SELECT id FROM documents WHERE lineage_id = $2 ORDER BY version LIMIT 1)]::uuid[], $3::text[], $4, 'admin', 'manual')",
+        [tenantKey, lineage, [GROUP_KEY], IDS.member],
+      );
+      assert.deepEqual(out, [{ outcome: 'changed' }]);
+      const versions = await rows('SELECT access_groups FROM documents WHERE lineage_id = $1 ORDER BY version', [lineage]);
+      for (const row of versions) assert.deepEqual(row.access_groups, [GROUP_KEY]);
     });
 
     test('a label the database refuses fails the version closed: it is never published', async () => {
