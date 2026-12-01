@@ -1250,3 +1250,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-01 18:44Z medical resized to ci_large (08.1-06 session, owner start 18:32:30Z).
 - 2026-12-01 18:45Z 08.1-15 step 4 done on Large (40 s, 9847 vectors, $0). Step 5 refused rows_invalid: TS readKeptQueries only accepts FinetunePair rows; filter writes RawSyntheticQuery. Fix dispatched session_01X342smW9dSvFqNm5ZBoV5E (quick/finetune-kept-queries-raw) → small PR → cherry-pick onto exec/08.1-15-v2.
 - 2026-12-01 18:46Z 08.1-06 released (second go): resume e3a63ed2 → catch-up 34 → Part C.
+- 2026-12-01 ~18:53Z OWNER (verbatim, this session): 「06.2-52 扩展 a」 → extend (a) to fixture-local-stats-voice-baseline (same 7 ids). Relayed to 06.2 executor.
