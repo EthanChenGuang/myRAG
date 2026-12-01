@@ -270,6 +270,8 @@ target ref8: e9539992
 | 2026-12-01T10:23:08Z | GET | rest, ingestion ledger (service role, read) | batch e3a63ed2 ingest jobs at the pause: ready 52; queued 113; queued after a transient callback error 47; failed 14 (no_parser_available 11, embed_failed 3); two still locked by the stopped runner (their leases lapse) | 200 |
 | 2026-12-01T10:47:35Z | PATCH | management API, billing addons | medical DB compute back to Micro (ci_micro), owner's own instruction in this session | 200 |
 | 2026-12-01T10:48:57Z | GET | management API, project status | resize finished: ACTIVE_HEALTHY, compute ci_micro | 200 |
+| 2026-12-01T10:57:01Z | PATCH | management API, billing addons | medical DB compute to Large (ci_large) before a later import resume, owner's own instruction in this session | 200 |
+| 2026-12-01T10:57:59Z | GET | management API, project status | resize finished: ACTIVE_HEALTHY, compute ci_large | 200 |
 
 ## Uploads to the private eval bucket (D-46, prefix `medical/phase-08.1/`, no overwrite; Part 0 of the run sheet, allowed by the owner on 2026-11-30)
 
