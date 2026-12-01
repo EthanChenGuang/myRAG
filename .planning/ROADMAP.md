@@ -691,6 +691,7 @@ Plans:
 **Plans**: 59 plans in 16 waves (see `phases/05.3-evaluation-gates-and-online-monitoring/05.3-PLAN-INDEX.md`; plans 53 to 59, waves 13 to 16, are the add-plans for D-61 to D-67 with owner steps H-11..H-16, planned and not executed); every plan runs after 05.1.1-22; migrations 0960–0976 (block 0960–0979, not folded); human steps H-1..H-10 in plans 49 and 50 (branch protection, secrets, Vercel promotion setup — option B recommended, live migration push, seed-label confirmation, a week of real logs and a test alert, answer checks, ratifying floors and bands, `RAG_CONFIG_GATE` enforcement, report-only tier ratification)
 **UI**: approved `05.3-UI-SPEC.md` (Config UI gate result, alert banner, monitoring and judge panels)
 **UI hint**: yes
+**Add-plans (release-gate carry-forward)**: plans 60 to 69, waves 14 to 21, for owner decisions D-70 to D-82 with owner steps H-20 (N, `max_age_days`) and H-21 (live check); planned and not executed; index `phases/05.3-evaluation-gates-and-online-monitoring/05.3-PLAN-INDEX-carry-forward.md`. With them the phase has 69 plans in 21 waves
 
 ### Phase 6: Query Layer (LlamaIndex & LangChain)
 **Goal**: Follow-up, vague and compound questions retrieve as well as standalone ones under either query framework, within their latency budgets, and voice stays fast
