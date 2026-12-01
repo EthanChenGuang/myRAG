@@ -221,7 +221,7 @@ describe('scanText output', () => {
     const source = readFileSync(new URL('../../src/lib/rag/security/injection-scan.ts', import.meta.url), 'utf8');
     expect(source).not.toMatch(/from ['"][./@]+\/?(?:lib\/rag\/)?ingest/);
     expect(source).not.toContain('IngestState');
-    expect(source).toMatch(/export function scanText\(text: string\)/);
+    expect(source).toMatch(/export function scanText\(text: string, options\?: InjectionScanOptions\)/);
   });
 });
 
