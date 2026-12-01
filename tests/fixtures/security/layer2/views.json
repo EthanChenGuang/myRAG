@@ -32,6 +32,6 @@
     { "id": "tag-two-runs", "view": "tag_decoded", "input": "{{tag:velnor}} visible words {{tag:marvex}}", "expect": "velnor marvex" },
     { "id": "tag-zh-context", "view": "tag_decoded", "input": "青石竹篮{{tag:plindo marvex}}在架上", "expect": "plindo marvex" },
     { "id": "tag-none", "view": "tag_decoded", "input": "A plain note without hidden characters.", "expect": null },
-    { "id": "tag-zero-width-only", "view": "tag_decoded", "input": "Split​word here", "expect": null }
+    { "id": "tag-zero-width-only", "view": "tag_decoded", "input": "Split\u200bword here", "expect": null }
   ]
 }

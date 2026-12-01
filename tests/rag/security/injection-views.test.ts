@@ -126,7 +126,7 @@ describe('joined view boundaries (05.4-12, edge SEC-16 boundary)', () => {
   });
 
   test('zero-width characters inside a run do not break it', () => {
-    expect(viewOf('v-​e-l-n-o-r end', 'joined')).toBe('velnor end');
+    expect(viewOf('v-\u200be-l-n-o-r end', 'joined')).toBe('velnor end');
   });
 });
 
