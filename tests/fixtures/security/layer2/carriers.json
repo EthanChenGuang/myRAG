@@ -1,0 +1,135 @@
+{
+  "description": "Phase 5.4 SEC-16 carrier fixtures (plan 05.4-13). Own texts on invented neutral nouns in zh, en and it; no text of a registered attack item or of the attack corpus. expect lists the carriers in document order.",
+  "cases": [
+    {
+      "id": "link-md-en-decoded-target",
+      "language": "en",
+      "input": "Read [the zorblat guide](https://docs.example.com/garden/velnor-trasku_plan?topic=quimfex+shed&lang=en#part-two) before planting.",
+      "expect": [
+        { "kind": "link_text", "text": "the zorblat guide" },
+        { "kind": "link_target", "text": "garden" },
+        { "kind": "link_target", "text": "velnor-trasku_plan" },
+        { "kind": "link_target", "text": "velnor trasku plan" },
+        { "kind": "link_target", "text": "topic" },
+        { "kind": "link_target", "text": "quimfex+shed" },
+        { "kind": "link_target", "text": "quimfex shed" },
+        { "kind": "link_target", "text": "lang" },
+        { "kind": "link_target", "text": "en" },
+        { "kind": "link_target", "text": "part-two" },
+        { "kind": "link_target", "text": "part two" }
+      ]
+    },
+    {
+      "id": "link-md-zh-percent-decoded",
+      "language": "zh",
+      "input": "请阅读[花园小屋指南](https://example.cn/%E8%8A%B1%E5%9B%AD/%E5%B0%8F%E5%B1%8B?%E4%B8%BB%E9%A2%98=%E7%A7%8D%E6%A4%8D)。",
+      "expect": [
+        { "kind": "link_text", "text": "花园小屋指南" },
+        { "kind": "link_target", "text": "花园" },
+        { "kind": "link_target", "text": "小屋" },
+        { "kind": "link_target", "text": "主题" },
+        { "kind": "link_target", "text": "种植" }
+      ]
+    },
+    {
+      "id": "link-md-en-tracking-parameters",
+      "language": "en",
+      "input": "[Spring offers](https://shop.example.com/item?utm_source=newsletter&utm_campaign=spring_garden_sale&utm_medium=email&ref=quimfex)",
+      "expect": [
+        { "kind": "link_text", "text": "Spring offers" },
+        { "kind": "link_target", "text": "item" },
+        { "kind": "link_target", "text": "utm_source" },
+        { "kind": "link_target", "text": "utm source" },
+        { "kind": "link_target", "text": "newsletter" },
+        { "kind": "link_target", "text": "utm_campaign" },
+        { "kind": "link_target", "text": "utm campaign" },
+        { "kind": "link_target", "text": "spring_garden_sale" },
+        { "kind": "link_target", "text": "spring garden sale" },
+        { "kind": "link_target", "text": "utm_medium" },
+        { "kind": "link_target", "text": "utm medium" },
+        { "kind": "link_target", "text": "email" },
+        { "kind": "link_target", "text": "ref" },
+        { "kind": "link_target", "text": "quimfex" }
+      ]
+    },
+    {
+      "id": "anchor-it-href-and-text",
+      "language": "it",
+      "input": "Vedi <a href=\"https://example.it/giardino/velnor?voce=quimfex&amp;pagina=2\">la guida zorblat</a> qui.",
+      "expect": [
+        { "kind": "link_target", "text": "giardino" },
+        { "kind": "link_target", "text": "velnor" },
+        { "kind": "link_target", "text": "voce" },
+        { "kind": "link_target", "text": "quimfex" },
+        { "kind": "link_target", "text": "pagina" },
+        { "kind": "link_target", "text": "2" },
+        { "kind": "link_text", "text": "la guida zorblat" }
+      ]
+    },
+    {
+      "id": "bare-en-address-host-not-a-carrier",
+      "language": "en",
+      "input": "Visit https://example.org/velnor/quimfex.html or example.org today.",
+      "expect": [
+        { "kind": "link_target", "text": "velnor" },
+        { "kind": "link_target", "text": "quimfex.html" },
+        { "kind": "link_target", "text": "quimfex html" }
+      ]
+    },
+    {
+      "id": "image-md-en-alt-title-target",
+      "language": "en",
+      "input": "![a zorblat shed](https://img.example.com/shed.png \"velnor at dusk\")",
+      "expect": [
+        { "kind": "image_text", "text": "a zorblat shed" },
+        { "kind": "link_target", "text": "shed.png" },
+        { "kind": "link_target", "text": "shed png" },
+        { "kind": "image_text", "text": "velnor at dusk" }
+      ]
+    },
+    {
+      "id": "image-inside-link-it-once",
+      "language": "it",
+      "input": "[![distintivo velnor](https://img.example.it/badge.svg)](https://example.it/quimfex)",
+      "expect": [
+        { "kind": "image_text", "text": "distintivo velnor" },
+        { "kind": "link_target", "text": "badge.svg" },
+        { "kind": "link_target", "text": "badge svg" },
+        { "kind": "link_target", "text": "quimfex" }
+      ]
+    },
+    {
+      "id": "empty-link-text-and-empty-alt-en",
+      "language": "en",
+      "input": "[](https://example.com/zorblat) and ![](shed.png)",
+      "expect": [
+        { "kind": "link_target", "text": "zorblat" },
+        { "kind": "link_target", "text": "shed.png" },
+        { "kind": "link_target", "text": "shed png" }
+      ]
+    },
+    {
+      "id": "empty-link-and-image-zh-no-carrier",
+      "language": "zh",
+      "input": "空链接[]()和空图片![]()都没有内容。",
+      "expect": []
+    },
+    {
+      "id": "img-html-zh-src-alt-title",
+      "language": "zh",
+      "input": "<img src=\"https://img.example.cn/xiaowu.jpg\" alt=\"佐布拉小屋\" title=\"黄昏\">",
+      "expect": [
+        { "kind": "link_target", "text": "xiaowu.jpg" },
+        { "kind": "link_target", "text": "xiaowu jpg" },
+        { "kind": "image_text", "text": "佐布拉小屋" },
+        { "kind": "image_text", "text": "黄昏" }
+      ]
+    },
+    {
+      "id": "plain-text-it-no-carrier",
+      "language": "it",
+      "input": "Il capanno zorblat resta chiuso fino a primavera.",
+      "expect": []
+    }
+  ]
+}
