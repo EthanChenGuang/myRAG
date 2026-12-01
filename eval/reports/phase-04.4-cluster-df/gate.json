@@ -7,9 +7,9 @@
       "numbers": {
         "command.characterization.exit_code": 0,
         "off-ingest.nonzero_cells": 0,
-        "off-ingest.retrieval_total.p95_ms": 41.0,
+        "off-ingest.retrieval_total.p95_ms": 46.0,
         "off-prechunked.nonzero_cells": 0,
-        "off-prechunked.retrieval_total.p95_ms": 19.0
+        "off-prechunked.retrieval_total.p95_ms": 26.0
       },
       "offenders": [],
       "passed": true,
@@ -26,18 +26,18 @@
       "decision": "D-36 (b)",
       "name": "on",
       "numbers": {
-        "v2-default-ingest.mrr": 0.6342733739837398,
-        "v2-default-ingest.recall_at_10": 0.7057926829268293,
-        "v2-default-prechunked.mrr": 0.6436844229217111,
-        "v2-default-prechunked.recall_at_10": 0.7266949152542372,
-        "v2-lexical-bm25-on-ingest.mrr": 0.6375,
-        "v2-lexical-bm25-on-ingest.recall_at_10": 0.7073170731707317,
+        "v2-default-ingest.mrr": 0.6886160714285714,
+        "v2-default-ingest.recall_at_10": 0.7604166666666666,
+        "v2-default-prechunked.mrr": 0.6676619828259173,
+        "v2-default-prechunked.recall_at_10": 0.7438524590163934,
+        "v2-lexical-bm25-on-ingest.mrr": 0.688045634920635,
+        "v2-lexical-bm25-on-ingest.recall_at_10": 0.7559523809523809,
         "v2-lexical-bm25-on-ingest.refusal_differences": 0,
-        "v2-lexical-bm25-on-ingest.retrieval_total.p95_ms": 76.0,
-        "v2-lexical-bm25-on-prechunked.mrr": 0.6458030669895077,
-        "v2-lexical-bm25-on-prechunked.recall_at_10": 0.7266949152542372,
+        "v2-lexical-bm25-on-ingest.retrieval_total.p95_ms": 97.0,
+        "v2-lexical-bm25-on-prechunked.mrr": 0.6697111631537861,
+        "v2-lexical-bm25-on-prechunked.recall_at_10": 0.7438524590163934,
         "v2-lexical-bm25-on-prechunked.refusal_differences": 0,
-        "v2-lexical-bm25-on-prechunked.retrieval_total.p95_ms": 49.0
+        "v2-lexical-bm25-on-prechunked.retrieval_total.p95_ms": 65.0
       },
       "offenders": [
         "v2-lexical-bm25-on-ingest: category:scanned:recall_at_10 dropped beyond the noise band (0.9286 < 0.9800, v2-default-ingest 1.0000)"
@@ -92,12 +92,12 @@
       ],
       "note": "RAG_RERANKER=none on both arms (plan-check finding 8): the default fixture reranker partly hides a change in lexical order, so this pair shows the fused order without it. Reported, never gated.",
       "numbers": {
-        "v2-default-rerank-none-prechunked.mrr": 0.6388771186440678,
-        "v2-default-rerank-none-prechunked.recall_at_10": 0.7330508474576272,
-        "v2-default-rerank-none-prechunked.recall_at_5": 0.7245762711864406,
-        "v2-lexical-bm25-on-rerank-none-prechunked.mrr": 0.65,
-        "v2-lexical-bm25-on-rerank-none-prechunked.recall_at_10": 0.7309322033898306,
-        "v2-lexical-bm25-on-rerank-none-prechunked.recall_at_5": 0.722457627118644
+        "v2-default-rerank-none-prechunked.mrr": 0.6630122950819672,
+        "v2-default-rerank-none-prechunked.recall_at_10": 0.75,
+        "v2-default-rerank-none-prechunked.recall_at_5": 0.7418032786885246,
+        "v2-lexical-bm25-on-rerank-none-prechunked.mrr": 0.6737704918032787,
+        "v2-lexical-bm25-on-rerank-none-prechunked.recall_at_10": 0.7479508196721312,
+        "v2-lexical-bm25-on-rerank-none-prechunked.recall_at_5": 0.7397540983606558
       },
       "reference": "v2-default-rerank-none-prechunked",
       "run": "v2-lexical-bm25-on-rerank-none-prechunked"
@@ -113,23 +113,31 @@
       "fixture_mode": "prechunked",
       "name": "off-prechunked",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 72,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 72,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 236,
-          "value": 0.23728813559322035
+          "n": 244,
+          "value": 0.21721311475409835
         },
-        "false_refusal_upper_95": 0.287302096849407,
+        "false_refusal_upper_95": 0.26515405690981225,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -139,35 +147,43 @@
           "value": 0.4444444444444444
         },
         "k_zero": {
-          "n": 236,
-          "value": 55.0
+          "n": 244,
+          "value": 52.0
         },
         "mrr": {
-          "n": 236,
-          "value": 0.6479519774011299
+          "n": 244,
+          "value": 0.6717896174863388
         },
         "ndcg_at_context_k": {
-          "n": 236,
-          "value": 0.656207602514886
+          "n": 244,
+          "value": 0.6766036417173935
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 236,
-          "value": 0.684322033898305
+          "n": 244,
+          "value": 0.7028688524590164
         },
         "recall_at_5": {
-          "n": 236,
-          "value": 0.684322033898305
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
         },
         "topk_redundancy": {
-          "n": 208,
-          "value": 0.5797596153846154
+          "n": 219,
+          "value": 0.579558599695586
         }
       },
-      "run_config_hash": "75406258994e141caca274f20b236179cf133b07fa727475d63a988fde5fa0ef"
+      "run_config_hash": "90c3d4ca369caf4377e775fb62dee51fabf80ff111f69194d0754cf5fe23a8b9"
     },
     {
       "env": {
@@ -178,54 +194,70 @@
       "fixture_mode": "ingest",
       "name": "off-ingest",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 62,
+          "n": 86,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 62,
+          "n": 86,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 328,
-          "value": 0.19207317073170732
+          "n": 336,
+          "value": 0.19047619047619047
         },
-        "false_refusal_upper_95": 0.23140443131567232,
+        "false_refusal_upper_95": 0.22919356091495752,
         "intent_coverage": {
           "n": 9,
           "value": 0.4444444444444444
         },
         "k_zero": {
-          "n": 328,
-          "value": 62.0
+          "n": 336,
+          "value": 63.0
         },
         "mrr": {
-          "n": 328,
-          "value": 0.651155501003062
+          "n": 336,
+          "value": 0.6564851319315606
         },
         "named_document_recall": {
           "n": 18,
           "value": 0.1111111111111111
         },
         "ndcg_at_context_k": {
-          "n": 328,
-          "value": 0.6666166151209697
+          "n": 336,
+          "value": 0.6692754290035982
         },
         "recall_at_10": {
-          "n": 328,
-          "value": 0.725609756097561
+          "n": 336,
+          "value": 0.7276785714285714
         },
         "recall_at_5": {
-          "n": 328,
-          "value": 0.7195121951219512
+          "n": 336,
+          "value": 0.7217261904761905
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
         },
         "topk_redundancy": {
-          "n": 299,
-          "value": 0.4682706089896726
+          "n": 306,
+          "value": 0.46294271269761467
         },
         "variant_accuracy": {
           "n": 13,
@@ -236,7 +268,7 @@
           "value": 0.0
         }
       },
-      "run_config_hash": "8017ec54df40787a743ded7c064658b5a72a0bc35de3377625d796496cffb1ab"
+      "run_config_hash": "1f547d8dd7a5868abab494551052e42e937a5f06b7efaedcbdcf244e7ef4f291"
     },
     {
       "env": {
@@ -254,23 +286,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-default-prechunked",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 72,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 72,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 236,
-          "value": 0.23728813559322035
+          "n": 244,
+          "value": 0.21721311475409835
         },
-        "false_refusal_upper_95": 0.287302096849407,
+        "false_refusal_upper_95": 0.26515405690981225,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -280,35 +320,43 @@
           "value": 0.6666666666666666
         },
         "k_zero": {
-          "n": 236,
-          "value": 55.0
+          "n": 244,
+          "value": 52.0
         },
         "mrr": {
-          "n": 236,
-          "value": 0.6436844229217111
+          "n": 244,
+          "value": 0.6676619828259173
         },
         "ndcg_at_context_k": {
-          "n": 236,
-          "value": 0.6580377361054182
+          "n": 244,
+          "value": 0.6783737709279082
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 236,
-          "value": 0.7266949152542372
+          "n": 244,
+          "value": 0.7438524590163934
         },
         "recall_at_5": {
-          "n": 236,
-          "value": 0.7139830508474576
+          "n": 244,
+          "value": 0.7315573770491803
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
         },
         "topk_redundancy": {
-          "n": 208,
-          "value": 0.14824290293040293
+          "n": 219,
+          "value": 0.14867362470102197
         }
       },
-      "run_config_hash": "7ec1e1109989e7fdb828048d3f1216073683e85bf2769e1b07a3818ed52d7080"
+      "run_config_hash": "8f66b23e48baf8ebf6b778e5ca6e983b65a55e4d2c72352c30b4075a592dac4e"
     },
     {
       "env": {
@@ -327,23 +375,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-lexical-bm25-on-prechunked",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 72,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 72,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 236,
-          "value": 0.23728813559322035
+          "n": 244,
+          "value": 0.21721311475409835
         },
-        "false_refusal_upper_95": 0.287302096849407,
+        "false_refusal_upper_95": 0.26515405690981225,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -353,35 +409,43 @@
           "value": 0.6666666666666666
         },
         "k_zero": {
-          "n": 236,
-          "value": 55.0
+          "n": 244,
+          "value": 52.0
         },
         "mrr": {
-          "n": 236,
-          "value": 0.6458030669895077
+          "n": 244,
+          "value": 0.6697111631537861
         },
         "ndcg_at_context_k": {
-          "n": 236,
-          "value": 0.6593284957864478
+          "n": 244,
+          "value": 0.679622210619396
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 236,
-          "value": 0.7266949152542372
+          "n": 244,
+          "value": 0.7438524590163934
         },
         "recall_at_5": {
-          "n": 236,
-          "value": 0.7097457627118644
+          "n": 244,
+          "value": 0.7274590163934426
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
         },
         "topk_redundancy": {
-          "n": 208,
-          "value": 0.14644001831501832
+          "n": 219,
+          "value": 0.14696129593389867
         }
       },
-      "run_config_hash": "e1c0c68f46b4767d27409fe8bb300e263203fabab18e0d196a706a357cb52256"
+      "run_config_hash": "ebf4f13aa62cb73170cd275ff6a618b190179832c97e9ff833bee99ddae299de"
     },
     {
       "env": {
@@ -399,66 +463,74 @@
       "fixture_mode": "ingest",
       "name": "v2-default-ingest",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 62,
+          "n": 86,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 62,
+          "n": 86,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 328,
-          "value": 0.24085365853658536
+          "n": 336,
+          "value": 0.19345238095238096
         },
-        "false_refusal_upper_95": 0.282881881577786,
-        "identifier_precision": {
-          "n": 1,
-          "value": 0.0
-        },
+        "false_refusal_upper_95": 0.23235676236409158,
         "intent_coverage": {
           "n": 9,
           "value": 0.4444444444444444
         },
         "k_zero": {
-          "n": 328,
-          "value": 78.0
+          "n": 336,
+          "value": 64.0
         },
         "mrr": {
-          "n": 328,
-          "value": 0.6342733739837398
+          "n": 336,
+          "value": 0.6886160714285714
         },
         "named_document_recall": {
           "n": 18,
           "value": 0.1111111111111111
         },
         "ndcg_at_context_k": {
-          "n": 328,
-          "value": 0.64253308995355
-        },
-        "near_miss_leakage": {
-          "n": 1,
-          "value": 0.0
+          "n": 336,
+          "value": 0.6954723790560182
         },
         "quantity_match_rate": {
           "n": 16,
           "value": 0.0625
         },
         "recall_at_10": {
-          "n": 328,
-          "value": 0.7057926829268293
+          "n": 336,
+          "value": 0.7604166666666666
         },
         "recall_at_5": {
-          "n": 328,
-          "value": 0.6935975609756098
+          "n": 336,
+          "value": 0.7485119047619048
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
         },
         "topk_redundancy": {
-          "n": 279,
-          "value": 0.14202508960573476
+          "n": 305,
+          "value": 0.14057377049180328
         },
         "variant_accuracy": {
           "n": 13,
@@ -469,7 +541,7 @@
           "value": 0.0
         }
       },
-      "run_config_hash": "ef652af6ce9bcb8c353f5e084ed9bbd11e0ce4fa24b5b217a5224820e55f3a97"
+      "run_config_hash": "75e4691c04ae6530d9e96cb30ba551e3aee3d73b11030f6369a1ea0747989645"
     },
     {
       "env": {
@@ -488,66 +560,74 @@
       "fixture_mode": "ingest",
       "name": "v2-lexical-bm25-on-ingest",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 62,
+          "n": 86,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 62,
+          "n": 86,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 328,
-          "value": 0.24085365853658536
+          "n": 336,
+          "value": 0.19345238095238096
         },
-        "false_refusal_upper_95": 0.282881881577786,
-        "identifier_precision": {
-          "n": 1,
-          "value": 0.0
-        },
+        "false_refusal_upper_95": 0.23235676236409158,
         "intent_coverage": {
           "n": 9,
           "value": 0.5555555555555556
         },
         "k_zero": {
-          "n": 328,
-          "value": 78.0
+          "n": 336,
+          "value": 64.0
         },
         "mrr": {
-          "n": 328,
-          "value": 0.6375
+          "n": 336,
+          "value": 0.688045634920635
         },
         "named_document_recall": {
           "n": 18,
           "value": 0.1111111111111111
         },
         "ndcg_at_context_k": {
-          "n": 328,
-          "value": 0.6458525248027406
-        },
-        "near_miss_leakage": {
-          "n": 1,
-          "value": 0.0
+          "n": 336,
+          "value": 0.6948202444045988
         },
         "quantity_match_rate": {
           "n": 16,
           "value": 0.0625
         },
         "recall_at_10": {
-          "n": 328,
-          "value": 0.7073170731707317
+          "n": 336,
+          "value": 0.7559523809523809
         },
         "recall_at_5": {
-          "n": 328,
-          "value": 0.698170731707317
+          "n": 336,
+          "value": 0.7470238095238095
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
         },
         "topk_redundancy": {
-          "n": 279,
-          "value": 0.14336917562724014
+          "n": 305,
+          "value": 0.1418032786885246
         },
         "variant_accuracy": {
           "n": 13,
@@ -558,7 +638,7 @@
           "value": 0.0
         }
       },
-      "run_config_hash": "4201575473520e72f9ec874e27389f8f0be31051f500a18569c65cad30db6cf3"
+      "run_config_hash": "9f28b0e393de830f2ac1a46a6343d8f967d267fe86e55625e09293eba5a75d59"
     },
     {
       "env": {
@@ -576,23 +656,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-default-rerank-none-prechunked",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 72,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 72,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 236,
-          "value": 0.23728813559322035
+          "n": 244,
+          "value": 0.21721311475409835
         },
-        "false_refusal_upper_95": 0.287302096849407,
+        "false_refusal_upper_95": 0.26515405690981225,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -602,35 +690,43 @@
           "value": 0.3333333333333333
         },
         "k_zero": {
-          "n": 236,
-          "value": 55.0
+          "n": 244,
+          "value": 52.0
         },
         "mrr": {
-          "n": 236,
-          "value": 0.6388771186440678
+          "n": 244,
+          "value": 0.6630122950819672
         },
         "ndcg_at_context_k": {
-          "n": 236,
-          "value": 0.6558203122750109
+          "n": 244,
+          "value": 0.67622904951817
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 236,
-          "value": 0.7330508474576272
+          "n": 244,
+          "value": 0.75
         },
         "recall_at_5": {
-          "n": 236,
-          "value": 0.7245762711864406
+          "n": 244,
+          "value": 0.7418032786885246
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
         },
         "topk_redundancy": {
-          "n": 208,
-          "value": 0.15393772893772895
+          "n": 219,
+          "value": 0.15408240921939553
         }
       },
-      "run_config_hash": "81fb5b4642a6c2900e2f68aacf359e9fb52893717f2c3f834f8912d93f04a47c"
+      "run_config_hash": "48161c94b836afd0c0b683c38a7f233c7ce9b6fe16fd1f7873ae39ce5e7904c3"
     },
     {
       "env": {
@@ -649,23 +745,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-lexical-bm25-on-rerank-none-prechunked",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 72,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 72,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 236,
-          "value": 0.23728813559322035
+          "n": 244,
+          "value": 0.21721311475409835
         },
-        "false_refusal_upper_95": 0.287302096849407,
+        "false_refusal_upper_95": 0.26515405690981225,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -675,35 +779,43 @@
           "value": 0.2222222222222222
         },
         "k_zero": {
-          "n": 236,
-          "value": 55.0
+          "n": 244,
+          "value": 52.0
         },
         "mrr": {
-          "n": 236,
-          "value": 0.65
+          "n": 244,
+          "value": 0.6737704918032787
         },
         "ndcg_at_context_k": {
-          "n": 236,
-          "value": 0.6623930125099279
+          "n": 244,
+          "value": 0.6825862513847292
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 236,
-          "value": 0.7309322033898306
+          "n": 244,
+          "value": 0.7479508196721312
         },
         "recall_at_5": {
-          "n": 236,
-          "value": 0.722457627118644
+          "n": 244,
+          "value": 0.7397540983606558
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
         },
         "topk_redundancy": {
-          "n": 208,
-          "value": 0.15425251831501832
+          "n": 219,
+          "value": 0.15438138725809958
         }
       },
-      "run_config_hash": "869c7a8502141a222c9c4e0e7c1919287755c229a59bb508a7bdf30d73580136"
+      "run_config_hash": "579145977ba80f7e93a0bcee1c16dd9034576e0715bbd65d1534750c9b4020f8"
     }
   ],
   "schema_version": 1,
