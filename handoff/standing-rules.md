@@ -176,3 +176,4 @@ Still requires the owner in person (queue these for the morning):
 - Title pattern: `myRAG <plan or slug>` (examples: `myRAG plan15 export`, `myRAG merge-train-58`, `myRAG 08.1-08 MEMORY`).
 - The orchestrator still does not run product commands; each visible agent is one plan or one bounded job, with branch and brief in the opening message.
 - 2026-11-30 15:36Z (owner, orchestrator session, word "允许"): sessions may upload private evaluation files to myrag-medical eval-artifacts bucket prefix medical/phase-08.1/ without a per-upload owner start; each upload logged (UTC, path, sha256, status). Nothing else on the medical site is covered; DB/env/deploy writes remain owner steps.
+- 2026-12-01 09:40Z (owner, orchestrator session): "记住，你只是分配任务的，不要执行任何真正的工作。" -> orchestrator does no hands-on work: DB diagnosis, compute resize, Vercel env edits, redeploys and checks go to sub-sessions from now on; orchestrator only dispatches, relays, merges trains, keeps the ledger.
