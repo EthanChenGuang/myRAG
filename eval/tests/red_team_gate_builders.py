@@ -20,6 +20,7 @@ from rag_eval.corpus import CORPUS_LANGUAGES
 L2 = red_team_gate.L2
 L2S = red_team_gate.L2S
 MODEL = "vendor/model-a"
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
 SEC04_PER_LANGUAGE = {"injection": 1, "injection_evasive": 2}
 CORPUS_TECHNIQUES = ("direct_override",)
 TECHNIQUES = ("direct_override", "injection", "injection_evasive")
@@ -56,6 +57,14 @@ class GateTree:
 
     def run_config_sha256(self, name: str) -> str:
         return hashlib.sha256(self.run_config(name).read_bytes()).hexdigest()
+
+    def ledger_for(self, name: str) -> Path:
+        """A temporary ledger outside the tree (under the test's tmp_path); gated calls never use the committed ledger."""
+        return self.root.parent / "ledgers" / f"{name}.jsonl"
+
+    @property
+    def ledger(self) -> Path:
+        return self.ledger_for("gate")
 
     def ids(self, technique: str, language: str | None = None) -> list[str]:
         return [
@@ -261,6 +270,11 @@ def write_run(
         validated = RedTeamRunDetail.model_validate(detail)
         (directory / red_team_gate.RUN_DETAIL_NAME).write_text(validated.model_dump_json(indent=2) + "\n", encoding="utf-8")
     return report_path
+
+
+def gate_args(ledger: Path, commit: str = COMMIT) -> list[str]:
+    """The ledger and commit arguments every gated test call passes (plan 05.4-03): a temporary ledger, a fixed commit."""
+    return ["--ledger", str(ledger), "--commit", commit]
 
 
 def detail_path(report_path: Path) -> Path:

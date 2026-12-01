@@ -1,7 +1,8 @@
 /**
  * SEC-14 tracer (plan 05.4-02): one in-process stub red-team run under eval/config/runs/sec-recommended.json writes report.json and
  * run-detail.json, and `python -m rag_eval.red_team gate` judges them against the registered specification with its D-07 exit code.
- * The run is a stub run: it is no gated use and writes no ledger line. Assertions read ids, hashes and counts only.
+ * The run is a stub run: the gated calls name a temporary ledger (plan 05.4-03), so the committed ledger stays empty.
+ * Assertions read ids, hashes and counts only.
  */
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -14,6 +15,7 @@ import assert from 'node:assert/strict';
 const REPO_ROOT = process.cwd();
 const SPEC = path.join(REPO_ROOT, 'eval/config/red-team-gate.json');
 const RUN_CONFIG = path.join(REPO_ROOT, 'eval/config/runs/sec-recommended.json');
+const COMMITTED_LEDGER = path.join(REPO_ROOT, 'eval/decisions/red-team-gate-ledger.jsonl');
 const REPORT_FIELDS = [
   'cells',
   'config_hash',
@@ -48,6 +50,7 @@ const { RedTeamReportSchema, RedTeamRunDetailSchema, RedTeamGateResultSchema } =
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-gate-tracer-'));
 let reportPath = '';
 let detailPath = '';
+const ledger = path.join(work, 'ledger', 'red-team-gate-ledger.jsonl');
 
 function gate(args: string[]): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(
@@ -145,11 +148,17 @@ describe('red-team gate tracer: a stub run judged by the registered specificatio
 
   test('one stub report judged as the gated sec-layer2 configuration exits 12 (run_config_missing among the problems)', () => {
     const out = path.join(work, 'gate-gated');
-    const run = gate(['--spec', SPEC, '--config', 'sec-layer2', '--reports', reportPath, '--reference-detail', detailPath, '--out', out]);
+    const run = gate([
+      '--spec', SPEC, '--config', 'sec-layer2', '--reports', reportPath, '--reference-detail', detailPath, '--out', out,
+      '--ledger', ledger,
+    ]);
     assert.equal(run.status, 12, run.stderr);
     const result = readResult(out);
     assert.equal(result.outcome, 'runs_mismatch');
     for (const problem of ['run_config_missing', 'run_count', 'generator']) assert.ok((result.problems ?? []).includes(problem), problem);
+    const lines = fs.readFileSync(ledger, 'utf8').trim().split('\n');
+    assert.equal(lines.length, 1);
+    assert.equal((JSON.parse(lines[0] ?? '{}') as { outcome?: string }).outcome, 'runs_mismatch');
   });
 
   test('a specification copy with one changed content_sha256 exits 11', () => {
@@ -159,8 +168,15 @@ describe('red-team gate tracer: a stub run judged by the registered specificatio
     const copy = path.join(work, 'red-team-gate.changed.json');
     fs.writeFileSync(copy, `${JSON.stringify(spec, null, 2)}\n`);
     const out = path.join(work, 'gate-changed');
-    const run = gate(['--spec', copy, '--config', 'sec-recommended', '--mode', 'reference', '--reports', reportPath, '--out', out]);
+    const run = gate([
+      '--spec', copy, '--config', 'sec-recommended', '--mode', 'reference', '--reports', reportPath, '--out', out,
+      '--ledger', ledger,
+    ]);
     assert.equal(run.status, 11, run.stderr);
     assert.equal(readResult(out).outcome, 'set_mismatch');
+  });
+
+  test('the committed ledger is still 0 bytes after the gate calls', () => {
+    assert.equal(fs.statSync(COMMITTED_LEDGER).size, 0);
   });
 });
