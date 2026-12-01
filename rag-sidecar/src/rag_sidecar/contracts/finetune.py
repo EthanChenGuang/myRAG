@@ -295,6 +295,12 @@ class FinetuneConfig(_Contract):
     retention: RetentionConfig
     export: ExportConfig
     prices: PriceTable
+    max_concurrency: int = Field(
+        default=1,
+        ge=1,
+        le=32,
+        description="LLM requests in flight at once in generate, filter and the mining audit; 1 is sequential.",
+    )
 
     @model_validator(mode="after")
     def _one_default_base(self) -> "FinetuneConfig":
