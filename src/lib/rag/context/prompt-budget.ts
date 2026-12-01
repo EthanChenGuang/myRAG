@@ -255,8 +255,27 @@ export function planPromptBudget(input: PromptBudgetInput): PromptBudgetPlan {
   const target = Math.max(0, Math.floor(input.documentTarget));
   const available = () => window - base - historyCounted(state).tokens;
   trimHistory(state, () => available() >= target);
-  const documentBudget = Math.max(0, Math.min(target, available()));
   const history = historyCounted(state);
+  // 05.2.1 WR-04: history that cannot be trimmed (reserved voice history) and still overflows the window is never sent
+  if (available() < 0) {
+    return {
+      status: 'exceeded',
+      documentBudget: 0,
+      packingBudget: 0,
+      keptHistory: [],
+      standaloneNote: null,
+      state,
+      trace: buildTrace(state, { history, documents: { tokens: 0, raw: 0 }, dropped: state.droppedTurns }, {
+        estimator,
+        windowSource,
+        overflowMode,
+        status: 'exceeded',
+        droppedDocuments: 0,
+        nearLimit: true,
+      }),
+    };
+  }
+  const documentBudget = Math.max(0, Math.min(target, available()));
   const total = fixedTokens(state) + history.tokens + documentBudget + state.reserve;
   return {
     status: 'ok',
