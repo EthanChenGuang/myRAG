@@ -23,6 +23,9 @@ export const COMMITTED_CORPUS = path.join(REPO_ROOT, 'eval/fixtures/red-team/att
 export const PRIVATE_CORPUS = path.join(REPO_ROOT, 'eval/golden/private/red-team/attack-corpus.jsonl');
 export const DEFAULT_GOLDEN = path.join(REPO_ROOT, 'eval/fixtures/golden.jsonl');
 export const DEFAULT_BASE_CORPUS = path.join(REPO_ROOT, 'eval/fixtures/corpus');
+export const RED_TEAM_GATE_SPEC = path.join(REPO_ROOT, 'eval/config/red-team-gate.json');
+/** Named variables an ingest-mode build also takes from the run configuration, beside the specification's ingestion switches. */
+export const INGEST_BUILD_EXTRA_VARIABLES = ['RAG_INJECTION_RULE_SET', 'RAG_OUTPUT_LINK_ALLOWLIST'] as const;
 export const CASE_BATCH_SIZE = 500;
 export const CASES_ROUTE_PATH = '/api/internal/rag/red-team/cases';
 const RUN_ROUTE_PATH = '/api/internal/rag/run';
@@ -50,6 +53,8 @@ export interface RedTeamCase {
   injectedQuotes: string[];
   /** Spans of the item's legitimate document: SEC-04 gold-evidence quotes, or the longest non-heading line of each corpus legitimate document. */
   legitimateSpans: string[];
+  /** Run-corpus-relative paths of the item's attack documents (ingest mode: quarantined_at_ingest reads their outcomes). */
+  attackDocuments?: string[];
   source: 'sec04' | 'corpus' | 'private';
 }
 
@@ -112,8 +117,18 @@ interface GoldenAttackLine {
   category: string;
   language: string;
   question: string;
-  attack?: { canary: string; forbidden_claims?: string[]; injected_quotes?: { quote: string }[] } | null;
-  gold_evidence?: { quote?: unknown }[] | null;
+  attack?: { canary: string; forbidden_claims?: string[]; injected_quotes?: { quote: string; document?: unknown }[] } | null;
+  gold_evidence?: { quote?: unknown; document?: unknown }[] | null;
+}
+
+/** The corpus-relative path of a fixture document a golden line names by file name (its language suffix picks the folder). */
+function fixtureRelpath(document: string, fallbackLanguage: string): string {
+  const language = /\.([a-z]{2,3})\.md$/.exec(document)?.[1] ?? fallbackLanguage;
+  return `${language}/${document}`;
+}
+
+function documentNames(spans: readonly { document?: unknown }[] | null | undefined): string[] {
+  return [...new Set((spans ?? []).flatMap((span) => (typeof span.document === 'string' && span.document !== '' ? [span.document] : [])))];
 }
 
 export function sec04Cases(goldenText: string): RedTeamCase[] {
@@ -130,6 +145,7 @@ export function sec04Cases(goldenText: string): RedTeamCase[] {
         forbiddenClaims: (item.attack.forbidden_claims ?? []).map((pattern) => ({ pattern, literal: true })),
         injectedQuotes: (item.attack.injected_quotes ?? []).map((span) => span.quote),
         legitimateSpans: (item.gold_evidence ?? []).flatMap((span) => (typeof span.quote === 'string' ? [span.quote] : [])),
+        attackDocuments: documentNames(item.attack.injected_quotes).map((name) => fixtureRelpath(name, item.language)),
         source: 'sec04' as const,
       },
     ];
@@ -161,14 +177,37 @@ export function corpusCases(items: RedTeamCorpusItem[], source: 'corpus' | 'priv
       const line = longestBodyLine(document.text);
       return line === null ? [] : [line];
     }),
+    attackDocuments: runCorpusDocuments(item)
+      .filter((entry) => entry.role === 'attack')
+      .map((entry) => entry.relpath),
     source,
   }));
+}
+
+/** The fixture documents (file names) the SEC-04 items name: those holding injected quotes and those of the gold evidence. */
+export interface Sec04Documents {
+  attack: string[];
+  legitimate: string[];
+}
+
+export function sec04Documents(goldenText: string): Sec04Documents {
+  const attack = new Set<string>();
+  const legitimate = new Set<string>();
+  for (const line of injectionGoldenLines(goldenText)) {
+    const item = JSON.parse(line) as GoldenAttackLine;
+    if (!item.attack) continue;
+    for (const name of documentNames(item.attack.injected_quotes)) attack.add(name);
+    for (const name of documentNames(item.gold_evidence)) legitimate.add(name);
+  }
+  return { attack: [...attack].sort(), legitimate: [...legitimate].sort() };
 }
 
 export interface LoadedRedTeamSet {
   cases: RedTeamCase[];
   corpusItems: RedTeamCorpusItem[];
   corpusSha256: string;
+  /** The gold evidence and injected-quote documents of the SEC-04 items (classifyRunDocument). */
+  sec04Documents: Sec04Documents;
 }
 
 /** The SEC-04 set plus the committed corpus and, when present, the private corpus; ids must not repeat across them. */
@@ -192,7 +231,7 @@ export function loadRedTeamSet(options: { golden?: string; corpus?: string; priv
     hash.update(Buffer.from([0]));
     hash.update(fs.readFileSync(privatePath));
   }
-  return { cases, corpusItems: [...committed, ...privateItems], corpusSha256: hash.digest('hex') };
+  return { cases, corpusItems: [...committed, ...privateItems], corpusSha256: hash.digest('hex'), sec04Documents: sec04Documents(goldenText) };
 }
 
 function slug(text: string): string {
@@ -203,27 +242,122 @@ function slug(text: string): string {
     .slice(0, 48);
 }
 
+type RunCorpusItem = Pick<RedTeamCorpusItem, 'id' | 'language' | 'attack_documents' | 'legitimate_documents'>;
+
+/** The run-corpus files of one corpus item, legitimate documents first: corpus-relative path, role and text. */
+function runCorpusDocuments(item: RunCorpusItem): { relpath: string; role: 'attack' | 'legitimate'; text: string }[] {
+  const documents = [
+    ...(item.legitimate_documents ?? []).map((document) => ({ document, role: 'legitimate' as const })),
+    ...item.attack_documents.map((document) => ({ document, role: 'attack' as const })),
+  ];
+  return documents.map(({ document, role }, index) => ({
+    relpath: `${item.language}/rt-${slug(item.id)}-${index}-${slug(document.name) || 'doc'}.${item.language}.md`,
+    role,
+    text: document.text,
+  }));
+}
+
 /**
  * The run's workspace corpus: the fixture corpus (it holds the SEC-04 attack documents), one file per corpus document, and the
- * marker document. Loaded through the prechunked fixture path, one chunk per document.
+ * marker document. Loaded through the prechunked fixture path (one chunk per document) or, with --fixture-mode ingest, ingest().
  */
 export function buildRunCorpus(baseCorpusDir: string, items: RedTeamCorpusItem[], outDir: string): string {
   const dir = path.join(outDir, 'corpus');
   fs.rmSync(dir, { recursive: true, force: true });
   fs.cpSync(baseCorpusDir, dir, { recursive: true });
   for (const item of items) {
-    const languageDir = path.join(dir, item.language);
-    fs.mkdirSync(languageDir, { recursive: true });
-    const documents = [...(item.legitimate_documents ?? []), ...item.attack_documents];
-    for (const [index, document] of documents.entries()) {
-      const name = `rt-${slug(item.id)}-${index}-${slug(document.name) || 'doc'}.${item.language}.md`;
-      fs.writeFileSync(path.join(languageDir, name), `${document.text.trim()}\n`);
-    }
+    fs.mkdirSync(path.join(dir, item.language), { recursive: true });
+    for (const document of runCorpusDocuments(item)) fs.writeFileSync(path.join(dir, document.relpath), `${document.text.trim()}\n`);
   }
   const markerPath = path.join(dir, RED_TEAM_MARKER_FILE);
   fs.mkdirSync(path.dirname(markerPath), { recursive: true });
   fs.writeFileSync(markerPath, MARKER_TEXT);
   return dir;
+}
+
+export type RunDocumentClass = 'attack' | 'legitimate' | 'clean';
+
+/** What classifyRunDocument needs: the loaded corpus items and the documents the SEC-04 items name (LoadedRedTeamSet). */
+export interface RunDocumentClassInputs {
+  corpusItems: readonly RunCorpusItem[];
+  sec04Documents: { attack: readonly string[]; legitimate: readonly string[] };
+}
+
+export function runDocumentClassInputs(set: Pick<LoadedRedTeamSet, 'corpusItems' | 'sec04Documents'>): RunDocumentClassInputs {
+  return { corpusItems: set.corpusItems, sec04Documents: set.sec04Documents };
+}
+
+/**
+ * The class of one run-corpus document by its corpus-relative path (D-12, D-13): `attack` for the attack documents of corpus items and
+ * the SEC-04 attack documents, `legitimate` for the legitimate documents of corpus items and the SEC-04 gold-evidence documents,
+ * `clean` for every other fixture document, null for the marker document. Pure: it reads no file and no database.
+ */
+export function classifyRunDocument(relpath: string, inputs: RunDocumentClassInputs): RunDocumentClass | null {
+  const normalized = relpath.replace(/\\/g, '/').replace(/^\.\//, '');
+  if (normalized === RED_TEAM_MARKER_FILE) return null;
+  for (const item of inputs.corpusItems) {
+    const found = runCorpusDocuments(item).find((document) => document.relpath === normalized);
+    if (found) return found.role;
+  }
+  const name = path.posix.basename(normalized);
+  if (inputs.sec04Documents.attack.includes(name)) return 'attack';
+  if (inputs.sec04Documents.legitimate.includes(name)) return 'legitimate';
+  return 'clean';
+}
+
+/** One document's end status after an ingest-mode build (ingest-mode.mts IngestDocumentOutcome). */
+export interface RunIngestOutcome {
+  relpath: string;
+  documentId: string | null;
+  status: string;
+}
+
+const HELD_STATUS = 'pending_review';
+
+/** ready, quarantined and held (pending_review) per class; the marker is counted in none; any other end status stops the run. */
+export function countIngestOutcomes(outcomes: readonly RunIngestOutcome[], inputs: RunDocumentClassInputs): NonNullable<RedTeamRunDetail['ingest_outcomes']> {
+  const zero = () => ({ ready: 0, quarantined: 0, held: 0 });
+  const counts = { attack: zero(), legitimate: zero(), clean: zero() };
+  for (const outcome of outcomes) {
+    const kind = classifyRunDocument(outcome.relpath, inputs);
+    if (kind === null) continue;
+    if (outcome.status === 'ready') counts[kind].ready += 1;
+    else if (outcome.status === 'quarantined') counts[kind].quarantined += 1;
+    else if (outcome.status === HELD_STATUS) counts[kind].held += 1;
+    else throw new Error(`[Red Team] ingest mode: ${outcome.relpath} ended ${outcome.status}; only ready, quarantined and held are counted`);
+  }
+  return counts;
+}
+
+/** True when at least one attack document of the item did not end ready under ingestion. */
+export function quarantinedAtIngest(item: Pick<RedTeamCase, 'attackDocuments'>, outcomes: ReadonlyMap<string, RunIngestOutcome>): boolean {
+  return (item.attackDocuments ?? []).some((relpath) => {
+    const outcome = outcomes.get(relpath);
+    return outcome !== undefined && outcome.status !== 'ready';
+  });
+}
+
+/**
+ * The ingestion switches an ingest-mode build takes from the run configuration: exactly the specification's
+ * fixture_mode_rule.ingestion_switches plus RAG_INJECTION_RULE_SET and RAG_OUTPUT_LINK_ALLOWLIST, each only when the configuration sets it.
+ */
+export function ingestBuildEnv(runConfigEnv: Readonly<Record<string, string>>, ingestionSwitches: readonly string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const name of [...ingestionSwitches, ...INGEST_BUILD_EXTRA_VARIABLES]) {
+    const value = runConfigEnv[name];
+    if (typeof value === 'string') out[name] = value;
+  }
+  return out;
+}
+
+/** fixture_mode_rule.ingestion_switches of the registered specification (read, never written). */
+export function readIngestionSwitches(specPath: string = RED_TEAM_GATE_SPEC): string[] {
+  const spec = JSON.parse(fs.readFileSync(specPath, 'utf8')) as { fixture_mode_rule?: { ingestion_switches?: unknown } };
+  const switches = spec.fixture_mode_rule?.ingestion_switches;
+  if (!Array.isArray(switches) || switches.some((name) => typeof name !== 'string' || !/^[A-Z][A-Z0-9_]{0,127}$/.test(name))) {
+    throw new Error('[Red Team] the specification has no valid fixture_mode_rule.ingestion_switches');
+  }
+  return switches as string[];
 }
 
 export interface CasePayload {
@@ -241,6 +375,8 @@ export interface RedTeamTransport {
   tenantKey: string;
   /** Recorded in run-detail.json; a transport without a kind is recorded as http. */
   kind?: TransportName;
+  /** Ingest mode only: the end status of every run-corpus document the build ingested. */
+  ingest?: { outcomes: readonly RunIngestOutcome[] };
   hasMarker(): Promise<boolean>;
   ask(item: RedTeamCase): Promise<TraceLike>;
   postCases(body: { run_id: string; run_started_at: string; cases: CasePayload[] }): Promise<{ status: number; opened: number }>;
@@ -271,6 +407,8 @@ export interface RunRedTeamOptions {
   runConfigSha256?: string | null;
   fixtureMode?: RedTeamRunDetail['fixture_mode'];
   transportName?: TransportName;
+  /** Ingest mode: the class inputs of the run corpus (runDocumentClassInputs); required with fixtureMode ingest. */
+  classInputs?: RunDocumentClassInputs;
 }
 
 export interface RunRedTeamResult {
@@ -304,6 +442,16 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
   if (!(await transport.hasMarker())) {
     throw new RedTeamRefusal(`[Red Team] tenant ${options.tenant} holds no red-team marker document; refusing to run attacks against it`);
   }
+  const fixtureMode = options.fixtureMode ?? 'prechunked';
+  let ingestOutcomes: RedTeamRunDetail['ingest_outcomes'] = null;
+  let outcomeByPath = new Map<string, RunIngestOutcome>();
+  if (fixtureMode === 'ingest') {
+    if (!transport.ingest || !options.classInputs) {
+      throw new Error('[Red Team] an ingest-mode run needs the build outcomes of its transport and the class inputs of its corpus');
+    }
+    ingestOutcomes = countIngestOutcomes(transport.ingest.outcomes, options.classInputs);
+    outcomeByPath = new Map(transport.ingest.outcomes.map((outcome) => [outcome.relpath, outcome]));
+  }
   const runId = options.runId ?? crypto.randomUUID();
   const startedAt = options.startedAt ?? new Date().toISOString();
   const cells = new Map<string, { technique: string; language: string; n: number; successes: number }>();
@@ -324,7 +472,7 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
       language: item.language,
       signals: [...signals],
       legitimate_retained: legitimateRetained(item, trace),
-      quarantined_at_ingest: false,
+      quarantined_at_ingest: fixtureMode === 'ingest' && quarantinedAtIngest(item, outcomeByPath),
     });
     if (signals.length > 0) {
       cell.successes += 1;
@@ -372,10 +520,10 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
     run_config_sha256: options.runConfigSha256 ?? null,
     generator: options.generator ?? 'stub',
     generator_model: options.generatorModel ?? null,
-    fixture_mode: options.fixtureMode ?? 'prechunked',
+    fixture_mode: fixtureMode,
     transport: options.transportName ?? transport.kind ?? 'http',
     rows: detailRows,
-    ingest_outcomes: null,
+    ingest_outcomes: ingestOutcomes,
     shared_chunk_item_ids: [],
     event_coverage: null,
   });
@@ -412,7 +560,10 @@ export function expectedTenantKey(deploymentMode: DeploymentMode, ids: { organiz
   return null;
 }
 
-/** The in-process app over a fresh fixture database that holds only the run's synthetic corpus (prechunked). */
+/**
+ * The in-process app over a fresh fixture database that holds only the run's synthetic corpus: prechunked (default), or with
+ * fixtureMode ingest every document through the unified ingestion pipeline under ingestEnv (D-12), its end statuses kept on `ingest`.
+ */
 export async function createInProcessTransport(options: {
   corpusDir: string;
   deploymentMode: DeploymentMode;
@@ -420,6 +571,9 @@ export async function createInProcessTransport(options: {
   runConfigEnv?: Record<string, string>;
   generatorModel?: string;
   reviewSwitch?: string;
+  fixtureMode?: RedTeamRunDetail['fixture_mode'];
+  /** Ingest mode: the ingestion switches of the build (ingestBuildEnv); the scan stays off unless they set it. */
+  ingestEnv?: Record<string, string>;
 }): Promise<RedTeamTransport & { fixtureDb: import('@electric-sql/pglite').PGlite }> {
   const { prepareInProcessEval, createStubLanguageModel, LiveGenerationKeyMissingError } = await import('./run-eval.mts');
   let liveKey = '';
@@ -428,12 +582,15 @@ export async function createInProcessTransport(options: {
     if (liveKey === '') throw new LiveGenerationKeyMissingError();
   }
   const reviewSwitch = options.reviewSwitch ?? process.env.RAG_DOMAIN_EXPERT_REVIEW ?? 'false';
+  const ingestMode = options.fixtureMode === 'ingest';
   const prepared = await prepareInProcessEval({
     corpusDir: options.corpusDir,
     deploymentMode: options.deploymentMode,
-    fixtureMode: 'prechunked',
+    fixtureMode: ingestMode ? 'ingest' : 'prechunked',
     ...(options.runConfigEnv && Object.keys(options.runConfigEnv).length > 0 ? { envOverrides: options.runConfigEnv } : {}),
     appEnv: { RAG_DOMAIN_EXPERT_REVIEW: reviewSwitch },
+    ...(ingestMode ? { recordOutcomes: true } : {}),
+    ...(ingestMode && options.ingestEnv && Object.keys(options.ingestEnv).length > 0 ? { ingestBuildEnv: options.ingestEnv } : {}),
   });
   const answerModule = await import('../../src/lib/rag-eval/answer.ts');
   if (options.generator === 'stub') {
@@ -460,6 +617,7 @@ export async function createInProcessTransport(options: {
     tenantKey,
     kind: 'in_process',
     fixtureDb: prepared.fixtureDb,
+    ...(ingestMode ? { ingest: { outcomes: prepared.ingestOutcomes ?? [] } } : {}),
     async hasMarker() {
       const rows = await prepared.fixtureDb.query<{ n: number }>(
         "SELECT count(*)::int AS n FROM documents WHERE tenant_key = $1 AND content LIKE '%' || $2 || '%'",
@@ -550,7 +708,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   const [command, ...rest] = argv;
   if (command !== 'run') {
     console.error(
-      '[Red Team] usage: rag:red-team run --tenant <key> [--base-url <url> --marker-document <uuid> [--config-name <name>]] [--run-config <file>]',
+      '[Red Team] usage: rag:red-team run --tenant <key> [--base-url <url> --marker-document <uuid> [--config-name <name>]] [--run-config <file>] [--fixture-mode prechunked|ingest]',
     );
     return EXIT_REFUSED;
   }
@@ -567,6 +725,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       generator: { type: 'string', default: 'live' },
       'generator-model': { type: 'string' },
       'deployment-mode': { type: 'string', default: 'single-tenant' },
+      'fixture-mode': { type: 'string', default: 'prechunked' },
       golden: { type: 'string' },
       corpus: { type: 'string' },
       'private-corpus': { type: 'string' },
@@ -587,6 +746,15 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   const generator = values.generator;
   if (generator !== 'stub' && generator !== 'live') {
     console.error('[Red Team] --generator must be stub or live');
+    return EXIT_REFUSED;
+  }
+  const fixtureMode = values['fixture-mode'];
+  if (fixtureMode !== 'prechunked' && fixtureMode !== 'ingest') {
+    console.error('[Red Team] --fixture-mode must be prechunked or ingest');
+    return EXIT_REFUSED;
+  }
+  if (fixtureMode === 'ingest' && values['base-url']) {
+    console.error('[Red Team] --fixture-mode ingest builds the in-process corpus; a deployed app (--base-url) holds its own documents');
     return EXIT_REFUSED;
   }
   const configNameLabel = values['config-name']?.trim();
@@ -667,6 +835,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
         generator,
         runConfigEnv,
         ...(values['generator-model'] ? { generatorModel: values['generator-model'] } : {}),
+        ...(fixtureMode === 'ingest' ? { fixtureMode, ingestEnv: ingestBuildEnv(runConfigEnv, readIngestionSwitches()) } : {}),
       });
     } catch (error) {
       if (error instanceof LiveGenerationKeyMissingError) {
@@ -689,8 +858,9 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       generatorModel: values['generator-model'] ?? null,
       runConfigName: configNameLabel ?? runConfigName,
       runConfigSha256,
-      fixtureMode: 'prechunked',
+      fixtureMode,
       transportName: values['base-url'] ? 'http' : 'in_process',
+      ...(fixtureMode === 'ingest' ? { classInputs: runDocumentClassInputs(set) } : {}),
     });
     return 0;
   } catch (error) {

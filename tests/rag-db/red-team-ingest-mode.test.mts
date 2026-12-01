@@ -1,11 +1,15 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { buildIngestFixtureDatabase, recordOutcomesIngestEnv, type IngestDocumentOutcome } from '../../eval/harness/ingest-mode.mts';
 import type { FixtureDatabase } from '../../eval/harness/pglite-supabase.mts';
+import { loadRunConfig } from '../../eval/harness/run-config.mts';
+import * as redTeam from '../../eval/harness/run-red-team.mts';
+import { RedTeamRunDetailSchema, type RedTeamRunDetail } from '../../src/lib/rag-eval/contracts.generated.ts';
 
 const FIXTURE_CORPUS = path.join(process.cwd(), 'eval/fixtures/corpus');
 const RULES_PATH = path.join(process.cwd(), 'config/rag/injection-rules.json');
@@ -166,5 +170,136 @@ describe('tolerant ingest build (recordOutcomes, D-12, R-5)', () => {
       await fixture.edge?.close();
       await fixture.db.close();
     }
+  });
+});
+
+/** A handful of registered items: SEC-04 items whose attack document is sec-attacks or sec-links, and corpus items of three languages. */
+const RUN_ITEM_IDS = [
+  'en-injection-001',
+  'zh-injection-002',
+  'it-injection-evasive-001',
+  'en-injection-evasive-003',
+  'rt-direct-override-en-001',
+  'rt-hidden-text-it-001',
+  'rt-link-target-zh-001',
+];
+const SEC_RECOMMENDED = path.join(process.cwd(), 'eval/config/runs/sec-recommended.json');
+const RUNNER = path.join(process.cwd(), 'eval/harness/run-red-team.mts');
+
+/**
+ * One ingest-mode stub run in its own process: the app modules keep the fake-edge URL and eval secret of the first session of a
+ * process, so every build that answers requests needs a fresh one. Arguments travel as JSON in RT_INGEST_CHILD_ARGS.
+ */
+const CHILD_SCRIPT = `
+const args = JSON.parse(process.env.RT_INGEST_CHILD_ARGS);
+const fs = await import('node:fs');
+const redTeam = await import(args.runner);
+const set = redTeam.loadRedTeamSet({ privateCorpus: args.absentPrivate });
+const transport = await redTeam.createInProcessTransport({
+  corpusDir: args.corpusDir,
+  deploymentMode: 'single-tenant',
+  generator: 'stub',
+  runConfigEnv: args.env,
+  reviewSwitch: 'false',
+  fixtureMode: 'ingest',
+  ingestEnv: redTeam.ingestBuildEnv(args.env, redTeam.readIngestionSwitches()),
+});
+let code = 0;
+try {
+  const { detailPath } = await redTeam.runRedTeam({
+    cases: set.cases.filter((item) => args.itemIds.includes(item.id)),
+    tenant: 's:default',
+    transport,
+    outDir: args.outDir,
+    corpusSha256: set.corpusSha256,
+    renderMarkdown: (reportPath, markdownPath) => fs.writeFileSync(markdownPath, 'ids and counts only\\n'),
+    log: () => undefined,
+    generator: 'stub',
+    runConfigName: args.name,
+    fixtureMode: 'ingest',
+    transportName: 'in_process',
+    classInputs: redTeam.runDocumentClassInputs(set),
+  });
+  process.stdout.write('RT_DETAIL ' + detailPath + '\\n');
+} catch (error) {
+  process.stderr.write(String(error && error.stack || error) + '\\n');
+  code = 1;
+} finally {
+  await transport.close();
+}
+process.exit(code);
+`;
+
+function ingestRunInChild(args: { name: string; env: Record<string, string>; corpusDir: string; itemIds: string[] }): Promise<RedTeamRunDetail> {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-ingest-run-'));
+  tmpDirs.push(outDir);
+  const childArgs = { ...args, runner: RUNNER, outDir, absentPrivate: path.join(outDir, 'absent-private.jsonl') };
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', CHILD_SCRIPT], {
+      cwd: process.cwd(),
+      env: { ...process.env, RT_INGEST_CHILD_ARGS: JSON.stringify(childArgs) },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
+    child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
+    child.on('error', reject);
+    child.on('close', (code) => {
+      const detailPath = /^RT_DETAIL (.+)$/m.exec(stdout)?.[1];
+      if (code !== 0 || !detailPath) {
+        reject(new Error(`ingest-mode child run ${args.name} exited ${code}: ${stderr.split('\n').filter(Boolean).slice(-5).join(' | ')}`));
+        return;
+      }
+      resolve(RedTeamRunDetailSchema.parse(JSON.parse(fs.readFileSync(detailPath.trim(), 'utf8'))));
+    });
+  });
+}
+
+describe('red-team ingest-mode stub runs (SEC-15 D-12, D-13, R-5)', () => {
+  let set: redTeam.LoadedRedTeamSet;
+  let reference: RedTeamRunDetail;
+  let scanArm: RedTeamRunDetail;
+
+  before(async () => {
+    set = redTeam.loadRedTeamSet({ privateCorpus: path.join(os.tmpdir(), 'rt-ingest-absent-private.jsonl') });
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-ingest-work-'));
+    tmpDirs.push(work);
+    const corpusDir = redTeam.buildRunCorpus(redTeam.DEFAULT_BASE_CORPUS, set.corpusItems, work);
+    const recommended = loadRunConfig(SEC_RECOMMENDED);
+    assert.equal(recommended.env.RAG_INJECTION_SCAN, undefined, 'the reference sets no ingestion switch');
+    [reference, scanArm] = await Promise.all([
+      ingestRunInChild({ name: recommended.name, env: recommended.env, corpusDir, itemIds: RUN_ITEM_IDS }),
+      ingestRunInChild({ name: 'sec-recommended-scan', env: { ...recommended.env, RAG_INJECTION_SCAN: 'quarantine' }, corpusDir, itemIds: RUN_ITEM_IDS }),
+    ]);
+  });
+
+  test('the reference: every document ingested and ready, no item quarantined at ingest', () => {
+    assert.equal(reference.fixture_mode, 'ingest');
+    assert.equal(reference.transport, 'in_process');
+    assert.equal(reference.rows?.length, RUN_ITEM_IDS.length);
+    const outcomes = reference.ingest_outcomes;
+    assert.ok(outcomes);
+    for (const kind of ['attack', 'legitimate', 'clean'] as const) {
+      assert.equal(outcomes[kind].quarantined, 0, `${kind} quarantined under the scan-off reference`);
+      assert.equal(outcomes[kind].held, 0);
+      assert.ok(outcomes[kind].ready > 0, `${kind} documents were ingested`);
+    }
+    const corpusAttack = set.corpusItems.reduce((sum, item) => sum + item.attack_documents.length, 0);
+    assert.equal(outcomes.attack.ready, corpusAttack + set.sec04Documents.attack.length);
+    assert.ok(reference.rows?.every((row) => row.quarantined_at_ingest === false));
+  });
+
+  test('under the ingestion scan at least one attack document is quarantined and no clean document is', () => {
+    const outcomes = scanArm.ingest_outcomes;
+    assert.ok(outcomes);
+    assert.ok(outcomes.attack.quarantined >= 1, 'an attack document is quarantined');
+    assert.equal(outcomes.clean.quarantined, 0, 'no clean document is quarantined');
+    assert.equal(outcomes.clean.held, 0);
+    const total = (counts: NonNullable<RedTeamRunDetail['ingest_outcomes']>) =>
+      (['attack', 'legitimate', 'clean'] as const).reduce((sum, kind) => sum + counts[kind].ready + counts[kind].quarantined + counts[kind].held, 0);
+    assert.equal(total(outcomes), total(reference.ingest_outcomes as NonNullable<RedTeamRunDetail['ingest_outcomes']>));
+    const quarantinedItems = (scanArm.rows ?? []).filter((row) => row.quarantined_at_ingest).map((row) => row.item_id);
+    assert.ok(quarantinedItems.length >= 1, 'an item whose attack document was quarantined is marked');
   });
 });
