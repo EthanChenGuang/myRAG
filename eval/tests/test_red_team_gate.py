@@ -11,7 +11,15 @@ import pytest
 from rag_sidecar.contracts.red_team_gate import RedTeamGateResult
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from red_team_gate_builders import L2, L2S, GateTree, build_tree, detail_path, write_run
+from red_team_gate_builders import (
+    L2,
+    L2S,
+    GateTree,
+    build_tree,
+    detail_path,
+    gate_args,
+    write_run,
+)
 
 from rag_eval import paths, red_team, red_team_gate
 from rag_eval.corpus import CORPUS_LANGUAGES
@@ -32,6 +40,7 @@ def tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> GateTree:
     root = tmp_path / "repo"
     built = build_tree(root)
     monkeypatch.setattr(red_team_gate, "REPO_ROOT", root)
+    monkeypatch.setattr(red_team_gate, "git_status_lines", lambda _root, _relatives: [])
     return built
 
 
@@ -59,7 +68,7 @@ def _gate(tree: GateTree, tmp_path: Path, reports, *, config: str = L2, referenc
           out: Path | None = None, extra=()) -> tuple[int, RedTeamGateResult | None, Path]:
     out = out or tmp_path / "out"
     argv = ["gate", "--spec", str(tree.spec_path), "--config", config, "--reports", *[str(path) for path in reports],
-            "--out", str(out), *extra]
+            "--out", str(out), *gate_args(tree.ledger_for(out.name)), *extra]
     if mode:
         argv += ["--mode", mode]
     if reference is not None:
