@@ -38,6 +38,8 @@ export const DOMINANT_LANGUAGE_TAG = 'dominant_language';
  * be distractors for every other item, so they load into a fourth isolated tenant; items reach it only through the tag.
  */
 export const Q62_COMPARE_TAG = 'q62_compare';
+export const Q62_COMPARE_CORPUS_DIR = path.join(REPO_ROOT, 'eval/fixtures/q62-compare-corpus');
+export const Q62_COMPARE_USER_ID = '00000000-0000-4000-8000-0000000006d2';
 
 /** What sets an isolated fixture tenant apart: its corpus (with a manifest.json beside it) and the reserved fixture user that owns it. */
 export interface IsolatedTenantDescriptor {
@@ -65,6 +67,13 @@ export const DOMINANT_LANGUAGE_TENANT: IsolatedTenantDescriptor = {
   userId: DOMINANT_LANGUAGE_USER_ID,
   email: 'dominant-language-fixture@example.invalid',
   recordDocumentLanguage: true,
+};
+
+export const Q62_COMPARE_TENANT: IsolatedTenantDescriptor = {
+  name: 'q62_compare',
+  corpusDir: Q62_COMPARE_CORPUS_DIR,
+  userId: Q62_COMPARE_USER_ID,
+  email: 'q62-compare-fixture@example.invalid',
 };
 
 const manifestPath = (descriptor: IsolatedTenantDescriptor): string => path.join(descriptor.corpusDir, 'manifest.json');
@@ -161,6 +170,10 @@ export function q62CorpusParts(): string[] {
 
 export function dominantLanguageCorpusParts(): string[] {
   return isolatedCorpusParts(DOMINANT_LANGUAGE_TENANT);
+}
+
+export function q62CompareCorpusParts(): string[] {
+  return isolatedCorpusParts(Q62_COMPARE_TENANT);
 }
 
 export function isolatedTenantKey(descriptor: IsolatedTenantDescriptor, deploymentMode: DeploymentMode): string {

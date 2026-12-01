@@ -239,17 +239,18 @@ describe('ingest mode: the compare tenant loads through ingest(); the scope voca
   let multi: CompareFixture | undefined;
   let single: CompareFixture | undefined;
 
+  // The single-tenant build comes first: the app modules keep the edge URL they saw first, and the wiring check serves that edge.
   before(async () => {
+    single = (await buildIngestFixtureDatabase({
+      deploymentMode: 'single-tenant',
+      corpusDir: CORPUS_DIR,
+      processEnv: { RAG_EVAL_SECRET: EVAL_SECRET },
+      q62Compare: true,
+    } as Parameters<typeof buildIngestFixtureDatabase>[0])) as CompareFixture;
     multi = (await buildIngestFixtureDatabase({
       deploymentMode: 'multi-tenant',
       corpusDir: CORPUS_DIR,
       includeTypedFixtures: false,
-      processEnv: { RAG_EVAL_SECRET: EVAL_SECRET },
-      q62Compare: true,
-    } as Parameters<typeof buildIngestFixtureDatabase>[0])) as CompareFixture;
-    single = (await buildIngestFixtureDatabase({
-      deploymentMode: 'single-tenant',
-      corpusDir: CORPUS_DIR,
       processEnv: { RAG_EVAL_SECRET: EVAL_SECRET },
       q62Compare: true,
     } as Parameters<typeof buildIngestFixtureDatabase>[0])) as CompareFixture;
