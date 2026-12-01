@@ -185,7 +185,7 @@ export interface DBMessage {
   name?: string;
   createdAt?: Date;
   attachments?: Attachment[];
-  metadata?: { ragTraceId?: string; rag?: RagTurnMetadata } & AnswerMessageMetadata & RefusalMessageMetadata;
+  metadata?: { ragTraceId?: string; rag?: RagTurnMetadata; usedDocumentIds?: string[] } & AnswerMessageMetadata & RefusalMessageMetadata;
 }
 
 interface AppMessageMetadata {
@@ -249,12 +249,24 @@ function ragTraceIdOf(metadata: Record<string, unknown> | undefined): string | u
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
+const DOCUMENT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_USED_DOCUMENT_IDS = 200;
+
+/** H4 (04.3 review): the id-only list of documents a RAG turn used, written by the server while access groups are on; read by the share check. */
+function usedDocumentIdsOf(metadata: Record<string, unknown> | undefined): string[] | undefined {
+  const value = metadata?.usedDocumentIds;
+  if (!Array.isArray(value) || value.length > MAX_USED_DOCUMENT_IDS) return undefined;
+  if (!value.every((id): id is string => typeof id === 'string' && DOCUMENT_ID_RE.test(id))) return undefined;
+  return value;
+}
+
 function persistedMetadataOf(metadata: Record<string, unknown> | undefined): DBMessage['metadata'] | undefined {
   const ragTraceId = ragTraceIdOf(metadata);
   const rag = pickRagTurnMetadata(metadata?.rag);
   const answer = { ...pickAnswerMetadata(metadata), ...pickRefusalMetadata(metadata) };
-  if (!ragTraceId && !rag && Object.keys(answer).length === 0) return undefined;
-  return { ...(ragTraceId ? { ragTraceId } : {}), ...(rag ? { rag } : {}), ...answer };
+  const usedDocumentIds = usedDocumentIdsOf(metadata);
+  if (!ragTraceId && !rag && !usedDocumentIds && Object.keys(answer).length === 0) return undefined;
+  return { ...(ragTraceId ? { ragTraceId } : {}), ...(rag ? { rag } : {}), ...answer, ...(usedDocumentIds ? { usedDocumentIds } : {}) };
 }
 
 /** D-22: the stored rag lives on the user message of its turn, so it moves off the assistant message. */

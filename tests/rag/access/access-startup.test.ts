@@ -101,25 +101,106 @@ describe('verifyAccessGroupsStartup', () => {
     expect(getAccessStartupVerdict()).toMatchObject({ status: 'not_checked', flagValue: null, reasons: [], objects: [], checkedAt: null });
   });
 
-  test('switch off writes the flag false, reads it back, makes no readiness call and reports off', async () => {
+  test('H3: switch off at startup never writes the shared flag; it reads it and reports off', async () => {
     const state: DbState = { flag: true };
     const verdict = await verifyAccessGroupsStartup(deps(state, { mode: 'off' }));
+    expect(state.flag).toBe(true);
+    expect(calls.map((c) => c.fn)).toEqual(['rag_access_enforced']);
+    expect(verdict).toMatchObject({ status: 'off', flagValue: true, reasons: [], checkedAt: 42 });
+    expect(warnSpy.mock.calls.filter((c) => String(c[0]).includes('flag_kept_on'))).toHaveLength(1);
+  });
+
+  test('H3: switch off with the flag already off reads it and logs nothing', async () => {
+    const state: DbState = { flag: false };
+    const verdict = await verifyAccessGroupsStartup(deps(state, { mode: 'off' }));
+    expect(calls.map((c) => c.fn)).toEqual(['rag_access_enforced']);
+    expect(verdict).toMatchObject({ status: 'off', flagValue: false, reasons: [] });
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  test('the explicit admin sync with the switch off writes the flag false and reads it back', async () => {
+    const state: DbState = { flag: true };
+    const verdict = await syncAccessEnforcementNow(deps(state, { mode: 'off' }));
     expect(state.flag).toBe(false);
     expect(calls.map((c) => c.fn)).toEqual(['rag_access_set_enforced', 'rag_access_enforced']);
     expect(calls[0].args).toEqual({ p_enforced: false });
     expect(verdict).toMatchObject({ status: 'off', flagValue: false, reasons: [], checkedAt: 42 });
-    expect(warnSpy).not.toHaveBeenCalled();
   });
 
-  test('switch off with a failed write logs once and still reports off', async () => {
+  test('the explicit admin sync with the switch off and a failed write logs once and still reports off', async () => {
     const state: DbState = { flag: true, failWrite: true };
-    const verdict = await verifyAccessGroupsStartup(deps(state, { mode: 'off' }));
+    const verdict = await syncAccessEnforcementNow(deps(state, { mode: 'off' }));
     expect(verdict.status).toBe('off');
     expect(verdict.reasons).toContain('flag_write_failed');
     expect(calls.map((c) => c.fn)).not.toContain('rag_access_readiness');
     await syncAccessEnforcementNow(deps(state, { mode: 'off' }));
     expect(warnSpy.mock.calls.filter((c) => String(c[0]).includes('flag_write_failed'))).toHaveLength(1);
     expect(logged()).not.toContain('permission denied');
+  });
+
+  test('H3: a ready process notices a flag lowered elsewhere, writes it back on and resolves only once it is on again', async () => {
+    const state: DbState = { flag: false };
+    let clock = 1_000;
+    const on = deps(state, { now: () => clock });
+    expect((await verifyAccessGroupsStartup(on)).status).toBe('ready');
+    const { accessReadyForResolve } = await import('@/lib/rag/tenant/access-startup');
+    expect(await accessReadyForResolve()).toBe(true);
+    state.flag = false;
+    state.failWrite = true;
+    clock += 31_000;
+    expect(await accessReadyForResolve()).toBe(false);
+    expect(getAccessStartupVerdict().status).toBe('not_ready');
+    expect(errorSpy.mock.calls.filter((c) => String(c[0]).includes('flag_lowered_elsewhere'))).toHaveLength(1);
+    state.failWrite = false;
+    expect((await syncAccessEnforcementNow(on)).status).toBe('ready');
+    expect(state.flag).toBe(true);
+    expect(await accessReadyForResolve()).toBe(true);
+  });
+
+  test('H3: within the recheck interval no extra flag read is made', async () => {
+    const state: DbState = { flag: false };
+    let clock = 1_000;
+    expect((await verifyAccessGroupsStartup(deps(state, { now: () => clock }))).status).toBe('ready');
+    const { accessReadyForResolve } = await import('@/lib/rag/tenant/access-startup');
+    const before = calls.length;
+    clock += 10_000;
+    expect(await accessReadyForResolve()).toBe(true);
+    expect(calls.length).toBe(before);
+  });
+
+  test('a not_ready verdict from a timeout is retried after the interval and becomes ready once the database answers', async () => {
+    const state: DbState = { flag: false };
+    let clock = 1_000;
+    let hang = true;
+    const flaky = fakeClient((call) => {
+      if (hang) return new Promise<RpcResponse>(() => {});
+      if (call.fn === 'rag_access_set_enforced') {
+        state.flag = call.args.p_enforced as boolean;
+        return { data: state.flag, error: null };
+      }
+      if (call.fn === 'rag_access_enforced') return { data: state.flag, error: null };
+      if (call.fn === 'rag_access_readiness') return { data: [{ ready: true, reasons: [], objects: [] }], error: null };
+      return { data: [], error: null };
+    }, calls);
+    expect((await verifyAccessGroupsStartup(deps(state, { adminClient: () => flaky, timeoutMs: 20, now: () => clock }))).status).toBe('not_ready');
+    const { accessReadyForResolve } = await import('@/lib/rag/tenant/access-startup');
+    hang = false;
+    expect(await accessReadyForResolve()).toBe(false);
+    clock += 31_000;
+    expect(await accessReadyForResolve()).toBe(true);
+    expect(getAccessStartupVerdict().status).toBe('ready');
+  });
+
+  test('a not_ready verdict from a real readiness gap is kept, not retried', async () => {
+    let clock = 1_000;
+    const state: DbState = { flag: false, readiness: { data: [{ ready: false, reasons: ['function_overloaded'], objects: [] }], error: null } };
+    expect((await verifyAccessGroupsStartup(deps(state, { now: () => clock }))).status).toBe('not_ready');
+    const { accessReadyForResolve } = await import('@/lib/rag/tenant/access-startup');
+    state.readiness = undefined;
+    clock += 31_000;
+    const before = calls.length;
+    expect(await accessReadyForResolve()).toBe(false);
+    expect(calls.length).toBe(before);
   });
 
   test('switch on with everything in place writes true and is ready', async () => {

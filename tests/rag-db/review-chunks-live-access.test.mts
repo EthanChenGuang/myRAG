@@ -79,7 +79,8 @@ async function setSwitch(on: boolean, admin: SupabaseClient): Promise<void> {
   depsModule.resetRagDepsForTests();
   depsModule.setRagDepsForTests({ adminClient: () => admin });
   startupModule.resetAccessStartupForTests();
-  const verdict = await startupModule.verifyAccessGroupsStartup({ backendCapabilities: async () => ({ accessFilter: true }) } as never);
+  // 04.3 review H3: only the explicit sync lowers the flag, so a switch change goes through it (the operator path).
+  const verdict = await startupModule.syncAccessEnforcementNow({ backendCapabilities: async () => ({ accessFilter: true }) } as never);
   assert.equal(verdict.status, on ? 'ready' : 'off', `access startup: ${verdict.reasons.join(',')}`);
 }
 

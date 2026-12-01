@@ -27,6 +27,7 @@ const APPLY_ORDER: Step[] = [
   { stem: '0924_access_admin' },
   { stem: '0925_access_connectors' },
   { stem: '0926_access_rls' },
+  { stem: '0927_access_review_fixes' },
   { stem: '0930_access_retrieval_functions' },
   { stem: '0931_access_derived_stores' },
   { stem: '0932_access_bm25_search' },

@@ -251,11 +251,11 @@ describe('register (startup embedding profile check)', () => {
 });
 
 describe('register (startup access-groups check, A-03)', () => {
-  it('writes the enforcement flag to match the switch (off by default) and records the verdict', async () => {
+  it('with the switch off (the default) reads the enforcement flag without writing it (04.3 review H3) and records the verdict', async () => {
     mode = 'off';
     installRegistry(() => ({ data: [], error: null }));
     await register();
-    expect(accessCalls[0]).toEqual({ fn: 'rag_access_set_enforced', args: { p_enforced: false } });
+    expect(accessCalls.map((call) => call.fn)).toEqual(['rag_access_enforced']);
     expect(accessCalls.map((call) => call.fn)).not.toContain('rag_access_readiness');
     expect(getAccessStartupVerdict()).toMatchObject({ status: 'off', flagValue: false });
     expect(warnSpy).not.toHaveBeenCalled();

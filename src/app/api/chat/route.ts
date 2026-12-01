@@ -164,6 +164,7 @@ import { SystemPromptManager, SystemPromptTemplate } from '@/lib/system-prompt-m
 import { Language } from '@/translations';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { writeCustomChunk, buildDocumentSources } from '@/lib/ui-stream-chunks';
+import { usedDocumentIdsMetadata } from '@/lib/chat-share-access';
 
 // Use Node.js runtime instead of Edge
 export const runtime = 'nodejs';
@@ -2909,7 +2910,7 @@ Context:
           streamCachedAnswer(cacheHit, {
             writer,
             startMetadata: { ...answerFields, ...(cached.is_refusal ? { refusal: true } : {}) },
-            finishMetadata: { ...answerFields, ...ragTurnField() },
+            finishMetadata: { ...answerFields, ...ragTurnField(), ...usedDocumentIdsMetadata(cachedSourceDocumentIds(cacheHit)) },
           });
         },
         onFinish: ({ isAborted }) => {
@@ -4996,6 +4997,15 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
         if (isClaudeSonnet4 && usedDocuments && usedDocuments.length > 0) {
           metadata.documentSources = buildDocumentSources(usedDocuments);
         }
+
+        // H4 (04.3 review): ids only, while access groups are on, so the share check sees the documents of a text-only answer
+        Object.assign(
+          metadata,
+          usedDocumentIdsMetadata([
+            ...(usedDocuments ?? []).map((doc) => doc.id),
+            ...(retrievalResult?.usedDocuments ?? []).map((doc) => doc.id),
+          ]),
+        );
 
         // Phase 5.2.1 D-75: both values and the status of every checked calculation, only when the check ran
         const calcRun = calcCheckSink?.result();
