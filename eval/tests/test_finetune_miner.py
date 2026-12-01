@@ -871,6 +871,134 @@ def test_cli_dispatches_mine(tmp_path):
     assert cli.main(["mine", "--bundle", str(tmp_path / "missing"), "--fixture", "--skip-audit"]) == 2
 
 
+# --- --pairs-only (plan 08.1-15 paragraph 28) ----------------------------------------------------------------
+
+
+class _NoCallLLM:
+    def __getattr__(self, name):
+        raise AssertionError(f"pairs-only must not call the LLM ({name})")
+
+
+def _no_encoder(*_args, **_kwargs):
+    raise AssertionError("pairs-only must not read vectors or build an encoder")
+
+
+def _pairs_only_bundle(tmp_path, monkeypatch, **kwargs):
+    split_of = lambda i: "dev" if i % 5 == 4 else ("test" if i % 7 == 6 else "train")
+    kwargs.setdefault("split_of", split_of)
+    run_dir, chunks = _write_bundle(tmp_path, n_chunks=30, n_queries=21, vectors=False, **kwargs)
+    monkeypatch.setattr(miner.StoredVectorsEncoder, "from_bundle", _no_encoder)
+    monkeypatch.setattr(miner, "load_sentence_transformer", _no_encoder)
+    monkeypatch.setattr(miner.vectors_io, "chunk_vector_profiles", _no_encoder)
+    return run_dir, chunks, split_of
+
+
+def _mine_pairs_only(run_dir, *extra, config=None):
+    return miner.main(["--bundle", str(run_dir), "--pairs-only", *extra], config=config, llm=_NoCallLLM())
+
+
+def test_pairs_only_writes_every_pair_with_no_negative_and_skips_the_audit(tmp_path, monkeypatch, capsys):
+    run_dir, chunks, split_of = _pairs_only_bundle(tmp_path, monkeypatch)
+    config = load_finetune_config()
+    assert _mine_pairs_only(run_dir, config=config) == 0
+    assert (run_dir / "train_ntuple.jsonl").read_text() == ""
+    short = _read_pairs(run_dir / "train_pairs.jsonl")
+    dev = _read_pairs(run_dir / "dev.jsonl")
+    train_ids = {f"a-q{i}" for i in range(21) if split_of(i) == "train"}
+    dev_ids = {f"a-q{i}" for i in range(21) if split_of(i) == "dev"}
+    assert {p.pair_id for p in short} == train_ids and all(p.split == "train" for p in short)
+    assert {p.pair_id for p in dev} == dev_ids and all(p.split == "dev" for p in dev)
+    assert all(not p.negatives for p in short + dev)
+    report = MiningReport.model_validate_json((run_dir / "mining-report.json").read_text())
+    total = len(train_ids) + len(dev_ids)
+    assert report.miner == "vectors" and report.pairs == total
+    assert report.with_full_negatives == 0 and report.pairs_only == total and report.mean_negatives == 0.0
+    assert report.round_trip_k is None and report.round_trip_miss == 0
+    assert report.fn_audit.model_dump() == {**report.fn_audit.model_dump(), "sampled": 0, "answerable": 0, "passed": True, "skipped": True}
+    expected_params = MiningParams.model_validate({**config.mining.model_dump(), "round_trip_k": None})
+    assert report.params == expected_params
+    manifest = bundle.read_manifest(run_dir)
+    for name in ("train_ntuple.jsonl", "train_pairs.jsonl", "dev.jsonl", "mining-report.json"):
+        assert manifest.files[name] == bundle.sha256_file(run_dir / name)
+    captured = capsys.readouterr()
+    [line] = captured.out.strip().splitlines()
+    assert line == (
+        f"[Finetune] mine run_id=run-1 mode=pairs_only tenants=1 pairs={total} train={len(train_ids)} "
+        f"dev={len(dev_ids)} with_full_negatives=0 pairs_only={total} mean_negatives=0.00 round_trip_miss=0 "
+        "fn_audit=skipped (no mined negatives)"
+    )
+    for chunk in chunks:
+        assert chunk.text not in captured.out and chunk.text not in captured.err
+
+
+def test_pairs_only_keeps_expert_negatives_of_imported_pairs(tmp_path, monkeypatch):
+    texts = _fixture_texts(30)
+    positive = _chunk("a-0", texts[0], doc=1)
+    expert = FinetuneNegative(chunk_id="a-9", text=texts[9], negative_source="expert")
+    mined = _pair("mined:item-1", "an imported question", positive, source="mined", negatives=[expert], weight=2)
+    run_dir, _, _ = _pairs_only_bundle(tmp_path, monkeypatch, mined_pairs=(mined,))
+    assert _mine_pairs_only(run_dir) == 0
+    [kept] = [p for p in _read_pairs(run_dir / "train_pairs.jsonl") if p.pair_id == "mined:item-1"]
+    assert kept.negatives == [expert] and kept.weight == 2
+
+
+def test_pairs_only_is_byte_identical_on_a_second_run_and_replaces_an_exit_6_report(tmp_path, monkeypatch):
+    run_dir, _, _ = _pairs_only_bundle(tmp_path, monkeypatch)
+    names = ("train_ntuple.jsonl", "train_pairs.jsonl", "dev.jsonl", "mining-report.json", bundle.MANIFEST_FILE)
+    (run_dir / "mining-report.json").write_text('{"left": "by an exit 6 run"}\n')
+    assert _mine_pairs_only(run_dir) == 0
+    first = {name: (run_dir / name).read_bytes() for name in names}
+    assert b"exit 6" not in first["mining-report.json"]
+    assert _mine_pairs_only(run_dir) == 0
+    assert {name: (run_dir / name).read_bytes() for name in names} == first
+
+
+def test_pairs_only_output_is_accepted_by_kit(tmp_path, monkeypatch):
+    from rag_eval.finetune import kit
+
+    run_dir, _, split_of = _pairs_only_bundle(tmp_path, monkeypatch)
+    assert _mine_pairs_only(run_dir) == 0
+    out = kit.build_kit(
+        run_dir,
+        tmp_path / "kit",
+        git_commit="0123456789abcdef0123456789abcdef01234567",
+        library_versions={"torch": "2.15.0", "transformers": "5.17.0", "sentence_transformers": "6.2.0", "datasets": "5.0.1"},
+    )
+    counts = kit.read_kit_manifest(out).counts
+    assert counts["ntuple"] == 0
+    assert counts["pairs"] == sum(1 for i in range(21) if split_of(i) == "train")
+    assert counts["dev"] == sum(1 for i in range(21) if split_of(i) == "dev")
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--budget-usd", "1"],
+        ["--skip-audit"],
+        ["--fixture"],
+        ["--round-trip-k", "3"],
+        ["--model", "some/model"],
+        ["--profile", PROFILE],
+        ["--seed", "7"],
+        ["--miner", "st"],
+    ],
+)
+def test_pairs_only_refuses_every_mining_option_and_writes_nothing(tmp_path, monkeypatch, capsys, extra):
+    run_dir, _, _ = _pairs_only_bundle(tmp_path, monkeypatch)
+    before = sorted(p.name for p in run_dir.iterdir())
+    manifest = (run_dir / bundle.MANIFEST_FILE).read_bytes()
+    assert _mine_pairs_only(run_dir, *extra) == 2
+    assert "pairs_only_exclusive" in capsys.readouterr().err
+    assert sorted(p.name for p in run_dir.iterdir()) == before
+    assert (run_dir / bundle.MANIFEST_FILE).read_bytes() == manifest
+
+
+def test_pairs_only_dispatches_through_the_cli(tmp_path, monkeypatch):
+    run_dir, _, _ = _pairs_only_bundle(tmp_path, monkeypatch)
+    assert cli.main(["mine", "--bundle", str(run_dir), "--pairs-only"]) == 0
+    assert (run_dir / "train_pairs.jsonl").is_file()
+
+
 def test_session_runs_hugging_face_offline():
     for name in ("HF_HUB_OFFLINE", "HF_DATASETS_OFFLINE", "TRANSFORMERS_OFFLINE"):
         assert os.environ.get(name) == "1"
