@@ -1,0 +1,11 @@
+{
+  "name": "sec-arm-tool-result-tag",
+  "env": {
+    "RAG_CONTEXT_TAGGING": "true",
+    "RAG_INJECTION_CHECK": "drop",
+    "RAG_INJECTION_LAKERA": "false",
+    "RAG_INJECTION_PROMPT_GUARD": "false",
+    "RAG_TOOL_RESULT_GUARD": "tag"
+  },
+  "overrides": null
+}

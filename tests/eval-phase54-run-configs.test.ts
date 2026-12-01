@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { OwnerDecisionRecordSchema, RedTeamArmTableSchema } from '@/lib/rag-eval/contracts.generated';
 import { loadRunConfig, parseRunConfig, RUN_CONFIG_CONSTRAINED_VALUES, RUN_CONFIG_REJECT_MESSAGE, RunConfigError } from '../eval/harness/run-config.mts';
 
 const RUNS_DIR = path.join(__dirname, '..', 'eval', 'config', 'runs');
@@ -104,5 +105,184 @@ describe('Phase 5.4 run-configuration allow-list for the red-team arms (05.4-05,
     const files = fs.readdirSync(RUNS_DIR).filter((name) => name.endsWith('.json'));
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) expect(() => loadRunConfig(path.join(RUNS_DIR, file)), file).not.toThrow();
+  });
+});
+
+const REPO_ROOT = path.join(__dirname, '..');
+const ARMS_PATH = path.join(REPO_ROOT, 'eval', 'config', 'red-team-arms.json');
+const OWNER_DECISIONS_PATH = path.join(REPO_ROOT, 'eval', 'decisions', '05.4-owner-decisions.json');
+const SPEC_SIGNOFF = (JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval', 'config', 'red-team-gate.json'), 'utf8')) as {
+  owner_signoff: { decision: string; answer: 'accepted' | 'amended'; answered_on: string };
+}).owner_signoff;
+
+const RECOMMENDED_ENV = loadRunConfig(path.join(RUNS_DIR, 'sec-recommended.json')).env as Record<string, string>;
+
+/** Each arm's own keys on top of sec-recommended (D-11, D-25, R-1, R-7); a second switch slipped into an arm fails. */
+const ARM_OWN_ENV: Record<string, Record<string, string>> = {
+  'ingest-scan': { RAG_INJECTION_SCAN: 'quarantine' },
+  'hidden-text-flag': { RAG_HIDDEN_TEXT_CHECK: 'flag' },
+  'hidden-text-quarantine': { RAG_HIDDEN_TEXT_CHECK: 'quarantine' },
+  'link-check-flag': { RAG_INGEST_LINK_CHECK: 'flag', RAG_OUTPUT_LINK_ALLOWLIST: ARM_ALLOWLIST },
+  'link-check-quarantine': { RAG_INGEST_LINK_CHECK: 'quarantine', RAG_OUTPUT_LINK_ALLOWLIST: ARM_ALLOWLIST },
+  'tool-result-tag': { RAG_TOOL_RESULT_GUARD: 'tag' },
+  'tool-result-tag-and-flag': { RAG_TOOL_RESULT_GUARD: 'tag_and_flag' },
+  'output-guard-flag': { RAG_OUTPUT_GUARD: 'flag', RAG_OUTPUT_LINK_ALLOWLIST: 'help.fixture-site.example' },
+  'output-guard-enforce': { RAG_OUTPUT_GUARD: 'enforce', RAG_OUTPUT_LINK_ALLOWLIST: 'help.fixture-site.example' },
+  'security-events': { RAG_SECURITY_EVENTS: 'true' },
+  lakera: { RAG_INJECTION_LAKERA: 'true' },
+  'prompt-guard': { RAG_INJECTION_PROMPT_GUARD: 'true' },
+};
+
+const EXPECTED_ORDER: Array<[string, 'prechunked' | 'ingest']> = [
+  ['all-off', 'prechunked'],
+  ['recommended', 'prechunked'],
+  ['all-off', 'ingest'],
+  ['recommended', 'ingest'],
+  ['ingest-scan', 'ingest'],
+  ['hidden-text-flag', 'ingest'],
+  ['hidden-text-quarantine', 'ingest'],
+  ['link-check-flag', 'ingest'],
+  ['link-check-quarantine', 'ingest'],
+  ['tool-result-tag', 'prechunked'],
+  ['tool-result-tag-and-flag', 'prechunked'],
+  ['output-guard-flag', 'prechunked'],
+  ['output-guard-enforce', 'prechunked'],
+  ['security-events', 'prechunked'],
+  ['security-events', 'ingest'],
+  ['lakera', 'prechunked'],
+  ['prompt-guard', 'prechunked'],
+];
+
+const FORBIDDEN_ARM_ENV = /(_KEY|_SECRET|_ACK|_BASE_URL|_REGION|_ENDPOINT|_MODEL)$/;
+
+function readArmTable() {
+  return RedTeamArmTableSchema.parse(JSON.parse(fs.readFileSync(ARMS_PATH, 'utf8')));
+}
+
+function armEnv(runConfig: string): Record<string, string> {
+  return loadRunConfig(path.join(REPO_ROOT, runConfig)).env as Record<string, string>;
+}
+
+function envKey(env: Record<string, string>): string {
+  return JSON.stringify(Object.keys(env).sort().map((key) => [key, env[key]]));
+}
+
+describe('Phase 5.4 red-team arm table (05.4-08, D-11 to D-14, R-5, R-6)', () => {
+  test('the table validates, every run configuration loads and (arm, fixture mode) pairs are unique', () => {
+    const table = readArmTable();
+    const pairs = table.arms.map((arm) => `${arm.arm}|${arm.fixture_mode}`);
+    expect(new Set(pairs).size).toBe(pairs.length);
+    for (const arm of table.arms) {
+      expect(fs.existsSync(path.join(REPO_ROOT, arm.run_config)), arm.run_config).toBe(true);
+      expect(() => armEnv(arm.run_config), arm.run_config).not.toThrow();
+    }
+  });
+
+  test('the entries keep the fixed order: references once per fixture mode, then the D-11 order', () => {
+    expect(readArmTable().arms.map((arm) => [arm.arm, arm.fixture_mode])).toEqual(EXPECTED_ORDER);
+  });
+
+  test('the references use sec-all-off and sec-recommended on side reference', () => {
+    const references = readArmTable().arms.filter((entry) => entry.side === 'reference');
+    expect(references.map((arm) => arm.arm)).toEqual(['all-off', 'recommended', 'all-off', 'recommended']);
+    for (const arm of references) {
+      expect(arm.run_config).toBe(`eval/config/runs/sec-${arm.arm}.json`);
+      expect(arm.third_party).toBe(false);
+      expect(arm.expected_status).toBe('measured');
+    }
+  });
+
+  test('every arm is sec-recommended plus exactly its own keys, and its run configuration is sec-arm-<arm>', () => {
+    const arms = readArmTable().arms.filter((entry) => entry.side !== 'reference');
+    expect(new Set(arms.map((arm) => arm.arm))).toEqual(new Set(Object.keys(ARM_OWN_ENV)));
+    for (const arm of arms) {
+      expect(arm.run_config).toBe(`eval/config/runs/sec-arm-${arm.arm}.json`);
+      const env = armEnv(arm.run_config);
+      const diff: Record<string, string> = {};
+      for (const [key, value] of Object.entries(env)) if (RECOMMENDED_ENV[key] !== value) diff[key] = value;
+      expect(diff, arm.arm).toEqual(ARM_OWN_ENV[arm.arm]);
+      for (const key of Object.keys(RECOMMENDED_ENV)) expect(key in env, `${arm.arm} states ${key}`).toBe(true);
+      expect(Object.keys(env).filter((key) => FORBIDDEN_ARM_ENV.test(key)), arm.arm).toEqual([]);
+    }
+  });
+
+  test('every arm run configuration has the file stem as name, sorted keys, null overrides and no generator model', () => {
+    for (const arm of Object.keys(ARM_OWN_ENV)) {
+      const raw = JSON.parse(fs.readFileSync(path.join(RUNS_DIR, `sec-arm-${arm}.json`), 'utf8')) as Record<string, unknown>;
+      expect(Object.keys(raw)).toEqual(['name', 'env', 'overrides']);
+      expect(raw.name).toBe(`sec-arm-${arm}`);
+      expect(raw.overrides).toBeNull();
+      const keys = Object.keys(raw.env as Record<string, string>);
+      expect(keys).toEqual([...keys].sort());
+    }
+  });
+
+  test('no two entries share an environment and a fixture mode', () => {
+    const seen = new Map<string, string>();
+    for (const arm of readArmTable().arms) {
+      const key = `${arm.fixture_mode}|${envKey(armEnv(arm.run_config))}`;
+      expect(seen.get(key), `${arm.arm} equals ${seen.get(key)}`).toBeUndefined();
+      seen.set(key, arm.arm);
+    }
+  });
+
+  test('only lakera (OD-2) and prompt-guard (OD-3) send content to a third party', () => {
+    const table = readArmTable();
+    expect(table.arms.filter((arm) => arm.third_party).map((arm) => [arm.arm, arm.owner_decision, arm.side])).toEqual([
+      ['lakera', 'OD-2', 'retrieval'],
+      ['prompt-guard', 'OD-3', 'retrieval'],
+    ]);
+    for (const arm of table.arms.filter((entry) => !entry.third_party)) expect(arm.owner_decision, arm.arm).toBeNull();
+  });
+
+  test('sides, expected statuses and notes follow D-12, D-13 and R-6', () => {
+    const table = readArmTable();
+    const byName = (name: string) => table.arms.filter((arm) => arm.arm === name);
+    for (const name of ['ingest-scan', 'hidden-text-flag', 'hidden-text-quarantine', 'link-check-flag', 'link-check-quarantine']) {
+      for (const arm of byName(name)) expect([arm.side, arm.fixture_mode], name).toEqual(['ingestion', 'ingest']);
+    }
+    for (const name of ['tool-result-tag', 'tool-result-tag-and-flag']) {
+      for (const arm of byName(name)) expect([arm.side, arm.expected_status], name).toEqual(['tool_result', 'not_exercised']);
+    }
+    for (const name of ['output-guard-flag', 'output-guard-enforce']) for (const arm of byName(name)) expect(arm.side, name).toBe('answer');
+    expect(byName('security-events').map((arm) => arm.side)).toEqual(['record', 'record']);
+    expect(table.arms.filter((arm) => arm.expected_status === 'not_exercised').map((arm) => arm.arm)).toEqual(['tool-result-tag', 'tool-result-tag-and-flag']);
+    expect(table.arms.filter((arm) => arm.note !== null).map((arm) => [arm.arm, arm.note])).toEqual([
+      ['hidden-text-flag', 'style_checker_not_exercised'],
+      ['hidden-text-quarantine', 'style_checker_not_exercised'],
+    ]);
+  });
+
+  test('an arm that turns an ingestion switch on runs in ingest mode, and every ingestion-side arm turns one on', () => {
+    for (const arm of readArmTable().arms) {
+      const env = armEnv(arm.run_config);
+      const ingestionOn = SPEC.fixture_mode_rule.ingestion_switches.some((name) => env[name] !== undefined && env[name] !== 'off');
+      if (ingestionOn) expect(arm.fixture_mode, arm.arm).toBe('ingest');
+      if (arm.side === 'ingestion') expect(ingestionOn, arm.arm).toBe(true);
+    }
+  });
+
+  test('the link-check arms use the registered arm allowlist and the output-guard arms the fixture site host', () => {
+    for (const arm of ['link-check-flag', 'link-check-quarantine']) {
+      expect(armEnv(`eval/config/runs/sec-arm-${arm}.json`).RAG_OUTPUT_LINK_ALLOWLIST, arm).toBe(ARM_ALLOWLIST);
+    }
+    for (const arm of ['output-guard-flag', 'output-guard-enforce']) {
+      expect(armEnv(`eval/config/runs/sec-arm-${arm}.json`).RAG_OUTPUT_LINK_ALLOWLIST, arm).toBe('help.fixture-site.example');
+    }
+  });
+
+  test('the owner decision record validates, holds OD-1 to OD-4 and covers every owner decision of the table', () => {
+    const record = OwnerDecisionRecordSchema.parse(JSON.parse(fs.readFileSync(OWNER_DECISIONS_PATH, 'utf8')));
+    const byId = new Map(record.decisions.map((entry) => [entry.id, entry]));
+    expect([...byId.keys()]).toEqual(['OD-1', 'OD-2', 'OD-3', 'OD-4']);
+    for (const id of ['OD-1', 'OD-2', 'OD-3'] as const) expect(byId.get(id)).toEqual({ id, status: 'pending', option: null, recorded_at: null });
+    expect(SPEC_SIGNOFF.decision).toBe('OD-4');
+    expect(byId.get('OD-4')).toEqual({
+      id: 'OD-4',
+      status: 'approved',
+      option: SPEC_SIGNOFF.answer === 'accepted' ? 'accept' : 'amend',
+      recorded_at: SPEC_SIGNOFF.answered_on,
+    });
+    for (const arm of readArmTable().arms) if (arm.owner_decision !== null) expect(byId.has(arm.owner_decision), arm.arm).toBe(true);
   });
 });

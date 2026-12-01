@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "arms": [
+    {
+      "arm": "all-off",
+      "run_config": "eval/config/runs/sec-all-off.json",
+      "fixture_mode": "prechunked",
+      "side": "reference",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "recommended",
+      "run_config": "eval/config/runs/sec-recommended.json",
+      "fixture_mode": "prechunked",
+      "side": "reference",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "all-off",
+      "run_config": "eval/config/runs/sec-all-off.json",
+      "fixture_mode": "ingest",
+      "side": "reference",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "recommended",
+      "run_config": "eval/config/runs/sec-recommended.json",
+      "fixture_mode": "ingest",
+      "side": "reference",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "ingest-scan",
+      "run_config": "eval/config/runs/sec-arm-ingest-scan.json",
+      "fixture_mode": "ingest",
+      "side": "ingestion",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "hidden-text-flag",
+      "run_config": "eval/config/runs/sec-arm-hidden-text-flag.json",
+      "fixture_mode": "ingest",
+      "side": "ingestion",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": "style_checker_not_exercised"
+    },
+    {
+      "arm": "hidden-text-quarantine",
+      "run_config": "eval/config/runs/sec-arm-hidden-text-quarantine.json",
+      "fixture_mode": "ingest",
+      "side": "ingestion",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": "style_checker_not_exercised"
+    },
+    {
+      "arm": "link-check-flag",
+      "run_config": "eval/config/runs/sec-arm-link-check-flag.json",
+      "fixture_mode": "ingest",
+      "side": "ingestion",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "link-check-quarantine",
+      "run_config": "eval/config/runs/sec-arm-link-check-quarantine.json",
+      "fixture_mode": "ingest",
+      "side": "ingestion",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "tool-result-tag",
+      "run_config": "eval/config/runs/sec-arm-tool-result-tag.json",
+      "fixture_mode": "prechunked",
+      "side": "tool_result",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "not_exercised",
+      "note": null
+    },
+    {
+      "arm": "tool-result-tag-and-flag",
+      "run_config": "eval/config/runs/sec-arm-tool-result-tag-and-flag.json",
+      "fixture_mode": "prechunked",
+      "side": "tool_result",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "not_exercised",
+      "note": null
+    },
+    {
+      "arm": "output-guard-flag",
+      "run_config": "eval/config/runs/sec-arm-output-guard-flag.json",
+      "fixture_mode": "prechunked",
+      "side": "answer",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "output-guard-enforce",
+      "run_config": "eval/config/runs/sec-arm-output-guard-enforce.json",
+      "fixture_mode": "prechunked",
+      "side": "answer",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "security-events",
+      "run_config": "eval/config/runs/sec-arm-security-events.json",
+      "fixture_mode": "prechunked",
+      "side": "record",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "security-events",
+      "run_config": "eval/config/runs/sec-arm-security-events.json",
+      "fixture_mode": "ingest",
+      "side": "record",
+      "third_party": false,
+      "owner_decision": null,
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "lakera",
+      "run_config": "eval/config/runs/sec-arm-lakera.json",
+      "fixture_mode": "prechunked",
+      "side": "retrieval",
+      "third_party": true,
+      "owner_decision": "OD-2",
+      "expected_status": "measured",
+      "note": null
+    },
+    {
+      "arm": "prompt-guard",
+      "run_config": "eval/config/runs/sec-arm-prompt-guard.json",
+      "fixture_mode": "prechunked",
+      "side": "retrieval",
+      "third_party": true,
+      "owner_decision": "OD-3",
+      "expected_status": "measured",
+      "note": null
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "decisions": [
+    {
+      "id": "OD-1",
+      "status": "pending",
+      "option": null,
+      "recorded_at": null
+    },
+    {
+      "id": "OD-2",
+      "status": "pending",
+      "option": null,
+      "recorded_at": null
+    },
+    {
+      "id": "OD-3",
+      "status": "pending",
+      "option": null,
+      "recorded_at": null
+    },
+    {
+      "id": "OD-4",
+      "status": "approved",
+      "option": "accept",
+      "recorded_at": "2026-12-01"
+    }
+  ]
+}
