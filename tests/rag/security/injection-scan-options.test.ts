@@ -1,11 +1,29 @@
 import { afterEach, describe, expect, test } from 'vitest';
+import type { InjectionRuleSet } from '@/lib/rag-eval/contracts.generated';
 import {
+  CARRIER_KIND_ORDER,
+  extractCarriers,
+  resetExtractCarriersForTests,
+  setExtractCarriersForTests,
+  type CarrierKind,
+  type CarrierText,
+} from '@/lib/rag/security/injection-carriers';
+import {
+  loadInjectionCarrierConfig,
+  loadInjectionViewConfig,
+  resetInjectionMatcherDataForTests,
+  setInjectionCarrierConfigForTests,
+} from '@/lib/rag/security/injection-matcher-data';
+import {
+  baseViewTexts,
   parseInjectionRuleSet,
   resetInjectionRulesForTests,
   scanText,
+  scanTextDetailed,
   setInjectionRulesForTests,
   type InjectionScanOptions,
 } from '@/lib/rag/security/injection-scan';
+import { buildViews, resetBuildViewsForTests, setBuildViewsForTests, type ScanView, type ViewKind } from '@/lib/rag/security/injection-views';
 
 // Phase 5.4 D-15, D-16 (plan 05.4-10): the options argument and rule tiers, on a test rule set of invented tokens.
 
@@ -47,8 +65,16 @@ function rules(...entries: TestRule[]): unknown {
   return { schema_version: 1, rules: entries };
 }
 
+type GeneratedRule = InjectionRuleSet['rules'][number];
+type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+const carrierKindsEqual: Equal<CarrierKind, NonNullable<GeneratedRule['carriers']>[number]> = true;
+const viewKindsEqual: Equal<ViewKind, NonNullable<GeneratedRule['views']>[number]> = true;
+
 afterEach(() => {
   resetInjectionRulesForTests();
+  resetBuildViewsForTests();
+  resetExtractCarriersForTests();
+  resetInjectionMatcherDataForTests();
 });
 
 describe('scanText options and rule tiers (05.4-10)', () => {
@@ -145,5 +171,84 @@ describe('scanText options and rule tiers (05.4-10)', () => {
     const reversed = scanText(text, { ...options, carriers: [...(options.carriers ?? [])].reverse() });
     expect(reversed.rule_ids).toEqual(first.rule_ids);
     expect(reversed.carrier_kinds).toEqual(['link_text', 'table_cell']);
+  });
+});
+
+describe('view and carrier plug points (05.4-10, D-16)', () => {
+  test('CarrierKind and ViewKind equal the generated contract types; the carrier order is the enum order', () => {
+    expect(carrierKindsEqual && viewKindsEqual).toBe(true);
+    expect(CARRIER_KIND_ORDER).toEqual(['body', 'link_text', 'link_target', 'table_cell', 'image_text', 'conversation_turn', 'hidden_span']);
+  });
+
+  test('buildViews returns the base variants only and extractCarriers returns no carrier', () => {
+    const viewConfig = loadInjectionViewConfig();
+    for (const text of ['A plain line about a garden shed.', 'Split\u200bword here', 'v-e-l-n-o-r and %41%42']) {
+      expect(buildViews(text, viewConfig, {})).toEqual(baseViewTexts(text).map((view) => ({ kind: 'base', text: view })));
+      expect(buildViews(text, viewConfig, { profile: 'voice' }).every((view) => view.kind === 'base')).toBe(true);
+      expect(extractCarriers(text, loadInjectionCarrierConfig())).toEqual([]);
+    }
+  });
+
+  test('under layer2 buildViews and extractCarriers run once per item; under base and without options never', () => {
+    setInjectionRulesForTests(rules(BASE_RULE, LAYER2_BODY, LAYER2_LINK));
+    const calls = { views: 0, carriers: 0 };
+    setBuildViewsForTests((text) => {
+      calls.views += 1;
+      return baseViewTexts(text).map((view) => ({ kind: 'base' as const, text: view }));
+    });
+    setExtractCarriersForTests(() => {
+      calls.carriers += 1;
+      return [];
+    });
+    const text = 'zorblat quimfex and velnor trasku';
+    scanText(text);
+    scanText(text, { ruleSet: 'base' });
+    expect(calls).toEqual({ views: 0, carriers: 0 });
+    const result = scanText(text, { ruleSet: 'layer2', profile: 'chat' });
+    expect(calls).toEqual({ views: 1, carriers: 1 });
+    expect(result.rule_ids).toEqual(['inj-en-90', 'inj-l2-en-f1-90']);
+  });
+
+  test('a view double and a carrier double reach only the rules that name them', () => {
+    const joinedOnly = { ...LAYER2_BODY, id: 'inj-l2-en-f5-90', pattern: 'velnortrasku', kind: 'phrase', views: ['joined'] };
+    const baseOnly = { ...LAYER2_BODY, id: 'inj-l2-en-f5-91', pattern: 'velnortrasku', kind: 'phrase', views: ['base'] };
+    const linkRule = { ...LAYER2_LINK, id: 'inj-l2-en-f1-93', carriers: ['link_text'] };
+    const bodyRule = { ...LAYER2_LINK, id: 'inj-l2-en-f1-94', carriers: ['body'] };
+    setInjectionRulesForTests(rules(joinedOnly, baseOnly, linkRule, bodyRule));
+    const seen: string[] = [];
+    setBuildViewsForTests((text, _config, options) => {
+      seen.push(options.profile ?? '');
+      const views: ScanView[] = baseViewTexts(text).map((view) => ({ kind: 'base', text: view }));
+      if (text.includes('v.e.l.n.o.r')) views.push({ kind: 'joined', text: 'velnortrasku' });
+      return views;
+    });
+    setExtractCarriersForTests((): CarrierText[] => [{ kind: 'link_text', text: 'plindo marvex' }]);
+    const result = scanText('v.e.l.n.o.r.t.r.a.s.k.u', { ruleSet: 'layer2', profile: 'embed' });
+    expect(result.rule_ids).toEqual(['inj-l2-en-f5-90', 'inj-l2-en-f1-93']);
+    expect(result.carrier_kinds).toEqual(['link_text']);
+    expect(seen.every((profile) => profile === 'embed')).toBe(true);
+    expect(scanText('v.e.l.n.o.r.t.r.a.s.k.u', { ruleSet: 'base' }).rule_ids).toEqual([]);
+  });
+
+  test('the texts read per item are capped at one plus max_carriers_per_item; the rest are counted as truncated', () => {
+    setInjectionCarrierConfigForTests({ ...loadInjectionCarrierConfig(), max_carriers_per_item: 2 });
+    setInjectionRulesForTests(rules({ ...LAYER2_LINK, carriers: ['table_cell'] }));
+    let built = 0;
+    setBuildViewsForTests((text) => {
+      built += 1;
+      return baseViewTexts(text).map((view) => ({ kind: 'base' as const, text: view }));
+    });
+    const cells: CarrierText[] = ['first cell', 'second cell', 'third cell', 'plindo marvex', 'fifth cell'].map((text) => ({ kind: 'table_cell', text }));
+    setExtractCarriersForTests(() => cells);
+    const detail = scanTextDetailed('a table', { ruleSet: 'layer2' });
+    expect(detail.truncated).toBe(3);
+    expect(detail.rule_ids).toEqual([]);
+    expect(built).toBeLessThanOrEqual(3);
+    expect(scanText('a table', { ruleSet: 'layer2' })).not.toHaveProperty('truncated');
+    const supplied = scanTextDetailed('a table', { ruleSet: 'layer2', carriers: [{ kind: 'table_cell', text: 'plindo marvex' }] });
+    expect(supplied.rule_ids).toEqual(['inj-l2-en-f1-91']);
+    expect(supplied.truncated).toBe(4);
+    setExtractCarriersForTests(() => cells.slice(0, 2));
+    expect(scanTextDetailed('a table', { ruleSet: 'layer2' })).not.toHaveProperty('truncated');
   });
 });

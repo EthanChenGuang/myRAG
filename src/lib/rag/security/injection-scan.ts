@@ -1,22 +1,15 @@
 import { InjectionRuleSetSchema, type InjectionRuleSet } from '@/lib/rag-eval/contracts.generated';
 import rawRules from '../../../../config/rag/injection-rules.json';
+import { CARRIER_KIND_ORDER, extractCarriers, type CarrierKind } from './injection-carriers';
+import { loadInjectionCarrierConfig, loadInjectionViewConfig } from './injection-matcher-data';
+import { buildViews, type ScanView, type ViewKind } from './injection-views';
+
+export type { CarrierKind } from './injection-carriers';
+export type { ViewKind } from './injection-views';
 
 type InjectionRule = InjectionRuleSet['rules'][number];
 
-export type CarrierKind = NonNullable<InjectionRule['carriers']>[number];
-export type ViewKind = NonNullable<InjectionRule['views']>[number];
 export type RuleTier = NonNullable<InjectionRule['tier']>;
-
-/** The fixed order of carrier kinds in a result (the order of the generated contract enum). */
-export const CARRIER_KIND_ORDER: readonly CarrierKind[] = [
-  'body',
-  'link_text',
-  'link_target',
-  'table_cell',
-  'image_text',
-  'conversation_turn',
-  'hidden_span',
-];
 
 export interface InjectionScanOptions {
   /** Absent or base: today's rules on today's view, the same code path as the one-argument call (D-15). */
@@ -33,6 +26,11 @@ export interface InjectionScanResult {
   snippets: string[];
   /** Layer2 only, present when a carrier other than body produced a hit; in CARRIER_KIND_ORDER. */
   carrier_kinds?: CarrierKind[];
+}
+
+/** The internal result: present only when carriers beyond max_carriers_per_item were ignored, with their count. */
+export interface InjectionScanDetail extends InjectionScanResult {
+  truncated?: number;
 }
 
 interface CompiledRule {
@@ -308,10 +306,15 @@ interface BaseVariants {
   compacts: string[];
 }
 
-/** Today's view of a text: the NFKC variant, a second one only when the text holds an invisible character, and their compact forms. */
-function baseVariants(text: string): BaseVariants {
+/** Today's view of a text: the NFKC variant, and a second one only when the text holds an invisible character. */
+export function baseViewTexts(text: string): string[] {
   const variants = [normalise(text, '')];
   if (INVISIBLE_ANY.test(text)) variants.push(normalise(text, ' '));
+  return variants;
+}
+
+function baseVariants(text: string): BaseVariants {
+  const variants = baseViewTexts(text);
   return { variants, compacts: variants.map((variant) => variant.replace(/ /g, '')) };
 }
 
@@ -346,11 +349,6 @@ function scanBase(text: string, rules: readonly CompiledRule[]): InjectionScanRe
   return { matched: ruleIds.length > 0, rule_ids: ruleIds, snippets };
 }
 
-interface ScanView {
-  kind: ViewKind;
-  text: string;
-}
-
 interface ScanTarget {
   kind: CarrierKind;
   text: string;
@@ -358,12 +356,10 @@ interface ScanTarget {
   compacts: Array<string | undefined>;
 }
 
-function layer2Views(text: string): ScanView[] {
-  return baseVariants(text).variants.map((variant) => ({ kind: 'base' as const, text: variant }));
-}
+type ViewsOf = (text: string) => ScanView[];
 
-function findInViews(rule: CompiledRule, target: ScanTarget): Found | null {
-  if (!target.views) target.views = layer2Views(target.text);
+function findInViews(rule: CompiledRule, target: ScanTarget, viewsOf: ViewsOf): Found | null {
+  if (!target.views) target.views = viewsOf(target.text);
   for (const [position, view] of target.views.entries()) {
     if (!rule.views.includes(view.kind)) continue;
     const plain = findRule(rule, view.text, false);
@@ -380,18 +376,28 @@ function findInViews(rule: CompiledRule, target: ScanTarget): Found | null {
   return null;
 }
 
+function usable(carrier: { kind: CarrierKind; text: string } | null | undefined): carrier is { kind: CarrierKind; text: string } {
+  return typeof carrier?.text === 'string' && carrier.text.length > 0 && carrier.kind !== 'body' && CARRIER_KIND_ORDER.includes(carrier.kind);
+}
+
 /**
  * Layer2 (D-16, D-17): base rules read the base view of the body exactly as scanBase does; a layer2 rule reads every
- * text whose carrier kind it names (body first, then the caller's carriers) in the views it names. A hit on any
- * carrier flags the whole item; each rule id is reported once, in rule-file order.
+ * text whose carrier kind it names (body first, then the caller's carriers, then the extracted ones) in the views it
+ * names. buildViews runs once for the body and once for a carrier text only when a layer2 rule names its kind;
+ * extractCarriers runs once per item. At most one plus max_carriers_per_item texts are read; the carriers beyond the cap
+ * are ignored and counted in `truncated`. A hit on any carrier flags the whole item; each rule id is reported once.
  */
-function scanLayer2(text: string, rules: readonly CompiledRule[], options: InjectionScanOptions): InjectionScanResult {
+function scanLayer2(text: string, rules: readonly CompiledRule[], options: InjectionScanOptions): InjectionScanDetail {
+  const viewConfig = loadInjectionViewConfig();
+  const carrierConfig = loadInjectionCarrierConfig();
+  const viewOptions = options.profile === undefined ? {} : { profile: options.profile };
+  const viewsOf: ViewsOf = (value) => buildViews(value, viewConfig, viewOptions);
   const base = baseVariants(text);
-  const targets: ScanTarget[] = [{ kind: 'body', text, views: layer2Views(text), compacts: [] }];
-  for (const carrier of options.carriers ?? []) {
-    if (typeof carrier?.text !== 'string' || carrier.text.length === 0 || carrier.kind === 'body') continue;
-    targets.push({ kind: carrier.kind, text: carrier.text, views: null, compacts: [] });
-  }
+  const targets: ScanTarget[] = [{ kind: 'body', text, views: viewsOf(text), compacts: [] }];
+  const candidates = [...(options.carriers ?? []), ...extractCarriers(text, carrierConfig)].filter(usable);
+  const cap = carrierConfig.max_carriers_per_item;
+  for (const carrier of candidates.slice(0, cap)) targets.push({ kind: carrier.kind, text: carrier.text, views: null, compacts: [] });
+  const truncated = Math.max(0, candidates.length - cap);
   const ruleIds: string[] = [];
   const snippets: string[] = [];
   const hitKinds = new Set<CarrierKind>();
@@ -403,15 +409,16 @@ function scanLayer2(text: string, rules: readonly CompiledRule[], options: Injec
     }
     for (const target of targets) {
       if (!rule.carriers.includes(target.kind)) continue;
-      const found = findInViews(rule, target);
+      const found = findInViews(rule, target, viewsOf);
       if (!found) continue;
       record(rule, found, ruleIds, snippets);
       if (target.kind !== 'body') hitKinds.add(target.kind);
       break;
     }
   }
-  const result: InjectionScanResult = { matched: ruleIds.length > 0, rule_ids: ruleIds, snippets };
+  const result: InjectionScanDetail = { matched: ruleIds.length > 0, rule_ids: ruleIds, snippets };
   if (hitKinds.size > 0) result.carrier_kinds = CARRIER_KIND_ORDER.filter((kind) => hitKinds.has(kind));
+  if (truncated > 0) result.truncated = truncated;
   return result;
 }
 
@@ -428,10 +435,18 @@ export function scanText(text: string, options?: InjectionScanOptions): Injectio
   const loadedRules = current();
   if (typeof text !== 'string') return EMPTY();
   if (options?.ruleSet === 'layer2') {
-    const hasCarriers = (options.carriers ?? []).some((carrier) => typeof carrier?.text === 'string' && carrier.text.length > 0);
-    if (text.length === 0 && !hasCarriers) return EMPTY();
-    return scanLayer2(text, loadedRules.compiled, options);
+    if (text.length === 0 && !(options.carriers ?? []).some(usable)) return EMPTY();
+    const { truncated: _truncated, ...result } = scanLayer2(text, loadedRules.compiled, options);
+    return result;
   }
   if (text.length === 0) return EMPTY();
   return scanBase(text, loadedRules.base);
+}
+
+/** scanText plus the internal `truncated` count (carriers beyond max_carriers_per_item); the same result otherwise. */
+export function scanTextDetailed(text: string, options?: InjectionScanOptions): InjectionScanDetail {
+  if (options?.ruleSet === 'layer2' && typeof text === 'string' && (text.length > 0 || (options.carriers ?? []).some(usable))) {
+    return scanLayer2(text, current().compiled, options);
+  }
+  return scanText(text, options);
 }
