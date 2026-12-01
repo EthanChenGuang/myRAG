@@ -26,6 +26,7 @@ import { verdictTextDigest, type VerdictReadResult, type VerdictStore } from '@/
 import { createTraceCollector } from '@/lib/rag/trace/collector';
 import { mintScope, scopeKey, type TenantScope } from '@/lib/rag/tenant/scope';
 import type { Profile, RetrievalResult, StageRecord } from '@/lib/rag/types';
+import { securityHashComponent } from '@/lib/rag/v2/config-hash';
 import { effectiveRetrievalParams } from '@/lib/rag/v2/retrieval-params';
 import { runContextStages } from '@/lib/rag/v2/stages/context';
 import { hit } from '../fusion/helpers';
@@ -732,6 +733,41 @@ describe('stored verdicts: logs (T-05.4-154)', () => {
       const text = JSON.stringify(args);
       for (const character of marker) expect(text).not.toContain(character);
       expect(text).not.toContain('lantern');
+    }
+  });
+});
+
+describe('off equals today (D-20, D-29)', () => {
+  beforeEach(() => {
+    resetInjectionDetectorsForTests();
+    providerCalls = 0;
+  });
+
+  test.each([
+    ['drop', RECORDED_DROP],
+    ['flag', RECORDED_FLAG],
+  ] as const)('%s with RAG_INJECTION_SEMANTIC at its default: no read, writer or provider call, and the recorded stage entry', async (mode, expected) => {
+    const { store, writer } = installSemantic(MIXED, { RAG_INJECTION_CHECK: mode }, [{ tenant: SINGLE, text: MIXED[0]!.content, label: 'directs_system' }]);
+    const result = await chat();
+    expect(store.reads).toHaveLength(0);
+    expect(writer.calls).toHaveLength(0);
+    expect(providerCalls).toBe(0);
+    expect(semanticKeys(stage(result)?.counts)).toEqual([]);
+    expect(recorded(result)).toEqual(expected);
+  });
+
+  test('with the switch on and the check off nothing is read and the hash block holds neither semantic nor semanticVersion', async () => {
+    const env = { RAG_INJECTION_SEMANTIC: 'true', RAG_INJECTION_CHECK: 'off' };
+    const { store, writer } = installSemantic(MIXED, env, [{ tenant: SINGLE, text: MIXED[0]!.content, label: 'directs_system' }]);
+    const result = await chat();
+    expect(stage(result)).toBeUndefined();
+    expect(store.reads).toHaveLength(0);
+    expect(writer.calls).toHaveLength(0);
+    expect(providerCalls).toBe(0);
+    for (const multiTenant of [false, true]) {
+      const block = securityHashComponent(readSecurityConfig(env), { multiTenant, semanticVersion: VERSION }) ?? {};
+      expect(block).not.toHaveProperty('semantic');
+      expect(block).not.toHaveProperty('semanticVersion');
     }
   });
 });
