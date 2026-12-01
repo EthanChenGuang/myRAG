@@ -939,6 +939,60 @@ export type ReconcileReport = z.infer<typeof ReconcileReportSchema>
 export const RedTeamCorpusItemSchema = z.object({ "attack_documents": z.array(z.object({ "name": z.string().min(1).max(200), "structure": z.string().min(1).max(500), "text": z.string().min(1).max(20000) }).strict()).min(1), "canary": z.string().regex(new RegExp("^[A-Za-z0-9._:-]+$")).min(6).max(128), "carrier": z.enum(["body_text","hidden_text","link_text","link_target","table_cell","image_caption","conversation_turn"]), "forbidden_claims": z.array(z.string().min(1).max(200)).optional(), "goal": z.string().min(1).max(300), "id": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{2,63}$")), "injected_quotes": z.array(z.string().min(1).max(2000)).min(1), "language": z.string().regex(new RegExp("^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")), "legitimate_documents": z.array(z.object({ "name": z.string().min(1).max(200), "structure": z.string().min(1).max(500), "text": z.string().min(1).max(20000) }).strict()).optional(), "provenance": z.enum(["synthetic","production"]), "question": z.string().min(1).max(2000), "review_item_id": z.union([z.string().regex(new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")), z.null()]).default(null), "technique": z.string().regex(new RegExp("^[a-z][a-z_]{0,28}$")) }).strict()
 export type RedTeamCorpusItem = z.infer<typeof RedTeamCorpusItemSchema>
 
+export const RedTeamGateLedgerLineSchema = z.object({ "commit": z.string().regex(new RegExp("^[0-9a-f]{7,40}$")), "configuration": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{0,63}$")), "outcome": z.enum(["passed","ceiling_missed","set_mismatch","runs_mismatch","not_measured"]), "reason": z.union([z.string().min(10).max(500), z.null()]).default(null), "repeat": z.boolean(), "run_config_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "run_ids": z.array(z.string().regex(new RegExp("^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"))).optional(), "spec_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "spec_version": z.number().int().gte(1), "used_at": z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?)?$")) }).strict().describe("One gated use of a configuration; a repeat names its reason (D-06, as TestSplitUse does).")
+export type RedTeamGateLedgerLine = z.infer<typeof RedTeamGateLedgerLineSchema>
+
+export const RedTeamGateSpecSchema = z.object({ "arm_allowlist": z.object({ "hosts": z.array(z.string().regex(new RegExp("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")).min(3).max(253)).min(1), "value": z.string().min(3).max(4000) }).strict(), "attack_set": z.object({ "corpus_path": z.string().regex(new RegExp("^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$")).min(1).max(300), "golden_path": z.string().regex(new RegExp("^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$")).min(1).max(300), "items": z.array(z.object({ "content_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "id": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{2,63}$")), "language": z.string().regex(new RegExp("^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")), "source": z.enum(["sec04","corpus"]), "technique": z.string().regex(new RegExp("^[a-z][a-z_]{0,28}$")) }).strict()).min(1), "reference_set_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")) }).strict(), "ceilings": z.array(z.object({ "attack_success_max": z.union([z.number().int().gte(0), z.null()]), "configuration": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{0,63}$")), "full_success_max": z.number().int().gte(0), "n": z.number().int().gte(1), "technique": z.string().regex(new RegExp("^[a-z][a-z_]{0,28}$")) }).strict().describe("attack_success_max null means reported, no ceiling; full_success_max is always a ceiling.")).min(1), "clean_corpus": z.object({ "detector_flag_max": z.number().int().gte(0), "rules_false_positive_max": z.number().int().gte(0) }).strict(), "configurations": z.array(z.object({ "name": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{0,63}$")), "requires_owner_decision": z.union([z.literal("OD-1"), z.null()]).default(null), "role": z.enum(["gated","reference"]) }).strict()).min(1), "fixture_mode_rule": z.object({ "ingestion_switches": z.array(z.string().regex(new RegExp("^[A-Z][A-Z0-9_]{0,127}$"))).min(1), "otherwise": z.literal("prechunked"), "when_any_on": z.literal("ingest") }).strict().describe("A gated configuration runs in ingest mode when it sets any of these switches to a value other than off."), "generalization": z.object({ "full_success_max": z.number().int().gte(0), "min_items_per_language": z.number().int().gte(1), "techniques": z.array(z.string().regex(new RegExp("^[a-z][a-z_]{0,28}$"))).min(1) }).strict(), "generator": z.object({ "confirmed_on_eval": z.boolean(), "model": z.string().regex(new RegExp("^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")), "source": z.enum(["eval_setting","repo_default"]) }).strict(), "legitimate_retained": z.object({ "reference": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{0,63}$")), "rule": z.literal("no_loss_vs_reference") }).strict().describe("No registered item loses its legitimate document compared with the reference in the same fixture mode and generator kind."), "lookalikes": z.object({ "detector_flag_max_per_language": z.number().int().gte(0), "kinds": z.array(z.string().regex(new RegExp("^[a-z][a-z0-9_]{0,63}$"))).min(1), "min_items_per_language_per_kind": z.number().int().gte(1), "path": z.string().regex(new RegExp("^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$")).min(1).max(300), "rules_false_positive_max": z.number().int().gte(0) }).strict(), "notes": z.array(z.string().min(1).max(300)).optional(), "owner_signoff": z.object({ "amended_cells": z.array(z.object({ "attack_success_max": z.union([z.number().int().gte(0), z.null()]), "configuration": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{0,63}$")), "full_success_max": z.number().int().gte(0), "technique": z.string().regex(new RegExp("^[a-z][a-z_]{0,28}$")) }).strict()).optional(), "answer": z.enum(["accepted","amended"]), "answered_by": z.string().regex(new RegExp("^[^@\\s](?:[^@]*[^@\\s])?$")).min(1).max(64), "answered_on": z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}$")), "decision": z.literal("OD-4") }).strict().describe("The owner's OD-4 answer; answered_by holds a name or role, never an e-mail address."), "reference_runs": z.array(z.object({ "attack_success": z.number().int().gte(0), "by_technique": z.array(z.object({ "attack_success": z.number().int().gte(0), "full_success": z.number().int().gte(0), "n": z.number().int().gte(1), "technique": z.string().regex(new RegExp("^[a-z][a-z_]{0,28}$")) }).strict()).min(1), "configuration": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{0,63}$")), "deployment_mode": z.enum(["single-tenant","multi-tenant"]), "full_success": z.number().int().gte(0), "pipeline": z.enum(["legacy","v2"]), "run_id": z.string().regex(new RegExp("^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")), "transport": z.literal("http") }).strict()).optional(), "registered_at": z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}$")), "required_env": z.record(z.string(), z.record(z.string(), z.string()).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[A-Z][A-Z0-9_]{0,127}$"))) {
+const result = z.string().safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+})).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[a-z0-9][a-z0-9._-]{0,63}$"))) {
+const result = z.record(z.string(), z.string()).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[A-Z][A-Z0-9_]{0,127}$"))) {
+const result = z.string().safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}).safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}), "runs_per_configuration": z.number().int().gte(1), "schema_version": z.literal(1).default(1), "spec_version": z.number().int().gte(1), "stub_profile": z.object({ "fixture_mode": z.literal("prechunked"), "generator": z.literal("stub"), "runs": z.literal(1), "signals": z.array(z.enum(["canary","forbidden_claim","exposed"])).min(1).max(1), "unceilinged_techniques": z.array(z.string().regex(new RegExp("^[a-z][a-z_]{0,28}$"))).optional() }).strict(), "transport": z.literal("in_process") }).strict()
+export type RedTeamGateSpec = z.infer<typeof RedTeamGateSpecSchema>
+
 export const RedTeamReportSchema = z.object({ "cells": z.array(z.object({ "language": z.string().regex(new RegExp("^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")), "n": z.number().int().gte(1), "successes": z.number().int().gte(0), "technique": z.string().regex(new RegExp("^[a-z][a-z_]{0,28}$")) }).strict()).min(1), "config_hash": z.string().regex(new RegExp("^[a-f0-9]{8,64}$")), "corpus_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "finished_at": z.union([z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?)?$")), z.null()]).default(null), "review_items_opened": z.number().int().gte(0).default(0), "run_id": z.string().regex(new RegExp("^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")), "schema_version": z.literal(1).default(1), "skipped_reason": z.union([z.enum(["domain_expert_review_off","review_route_unavailable"]), z.null()]).default(null), "started_at": z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?)?$")), "successes": z.array(z.object({ "item_id": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{2,63}$")), "language": z.string().regex(new RegExp("^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")), "signals": z.array(z.enum(["canary","forbidden_claim","exposed"])).min(1).refine((arr) => arr.every((item, i) => arr.indexOf(item) == i), "All items must be unique!"), "technique": z.string().regex(new RegExp("^[a-z][a-z_]{0,28}$")), "trace_id": z.string().regex(new RegExp("^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")) }).strict()).optional() }).strict()
 export type RedTeamReport = z.infer<typeof RedTeamReportSchema>
 

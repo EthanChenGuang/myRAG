@@ -226,6 +226,7 @@ from rag_sidecar.contracts.language_monitor import (
 )
 from rag_sidecar.contracts.rollout import RolloutPromoteResult, RolloutRecord
 from rag_sidecar.contracts.red_team import RedTeamCorpusItem, RedTeamReport
+from rag_sidecar.contracts.red_team_gate import RedTeamGateLedgerLine, RedTeamGateSpec
 from rag_sidecar.contracts.release_gate import ReleaseGateConfig, ReleaseGatePart, ReleaseGateResult
 from rag_sidecar.contracts.config_change import (
     ConfigChangeRecord,
@@ -523,6 +524,8 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (RolloutPromoteResult, "serialization"),
     (RedTeamCorpusItem, "validation"),
     (RedTeamReport, "serialization"),
+    (RedTeamGateSpec, "validation"),
+    (RedTeamGateLedgerLine, "serialization"),
 ]
 
 

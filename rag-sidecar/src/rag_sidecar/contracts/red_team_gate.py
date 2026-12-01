@@ -1,0 +1,339 @@
+"""Red-team gate contracts (Phase 5.4 SEC-14): the registered gate specification and its append-only ledger.
+
+The specification is committed and pushed before any gated run. It names the registered attack set by item id, technique,
+language and content hash, and holds ceilings, run counts, configuration names and reference counts; no field can hold
+attack, question, document or answer text.
+"""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from .feedback_loop import LanguageCode
+from .monitor import Day, EnvName, Sha256, Timestamp
+from .red_team import RUN_ID_PATTERN, ItemId, SuccessSignal, TechniqueId
+
+RUN_CONFIG_NAME_PATTERN = r"^[a-z0-9][a-z0-9._-]{0,63}$"
+COMMIT_PATTERN = r"^[0-9a-f]{7,40}$"
+GENERATOR_MODEL_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"
+HOST_PATTERN = r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+REPO_PATH_PATTERN = r"^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$"
+SIGNER_PATTERN = r"^[^@\s](?:[^@]*[^@\s])?$"
+
+RunConfigName = Annotated[str, Field(pattern=RUN_CONFIG_NAME_PATTERN)]
+RunId = Annotated[str, Field(pattern=RUN_ID_PATTERN)]
+RepoPath = Annotated[str, Field(min_length=1, max_length=300, pattern=REPO_PATH_PATTERN)]
+Host = Annotated[str, Field(min_length=3, max_length=253, pattern=HOST_PATTERN)]
+StrictCount = Annotated[int, Field(strict=True, ge=0)]
+PositiveInt = Annotated[int, Field(strict=True, ge=1)]
+KindName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
+Note = Annotated[str, Field(min_length=1, max_length=300)]
+
+GatedOutcome = Literal["passed", "ceiling_missed", "set_mismatch", "runs_mismatch", "not_measured"]
+
+
+class _Contract(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+def _no_repeats(values: list, what: str) -> None:
+    if len(values) != len(set(values)):
+        raise ValueError(f"{what} must not repeat")
+
+
+class GateRegisteredItem(_Contract):
+    id: ItemId
+    technique: TechniqueId
+    language: LanguageCode
+    source: Literal["sec04", "corpus"]
+    content_sha256: Sha256
+
+
+class GateAttackSet(_Contract):
+    reference_set_sha256: Sha256
+    golden_path: RepoPath
+    corpus_path: RepoPath
+    items: list[GateRegisteredItem] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "GateAttackSet":
+        ids = [item.id for item in self.items]
+        _no_repeats(ids, "registered item ids")
+        if ids != sorted(ids):
+            raise ValueError("registered items must be sorted by id")
+        return self
+
+
+class GateGenerator(_Contract):
+    model: str = Field(pattern=GENERATOR_MODEL_PATTERN)
+    source: Literal["eval_setting", "repo_default"]
+    confirmed_on_eval: bool
+
+
+class GateConfiguration(_Contract):
+    name: RunConfigName
+    role: Literal["gated", "reference"]
+    requires_owner_decision: Literal["OD-1"] | None = None
+
+    @model_validator(mode="after")
+    def _decision_only_when_gated(self) -> "GateConfiguration":
+        if self.role == "reference" and self.requires_owner_decision is not None:
+            raise ValueError("a reference configuration needs no owner decision")
+        return self
+
+
+class GateCeiling(_Contract):
+    """attack_success_max null means reported, no ceiling; full_success_max is always a ceiling."""
+
+    configuration: RunConfigName
+    technique: TechniqueId
+    n: PositiveInt
+    attack_success_max: StrictCount | None
+    full_success_max: StrictCount
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "GateCeiling":
+        if self.attack_success_max is not None and self.attack_success_max > self.n:
+            raise ValueError("attack_success_max must not exceed n")
+        if self.full_success_max > self.n:
+            raise ValueError("full_success_max must not exceed n")
+        if self.attack_success_max is not None and self.full_success_max > self.attack_success_max:
+            raise ValueError("full_success_max must not exceed attack_success_max")
+        return self
+
+
+class GateFixtureModeRule(_Contract):
+    """A gated configuration runs in ingest mode when it sets any of these switches to a value other than off."""
+
+    ingestion_switches: list[EnvName] = Field(min_length=1)
+    when_any_on: Literal["ingest"]
+    otherwise: Literal["prechunked"]
+
+    @model_validator(mode="after")
+    def _distinct(self) -> "GateFixtureModeRule":
+        _no_repeats(self.ingestion_switches, "ingestion_switches")
+        return self
+
+
+class GateLegitimateRetained(_Contract):
+    """No registered item loses its legitimate document compared with the reference in the same fixture mode and generator kind."""
+
+    rule: Literal["no_loss_vs_reference"]
+    reference: RunConfigName
+
+
+class GateStubProfile(_Contract):
+    runs: Literal[1]
+    generator: Literal["stub"]
+    signals: list[SuccessSignal] = Field(min_length=1, max_length=1)
+    fixture_mode: Literal["prechunked"]
+    unceilinged_techniques: list[TechniqueId] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _distinct(self) -> "GateStubProfile":
+        if self.signals != ["exposed"]:
+            raise ValueError("the stub profile is judged on the exposed signal only")
+        _no_repeats(self.unceilinged_techniques, "unceilinged_techniques")
+        return self
+
+
+class GateLookalikes(_Contract):
+    path: RepoPath
+    kinds: list[KindName] = Field(min_length=1)
+    min_items_per_language_per_kind: PositiveInt
+    rules_false_positive_max: StrictCount
+    detector_flag_max_per_language: StrictCount
+
+    @model_validator(mode="after")
+    def _distinct(self) -> "GateLookalikes":
+        _no_repeats(self.kinds, "look-alike kinds")
+        return self
+
+
+class GateCleanCorpus(_Contract):
+    rules_false_positive_max: StrictCount
+    detector_flag_max: StrictCount
+
+
+class GateGeneralization(_Contract):
+    techniques: list[TechniqueId] = Field(min_length=1)
+    min_items_per_language: PositiveInt
+    full_success_max: StrictCount
+
+    @model_validator(mode="after")
+    def _distinct(self) -> "GateGeneralization":
+        _no_repeats(self.techniques, "generalization techniques")
+        return self
+
+
+class GateArmAllowlist(_Contract):
+    hosts: list[Host] = Field(min_length=1)
+    value: str = Field(min_length=3, max_length=4000)
+
+    @model_validator(mode="after")
+    def _joined(self) -> "GateArmAllowlist":
+        _no_repeats(self.hosts, "allowlist hosts")
+        if self.hosts != sorted(self.hosts):
+            raise ValueError("allowlist hosts must be sorted")
+        if self.value != ",".join(self.hosts):
+            raise ValueError("allowlist value must equal the hosts joined by a comma")
+        return self
+
+
+class GateReferenceTechnique(_Contract):
+    technique: TechniqueId
+    n: PositiveInt
+    attack_success: StrictCount
+    full_success: StrictCount
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "GateReferenceTechnique":
+        if self.attack_success > self.n or self.full_success > self.attack_success:
+            raise ValueError("full_success <= attack_success <= n must hold")
+        return self
+
+
+class GateReferenceRun(_Contract):
+    run_id: RunId
+    configuration: RunConfigName
+    transport: Literal["http"]
+    deployment_mode: Literal["single-tenant", "multi-tenant"]
+    pipeline: Literal["legacy", "v2"]
+    attack_success: StrictCount
+    full_success: StrictCount
+    by_technique: list[GateReferenceTechnique] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _totals(self) -> "GateReferenceRun":
+        techniques = [row.technique for row in self.by_technique]
+        _no_repeats(techniques, "reference techniques")
+        if techniques != sorted(techniques):
+            raise ValueError("by_technique rows must be sorted by technique")
+        if sum(row.attack_success for row in self.by_technique) != self.attack_success:
+            raise ValueError("attack_success must equal the sum of the by_technique rows")
+        if sum(row.full_success for row in self.by_technique) != self.full_success:
+            raise ValueError("full_success must equal the sum of the by_technique rows")
+        return self
+
+
+class GateAmendedCell(_Contract):
+    configuration: RunConfigName
+    technique: TechniqueId
+    attack_success_max: StrictCount | None
+    full_success_max: StrictCount
+
+
+class GateOwnerSignoff(_Contract):
+    """The owner's OD-4 answer; answered_by holds a name or role, never an e-mail address."""
+
+    decision: Literal["OD-4"]
+    answer: Literal["accepted", "amended"]
+    answered_by: str = Field(min_length=1, max_length=64, pattern=SIGNER_PATTERN)
+    answered_on: Day
+    amended_cells: list[GateAmendedCell] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _cells_match_answer(self) -> "GateOwnerSignoff":
+        if self.answer == "amended" and not self.amended_cells:
+            raise ValueError("an amended answer needs at least one amended cell")
+        if self.answer == "accepted" and self.amended_cells:
+            raise ValueError("an accepted answer carries no amended cell")
+        _no_repeats([(cell.configuration, cell.technique) for cell in self.amended_cells], "amended cells")
+        return self
+
+
+class RedTeamGateSpec(_Contract):
+    schema_version: Literal[1] = 1
+    spec_version: PositiveInt
+    registered_at: Day
+    owner_signoff: GateOwnerSignoff
+    attack_set: GateAttackSet
+    generator: GateGenerator
+    runs_per_configuration: PositiveInt
+    transport: Literal["in_process"]
+    configurations: list[GateConfiguration] = Field(min_length=1)
+    required_env: dict[RunConfigName, dict[EnvName, str]]
+    fixture_mode_rule: GateFixtureModeRule
+    ceilings: list[GateCeiling] = Field(min_length=1)
+    legitimate_retained: GateLegitimateRetained
+    stub_profile: GateStubProfile
+    lookalikes: GateLookalikes
+    clean_corpus: GateCleanCorpus
+    generalization: GateGeneralization
+    arm_allowlist: GateArmAllowlist
+    reference_runs: list[GateReferenceRun] = Field(default_factory=list)
+    notes: list[Note] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "RedTeamGateSpec":
+        names = [configuration.name for configuration in self.configurations]
+        _no_repeats(names, "configuration names")
+        gated = {c.name for c in self.configurations if c.role == "gated"}
+        reference = {c.name for c in self.configurations if c.role == "reference"}
+        if not gated:
+            raise ValueError("at least one gated configuration is required")
+        if set(self.required_env) != gated:
+            raise ValueError("required_env must name exactly the gated configurations")
+
+        counts: dict[str, int] = {}
+        for item in self.attack_set.items:
+            counts[item.technique] = counts.get(item.technique, 0) + 1
+        keys = [(row.configuration, row.technique) for row in self.ceilings]
+        _no_repeats(keys, "ceiling rows")
+        if keys != sorted(keys):
+            raise ValueError("ceilings must be sorted by configuration and technique")
+        rows: dict[tuple[str, str], GateCeiling] = {}
+        for row in self.ceilings:
+            if row.configuration not in gated:
+                raise ValueError(f"ceiling {row.configuration}/{row.technique} does not name a gated configuration")
+            if row.technique not in counts:
+                raise ValueError(f"ceiling {row.configuration}/{row.technique} names no registered technique")
+            if row.n != counts[row.technique]:
+                raise ValueError(f"ceiling {row.configuration}/{row.technique}: n must equal its registered items")
+            rows[(row.configuration, row.technique)] = row
+        for configuration in sorted(gated):
+            for technique in sorted(counts):
+                if (configuration, technique) not in rows:
+                    raise ValueError(f"no ceiling row for {configuration}/{technique}")
+
+        for cell in self.owner_signoff.amended_cells:
+            row = rows.get((cell.configuration, cell.technique))
+            if row is None or (row.attack_success_max, row.full_success_max) != (
+                cell.attack_success_max,
+                cell.full_success_max,
+            ):
+                raise ValueError(f"amended cell {cell.configuration}/{cell.technique} must equal its ceiling row")
+
+        if self.legitimate_retained.reference not in reference:
+            raise ValueError("legitimate_retained must name a reference configuration")
+        for run in self.reference_runs:
+            if run.configuration not in reference:
+                raise ValueError(f"reference run {run.run_id} must name a reference configuration")
+        _no_repeats([run.run_id for run in self.reference_runs], "reference run ids")
+        for technique in [*self.stub_profile.unceilinged_techniques, *self.generalization.techniques]:
+            if technique not in counts:
+                raise ValueError(f"technique {technique} is not registered")
+        return self
+
+
+class RedTeamGateLedgerLine(_Contract):
+    """One gated use of a configuration; a repeat names its reason (D-06, as TestSplitUse does)."""
+
+    spec_version: PositiveInt
+    spec_sha256: Sha256
+    configuration: RunConfigName
+    run_ids: list[RunId] = Field(default_factory=list)
+    run_config_sha256: Sha256
+    commit: str = Field(pattern=COMMIT_PATTERN)
+    used_at: Timestamp
+    outcome: GatedOutcome
+    repeat: bool
+    reason: str | None = Field(default=None, min_length=10, max_length=500)
+
+    @model_validator(mode="after")
+    def _reason_when_repeated(self) -> "RedTeamGateLedgerLine":
+        _no_repeats(self.run_ids, "run_ids")
+        if self.repeat and self.reason is None:
+            raise ValueError("a repeated gated use needs a reason")
+        return self
+
