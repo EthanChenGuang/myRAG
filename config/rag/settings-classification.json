@@ -61,6 +61,10 @@
       "mechanism": "recaption"
     },
     {
+      "name": "RAG_CHUNKING_PUBLISH_WRITE",
+      "side": "query"
+    },
+    {
       "name": "RAG_CITATIONS",
       "side": "query"
     },

@@ -16,6 +16,7 @@
   "RAG_CALC_CHECK": "false",
   "RAG_CALC_TOOL": "false",
   "RAG_CAPTION_LANGUAGE": "en",
+  "RAG_CHUNKING_PUBLISH_WRITE": "live",
   "RAG_CITATIONS": "false",
   "RAG_CITATION_PER_SENTENCE": "false",
   "RAG_CLAIM_CHECK": "false",

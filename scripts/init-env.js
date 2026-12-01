@@ -427,6 +427,9 @@ RAG_PARSE_PROGRESSIVE=false
 # Embedding batch mode for backfill: sync | batch_api
 # Embedding batch mode
 RAG_EMBED_BATCH_MODE=sync
+# Chunking profiles a v2 publish writes: live (every building, ready or active profile) | active (only the active one; rag:rechunk fills the rest)
+# Chunking profiles written at publish
+RAG_CHUNKING_PUBLISH_WRITE=live
 # Browser realtime job updates (Supabase broadcast): true | false
 # Realtime job updates
 NEXT_PUBLIC_RAG_INGEST_REALTIME=false

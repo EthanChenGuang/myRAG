@@ -795,6 +795,23 @@
       "default": "sync"
     },
     {
+      "name": "RAG_CHUNKING_PUBLISH_WRITE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "data",
+      "label": "Chunking profiles written at publish",
+      "type": "enum",
+      "options": [
+        "live",
+        "active"
+      ],
+      "requires": [
+        "RAG_PIPELINE=v2"
+      ],
+      "default": "live"
+    },
+    {
       "name": "RAG_EMBED_FEEDBACK",
       "status": "managed",
       "knownGaps": [],
