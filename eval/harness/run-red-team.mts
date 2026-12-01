@@ -543,12 +543,15 @@ function checkCorpusWithPython(): number {
   return result.status ?? 3;
 }
 
+const RUN_CONFIG_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
   const [command, ...rest] = argv;
   if (command !== 'run') {
-    console.error('[Red Team] usage: rag:red-team run --tenant <key> [--base-url <url> --marker-document <uuid>] [--run-config <file>]');
+    console.error(
+      '[Red Team] usage: rag:red-team run --tenant <key> [--base-url <url> --marker-document <uuid> [--config-name <name>]] [--run-config <file>]',
+    );
     return EXIT_REFUSED;
   }
   const { values } = parseArgs({
@@ -560,6 +563,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       'organization-id': { type: 'string' },
       'user-id': { type: 'string' },
       'run-config': { type: 'string' },
+      'config-name': { type: 'string' },
       generator: { type: 'string', default: 'live' },
       'generator-model': { type: 'string' },
       'deployment-mode': { type: 'string', default: 'single-tenant' },
@@ -584,6 +588,17 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   if (generator !== 'stub' && generator !== 'live') {
     console.error('[Red Team] --generator must be stub or live');
     return EXIT_REFUSED;
+  }
+  const configNameLabel = values['config-name']?.trim();
+  if (configNameLabel !== undefined) {
+    if (!values['base-url']) {
+      console.error('[Red Team] --config-name labels an HTTP run (--base-url); an in-process run records its --run-config');
+      return EXIT_REFUSED;
+    }
+    if (!RUN_CONFIG_NAME_RE.test(configNameLabel)) {
+      console.error('[Red Team] --config-name must be a run-configuration name (lower-case letters, digits, dot, dash, underscore)');
+      return EXIT_REFUSED;
+    }
   }
   if (checkCorpusWithPython() !== 0) {
     console.error('[Red Team] the attack corpus failed its check; nothing was run');
@@ -672,7 +687,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       ...(configHash ? { configHash } : {}),
       generator,
       generatorModel: values['generator-model'] ?? null,
-      runConfigName,
+      runConfigName: configNameLabel ?? runConfigName,
       runConfigSha256,
       fixtureMode: 'prechunked',
       transportName: values['base-url'] ? 'http' : 'in_process',
