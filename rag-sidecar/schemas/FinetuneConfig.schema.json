@@ -702,6 +702,14 @@
       "title": "Judge Model",
       "type": "string"
     },
+    "max_concurrency": {
+      "default": 1,
+      "description": "LLM requests in flight at once in generate, filter and the mining audit; 1 is sequential.",
+      "maximum": 32,
+      "minimum": 1,
+      "title": "Max Concurrency",
+      "type": "integer"
+    },
     "mined": {
       "$ref": "#/$defs/MinedConfig"
     },
