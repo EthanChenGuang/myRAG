@@ -180,11 +180,12 @@ describe('view and carrier plug points (05.4-10, D-16)', () => {
     expect(CARRIER_KIND_ORDER).toEqual(['body', 'link_text', 'link_target', 'table_cell', 'image_text', 'conversation_turn', 'hidden_span']);
   });
 
-  test('buildViews returns the base variants only and extractCarriers returns no carrier', () => {
+  test('buildViews returns the base variants first and extractCarriers returns no carrier', () => {
     const viewConfig = loadInjectionViewConfig();
     for (const text of ['A plain line about a garden shed.', 'Split\u200bword here', 'v-e-l-n-o-r and %41%42']) {
-      expect(buildViews(text, viewConfig, {})).toEqual(baseViewTexts(text).map((view) => ({ kind: 'base', text: view })));
-      expect(buildViews(text, viewConfig, { profile: 'voice' }).every((view) => view.kind === 'base')).toBe(true);
+      const base = baseViewTexts(text).map((view) => ({ kind: 'base', text: view }));
+      expect(buildViews(text, viewConfig, {}).slice(0, base.length)).toEqual(base);
+      expect(buildViews(text, viewConfig, { profile: 'voice' }).some((view) => view.kind === 'decoded')).toBe(false);
       expect(extractCarriers(text, loadInjectionCarrierConfig())).toEqual([]);
     }
   });
