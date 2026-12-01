@@ -283,6 +283,10 @@ target ref8: e9539992
 | 2026-12-01T13:08:00Z | GET | openrouter, key usage (read) | key usage today $0.72; the key is shared with other sessions' work, so this is not this batch's cost | 200 |
 | 2026-12-01T13:08:01Z | PATCH | management API, billing addons | medical DB compute back to Micro (ci_micro), owner's own words in this session: "医疗库算力改回 Micro" | 200 |
 | 2026-12-01T13:08:50Z | GET | management API, project status | resize finished: ACTIVE_HEALTHY, compute ci_micro | 200 |
+| 2026-12-01T18:28:00Z | POST | storage, private eval bucket (service role, read) | fourth sitting (fresh container): object listing of the benchmark prefix and its addition sub-prefix (names and sizes only; two calls) | 200 |
+| 2026-12-01T18:28:05Z | GET | storage, private eval bucket (service role, read) | fourth sitting: restore of the split record addendum | 200 |
+| 2026-12-01T18:28:06Z | GET | storage, private eval bucket (service role, read) | fourth sitting: restore of the v2 addition manifest (sha256 d4af939c…, matches; 228 lines) | 200 |
+| 2026-12-01T18:28:13Z to 2026-12-01T18:28:36Z | GET | storage, private eval bucket (service role, read) | fourth sitting: restore of the 228 addition PDFs (228 calls, six in parallel; every sha256 matches its upload row below) | 200 (all 228) |
 
 ## Uploads to the private eval bucket (D-46, prefix `medical/phase-08.1/`, no overwrite; Part 0 of the run sheet, allowed by the owner on 2026-11-30)
 
