@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { env } from '@/lib/env';
 import { ModelVersionCardSchema } from '@/lib/rag-eval/contracts.generated';
 import { ProfileUnavailableError, listEmbeddingProfiles, refreshAfterOperation } from './active-profile';
@@ -340,7 +341,10 @@ export function bindGuidance(slot: FinetuneSlotId, version: Pick<ModelVersionRow
   return lines;
 }
 
-/** The retention command for a revoked tenant (D-31); `root` adds --root. */
+/** The retention command for a revoked tenant (D-31); `root` adds --root, made absolute because `uv run --directory eval` changes the working directory. */
 export function pruneCommand(tenantKey: string, root: string | null): string[] {
-  return ['uv', 'run', '--directory', 'eval', 'python', '-m', 'rag_eval.finetune', 'prune', '--tenant', tenantKey, ...(root ? ['--root', root] : [])];
+  return [
+    'uv', 'run', '--directory', 'eval', 'python', '-m', 'rag_eval.finetune', 'prune', '--tenant', tenantKey,
+    ...(root ? ['--root', path.resolve(process.cwd(), root)] : []),
+  ];
 }

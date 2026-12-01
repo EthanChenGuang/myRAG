@@ -125,8 +125,8 @@ def test_prune_cli_defaults_and_refusals(tmp_path, capsys):
     assert "tenant_invalid" in capsys.readouterr().err
     assert prune.main(["--root", str(tmp_path), "--older-than-days", "0"], now=NOW) == 2
     assert "older_than_days_invalid" in capsys.readouterr().err
-    assert prune.main(["--root", str(tmp_path / "absent")], now=NOW) == 0
-    assert "nothing to prune" in capsys.readouterr().out
+    assert prune.main(["--root", str(tmp_path / "absent")], now=NOW) == 1
+    assert "root_not_found" in capsys.readouterr().err
 
 
 def test_prune_skips_directories_without_a_valid_manifest(tmp_path, capsys):
@@ -145,3 +145,32 @@ def test_prune_skips_directories_without_a_valid_manifest(tmp_path, capsys):
 
 def test_prune_command_is_dispatched():
     assert cli.COMMANDS["prune"] == "rag_eval.finetune.prune:main"
+
+
+def test_h5_relative_root_resolves_against_the_repo_root_not_the_working_directory(tmp_path, monkeypatch):
+    from rag_eval import paths
+
+    repo = tmp_path / "repo"
+    bundles = repo / "eval" / "out" / "finetune"
+    revoked = _bundle(bundles, "run-a", age_days=1)
+    (repo / "eval" / "eval").mkdir(parents=True)
+    monkeypatch.setattr(paths, "REPO_ROOT", repo)
+    monkeypatch.chdir(repo / "eval")
+    assert prune.main(["--root", "eval/out/finetune", "--tenant", TENANT_A], now=NOW) == 0
+    assert _remaining(revoked) == sorted(KEPT_FILES)
+
+
+def test_h5_tenant_prune_of_a_missing_root_fails(tmp_path, capsys):
+    result = prune.run_prune(tmp_path / "eval" / "eval" / "out", tenant=TENANT_A, now=NOW)
+    assert result.exit_code == 1
+    assert "root_not_found" in capsys.readouterr().err
+
+
+def test_m10_a_skipped_bundle_makes_the_prune_fail(tmp_path, capsys):
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    (broken / "manifest.json").write_text("{}")
+    (broken / "chunks.jsonl").write_text(SENTENCE)
+    result = prune.run_prune(tmp_path, tenant=TENANT_A, now=NOW)
+    assert result.exit_code == 1
+    assert result.skipped == ["broken"]

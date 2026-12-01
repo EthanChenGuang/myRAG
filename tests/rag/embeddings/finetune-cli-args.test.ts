@@ -143,3 +143,16 @@ describe('post-bind guidance', () => {
     expect(scoped).not.toMatch(/rag:embedding -- activate (?!-binding)/);
   });
 });
+
+describe('ft-consent revoke --prune-root (review 06.1 H5)', () => {
+  it('passes an absolute bundle root, since uv run --directory eval changes the working directory', async () => {
+    const path = await import('node:path');
+    const { pruneCommand } = await import('@/lib/rag/embeddings/finetune-ops');
+    const command = pruneCommand(TENANT, 'eval/out/finetune');
+    const root = command[command.indexOf('--root') + 1];
+    expect(path.isAbsolute(root)).toBe(true);
+    expect(root).toBe(path.resolve(process.cwd(), 'eval/out/finetune'));
+    expect(pruneCommand(TENANT, '/tmp/bundles')).toContain('/tmp/bundles');
+    expect(pruneCommand(TENANT, null)).not.toContain('--root');
+  });
+});

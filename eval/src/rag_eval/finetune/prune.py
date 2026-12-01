@@ -4,7 +4,8 @@ Bundles are the run directories directly under --root (default eval/out/finetune
 directories are left alone. A bundle is pruned when its manifest's created_at is more than --older-than-days ago (default
 finetune.json retention.retention_days, 30); reading or touching files does not extend it. Or, with
 --tenant <key>, whenever its manifest lists that tenant, whatever its age (D-29 revocation; bundles of other tenants only are
-untouched).
+untouched). A relative --root is resolved against the repository root, whatever the working directory (`uv run
+--directory eval` changes it). A missing root, or a directory skipped for an invalid manifest, exits 1.
 
 Pruning deletes the text-bearing files: every *.jsonl (chunks, queries, pairs, training and dev sets), vector files
 (*.f32 and the vectors/ directory), the generate and judge caches (cache/), kit directories inside the bundle (kit*/) and
@@ -24,6 +25,7 @@ from typing import TextIO
 
 from rag_sidecar.contracts.cache import TENANT_KEY_PATTERN
 
+from rag_eval import paths
 from rag_eval.finetune import bundle
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.export import DEFAULT_OUT
@@ -32,6 +34,7 @@ TEXT_DIRS = ("vectors", "cache")
 KIT_DIR_PREFIX = "kit"
 TEXT_SUFFIXES = (".jsonl", ".f32", ".tmp")
 EXIT_OK = 0
+EXIT_FAILED = 1
 EXIT_USAGE = 2
 _TENANT = re.compile(TENANT_KEY_PATTERN)
 
@@ -103,9 +106,12 @@ def run_prune(
         print("[Finetune] prune refused: older_than_days_invalid (at least 1)", file=err)
         return PruneResult(EXIT_USAGE)
     root = Path(root)
+    if not root.is_dir():
+        print("[Finetune] prune failed: root_not_found (the bundle root does not exist; nothing was deleted)", file=err)
+        return PruneResult(EXIT_FAILED)
     result = PruneResult(EXIT_OK)
     cutoff = now - timedelta(days=older_than_days)
-    candidates = sorted(p for p in root.iterdir() if p.is_dir() and not p.is_symlink()) if root.is_dir() else []
+    candidates = sorted(p for p in root.iterdir() if p.is_dir() and not p.is_symlink())
     for run_dir in candidates:
         if not (run_dir / bundle.MANIFEST_FILE).is_file():
             continue
@@ -130,6 +136,9 @@ def run_prune(
         print(f"[Finetune] prune: {total} files in {len(result.deleted)} bundles", file=out)
     else:
         print("[Finetune] prune: nothing to prune", file=out)
+    if result.skipped:
+        print(f"[Finetune] prune incomplete: {len(result.skipped)} directories skipped; check them by hand", file=err)
+        result.exit_code = EXIT_FAILED
     return result
 
 
@@ -152,7 +161,7 @@ def main(argv: list[str] | None = None, *, now: datetime | None = None) -> int:
     except SystemExit as exc:
         return EXIT_USAGE if exc.code else EXIT_OK
     try:
-        return run_prune(args.root, older_than_days=args.older_than_days, tenant=args.tenant, now=now).exit_code
+        return run_prune(paths.resolve_cli_path(args.root), older_than_days=args.older_than_days, tenant=args.tenant, now=now).exit_code
     except ValueError:
         print("[Finetune] prune refused: config_invalid", file=sys.stderr)
         return EXIT_USAGE
