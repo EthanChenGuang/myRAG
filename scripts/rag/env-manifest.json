@@ -1661,6 +1661,22 @@
       "help": "Optional model detector in the sidecar; English and Italian only."
     },
     {
+      "name": "RAG_INJECTION_RULE_SET",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "security",
+      "label": "Injection rule set",
+      "type": "enum",
+      "options": [
+        "base",
+        "layer2"
+      ],
+      "requires": [],
+      "default": "base",
+      "help": "layer2 adds normalized views, carrier scanning and the layer-2 rule ids at ingestion and at retrieval. Existing documents are re-checked only by an admin-started rescan."
+    },
+    {
       "name": "RAG_INJECTION_SCAN",
       "status": "managed",
       "knownGaps": [],
@@ -1675,6 +1691,32 @@
       "requires": [],
       "default": "off",
       "help": "quarantine holds suspicious chunks back until an admin releases them."
+    },
+    {
+      "name": "RAG_INJECTION_SEMANTIC",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "security",
+      "label": "Semantic detector for indirect requests",
+      "type": "bool",
+      "requires": [],
+      "default": "false",
+      "help": "⚠️ Sends chunk text to the configured detector provider and records one verdict per chunk. Under the legacy ingestion pipeline, verdicts come only after responses and from the backfill command."
+    },
+    {
+      "name": "RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "security",
+      "label": "Multi-tenant semantic detector acknowledgement",
+      "type": "bool",
+      "requires": [
+        "RAG_INJECTION_SEMANTIC=true"
+      ],
+      "default": "false",
+      "help": "⚠️ Tick this only after the detector provider’s data-retention terms were recorded. Without it, multi-tenant deployments never send text to the detector."
     },
     {
       "name": "RAG_INVOICE_LLM_EXTRACT",
