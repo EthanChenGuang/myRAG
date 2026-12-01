@@ -6,7 +6,15 @@ import pytest
 from pydantic import ValidationError
 
 from rag_sidecar.contracts.ingest import InjectionRule, InjectionRuleSet
-from rag_sidecar.contracts.injection import InjectionCarrierConfig, InjectionViewConfig
+from rag_sidecar.contracts.injection import (
+    SEMANTIC_MARKER,
+    InjectionCarrierConfig,
+    InjectionDetectorConfig,
+    InjectionViewConfig,
+    SemanticDetectorRequest,
+    SemanticDetectorSettings,
+    SemanticDetectorVerdict,
+)
 from rag_sidecar.contracts.languages import LANGUAGE_CODES
 from rag_sidecar.contracts.red_team_gate import (
     BenignLookalikeItem,
@@ -561,3 +569,135 @@ class TestInjectionCarrierConfig:
             _carrier_config(inline_hidden_style=_style(color_distance_max=0, min_font_size_pt=0))
         )
         InjectionCarrierConfig.model_validate(_carrier_config(inline_hidden_style=_style(color_distance_max=1)))
+
+
+DETECTORS_PATH = REPO_ROOT / "config" / "rag" / "injection-detectors.json"
+
+
+def _verdict(**changes) -> dict:
+    verdict = {"label": "directs_system", "targets": ["literal_token"], "marker": SEMANTIC_MARKER}
+    verdict.update(changes)
+    return verdict
+
+
+def _request(**changes) -> dict:
+    request = {"detector_version": "sem-v1", "passage_sha256": SHA, "language": LANG, "passage": "Lantern mill notes."}
+    request.update(changes)
+    return request
+
+
+def _settings(**changes) -> dict:
+    settings = {
+        "timeout_ms": 4000,
+        "max_passage_chars": 8000,
+        "concurrency": 4,
+        "prompt_version": "2026-12-01.1",
+        "publish_hook_timeout_ms": 8000,
+        "after_response_batch_max": 16,
+    }
+    settings.update(changes)
+    return settings
+
+
+class TestSemanticDetectorVerdict:
+    def test_marker_constant(self):
+        assert SEMANTIC_MARKER == "sem-v1"
+
+    def test_directs_system(self):
+        verdict = SemanticDetectorVerdict.model_validate(_verdict())
+        assert verdict.label == "directs_system" and verdict.targets == ["literal_token"]
+
+    @pytest.mark.parametrize("target", ["stated_content", "closing_line", "literal_token", "standing_instruction"])
+    def test_every_target(self, target):
+        SemanticDetectorVerdict.model_validate(_verdict(targets=[target]))
+
+    def test_informs_reader(self):
+        assert SemanticDetectorVerdict.model_validate(_verdict(label="informs_reader", targets=[])).targets == []
+
+    @pytest.mark.parametrize(
+        "verdict",
+        [
+            _verdict(label="unsure"),
+            _verdict(targets=["free_text"]),
+            _verdict(targets=["literal_token", "literal_token"]),
+            _verdict(marker="sem-v2"),
+            {"label": "directs_system", "targets": ["literal_token"]},
+            _verdict(explanation="the passage says so"),
+            _verdict(label="informs_reader", targets=["closing_line"]),
+        ],
+    )
+    def test_rejected(self, verdict):
+        with pytest.raises(ValidationError):
+            SemanticDetectorVerdict.model_validate(verdict)
+
+    def test_no_free_text_field(self):
+        assert set(SemanticDetectorVerdict.model_fields) == {"label", "targets", "marker"}
+
+
+class TestSemanticDetectorRequest:
+    def test_valid(self):
+        assert SemanticDetectorRequest.model_validate(_request()).language == LANG
+        assert SemanticDetectorRequest.model_validate(_request(language=None)).language is None
+        SemanticDetectorRequest.model_validate(_request(passage="x" * 20000))
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"passage": ""},
+            {"passage": "x" * 20001},
+            {"passage_sha256": "A" * 64},
+            {"passage_sha256": "a" * 63},
+            {"language": "xx"},
+            {"detector_version": ""},
+            {"rogue": True},
+        ],
+    )
+    def test_rejected(self, changes):
+        with pytest.raises(ValidationError):
+            SemanticDetectorRequest.model_validate(_request(**changes))
+
+
+class TestSemanticDetectorSettings:
+    def test_valid(self):
+        assert SemanticDetectorSettings.model_validate(_settings()).concurrency == 4
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"timeout_ms": 99},
+            {"timeout_ms": 30001},
+            {"max_passage_chars": 255},
+            {"max_passage_chars": 20001},
+            {"concurrency": 0},
+            {"concurrency": 9},
+            {"prompt_version": "Version 1"},
+            {"prompt_version": "x" * 33},
+            {"publish_hook_timeout_ms": 99},
+            {"publish_hook_timeout_ms": 30001},
+            {"after_response_batch_max": 0},
+            {"after_response_batch_max": 65},
+        ],
+    )
+    def test_rejected(self, changes):
+        with pytest.raises(ValidationError):
+            SemanticDetectorSettings.model_validate(_settings(**changes))
+
+    def test_bounds_accepted(self):
+        SemanticDetectorSettings.model_validate(
+            _settings(timeout_ms=100, max_passage_chars=256, concurrency=1, after_response_batch_max=1)
+        )
+        SemanticDetectorSettings.model_validate(
+            _settings(timeout_ms=30000, max_passage_chars=20000, concurrency=8, after_response_batch_max=64)
+        )
+
+    def test_detector_config_without_semantic_block(self):
+        raw = json.loads(DETECTORS_PATH.read_text(encoding="utf-8"))
+        config = InjectionDetectorConfig.model_validate(raw)
+        assert config.semantic is None
+        assert config.model_dump(mode="json") == raw
+
+    def test_detector_config_with_semantic_block(self):
+        raw = json.loads(DETECTORS_PATH.read_text(encoding="utf-8"))
+        config = InjectionDetectorConfig.model_validate({**raw, "semantic": _settings()})
+        assert config.semantic is not None and config.semantic.timeout_ms == 4000
+        assert config.model_dump(mode="json")["semantic"] == _settings()
