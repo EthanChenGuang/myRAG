@@ -51,8 +51,8 @@ export async function embedBundleQueries(options: EmbedQueriesOptions): Promise<
         batches += 1;
         embeddings.forEach((embedding, index) => {
           const row = QueryVectorRowSchema.parse({
-            pair_id: batch[index].pairId,
-            query_id: null,
+            pair_id: batch[index].idField === 'pair_id' ? batch[index].pairId : null,
+            query_id: batch[index].idField === 'query_id' ? batch[index].pairId : null,
             profile_id: profile.id,
             model: profile.model,
             dims: profile.dims,

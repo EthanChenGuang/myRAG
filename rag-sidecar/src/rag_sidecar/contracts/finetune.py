@@ -367,6 +367,22 @@ class SyntheticQuery(_Contract):
     query: str = Field(min_length=1, max_length=400)
 
 
+class RawSyntheticQuery(_Contract):
+    """A generated query row as the filter keeps it (queries.kept.jsonl, queries.test.kept.jsonl); mirrors rag_eval's row."""
+
+    query_id: ObjectId
+    tenant_key: TenantKey
+    document_id: UuidStr
+    chunk_id: ObjectId
+    split: FinetuneSplit
+    chunk_language: Language
+    language: Language
+    style: QueryStyle
+    query: str = Field(min_length=1, max_length=400)
+    prompt_version: PromptVersion
+    model: LlmModelId
+
+
 class SyntheticQueryBatch(_Contract):
     items: list[SyntheticQuery] = Field(max_length=2000)
 
