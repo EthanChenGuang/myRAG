@@ -1,10 +1,10 @@
--- Train 60 live SQL (ci/merge-train-60, built on ci/merge-train-59b; train 59 adds no migration).
+-- Train 60 live SQL (ci/merge-train-60, PR #170, head be9de174; train 59 is on main and adds no migration).
 -- NONE of these files is applied live until the owner starts it. This file is the order and the checks only.
 -- Migrations added by train 60 (numbers checked free on origin/main and train 59b; scripts/ci/check-migration-numbers.mjs passes):
 --   0428_batch_budget_hard_stop.sql                     debug/ingest-retry-budget @ 59cac3cf   (common file only)
 --   0927_access_review_fixes.sql + .<mode>.sql          debug/04.3-review-fixes @ fe0178e9     (common file, then the mode file)
 --   1018_finetune_taint_stops_serving.sql               debug/06.1-review-fixes-2 @ 8d48dfb3   (common file only)
--- No other branch in the train touches supabase/. All three are idempotent, not folded into the setup files, service_role only.
+-- No other branch in the train (quick/finetune-data-regex included) touches supabase/. All three are idempotent, not folded into the setup files, service_role only.
 --
 -- Prerequisites (on the live project before applying):
 --   0428 needs 0352 and 0425 (ingestion_batches, ingestion_jobs.est_cost_usd, rag_batch_has_room) -- folded into the setup files.
