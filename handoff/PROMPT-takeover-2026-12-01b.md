@@ -119,7 +119,7 @@ Owner rules (verbatim, in force):
 | quick 05.5 gaps | quick/05.5-gaps @ 684441e0 | items done; full vitest not finished | run full vitest, update SUMMARY → train after 58 |
 | exec 05.3-53/54/56 (release-gate code; nothing run) | exec/05.3-53-56 @ bd0882ba | only 53 Task 1 done | **owner question**: continue the release-gate code (53 T3, 54 edit release_gate.py / rag-release-gate.yml) or drop it |
 | plan 05.4 injection layer 2 | plan/injection-defense-layer2 @ b62457a1 | 05.4-14..37 not written | spawn 4 new track planners (fable; opus if fable is limited, deviation noted), then checks |
-| plan 05.3 carry-forward | plan/05.3-gate-carry-forward | no pause reply | finish + check |
+| plan 05.3 carry-forward | plan/05.3-gate-carry-forward @ ea20c589 | plans 60–69 written, tool checks valid; opus plan check not done | re-run plan-check round 1, revise ≤3 rounds, finish index; H-20/H-21 owner checkpoints |
 | verify 05.2.1 | verify/05.2.1 @ 18e4d6cd | **DONE**: human_needed 13/14; 1 Critical CR-01 (calc check mis-reads percentages), 7 warnings (WR-01: voice-calc has no access-group filter); SECURITY 7 open threats (T-54, T-55, T-SC blocking) | → train; then a /gsd-quick fix for CR-01 + WR-01..07; owner sign-offs listed in the reports. All switches default off |
 | review 06.1 (fine-tuning) | review/06.1 @ e251f0a1 | **DONE**: 0C/7H/12M/14L, no cross-tenant path | → train; propose debug/06.1-review-fixes for H1–H7 (code only); owner had not answered |
 | review 04.3 (tenant isolation) | remote review/04.3 @ 5a4a86da (stub); **local-only f1217219** (lanes B+C: 0C/0H/5M/7L) | push blocked by auto-mode check in old session_01Jf64a4gCkxH2Luf3DwJG93 | if the owner approved the push there, use it; else redo lanes B, C, then A, D, E |
