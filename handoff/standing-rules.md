@@ -107,3 +107,13 @@ Still requires the owner in person (queue these for the morning):
 - This does not change cost rules or start rules: spend caps, the < $3 / ≥ $3 rule, and per-step owner starts (D-38/D-39) still apply; the start phrase given to the owner names the concurrency.
 - Watch the invalid/429 rate; if it rises materially, report it to the orchestrator.
 - 08.1-15 step 3 (filter run 1) stays at concurrency 4.
+
+## Fine-tune data rules (owner, 2026-12-01 ~20:00Z: 「好，写进规则」)
+Every future fine-tune plan (medical re-runs, legal, finance) must build these in from the start; planners write them into PLAN/GATES, executors follow them:
+1. Group near-duplicate documents before mining (near-dup clustering; for medical also by active ingredient / same product family; versions of one document). No negative may come from the positive's group.
+2. Positive-aware margin: a negative must score clearly below the positive (relative margin, e.g. ≥ 5% below) and/or be sampled from a mid-rank window (e.g. ranks 30–100), not the very top. Set these for the corpus, not defaults.
+3. Model review of negatives is mandatory, in two tiers: (a) pilot audit on a small run (200–300 queries, 50 sampled negatives) before any full-size spend; (b) if the audited false-negative rate exceeds the limit, judge ALL negatives with a model (cheap model such as Haiku first, escalate uncertain items to a stronger model), drop answerable ones, then re-audit with a fresh sample. Below the limit: no full review needed.
+4. Train with false-negative-aware loss available (e.g. GISTEmbed-style guided in-batch masking) as a registered option.
+5. Query generation prompts must ask for specific queries (product/drug name, dose, form, section) so that few passages answer them.
+6. Pilot first: run the whole data pipeline (generate → filter → mine → audit) on a small slice and check it before paying for the full run.
+- Spend rules, owner starts (D-38/D-39) and pre-registration still apply on top.
