@@ -100,3 +100,10 @@ Still requires the owner in person (queue these for the morning):
 - signatures and accepted risks;
 - credentials;
 - product decisions.
+
+## Parallelism for batch jobs (owner, 2026-12-01 ~15:00Z)
+- Owner, verbatim: 「以后类似的工作，能开更多的并行就开更多的并行。这一项就保持四个并发吧。」
+- Future batch jobs of this kind (FT-DATA generate/filter/mine, eval batches, ingestion, similar API fan-out): plan them from the start with the highest concurrency the provider rate limits and the tool allow, written into the gates/config up front, so no mid-run amendment is needed.
+- This does not change cost rules or start rules: spend caps, the < $3 / ≥ $3 rule, and per-step owner starts (D-38/D-39) still apply; the start phrase given to the owner names the concurrency.
+- Watch the invalid/429 rate; if it rises materially, report it to the orchestrator.
+- 08.1-15 step 3 (filter run 1) stays at concurrency 4.
