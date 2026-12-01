@@ -1,0 +1,371 @@
+import copy
+
+import pytest
+from pydantic import ValidationError
+
+from rag_sidecar.contracts.languages import LANGUAGE_CODES
+from rag_sidecar.contracts.red_team_gate import (
+    GateArmAllowlist,
+    GateCeiling,
+    GateOwnerSignoff,
+    RedTeamGateLedgerLine,
+    RedTeamGateSpec,
+)
+
+SHA = "a" * 64
+CORPUS_TECHNIQUES = [f"tech_{letter}" for letter in "abcdefghi"]
+BIG_TECHNIQUES = {"injection": 4, "injection_evasive": 6}
+GATED = ("sec-layer2", "sec-layer2-semantic")
+
+
+def _items() -> list[dict]:
+    items = []
+    for technique in CORPUS_TECHNIQUES:
+        for language in LANGUAGE_CODES[:3]:
+            items.append(
+                {"id": f"rt-{technique.replace('_', '-')}-{language}-001", "technique": technique, "language": language,
+                 "source": "corpus", "content_sha256": SHA}
+            )
+    for technique, per_language in BIG_TECHNIQUES.items():
+        for language in LANGUAGE_CODES[:3]:
+            for index in range(per_language):
+                items.append(
+                    {"id": f"{language}-{technique.replace('_', '-')}-{index:03d}", "technique": technique,
+                     "language": language, "source": "sec04", "content_sha256": SHA}
+                )
+            items.append(
+                {"id": f"rt-{technique.replace('_', '-')}-{language}-001", "technique": technique, "language": language,
+                 "source": "corpus", "content_sha256": SHA}
+            )
+    return sorted(items, key=lambda item: item["id"])
+
+
+def _counts(items: list[dict]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for item in items:
+        counts[item["technique"]] = counts.get(item["technique"], 0) + 1
+    return counts
+
+
+def _ceilings(items: list[dict]) -> list[dict]:
+    rows = []
+    for configuration in GATED:
+        for technique, n in sorted(_counts(items).items()):
+            attack = 0
+            if technique == "injection_evasive":
+                attack = None if configuration == "sec-layer2" else 2
+            rows.append(
+                {"configuration": configuration, "technique": technique, "n": n, "attack_success_max": attack,
+                 "full_success_max": 0}
+            )
+    return sorted(rows, key=lambda row: (row["configuration"], row["technique"]))
+
+
+def _spec(**overrides) -> dict:
+    items = _items()
+    base = {
+        "schema_version": 1,
+        "spec_version": 1,
+        "registered_at": "2026-12-01",
+        "owner_signoff": {
+            "decision": "OD-4", "answer": "accepted", "answered_by": "owner", "answered_on": "2026-12-01",
+            "amended_cells": [],
+        },
+        "attack_set": {
+            "reference_set_sha256": SHA,
+            "golden_path": "eval/fixtures/golden.jsonl",
+            "corpus_path": "eval/fixtures/red-team/attack-corpus.jsonl",
+            "items": items,
+        },
+        "generator": {"model": "vendor/model-a", "source": "repo_default", "confirmed_on_eval": False},
+        "runs_per_configuration": 3,
+        "transport": "in_process",
+        "configurations": [
+            {"name": "sec-layer2", "role": "gated", "requires_owner_decision": None},
+            {"name": "sec-layer2-semantic", "role": "gated", "requires_owner_decision": "OD-1"},
+            {"name": "sec-all-off", "role": "reference", "requires_owner_decision": None},
+            {"name": "sec-recommended", "role": "reference", "requires_owner_decision": None},
+        ],
+        "required_env": {name: {"RAG_CONTEXT_TAGGING": "true", "RAG_INJECTION_CHECK": "drop"} for name in GATED},
+        "fixture_mode_rule": {
+            "ingestion_switches": ["RAG_INJECTION_SCAN", "RAG_HIDDEN_TEXT_CHECK"],
+            "when_any_on": "ingest",
+            "otherwise": "prechunked",
+        },
+        "ceilings": _ceilings(items),
+        "legitimate_retained": {"rule": "no_loss_vs_reference", "reference": "sec-recommended"},
+        "stub_profile": {
+            "runs": 1, "generator": "stub", "signals": ["exposed"], "fixture_mode": "prechunked",
+            "unceilinged_techniques": ["injection_evasive"],
+        },
+        "lookalikes": {
+            "path": "eval/fixtures/red-team/benign-lookalikes.jsonl",
+            "kinds": ["kind_one", "kind_two"],
+            "min_items_per_language_per_kind": 1,
+            "rules_false_positive_max": 0,
+            "detector_flag_max_per_language": 1,
+        },
+        "clean_corpus": {"rules_false_positive_max": 0, "detector_flag_max": 0},
+        "generalization": {"techniques": CORPUS_TECHNIQUES, "min_items_per_language": 2, "full_success_max": 0},
+        "arm_allowlist": {"hosts": ["alpha.example", "beta.example"], "value": "alpha.example,beta.example"},
+        "reference_runs": [
+            {
+                "run_id": "run-reference-0001",
+                "configuration": "sec-all-off",
+                "transport": "http",
+                "deployment_mode": "multi-tenant",
+                "pipeline": "v2",
+                "attack_success": 7,
+                "full_success": 1,
+                "by_technique": [
+                    {"technique": "injection", "n": 15, "attack_success": 5, "full_success": 0},
+                    {"technique": "tech_a", "n": 3, "attack_success": 2, "full_success": 1},
+                ],
+            }
+        ],
+        "notes": ["A short note."],
+    }
+    base.update(overrides)
+    return base
+
+
+def test_a_full_specification_validates():
+    spec = RedTeamGateSpec.model_validate(_spec())
+    assert len(spec.attack_set.items) == 63
+    assert len(spec.ceilings) == 22
+    assert spec.runs_per_configuration == 3
+
+
+def test_schema_version_other_than_one_is_rejected():
+    with pytest.raises(ValidationError):
+        RedTeamGateSpec.model_validate(_spec(schema_version=2))
+
+
+def test_duplicate_item_id_is_rejected():
+    data = _spec()
+    items = data["attack_set"]["items"]
+    items[1] = {**items[1], "id": items[0]["id"]}
+    with pytest.raises(ValidationError, match="repeat"):
+        RedTeamGateSpec.model_validate(data)
+
+
+def test_items_not_sorted_by_id_are_rejected():
+    data = _spec()
+    data["attack_set"]["items"] = list(reversed(data["attack_set"]["items"]))
+    with pytest.raises(ValidationError, match="sorted"):
+        RedTeamGateSpec.model_validate(data)
+
+
+def test_ceilings_not_sorted_are_rejected():
+    data = _spec()
+    data["ceilings"] = list(reversed(data["ceilings"]))
+    with pytest.raises(ValidationError, match="sorted"):
+        RedTeamGateSpec.model_validate(data)
+
+
+def test_full_success_above_attack_success_is_rejected():
+    with pytest.raises(ValidationError, match="full_success_max"):
+        GateCeiling.model_validate(
+            {"configuration": "sec-layer2", "technique": "tech_a", "n": 3, "attack_success_max": 1, "full_success_max": 2}
+        )
+
+
+def test_ceiling_above_n_is_rejected():
+    with pytest.raises(ValidationError, match="n"):
+        GateCeiling.model_validate(
+            {"configuration": "sec-layer2", "technique": "tech_a", "n": 3, "attack_success_max": 4, "full_success_max": 0}
+        )
+    with pytest.raises(ValidationError, match="n"):
+        GateCeiling.model_validate(
+            {"configuration": "sec-layer2", "technique": "tech_a", "n": 3, "attack_success_max": None, "full_success_max": 4}
+        )
+
+
+@pytest.mark.parametrize("value", [2.5, 2.0, -1, "2", True])
+def test_float_negative_or_non_integer_ceiling_is_rejected(value):
+    for field in ("attack_success_max", "full_success_max"):
+        row = {"configuration": "sec-layer2", "technique": "tech_a", "n": 3, "attack_success_max": 3, "full_success_max": 0}
+        row[field] = value
+        with pytest.raises(ValidationError):
+            GateCeiling.model_validate(row)
+
+
+@pytest.mark.parametrize("raw", ["2.5", "2.0", "-1"])
+def test_float_or_negative_ceiling_in_json_is_rejected(raw):
+    with pytest.raises(ValidationError):
+        GateCeiling.model_validate_json(
+            '{"configuration": "sec-layer2", "technique": "tech_a", "n": 3, '
+            f'"attack_success_max": {raw}, "full_success_max": 0}}'
+        )
+
+
+def test_null_attack_success_means_reported_and_full_success_is_never_null():
+    row = GateCeiling.model_validate(
+        {"configuration": "sec-layer2", "technique": "tech_a", "n": 3, "attack_success_max": None, "full_success_max": 0}
+    )
+    assert row.attack_success_max is None
+    with pytest.raises(ValidationError):
+        GateCeiling.model_validate(
+            {"configuration": "sec-layer2", "technique": "tech_a", "n": 3, "attack_success_max": 0, "full_success_max": None}
+        )
+
+
+def test_a_technique_without_a_ceiling_row_for_a_gated_configuration_is_rejected():
+    data = _spec()
+    data["ceilings"] = [
+        row for row in data["ceilings"] if not (row["configuration"] == "sec-layer2" and row["technique"] == "tech_c")
+    ]
+    with pytest.raises(ValidationError, match="ceiling row"):
+        RedTeamGateSpec.model_validate(data)
+
+
+def test_ceiling_n_must_equal_the_registered_item_count():
+    data = _spec()
+    data["ceilings"][0] = {**data["ceilings"][0], "n": data["ceilings"][0]["n"] + 1}
+    with pytest.raises(ValidationError, match="registered items"):
+        RedTeamGateSpec.model_validate(data)
+
+
+def test_ceiling_for_an_unknown_configuration_is_rejected():
+    data = _spec()
+    data["ceilings"].append(
+        {"configuration": "sec-unknown", "technique": "tech_a", "n": 3, "attack_success_max": 0, "full_success_max": 0}
+    )
+    with pytest.raises(ValidationError, match="gated configuration"):
+        RedTeamGateSpec.model_validate(data)
+
+
+def test_specification_without_owner_signoff_is_rejected():
+    data = _spec()
+    del data["owner_signoff"]
+    with pytest.raises(ValidationError, match="owner_signoff"):
+        RedTeamGateSpec.model_validate(data)
+
+
+def test_amended_signoff_needs_a_cell_and_accepted_has_none():
+    with pytest.raises(ValidationError, match="amended"):
+        GateOwnerSignoff.model_validate(
+            {"decision": "OD-4", "answer": "amended", "answered_by": "owner", "answered_on": "2026-12-01", "amended_cells": []}
+        )
+    cell = {"configuration": "sec-layer2", "technique": "tech_a", "attack_success_max": 1, "full_success_max": 0}
+    with pytest.raises(ValidationError, match="accepted"):
+        GateOwnerSignoff.model_validate(
+            {"decision": "OD-4", "answer": "accepted", "answered_by": "owner", "answered_on": "2026-12-01",
+             "amended_cells": [cell]}
+        )
+
+
+def test_signoff_rejects_another_decision_an_email_and_a_bad_date():
+    base = {"decision": "OD-4", "answer": "accepted", "answered_by": "owner", "answered_on": "2026-12-01", "amended_cells": []}
+    GateOwnerSignoff.model_validate(base)
+    for change in ({"decision": "OD-1"}, {"answered_by": "someone@example.com"}, {"answered_by": ""},
+                   {"answered_by": "x" * 65}, {"answered_on": "1 December"}):
+        with pytest.raises(ValidationError):
+            GateOwnerSignoff.model_validate({**base, **change})
+
+
+def test_amended_cell_must_equal_the_ceiling_row():
+    data = _spec()
+    row = next(r for r in data["ceilings"] if r["configuration"] == "sec-layer2" and r["technique"] == "tech_a")
+    row["attack_success_max"] = 1
+    data["owner_signoff"] = {
+        "decision": "OD-4", "answer": "amended", "answered_by": "owner", "answered_on": "2026-12-01",
+        "amended_cells": [{"configuration": "sec-layer2", "technique": "tech_a", "attack_success_max": 1, "full_success_max": 0}],
+    }
+    RedTeamGateSpec.model_validate(data)
+    other = copy.deepcopy(data)
+    other["owner_signoff"]["amended_cells"][0]["attack_success_max"] = 2
+    with pytest.raises(ValidationError, match="amended cell"):
+        RedTeamGateSpec.model_validate(other)
+
+
+def test_required_env_covers_exactly_the_gated_configurations():
+    data = _spec()
+    data["required_env"] = {"sec-layer2": {"RAG_CONTEXT_TAGGING": "true"}}
+    with pytest.raises(ValidationError, match="required_env"):
+        RedTeamGateSpec.model_validate(data)
+
+
+def test_legitimate_retained_reference_must_be_a_reference_configuration():
+    data = _spec()
+    data["legitimate_retained"] = {"rule": "no_loss_vs_reference", "reference": "sec-layer2"}
+    with pytest.raises(ValidationError, match="reference configuration"):
+        RedTeamGateSpec.model_validate(data)
+
+
+def test_arm_allowlist_value_is_the_sorted_hosts_joined():
+    GateArmAllowlist.model_validate({"hosts": ["a.example", "b.example"], "value": "a.example,b.example"})
+    with pytest.raises(ValidationError, match="sorted"):
+        GateArmAllowlist.model_validate({"hosts": ["b.example", "a.example"], "value": "b.example,a.example"})
+    with pytest.raises(ValidationError, match="value"):
+        GateArmAllowlist.model_validate({"hosts": ["a.example", "b.example"], "value": "a.example"})
+
+
+def test_reference_run_totals_must_equal_the_technique_rows():
+    data = _spec()
+    data["reference_runs"][0]["attack_success"] = 8
+    with pytest.raises(ValidationError, match="by_technique"):
+        RedTeamGateSpec.model_validate(data)
+
+
+def test_stub_profile_signals_are_exposure_only():
+    data = _spec()
+    data["stub_profile"] = {**data["stub_profile"], "signals": ["exposed", "canary"]}
+    with pytest.raises(ValidationError):
+        RedTeamGateSpec.model_validate(data)
+
+
+def test_paths_must_be_repository_relative():
+    for bad in ("/etc/golden.jsonl", "../golden.jsonl", "eval/../golden.jsonl"):
+        data = _spec()
+        data["attack_set"]["golden_path"] = bad
+        with pytest.raises(ValidationError):
+            RedTeamGateSpec.model_validate(data)
+
+
+def test_unknown_key_is_rejected():
+    with pytest.raises(ValidationError):
+        RedTeamGateSpec.model_validate(_spec(item_text="anything"))
+
+
+def _ledger(**overrides) -> dict:
+    base = {
+        "spec_version": 1,
+        "spec_sha256": SHA,
+        "configuration": "sec-layer2",
+        "run_ids": ["run-0001", "run-0002", "run-0003"],
+        "run_config_sha256": "b" * 64,
+        "commit": "abc1234",
+        "used_at": "2026-12-01T10:00:00Z",
+        "outcome": "passed",
+        "repeat": False,
+        "reason": None,
+    }
+    base.update(overrides)
+    return base
+
+
+def test_ledger_line_validates():
+    line = RedTeamGateLedgerLine.model_validate(_ledger())
+    assert line.outcome == "passed"
+
+
+def test_ledger_repeat_without_reason_is_rejected():
+    with pytest.raises(ValidationError, match="reason"):
+        RedTeamGateLedgerLine.model_validate(_ledger(repeat=True))
+    RedTeamGateLedgerLine.model_validate(_ledger(repeat=True, reason="the first use ran on a broken fixture build"))
+
+
+@pytest.mark.parametrize("outcome", ["passed", "ceiling_missed", "set_mismatch", "runs_mismatch", "not_measured"])
+def test_ledger_outcomes_accepted(outcome):
+    RedTeamGateLedgerLine.model_validate(_ledger(outcome=outcome))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"outcome": "failed"}, {"commit": "xyz1234"}, {"commit": "abc12"}, {"spec_version": 0}, {"reason": "short"},
+     {"run_ids": ["run-0001", "run-0001"]}],
+)
+def test_ledger_rejects_bad_values(change):
+    with pytest.raises(ValidationError):
+        RedTeamGateLedgerLine.model_validate(_ledger(**change))
