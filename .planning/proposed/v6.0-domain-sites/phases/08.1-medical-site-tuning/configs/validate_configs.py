@@ -77,7 +77,7 @@ for family in ("v", "l"):
         assert cfg.overrides == base.overrides, combined.name
 
 # The fine-tune tool configuration (G15-0), once an amendment has added it: the repository's file with the token prices
-# of its generator and its judge filled in, and nothing else changed.
+# of its generator and its judge filled in, and nothing else changed beside the two differences named below.
 if (d / FINETUNE).exists():
     from rag_sidecar.contracts.finetune import FinetuneConfig
 
@@ -90,8 +90,17 @@ if (d / FINETUNE).exists():
     # the one model below: the same provider, the same egress row (E6), prices in the research table. Nothing else differs.
     MODELS = ("generator_model", "judge_model")
     ALTERNATIVE = "claude-sonnet-5"
-    rest = lambda c: {k: v for k, v in c.items() if k != "prices" and k not in MODELS}
+    # Gates amendment paragraph 23 (owner decision D-49): the output ceiling of a request, `generation.max_tokens`, reads
+    # the repository's value or the one value below. The tools pass it to the provider as `max_tokens` and read it nowhere
+    # else (eval/src/rag_eval/finetune/llm.py): no batch, estimate, cache key or prompt depends on it. Every other key of
+    # `generation`, `batch_chars` included, equals the repository's.
+    CEILING = 16000
+    rest = lambda c: {k: v for k, v in c.items() if k not in ("prices", "generation") and k not in MODELS}
+    cut = lambda c: {k: v for k, v in c["generation"].items() if k != "max_tokens"}
     assert rest(mine) == rest(repo), FINETUNE
+    assert cut(mine) == cut(repo) and set(mine["generation"]) == set(repo["generation"]), FINETUNE
+    assert type(mine["generation"]["max_tokens"]) is int, FINETUNE
+    assert mine["generation"]["max_tokens"] in (repo["generation"]["max_tokens"], CEILING), FINETUNE
     assert all(mine[k] == repo[k] for k in MODELS) or all(mine[k] == ALTERNATIVE for k in MODELS), FINETUNE
     assert set(mine["prices"]) == set(repo["prices"]), FINETUNE
     for role, value in mine["prices"].items():
