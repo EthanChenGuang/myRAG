@@ -172,6 +172,13 @@ export function partitionIngestModeItems<T extends { category: string; tags?: re
   };
 }
 
+export function selectRunnableGoldenItems<T extends { category: string; tags?: readonly string[] | null }>(
+  items: T[],
+  _flags: { tableSplitRunnable: boolean; isolatedRunnable: boolean },
+): T[] {
+  return items;
+}
+
 /**
  * Retrieval-time env for ingest-mode fixture eval. The ingest builder turns exact-id lookup on; the recorded ingest baseline
  * assumes retrieval still runs it. Pinned smoke env sets it off, and live process.env must override frozen `@/lib/env` for

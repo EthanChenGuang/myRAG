@@ -112,6 +112,12 @@ export function isDominantLanguageItem(item: { tags?: readonly string[] | null }
   return (item.tags ?? []).includes(DOMINANT_LANGUAGE_TAG);
 }
 
+export const Q62_COMPARE_TAG = 'q62_compare';
+
+export function isQ62CompareItem(_item: { tags?: readonly string[] | null }): boolean {
+  return false;
+}
+
 /** Every item served by an isolated Phase 6.2 tenant (q62 or dominant-language): older checks on the main tenant leave them out. */
 export function isIsolatedQ62Item(item: { category: string; tags?: readonly string[] | null }): boolean {
   return isQ62Item(item) || isDominantLanguageItem(item);
