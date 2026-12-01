@@ -302,6 +302,8 @@ function cliActor(): string {
 export interface EmbeddingCliDeps {
   /** The RAG_FINETUNE switch; defaults to the environment. */
   finetuneEnabled?: () => boolean;
+  /** The profile a binding id points at (null when unknown); defaults to the bindings registry. */
+  bindingProfile?: (bindingId: string) => Promise<string | null>;
   /** Runs an external command (the retention prune) and resolves its exit code. */
   runCommand?: (argv: string[]) => Promise<number>;
   /** verify-route: providers per route instead of the hosted BGE-M3 provider. */
@@ -531,6 +533,46 @@ async function runVerifyRoute(
   return report.verdict === 'match' ? 0 : 1;
 }
 
+/**
+ * Review 06.1 H2 (D-02): with RAG_FINETUNE off, a generic command that would backfill, bind, give evidence to or activate an ft-* slot
+ * refuses before any registry call. Moving a slot or its binding to `available` stays allowed, since that stops it.
+ */
+async function finetuneSlotRefusal(parsed: ParsedEmbeddingArgs, deps: EmbeddingCliDeps): Promise<string | null> {
+  if (!parsed.ok) return null;
+  const { finetuneSlotOffMessage, isFinetuneEnabled, isFinetuneSlotProfile } = await import('./finetune-switch');
+  if ((deps.finetuneEnabled ?? isFinetuneEnabled)()) return null;
+  const bindingProfile = async (bindingId: string): Promise<string | null> => {
+    if (deps.bindingProfile) return deps.bindingProfile(bindingId);
+    try {
+      const { listBindings } = await import('./binding-ops');
+      return (await listBindings()).find((binding) => binding.id === bindingId)?.profileId ?? null;
+    } catch {
+      return null;
+    }
+  };
+  let profileId: string | null = null;
+  switch (parsed.command) {
+    case 'activate':
+    case 'record-evidence':
+    case 'bind':
+      profileId = parsed.profileId;
+      break;
+    case 'set-status':
+      profileId = parsed.status === 'available' ? null : parsed.profileId;
+      break;
+    case 'bind-status':
+      profileId = parsed.status === 'available' ? null : await bindingProfile(parsed.bindingId);
+      break;
+    case 'record-binding-evidence':
+    case 'activate-binding':
+      profileId = await bindingProfile(parsed.bindingId);
+      break;
+    default:
+      return null;
+  }
+  return profileId !== null && isFinetuneSlotProfile(profileId) ? finetuneSlotOffMessage(profileId) : null;
+}
+
 function describeCompleteness(entry: import('./profile-ops').ProfileCompleteness | undefined): string {
   if (!entry || entry.state === 'unavailable') return 'unavailable';
   if (entry.state === 'legacy_column') return 'legacy column, counted by the gate at activation';
@@ -555,6 +597,11 @@ export async function main(
   }
   if (isFinetuneCommand(parsed)) return runFinetuneCommand(parsed, io, deps);
   if (parsed.command === 'verify-route') return runVerifyRoute(parsed, io, signal ?? new AbortController().signal, deps);
+  const slotRefusal = await finetuneSlotRefusal(parsed, deps);
+  if (slotRefusal) {
+    io.err(`[Embedding] refused: ${slotRefusal}`);
+    return 1;
+  }
   const ops = await import('./profile-ops');
   const bindingOps = await import('./binding-ops');
   const { ProfileUnavailableError, isEmbeddingProfilesEnabled } = await import('./active-profile');

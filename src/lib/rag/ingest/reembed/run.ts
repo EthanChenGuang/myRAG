@@ -1,6 +1,7 @@
 import type { RpcClient } from '../../backend/supabase-rpc';
 import { requestTenantNightly } from '../../config-gate/eval-run-requests';
 import { getBackfillingProfiles, isEmbeddingProfilesEnabled, listEmbeddingProfiles, refreshAfterOperation } from '../../embeddings/active-profile';
+import { isFinetuneEnabled, isFinetuneSlotProfile } from '../../embeddings/finetune-switch';
 import { EmbeddingProfileMismatch } from '../../embeddings/mrl';
 import { canonicalModelId, getEmbeddingProviderFor } from '../../embeddings/registry';
 import type { EmbedOutput, EmbeddingProvider } from '../../embeddings/types';
@@ -203,11 +204,18 @@ export async function runReembed(input: RunReembedInput): Promise<ReembedReport>
   const deriveFrom = input.deriveFrom ?? null;
   const hooks = input.hooks ?? {};
 
+  // Review 06.1 H2 (D-02): a fine-tune slot is never backfilled, from scratch or by resume, while RAG_FINETUNE is off.
+  const refuseSlotWhenOff = (...profileIds: (string | null | undefined)[]): void => {
+    if (profileIds.some(isFinetuneSlotProfile) && !isFinetuneEnabled()) throw new ReembedInputError('finetune_off');
+  };
+  refuseSlotWhenOff(input.profileId, deriveFrom);
+
   let run: ReembedRun;
   let resumed = false;
   if (input.resumeRunId) {
     const existing = await writer.get(input.resumeRunId);
     if (!existing) throw new ReembedInputError('run_not_found');
+    refuseSlotWhenOff(existing.profileId, existing.derivedFrom);
     const sameProfile = !input.profileId || input.profileId === existing.profileId;
     const sameTenant = tenantKey === null || tenantKey === existing.tenantKey;
     const sameSource = deriveFrom === null || deriveFrom === existing.derivedFrom;

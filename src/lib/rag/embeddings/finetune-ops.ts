@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { env } from '@/lib/env';
 import { ModelVersionCardSchema } from '@/lib/rag-eval/contracts.generated';
 import { ProfileUnavailableError, listEmbeddingProfiles, refreshAfterOperation } from './active-profile';
 import { callGate, callGateRows, type ProfileRefusal } from './profile-ops';
@@ -14,12 +13,7 @@ const PROBE_COUNT = 3;
 const PROBE_DIMS = 1024;
 const UNIT_TOLERANCE = 1e-3;
 
-export const FINETUNE_OFF_MESSAGE =
-  'RAG_FINETUNE is off: the fine-tune commands refuse (only ft-consent list, ft-models list and ft-consent revoke run); set RAG_FINETUNE=on to use them.';
-
-export function isFinetuneEnabled(): boolean {
-  return env.RAG_FINETUNE === 'on';
-}
+export { FINETUNE_OFF_MESSAGE, isFinetuneEnabled } from './finetune-switch';
 
 export interface ConsentRow {
   tenantKey: string;
