@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "language": "it",
-  "recorded_at": "2026-11-29T00:16:06.461Z",
+  "recorded_at": "2026-12-01T19:27:56.756Z",
   "tool": "rag_eval.baseline record",
   "fixture_mode": "prechunked",
   "population": "fixture",
-  "run_config_hash": "a1a6fe3b7d2e7a699b3c4fc11170c00b16b5afc81983a3b78f1f9b2ce77beb64",
-  "golden_sha256": "58ef605d4c33f38a881348a89a90be899874856cc240d9f0aa35d750fa4e592e",
-  "golden_manifest_sha256": "8b41e13c17b40ee687638499480ff6a3c8bceed44b6a6c56061ddd18c44f8c4b",
-  "golden_set_version": 13,
-  "corpus_sha256": "d26f5f1e91a9c4d01dab553e87d8dc5ef4d14a92fecf5c73266941369f5ea19d",
+  "run_config_hash": "3a16362675ca1383f50ea60a564ea429c8991782edd68dfc15d87a21d8396e3b",
+  "golden_sha256": "d49a43cc291670f8fab704a047694c59810a8c962a0491ba771527aa43ba8eb8",
+  "golden_manifest_sha256": "09a992cfdef8235615f917d16dc8a92b5ceda26998b1538937ee62e75fbc79c5",
+  "golden_set_version": 14,
+  "corpus_sha256": "1ebedb949b2209820cb4d8a6fd1ecb231f926da1d7f0134a215b7be832b48d8d",
   "runs": 3,
   "slice": {
     "correct_refusal_rate": {
