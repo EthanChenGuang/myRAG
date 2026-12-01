@@ -164,7 +164,7 @@ interface FakeBucket extends StorageBucketApi {
   calls: Array<{ op: string; args: unknown[] }>;
 }
 
-function fakeStorage(results: Partial<Record<'upload' | 'download' | 'remove' | 'exists', unknown>> = {}) {
+function fakeStorage(results: Partial<Record<'upload' | 'download' | 'remove' | 'exists' | 'createSignedUrl', unknown>> = {}) {
   const buckets: string[] = [];
   const bucket: FakeBucket = {
     calls: [],
@@ -183,6 +183,10 @@ function fakeStorage(results: Partial<Record<'upload' | 'download' | 'remove' | 
     async exists(path) {
       bucket.calls.push({ op: 'exists', args: [path] });
       return (results.exists as never) ?? { data: true, error: null };
+    },
+    async createSignedUrl(...args: unknown[]) {
+      bucket.calls.push({ op: 'createSignedUrl', args });
+      return (results.createSignedUrl as never) ?? { data: { signedUrl: 'https://project-ref.storage.test/storage/v1/object/sign/x?token=t' }, error: null };
     },
   };
   const client: StorageClientLike = {
@@ -270,6 +274,60 @@ describe('the Supabase store', () => {
     const pending = createSupabaseObjectStore(() => hanging).get(key, { signal: controller.signal });
     controller.abort();
     await expect(pending).rejects.toThrow();
+  });
+});
+
+describe('signedUrl', () => {
+  const key = `${ORG_KEY}/${LINEAGE}/1/original.pdf`;
+
+  test('calls createSignedUrl of the originals bucket with the key and lifetime, and the download option only when asked', async () => {
+    const { client, bucket, buckets } = fakeStorage();
+    const store = createSupabaseObjectStore(() => client);
+    expect(await store.signedUrl(key, { expiresIn: 120 })).toBe('https://project-ref.storage.test/storage/v1/object/sign/x?token=t');
+    await store.signedUrl(key, { expiresIn: 120, download: true });
+    await store.signedUrl(key, { expiresIn: 60, download: false });
+    expect(new Set(buckets)).toEqual(new Set([ORIGINALS_BUCKET]));
+    expect(bucket.calls).toEqual([
+      { op: 'createSignedUrl', args: [key, 120] },
+      { op: 'createSignedUrl', args: [key, 120, { download: true }] },
+      { op: 'createSignedUrl', args: [key, 60] },
+    ]);
+  });
+
+  test('a missing object answers null; a storage failure throws an ObjectStoreError naming sign and the status, never the key', async () => {
+    for (const error of [{ message: 'Object not found', statusCode: '404' }, { message: 'x', status: 404 }]) {
+      const missing = createSupabaseObjectStore(() => fakeStorage({ createSignedUrl: { data: null, error } }).client);
+      expect(await missing.signedUrl(key, { expiresIn: 120 })).toBeNull();
+    }
+    const failing = createSupabaseObjectStore(
+      () => fakeStorage({ createSignedUrl: { data: null, error: { message: `detail ${key}`, status: 503 } } }).client,
+    );
+    const failure = await failing.signedUrl(key, { expiresIn: 120 }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ObjectStoreError);
+    expect(failure).toMatchObject({ op: 'sign', status: 503 });
+    expect((failure as ObjectStoreError).message).toContain('sign');
+    expect((failure as ObjectStoreError).message).toContain('503');
+    expect((failure as ObjectStoreError).message).not.toContain(key);
+
+    const empty = createSupabaseObjectStore(() => fakeStorage({ createSignedUrl: { data: { signedUrl: '' }, error: null } }).client);
+    await expect(empty.signedUrl(key, { expiresIn: 120 })).rejects.toMatchObject({ op: 'sign' });
+  });
+
+  test('refuses a lifetime outside 1..3600 or not an integer, and a key with a dot segment, before calling storage', async () => {
+    const { client, bucket } = fakeStorage();
+    const store = createSupabaseObjectStore(() => client);
+    for (const expiresIn of [0, 3601, 1.5, -1, Number.NaN]) {
+      await expect(store.signedUrl(key, { expiresIn })).rejects.toBeInstanceOf(ObjectStoreError);
+    }
+    await expect(store.signedUrl(`${ORG_KEY}/../x/original.pdf`, { expiresIn: 120 })).rejects.toBeInstanceOf(ObjectStoreError);
+    expect(bucket.calls).toEqual([]);
+  });
+
+  test('a storage client without createSignedUrl throws an ObjectStoreError', async () => {
+    const { bucket } = fakeStorage();
+    const withoutSign: StorageBucketApi = { ...bucket, createSignedUrl: undefined };
+    const client: StorageClientLike = { storage: { from: () => withoutSign } };
+    await expect(createSupabaseObjectStore(() => client).signedUrl(key, { expiresIn: 120 })).rejects.toMatchObject({ op: 'sign' });
   });
 });
 

@@ -24,7 +24,14 @@ export interface ObjectStore {
   exists(key: string, options?: ObjectStoreCallOptions): Promise<boolean>;
   /** Every key under a folder prefix (ending in `/`), nested folders included, sorted. */
   list(prefix: string, options?: ObjectStoreCallOptions): Promise<string[]>;
+  /**
+   * A signed URL for the object, valid for `expiresIn` seconds (1 to 3600), or null when the object does not exist. `download` forces an
+   * attachment disposition without naming the file. The URL is a bearer credential: never log, store or return it in a body.
+   */
+  signedUrl(key: string, options: ObjectStoreCallOptions & { expiresIn: number; download?: boolean }): Promise<string | null>;
 }
+
+export const SIGNED_URL_MAX_SECONDS = 3600;
 
 /** A failed store call. Carries the operation and the HTTP status only: the storage message can echo keys and content types. */
 export class ObjectStoreError extends Error {
@@ -66,6 +73,7 @@ export interface StorageBucketApi {
   remove(paths: string[]): PromiseLike<StorageResult<unknown>>;
   exists(path: string): PromiseLike<StorageResult<boolean>>;
   list?(path: string, options: { limit: number; offset: number }): PromiseLike<StorageResult<StorageListEntry[]>>;
+  createSignedUrl?(path: string, expiresIn: number, options?: { download?: boolean }): PromiseLike<StorageResult<{ signedUrl: string }>>;
 }
 
 /** One entry of a storage folder listing: a folder has no id. */
@@ -216,6 +224,23 @@ export function createSupabaseObjectStore(client: () => StorageClientLike | null
       const api = admin.storage.from(ORIGINALS_BUCKET);
       if (typeof api.list !== 'function') throw new ObjectStoreError('list', null);
       return listStorageFolder((path, opts) => api.list!(path, opts), prefix, options?.signal, (status) => new ObjectStoreError('list', status));
+    },
+
+    async signedUrl(key, options) {
+      const { expiresIn } = options;
+      if (!Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > SIGNED_URL_MAX_SECONDS) throw new ObjectStoreError('sign', 400);
+      const download = options.download === true;
+      const { data, error } = await guarded('sign', key, options.signal, (api) => {
+        if (typeof api.createSignedUrl !== 'function') throw new ObjectStoreError('sign', null);
+        return download ? api.createSignedUrl(key, expiresIn, { download: true }) : api.createSignedUrl(key, expiresIn);
+      });
+      if (error) {
+        if (isMissing(error)) return null;
+        throw new ObjectStoreError('sign', statusOf(error));
+      }
+      const url = data?.signedUrl;
+      if (typeof url !== 'string' || url === '') throw new ObjectStoreError('sign', null);
+      return url;
     },
   };
 }

@@ -786,6 +786,9 @@ RAG_PROMPT_BUDGET=false
 # When documents do not fit the window: truncate | refine (refine needs RAG_PROMPT_BUDGET)
 # Context overflow
 RAG_CONTEXT_OVERFLOW=truncate
+# Sources and citations in the web chat open the original file, a PDF at the cited page (inlined at build time; needs a rebuild)
+# Source links
+NEXT_PUBLIC_RAG_SOURCE_LINKS=false
 
 # -----------------------------
 # RAG: Evaluation

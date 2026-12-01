@@ -51,6 +51,8 @@ export interface Source extends SourceProvenance {
   citation?: SourceCitation;
   cited?: boolean;
   withdrawn?: boolean;
+  /** Phase 5.5 D-20: the page the document opens at; present only when the payload entry carried a valid page. */
+  page?: number;
 }
 
 export type AnswerDocumentStatus = Readonly<Record<string, 'current' | 'unavailable' | 'withdrawn'>>;
@@ -434,17 +436,18 @@ export function debugSources() {
 } 
 
 /**
- * The one place a document payload item's version and also-in fields (04.2-21 `sourceDocumentFields`) are copied onto a `Source`.
+ * The one place a document payload item's version, also-in (04.2-21 `sourceDocumentFields`) and page (Phase 5.5 D-20) fields are copied onto a `Source`.
  * Each field is copied only when present; the panel validates the values before rendering anything (UI-SPEC A.6).
  */
-export function documentSourceFields(raw: unknown): SourceProvenance {
+export function documentSourceFields(raw: unknown): SourceProvenance & { page?: number } {
   if (!raw || typeof raw !== 'object') return {};
   const item = raw as Record<string, unknown>;
-  const fields: SourceProvenance = {};
+  const fields: SourceProvenance & { page?: number } = {};
   if (item.version !== undefined) fields.version = item.version as number;
   if (item.isCurrent !== undefined) fields.isCurrent = item.isCurrent as boolean;
   if (item.effectiveFrom !== undefined) fields.effectiveFrom = item.effectiveFrom as string | null;
   if (item.effectiveTo !== undefined) fields.effectiveTo = item.effectiveTo as string | null;
   if (Array.isArray(item.alsoIn) && item.alsoIn.length > 0) fields.alsoIn = item.alsoIn as CitationAlsoIn[];
+  if (typeof item.page === 'number' && Number.isInteger(item.page) && item.page >= 1) fields.page = item.page;
   return fields;
 }
