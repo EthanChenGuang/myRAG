@@ -23,6 +23,8 @@ import {
   DOMINANT_LANGUAGE_TENANT,
   dominantLanguageCorpusParts,
   isDominantLanguageItem,
+  isIsolatedQ62Item,
+  isQ62CompareItem,
   isQ62Item,
   loadIsolatedIngestTenant,
   loadQ62IngestTenant,
@@ -157,26 +159,38 @@ export function ingestModeGoldenPaths(): string[] {
  * How golden items are routed by category: table_split items run against their isolated tenants (table-split.mts) and q62 items
  * (scoped_compound, glossary, version_compare, or tagged off_domain) against the isolated q62 tenant (q62-fixtures.mts), both after
  * every other item, so the other items run exactly as they did before those documents existed (research Pitfall 10, 6.2 P-25).
- * Items tagged dominant_language run last, against the dominant-language tenant only (plan 06.2-41).
+ * Items tagged dominant_language run after them, against the dominant-language tenant only (plan 06.2-41), and items tagged q62_compare
+ * run last, against the compare tenant only (plan 06.2-57). `main` holds no item isIsolatedQ62Item accepts.
  */
 export function partitionIngestModeItems<T extends { category: string; tags?: readonly string[] | null }>(
   items: T[],
-): { main: T[]; tableSplit: T[]; templated: T[]; q62: T[]; dominantLanguage: T[] } {
-  const dominant = (item: T) => !isTableSplitItem(item) && isDominantLanguageItem(item);
+): { main: T[]; tableSplit: T[]; templated: T[]; q62: T[]; dominantLanguage: T[]; q62Compare: T[] } {
+  const compare = (item: T) => !isTableSplitItem(item) && isQ62CompareItem(item);
+  const dominant = (item: T) => !isTableSplitItem(item) && isDominantLanguageItem(item) && !compare(item);
   return {
-    main: items.filter((item) => !isTableSplitItem(item) && !isQ62Item(item) && !dominant(item)),
+    main: items.filter((item) => !isTableSplitItem(item) && !isIsolatedQ62Item(item)),
     tableSplit: items.filter((item) => isTableSplitItem(item)),
     templated: items.filter((item) => isTemplatedItem(item)),
     q62: items.filter((item) => !isTableSplitItem(item) && isQ62Item(item) && !dominant(item)),
     dominantLanguage: items.filter(dominant),
+    q62Compare: items.filter(compare),
   };
 }
 
+/**
+ * The golden items a run can serve: table_split and templated_collection items only where their tenants load (the inline ingest
+ * fixture mode), and the items of the isolated Phase 6.2 tenants (isIsolatedQ62Item) only where those load (in-process, not --routing).
+ * A tagged compare item is never kept without the isolated tenants, whatever its category.
+ */
 export function selectRunnableGoldenItems<T extends { category: string; tags?: readonly string[] | null }>(
   items: T[],
-  _flags: { tableSplitRunnable: boolean; isolatedRunnable: boolean },
+  flags: { tableSplitRunnable: boolean; isolatedRunnable: boolean },
 ): T[] {
-  return items;
+  return items.filter(
+    (item) =>
+      (flags.tableSplitRunnable || (!isTableSplitItem(item) && !isTemplatedItem(item))) &&
+      (flags.isolatedRunnable || (isTableSplitItem(item) && !isQ62CompareItem(item)) || !isIsolatedQ62Item(item)),
+  );
 }
 
 /**

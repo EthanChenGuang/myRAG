@@ -12,9 +12,8 @@ import type { FakeLangChainTable } from '../../src/lib/rag/query/langchain/fake.
 import { GoldenItemSchema, RagTraceSchema, RunManifestSchema, TerminologyImportRowSchema, type GoldenItem, type RagRunRequest, type RagTrace, type RunManifest } from '../../src/lib/rag-eval/contracts.generated.ts';
 import { canonicalJson, configHash } from '../../src/lib/rag-eval/trace.ts';
 import { EMBEDDER_ID, EMBEDDER_VERSION, embedderSourceSha256 } from './fixture-embedder.mts';
-import { goldenInForceSha256, ingestModeRetrievalEnv, partitionIngestModeItems } from './ingest-mode.mts';
+import { goldenInForceSha256, ingestModeRetrievalEnv, partitionIngestModeItems, selectRunnableGoldenItems } from './ingest-mode.mts';
 import { closeTableSplitTenants, isTableSplitItem, TABLE_SPLIT_USER_ID, withTableSplitTenant, type TableSplitTenant } from './table-split.mts';
-import { isTemplatedItem } from './templated-fixtures.mts';
 import { phase33BuildEnv, PHASE33_PROCESS_SWITCHES } from './templated-seed.mts';
 import {
   closeIsolatedTenant,
@@ -1037,14 +1036,10 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   // table_split items need the isolated tenants of the inline ingest fixture mode; every other run leaves them out.
   const tableSplitRunnable = !baseUrl && fixtureMode === 'ingest' && !ingestRouting;
   // templated_collection items need the collection, which only the inline ingest fixture mode loads.
-  // q62 items need the isolated q62 tenant, which in-process runs load in either fixture mode (not --base-url, not --routing).
+  // Items of the isolated Phase 6.2 tenants (q62, dominant-language, compare) need those tenants, which in-process runs load in either
+  // fixture mode (not --base-url, not --routing).
   const q62Runnable = !baseUrl && !ingestRouting;
-  const items = selectGolden(allItems, goldenFilter).filter(
-    (item) =>
-      (tableSplitRunnable || (!isTableSplitItem(item) && !isTemplatedItem(item))) &&
-      (q62Runnable || isTableSplitItem(item) || !isQ62Item(item)) &&
-      (q62Runnable || isTableSplitItem(item) || !isDominantLanguageItem(item)),
-  );
+  const items = selectRunnableGoldenItems(selectGolden(allItems, goldenFilter), { tableSplitRunnable, isolatedRunnable: q62Runnable });
   const routed = partitionIngestModeItems(items);
   if (items.length === 0) {
     throw new Error(`[Eval Harness] no golden items with review_status in [${goldenFilter.review_statuses.join(', ')}] in ${goldenPath}`);
