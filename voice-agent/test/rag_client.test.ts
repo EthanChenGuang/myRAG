@@ -140,6 +140,22 @@ test('503 gives unavailable', async () => {
     assert.deepEqual(await client.query('q', 'token-placeholder'), { ok: false, reason: 'unavailable' });
 });
 
+test('413 prompt_budget_exceeded gives prompt_too_long with the registry message (05.2.1 WR-05)', async () => {
+    reply(413, { error: 'prompt_budget_exceeded', message: 'The question and conversation are too long to answer.' });
+    const client = new RAGClient(baseUrl, 'key-placeholder');
+    assert.deepEqual(await client.query('q', 'token-placeholder'), {
+        ok: false,
+        reason: 'prompt_too_long',
+        message: 'The question and conversation are too long to answer.',
+    });
+});
+
+test('413 without the budget error code still gives error', async () => {
+    reply(413, { error: 'payload_too_large' });
+    const client = new RAGClient(baseUrl, 'key-placeholder');
+    assert.deepEqual(await client.query('q', 'token-placeholder'), { ok: false, reason: 'error' });
+});
+
 test('other statuses give error', async () => {
     reply(500, { error: 'boom' });
     const client = new RAGClient(baseUrl, 'key-placeholder');

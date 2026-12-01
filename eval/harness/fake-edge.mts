@@ -142,6 +142,7 @@ const TABLE_COLUMNS: Record<string, string[]> = {
     'version',
     'doc_type',
     'access_groups',
+    'language',
   ],
   organization_members: ['id', 'organization_id', 'user_id', 'role', 'created_at'],
   organizations: ['id', 'name', 'slug', 'owner_id', 'is_personal', 'subscription_tier', 'created_at'],

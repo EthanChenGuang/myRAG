@@ -21,6 +21,10 @@ import {
   createCitationSession,
   buildAliasMap,
   buildCalculateTool,
+  calcBlocksFromRetrieval,
+  calcFallbackLanguages,
+  calcReviewIds,
+  calcToolSources,
   CALCULATE_TOOL_NAME,
   createCalcTraceHolder,
   createCalcCheckSink,
@@ -116,6 +120,7 @@ import {
   modelFamily,
   planPromptBudget,
   prepareRefine,
+  narrowToFirstBatch,
   promptBudgetConfig,
   runRefine,
   swapDocuments,
@@ -3109,7 +3114,7 @@ Context:
     }
     // Phase 5.2.1 D-73: RAG_CALC_CHECK checks the answer at the end of a stream that offered the calculation
     const calcCheckSink: CalcCheckSink | null = calcOffer && answerTurn.config.calcCheck ? createCalcCheckSink() : null;
-    const calcEvidenceBlocks = calcCheckSink ? (retrievalResult?.blocks ?? []).filter((block) => !block.isImage && block.alias) : [];
+    let calcEvidenceBlocks = calcCheckSink ? (retrievalResult?.blocks ?? []).filter((block) => !block.isImage && block.alias) : [];
 
     const resolvedSystemPrompt = await resolveRagSystemPrompt();
     let ragSystemPrompt = resolvedSystemPrompt.ragSystemPrompt;
@@ -4066,7 +4071,11 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
         if (Object.prototype.hasOwnProperty.call(allTools, CALCULATE_TOOL_NAME)) {
           console.log('[Calc]', { origin: 'tool', offered: false, reason: 'name_collision' });
         } else {
-          allTools[CALCULATE_TOOL_NAME] = buildCalculateTool({ aliases: calcOffer.aliases, holder: calcHolder });
+          allTools[CALCULATE_TOOL_NAME] = buildCalculateTool({
+            aliases: calcOffer.aliases,
+            holder: calcHolder,
+            sources: calcToolSources(() => calcBlocksFromRetrieval(retrievalResult), calcQuestion, answerTurn.answerLanguage ?? ''),
+          });
         }
       }
 
@@ -4439,7 +4448,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             ? {
                 calcCheck: {
                   holder: calcHolder,
-                  blocks: calcEvidenceBlocks.map((block) => ({ alias: block.alias ?? '', text: block.text })),
+                  blocks: calcBlocksFromRetrieval({ ...retrievalResult, blocks: calcEvidenceBlocks }),
+                  fallbackLanguages: calcFallbackLanguages(),
                   question: calcQuestion,
                   offered: true,
                   sink: calcCheckSink,
@@ -4892,6 +4902,15 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           calls: outcome.mode === 'refine' ? outcome.calls : outcome.calls + 1,
         });
       }
+      // 05.2.1 WR-06: a turn split for refine whose answer is not the refine stream saw the first batch only; citations,
+      // sources, calc evidence and premise blocks follow what was sent
+      if (!claudeStream && !refineStream && refinePrepared?.kind === 'refine' && retrievalResult) {
+        const narrowed = narrowToFirstBatch(refinePrepared, { blocks: retrievalResult.blocks ?? [], usedDocuments });
+        citationSession.restrictAliases(narrowed.aliases);
+        calcEvidenceBlocks = calcEvidenceBlocks.filter((block) => block.alias !== null && narrowed.aliases.has(block.alias));
+        usedDocuments = narrowed.usedDocuments;
+        retrievalResult = { ...retrievalResult, blocks: narrowed.blocks, usedDocuments: narrowed.usedDocuments };
+      }
       let result = claudeStream ? null : refineStream ?? (await startOpenRouterStream());
       if (ragTrace?.result.logOutcome?.value === 'unknown') setRagLogOutcome('answered');
 
@@ -5158,8 +5177,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             scheduleCalcReviewEnqueue({
               tenantKey: scopeKey(scope),
               reasons: calcRunAtFinish.reviewReasons,
-              sourceChunkIds: [...new Set(calcEvidenceBlocks.flatMap((block) => block.chunkIds))],
-              documentIds: [...new Set(calcEvidenceBlocks.map((block) => block.documentId))],
+              ...calcReviewIds(calcEvidenceBlocks, calcHolder.traces() ?? []),
               traceId: ragTraceId ?? null,
               ghost: typeof data?.chatId === 'string' && data.chatId.startsWith('ghost-'),
             });

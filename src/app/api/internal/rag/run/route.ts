@@ -87,6 +87,9 @@ import {
   createCitationLabeler,
   mayOfferCalc,
   runCalcChecks,
+  calcBlocksFromRetrieval,
+  calcFallbackLanguages,
+  calcToolSources,
   shouldOfferCalcTool,
   turnCanUseTools,
   observeCalc,
@@ -1066,7 +1069,14 @@ export async function POST(req: NextRequest) {
           }
           return composed;
         };
-        const calcTool = calcOffer?.mode === 'tool' ? buildCalculateTool({ aliases: calcOffer.aliases, holder: calcHolder }) : undefined;
+        const calcTool =
+          calcOffer?.mode === 'tool'
+            ? buildCalculateTool({
+                aliases: calcOffer.aliases,
+                holder: calcHolder,
+                sources: calcToolSources(calcBlocksFromRetrieval(result), query, answerTurn?.answerLanguage ?? ''),
+              })
+            : undefined;
         // Phase 5.2.1 D-80 to D-84: the built request is checked against the window; history goes before any document and the
         // question stays last. A request that still does not fit is not sent.
         let budgetConversation = conversation;
@@ -1197,7 +1207,8 @@ export async function POST(req: NextRequest) {
                       invalid: calcHolder.invalid(),
                       offered: true,
                       rawText,
-                      blocks: textBlocks.filter((block) => block.alias).map((block) => ({ alias: block.alias ?? '', text: block.text })),
+                      blocks: calcBlocksFromRetrieval(result),
+                      fallbackLanguages: calcFallbackLanguages(),
                       question: query,
                       answerLanguage: calcLanguage,
                     }),

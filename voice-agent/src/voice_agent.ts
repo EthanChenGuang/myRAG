@@ -568,9 +568,12 @@ Examples:
         }
 
         if (!ragResult.ok) {
-            console.warn(`[VoicePipeline] Knowledge base unavailable (${ragResult.reason}); speaking the fixed line instead of answering`);
+            // 05.2.1 WR-05: a prompt-budget refusal is not a knowledge-base failure; the server's registry text is spoken
+            const tooLong = ragResult.reason === 'prompt_too_long' ? ragResult.message : null;
+            if (tooLong) console.warn('[VoicePipeline] Prompt budget exceeded; speaking the server message instead of answering');
+            else console.warn(`[VoicePipeline] Knowledge base unavailable (${ragResult.reason}); speaking the fixed line instead of answering`);
             try {
-                await this.speakFixedLine(VoicePipeline.KNOWLEDGE_BASE_UNAVAILABLE_LINE, `agent-kb-unavailable-${Date.now()}`);
+                await this.speakFixedLine(tooLong ?? VoicePipeline.KNOWLEDGE_BASE_UNAVAILABLE_LINE, `agent-kb-unavailable-${Date.now()}`);
             } finally {
                 this.isProcessing = false;
             }
