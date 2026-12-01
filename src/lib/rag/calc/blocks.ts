@@ -4,6 +4,7 @@
  * and the enabled languages).
  */
 import { getLanguageSettings } from '../lang/settings';
+import type { CalcTrace } from '@/lib/rag-eval/contracts.generated';
 import type { CalcBlock } from './check-step';
 
 interface BlockLike {
@@ -71,5 +72,29 @@ export function calcToolSources(
     question,
     answerLanguage,
     fallbackLanguages: calcFallbackLanguages(),
+  };
+}
+
+const MAX_REVIEW_IDS = 50;
+
+/**
+ * 05.2.1 WR-07: the ids a calc review item carries: the blocks the traces' chunk operands name (every block when none is
+ * named), at most 50 chunk ids and 50 document ids, the limit of rag_enqueue_review_item.
+ */
+export function calcReviewIds(
+  blocks: ReadonlyArray<{ alias: string | null; chunkIds: readonly string[]; documentId: string }>,
+  traces: readonly CalcTrace[],
+): { sourceChunkIds: string[]; documentIds: string[] } {
+  const named = new Set<string>();
+  for (const trace of traces) {
+    for (const operand of trace.request?.operands ?? []) {
+      if (operand.source?.kind === 'chunk' && typeof operand.source.alias === 'string') named.add(operand.source.alias);
+    }
+  }
+  const used = named.size > 0 ? blocks.filter((block) => block.alias !== null && named.has(block.alias)) : blocks;
+  const chosen = used.length > 0 ? used : blocks;
+  return {
+    sourceChunkIds: [...new Set(chosen.flatMap((block) => block.chunkIds))].slice(0, MAX_REVIEW_IDS),
+    documentIds: [...new Set(chosen.map((block) => block.documentId))].slice(0, MAX_REVIEW_IDS),
   };
 }

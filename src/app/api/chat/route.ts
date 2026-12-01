@@ -23,6 +23,7 @@ import {
   buildCalculateTool,
   calcBlocksFromRetrieval,
   calcFallbackLanguages,
+  calcReviewIds,
   calcToolSources,
   CALCULATE_TOOL_NAME,
   createCalcTraceHolder,
@@ -5171,8 +5172,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             scheduleCalcReviewEnqueue({
               tenantKey: scopeKey(scope),
               reasons: calcRunAtFinish.reviewReasons,
-              sourceChunkIds: [...new Set(calcEvidenceBlocks.flatMap((block) => block.chunkIds))],
-              documentIds: [...new Set(calcEvidenceBlocks.map((block) => block.documentId))],
+              ...calcReviewIds(calcEvidenceBlocks, calcHolder.traces() ?? []),
               traceId: ragTraceId ?? null,
               ghost: typeof data?.chatId === 'string' && data.chatId.startsWith('ghost-'),
             });

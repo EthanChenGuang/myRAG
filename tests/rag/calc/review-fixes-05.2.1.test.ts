@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalcTrace } from '@/lib/rag-eval/contracts.generated';
-import { calcBlocksFromRetrieval } from '@/lib/rag/calc/blocks';
+import { calcBlocksFromRetrieval, calcReviewIds } from '@/lib/rag/calc/blocks';
 import { checkCalculation } from '@/lib/rag/calc/check';
 import { evaluateCalc } from '@/lib/rag/calc/evaluate';
 import { createCalcTraceHolder } from '@/lib/rag/calc/trace-holder';
@@ -104,5 +104,35 @@ describe('WR-03: block language reaches the check', () => {
       answerLanguage: 'it',
     });
     expect(outcome.check.status).toBe('verified');
+  });
+});
+
+describe('WR-07: calc review ids come from the blocks the calculation used', () => {
+  const blocks = Array.from({ length: 30 }, (_, i) => ({
+    alias: `S${i + 1}`,
+    chunkIds: [`c${i}-a`, `c${i}-b`],
+    documentId: `d${i}`,
+  }));
+  const trace = (aliases: string[]): CalcTrace => ({
+    origin: 'tool',
+    request: {
+      operands: aliases.map((alias, k) => ({ name: `o${k}`, value: '1', source: { kind: 'chunk', alias } })),
+      steps: [{ id: 's', op: 'sum', args: aliases.map((_, k) => `o${k}`) }],
+      result: 's',
+    } as unknown as Request,
+    result: null,
+    anchor_offset: null,
+  });
+
+  it('keeps only the blocks named by the traces', () => {
+    const ids = calcReviewIds(blocks, [trace(['S2', 'S5'])]);
+    expect(ids.sourceChunkIds).toEqual(['c1-a', 'c1-b', 'c4-a', 'c4-b']);
+    expect(ids.documentIds).toEqual(['d1', 'd4']);
+  });
+
+  it('falls back to every block, capped at 50 ids each, when no trace names a block', () => {
+    const ids = calcReviewIds(blocks, []);
+    expect(ids.sourceChunkIds).toHaveLength(50);
+    expect(ids.documentIds).toHaveLength(30);
   });
 });
