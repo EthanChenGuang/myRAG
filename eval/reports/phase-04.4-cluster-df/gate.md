@@ -16,9 +16,9 @@ Runs: off-prechunked, off-ingest.
 | --- | --- |
 | command.characterization.exit_code | 0 |
 | off-ingest.nonzero_cells | 0 |
-| off-ingest.retrieval_total.p95_ms | 41.0000 |
+| off-ingest.retrieval_total.p95_ms | 46.0000 |
 | off-prechunked.nonzero_cells | 0 |
-| off-prechunked.retrieval_total.p95_ms | 19.0000 |
+| off-prechunked.retrieval_total.p95_ms | 26.0000 |
 
 ## on (D-36 (b))
 
@@ -26,18 +26,18 @@ Runs: v2-lexical-bm25-on-prechunked, v2-default-prechunked, v2-lexical-bm25-on-i
 
 | Number | Value |
 | --- | --- |
-| v2-default-ingest.mrr | 0.6343 |
-| v2-default-ingest.recall_at_10 | 0.7058 |
-| v2-default-prechunked.mrr | 0.6437 |
-| v2-default-prechunked.recall_at_10 | 0.7267 |
-| v2-lexical-bm25-on-ingest.mrr | 0.6375 |
-| v2-lexical-bm25-on-ingest.recall_at_10 | 0.7073 |
+| v2-default-ingest.mrr | 0.6886 |
+| v2-default-ingest.recall_at_10 | 0.7604 |
+| v2-default-prechunked.mrr | 0.6677 |
+| v2-default-prechunked.recall_at_10 | 0.7439 |
+| v2-lexical-bm25-on-ingest.mrr | 0.6880 |
+| v2-lexical-bm25-on-ingest.recall_at_10 | 0.7560 |
 | v2-lexical-bm25-on-ingest.refusal_differences | 0 |
-| v2-lexical-bm25-on-ingest.retrieval_total.p95_ms | 76.0000 |
-| v2-lexical-bm25-on-prechunked.mrr | 0.6458 |
-| v2-lexical-bm25-on-prechunked.recall_at_10 | 0.7267 |
+| v2-lexical-bm25-on-ingest.retrieval_total.p95_ms | 97.0000 |
+| v2-lexical-bm25-on-prechunked.mrr | 0.6697 |
+| v2-lexical-bm25-on-prechunked.recall_at_10 | 0.7439 |
 | v2-lexical-bm25-on-prechunked.refusal_differences | 0 |
-| v2-lexical-bm25-on-prechunked.retrieval_total.p95_ms | 49.0000 |
+| v2-lexical-bm25-on-prechunked.retrieval_total.p95_ms | 65.0000 |
 
 Offenders:
 - v2-lexical-bm25-on-ingest: category:scanned:recall_at_10 dropped beyond the noise band (0.9286 < 0.9800, v2-default-ingest 1.0000)
@@ -67,12 +67,12 @@ RAG_RERANKER=none on both arms (plan-check finding 8): the default fixture reran
 
 | Number | Value |
 | --- | --- |
-| v2-default-rerank-none-prechunked.mrr | 0.6389 |
-| v2-default-rerank-none-prechunked.recall_at_10 | 0.7331 |
-| v2-default-rerank-none-prechunked.recall_at_5 | 0.7246 |
-| v2-lexical-bm25-on-rerank-none-prechunked.mrr | 0.6500 |
-| v2-lexical-bm25-on-rerank-none-prechunked.recall_at_10 | 0.7309 |
-| v2-lexical-bm25-on-rerank-none-prechunked.recall_at_5 | 0.7225 |
+| v2-default-rerank-none-prechunked.mrr | 0.6630 |
+| v2-default-rerank-none-prechunked.recall_at_10 | 0.7500 |
+| v2-default-rerank-none-prechunked.recall_at_5 | 0.7418 |
+| v2-lexical-bm25-on-rerank-none-prechunked.mrr | 0.6738 |
+| v2-lexical-bm25-on-rerank-none-prechunked.recall_at_10 | 0.7480 |
+| v2-lexical-bm25-on-rerank-none-prechunked.recall_at_5 | 0.7398 |
 
 Moves:
 - category:general:mrr dropped beyond the noise band (0.8684 < 0.8747, v2-default-rerank-none-prechunked 0.8947)
@@ -84,14 +84,14 @@ Moves:
 
 | Run | Mode | Recall@10 | MRR | Run config hash |
 | --- | --- | --- | --- | --- |
-| off-prechunked | prechunked | 0.6843 | 0.6480 | `75406258994e` |
-| off-ingest | ingest | 0.7256 | 0.6512 | `8017ec54df40` |
-| v2-default-prechunked | prechunked | 0.7267 | 0.6437 | `7ec1e1109989` |
-| v2-lexical-bm25-on-prechunked | prechunked | 0.7267 | 0.6458 | `e1c0c68f46b4` |
-| v2-default-ingest | ingest | 0.7058 | 0.6343 | `ef652af6ce9b` |
-| v2-lexical-bm25-on-ingest | ingest | 0.7073 | 0.6375 | `420157547352` |
-| v2-default-rerank-none-prechunked | prechunked | 0.7331 | 0.6389 | `81fb5b4642a6` |
-| v2-lexical-bm25-on-rerank-none-prechunked | prechunked | 0.7309 | 0.6500 | `869c7a850214` |
+| off-prechunked | prechunked | 0.7029 | 0.6718 | `90c3d4ca369c` |
+| off-ingest | ingest | 0.7277 | 0.6565 | `1f547d8dd7a5` |
+| v2-default-prechunked | prechunked | 0.7439 | 0.6677 | `8f66b23e48ba` |
+| v2-lexical-bm25-on-prechunked | prechunked | 0.7439 | 0.6697 | `ebf4f13aa62c` |
+| v2-default-ingest | ingest | 0.7604 | 0.6886 | `75e4691c04ae` |
+| v2-lexical-bm25-on-ingest | ingest | 0.7560 | 0.6880 | `9f28b0e393de` |
+| v2-default-rerank-none-prechunked | prechunked | 0.7500 | 0.6630 | `48161c94b836` |
+| v2-lexical-bm25-on-rerank-none-prechunked | prechunked | 0.7480 | 0.6738 | `579145977ba8` |
 
 > Fixture corpus only: every gate and threshold here was committed before any on-run result was looked at (D-36, pre-registration). Reference runs are single fixture runs, so the noise band against a reference is the noise floor (spread 0), as in phase_compare. The default fixture reranker partly hides a change in lexical order, so the fixture shows the absence of a regression, not the size of an effect; the reranker-none pair is reported, not gated.
 > Pre-registered by plan 04.4-13 before any on-run result was looked at (T-04.4-41); plan 04.4-14 runs it with python -m rag_eval.phase44_gate --spec eval/config/phase44-comparison.json --out eval/reports/phase-04.4.
