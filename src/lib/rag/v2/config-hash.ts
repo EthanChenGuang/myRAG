@@ -49,6 +49,12 @@ export interface RetrievalConfigHashSecurity {
   toolResultGuard: ToolResultGuardMode;
   rulesVersion: string;
   detectorsVersion: string;
+  /** Phase 5.4 D-15: present only while RAG_INJECTION_RULE_SET is layer2, so every earlier hash is unchanged. */
+  ruleSet?: 'layer2';
+  /** Present only while RAG_INJECTION_SEMANTIC is on and the injection check runs (D-21). */
+  semantic?: true;
+  /** Multi-tenant only, beside semantic: whether the detector may send text (the acknowledgement). */
+  semanticEffective?: boolean;
 }
 
 /**
@@ -77,6 +83,10 @@ export function securityHashComponent(
     toolResultGuard: security.toolResultGuard,
     rulesVersion: options.rulesVersion ?? injectionRulesVersion(),
     detectorsVersion: options.detectorsVersion ?? detectorsConfigVersion(),
+    ...(security.injectionRuleSet === 'layer2' ? { ruleSet: 'layer2' as const } : {}),
+    ...(security.semantic && security.injectionCheck !== 'off'
+      ? { semantic: true as const, ...(options.multiTenant ? { semanticEffective: security.semanticMultiTenantAck } : {}) }
+      : {}),
   };
 }
 

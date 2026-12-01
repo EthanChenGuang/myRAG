@@ -4,12 +4,15 @@ export { DEFAULT_LAKERA_BASE_URL };
 
 export type InjectionCheckMode = 'off' | 'flag' | 'drop' | 'downweight';
 export type ToolResultGuardMode = 'off' | 'tag' | 'tag_and_flag';
+export type InjectionRuleSet = 'base' | 'layer2';
 
 export type SecurityConfigWarningCode =
   | 'invalid_injection_check'
   | 'invalid_tool_result_guard'
   | 'insecure_lakera_base_url'
-  | 'invalid_lakera_base_url';
+  | 'invalid_lakera_base_url'
+  | 'invalid_injection_rule_set'
+  | 'semantic_needs_injection_check';
 
 /** The message names the variable only; a configured value is never repeated in it. */
 export interface SecurityConfigWarning {
@@ -26,6 +29,11 @@ export interface SecurityConfig {
   readonly lakeraBaseUrl: string;
   readonly lakeraMultiTenantAck: boolean;
   readonly toolResultGuard: ToolResultGuardMode;
+  /** RAG_INJECTION_RULE_SET: layer2 adds the Phase 5.4 views, carriers and rules; base is today's rule set. */
+  readonly injectionRuleSet: InjectionRuleSet;
+  /** RAG_INJECTION_SEMANTIC as requested; it acts only while RAG_INJECTION_CHECK is not off (D-21). */
+  readonly semantic: boolean;
+  readonly semanticMultiTenantAck: boolean;
   /** True when any switch differs from its default; the key and base URL alone change no behaviour. */
   readonly anyNonDefault: boolean;
   readonly warnings: readonly SecurityConfigWarning[];
@@ -36,7 +44,23 @@ export type SecurityEnvSource = Record<string, string | undefined>;
 
 const INJECTION_CHECK_MODES: readonly InjectionCheckMode[] = ['off', 'flag', 'drop', 'downweight'];
 const TOOL_RESULT_GUARD_MODES: readonly ToolResultGuardMode[] = ['off', 'tag', 'tag_and_flag'];
+const INJECTION_RULE_SETS: readonly InjectionRuleSet[] = ['base', 'layer2'];
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost']);
+const LOGGED_ONCE: ReadonlySet<SecurityConfigWarningCode> = new Set(['invalid_injection_rule_set', 'semantic_needs_injection_check']);
+const loggedWarnings = new Set<SecurityConfigWarningCode>();
+
+/** The Phase 5.4 warnings are logged once per process; the message names variables only. */
+function logOnce(warnings: readonly SecurityConfigWarning[]): void {
+  for (const warning of warnings) {
+    if (!LOGGED_ONCE.has(warning.code) || loggedWarnings.has(warning.code)) continue;
+    loggedWarnings.add(warning.code);
+    console.warn(`[RAG Config] ${warning.message}`);
+  }
+}
+
+export function resetSecurityConfigLogForTests(): void {
+  loggedWarnings.clear();
+}
 
 function isOn(raw: string | undefined): boolean {
   return raw?.trim() === 'true';
@@ -105,13 +129,31 @@ export function readSecurityConfig(source: SecurityEnvSource = process.env): Sec
     { code: 'invalid_tool_result_guard', message: 'RAG_TOOL_RESULT_GUARD is not off, tag or tag_and_flag; using off' },
     warnings,
   );
+  const injectionRuleSet = parseMode(
+    source.RAG_INJECTION_RULE_SET,
+    INJECTION_RULE_SETS,
+    { code: 'invalid_injection_rule_set', message: 'RAG_INJECTION_RULE_SET is not base or layer2; using base' },
+    warnings,
+  );
+  const semantic = isOn(source.RAG_INJECTION_SEMANTIC);
+  const semanticMultiTenantAck = isOn(source.RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK);
+  if (semantic && injectionCheck === 'off') {
+    warnings.push({
+      code: 'semantic_needs_injection_check',
+      message: 'RAG_INJECTION_SEMANTIC needs RAG_INJECTION_CHECK other than off; the semantic detector stays off',
+    });
+  }
+  logOnce(warnings);
   const anyNonDefault =
     contextTagging ||
     injectionCheck !== 'off' ||
     promptGuard ||
     lakera ||
     lakeraMultiTenantAck ||
-    toolResultGuard !== 'off';
+    toolResultGuard !== 'off' ||
+    injectionRuleSet !== 'base' ||
+    semantic ||
+    semanticMultiTenantAck;
 
   return Object.freeze({
     contextTagging,
@@ -122,6 +164,9 @@ export function readSecurityConfig(source: SecurityEnvSource = process.env): Sec
     lakeraBaseUrl,
     lakeraMultiTenantAck,
     toolResultGuard,
+    injectionRuleSet,
+    semantic,
+    semanticMultiTenantAck,
     anyNonDefault,
     warnings: Object.freeze(warnings.map((warning) => Object.freeze({ ...warning }))),
   });

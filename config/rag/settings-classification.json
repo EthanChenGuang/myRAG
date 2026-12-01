@@ -436,9 +436,22 @@
       "side": "query"
     },
     {
+      "name": "RAG_INJECTION_RULE_SET",
+      "side": "both",
+      "mechanism": "rescan"
+    },
+    {
       "name": "RAG_INJECTION_SCAN",
       "side": "ingestion",
       "mechanism": "rescan"
+    },
+    {
+      "name": "RAG_INJECTION_SEMANTIC",
+      "side": "query"
+    },
+    {
+      "name": "RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK",
+      "side": "query"
     },
     {
       "name": "RAG_INVOICE_LLM_EXTRACT",
