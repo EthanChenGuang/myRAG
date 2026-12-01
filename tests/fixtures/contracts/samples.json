@@ -5744,6 +5744,7 @@
       },
       "generator_model": "claude-sonnet-5-5",
       "judge_model": "claude-sonnet-5-5",
+      "max_concurrency": 1,
       "mined": {
         "mined_weight": 2
       },
