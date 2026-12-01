@@ -450,9 +450,9 @@ def test_generate_second_run_makes_no_llm_call(tmp_path):
     assert report.cached_chunks == 11 and report.llm_calls == 0
 
 
-def test_generate_cache_key_is_content_hash_prompt_version_and_model():
-    expected = hashlib.sha256(b"abc|ft-generate-v1|some-model").hexdigest()
-    assert generate.cache_key("abc", "ft-generate-v1", "some-model") == expected
+def test_generate_cache_key_is_content_hash_prompt_version_model_and_split():
+    expected = hashlib.sha256(b"abc|ft-generate-v1|some-model|train").hexdigest()
+    assert generate.cache_key("abc", "ft-generate-v1", "some-model", "train") == expected
 
 
 def test_generate_stops_before_the_call_that_exceeds_the_budget_and_resumes(tmp_path):

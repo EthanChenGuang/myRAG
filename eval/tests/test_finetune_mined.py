@@ -455,3 +455,13 @@ def test_h3_a_negative_from_a_held_out_document_is_dropped_from_a_train_pair(tmp
     train = next(p for p in _pairs(run_dir) if p.positive_chunk_id == "c-train-3")
     assert train.split == "train"
     assert [n.chunk_id for n in train.negatives] == ["c-neg-1"]
+
+
+def test_m9_a_held_out_document_pulls_its_content_copies_to_test(tmp_path):
+    copy = _chunk("c-train-2").model_copy(update={"document_id": _doc(9), "chunk_id": "c-copy-2"})
+    run_dir = _bundle(tmp_path, extra_chunks=[copy])
+    rows = [_row(1, "which neutral item has a short code", "c-train-2", split="held_out")]
+    assert _run(run_dir, _write_rows(tmp_path, rows)).exit_code == 0
+    chunks = _chunks(run_dir)
+    assert chunks["c-train-2"].split == "test" and chunks["c-copy-2"].split == "test"
+    assert chunks["c-train-1"].split == "train"

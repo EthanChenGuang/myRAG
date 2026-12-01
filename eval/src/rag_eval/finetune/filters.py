@@ -316,7 +316,8 @@ def _checked_bundle(run_dir: Path):
 
 def apply_rules(candidates: list[_Candidate], chunks_by_key: dict, golden: GoldenIndex, config: FilterConfig) -> None:
     """Sets `reason` on every candidate a rule drops, in the D-07 order: (a) shape/language, (b) verbatim_copy,
-    (c) near_duplicate (per file), then golden_overlap (D-09). A query whose chunk is not in the bundle is
+    (c) near_duplicate (per file, then a train or dev query whose normalised text is also a test query, M9), then
+    golden_overlap (D-09). A query whose chunk is not in the bundle is
     unknown_chunk_ref."""
     for candidate in candidates:
         chunk = chunks_by_key.get((candidate.row.tenant_key, candidate.row.chunk_id))
@@ -332,6 +333,10 @@ def apply_rules(candidates: list[_Candidate], chunks_by_key: dict, golden: Golde
             [c.row for c in survivors], ngram=config.near_dup_ngram, threshold=config.near_dup_jaccard
         ):
             survivors[index].reason = "near_duplicate"
+    test_queries = {normalize(c.row.query) for c in candidates if c.test and c.reason is None}
+    for candidate in candidates:
+        if not candidate.test and candidate.reason is None and normalize(candidate.row.query) in test_queries:
+            candidate.reason = "near_duplicate"
     for candidate in candidates:
         if candidate.reason is None:
             candidate.reason = golden_reason(candidate.row, golden, config)

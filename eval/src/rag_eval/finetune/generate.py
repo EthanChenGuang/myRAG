@@ -11,7 +11,7 @@ bounded before the call by its worst case (input plus max_tokens of output) and 
 stopped_reason budget) before the call that could cross the budget; the budget caps the cumulative spend recorded in
 <bundle>/cache/spend.jsonl across runs. Batches are sized so the estimated output stays within 70% of max_tokens, and a
 truncated batch is split in two and retried. Chunks that stay without queries make the run incomplete (exit 1). --dry-run projects tokens and cost and calls nothing. Every accepted chunk result is cached under
-<bundle>/cache/generate/ keyed by sha256(content_hash|prompt_version|model), so a re-run resumes without calling the LLM
+<bundle>/cache/generate/ keyed by sha256(content_hash|prompt_version|model|split), so a re-run resumes without calling the LLM
 for cached chunks. Output files are rewritten from the cache on every run. Stdout, stderr and the report carry counts,
 ids and codes only, never chunk or query text (D-31).
 """
@@ -180,8 +180,8 @@ def cross_language_target(
     return others[int.from_bytes(digest[4:8], "big") % len(others)]
 
 
-def cache_key(content_hash: str, prompt_version: str, model: str) -> str:
-    return hashlib.sha256(f"{content_hash}|{prompt_version}|{model}".encode()).hexdigest()
+def cache_key(content_hash: str, prompt_version: str, model: str, split: str) -> str:
+    return hashlib.sha256(f"{content_hash}|{prompt_version}|{model}|{split}".encode()).hexdigest()
 
 
 def requested_styles(config: FinetuneConfig) -> tuple[str, ...]:
@@ -305,7 +305,7 @@ class _Cache:
         self.model = config.generator_model
 
     def key(self, chunk: ExportedChunk) -> str:
-        return cache_key(chunk.content_hash, self.prompt_version, self.model)
+        return cache_key(chunk.content_hash, self.prompt_version, self.model, chunk.split)
 
     def get(self, chunk: ExportedChunk) -> CacheEntry | None:
         key = self.key(chunk)

@@ -43,6 +43,7 @@ from rag_eval.finetune import bundle, filters
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.decontam import GoldenIndex, golden_paths_for, load_golden_questions
 from rag_eval.finetune.generate import load_chunks
+from rag_eval.finetune.split import unify_duplicate_splits
 from rag_eval.finetune.textnorm import char_ngrams, jaccard, normalize
 from rag_eval.paths import resolve_cli_path
 
@@ -263,7 +264,8 @@ def _forced_test_documents(candidates: Sequence[_Candidate]) -> set[tuple[str, s
 def _force_documents_to_test(
     chunks: list[ExportedChunk], candidates: list[_Candidate], config: FinetuneConfig
 ) -> tuple[list[ExportedChunk], set[tuple[str, str]], int, int]:
-    """Moves held-out documents to test until no pair or cluster names a train or dev document of a test pair."""
+    """Moves held-out documents, and the documents that share their content (M9), to test until no pair or cluster names
+    a train or dev document of a test pair."""
     forced: set[tuple[str, str]] = set()
     promoted = 0
     while True:
@@ -276,6 +278,9 @@ def _force_documents_to_test(
         chunks = [
             c.model_copy(update={"split": "test"}) if (c.tenant_key, c.document_id) in new else c for c in chunks
         ]
+        not_test = {(c.tenant_key, c.document_id) for c in chunks if c.split != "test"}
+        chunks, _ = unify_duplicate_splits(chunks)
+        forced |= not_test - {(c.tenant_key, c.document_id) for c in chunks if c.split != "test"}
         by_key = {(c.tenant_key, c.chunk_id): c for c in chunks}
         for candidate in candidates:
             tenant = candidate.pair.tenant_key
