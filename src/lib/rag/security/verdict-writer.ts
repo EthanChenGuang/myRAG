@@ -3,8 +3,10 @@ import type { SemanticCache } from '../cache/types';
 import type { PostPublishEvent } from '../ingest/post-publish';
 import { backfillScope, type BackfillScopeAdmin, type BackfillScopeResult } from '../tenant/backfill-scope';
 import type { TenantScope } from '../tenant/scope';
+import { scheduleAfterResponse } from '../trace/schedule';
 import type { SecurityConfig } from './config';
 import type { Detector } from './detectors';
+import type { SemanticVerdictWriter } from './injection-check';
 import {
   judgePassages,
   semanticAllowed,
@@ -378,4 +380,78 @@ export async function runVerdictHook(event: PostPublishEvent, signal: AbortSigna
 /** Registers the hook with the detector's publish_hook_timeout_ms as its own budget. */
 export function registerVerdictHook(register: Register, deps: VerdictWriterDeps): void {
   register(VERDICT_HOOK, (event, signal) => runVerdictHook(event, signal, deps), { timeoutMs: deps.settings().publish_hook_timeout_ms });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Response path (D-21, R-12): one bounded batch after the response, at most one in flight per process.
+
+let writerInFlight: Promise<void> | null = null;
+let legacyWarned = false;
+
+/** Resolves when the current after-response batch, if any, has finished. */
+export async function verdictWriterIdleForTests(): Promise<void> {
+  while (writerInFlight) await writerInFlight;
+}
+
+export function resetVerdictWriterForTests(): void {
+  writerInFlight = null;
+  legacyWarned = false;
+}
+
+function warnLegacyOnce(deps: VerdictWriterDeps): void {
+  if (legacyWarned) return;
+  let pipeline: string | null = null;
+  try {
+    pipeline = deps.ingestPipeline();
+  } catch {
+    pipeline = null;
+  }
+  if (pipeline !== 'legacy') return;
+  legacyWarned = true;
+  console.warn(
+    '[RAG Config] RAG_INJECTION_SEMANTIC is on under RAG_INGEST_PIPELINE=legacy: no publish stage runs, so semantic verdicts come from responses and the backfill command only',
+  );
+}
+
+/**
+ * The after-response writer wired as RagDeps.semanticVerdictWriter: it copies the items, takes at most after_response_batch_max of them
+ * when no batch is in flight and schedules one judgeAndStore call after the response, under one signal of timeout_ms per call round.
+ * It returns at once and never throws; items it does not take are reported as dropped.
+ */
+export function createSemanticVerdictWriter(deps: VerdictWriterDeps): SemanticVerdictWriter {
+  return (input) => {
+    const items = Array.isArray(input?.items) ? input.items : [];
+    if (items.length === 0) return { scheduled: 0, dropped: 0 };
+    try {
+      if (!verdictAfterPublishOn(deps)) return { scheduled: 0, dropped: items.length };
+      if (writerInFlight) return { scheduled: 0, dropped: items.length };
+      const settings = deps.settings();
+      const max = Math.max(0, Math.floor(settings.after_response_batch_max));
+      const batch: VerdictText[] = items.slice(0, max).map((item) => ({ text: String(item.text), documentIds: [String(item.documentId)] }));
+      if (batch.length === 0) return { scheduled: 0, dropped: items.length };
+      const scope = input.scope;
+      const rounds = Math.ceil(batch.length / Math.max(1, settings.concurrency));
+      const timeoutMs = settings.timeout_ms * rounds;
+      warnLegacyOnce(deps);
+      let release: () => void = () => undefined;
+      const job = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      writerInFlight = job;
+      const finish = () => {
+        if (writerInFlight === job) writerInFlight = null;
+        release();
+      };
+      scheduleAfterResponse(async () => {
+        try {
+          await judgeAndStore({ scope, texts: batch, signal: AbortSignal.timeout(timeoutMs) }, deps);
+        } finally {
+          finish();
+        }
+      });
+      return { scheduled: batch.length, dropped: items.length - batch.length };
+    } catch {
+      return { scheduled: 0, dropped: items.length };
+    }
+  };
 }

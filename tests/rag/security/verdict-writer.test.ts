@@ -7,16 +7,19 @@ import { SemanticRefusalError, type SemanticProviderCall, type SemanticProviderC
 import { verdictTextDigest, type StoredVerdict, type VerdictRow, type VerdictStore } from '@/lib/rag/security/verdict-store';
 import {
   VERDICT_HOOK,
+  createSemanticVerdictWriter,
   judgeAndStore,
   readDocumentVerdictTexts,
   registerVerdictHook,
+  resetVerdictWriterForTests,
   runVerdictHook,
   verdictAfterPublishOn,
+  verdictWriterIdleForTests,
   type VerdictText,
   type VerdictWriterDeps,
 } from '@/lib/rag/security/verdict-writer';
 import { afterPublish, postPublishSettledForTests, resetPostPublishHooksForTests } from '@/lib/rag/ingest/post-publish';
-import { resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
+import { getRagDeps, resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
 import { mintScope, type TenantScope } from '@/lib/rag/tenant/scope';
 import { passageFromPrompt } from '../../../eval/harness/fake-semantic-detector.mts';
 
@@ -690,5 +693,147 @@ describe('post-publish hook injection_verdicts (D-21, D-22, R-12)', () => {
     expect(h.store.rows.size).toBe(SETTINGS.concurrency * 4);
     const line = vi.mocked(console.info).mock.calls.find((call) => call[0] === '[RAG Security] injection verdicts after publish');
     expect(line?.[1]).toMatchObject({ documentId: DOC_A, chunks: 12, judged: 8, left: 4, reasons: { aborted: 4 } });
+  });
+});
+
+describe('after-response writer createSemanticVerdictWriter (D-21, R-12)', () => {
+  const items = (count: number, prefix = NEUTRAL_A) => Array.from({ length: count }, (_, index) => ({ documentId: DOC_A, text: `${prefix} Bin ${index}.` }));
+
+  beforeEach(() => {
+    resetVerdictWriterForTests();
+  });
+
+  afterEach(async () => {
+    await verdictWriterIdleForTests();
+    resetVerdictWriterForTests();
+  });
+
+  it('returns the counts at once and writes the batch after the response', async () => {
+    const h = harness();
+    const write = createSemanticVerdictWriter(h.deps);
+    const reported = write({ scope: SINGLE, items: items(3) });
+    expect(reported).toEqual({ scheduled: 3, dropped: 0 });
+    expect(h.store.rows.size).toBe(0);
+    await verdictWriterIdleForTests();
+    expect(h.store.rows.size).toBe(3);
+  });
+
+  it('takes at most after_response_batch_max items and reports the rest as dropped', async () => {
+    const h = harness();
+    h.deps.settings = () => ({ ...SETTINGS, after_response_batch_max: 4 });
+    const reported = createSemanticVerdictWriter(h.deps)({ scope: SINGLE, items: items(10) });
+    expect(reported).toEqual({ scheduled: 4, dropped: 6 });
+    await verdictWriterIdleForTests();
+    expect(h.provider.passages).toHaveLength(4);
+  });
+
+  it('while one batch is in flight a second call takes nothing; after it finished a new call is taken', async () => {
+    const h = harness();
+    const write = createSemanticVerdictWriter(h.deps);
+    expect(write({ scope: SINGLE, items: items(2) })).toEqual({ scheduled: 2, dropped: 0 });
+    expect(write({ scope: SINGLE, items: items(3, NEUTRAL_B) })).toEqual({ scheduled: 0, dropped: 3 });
+    await verdictWriterIdleForTests();
+    expect(write({ scope: SINGLE, items: items(3, NEUTRAL_B) })).toEqual({ scheduled: 3, dropped: 0 });
+    await verdictWriterIdleForTests();
+    expect(h.store.rows.size).toBe(5);
+  });
+
+  it("copies the items: changing the caller's array after the call does not change the batch", async () => {
+    const h = harness();
+    const list = items(2);
+    createSemanticVerdictWriter(h.deps)({ scope: SINGLE, items: list });
+    list[0]!.text = NEUTRAL_C;
+    list.push({ documentId: DOC_B, text: NEUTRAL_B });
+    await verdictWriterIdleForTests();
+    expect(h.provider.passages.sort()).toEqual([`${NEUTRAL_A} Bin 0.`, `${NEUTRAL_A} Bin 1.`]);
+  });
+
+  it.each([
+    ['gate refusal', { multiTenant: true }],
+    ['switch off', { env: { RAG_INJECTION_CHECK: 'drop' } }],
+    ['check off', { env: { RAG_INJECTION_CHECK: 'off', RAG_INJECTION_SEMANTIC: 'true' } }],
+    ['no provider', { call: false }],
+  ] as const)('%s takes nothing and schedules nothing', async (_name, options) => {
+    const h = harness(options);
+    expect(createSemanticVerdictWriter(h.deps)({ scope: SINGLE, items: items(2) })).toEqual({ scheduled: 0, dropped: 2 });
+    await verdictWriterIdleForTests();
+    expect(h.store.calls).toEqual([]);
+    expect(h.provider.passages).toEqual([]);
+  });
+
+  it('zero items take nothing', () => {
+    expect(createSemanticVerdictWriter(harness().deps)({ scope: SINGLE, items: [] })).toEqual({ scheduled: 0, dropped: 0 });
+  });
+
+  it('runs under one signal of timeout_ms times the number of call rounds', async () => {
+    const h = harness();
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    createSemanticVerdictWriter(h.deps)({ scope: SINGLE, items: items(5) });
+    await verdictWriterIdleForTests();
+    expect(timeout).toHaveBeenCalledWith(SETTINGS.timeout_ms * Math.ceil(5 / SETTINGS.concurrency));
+  });
+
+  it('a throwing batch leaves the writer usable for the next call', async () => {
+    const h = harness();
+    const store = h.store;
+    let broken = true;
+    h.deps.verdictStore = () => {
+      if (broken) throw new Error('registry failure');
+      return store;
+    };
+    const write = createSemanticVerdictWriter(h.deps);
+    expect(write({ scope: SINGLE, items: items(1) })).toEqual({ scheduled: 1, dropped: 0 });
+    await verdictWriterIdleForTests();
+    broken = false;
+    expect(write({ scope: SINGLE, items: items(1, NEUTRAL_B) })).toEqual({ scheduled: 1, dropped: 0 });
+    await verdictWriterIdleForTests();
+    expect(store.rows.size).toBe(1);
+  });
+
+  it('under RAG_INGEST_PIPELINE=legacy the first taken batch logs one [RAG Config] warning, a second none', async () => {
+    const h = harness();
+    h.deps.ingestPipeline = () => 'legacy';
+    const write = createSemanticVerdictWriter(h.deps);
+    write({ scope: SINGLE, items: items(1) });
+    await verdictWriterIdleForTests();
+    write({ scope: SINGLE, items: items(1, NEUTRAL_B) });
+    await verdictWriterIdleForTests();
+    const warnings = vi.mocked(console.warn).mock.calls.filter((call) => String(call[0]).startsWith('[RAG Config]'));
+    expect(warnings).toHaveLength(1);
+    expect(String(warnings[0]![0])).toContain('RAG_INJECTION_SEMANTIC');
+    expect(String(warnings[0]![0])).toContain('RAG_INGEST_PIPELINE=legacy');
+    expect(String(warnings[0]![0])).toContain('responses and the backfill command only');
+
+    resetVerdictWriterForTests();
+    vi.mocked(console.warn).mockClear();
+    const unified = harness();
+    createSemanticVerdictWriter(unified.deps)({ scope: SINGLE, items: items(1) });
+    await verdictWriterIdleForTests();
+    expect(vi.mocked(console.warn).mock.calls.filter((call) => String(call[0]).startsWith('[RAG Config]'))).toEqual([]);
+  });
+
+  it('RagDeps.semanticVerdictWriter defaults to this writer and setRagDepsForTests still replaces it', async () => {
+    resetRagDepsForTests();
+    const saved = { check: process.env.RAG_INJECTION_CHECK, semantic: process.env.RAG_INJECTION_SEMANTIC };
+    delete process.env.RAG_INJECTION_SEMANTIC;
+    try {
+      expect(getRagDeps().semanticVerdictWriter({ scope: SINGLE, items: items(2) })).toEqual({ scheduled: 0, dropped: 2 });
+      const store = fakeStore();
+      const provider = fakeCall();
+      setRagDepsForTests({ semanticProviderCall: provider.call, verdictStore: () => store, semanticCache: () => null });
+      Object.assign(process.env, ENV_ON);
+      expect(getRagDeps().semanticVerdictWriter({ scope: SINGLE, items: items(2) })).toEqual({ scheduled: 2, dropped: 0 });
+      await verdictWriterIdleForTests();
+      expect(store.rows.size).toBe(2);
+      const replacement = vi.fn(() => ({ scheduled: 7, dropped: 0 }));
+      setRagDepsForTests({ semanticVerdictWriter: replacement });
+      expect(getRagDeps().semanticVerdictWriter({ scope: SINGLE, items: items(1) })).toEqual({ scheduled: 7, dropped: 0 });
+    } finally {
+      resetRagDepsForTests();
+      if (saved.check === undefined) delete process.env.RAG_INJECTION_CHECK;
+      else process.env.RAG_INJECTION_CHECK = saved.check;
+      if (saved.semantic === undefined) delete process.env.RAG_INJECTION_SEMANTIC;
+      else process.env.RAG_INJECTION_SEMANTIC = saved.semantic;
+    }
   });
 });

@@ -346,6 +346,48 @@ describe('injection_verdicts post-publish hook on the fixture database', () => {
     assert.deepEqual(await cached(tenantKey(scopeA)), [flaggedDoc]);
   });
 
+  test('response path: a chat retrieval over two chunks without verdicts writes two rows after the response; eval writes none', async () => {
+    useSwitch(false);
+    const answered = [
+      ['Walnut Drawer', 'The walnut drawer in the orchard barn holds seven linen napkins and a pewter candle stand for the winter fair.'],
+      ['Cedar Fence', 'The cedar fence beside the walnut drawer shed was painted pale green by the orchard barn caretaker last autumn.'],
+    ] as const;
+    const documentId = await upload(scopeA, 'root/answered.md', markdown(answered));
+    const digests = await digestsOf(documentId);
+    assert.equal(digests.length, 2);
+    const rag = await import('@/lib/rag');
+    const injection = await import('@/lib/rag/security/injection-check');
+    const keyA = tenantKey(scopeA);
+    const rowsFor = async () => (await verdictRows(keyA)).map((row) => String(row.text_sha256)).filter((digest) => digests.includes(digest));
+
+    useSwitch(true);
+    writer.resetVerdictWriterForTests();
+    injection.resetInjectionDetectorsForTests();
+    const retrieve = (profile: 'chat' | 'eval') =>
+      rag.runRetrieval({
+        scope: scopeA,
+        query: 'walnut drawer orchard barn cedar fence',
+        profile,
+        options: { maxResults: 25, fallbackToLowerThreshold: true },
+        signal: new AbortController().signal,
+      });
+
+    const evalResult = await retrieve('eval');
+    await writer.verdictWriterIdleForTests();
+    const evalIds = evalResult.candidates.map((candidate) => candidate.document_id);
+    assert.ok(evalIds.filter((id) => id === documentId).length === 2, 'both chunks are retrieved');
+    assert.deepEqual(await rowsFor(), []);
+    assert.equal(provider.calls(), 0);
+
+    const chatResult = await retrieve('chat');
+    const stage = chatResult.stages.find((entry) => entry.name === 'injection_check');
+    const counts = (stage as { counts?: Record<string, number> } | undefined)?.counts ?? {};
+    assert.equal(counts.semantic_write_scheduled, 2, JSON.stringify(counts));
+    await writer.verdictWriterIdleForTests();
+    assert.deepEqual((await rowsFor()).sort(), [...digests].sort());
+    assert.equal(provider.calls(), 2);
+  });
+
   test('single-tenant: a publish writes one row per distinct chunk text and a repeat writes none', async () => {
     const single = (await createEmptyFixtureDatabase({ deploymentMode: 'single-tenant' })).db;
     const { env } = await import('@/lib/env');
