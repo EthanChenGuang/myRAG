@@ -1,0 +1,94 @@
+{
+  "additionalProperties": false,
+  "description": "A generated query row as the filter keeps it (queries.kept.jsonl, queries.test.kept.jsonl); mirrors rag_eval's row.",
+  "properties": {
+    "chunk_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+      "title": "Chunk Id",
+      "type": "string"
+    },
+    "chunk_language": {
+      "enum": [
+        "zh",
+        "en",
+        "it"
+      ],
+      "title": "Chunk Language",
+      "type": "string"
+    },
+    "document_id": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "title": "Document Id",
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "zh",
+        "en",
+        "it"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "model": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$",
+      "title": "Model",
+      "type": "string"
+    },
+    "prompt_version": {
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,31}$",
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "query": {
+      "maxLength": 400,
+      "minLength": 1,
+      "title": "Query",
+      "type": "string"
+    },
+    "query_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+      "title": "Query Id",
+      "type": "string"
+    },
+    "split": {
+      "enum": [
+        "train",
+        "dev",
+        "test"
+      ],
+      "title": "Split",
+      "type": "string"
+    },
+    "style": {
+      "enum": [
+        "keyword",
+        "question",
+        "colloquial",
+        "cross_language"
+      ],
+      "title": "Style",
+      "type": "string"
+    },
+    "tenant_key": {
+      "pattern": "^(s:default|[uo]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+      "title": "Tenant Key",
+      "type": "string"
+    }
+  },
+  "required": [
+    "query_id",
+    "tenant_key",
+    "document_id",
+    "chunk_id",
+    "split",
+    "chunk_language",
+    "language",
+    "style",
+    "query",
+    "prompt_version",
+    "model"
+  ],
+  "title": "RawSyntheticQuery",
+  "type": "object"
+}
