@@ -3,6 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadIngestConfig, resetIngestConfigForTests } from '@/lib/rag/ingest/config';
 import { readSecurityConfig, resetSecurityConfigLogForTests } from '@/lib/rag/security/config';
 import { securityHashComponent } from '@/lib/rag/v2/config-hash';
+import { resetRetrievalBackendForTests, setRetrievalBackendForTests } from '@/lib/rag/backend/registry';
+import type { RetrievalBackend } from '@/lib/rag/backend/types';
+import { resetActiveChunkingProfilesForTests, setActiveChunkingProfilesForTests } from '@/lib/rag/chunking/active';
+import { loadRagConfig, resetRagConfigForTests } from '@/lib/rag/config';
+import { resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
+import type { Detector } from '@/lib/rag/security/detectors';
+import type { RunRetrievalInput } from '@/lib/rag/types';
+import { requestRetrievalConfigHash } from '@/lib/rag/v2/result';
 
 // Phase 5.4 D-15, D-27 (plan 05.4-05): the three new variables at their defaults leave the security block of the retrieval config
 // hash byte-identical. The literals were recorded at the planning base (ed19df0f9) with the same fixed versions; they never hold the
@@ -152,5 +160,104 @@ describe('RAG_INJECTION_RULE_SET reads the same at ingest and retrieval (05.4 wa
   it('exact layer2 with surrounding spaces reads layer2 in both readers', () => {
     expect(loadIngestConfig({ RAG_INJECTION_RULE_SET: ' layer2 ' }).injectionRuleSet).toBe('layer2');
     expect(readSecurityConfig({ RAG_INJECTION_RULE_SET: ' layer2 ' }).injectionRuleSet).toBe('layer2');
+  });
+});
+
+// Plan 05.4-15 (D-21): semanticVersion sits in the block exactly when the block holds semantic, so a cached answer cannot outlive a change
+// of the semantic detector version while the switch is on. The four literals above are reproduced with VERSIONS and no semanticVersion.
+const SEMANTIC_VERSION = 'fake/1/1/sem-v1';
+
+function withSemantic(env: Record<string, string | undefined>, multiTenant: boolean, semanticVersion?: string): Record<string, unknown> | null {
+  const options = { multiTenant, ...VERSIONS, ...(semanticVersion !== undefined ? { semanticVersion } : {}) };
+  return securityHashComponent(readSecurityConfig(env), options) as Record<string, unknown> | null;
+}
+
+describe('semanticVersion in the security hash block (05.4-15)', () => {
+  it('the four recorded literals are reproduced with the fixed versions and no semanticVersion', () => {
+    for (const name of ['sec-all-off', 'sec-recommended']) {
+      for (const [mode, multiTenant] of [['single', false], ['multi', true]] as const) {
+        expect(JSON.stringify(withSemantic(runEnv(name), multiTenant)), `${name} ${mode}`).toBe(RECORDED[`${name}|${mode}`]);
+      }
+    }
+  });
+
+  it('the option puts semanticVersion into the block exactly when the block holds semantic', () => {
+    const env = { ...runEnv('sec-recommended'), RAG_INJECTION_SEMANTIC: 'true', RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK: 'true' };
+    for (const multiTenant of [false, true]) {
+      const on = withSemantic(env, multiTenant, SEMANTIC_VERSION)!;
+      expect(on.semantic).toBe(true);
+      expect(on.semanticVersion).toBe(SEMANTIC_VERSION);
+      expect(withSemantic(env, multiTenant)!).not.toHaveProperty('semanticVersion');
+      expect(withSemantic(runEnv('sec-recommended'), multiTenant, SEMANTIC_VERSION)!).not.toHaveProperty('semanticVersion');
+      expect(JSON.stringify(withSemantic(runEnv('sec-recommended'), multiTenant, SEMANTIC_VERSION))).toBe(SEC_RECOMMENDED_BLOCK);
+      const checkOff = withSemantic({ ...env, RAG_INJECTION_CHECK: 'off', RAG_CONTEXT_TAGGING: 'true' }, multiTenant, SEMANTIC_VERSION)!;
+      expect(checkOff).not.toHaveProperty('semantic');
+      expect(checkOff).not.toHaveProperty('semanticVersion');
+      expect(withSemantic({}, multiTenant, SEMANTIC_VERSION)).toBeNull();
+    }
+  });
+
+  it('two blocks that differ only in semanticVersion differ', () => {
+    const env = { ...runEnv('sec-recommended'), RAG_INJECTION_SEMANTIC: 'true' };
+    const x = withSemantic(env, false, SEMANTIC_VERSION)!;
+    const y = withSemantic(env, false, 'fake/1/2/sem-v1')!;
+    expect(JSON.stringify(x)).not.toBe(JSON.stringify(y));
+    expect(JSON.stringify(without(x, ['semanticVersion']))).toBe(JSON.stringify(without(y, ['semanticVersion'])));
+  });
+});
+
+describe('requestRetrievalConfigHash carries the semantic detector version while the switch is effective (05.4-15)', () => {
+  beforeEach(() => {
+    resetRagConfigForTests();
+    setRetrievalBackendForTests({ id: 'pgvector' } as unknown as RetrievalBackend);
+    setActiveChunkingProfilesForTests({ general: 'legacy' });
+  });
+
+  afterEach(() => {
+    resetRetrievalBackendForTests();
+    resetActiveChunkingProfilesForTests();
+    resetRagConfigForTests();
+    resetRagDepsForTests();
+  });
+
+  function semanticDetector(version: string): Detector {
+    return {
+      id: 'semantic',
+      version,
+      async classify() {
+        throw new Error('the hash never calls the detector');
+      },
+    };
+  }
+
+  function request(env: Record<string, string>) {
+    return {
+      input: { scope: null, query: 'q', profile: 'chat', signal: new AbortController().signal } as RunRetrievalInput,
+      config: loadRagConfig({ RAG_PIPELINE: 'v2' }),
+      profile: 'chat' as const,
+      embeddingProfileId: 'openai-3-small-1536',
+      queryLanguage: 'en',
+      security: readSecurityConfig(env),
+    };
+  }
+
+  it('a detector version change moves the hash only while semantic is on and the check runs', async () => {
+    const on = { RAG_INJECTION_CHECK: 'drop', RAG_INJECTION_SEMANTIC: 'true' };
+    setRagDepsForTests({ semanticDetector: () => semanticDetector(SEMANTIC_VERSION) });
+    const x = await requestRetrievalConfigHash(request(on));
+    setRagDepsForTests({ semanticDetector: () => semanticDetector('fake/2/1/sem-v1') });
+    const y = await requestRetrievalConfigHash(request(on));
+    expect(x).not.toBe(y);
+  });
+
+  it('with the switch off, or the check off, the detector is never built', async () => {
+    setRagDepsForTests({
+      semanticDetector: () => {
+        throw new Error('the default path must not build the semantic detector');
+      },
+    });
+    await expect(requestRetrievalConfigHash(request({ RAG_INJECTION_CHECK: 'drop' }))).resolves.toMatch(/^[0-9a-f]{64}$/);
+    await expect(requestRetrievalConfigHash(request({ RAG_INJECTION_SEMANTIC: 'true', RAG_CONTEXT_TAGGING: 'true' }))).resolves.toMatch(/^[0-9a-f]{64}$/);
+    await expect(requestRetrievalConfigHash(request({}))).resolves.toMatch(/^[0-9a-f]{64}$/);
   });
 });

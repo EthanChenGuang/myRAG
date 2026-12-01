@@ -472,6 +472,8 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
       const parentText = parentTextById.get(candidate.chunk_id);
       return parentText === undefined ? candidate : { ...candidate, content: `${candidate.content}\n${parentText}` };
     });
+    // D-21: the semantic verdict is recorded for the chunk's own content, so the items carry it only while the detector is on.
+    const ownContent = security.semantic ? new Map(candidates.map((candidate) => [candidate.chunk_id, candidate.content])) : null;
     const run = await runInjectionStage({
       spec: spec('injection_check', 'skip'),
       signal,
@@ -480,7 +482,7 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
       profile,
       security,
       mode: security.injectionCheck,
-      items: injectionItems(checkedTexts, rows.chunkMetadata, referenced),
+      items: ownContent ? injectionItems(checkedTexts, rows.chunkMetadata, referenced, ownContent) : injectionItems(checkedTexts, rows.chunkMetadata, referenced),
       candidates,
       referenced,
       // Released rule ids come only from the document rows this request's scoped search returned (D-10).
