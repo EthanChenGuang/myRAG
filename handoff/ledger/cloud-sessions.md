@@ -1590,3 +1590,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 09:41Z 08.1-15 handoff done exec/08.1-15-v2 bf955fdb (CHECKPOINT 3); all inputs in bucket medical/phase-08.1/fine-tune/. Session archived. Next: owner FT_ANTHROPIC_API_KEY -> continuation session.
 - 09:55Z OWNER: "FT key 好了" (FT_ANTHROPIC_API_KEY added). Dispatched 08.1-15 continuation (opus) for FT-DATA steps 2/3/6 on exec/08.1-15-v2 bf955fdb; generate with owner start 09:45Z, budget $26 credit; 30-min checkpoint uploads + progress lines.
 - 09:46Z OWNER confirmed in the 15-continuation session; FT-DATA step 2 generate started 09:46:37Z (detached restart, --budget-usd 25.80; first ~1 min run ≤$0.16). Batch 1/248 at 09:47Z; ETA ~14:00Z.
+- 09:52Z quick 261201-fcc DONE quick/finetune-concurrency 0a59f228 (max_concurrency default 1, byte-identical at 1; 429/529 backoff; 16 tests; gates green). Archived -> next merge train (train 59).
