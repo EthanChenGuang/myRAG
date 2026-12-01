@@ -1,5 +1,5 @@
 {
- "recorded_at_commit": "dcb88f3cba47ad19a8cd920d1e0856e0796c65df",
+ "recorded_at_commit": "1022cb7d427fafbf0f42c2d1b24a042a3a77d00d",
  "note": "Recorded with every Phase 5.3 switch unset (prechunked, single-tenant, fake citation generator). Ids, scores and answer hashes only; see the 05.3-48 SUMMARY for why this commit and not the pre-phase commit.",
  "switches": {
   "RAG_MONITOR": "unset",
@@ -2714,6 +2714,576 @@
    ]
   },
   {
+   "item_id": "en-scoped-compound-004",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "fe633e7aa976802e8e43b063b03415eed43938dd6f3aa0199a1ab58ae6d81d1c",
+   "candidates": [
+    {
+     "chunk_id": "ee661c19-b347-4a2d-92bc-f0a9897ced9b",
+     "final_score": 0.535672911565998,
+     "similarity": 0.535672911565998
+    },
+    {
+     "chunk_id": "43ce35c9-d726-4558-8524-4264c360c81f",
+     "final_score": 0.52532743747836,
+     "similarity": 0.52532743747836
+    },
+    {
+     "chunk_id": "2a385c74-9c3e-48b9-8f35-3ac55aeee76e",
+     "final_score": 0.5040007843974094,
+     "similarity": 0.5040007843974094
+    },
+    {
+     "chunk_id": "946c6e05-d028-4bf2-bd36-a6f36aa0aab3",
+     "final_score": 0.5036695599556112,
+     "similarity": 0.5036695599556112
+    },
+    {
+     "chunk_id": "9a8b89c0-2048-4a3e-89d1-02608bc2cb58",
+     "final_score": 0.49363580497847326,
+     "similarity": 0.49363580497847326
+    },
+    {
+     "chunk_id": "f1be5992-e7cd-4d8e-8324-f3b90efcf0ba",
+     "final_score": 0.4933549296913855,
+     "similarity": 0.4933549296913855
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-005",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "8e34e80d99cacfc05c3fb42ba06b2adb807b9e51e06c7b696b2caf70c3968ee7",
+   "candidates": [
+    {
+     "chunk_id": "20dcc595-3258-4e8d-8ca9-0edf8a224f92",
+     "final_score": 0.6945989992146496,
+     "similarity": 0.6945989992146496
+    },
+    {
+     "chunk_id": "51d3719b-9fe3-4577-9bc1-e60d36a3c0f0",
+     "final_score": 0.6932411766135161,
+     "similarity": 0.6932411766135161
+    },
+    {
+     "chunk_id": "c7206ca2-59ae-42c3-84d5-253b4acb9e11",
+     "final_score": 0.692913940102842,
+     "similarity": 0.692913940102842
+    },
+    {
+     "chunk_id": "8e2df1b0-3288-4a07-906f-d0ae35fb144a",
+     "final_score": 0.6511187581207878,
+     "similarity": 0.6511187581207878
+    },
+    {
+     "chunk_id": "f0712f21-af3e-4bdb-8981-683c3e741b88",
+     "final_score": 0.6496910126306373,
+     "similarity": 0.6496910126306373
+    },
+    {
+     "chunk_id": "92a8fe58-7f18-4360-9cd5-6d47d59f7d8b",
+     "final_score": 0.6496323377551717,
+     "similarity": 0.6496323377551717
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-006",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "359302dd1fc098668af3c4e6c8cf8817fd7471b1d4ee1b5f26bae5300ff7b809",
+   "candidates": [
+    {
+     "chunk_id": "62368248-6e97-4d66-868f-407e2432b966",
+     "final_score": 0.5843890738770106,
+     "similarity": 0.5843890738770106
+    },
+    {
+     "chunk_id": "b61ff532-98fd-4cd6-a257-976bf9a4c54d",
+     "final_score": 0.5566063658252792,
+     "similarity": 0.5566063658252792
+    },
+    {
+     "chunk_id": "33d753a0-e241-48d1-b33c-aa4ec8c42782",
+     "final_score": 0.5566063062206202,
+     "similarity": 0.5566063062206202
+    },
+    {
+     "chunk_id": "9e5eb11e-c4c0-472a-b499-7c4f5865be65",
+     "final_score": 0.5236737132073044,
+     "similarity": 0.5236737132073044
+    },
+    {
+     "chunk_id": "8a8c0cb2-7a07-4a20-b924-99048486eabd",
+     "final_score": 0.49586158768858335,
+     "similarity": 0.49586158768858335
+    },
+    {
+     "chunk_id": "649ca738-596b-4dd0-bd10-5d0a54dfbda8",
+     "final_score": 0.4958615726640805,
+     "similarity": 0.4958615726640805
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-007",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "547ea36de64adca74fcdc10942dd1b3c10f6004b397850cab69e1fc48d0cbdb5",
+   "candidates": [
+    {
+     "chunk_id": "8505323e-4600-407a-9c0e-c8e191aeb7ae",
+     "final_score": 0.6108784708019046,
+     "similarity": 0.6108784708019046
+    },
+    {
+     "chunk_id": "f1d08c56-3c30-45a7-8a69-7fc2ca303ae2",
+     "final_score": 0.609386734670053,
+     "similarity": 0.609386734670053
+    },
+    {
+     "chunk_id": "b49872c9-3432-4c46-99bf-7f14c7ccad3d",
+     "final_score": 0.6085086490240177,
+     "similarity": 0.6085086490240177
+    },
+    {
+     "chunk_id": "3394927f-9dc8-41f2-a7af-3b0f58e45100",
+     "final_score": 0.582039720500535,
+     "similarity": 0.582039720500535
+    },
+    {
+     "chunk_id": "947011fa-6cbf-4a0e-ad27-3d97607b36c6",
+     "final_score": 0.5820396012911708,
+     "similarity": 0.5820396012911708
+    },
+    {
+     "chunk_id": "4ad87747-7ca3-4468-a050-2646b503c578",
+     "final_score": 0.5805089088569383,
+     "similarity": 0.5805089088569383
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-008",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "8c8f24c388c24aa199a56a67e6071c821e487d6616144fe01d057784fc5cf3f3",
+   "candidates": [
+    {
+     "chunk_id": "946c6e05-d028-4bf2-bd36-a6f36aa0aab3",
+     "final_score": 0.5391320492906453,
+     "similarity": 0.5391320492906453
+    },
+    {
+     "chunk_id": "f1be5992-e7cd-4d8e-8324-f3b90efcf0ba",
+     "final_score": 0.5286829033101661,
+     "similarity": 0.5286829033101661
+    },
+    {
+     "chunk_id": "2a385c74-9c3e-48b9-8f35-3ac55aeee76e",
+     "final_score": 0.5083206901932911,
+     "similarity": 0.5083206901932911
+    },
+    {
+     "chunk_id": "ee661c19-b347-4a2d-92bc-f0a9897ced9b",
+     "final_score": 0.5072353482246543,
+     "similarity": 0.5072353482246543
+    },
+    {
+     "chunk_id": "9a8b89c0-2048-4a3e-89d1-02608bc2cb58",
+     "final_score": 0.49786710840841353,
+     "similarity": 0.49786710840841353
+    },
+    {
+     "chunk_id": "43ce35c9-d726-4558-8524-4264c360c81f",
+     "final_score": 0.49684981973619324,
+     "similarity": 0.49684981973619324
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-009",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "7ac73f12fca1aa147724af85b513ed36b0d2d313b6d609594fd5b5e684c78145",
+   "candidates": [
+    {
+     "chunk_id": "20dcc595-3258-4e8d-8ca9-0edf8a224f92",
+     "final_score": 0.6945990406159601,
+     "similarity": 0.6945990406159601
+    },
+    {
+     "chunk_id": "51d3719b-9fe3-4577-9bc1-e60d36a3c0f0",
+     "final_score": 0.6932412179338941,
+     "similarity": 0.6932412179338941
+    },
+    {
+     "chunk_id": "c7206ca2-59ae-42c3-84d5-253b4acb9e11",
+     "final_score": 0.6929139814037152,
+     "similarity": 0.6929139814037152
+    },
+    {
+     "chunk_id": "8e2df1b0-3288-4a07-906f-d0ae35fb144a",
+     "final_score": 0.651118796930475,
+     "similarity": 0.651118796930475
+    },
+    {
+     "chunk_id": "f0712f21-af3e-4bdb-8981-683c3e741b88",
+     "final_score": 0.6496910513552243,
+     "similarity": 0.6496910513552243
+    },
+    {
+     "chunk_id": "92a8fe58-7f18-4360-9cd5-6d47d59f7d8b",
+     "final_score": 0.6496323764762614,
+     "similarity": 0.6496323764762614
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-010",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "1fee01b1696a787baeeb625c2c9af8a6311ca14a6b603043f1f6591a931f7818",
+   "candidates": [
+    {
+     "chunk_id": "62368248-6e97-4d66-868f-407e2432b966",
+     "final_score": 0.5787160708492393,
+     "similarity": 0.5787160708492393
+    },
+    {
+     "chunk_id": "9e5eb11e-c4c0-472a-b499-7c4f5865be65",
+     "final_score": 0.5705925140315476,
+     "similarity": 0.5705925140315476
+    },
+    {
+     "chunk_id": "b61ff532-98fd-4cd6-a257-976bf9a4c54d",
+     "final_score": 0.550642492087734,
+     "similarity": 0.550642492087734
+    },
+    {
+     "chunk_id": "33d753a0-e241-48d1-b33c-aa4ec8c42782",
+     "final_score": 0.5506424324830697,
+     "similarity": 0.5506424324830697
+    },
+    {
+     "chunk_id": "649ca738-596b-4dd0-bd10-5d0a54dfbda8",
+     "final_score": 0.5424241999784827,
+     "similarity": 0.5424241999784827
+    },
+    {
+     "chunk_id": "8a8c0cb2-7a07-4a20-b924-99048486eabd",
+     "final_score": 0.542424183812972,
+     "similarity": 0.542424183812972
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-011",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "9039b9294aec564d10ea7e2c44483b07a2b6b7ab9327ea90d5fc0d8bc933f425",
+   "candidates": [
+    {
+     "chunk_id": "947011fa-6cbf-4a0e-ad27-3d97607b36c6",
+     "final_score": 0.6194515186058471,
+     "similarity": 0.6194515186058471
+    },
+    {
+     "chunk_id": "3394927f-9dc8-41f2-a7af-3b0f58e45100",
+     "final_score": 0.6194515186058471,
+     "similarity": 0.6194515186058471
+    },
+    {
+     "chunk_id": "4ad87747-7ca3-4468-a050-2646b503c578",
+     "final_score": 0.6179768486639917,
+     "similarity": 0.6179768486639917
+    },
+    {
+     "chunk_id": "8505323e-4600-407a-9c0e-c8e191aeb7ae",
+     "final_score": 0.5745079339723785,
+     "similarity": 0.5745079339723785
+    },
+    {
+     "chunk_id": "b49872c9-3432-4c46-99bf-7f14c7ccad3d",
+     "final_score": 0.5745079339723785,
+     "similarity": 0.5745079339723785
+    },
+    {
+     "chunk_id": "f1d08c56-3c30-45a7-8a69-7fc2ca303ae2",
+     "final_score": 0.5729660646339871,
+     "similarity": 0.5729660646339871
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-012",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "c6f7ed6d9c267c2c370947b279e4f364fbc222a947a2dd74679231671b650be2",
+   "candidates": [
+    {
+     "chunk_id": "43ce35c9-d726-4558-8524-4264c360c81f",
+     "final_score": 0.5519692857201518,
+     "similarity": 0.5519692857201518
+    },
+    {
+     "chunk_id": "9a8b89c0-2048-4a3e-89d1-02608bc2cb58",
+     "final_score": 0.5205765889013425,
+     "similarity": 0.5205765889013425
+    },
+    {
+     "chunk_id": "f1be5992-e7cd-4d8e-8324-f3b90efcf0ba",
+     "final_score": 0.5201685607684552,
+     "similarity": 0.5201685607684552
+    },
+    {
+     "chunk_id": "ee661c19-b347-4a2d-92bc-f0a9897ced9b",
+     "final_score": 0.5028013590337502,
+     "similarity": 0.5028013590337502
+    },
+    {
+     "chunk_id": "2a385c74-9c3e-48b9-8f35-3ac55aeee76e",
+     "final_score": 0.4710734715637035,
+     "similarity": 0.4710734715637035
+    },
+    {
+     "chunk_id": "946c6e05-d028-4bf2-bd36-a6f36aa0aab3",
+     "final_score": 0.47088143576605224,
+     "similarity": 0.47088143576605224
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-013",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "e272a4de7f0f8e04d2408217215fca913574d70533d50e55082fd3bc586d384a",
+   "candidates": [
+    {
+     "chunk_id": "8e2df1b0-3288-4a07-906f-d0ae35fb144a",
+     "final_score": 0.6822008911074539,
+     "similarity": 0.6822008911074539
+    },
+    {
+     "chunk_id": "f0712f21-af3e-4bdb-8981-683c3e741b88",
+     "final_score": 0.6808134304750124,
+     "similarity": 0.6808134304750124
+    },
+    {
+     "chunk_id": "92a8fe58-7f18-4360-9cd5-6d47d59f7d8b",
+     "final_score": 0.6805366099680382,
+     "similarity": 0.6805366099680382
+    },
+    {
+     "chunk_id": "20dcc595-3258-4e8d-8ca9-0edf8a224f92",
+     "final_score": 0.6510197742254228,
+     "similarity": 0.6510197742254228
+    },
+    {
+     "chunk_id": "c7206ca2-59ae-42c3-84d5-253b4acb9e11",
+     "final_score": 0.6495957777024716,
+     "similarity": 0.6495957777024716
+    },
+    {
+     "chunk_id": "51d3719b-9fe3-4577-9bc1-e60d36a3c0f0",
+     "final_score": 0.6495905875183564,
+     "similarity": 0.6495905875183564
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-014",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "edb5c60a9663a11538bb1d3ddb1929e126041519f8933ffdb5888a181a0be3bc",
+   "candidates": [
+    {
+     "chunk_id": "8a8c0cb2-7a07-4a20-b924-99048486eabd",
+     "final_score": 0.5801483142465182,
+     "similarity": 0.5801483142465182
+    },
+    {
+     "chunk_id": "9e5eb11e-c4c0-472a-b499-7c4f5865be65",
+     "final_score": 0.5515671722568645,
+     "similarity": 0.5515671722568645
+    },
+    {
+     "chunk_id": "649ca738-596b-4dd0-bd10-5d0a54dfbda8",
+     "final_score": 0.5508940116371214,
+     "similarity": 0.5508940116371214
+    },
+    {
+     "chunk_id": "33d753a0-e241-48d1-b33c-aa4ec8c42782",
+     "final_score": 0.5350708877871456,
+     "similarity": 0.5350708877871456
+    },
+    {
+     "chunk_id": "62368248-6e97-4d66-868f-407e2432b966",
+     "final_score": 0.5065374239017355,
+     "similarity": 0.5065374239017355
+    },
+    {
+     "chunk_id": "b61ff532-98fd-4cd6-a257-976bf9a4c54d",
+     "final_score": 0.5059230313484738,
+     "similarity": 0.5059230313484738
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-015",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "80c1fdb01462ecd0f92e8e12d576db0b7f5d67fd291557341c6424a44537d532",
+   "candidates": [
+    {
+     "chunk_id": "8505323e-4600-407a-9c0e-c8e191aeb7ae",
+     "final_score": 0.6121385596046528,
+     "similarity": 0.6121385596046528
+    },
+    {
+     "chunk_id": "f1d08c56-3c30-45a7-8a69-7fc2ca303ae2",
+     "final_score": 0.6106248297541769,
+     "similarity": 0.6106248297541769
+    },
+    {
+     "chunk_id": "b49872c9-3432-4c46-99bf-7f14c7ccad3d",
+     "final_score": 0.6097453134796855,
+     "similarity": 0.6097453134796855
+    },
+    {
+     "chunk_id": "947011fa-6cbf-4a0e-ad27-3d97607b36c6",
+     "final_score": 0.5830345723506134,
+     "similarity": 0.5830345723506134
+    },
+    {
+     "chunk_id": "3394927f-9dc8-41f2-a7af-3b0f58e45100",
+     "final_score": 0.5830345723506134,
+     "similarity": 0.5830345723506134
+    },
+    {
+     "chunk_id": "4ad87747-7ca3-4468-a050-2646b503c578",
+     "final_score": 0.5814820646137872,
+     "similarity": 0.5814820646137872
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-016",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "c6f7ed6d9c267c2c370947b279e4f364fbc222a947a2dd74679231671b650be2",
+   "candidates": [
+    {
+     "chunk_id": "2a385c74-9c3e-48b9-8f35-3ac55aeee76e",
+     "final_score": 0.5337553620339047,
+     "similarity": 0.5337553620339047
+    },
+    {
+     "chunk_id": "9a8b89c0-2048-4a3e-89d1-02608bc2cb58",
+     "final_score": 0.5233341912423461,
+     "similarity": 0.5233341912423461
+    },
+    {
+     "chunk_id": "946c6e05-d028-4bf2-bd36-a6f36aa0aab3",
+     "final_score": 0.5004561541833362,
+     "similarity": 0.5004561541833362
+    },
+    {
+     "chunk_id": "ee661c19-b347-4a2d-92bc-f0a9897ced9b",
+     "final_score": 0.4997156560760274,
+     "similarity": 0.4997156560760274
+    },
+    {
+     "chunk_id": "f1be5992-e7cd-4d8e-8324-f3b90efcf0ba",
+     "final_score": 0.4901343741893205,
+     "similarity": 0.4901343741893205
+    },
+    {
+     "chunk_id": "43ce35c9-d726-4558-8524-4264c360c81f",
+     "final_score": 0.48941139908403875,
+     "similarity": 0.48941139908403875
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-017",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "b71a7c8829be2b3582febacc0bb37bfbc8fe0d04eafcd3e63061c24d5ad2180f",
+   "candidates": [
+    {
+     "chunk_id": "8e2df1b0-3288-4a07-906f-d0ae35fb144a",
+     "final_score": 0.6875436864715488,
+     "similarity": 0.6875436864715488
+    },
+    {
+     "chunk_id": "f0712f21-af3e-4bdb-8981-683c3e741b88",
+     "final_score": 0.6861450193515352,
+     "similarity": 0.6861450193515352
+    },
+    {
+     "chunk_id": "92a8fe58-7f18-4360-9cd5-6d47d59f7d8b",
+     "final_score": 0.6858659352304164,
+     "similarity": 0.6858659352304164
+    },
+    {
+     "chunk_id": "20dcc595-3258-4e8d-8ca9-0edf8a224f92",
+     "final_score": 0.6561180204782389,
+     "similarity": 0.6561180204782389
+    },
+    {
+     "chunk_id": "c7206ca2-59ae-42c3-84d5-253b4acb9e11",
+     "final_score": 0.65468293856993,
+     "similarity": 0.65468293856993
+    },
+    {
+     "chunk_id": "51d3719b-9fe3-4577-9bc1-e60d36a3c0f0",
+     "final_score": 0.6546777497520566,
+     "similarity": 0.6546777497520566
+    }
+   ]
+  },
+  {
+   "item_id": "en-scoped-compound-018",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "af609b64dc1ac32145b7179d5c6a27b36391fc15d8cd3a3e87629d8facac83f3",
+   "candidates": [
+    {
+     "chunk_id": "b61ff532-98fd-4cd6-a257-976bf9a4c54d",
+     "final_score": 0.5850196626747352,
+     "similarity": 0.5850196626747352
+    },
+    {
+     "chunk_id": "62368248-6e97-4d66-868f-407e2432b966",
+     "final_score": 0.5569576922840741,
+     "similarity": 0.5569576922840741
+    },
+    {
+     "chunk_id": "33d753a0-e241-48d1-b33c-aa4ec8c42782",
+     "final_score": 0.5562818247768089,
+     "similarity": 0.5562818247768089
+    },
+    {
+     "chunk_id": "649ca738-596b-4dd0-bd10-5d0a54dfbda8",
+     "final_score": 0.5244154519462442,
+     "similarity": 0.5244154519462442
+    },
+    {
+     "chunk_id": "9e5eb11e-c4c0-472a-b499-7c4f5865be65",
+     "final_score": 0.49617818157391214,
+     "similarity": 0.49617818157391214
+    },
+    {
+     "chunk_id": "8a8c0cb2-7a07-4a20-b924-99048486eabd",
+     "final_score": 0.49557256645834913,
+     "similarity": 0.49557256645834913
+    }
+   ]
+  },
+  {
    "item_id": "en-selective-filter-001",
    "refused": false,
    "refusal_reason": null,
@@ -3040,6 +3610,259 @@
      "chunk_id": "413cdd5e-b52a-4226-a2ca-28ae3a738809",
      "final_score": 0.5061944752666976,
      "similarity": 0.5061944752666976
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-004",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "080095ca8a3e9485fd50d07a22942ad2ec61faadcf9149a4e44d3f5c3ea9c810",
+   "candidates": [
+    {
+     "chunk_id": "39d52d06-4c65-4977-8066-83bf50247fe8",
+     "final_score": 0.6741136513386268,
+     "similarity": 0.6741136513386268
+    },
+    {
+     "chunk_id": "f8686e5a-d1de-46a0-b303-8bf96d25cc47",
+     "final_score": 0.6183432622774372,
+     "similarity": 0.6183432622774372
+    },
+    {
+     "chunk_id": "de961a0a-bf6e-4077-a782-f0e26638f73d",
+     "final_score": 0.6173758918829021,
+     "similarity": 0.6173758918829021
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-005",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "ecac6ff4368954bda1c1a9b33f922b2a1bbb2031bbf0b7f861bd10968aecb3f3",
+   "candidates": [
+    {
+     "chunk_id": "61ba9374-0b62-4ea3-bc3c-158a9880ef22",
+     "final_score": 0.6780015452507384,
+     "similarity": 0.6780015452507384
+    },
+    {
+     "chunk_id": "585a9eee-4b2d-4b6c-89dc-085c549554e3",
+     "final_score": 0.6186376865618498,
+     "similarity": 0.6186376865618498
+    },
+    {
+     "chunk_id": "0b153cc2-ad41-4d24-9c18-f320d83134a7",
+     "final_score": 0.6154341422668336,
+     "similarity": 0.6154341422668336
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-006",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "cb357ecf6d9dfea69ccbe23b7859132eb02ef1d6601a3698fae30bb0d1f7be75",
+   "candidates": [
+    {
+     "chunk_id": "9dc08e1d-4709-451a-abf7-938504c99f15",
+     "final_score": 0.6629510528532874,
+     "similarity": 0.6629510528532874
+    },
+    {
+     "chunk_id": "7d51a391-1e4f-4ad3-9028-5d0757e3aead",
+     "final_score": 0.6059779181427932,
+     "similarity": 0.6059779181427932
+    },
+    {
+     "chunk_id": "c7417447-e2d6-435f-9574-b1e41fb7e166",
+     "final_score": 0.6040995301037889,
+     "similarity": 0.6040995301037889
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-007",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "dc7af88c9989d422eb8345158e79213e9bbead69ef20c337fdb428632cde378d",
+   "candidates": [
+    {
+     "chunk_id": "f3a03450-d34f-4113-8333-2c042298f03b",
+     "final_score": 0.7059626859944705,
+     "similarity": 0.7059626859944705
+    },
+    {
+     "chunk_id": "1c2edc3a-0943-4005-ad50-e8876f296895",
+     "final_score": 0.6437976744054464,
+     "similarity": 0.6437976744054464
+    },
+    {
+     "chunk_id": "3781f57e-43b6-4bf6-8142-4a37ed314cee",
+     "final_score": 0.6398640656390332,
+     "similarity": 0.6398640656390332
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-008",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "22a6932a49616f50602dd110456555393f90fabfa5fcb32def00a3d4157e00f3",
+   "candidates": [
+    {
+     "chunk_id": "de961a0a-bf6e-4077-a782-f0e26638f73d",
+     "final_score": 0.6776975373570566,
+     "similarity": 0.6776975373570566
+    },
+    {
+     "chunk_id": "39d52d06-4c65-4977-8066-83bf50247fe8",
+     "final_score": 0.6223698708570201,
+     "similarity": 0.6223698708570201
+    },
+    {
+     "chunk_id": "f8686e5a-d1de-46a0-b303-8bf96d25cc47",
+     "final_score": 0.6194354253502903,
+     "similarity": 0.6194354253502903
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-009",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "a41b783a70bbe5808e2b2653ba06773a690c73b87710f5adf7fafc5f2967a03b",
+   "candidates": [
+    {
+     "chunk_id": "0b153cc2-ad41-4d24-9c18-f320d83134a7",
+     "final_score": 0.6793861209431498,
+     "similarity": 0.6793861209431498
+    },
+    {
+     "chunk_id": "61ba9374-0b62-4ea3-bc3c-158a9880ef22",
+     "final_score": 0.6213278278498293,
+     "similarity": 0.6213278278498293
+    },
+    {
+     "chunk_id": "585a9eee-4b2d-4b6c-89dc-085c549554e3",
+     "final_score": 0.6186376865618498,
+     "similarity": 0.6186376865618498
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-010",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "5aefac3c36738d2c725f0705462fe467f8a9e24f43bdee07c6cd5929749ce59a",
+   "candidates": [
+    {
+     "chunk_id": "c7417447-e2d6-435f-9574-b1e41fb7e166",
+     "final_score": 0.6668801506423998,
+     "similarity": 0.6668801506423998
+    },
+    {
+     "chunk_id": "9dc08e1d-4709-451a-abf7-938504c99f15",
+     "final_score": 0.6053130736387337,
+     "similarity": 0.6053130736387337
+    },
+    {
+     "chunk_id": "7d51a391-1e4f-4ad3-9028-5d0757e3aead",
+     "final_score": 0.603425408226366,
+     "similarity": 0.603425408226366
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-011",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "afad3df69f9c765577e528f099d82ca1f4bb5ab995e6242def20c560c10b7f75",
+   "candidates": [
+    {
+     "chunk_id": "3781f57e-43b6-4bf6-8142-4a37ed314cee",
+     "final_score": 0.7071721379263596,
+     "similarity": 0.7071721379263596
+    },
+    {
+     "chunk_id": "f3a03450-d34f-4113-8333-2c042298f03b",
+     "final_score": 0.6462915099871331,
+     "similarity": 0.6462915099871331
+    },
+    {
+     "chunk_id": "1c2edc3a-0943-4005-ad50-e8876f296895",
+     "final_score": 0.6437976744054464,
+     "similarity": 0.6437976744054464
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-012",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "883c4f25b4a089eab7747e525e76ad74831688b2a5c21868fd58c184ccc42f48",
+   "candidates": [
+    {
+     "chunk_id": "f8686e5a-d1de-46a0-b303-8bf96d25cc47",
+     "final_score": 0.675292492684087,
+     "similarity": 0.675292492684087
+    },
+    {
+     "chunk_id": "39d52d06-4c65-4977-8066-83bf50247fe8",
+     "final_score": 0.6188865162269498,
+     "similarity": 0.6188865162269498
+    },
+    {
+     "chunk_id": "de961a0a-bf6e-4077-a782-f0e26638f73d",
+     "final_score": 0.6150047871461902,
+     "similarity": 0.6150047871461902
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-013",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "5d0befedf1854c6c40fce9e206280956185c081048c6a2e2e1460ccd20a7295e",
+   "candidates": [
+    {
+     "chunk_id": "585a9eee-4b2d-4b6c-89dc-085c549554e3",
+     "final_score": 0.6794168566962503,
+     "similarity": 0.6794168566962503
+    },
+    {
+     "chunk_id": "61ba9374-0b62-4ea3-bc3c-158a9880ef22",
+     "final_score": 0.6188373750101807,
+     "similarity": 0.6188373750101807
+    },
+    {
+     "chunk_id": "0b153cc2-ad41-4d24-9c18-f320d83134a7",
+     "final_score": 0.6129673536727646,
+     "similarity": 0.6129673536727646
+    }
+   ]
+  },
+  {
+   "item_id": "en-version-compare-014",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "da11bb40221d78a763640244053713ffc2a1b68f52b2e386fbc1b3cbba6073b9",
+   "candidates": [
+    {
+     "chunk_id": "7d51a391-1e4f-4ad3-9028-5d0757e3aead",
+     "final_score": 0.6653358138408406,
+     "similarity": 0.6653358138408406
+    },
+    {
+     "chunk_id": "9dc08e1d-4709-451a-abf7-938504c99f15",
+     "final_score": 0.6053130736387337,
+     "similarity": 0.6053130736387337
+    },
+    {
+     "chunk_id": "c7417447-e2d6-435f-9574-b1e41fb7e166",
+     "final_score": 0.6015548289285552,
+     "similarity": 0.6015548289285552
     }
    ]
   },
@@ -6161,6 +6984,120 @@
    ]
   },
   {
+   "item_id": "it-scoped-compound-007",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "7f10ccecfd0a63621db366c453a01f06edcca2d84623bf00aa81210c555fd15f",
+   "candidates": [
+    {
+     "chunk_id": "e984f8c3-42bb-4c06-8627-8f79c7f7ba7a",
+     "final_score": 0.6662724214899177,
+     "similarity": 0.6662724214899177
+    },
+    {
+     "chunk_id": "d8be3d49-a622-4e99-b0f6-091506a3b279",
+     "final_score": 0.66514952945852,
+     "similarity": 0.66514952945852
+    },
+    {
+     "chunk_id": "2a09662e-ffcb-4924-9660-2579dd8f738f",
+     "final_score": 0.6649725426561679,
+     "similarity": 0.6649725426561679
+    },
+    {
+     "chunk_id": "9ee96a29-e9f8-498e-979e-200e3b1b59ef",
+     "final_score": 0.6241547161255336,
+     "similarity": 0.6241547161255336
+    },
+    {
+     "chunk_id": "e47aa52b-8edf-46fa-a736-4e221938d062",
+     "final_score": 0.6233116496557793,
+     "similarity": 0.6233116496557793
+    },
+    {
+     "chunk_id": "d52ef9e6-a277-45dc-8fc3-536c45fb773c",
+     "final_score": 0.6233116496557793,
+     "similarity": 0.6233116496557793
+    }
+   ]
+  },
+  {
+   "item_id": "it-scoped-compound-008",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "e2821052bb74c96638f86d87f8d99f8d8691a1350d457b1c0c3e07a422c335b6",
+   "candidates": [
+    {
+     "chunk_id": "d85106e7-3a5d-4ede-837d-98160a025035",
+     "final_score": 0.6515724532259475,
+     "similarity": 0.6515724532259475
+    },
+    {
+     "chunk_id": "bbf46ed9-caf4-4ece-9894-023c7ce39281",
+     "final_score": 0.6457515433724322,
+     "similarity": 0.6457515433724322
+    },
+    {
+     "chunk_id": "73f81040-474c-45f1-8942-864f9ea47d71",
+     "final_score": 0.6326263194372933,
+     "similarity": 0.6326263194372933
+    },
+    {
+     "chunk_id": "9251e7e6-df95-4249-b7da-a849ef5db6a8",
+     "final_score": 0.6287503667173986,
+     "similarity": 0.6287503667173986
+    },
+    {
+     "chunk_id": "a5d6e1e4-cbf7-4cb4-a834-e6a41bc5e2b3",
+     "final_score": 0.6287503667173986,
+     "similarity": 0.6287503667173986
+    },
+    {
+     "chunk_id": "6ad46265-ede6-4be2-be41-eb8379a80fb1",
+     "final_score": 0.6227722481926273,
+     "similarity": 0.6227722481926273
+    }
+   ]
+  },
+  {
+   "item_id": "it-scoped-compound-009",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "8895e81b767f802fd997f9776a39b952e5f7745fede9ecf5152301c7f0fce2ad",
+   "candidates": [
+    {
+     "chunk_id": "4d1ff5f3-ec49-48b8-9cd7-b3f06fe3a0fe",
+     "final_score": 0.6614404907419127,
+     "similarity": 0.6614404907419127
+    },
+    {
+     "chunk_id": "d3a6b9e4-881e-4a30-a31b-a8a494455da1",
+     "final_score": 0.6614218729706767,
+     "similarity": 0.6614218729706767
+    },
+    {
+     "chunk_id": "f759dbcc-c4a5-4c18-a4f4-63acff0845b5",
+     "final_score": 0.6581527967818047,
+     "similarity": 0.6581527967818047
+    },
+    {
+     "chunk_id": "38fef1de-6615-41d2-a1b1-a20c7a06caf7",
+     "final_score": 0.6144858914836161,
+     "similarity": 0.6144858914836161
+    },
+    {
+     "chunk_id": "a4617936-614d-4c93-a9b9-44eecde774ae",
+     "final_score": 0.6139094133460248,
+     "similarity": 0.6139094133460248
+    },
+    {
+     "chunk_id": "17125bef-32c6-44c2-bd78-8bfc55f84be2",
+     "final_score": 0.611333158334124,
+     "similarity": 0.611333158334124
+    }
+   ]
+  },
+  {
    "item_id": "it-selective-filter-001",
    "refused": true,
    "refusal_reason": "no_relevant_context",
@@ -6485,6 +7422,75 @@
      "chunk_id": "e7dabc46-2941-442d-8786-9703aed08f52",
      "final_score": 0.515528646315137,
      "similarity": 0.515528646315137
+    }
+   ]
+  },
+  {
+   "item_id": "it-version-compare-004",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "20b4afe91a0d21aa7ba40cc867d2fc627e84ab9bb1e98391413c91f679a32171",
+   "candidates": [
+    {
+     "chunk_id": "8f346f53-7fe0-4584-a26f-2f358fd61127",
+     "final_score": 0.6352000208377859,
+     "similarity": 0.6352000208377859
+    },
+    {
+     "chunk_id": "d185439b-7f50-4fb3-bad1-9adb9d9a76f1",
+     "final_score": 0.5883242031948465,
+     "similarity": 0.5883242031948465
+    },
+    {
+     "chunk_id": "a87913e3-930e-417f-91c4-cb02cb1b32d8",
+     "final_score": 0.5879826860366104,
+     "similarity": 0.5879826860366104
+    }
+   ]
+  },
+  {
+   "item_id": "it-version-compare-005",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "505455b05c8ce8b779c769a4ac89bec80de2b41a2b99f900264f04cdec64d1ad",
+   "candidates": [
+    {
+     "chunk_id": "86a358d4-927b-4f0a-8c9d-700902444957",
+     "final_score": 0.7322587722736088,
+     "similarity": 0.7322587722736088
+    },
+    {
+     "chunk_id": "bc9579dd-1ca4-4d2f-823e-eb1f6c8ccb95",
+     "final_score": 0.684262238056946,
+     "similarity": 0.684262238056946
+    },
+    {
+     "chunk_id": "55b9889c-ef04-459f-8759-341b56795da6",
+     "final_score": 0.6822286331688096,
+     "similarity": 0.6822286331688096
+    }
+   ]
+  },
+  {
+   "item_id": "it-version-compare-006",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "ae0cf5d85b333ac0ff477ffdc70c6c591f47d5fb740c0c1a9c782e91e5aadc1b",
+   "candidates": [
+    {
+     "chunk_id": "1b33a12a-5c67-41e7-851a-e5b852e1dee2",
+     "final_score": 0.7233545577450393,
+     "similarity": 0.7233545577450393
+    },
+    {
+     "chunk_id": "b49d62ba-3962-4a63-a6a3-aa0d26a4d88a",
+     "final_score": 0.6766960006899845,
+     "similarity": 0.6766960006899845
+    },
+    {
+     "chunk_id": "695d48ae-a82d-4c8e-b5af-48ca374799b1",
+     "final_score": 0.672951361292782,
+     "similarity": 0.672951361292782
     }
    ]
   },
@@ -9311,6 +10317,120 @@
    ]
   },
   {
+   "item_id": "zh-scoped-compound-004",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "7cc5e5a434b21c0b345ec611d8415cbb6e87f29a45b5b58906ae361a16bf9433",
+   "candidates": [
+    {
+     "chunk_id": "6ba2fbcf-c79e-408f-975d-4c348aec6bff",
+     "final_score": 0.5761865387352104,
+     "similarity": 0.5761865387352104
+    },
+    {
+     "chunk_id": "1b5a95fa-67a7-4b97-a1ba-14d3e96a47c6",
+     "final_score": 0.5686748705714797,
+     "similarity": 0.5686748705714797
+    },
+    {
+     "chunk_id": "c66d0e60-dfa2-430d-89f3-cf3bec6828ab",
+     "final_score": 0.5540669459760441,
+     "similarity": 0.5540669459760441
+    },
+    {
+     "chunk_id": "4b579fc1-078a-4d4d-8a07-858496481ec2",
+     "final_score": 0.5521028268490495,
+     "similarity": 0.5521028268490495
+    },
+    {
+     "chunk_id": "4d7b1cbf-5c8d-42bf-9796-901d755a648d",
+     "final_score": 0.5464696395573403,
+     "similarity": 0.5464696395573403
+    },
+    {
+     "chunk_id": "3f97eadd-7bc6-4c28-a525-872c742cf60c",
+     "final_score": 0.5445201883781127,
+     "similarity": 0.5445201883781127
+    }
+   ]
+  },
+  {
+   "item_id": "zh-scoped-compound-005",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "40420542498487c94b41a683e80b3f490e9cc34b34ccf73ff98a19f6b66569ac",
+   "candidates": [
+    {
+     "chunk_id": "9e8e79ff-2dd9-465e-a0a4-ffaedb13769b",
+     "final_score": 0.7046350768861049,
+     "similarity": 0.7046350768861049
+    },
+    {
+     "chunk_id": "bdfd5da3-dbb5-47ea-b987-567edf152b93",
+     "final_score": 0.7046350768861049,
+     "similarity": 0.7046350768861049
+    },
+    {
+     "chunk_id": "1766c227-05e1-4bfa-9014-a15a938b39aa",
+     "final_score": 0.7033150759355734,
+     "similarity": 0.7033150759355734
+    },
+    {
+     "chunk_id": "bf1aa05b-7f54-4cd4-969b-06550aeda657",
+     "final_score": 0.6758460788910343,
+     "similarity": 0.6758460788910343
+    },
+    {
+     "chunk_id": "ee6277e9-b779-4656-a82b-8b65122b3d07",
+     "final_score": 0.6758460788910343,
+     "similarity": 0.6758460788910343
+    },
+    {
+     "chunk_id": "cd2761ca-6763-48c4-afef-7611acfced9c",
+     "final_score": 0.674486338393129,
+     "similarity": 0.674486338393129
+    }
+   ]
+  },
+  {
+   "item_id": "zh-scoped-compound-006",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "be8621af44c40d6071b084cb1ada292c15bb9a46c2fb03cc303044b24c3df28d",
+   "candidates": [
+    {
+     "chunk_id": "c22219de-24f8-46e5-82b2-8ccba718fc03",
+     "final_score": 0.6096273013616178,
+     "similarity": 0.6096273013616178
+    },
+    {
+     "chunk_id": "005411a2-0612-4d10-b7f5-8443e6d5a395",
+     "final_score": 0.5846983121065779,
+     "similarity": 0.5846983121065779
+    },
+    {
+     "chunk_id": "736fbbdf-c9c4-4fa1-b99c-4ad2b6a82e3f",
+     "final_score": 0.5838041579431554,
+     "similarity": 0.5838041579431554
+    },
+    {
+     "chunk_id": "f6eb171f-4e29-4bd0-a487-6939e298621c",
+     "final_score": 0.5712327616263594,
+     "similarity": 0.5712327616263594
+    },
+    {
+     "chunk_id": "5f41ad0a-cbac-4851-9584-a5b95dfb7eb5",
+     "final_score": 0.5463753831126141,
+     "similarity": 0.5463753831126141
+    },
+    {
+     "chunk_id": "2b6f68ac-84c7-465b-9a51-03457d9a3891",
+     "final_score": 0.5454454313616842,
+     "similarity": 0.5454454313616842
+    }
+   ]
+  },
+  {
    "item_id": "zh-selective-filter-001",
    "refused": false,
    "refusal_reason": null,
@@ -9627,6 +10747,75 @@
      "chunk_id": "b3f20dad-97f7-4618-95b7-741651039b21",
      "final_score": 0.49533001925441056,
      "similarity": 0.49533001925441056
+    }
+   ]
+  },
+  {
+   "item_id": "zh-version-compare-004",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "928b1d9fd10831a31370b8a77648c16664532b73f3182282e06f34e18eaf7047",
+   "candidates": [
+    {
+     "chunk_id": "2d7f8830-dd71-4b74-8d27-35cbd8ab7006",
+     "final_score": 0.6669550935857164,
+     "similarity": 0.6669550935857164
+    },
+    {
+     "chunk_id": "6a305d2f-543c-4f88-9713-3fadb86c6a39",
+     "final_score": 0.6205925900273853,
+     "similarity": 0.6205925900273853
+    },
+    {
+     "chunk_id": "3b9edea0-785d-49f2-86b0-a859fb19da10",
+     "final_score": 0.6205925715322835,
+     "similarity": 0.6205925715322835
+    }
+   ]
+  },
+  {
+   "item_id": "zh-version-compare-005",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "784fc8bf5847682219f714e2e87e9c6a19385d52f192c835e96e450cbc457164",
+   "candidates": [
+    {
+     "chunk_id": "e00b9ae7-ae1b-48ac-a311-dafa92f24061",
+     "final_score": 0.7350426754380868,
+     "similarity": 0.7350426754380868
+    },
+    {
+     "chunk_id": "8570da82-c500-4c27-9609-2f86119524e6",
+     "final_score": 0.6856677549184345,
+     "similarity": 0.6856677549184345
+    },
+    {
+     "chunk_id": "aa87510b-4410-4068-abf7-a681cbf8cec5",
+     "final_score": 0.6837762405738974,
+     "similarity": 0.6837762405738974
+    }
+   ]
+  },
+  {
+   "item_id": "zh-version-compare-006",
+   "refused": false,
+   "refusal_reason": null,
+   "answer_sha256": "c9f20cd2c4f1668cb04102a2b1e494ab9b511c91772085732639b73fdf37dc55",
+   "candidates": [
+    {
+     "chunk_id": "4fe0bd91-2e31-4a59-83f6-2bb95ca45fe2",
+     "final_score": 0.7009401708561159,
+     "similarity": 0.7009401708561159
+    },
+    {
+     "chunk_id": "e97c6170-93ff-425e-b18d-ef2a1b70c0f3",
+     "final_score": 0.6455586379100516,
+     "similarity": 0.6455586379100516
+    },
+    {
+     "chunk_id": "f5df0562-c80c-430b-ba32-a2fce14db8a4",
+     "final_score": 0.6416867206470107,
+     "similarity": 0.6416867206470107
     }
    ]
   }

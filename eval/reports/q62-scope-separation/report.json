@@ -5,9 +5,9 @@
     "tenant": 3
   },
   "counts": {
-    "answerable": 350,
+    "answerable": 388,
     "cross_lingual": 42,
-    "dev_answerable": 208,
+    "dev_answerable": 237,
     "near_miss": 126,
     "out_of_domain": 6
   },
@@ -19,9 +19,9 @@
         "by_pair": {
           "en->en": 3,
           "it->it": 1,
-          "zh->zh": 8
+          "zh->zh": 12
         },
-        "total": 12
+        "total": 16
       },
       "centroids": 13,
       "cross_lingual_below": {
@@ -30,52 +30,53 @@
       },
       "near_miss_below": {
         "by_language": {
-          "zh": 4
+          "zh": 6
         },
-        "total": 4
+        "total": 6
       },
       "out_of_domain_below": {
         "by_language": {},
         "ids": [],
         "total": 0
       },
-      "threshold": 0.042
+      "threshold": 0.045
     },
     "doc_type": {
       "answerable_below": {
         "by_pair": {
-          "en->en": 3,
-          "zh->zh": 11
+          "en->en": 4,
+          "zh->zh": 12
         },
-        "total": 14
+        "total": 16
       },
       "centroids": 5,
       "cross_lingual_below": {
         "max_over_variants": 0,
-        "original_only": 2
+        "original_only": 3
       },
       "near_miss_below": {
         "by_language": {
           "en": 1,
+          "it": 1,
           "zh": 3
         },
-        "total": 4
+        "total": 5
       },
       "out_of_domain_below": {
         "by_language": {},
         "ids": [],
         "total": 0
       },
-      "threshold": 0.033
+      "threshold": 0.034
     },
     "doc_type_language": {
       "answerable_below": {
         "by_pair": {
           "en->en": 3,
           "it->it": 1,
-          "zh->zh": 10
+          "zh->zh": 12
         },
-        "total": 14
+        "total": 16
       },
       "centroids": 10,
       "cross_lingual_below": {
@@ -84,16 +85,17 @@
       },
       "near_miss_below": {
         "by_language": {
-          "zh": 4
+          "en": 1,
+          "zh": 6
         },
-        "total": 4
+        "total": 7
       },
       "out_of_domain_below": {
         "by_language": {},
         "ids": [],
         "total": 0
       },
-      "threshold": 0.042
+      "threshold": 0.045
     },
     "tenant": {
       "answerable_below": {
@@ -1964,6 +1966,201 @@
     },
     {
       "class": "answerable",
+      "id": "en-scoped-compound-004",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.175,
+        "doc_type": 0.175,
+        "doc_type_language": 0.175,
+        "tenant": 0.089,
+        "tenant_language": 0.08
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-005",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.166,
+        "doc_type": 0.166,
+        "doc_type_language": 0.166,
+        "tenant": 0.078,
+        "tenant_language": 0.074
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-006",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.184,
+        "doc_type": 0.184,
+        "doc_type_language": 0.184,
+        "tenant": 0.062,
+        "tenant_language": 0.065
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-007",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.204,
+        "doc_type": 0.204,
+        "doc_type_language": 0.204,
+        "tenant": 0.091,
+        "tenant_language": 0.095
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-008",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.177,
+        "doc_type": 0.177,
+        "doc_type_language": 0.177,
+        "tenant": 0.081,
+        "tenant_language": 0.075
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-009",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.158,
+        "doc_type": 0.158,
+        "doc_type_language": 0.158,
+        "tenant": 0.075,
+        "tenant_language": 0.07
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-010",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.188,
+        "doc_type": 0.188,
+        "doc_type_language": 0.188,
+        "tenant": 0.069,
+        "tenant_language": 0.072
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-011",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.209,
+        "doc_type": 0.209,
+        "doc_type_language": 0.209,
+        "tenant": 0.085,
+        "tenant_language": 0.086
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-012",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.164,
+        "doc_type": 0.164,
+        "doc_type_language": 0.164,
+        "tenant": 0.079,
+        "tenant_language": 0.071
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-013",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.161,
+        "doc_type": 0.161,
+        "doc_type_language": 0.161,
+        "tenant": 0.084,
+        "tenant_language": 0.078
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-014",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.185,
+        "doc_type": 0.185,
+        "doc_type_language": 0.185,
+        "tenant": 0.069,
+        "tenant_language": 0.067
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-015",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.198,
+        "doc_type": 0.198,
+        "doc_type_language": 0.198,
+        "tenant": 0.082,
+        "tenant_language": 0.087
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-016",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.177,
+        "doc_type": 0.177,
+        "doc_type_language": 0.177,
+        "tenant": 0.095,
+        "tenant_language": 0.087
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-017",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.162,
+        "doc_type": 0.162,
+        "doc_type_language": 0.162,
+        "tenant": 0.077,
+        "tenant_language": 0.074
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-scoped-compound-018",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.183,
+        "doc_type": 0.183,
+        "doc_type_language": 0.183,
+        "tenant": 0.063,
+        "tenant_language": 0.062
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
       "id": "en-selective-filter-001",
       "pair": "en->en",
       "scores": {
@@ -2182,6 +2379,149 @@
         "tenant_language": 0.098
       },
       "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-004",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.069,
+        "doc_type": 0.076,
+        "doc_type_language": 0.064,
+        "tenant": 0.065,
+        "tenant_language": 0.069
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-005",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.092,
+        "doc_type": 0.102,
+        "doc_type_language": 0.092,
+        "tenant": 0.078,
+        "tenant_language": 0.088
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-006",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.093,
+        "doc_type": 0.092,
+        "doc_type_language": 0.093,
+        "tenant": 0.088,
+        "tenant_language": 0.093
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-007",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.106,
+        "doc_type": 0.088,
+        "doc_type_language": 0.105,
+        "tenant": 0.092,
+        "tenant_language": 0.106
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-008",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.076,
+        "doc_type": 0.073,
+        "doc_type_language": 0.071,
+        "tenant": 0.064,
+        "tenant_language": 0.076
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-009",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.091,
+        "doc_type": 0.098,
+        "doc_type_language": 0.091,
+        "tenant": 0.077,
+        "tenant_language": 0.079
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-010",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.09,
+        "doc_type": 0.088,
+        "doc_type_language": 0.09,
+        "tenant": 0.086,
+        "tenant_language": 0.087
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-011",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.093,
+        "doc_type": 0.087,
+        "doc_type_language": 0.092,
+        "tenant": 0.091,
+        "tenant_language": 0.093
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-012",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.068,
+        "doc_type": 0.069,
+        "doc_type_language": 0.063,
+        "tenant": 0.062,
+        "tenant_language": 0.068
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-013",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.089,
+        "doc_type": 0.094,
+        "doc_type_language": 0.089,
+        "tenant": 0.074,
+        "tenant_language": 0.08
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-014",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.089,
+        "doc_type": 0.084,
+        "doc_type_language": 0.089,
+        "tenant": 0.084,
+        "tenant_language": 0.085
+      },
+      "split": "dev"
     },
     {
       "class": "answerable",
@@ -4057,6 +4397,45 @@
     },
     {
       "class": "answerable",
+      "id": "it-scoped-compound-007",
+      "pair": "it->it",
+      "scores": {
+        "d34_all": 0.158,
+        "doc_type": 0.158,
+        "doc_type_language": 0.158,
+        "tenant": 0.116,
+        "tenant_language": 0.138
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "it-scoped-compound-008",
+      "pair": "it->it",
+      "scores": {
+        "d34_all": 0.149,
+        "doc_type": 0.149,
+        "doc_type_language": 0.149,
+        "tenant": 0.096,
+        "tenant_language": 0.105
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "it-scoped-compound-009",
+      "pair": "it->it",
+      "scores": {
+        "d34_all": 0.159,
+        "doc_type": 0.159,
+        "doc_type_language": 0.159,
+        "tenant": 0.091,
+        "tenant_language": 0.1
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
       "id": "it-selective-filter-001",
       "pair": "it->it",
       "scores": {
@@ -4275,6 +4654,45 @@
         "tenant_language": 0.185
       },
       "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "it-version-compare-004",
+      "pair": "it->it",
+      "scores": {
+        "d34_all": 0.215,
+        "doc_type": 0.172,
+        "doc_type_language": 0.206,
+        "tenant": 0.168,
+        "tenant_language": 0.215
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "it-version-compare-005",
+      "pair": "it->it",
+      "scores": {
+        "d34_all": 0.202,
+        "doc_type": 0.194,
+        "doc_type_language": 0.202,
+        "tenant": 0.135,
+        "tenant_language": 0.189
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "it-version-compare-006",
+      "pair": "it->it",
+      "scores": {
+        "d34_all": 0.203,
+        "doc_type": 0.152,
+        "doc_type_language": 0.195,
+        "tenant": 0.153,
+        "tenant_language": 0.203
+      },
+      "split": "dev"
     },
     {
       "class": "answerable",
@@ -6202,6 +6620,45 @@
     },
     {
       "class": "answerable",
+      "id": "zh-scoped-compound-004",
+      "pair": "zh->zh",
+      "scores": {
+        "d34_all": 0.15,
+        "doc_type": 0.15,
+        "doc_type_language": 0.15,
+        "tenant": 0.048,
+        "tenant_language": 0.047
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "zh-scoped-compound-005",
+      "pair": "zh->zh",
+      "scores": {
+        "d34_all": 0.138,
+        "doc_type": 0.138,
+        "doc_type_language": 0.138,
+        "tenant": 0.089,
+        "tenant_language": 0.122
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "zh-scoped-compound-006",
+      "pair": "zh->zh",
+      "scores": {
+        "d34_all": 0.138,
+        "doc_type": 0.138,
+        "doc_type_language": 0.138,
+        "tenant": 0.043,
+        "tenant_language": 0.042
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
       "id": "zh-selective-filter-001",
       "pair": "zh->zh",
       "scores": {
@@ -6420,6 +6877,45 @@
         "tenant_language": 0.09
       },
       "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "zh-version-compare-004",
+      "pair": "zh->zh",
+      "scores": {
+        "d34_all": 0.054,
+        "doc_type": 0.056,
+        "doc_type_language": 0.054,
+        "tenant": 0.06,
+        "tenant_language": 0.051
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "zh-version-compare-005",
+      "pair": "zh->zh",
+      "scores": {
+        "d34_all": 0.068,
+        "doc_type": 0.072,
+        "doc_type_language": 0.064,
+        "tenant": 0.073,
+        "tenant_language": 0.068
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "zh-version-compare-006",
+      "pair": "zh->zh",
+      "scores": {
+        "d34_all": 0.061,
+        "doc_type": 0.058,
+        "doc_type_language": 0.061,
+        "tenant": 0.022,
+        "tenant_language": 0.046
+      },
+      "split": "dev"
     }
   ],
   "measurement": "q62-scope-separation",
@@ -6427,8 +6923,8 @@
   "threshold_rule": "5th percentile (nearest rank, lower) of dev-split answerable, non-cross-lingual scores, per grouping",
   "verdict": {
     "answerable_below": {
-      "doc_type": 14,
-      "doc_type_language": 14
+      "doc_type": 16,
+      "doc_type_language": 16
     },
     "compared": [
       "doc_type_language",
