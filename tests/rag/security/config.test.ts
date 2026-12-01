@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_LAKERA_BASE_URL, readSecurityConfig } from '@/lib/rag/security/config';
+import { DEFAULT_LAKERA_BASE_URL, readSecurityConfig, resetSecurityConfigLogForTests } from '@/lib/rag/security/config';
 
 const BOOLEAN_SWITCHES = [
   ['RAG_CONTEXT_TAGGING', 'contextTagging'],
   ['RAG_INJECTION_PROMPT_GUARD', 'promptGuard'],
   ['RAG_INJECTION_LAKERA', 'lakera'],
   ['RAG_INJECTION_LAKERA_MULTI_TENANT_ACK', 'lakeraMultiTenantAck'],
+  ['RAG_INJECTION_SEMANTIC', 'semantic'],
+  ['RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK', 'semanticMultiTenantAck'],
 ] as const;
 
 const PLACEHOLDER_KEY = 'placeholder-lakera-key-0000000000000000';
@@ -17,6 +19,8 @@ function allText(value: unknown): string {
 describe('readSecurityConfig', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    resetSecurityConfigLogForTests();
   });
 
   it('returns every switch off with an empty environment', () => {
@@ -31,6 +35,9 @@ describe('readSecurityConfig', () => {
       lakeraBaseUrl: 'https://api.lakera.ai',
       lakeraMultiTenantAck: false,
       toolResultGuard: 'off',
+      injectionRuleSet: 'base',
+      semantic: false,
+      semanticMultiTenantAck: false,
       anyNonDefault: false,
       warnings: [],
     });
@@ -48,6 +55,9 @@ describe('readSecurityConfig', () => {
       LAKERA_GUARD_BASE_URL: '',
       RAG_INJECTION_LAKERA_MULTI_TENANT_ACK: 'false',
       RAG_TOOL_RESULT_GUARD: 'off',
+      RAG_INJECTION_RULE_SET: 'base',
+      RAG_INJECTION_SEMANTIC: 'false',
+      RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK: 'false',
     });
     expect(config.anyNonDefault).toBe(false);
     expect(config.warnings).toEqual([]);
@@ -143,10 +153,67 @@ describe('readSecurityConfig', () => {
       { RAG_INJECTION_LAKERA: 'true' },
       { RAG_INJECTION_LAKERA_MULTI_TENANT_ACK: 'true' },
       { RAG_TOOL_RESULT_GUARD: 'tag' },
+      { RAG_INJECTION_RULE_SET: 'layer2' },
+      { RAG_INJECTION_SEMANTIC: 'true' },
+      { RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK: 'true' },
     ];
     for (const source of changed) {
       expect(readSecurityConfig(source).anyNonDefault).toBe(true);
     }
     expect(readSecurityConfig({ RAG_INJECTION_CHECK: 'block' }).anyNonDefault).toBe(false);
+  });
+
+  it('reads the injection rule set: unset, empty and base are base, layer2 is layer2, anything else is base with one warning', () => {
+    for (const source of [{}, { RAG_INJECTION_RULE_SET: '' }, { RAG_INJECTION_RULE_SET: 'base' }, { RAG_INJECTION_RULE_SET: ' base ' }]) {
+      const config = readSecurityConfig(source);
+      expect(config.injectionRuleSet).toBe('base');
+      expect(config.warnings).toEqual([]);
+      expect(config.anyNonDefault).toBe(false);
+    }
+    expect(readSecurityConfig({ RAG_INJECTION_RULE_SET: 'layer2' }).injectionRuleSet).toBe('layer2');
+    for (const raw of ['LAYER2', 'layer3', 'strict']) {
+      const config = readSecurityConfig({ RAG_INJECTION_RULE_SET: raw });
+      expect(config.injectionRuleSet).toBe('base');
+      expect(config.anyNonDefault).toBe(false);
+      expect(config.warnings.map((w) => w.code)).toEqual(['invalid_injection_rule_set']);
+      expect(config.warnings[0]!.message).toContain('RAG_INJECTION_RULE_SET');
+      expect(allText(config.warnings)).not.toContain(raw);
+    }
+  });
+
+  it('the semantic acknowledgement alone sets anyNonDefault and leaves the detector off', () => {
+    const config = readSecurityConfig({ RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK: 'true' });
+    expect(config.semanticMultiTenantAck).toBe(true);
+    expect(config.semantic).toBe(false);
+    expect(config.anyNonDefault).toBe(true);
+    expect(config.warnings).toEqual([]);
+  });
+
+  it('the semantic detector without the injection check warns semantic_needs_injection_check and logs one [RAG Config] line', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (let i = 0; i < 3; i += 1) {
+      const config = readSecurityConfig({ RAG_INJECTION_SEMANTIC: 'true' });
+      expect(config.semantic).toBe(true);
+      expect(config.warnings.map((w) => w.code)).toEqual(['semantic_needs_injection_check']);
+    }
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![0])).toMatch(/^\[RAG Config\] RAG_INJECTION_SEMANTIC /);
+    for (const check of ['flag', 'drop', 'downweight']) {
+      expect(readSecurityConfig({ RAG_INJECTION_SEMANTIC: 'true', RAG_INJECTION_CHECK: check }).warnings).toEqual([]);
+    }
+  });
+
+  it('logs the invalid rule set once and never the value', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    readSecurityConfig({ RAG_INJECTION_RULE_SET: 'unexpected-value' });
+    readSecurityConfig({ RAG_INJECTION_RULE_SET: 'unexpected-value' });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('unexpected-value');
+  });
+
+  it('does not log the Phase 5.1 warnings, as before', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    readSecurityConfig({ RAG_INJECTION_CHECK: 'nope', RAG_TOOL_RESULT_GUARD: 'nope', LAKERA_GUARD_BASE_URL: 'not a url' });
+    expect(warn).not.toHaveBeenCalled();
   });
 });
