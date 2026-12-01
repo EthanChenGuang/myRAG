@@ -157,3 +157,23 @@ describe('runCalcChecks', () => {
     expect(log).not.toHaveBeenCalled();
   });
 });
+
+describe('CR-01: voice replacement of a percent-written number', () => {
+  const blocks: CalcBlock[] = [{ alias: 'S9', text: 'We sold 10 of the 30 units.', language: 'en' }];
+  const share = req([chunk('sold', '10', 'S9'), chunk('total', '30', 'S9')], [{ id: 'r', op: 'divide', args: ['sold', 'total'] }]);
+  const t: CalcTrace = { origin: 'tool', request: share, result: evaluateCalc(share, { aliases: new Set(['S9']) }), anchor_offset: null };
+
+  test('a correct percent gets no replacement', () => {
+    const out = run({ traces: [t], blocks, rawText: 'The share is 33.3% [S9].' });
+    expect(out.checks[0].status).toBe('verified');
+    expect(out.replacement).toBeUndefined();
+  });
+
+  test('a wrong percent is replaced by the percent value, never by the ratio', () => {
+    const raw = 'The share is 25.0% [S9].';
+    const out = run({ traces: [t], blocks, rawText: raw });
+    expect(out.replacement).toBeDefined();
+    const r = out.replacement!;
+    expect(raw.slice(0, r.start) + r.text + raw.slice(r.end)).toBe('The share is 33.3% [S9].');
+  });
+});

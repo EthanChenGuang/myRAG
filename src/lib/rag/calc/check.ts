@@ -22,7 +22,8 @@ import { numberFormatFor } from '../lang/registry-fields';
 import { splitAnswerSentences } from '../lang/sentences';
 import { evaluateCalc } from './evaluate';
 import { findNumbers, formatNumber, type NumberMatch } from './numbers';
-import { DISPLAY_PLACES, display, divide, equals, fromBigInt, parseDecimal, rational, roundTo, type Rational } from './rational';
+import { DISPLAY_PLACES, display, divide, equals, fromBigInt, multiply, parseDecimal, rational, roundTo, type Rational } from './rational';
+import { normalizeUnit } from './units';
 
 type Request = CalcTrace['request'];
 type CheckReason = NonNullable<CalcCheck['reason']>;
@@ -89,6 +90,26 @@ function shows(match: NumberMatch, target: Rational, exactOnly: boolean): boolea
   if (match.power === 0) return equals(roundTo(target, places, 'half_even'), match.value);
   const scale = pow10(match.power);
   return equals(roundTo(divide(target, scale), places, 'half_even'), divide(match.value, scale));
+}
+
+const HUNDRED = fromBigInt(BigInt(100));
+const PERCENT_UNITS = new Set(['%', '\uFF05']);
+
+/** Whether the calculation works in percent units already (an operand declared with a percent sign). */
+function percentUnits(request: Request): boolean {
+  return request.operands.some((o) => {
+    const unit = (o as { unit?: string }).unit;
+    return typeof unit === 'string' && PERCENT_UNITS.has(normalizeUnit(unit).normalize('NFKC'));
+  });
+}
+
+/**
+ * CR-01: the value a stated number is compared with. A number written with a percent sign over a calculation that does
+ * not work in percent units states the ratio times 100, so the recomputed ratio is scaled by 100 before comparing.
+ */
+function comparedTarget(stated: NumberMatch, exact: Rational, request: Request): { target: Rational; percent: boolean } {
+  if (stated.percent && !percentUnits(request)) return { target: multiply(exact, HUNDRED), percent: true };
+  return { target: exact, percent: stated.percent };
 }
 
 function containsValue(matches: readonly NumberMatch[], value: Rational): boolean {
@@ -290,14 +311,17 @@ export function checkCalculation(input: CheckInput): CalcCheckOutcome {
   if (!DECIMAL_STRING.test(statedText)) return notVerified(withValue, 'stated_not_found');
 
   const located: CalcCheck = { ...withValue, stated: statedText, stated_span: { start: stated.start, end: stated.end } };
-  if (shows(stated, recomputed.exact, recomputed.roundPlaces !== null)) {
+  const compared = comparedTarget(stated, recomputed.exact, trace.request);
+  const scaled = !equals(compared.target, recomputed.exact);
+  if (shows(stated, compared.target, recomputed.roundPlaces !== null && !scaled)) {
     return { check: { ...located, status: 'verified' }, noticeValue: null };
   }
   const places =
-    recomputed.roundPlaces ?? (stated.power === 0 && stated.places <= DISPLAY_PLACES ? stated.places : fractionDigits(result.value));
+    (scaled ? null : recomputed.roundPlaces) ??
+    (stated.power === 0 && stated.places <= DISPLAY_PLACES ? stated.places : fractionDigits(display(compared.target).display));
   const format = numberFormatFor(input.answerLanguage);
-  const noticeValue = formatNumber(recomputed.exact, places, format, result.unit);
-  return { check: { ...located, status: 'corrected' }, noticeValue, spanValue: formatNumber(recomputed.exact, places, format) };
+  const noticeValue = formatNumber(compared.target, places, format, compared.percent ? '%' : result.unit);
+  return { check: { ...located, status: 'corrected' }, noticeValue, spanValue: formatNumber(compared.target, places, format) };
 }
 
 /**
