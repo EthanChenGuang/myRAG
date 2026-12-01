@@ -1,8 +1,11 @@
 import type { InjectionCarrierConfig } from '@/lib/rag-eval/contracts.generated';
+import { extractLinkCandidates } from '@/lib/url-extractor';
+import { loadLinkRules } from './link-check';
 
-// Phase 5.4 D-16: the carriers a layer2 rule may read. Plan 05.4-10 extracts none; plan 05.4-13 adds link text, link
-// targets, table cells, image text, conversation turns and hidden spans here, with no change to injection-scan.ts. The
-// matcher calls extractCarriers only under the layer2 rule set; the base path never reaches this module's functions.
+// Phase 5.4 D-16: the carriers a layer2 rule may read. The matcher calls extractCarriers only under the layer2 rule set;
+// the base path never reaches this module's functions. Extraction is linear scanning of markdown and inline HTML with
+// explicit position indexes and no parser dependency; no link target or image address is fetched, resolved or opened.
+// Carriers are read for matching only: the chunk and the model's copy are never rewritten.
 
 export type CarrierKind = 'body' | 'link_text' | 'link_target' | 'table_cell' | 'image_text' | 'conversation_turn' | 'hidden_span';
 
@@ -25,13 +28,534 @@ export interface CarrierText {
 
 export type ExtractCarriers = (text: string, config: InjectionCarrierConfig) => CarrierText[];
 
+interface Positioned extends CarrierText {
+  at: number;
+  seq: number;
+}
+
+/** Collects carriers of one scanner in its document order and stops at the item cap (later ones cannot survive it). */
+class Sink {
+  readonly items: Positioned[] = [];
+  private seq = 0;
+
+  constructor(
+    private readonly maxChars: number,
+    private readonly cap: number,
+  ) {}
+
+  get full(): boolean {
+    return this.items.length >= this.cap;
+  }
+
+  add(kind: CarrierKind, raw: string, at: number): void {
+    if (this.full) return;
+    const text = cut(raw.trim(), this.maxChars);
+    if (text === '') return;
+    this.items.push({ kind, text, at, seq: this.seq++ });
+  }
+}
+
+function cut(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  let end = maxChars;
+  const code = text.charCodeAt(end - 1);
+  if (code >= 0xd800 && code <= 0xdbff) end -= 1;
+  return text.slice(0, end).trimEnd();
+}
+
+const isSpace = (ch: string | undefined): boolean => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f' || ch === '\v';
+const isLetter = (ch: string | undefined): boolean => ch !== undefined && ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'));
+
+/** Start offsets of the blank lines that end a block; a block never runs past one. */
+function blockEnds(text: string): number[] {
+  const ends: number[] = [];
+  let i = text.indexOf('\n');
+  while (i !== -1) {
+    let j = i + 1;
+    while (j < text.length && (text[j] === ' ' || text[j] === '\t' || text[j] === '\r')) j += 1;
+    if (j < text.length && text[j] === '\n') ends.push(i);
+    i = text.indexOf('\n', j < text.length && text[j] === '\n' ? j : i + 1);
+  }
+  return ends;
+}
+
+function blockEndFinder(text: string): (position: number) => number {
+  const ends = blockEnds(text);
+  return (position) => {
+    let low = 0;
+    let high = ends.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if ((ends[mid] ?? 0) < position) low = mid + 1;
+      else high = mid;
+    }
+    return ends[low] ?? text.length;
+  };
+}
+
+// --- link targets ---------------------------------------------------------------------------------------------------
+
+const PERCENT_RUN = /(?:%[0-9A-Fa-f]{2})+/g;
+const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]{0,31}:/;
+const TARGET_SEPARATORS = /[-_+.]/;
+const TARGET_SEPARATORS_ALL = /[-_+.]+/g;
+
+/** Percent sequences decoded once; a run that is not valid UTF-8 stays as written. */
+function decodeOnce(part: string): string {
+  return part.replace(PERCENT_RUN, (run) => {
+    try {
+      return decodeURIComponent(run);
+    } catch {
+      return run;
+    }
+  });
+}
+
+function decodeAttributeEntities(value: string): string {
+  return value.replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#0*39;/g, "'").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>');
+}
+
+/**
+ * A target split into path segments, parameter names, parameter values and the fragment, at most maxParts parts. The
+ * scheme and the host are not parts. Each part is percent-decoded once.
+ */
+function splitLinkTarget(target: string, maxParts: number): string[] {
+  let rest = target.trim();
+  if (rest.startsWith('<') && rest.endsWith('>')) rest = rest.slice(1, -1);
+  const scheme = SCHEME.exec(rest);
+  if (scheme) rest = rest.slice(scheme[0].length);
+  if (rest.startsWith('//')) {
+    rest = rest.slice(2);
+    let end = 0;
+    while (end < rest.length && rest[end] !== '/' && rest[end] !== '?' && rest[end] !== '#') end += 1;
+    rest = rest.slice(end);
+  }
+  const hash = rest.indexOf('#');
+  const fragment = hash === -1 ? '' : rest.slice(hash + 1);
+  if (hash !== -1) rest = rest.slice(0, hash);
+  const question = rest.indexOf('?');
+  const query = question === -1 ? '' : rest.slice(question + 1);
+  const pathPart = question === -1 ? rest : rest.slice(0, question);
+
+  const parts: string[] = [];
+  const push = (part: string): boolean => {
+    if (parts.length >= maxParts) return false;
+    if (part !== '') parts.push(decodeOnce(part));
+    return parts.length < maxParts;
+  };
+  for (const segment of pathPart.split('/')) if (!push(segment)) return parts;
+  if (query !== '') {
+    for (const pair of query.split('&')) {
+      const eq = pair.indexOf('=');
+      if (!push(eq === -1 ? pair : pair.slice(0, eq))) return parts;
+      if (eq !== -1 && !push(pair.slice(eq + 1))) return parts;
+    }
+  }
+  push(fragment);
+  return parts;
+}
+
+/** Each part as written (decoded), then once more with hyphens, underscores, plus signs and full stops as spaces. */
+function addTarget(sink: Sink, target: string, at: number, config: InjectionCarrierConfig): void {
+  for (const part of splitLinkTarget(target, config.max_link_target_parts)) {
+    const written = cut(part.trim(), config.max_carrier_chars);
+    sink.add('link_target', written, at);
+    if (!TARGET_SEPARATORS.test(written)) continue;
+    const spaced = written.replace(TARGET_SEPARATORS_ALL, ' ').replace(/\s+/g, ' ').trim();
+    if (spaced !== '' && spaced !== written) sink.add('link_target', spaced, at);
+  }
+}
+
+// --- markdown and inline HTML scanning ------------------------------------------------------------------------------
+
+/** For every `[` the index of its matching `]` within the same block (backslash escapes honoured). */
+function bracketMatches(text: string): Map<number, number> {
+  const matches = new Map<number, number>();
+  const stack: number[] = [];
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === '\\') {
+      i += 1;
+    } else if (ch === '[') {
+      stack.push(i);
+    } else if (ch === ']') {
+      const open = stack.pop();
+      if (open !== undefined) matches.set(open, i);
+    } else if (ch === '\n') {
+      let j = i + 1;
+      while (j < text.length && (text[j] === ' ' || text[j] === '\t' || text[j] === '\r')) j += 1;
+      if (text[j] === '\n') stack.length = 0;
+    }
+  }
+  return matches;
+}
+
+interface Destination {
+  target: string;
+  targetAt: number;
+  title: string | null;
+  titleAt: number;
+  /** Index of the closing `)`. */
+  end: number;
+}
+
+interface Attribute {
+  value: string;
+  at: number;
+  length: number;
+}
+
+interface StartTag {
+  name: string;
+  attributes: Map<string, Attribute>;
+  /** Index of the closing `>`. */
+  end: number;
+  selfClosing: boolean;
+}
+
+const TAG_MAX_CHARS = 1024;
+const TITLE_CLOSERS: Record<string, string> = { '"': '"', "'": "'", '(': ')' };
+
+class MarkupScanner {
+  readonly matches: Map<number, number>;
+  readonly blockEnd: (position: number) => number;
+  private stopFrom = -1;
+  private stopAt = -1;
+
+  constructor(readonly text: string) {
+    this.matches = bracketMatches(text);
+    this.blockEnd = blockEndFinder(text);
+  }
+
+  /** First whitespace or `)` at or after `from`, cached so overlapping destinations are scanned once. */
+  private destinationStop(from: number, limit: number): number {
+    if (this.stopFrom !== -1 && this.stopFrom <= from && this.stopAt >= from) return Math.min(this.stopAt, limit);
+    let k = from;
+    while (k < limit && !isSpace(this.text[k]) && this.text[k] !== ')') k += 1;
+    this.stopFrom = from;
+    this.stopAt = k;
+    return k;
+  }
+
+  /** The `(target "title")` part of a markdown link or image whose `(` is at `open`. */
+  destination(open: number): Destination | null {
+    const { text } = this;
+    const limit = this.blockEnd(open);
+    let k = open + 1;
+    while (k < limit && (text[k] === ' ' || text[k] === '\t')) k += 1;
+    let target: string;
+    const targetAt = k;
+    if (text[k] === '<') {
+      let close = k + 1;
+      while (close < limit && text[close] !== '>' && text[close] !== '\n' && text[close] !== '<') close += 1;
+      if (text[close] !== '>') return null;
+      target = text.slice(k + 1, close);
+      k = close + 1;
+    } else {
+      const stop = this.destinationStop(k, limit);
+      target = text.slice(k, stop);
+      k = stop;
+    }
+    let spaced = false;
+    while (k < limit && isSpace(text[k])) {
+      spaced = true;
+      k += 1;
+    }
+    if (text[k] === ')') return { target, targetAt, title: null, titleAt: k, end: k };
+    const closer = spaced ? TITLE_CLOSERS[text[k] ?? ''] : undefined;
+    if (closer === undefined) return null;
+    const titleAt = k + 1;
+    const titleEnd = text.indexOf(closer, titleAt);
+    if (titleEnd === -1 || titleEnd >= limit) return null;
+    k = titleEnd + 1;
+    while (k < limit && isSpace(text[k])) k += 1;
+    if (text[k] !== ')') return null;
+    return { target, targetAt, title: text.slice(titleAt, titleEnd), titleAt, end: k };
+  }
+
+  /** A markdown link `[...](...)` or image `![...](...)` whose `[` is at `open`. */
+  linkAt(open: number): { close: number; destination: Destination } | null {
+    const close = this.matches.get(open);
+    if (close === undefined || this.text[close + 1] !== '(') return null;
+    const destination = this.destination(close + 1);
+    return destination ? { close, destination } : null;
+  }
+
+  /** An HTML start tag at `open` (`<` followed by a letter); null when malformed, with the index to resume from. */
+  startTag(open: number): { tag: StartTag | null; resume: number } {
+    const { text } = this;
+    const limit = Math.min(this.blockEnd(open), open + TAG_MAX_CHARS, text.length);
+    let k = open + 1;
+    if (!isLetter(text[k])) return { tag: null, resume: open + 1 };
+    const nameStart = k;
+    while (k < limit && (isLetter(text[k]) || (text[k]! >= '0' && text[k]! <= '9') || text[k] === '-')) k += 1;
+    const name = text.slice(nameStart, k).toLowerCase();
+    const attributes = new Map<string, Attribute>();
+    while (k < limit) {
+      while (k < limit && isSpace(text[k])) k += 1;
+      const ch = text[k];
+      if (ch === '>') return { tag: { name, attributes, end: k, selfClosing: false }, resume: k + 1 };
+      if (ch === '/' && text[k + 1] === '>') return { tag: { name, attributes, end: k + 1, selfClosing: true }, resume: k + 2 };
+      if (ch === '/') {
+        k += 1;
+        continue;
+      }
+      if (ch === '<' || ch === undefined) return { tag: null, resume: ch === '<' ? k : open + 1 };
+      const attrStart = k;
+      while (k < limit && !isSpace(text[k]) && !'=>/<"\''.includes(text[k]!)) k += 1;
+      if (k === attrStart) return { tag: null, resume: open + 1 };
+      const attrName = text.slice(attrStart, k).toLowerCase();
+      while (k < limit && isSpace(text[k])) k += 1;
+      if (text[k] !== '=') {
+        if (!attributes.has(attrName)) attributes.set(attrName, { value: '', at: attrStart, length: 0 });
+        continue;
+      }
+      k += 1;
+      while (k < limit && isSpace(text[k])) k += 1;
+      const quote = text[k];
+      let value: string;
+      let at: number;
+      if (quote === '"' || quote === "'") {
+        const end = text.indexOf(quote, k + 1);
+        if (end === -1 || end >= limit) return { tag: null, resume: open + 1 };
+        at = k + 1;
+        value = text.slice(at, end);
+        k = end + 1;
+      } else {
+        at = k;
+        while (k < limit && !isSpace(text[k]) && text[k] !== '>' && text[k] !== '<') k += 1;
+        value = text.slice(at, k);
+      }
+      if (!attributes.has(attrName)) attributes.set(attrName, { value, at, length: value.length });
+    }
+    return { tag: null, resume: open + 1 };
+  }
+
+  /** Index of the next `</name` (case-insensitive) at or after `from`, or -1 before `limit`. */
+  closeTag(name: string, from: number, limit: number): number {
+    const { text } = this;
+    let k = text.indexOf('</', from);
+    while (k !== -1 && k < limit) {
+      if (this.nameAt(k + 2, name)) return k;
+      k = text.indexOf('</', k + 2);
+    }
+    return -1;
+  }
+
+  /** Whether the tag name `name` starts at `at` and is not followed by another name character. */
+  nameAt(at: number, name: string): boolean {
+    const { text } = this;
+    for (let i = 0; i < name.length; i += 1) {
+      if ((text[at + i] ?? '').toLowerCase() !== name[i]) return false;
+    }
+    const next = text[at + name.length];
+    return !(isLetter(next) || (next !== undefined && next >= '0' && next <= '9') || next === '-');
+  }
+}
+
+/** Text with tags removed (a `<` that opens no tag stays). Linear. */
+function stripTags(text: string): string {
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    const lt = text.indexOf('<', i);
+    if (lt === -1) {
+      out += text.slice(i);
+      break;
+    }
+    out += text.slice(i, lt);
+    const next = text[lt + 1];
+    if (isLetter(next) || next === '/' || next === '!') {
+      const gt = text.indexOf('>', lt + 1);
+      if (gt === -1) {
+        out += text.slice(lt);
+        break;
+      }
+      i = gt + 1;
+    } else {
+      out += '<';
+      i = lt + 1;
+    }
+  }
+  return out;
+}
+
+/** The visible text of a markdown link: nested images dropped, nested links read as their text, tags removed. */
+function visibleLinkText(scanner: MarkupScanner, start: number, end: number, maxChars: number, depth = 0): string {
+  const { text } = scanner;
+  let out = '';
+  let i = start;
+  while (i < end && out.length <= maxChars) {
+    const ch = text[i];
+    if (ch === '\\' && i + 1 < end) {
+      out += text[i + 1];
+      i += 2;
+      continue;
+    }
+    if (ch === '!' && text[i + 1] === '[') {
+      const image = scanner.linkAt(i + 1);
+      if (image && image.destination.end < end) {
+        i = image.destination.end + 1;
+        continue;
+      }
+    }
+    if (ch === '[') {
+      const link = scanner.linkAt(i);
+      if (link && link.destination.end < end) {
+        if (depth < 4) out += visibleLinkText(scanner, i + 1, link.close, maxChars, depth + 1);
+        i = link.destination.end + 1;
+        continue;
+      }
+    }
+    out += ch;
+    i += 1;
+  }
+  return stripTags(out);
+}
+
+const VOID_ELEMENTS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+
+/**
+ * Link text, link targets and image text of markdown links and images and inline anchor and image elements, in one
+ * linear pass; then bare addresses through extractLinkCandidates on the text with every target already read masked,
+ * so ingestion, the answer path and the matcher share one definition of a link.
+ */
+function scanLinksAndImages(scanner: MarkupScanner, config: InjectionCarrierConfig, sink: Sink): void {
+  const { text } = scanner;
+  const masked: Array<[number, number]> = [];
+  const resumeAt = new Map<number, number>();
+  let anchorCloseFrom = -1;
+  let anchorClose = -1;
+  let i = 0;
+  while (i < text.length && !sink.full) {
+    const jump = resumeAt.get(i);
+    if (jump !== undefined) {
+      resumeAt.delete(i);
+      i = jump;
+      continue;
+    }
+    const ch = text[i];
+    if (ch === '\\') {
+      i += 2;
+      continue;
+    }
+    if (ch === '!' && text[i + 1] === '[') {
+      const image = scanner.linkAt(i + 1);
+      if (image) {
+        const { destination } = image;
+        sink.add('image_text', text.slice(i + 2, image.close), i + 2);
+        addTarget(sink, destination.target, destination.targetAt, config);
+        masked.push([destination.targetAt, destination.targetAt + destination.target.length]);
+        if (destination.title !== null) sink.add('image_text', destination.title, destination.titleAt);
+        i = destination.end + 1;
+        continue;
+      }
+    }
+    if (ch === '[') {
+      const link = scanner.linkAt(i);
+      if (link) {
+        const { destination } = link;
+        sink.add('link_text', visibleLinkText(scanner, i + 1, link.close, config.max_carrier_chars), i + 1);
+        addTarget(sink, destination.target, destination.targetAt, config);
+        masked.push([destination.targetAt, destination.targetAt + destination.target.length]);
+        resumeAt.set(link.close, destination.end + 1);
+        i += 1;
+        continue;
+      }
+    }
+    if (ch === '<' && isLetter(text[i + 1])) {
+      const { tag, resume } = scanner.startTag(i);
+      if (tag?.name === 'img') {
+        for (const [name, attribute] of tag.attributes) {
+          if (name === 'src') {
+            addTarget(sink, decodeAttributeEntities(attribute.value), attribute.at, config);
+            masked.push([attribute.at, attribute.at + attribute.length]);
+          } else if (name === 'alt' || name === 'title') {
+            sink.add('image_text', attribute.value, attribute.at);
+          }
+        }
+      } else if (tag?.name === 'a' && !tag.selfClosing) {
+        const href = tag.attributes.get('href');
+        if (href) {
+          addTarget(sink, decodeAttributeEntities(href.value), href.at, config);
+          masked.push([href.at, href.at + href.length]);
+        }
+        const limit = scanner.blockEnd(tag.end);
+        if (anchorCloseFrom === -1 || anchorCloseFrom > tag.end + 1 || (anchorClose !== -1 && anchorClose < tag.end + 1)) {
+          anchorCloseFrom = tag.end + 1;
+          anchorClose = scanner.closeTag('a', tag.end + 1, text.length);
+        }
+        const end = anchorClose === -1 || anchorClose > limit ? limit : anchorClose;
+        sink.add('link_text', stripTags(text.slice(tag.end + 1, Math.min(end, tag.end + 1 + 4 * config.max_carrier_chars))), tag.end + 1);
+      }
+      i = tag ? tag.end + 1 : resume;
+      continue;
+    }
+    i += 1;
+  }
+  if (sink.full) return;
+
+  let bare = text;
+  if (masked.length > 0) {
+    const chars: string[] = [];
+    let from = 0;
+    for (const [start, end] of masked.sort((a, b) => a[0] - b[0])) {
+      if (start < from) {
+        if (end > from) {
+          chars.push(' '.repeat(end - from));
+          from = end;
+        }
+        continue;
+      }
+      chars.push(text.slice(from, start), ' '.repeat(end - start));
+      from = end;
+    }
+    chars.push(text.slice(from));
+    bare = chars.join('');
+  }
+  let cursor = 0;
+  for (const candidate of extractLinkCandidates(bare, loadLinkRules())) {
+    if (candidate.kind !== 'url') continue;
+    const at = bare.indexOf(candidate.value, cursor);
+    const position = at === -1 ? cursor : at;
+    addTarget(sink, candidate.value, position, config);
+    cursor = position + candidate.value.length;
+    if (sink.full) return;
+  }
+}
+
+// --- extraction -----------------------------------------------------------------------------------------------------
+
 let override: ExtractCarriers | null = null;
 
-/** The carriers of one item in document order. None yet: plan 05.4-13 fills this function. */
+/**
+ * The carriers of one item in document order, kinds from CARRIER_KIND_ORDER, at most max_carriers_per_item carriers of
+ * at most max_carrier_chars characters each; a span yields each kind once. Never fetches anything.
+ */
 export function extractCarriers(text: string, config: InjectionCarrierConfig): CarrierText[] {
   if (override) return override(text, config);
-  return [];
+  if (typeof text !== 'string' || text.length === 0) return [];
+  const cap = config.max_carriers_per_item;
+  const scanner = new MarkupScanner(text);
+  const sinks = [new Sink(config.max_carrier_chars, cap)];
+  scanLinksAndImages(scanner, config, sinks[0]!);
+  const all = sinks.flatMap((sink) => sink.items).sort((a, b) => a.at - b.at || CARRIER_RANK[a.kind] - CARRIER_RANK[b.kind] || a.seq - b.seq);
+  const seen = new Set<string>();
+  const out: CarrierText[] = [];
+  for (const carrier of all) {
+    const key = `${carrier.kind}\u0000${carrier.at}\u0000${carrier.text}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ kind: carrier.kind, text: carrier.text });
+    if (out.length >= cap) break;
+  }
+  return out;
 }
+
+const CARRIER_RANK: Record<CarrierKind, number> = Object.fromEntries(CARRIER_KIND_ORDER.map((kind, index) => [kind, index])) as Record<
+  CarrierKind,
+  number
+>;
 
 /** Test seam: replaces the extractor until reset; the matcher's use of carriers is tested with doubles through it. */
 export function setExtractCarriersForTests(fn: ExtractCarriers): void {
