@@ -25,5 +25,5 @@ updated: 2026-12-01
 ## Resolution
 - root_cause: see 06-1-review-high-fixes-SUMMARY.md (one row per finding)
 - fix: H1-H7 fixed with a failing test first; M2 ledger and part of M10 fixed on the same lines
-- verification: pytest fine-tune files 290 passed / 7 skipped; vitest embeddings, canary and rollout 368 passed / 119 skipped; tsc 0 errors; DB tests on PGlite, see SUMMARY
+- verification: pytest fine-tune files 290 passed / 7 skipped; vitest embeddings, canary and rollout 368 passed / 119 skipped; tsc 0 errors; DB tests on PGlite 350 passed / 4 skipped / 0 failed; typecheck:new clean
 - files_changed: eval/src/rag_eval/finetune/{budget,generate,filters,miner,prune,decontam,export,mined,kit}.py; src/lib/rag/embeddings/{finetune-switch,finetune-ops,cli}.ts; src/lib/rag/ingest/reembed/{run,cli}.ts; supabase/migrations/1018_finetune_taint_stops_serving.sql

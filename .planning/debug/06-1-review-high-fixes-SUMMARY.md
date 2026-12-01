@@ -26,8 +26,8 @@ Source: `.planning/phases/06.1-embedding-fine-tuning-pipeline-synthetic-queries-
 ## Verification
 
 - `uv run --directory eval pytest` over the 13 fine-tune files plus `test_feedback_exports.py`: 290 passed, 7 skipped. On origin/main the 9-file fine-tune subset gave 209 passed, 5 skipped. The eval environment also needed `regex` (a sidecar dependency CI gets through `--all-extras`).
-- vitest `tests/rag/embeddings` + `tests/rag/canary` + `tests/rag/eval-run-request-hooks.test.ts`: green (counts in the report).
-- DB tests on PGlite (node --test): finetune-*, rollouts, schema-equality, schema-migrations, search-path, purge coverage and grants (counts in the report).
+- vitest `tests/rag/embeddings`, `tests/rag/canary`, `tests/rag/rollout` and `tests/rag/eval-run-request-hooks.test.ts`: 31 files, 368 passed, 119 skipped.
+- DB tests on PGlite (`node --import tsx --test`, 17 files: finetune-* including the new taint test, rollouts, schema-equality, schema-migrations, definer-search-path, search-path-empty, purge-store-coverage, purge-grants): 354 tests, 350 passed, 0 failed, 4 skipped.
 - `npx next typegen && npx tsc --noEmit -p tsconfig.json`: 0 errors. `npm run typecheck:new`: clean. `ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci --ignore-scripts`: succeeded.
 - `check-rag-boundary`, `check-language-literals`, `check-settings-classification`, `check-zod-isolation`: pass. ESLint on the touched TS files: 0 errors.
 
