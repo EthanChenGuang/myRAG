@@ -9,7 +9,8 @@ The command reads <bundle>/queries.raw.jsonl and queries.test.raw.jsonl (written
 the rules, (d) the LLM answerability judge (D-07d) sees only the surviving (query, chunk) pairs, in batches, under the
 budget meter; a verdict that is not answerable or below `judge_min_confidence` drops the query. Verdicts are cached under
 <bundle>/cache/judge/ keyed by sha256(query|chunk content_hash|prompt_version|model), so a run stopped by the budget
-resumes without calling the judge again for judged pairs. A stopped or incomplete run writes no kept file and no report.
+resumes without calling the judge again for judged pairs. A failed judge call is retried and charged as in `generate`, and
+a run other than --dry-run holds the bundle lock. A stopped or incomplete run writes no kept file and no report.
 (e) Round-trip consistency needs production query vectors and lives in `mine --round-trip-k` (06.1-11): the report
 records round_trip: not_applied. --skip-judge is accepted only with --fixture and is recorded in the report. Stdout,
 stderr and the report carry counts and codes only, never query or chunk text (D-31).
@@ -45,13 +46,20 @@ from rag_eval.finetune.budget import (
     DEFAULT_CHARS_PER_TOKEN,
     Budget,
     BudgetUnenforceable,
+    BundleLocked,
+    SpendLedger,
+    bundle_lock,
     estimate_tokens,
     prices_known,
     project,
 )
 from rag_eval.finetune.concurrency import BudgetedCalls
 from rag_eval.finetune.config import load_finetune_config
-from rag_eval.finetune.decontam import GoldenIndex, load_golden_questions
+from rag_eval.finetune.decontam import (
+    GoldenIndex,
+    golden_paths_for,
+    load_golden_questions,
+)
 from rag_eval.finetune.generate import (
     RAW_FILE,
     TEST_RAW_FILE,
@@ -69,6 +77,7 @@ from rag_eval.finetune.llm import (
     render_judge_items,
 )
 from rag_eval.finetune.textnorm import char_ngrams, containment, jaccard, normalize
+from rag_eval.paths import resolve_cli_path
 
 STYLE_ORDER = ("keyword", "question", "colloquial", "cross_language")
 MAX_QUERY_CHARS = 400
@@ -315,7 +324,8 @@ def _checked_bundle(run_dir: Path):
 
 def apply_rules(candidates: list[_Candidate], chunks_by_key: dict, golden: GoldenIndex, config: FilterConfig) -> None:
     """Sets `reason` on every candidate a rule drops, in the D-07 order: (a) shape/language, (b) verbatim_copy,
-    (c) near_duplicate (per file), then golden_overlap (D-09). A query whose chunk is not in the bundle is
+    (c) near_duplicate (per file, then a train or dev query whose normalised text is also a test query, M9), then
+    golden_overlap (D-09). A query whose chunk is not in the bundle is
     unknown_chunk_ref."""
     for candidate in candidates:
         chunk = chunks_by_key.get((candidate.row.tenant_key, candidate.row.chunk_id))
@@ -331,6 +341,10 @@ def apply_rules(candidates: list[_Candidate], chunks_by_key: dict, golden: Golde
             [c.row for c in survivors], ngram=config.near_dup_ngram, threshold=config.near_dup_jaccard
         ):
             survivors[index].reason = "near_duplicate"
+    test_queries = {normalize(c.row.query) for c in candidates if c.test and c.reason is None}
+    for candidate in candidates:
+        if not candidate.test and candidate.reason is None and normalize(candidate.row.query) in test_queries:
+            candidate.reason = "near_duplicate"
     for candidate in candidates:
         if candidate.reason is None:
             candidate.reason = golden_reason(candidate.row, golden, config)
@@ -435,11 +449,49 @@ def run_filter(
     llm: QueryLLM | None = None,
     config: FinetuneConfig | None = None,
     golden: GoldenIndex | None = None,
+    golden_paths: Sequence[Path] | None = None,
     out: TextIO | None = None,
     err: TextIO | None = None,
 ) -> FilterResult:
+    """A dry run reads only; any other run holds the bundle lock for its whole length (M2)."""
     out = out or sys.stdout
     err = err or sys.stderr
+    kwargs = {
+        "budget_usd": budget_usd,
+        "skip_judge": skip_judge,
+        "fixture": fixture,
+        "dry_run": dry_run,
+        "llm": llm,
+        "config": config,
+        "golden": golden,
+        "golden_paths": golden_paths,
+        "out": out,
+        "err": err,
+    }
+    if dry_run:
+        return _run_filter(run_dir, **kwargs)
+    try:
+        with bundle_lock(Path(run_dir)):
+            return _run_filter(run_dir, **kwargs)
+    except BundleLocked:
+        _print(err, "[Finetune] filter refused: bundle_locked (another run holds this bundle)")
+        return FilterResult(EXIT_FAILED)
+
+
+def _run_filter(
+    run_dir: Path,
+    *,
+    budget_usd: float | None,
+    skip_judge: bool,
+    fixture: bool,
+    dry_run: bool,
+    llm: QueryLLM | None,
+    config: FinetuneConfig | None,
+    golden: GoldenIndex | None,
+    golden_paths: Sequence[Path] | None,
+    out: TextIO,
+    err: TextIO,
+) -> FilterResult:
     config = config or load_finetune_config()
     price = config.prices.judge
     run_dir = Path(run_dir)
@@ -456,7 +508,7 @@ def run_filter(
         return FilterResult(exc.exit_code)
 
     if golden is None:
-        golden = GoldenIndex(load_golden_questions())
+        golden = GoldenIndex(load_golden_questions(golden_paths_for(manifest.tenant_keys, golden_paths)))
     chunks_by_key = {(chunk.tenant_key, chunk.chunk_id): chunk for chunk in chunks}
     candidates = [_Candidate(row, False) for row in raw] + [_Candidate(row, True) for row in test_raw]
     apply_rules(candidates, chunks_by_key, golden, config.filters)
@@ -499,7 +551,7 @@ def run_filter(
 
     if batches:
         try:
-            meter = Budget(budget_usd, price)
+            meter = Budget(budget_usd, price, SpendLedger(run_dir, "filter"))
         except (BudgetUnenforceable, ValueError) as exc:
             _print(err, f"[Finetune] filter refused: {str(exc).split(':')[0]}")
             return FilterResult(EXIT_USAGE)
@@ -535,8 +587,9 @@ def run_filter(
         if judge.budget_stopped:
             _print(
                 err,
-                f"[Finetune] filter stopped: budget spent after {calls} judge calls (spent_usd={meter.spent_usd:.6f}); "
-                "re-run with a larger --budget-usd to resume from the cache",
+                f"[Finetune] filter stopped: budget spent after {calls} judge calls (spent_usd={meter.spent_usd:.6f} "
+                f"cumulative_spent_usd={meter.cumulative_usd:.6f}); --budget-usd caps the cumulative spend on this "
+                "bundle; re-run with a higher cap to resume from the cache",
             )
             return FilterResult(EXIT_BUDGET)
         if invalid:
@@ -576,6 +629,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--fixture", action="store_true", help="fixture run (permits --skip-judge)")
     parser.add_argument("--skip-judge", action="store_true", help="skip the answerability judge (only with --fixture)")
     parser.add_argument("--config", type=Path, default=None, help="finetune.json (default eval/config/finetune.json)")
+    parser.add_argument(
+        "--golden", type=Path, action="append", default=None,
+        help="golden file(s); default fixture + private; the tenants' domain sets are always added",
+    )
     return parser
 
 
@@ -605,4 +662,5 @@ def main(
         llm=llm,
         config=config,
         golden=golden,
+        golden_paths=[resolve_cli_path(path) for path in args.golden] if args.golden else None,
     ).exit_code

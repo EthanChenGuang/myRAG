@@ -3,8 +3,9 @@
 The export refuses unless RAG_FINETUNE is on, takes an explicit tenant list (no "all"), asks
 rag_finetune_consent_for_export for the exact list and purpose before any read, then reads only current, ready rows of each
 listed tenant with the service key, keyset-paged by id. Every row's tenant_key is checked again, so a row of another tenant
-stops the run and nothing is written. The bundle is staged in a private directory and published as <out>/<run_id> only when
-complete. Output and errors carry counts and codes, never chunk text.
+stops the run and nothing is written. Documents that share content, in any listed tenant, take the strictest split of the group
+(M9). The bundle is staged in a private directory and published as <out>/<run_id> only when complete and after consent is
+checked a second time (M3). Output and errors carry counts and codes, never chunk text.
 """
 import argparse
 import hashlib
@@ -33,11 +34,16 @@ from rag_eval.draft.sources import _STORED_PREFIX
 from rag_eval.finetune import bundle
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.decontam import (
+    golden_paths_for,
     golden_test_document_ids,
     golden_test_documents,
     load_golden_items,
 )
-from rag_eval.finetune.split import FT_SPLIT_RULE, assign_document_split
+from rag_eval.finetune.split import (
+    FT_SPLIT_RULE,
+    assign_document_split,
+    unify_duplicate_splits,
+)
 from rag_eval.paths import REPO_ROOT
 
 ENV_LOCAL_PATH = REPO_ROOT / ".env.local"
@@ -344,6 +350,7 @@ class ExportResult:
     documents: int = 0
     chunks: dict[str, int] = field(default_factory=lambda: {split: 0 for split in SPLITS})
     golden_test_documents: int = 0
+    duplicate_split_documents: int = 0
     skipped: dict[str, int] = field(default_factory=dict)
     token_count_estimated: bool = False
 
@@ -379,7 +386,7 @@ def run_export(
 
     source.consent(keys, purpose)
 
-    golden_items = load_golden_items(golden_paths)
+    golden_items = load_golden_items(golden_paths_for(keys, golden_paths))
     forced_names = {name.casefold() for name in golden_test_documents(golden_items)}
     forced_ids = golden_test_document_ids(golden_items)
     count_tokens, estimated = _token_counter()
@@ -436,6 +443,13 @@ def run_export(
                 )
                 result.chunks[split] += 1
         chunks_sha = writer.close()
+        rows, result.duplicate_split_documents = unify_duplicate_splits(
+            bundle.read_jsonl(staging / bundle.CHUNKS_FILE, ExportedChunk)
+        )
+        if result.duplicate_split_documents:
+            chunks_sha = bundle.write_jsonl(staging / bundle.CHUNKS_FILE, rows, ExportedChunk)
+        result.chunks = {split: sum(1 for row in rows if row.split == split) for split in SPLITS}
+        del rows
         manifest = DatasetManifest(
             run_id=run_id,
             purpose=purpose,
@@ -447,6 +461,7 @@ def run_export(
             created_at=_now(),
         )
         bundle.write_manifest(staging, manifest)
+        source.consent(keys, purpose)
         if final_dir.exists():
             raise ExportRefused("run_exists", detail="the run directory already exists")
         os.rename(staging, final_dir)
@@ -464,7 +479,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--out", type=Path, default=None, help="bundle root (default eval/out/finetune)")
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--source-dir", type=Path, default=None, help="fixture mode: a directory under eval/fixtures/")
-    parser.add_argument("--golden", type=Path, action="append", default=None, help="golden file(s); default fixture + private")
+    parser.add_argument("--golden", type=Path, action="append", default=None, help="golden file(s); default fixture + private; the tenants' domain sets are always added")
     parser.add_argument("--batch-rows", type=int, default=None)
     parser.add_argument("--config", type=Path, default=None)
     return parser
@@ -474,7 +489,8 @@ def _print_result(result: ExportResult) -> None:
     chunks = " ".join(f"{split}={result.chunks[split]}" for split in SPLITS)
     print(
         f"[Finetune] export run_id={result.run_dir.name} tenants={result.tenants} documents={result.documents} "
-        f"chunks {chunks} golden_test_documents={result.golden_test_documents}"
+        f"chunks {chunks} golden_test_documents={result.golden_test_documents} "
+        f"duplicate_split_documents={result.duplicate_split_documents}"
     )
     if result.skipped:
         print("[Finetune] skipped " + " ".join(f"{reason}={count}" for reason, count in sorted(result.skipped.items())))

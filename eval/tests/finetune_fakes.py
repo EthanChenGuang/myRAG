@@ -11,6 +11,7 @@ from rag_sidecar.contracts.finetune import (
 
 from rag_eval.finetune.llm import (
     GenerationRequest,
+    LLMOutputInvalid,
     GenerationResult,
     JudgeItem,
     JudgeResult,
@@ -60,6 +61,7 @@ class FakeQueryLLM:
         unknown_refs: int = 0,
         wrong_language: bool = False,
         usage_override: Usage | None = None,
+        truncate_above: int | None = None,
     ):
         self.generator_model = generator_model
         self.judge_model = judge_model
@@ -72,10 +74,13 @@ class FakeQueryLLM:
         self.unknown_refs = unknown_refs
         self.wrong_language = wrong_language
         self.usage_override = usage_override
+        self.truncate_above = truncate_above
 
     def submit_queries(self, request: GenerationRequest) -> GenerationResult:
         self.generate_calls += 1
         self.requests.append(request)
+        if self.truncate_above is not None and len(request.chunks) > self.truncate_above:
+            raise LLMOutputInvalid("truncated", self.usage_override or Usage(input_tokens=100, output_tokens=8000))
         items: list[SyntheticQuery] = []
         for chunk in request.chunks:
             for style in request.styles:

@@ -699,3 +699,32 @@ def test_probe_set_embeds_each_probe_with_the_prompt_of_its_role():
         assert np.allclose(probe.vectors[index], expected, atol=1e-6), index
     assert getattr(contracts, "PROBE_ROLES", None) == roles
     assert tuple(getattr(probe, "roles", ())) == roles
+
+
+def test_h3_kit_refuses_a_train_row_on_the_document_of_a_held_out_mined_pair(tmp_path):
+    from rag_eval.finetune import mined
+
+    run_dir = make_bundle(tmp_path)
+    train_row = _rows(run_dir / TRAIN_NTUPLE_FILE)[0]
+    chunks = {r["chunk_id"]: r for r in _rows(run_dir / bundle.CHUNKS_FILE)}
+    positive = chunks[train_row["positive_chunk_id"]]
+    held = FinetunePair(
+        pair_id="mined:10000000-0000-4000-8000-000000000001",
+        tenant_key=positive["tenant_key"],
+        language="en",
+        positive_language="en",
+        anchor="which entry is held out",
+        positive_chunk_id=positive["chunk_id"],
+        positive=positive["text"],
+        negatives=[],
+        source="mined",
+        split="test",
+        weight=2,
+    )
+    manifest = bundle.read_manifest(run_dir)
+    files = {**manifest.files, mined.PAIRS_FILE: bundle.write_jsonl(run_dir / mined.PAIRS_FILE, [held], FinetunePair)}
+    bundle.write_manifest(run_dir, manifest.model_copy(update={"files": files}))
+    with pytest.raises(kit.KitRefused) as exc:
+        build(run_dir, tmp_path)
+    assert exc.value.code == "held_out_document_in_train"
+    assert not (tmp_path / "kit").exists()

@@ -269,6 +269,7 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
   } catch (error) {
     if (error instanceof run.ReembedInputError) {
       io.err(`[Re-embed] ${error.code}`);
+      if (error.code === 'finetune_off') io.err('[Re-embed] RAG_FINETUNE is off: a fine-tune slot (ft-a-1024, ft-b-1024) is not backfilled; set RAG_FINETUNE=on to use it.');
       return 2;
     }
     if (error instanceof ReembedWriterError) {

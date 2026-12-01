@@ -22,7 +22,6 @@ from rag_sidecar.contracts.finetune import (
 
 from rag_eval.corpus import load_corpus
 from rag_eval.finetune import cli, pipeline
-from rag_eval.finetune.export import fixture_export_documents
 from rag_eval.finetune.decontam import (
     FIXTURE_GOLDEN_PATH,
     GoldenIndex,
@@ -30,6 +29,7 @@ from rag_eval.finetune.decontam import (
     load_golden_items,
     load_golden_questions,
 )
+from rag_eval.finetune.export import fixture_export_documents
 from rag_eval.paths import REPO_ROOT
 
 CORPUS_DIR = REPO_ROOT / "eval" / "fixtures" / "corpus"
