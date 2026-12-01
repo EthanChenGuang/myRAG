@@ -42,6 +42,8 @@ export interface TaintedSlot {
   versionId: string;
   active: boolean;
   rollbackTarget: boolean;
+  /** The slot profile's status after the revoke; migration 1018 moves a backfilling slot of a tainted version to available. */
+  status: string;
 }
 
 export type GrantResult = { ok: true; tenantKey: string; scope: string; taintedVersions: string[] } | FinetuneRefusal;
@@ -156,6 +158,7 @@ export async function revokeConsent(tenantKey: string, actor: string): Promise<R
       versionId: version.id,
       active: active?.id === version.boundSlot,
       rollbackTarget: active?.previousActiveId === version.boundSlot,
+      status: profiles.find((profile) => profile.id === version.boundSlot)?.status ?? 'unknown',
     }));
   const tainted = [...new Set([...outcome.taintedVersions, ...versions.map((version) => version.id)])].sort();
   const artifactUris = versions.map((version) => version.artifactUri).filter((uri): uri is string => uri !== null);

@@ -369,8 +369,12 @@ async function runFinetuneCommand(parsed: FinetuneParsedArgs, io: CliIo, deps: E
           if (slot.active) {
             io.out(`[Embedding] warning: ${slot.versionId} is bound to ${slot.slot}, the ACTIVE profile: it keeps serving until you roll back`);
             io.out('[Embedding] next: npm run rag:embedding -- rollback');
+          } else if (slot.status === 'backfilling') {
+            io.out(`[Embedding] warning: ${slot.versionId} is bound to ${slot.slot}, which is still backfilling: new chunks and rollout queries still use it`);
+            io.out(`[Embedding] next: apply migration 1018, then npm run rag:embedding -- set-status ${slot.slot} available`);
           } else {
             io.out(`[Embedding] ${slot.versionId} is bound to ${slot.slot}; its evidence was dropped, so it cannot be activated`);
+            io.out(`[Embedding] ${slot.slot} is ${slot.status}: dual-writes, running re-embeds and rollouts of it were stopped`);
             if (slot.rollbackTarget) io.out('[Embedding] next: npm run rag:embedding -- ft-release-rollback --ack drop-rollback');
           }
           io.out(`[Embedding] next: npm run rag:embedding -- ft-clear ${slot.slot}`);
@@ -391,6 +395,11 @@ async function runFinetuneCommand(parsed: FinetuneParsedArgs, io: CliIo, deps: E
         }
         if (activeTainted.length > 0) {
           io.err(`[Embedding] revoked, but the ACTIVE profile serves a tainted version (${activeTainted.map((slot) => slot.versionId).join(', ')}): roll back now`);
+          return 1;
+        }
+        const backfillingTainted = result.slots.filter((slot) => slot.status === 'backfilling');
+        if (backfillingTainted.length > 0) {
+          io.err(`[Embedding] revoked, but a tainted version's slot is still backfilling (${backfillingTainted.map((slot) => slot.slot).join(', ')}): stop it now`);
           return 1;
         }
         return code === 0 ? 0 : 1;
