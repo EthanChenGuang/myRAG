@@ -191,6 +191,32 @@ def compound(hits: list[tuple[int, int]]) -> list[dict]:
     return [subq(f"{lang}-compound-00{n}", lang, *hits[i]) for i, (lang, n) in enumerate([("en", 1), ("it", 1), ("zh", 1), ("en", 2)])]
 
 
+VS_ARMS = ("vs-single-pass", "vs-decompose", "vs-completeness", "vs-subq-filters")
+# 06.2-49: the first `level` of n gated en items per target find every sub-question, the rest none.
+VS_LEVELS = {"vs-single-pass": 1, "vs-decompose": 4, "vs-completeness": 7, "vs-subq-filters": 10}
+
+
+def target_items(level: int, n: int = 10, total: int = 2, categories=("scoped_compound", "version_compare")) -> list[dict]:
+    rows = []
+    for category in categories:
+        for i in range(n):
+            hit = total if i < level else 0
+            rows.append(
+                item(
+                    f"en-{category.replace('_', '-')}-9{i:02d}",
+                    category=category,
+                    span_count=total,
+                    spans_hit_at_5=hit,
+                    spans_hit_at_10=hit,
+                    first_hit_rank=1 if hit else None,
+                    subq_total=total,
+                    subq_hit_at_5=hit,
+                    subq_hit_at_10=hit,
+                )
+            )
+    return rows
+
+
 def arms(root: Path, **overrides) -> list[Path]:
     """A full synthetic set where every switch is eligible; overrides replace one arm's items or traces."""
     weak = compound([(0, 1), (1, 1), (0, 0), (1, 1)])
@@ -212,10 +238,14 @@ def arms(root: Path, **overrides) -> list[Path]:
         "routing": (plain + weak, default_traces(plain + weak, {**BASE_LATENCY, "generation": 50.0}, model_route={"tier": "fast", "rule": "simple_lookup", "selection": "auto"})),
         "voice-no-translate": (xl_off, default_traces(xl_off, voice)),
         "voice-translate": (xl_on, default_traces(xl_on, {**voice, "translate": 120.0})),
+        **{name: (plain + target_items(level), None) for name, level in VS_LEVELS.items()},
     }
     spec.update(overrides)
     paths = []
-    for name, (items, traces) in spec.items():
+    for name, arm in spec.items():
+        if arm is None:
+            continue
+        items, traces = arm
         if name == "single-pass" and traces is None:
             traces = default_traces(items, {**BASE_LATENCY, "generation": 200.0})
         paths.append(write_arm(root, name, items, traces))
@@ -706,3 +736,48 @@ def test_r8_counts_per_pair_are_reported_for_voice_arms(tmp_path):
     assert code == 0
     report = json.loads((out / "report.json").read_text(encoding="utf-8"))
     assert report["arms"]["voice-translate-floor"]["r8_items_by_pair"] == {"dominant_unanswerable:en": 20, "pair:en->zh": 3}
+
+
+# ---------- 06.2-49: rule subq_vs (06.2-49-GATES.md section C), version-scope pairs with the base pair as guard
+
+
+def letter(rec: QueryAdditionsDecisionRecord, name: str):
+    return next(check for check in rec.d31_checklist if check.letter == name)
+
+
+def test_letter_b_passes_on_the_version_scope_pair_with_both_targets_at_ten(tmp_path):
+    code, out, decision = run_tool(tmp_path, arms(tmp_path / "runs"))
+    assert code == 0
+    b = letter(record(decision), "b")
+    assert b.passed is True, b.evidence
+    assert "q62-vs-completeness vs q62-vs-single-pass" in b.evidence
+    assert "q62-completeness vs q62-single-pass" in b.evidence
+    assert "category:scoped_compound n=10/10" in b.evidence and "category:version_compare n=10/10" in b.evidence
+    assert "q62-vs-subq-filters vs q62-vs-single-pass" in b.evidence
+    assert compare_main(["query-additions", "--check", str(decision), "--out", str(out)]) == 0
+
+
+def test_letter_b_without_the_vs_completeness_arm_is_not_measured(tmp_path):
+    code, _, decision = run_tool(tmp_path, arms(tmp_path / "runs", **{"vs-completeness": None}))
+    assert code == 0
+    b = letter(record(decision), "b")
+    assert b.passed is False
+    assert "not_measured" in b.evidence and "q62-vs-completeness" in b.evidence
+
+
+def test_letter_b_does_not_read_the_base_pair_as_deciding(tmp_path):
+    # Base completeness vs single-pass improves, the version-scope pair is flat: letter b fails.
+    flat = GENERAL + NO_ANSWER + target_items(1)
+    _, _, decision = run_tool(tmp_path, arms(tmp_path / "runs", **{"vs-completeness": (flat, None)}))
+    b = letter(record(decision), "b")
+    assert b.passed is False
+    assert "improved none" in b.evidence
+
+
+def test_vs_arm_directories_are_known_arms(tmp_path):
+    code, out, _ = run_tool(tmp_path, arms(tmp_path / "runs"))
+    assert code == 0
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert report["ignored_runs"] == []
+    assert set(VS_ARMS) <= set(report["arms"])
+    assert set(VS_ARMS) <= qa.KNOWN_ARMS
