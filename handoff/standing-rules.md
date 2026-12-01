@@ -181,3 +181,6 @@ Still requires the owner in person (queue these for the morning):
 # Owner attention (owner, 2026-12-01 ~11:15Z, in person, orchestrator session)
 - Owner: "下一个继续让我做的时候，在这里告诉我，我只看你的消息，其他的 sub agents 你和他们对话。"
 - The owner reads only the orchestrator session. The orchestrator talks to all children. When a child needs the owner's own typed start (paid / site-write guard), the orchestrator tells the owner in this session exactly: which session (title), what to type, why, cost. Children must not wait silently for the owner: they report "waiting for owner start: <exact phrase>" to the orchestrator.
+
+# Release gate / nightly stop (owner, 2026-12-01 ~12:15Z, in person)
+- Owner: all release gate and nightly runs stay stopped until the owner says to start again. Verified 12:15Z: nightly.yml, rag-release-gate.yml, judge-calibration.yml on main are workflow_dispatch only (no schedule/push); last runs 11-28/11-29 (before the change), none since. No session may dispatch them; every brief keeps "no release gate, no nightly".
