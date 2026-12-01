@@ -434,3 +434,5 @@ Download of the 386 PDFs of the drawn subset from the agency's public open-data 
 | 2026-12-01T07:29:57Z | rag:embedding ft-consent grant (training tenant, scope deployment, ref owner-D35-2026-11-29) | write: one consent row | 1 | exit 0 |
 | 2026-12-01T07:30:22Z | rag_eval.finetune export (training tenant, purpose private) | read | documents 372, chunks 9847 | exit 0 |
 | 2026-12-01T07:31Z | GET rest/v1/documents (training organisation, ids and file names for the train-role check) | read | rows 469 | 200 |
+| 2026-12-01T09:39:13Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/manifest.json | 6bc97d9fcc9993e0fe1a5e105fdda7506a082ec869449a7e0a44bd9d96804124 | 200 |
+| 2026-12-01T09:39:17Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/chunks.jsonl | e112c065de9d9fe942f66ec2fc8d09ddfd0e9a44d25bf13da8e5716b6e8d9e6c | 200 |
