@@ -450,3 +450,5 @@ Download of the 386 PDFs of the drawn subset from the agency's public open-data 
 | 2026-12-01T09:40:34Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/logs/export.v1.txt | 487ccda50bde5b91805994d31185a29ca490dc007c31af8b6815e6068053bfcc | 200 |
 | 2026-12-01T10:17:50Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/progress/generate/20261201T101749Z/cache.tar.gz | 7d22ffd94ef1e1fadd7ddaf13a56cf448671e3e03f157fc829115f208fd6b9a1 | 200 |
 | 2026-12-01T10:17:50Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/progress/generate/20261201T101749Z/tool.log | 7c7e3e1cbe91cfd76f372fc491a8ea4f16bff8f3243e10650197bdc066aa7122 | 200 |
+| 2026-12-01T10:25:05Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/progress/generate/20261201T102504Z/cache.tar.gz | 00cd932b4a34eb8bbcd8ae95254c7f3fe946215686b41f5d92e21850ede0ad4f | 200 |
+| 2026-12-01T10:25:05Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/progress/generate/20261201T102504Z/tool.log | f82fd7f1f140ced8d92d727857f3a7d0bb16bb8b34fce36efc0c70015e45eff5 | 200 |
