@@ -5,9 +5,9 @@
     "tenant": 3
   },
   "counts": {
-    "answerable": 341,
+    "answerable": 350,
     "cross_lingual": 42,
-    "dev_answerable": 204,
+    "dev_answerable": 208,
     "near_miss": 126,
     "out_of_domain": 6
   },
@@ -2146,6 +2146,45 @@
     },
     {
       "class": "answerable",
+      "id": "en-version-compare-001",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.054,
+        "doc_type": 0.053,
+        "doc_type_language": 0.052,
+        "tenant": 0.054,
+        "tenant_language": 0.054
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-002",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.045,
+        "doc_type": 0.039,
+        "doc_type_language": 0.045,
+        "tenant": 0.035,
+        "tenant_language": 0.037
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "en-version-compare-003",
+      "pair": "en->en",
+      "scores": {
+        "d34_all": 0.098,
+        "doc_type": 0.098,
+        "doc_type_language": 0.097,
+        "tenant": 0.1,
+        "tenant_language": 0.098
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
       "id": "it-ambiguous-001",
       "pair": "it->it",
       "scores": {
@@ -4195,6 +4234,45 @@
         "doc_type_language": 0.072,
         "tenant": 0.01,
         "tenant_language": 0.014
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "it-version-compare-001",
+      "pair": "it->it",
+      "scores": {
+        "d34_all": 0.214,
+        "doc_type": 0.193,
+        "doc_type_language": 0.207,
+        "tenant": 0.202,
+        "tenant_language": 0.214
+      },
+      "split": "dev"
+    },
+    {
+      "class": "answerable",
+      "id": "it-version-compare-002",
+      "pair": "it->it",
+      "scores": {
+        "d34_all": 0.212,
+        "doc_type": 0.188,
+        "doc_type_language": 0.207,
+        "tenant": 0.194,
+        "tenant_language": 0.212
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "it-version-compare-003",
+      "pair": "it->it",
+      "scores": {
+        "d34_all": 0.185,
+        "doc_type": 0.156,
+        "doc_type_language": 0.178,
+        "tenant": 0.155,
+        "tenant_language": 0.185
       },
       "split": "test"
     },
@@ -6303,6 +6381,45 @@
         "tenant_language": 0.007
       },
       "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "zh-version-compare-001",
+      "pair": "zh->zh",
+      "scores": {
+        "d34_all": 0.07,
+        "doc_type": 0.051,
+        "doc_type_language": 0.07,
+        "tenant": 0.034,
+        "tenant_language": 0.07
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "zh-version-compare-002",
+      "pair": "zh->zh",
+      "scores": {
+        "d34_all": 0.078,
+        "doc_type": 0.059,
+        "doc_type_language": 0.078,
+        "tenant": 0.027,
+        "tenant_language": 0.078
+      },
+      "split": "test"
+    },
+    {
+      "class": "answerable",
+      "id": "zh-version-compare-003",
+      "pair": "zh->zh",
+      "scores": {
+        "d34_all": 0.09,
+        "doc_type": 0.076,
+        "doc_type_language": 0.087,
+        "tenant": 0.06,
+        "tenant_language": 0.09
+      },
+      "split": "dev"
     }
   ],
   "measurement": "q62-scope-separation",

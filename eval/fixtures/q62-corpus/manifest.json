@@ -1,5 +1,5 @@
 {
-  "description": "Synthetic Phase 6.2 fixture documents for the isolated q62 tenant: two scope dimensions with invented values, one invented term per language whose required translation appears in another language's document, and passages adjacent to an off-domain topic that no fixture document covers.",
+  "description": "Synthetic Phase 6.2 fixture documents for the isolated q62 tenant: two scope dimensions with invented values, one invented term per language whose required translation appears in another language's document, passages adjacent to an off-domain topic that no fixture document covers, and one rule document per language in two versions with distinct effective dates (version_compare).",
   "vocabulary": [
     { "dimension": "region", "value": "zone-oriel", "label": "Zone Oriel" },
     { "dimension": "region", "value": "zone-pallas", "label": "Zone Pallas" },
@@ -18,5 +18,13 @@
     { "canonical": "modulo velmora", "variants": ["velmora card"], "language": "en", "target_language": "it" },
     { "canonical": "泰索登记簿", "variants": ["registro tessaro"], "language": "it", "target_language": "zh" },
     { "canonical": "lanxu slip", "variants": ["蓝序单"], "language": "zh", "target_language": "en" }
-  ]
+  ],
+  "effective_dates": {
+    "en/q62-version-policy.v1.en.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "en/q62-version-policy.v2.en.md": { "from": "2025-01-01", "to": null },
+    "it/q62-version-policy.v1.it.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "it/q62-version-policy.v2.it.md": { "from": "2025-01-01", "to": null },
+    "zh/q62-version-policy.v1.zh.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "zh/q62-version-policy.v2.zh.md": { "from": "2025-01-01", "to": null }
+  }
 }

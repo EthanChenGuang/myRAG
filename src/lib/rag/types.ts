@@ -417,6 +417,11 @@ export interface RetrievalResult {
   status: RetrievalStatus;
   reason: string;
   candidates: Candidate[];
+  /**
+   * Eval only (04.4-25): the voice branch's reranked final list, built only for the eval route's voice entry (`evalEntry`);
+   * absent everywhere else, so `candidates` stays [] for voice and no other reader sees it.
+   */
+  voiceRankCandidates?: Candidate[];
   context: string;
   usedDocuments: UsedDocument[];
   sourceImages: SourceImage[];

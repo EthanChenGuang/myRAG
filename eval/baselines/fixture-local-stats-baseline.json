@@ -1,5 +1,5 @@
 {
-  "corpus_sha256": "515b76b30795daaab1452e62431790b4607cf4a0d9408b6ae74ffa692c276d23",
+  "corpus_sha256": "d26f5f1e91a9c4d01dab553e87d8dc5ef4d14a92fecf5c73266941369f5ea19d",
   "deployment_mode": "single-tenant",
   "embedder_id": "fixture-ngram",
   "embedder_source_sha256": "569156a98ef50469ce7ada4e6ee3c1c22182035c7ce6aa46b8d0bc5b200fc7ad",
@@ -11,9 +11,9 @@
       "approved"
     ]
   },
-  "golden_manifest_sha256": "befcdd2b257db1df676b7add8d897bf84deb7a2f23acb6980caa87c2e547a3d4",
-  "golden_set_version": 11,
-  "golden_sha256": "04a242609f896eb8b901503391519bdd1fdc36f95ad920cdba86c71eaf0b5341",
+  "golden_manifest_sha256": "8b41e13c17b40ee687638499480ff6a3c8bceed44b6a6c56061ddd18c44f8c4b",
+  "golden_set_version": 13,
+  "golden_sha256": "58ef605d4c33f38a881348a89a90be899874856cc240d9f0aa35d750fa4e592e",
   "items": {
     "en-ambiguous-001": {
       "correct_refusal_rate": [
@@ -742,6 +742,924 @@
         1.0,
         1.0,
         1.0
+      ]
+    },
+    "en-dom-no-answer-001": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-002": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-003": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-004": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-005": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-006": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-007": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-008": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-009": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-010": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-011": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-012": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-013": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-014": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-015": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-016": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-017": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-018": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-019": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-020": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-021": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-022": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-023": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-024": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-025": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-026": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-027": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-028": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-029": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-030": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-031": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-032": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-033": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "en-dom-no-answer-034": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
       ]
     },
     "en-duplicate-flood-001": {
@@ -3747,6 +4665,147 @@
         0.0
       ]
     },
+    "en-version-compare-001": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "en-version-compare-002": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "en-version-compare-003": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
     "it-ambiguous-001": {
       "correct_refusal_rate": [
         null,
@@ -4474,6 +5533,924 @@
         1.0,
         1.0,
         1.0
+      ]
+    },
+    "it-dom-no-answer-001": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-002": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-003": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-004": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-005": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-006": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-007": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-008": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-009": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-010": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-011": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-012": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-013": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-014": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-015": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-016": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-017": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-018": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-019": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-020": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-021": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-022": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-023": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-024": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-025": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-026": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-027": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-028": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-029": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-030": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-031": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-032": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-033": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
+      ]
+    },
+    "it-dom-no-answer-034": {
+      "correct_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "false_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "mrr": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_10": [
+        null,
+        null,
+        null
+      ],
+      "recall_at_5": [
+        null,
+        null,
+        null
       ]
     },
     "it-duplicate-flood-001": {
@@ -7674,6 +9651,147 @@
         0.0
       ]
     },
+    "it-version-compare-001": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "it-version-compare-002": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "it-version-compare-003": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
     "xl-dom-en-zh-001": {
       "correct_refusal_rate": [
         null,
@@ -7729,6 +9847,60 @@
       ]
     },
     "xl-dom-en-zh-003": {
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mrr": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "xl-dom-en-zh-004": {
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mrr": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "xl-dom-en-zh-005": {
       "correct_refusal_rate": [
         null,
         null,
@@ -12512,6 +14684,147 @@
         1.0,
         1.0
       ]
+    },
+    "zh-version-compare-001": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "zh-version-compare-002": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "zh-version-compare-003": {
+      "all_evidence_recall_at_10": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "all_evidence_recall_at_5": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "correct_refusal_rate": [
+        null,
+        null,
+        null
+      ],
+      "false_refusal_rate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mrr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "recall_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "recall_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_10": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "subq_coverage_at_5": [
+        0.5,
+        0.5,
+        0.5
+      ]
     }
   },
   "request_options": {
@@ -12536,25 +14849,25 @@
     "stage_timeouts_ms": null,
     "user_id": null
   },
-  "run_config_hash": "5c2778f081aa8fca833160476843fbf99d1453813772d6c7f2db2a5b2c4a957d",
+  "run_config_hash": "c40907d7360ecaa3b619bea84b775c01bc74d56e400d97ac37d80b7117c2abac",
   "runs": [
     {
-      "created_at": "2026-11-28T12:47:12Z",
-      "git_sha": "a590b93b5c2a08cecf9c6a17c082dc201a903bbe",
-      "run_config_hash": "5c2778f081aa8fca833160476843fbf99d1453813772d6c7f2db2a5b2c4a957d",
-      "run_id": "0f6436e4-d404-4ed5-9a25-be7182267927"
+      "created_at": "2026-11-28T21:24:36Z",
+      "git_sha": "741802d0d06967c732f67d445ba37211c699ea50",
+      "run_config_hash": "c40907d7360ecaa3b619bea84b775c01bc74d56e400d97ac37d80b7117c2abac",
+      "run_id": "f2259095-e43a-4d50-99d7-46bac25fb32c"
     },
     {
-      "created_at": "2026-11-28T12:48:33Z",
-      "git_sha": "a590b93b5c2a08cecf9c6a17c082dc201a903bbe",
-      "run_config_hash": "5c2778f081aa8fca833160476843fbf99d1453813772d6c7f2db2a5b2c4a957d",
-      "run_id": "09558fcf-9b65-43f5-9053-d1cef5d6821e"
+      "created_at": "2026-11-28T21:25:52Z",
+      "git_sha": "741802d0d06967c732f67d445ba37211c699ea50",
+      "run_config_hash": "c40907d7360ecaa3b619bea84b775c01bc74d56e400d97ac37d80b7117c2abac",
+      "run_id": "9abc2d9e-e1e5-4a2c-8ef2-246e3c731892"
     },
     {
-      "created_at": "2026-11-28T12:49:54Z",
-      "git_sha": "a590b93b5c2a08cecf9c6a17c082dc201a903bbe",
-      "run_config_hash": "5c2778f081aa8fca833160476843fbf99d1453813772d6c7f2db2a5b2c4a957d",
-      "run_id": "9229238a-e8af-40bf-9ee4-67702ba420e8"
+      "created_at": "2026-11-28T21:27:09Z",
+      "git_sha": "741802d0d06967c732f67d445ba37211c699ea50",
+      "run_config_hash": "c40907d7360ecaa3b619bea84b775c01bc74d56e400d97ac37d80b7117c2abac",
+      "run_id": "61c439a4-6a01-410e-9814-dc75773eb447"
     }
   ],
   "schema_version": 1,
@@ -12883,42 +15196,42 @@
         "spread": 0.0
       },
       "false_refusal_rate": {
-        "mean": 0.36363636363636365,
-        "n": 22,
+        "mean": 0.4166666666666667,
+        "n": 24,
         "runs": [
-          0.36363636363636365,
-          0.36363636363636365,
-          0.36363636363636365
+          0.4166666666666667,
+          0.4166666666666667,
+          0.4166666666666667
         ],
         "spread": 0.0
       },
       "mrr": {
-        "mean": 0.4090909090909091,
-        "n": 22,
+        "mean": 0.375,
+        "n": 24,
         "runs": [
-          0.4090909090909091,
-          0.4090909090909091,
-          0.4090909090909091
+          0.375,
+          0.375,
+          0.375
         ],
         "spread": 0.0
       },
       "recall_at_10": {
-        "mean": 0.4090909090909091,
-        "n": 22,
+        "mean": 0.375,
+        "n": 24,
         "runs": [
-          0.4090909090909091,
-          0.4090909090909091,
-          0.4090909090909091
+          0.375,
+          0.375,
+          0.375
         ],
         "spread": 0.0
       },
       "recall_at_5": {
-        "mean": 0.4090909090909091,
-        "n": 22,
+        "mean": 0.375,
+        "n": 24,
         "runs": [
-          0.4090909090909091,
-          0.4090909090909091,
-          0.4090909090909091
+          0.375,
+          0.375,
+          0.375
         ],
         "spread": 0.0
       }
@@ -13446,7 +15759,7 @@
     "category:no_answer": {
       "correct_refusal_rate": {
         "mean": 1.0,
-        "n": 41,
+        "n": 62,
         "runs": [
           1.0,
           1.0,
@@ -14003,8 +16316,48 @@
         "spread": 0.0
       }
     },
-    "language:en": {
+    "category:version_compare": {
       "all_evidence_recall_at_10": {
+        "mean": 0.0,
+        "n": 2,
+        "runs": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "spread": 0.0
+      },
+      "all_evidence_recall_at_5": {
+        "mean": 0.0,
+        "n": 2,
+        "runs": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "spread": 0.0
+      },
+      "correct_refusal_rate": {
+        "mean": null,
+        "n": 0,
+        "runs": [
+          null,
+          null,
+          null
+        ],
+        "spread": 0.0
+      },
+      "false_refusal_rate": {
+        "mean": 0.0,
+        "n": 2,
+        "runs": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "spread": 0.0
+      },
+      "mrr": {
         "mean": 1.0,
         "n": 2,
         "runs": [
@@ -14014,19 +16367,71 @@
         ],
         "spread": 0.0
       },
-      "all_evidence_recall_at_5": {
-        "mean": 1.0,
+      "recall_at_10": {
+        "mean": 0.5,
         "n": 2,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.5,
+          0.5,
+          0.5
+        ],
+        "spread": 0.0
+      },
+      "recall_at_5": {
+        "mean": 0.5,
+        "n": 2,
+        "runs": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "spread": 0.0
+      },
+      "subq_coverage_at_10": {
+        "mean": 0.5,
+        "n": 4,
+        "runs": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "spread": 0.0
+      },
+      "subq_coverage_at_5": {
+        "mean": 0.5,
+        "n": 4,
+        "runs": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "spread": 0.0
+      }
+    },
+    "language:en": {
+      "all_evidence_recall_at_10": {
+        "mean": 0.5,
+        "n": 4,
+        "runs": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "spread": 0.0
+      },
+      "all_evidence_recall_at_5": {
+        "mean": 0.5,
+        "n": 4,
+        "runs": [
+          0.5,
+          0.5,
+          0.5
         ],
         "spread": 0.0
       },
       "correct_refusal_rate": {
         "mean": 1.0,
-        "n": 20,
+        "n": 41,
         "runs": [
           1.0,
           1.0,
@@ -14035,62 +16440,62 @@
         "spread": 0.0
       },
       "false_refusal_rate": {
-        "mean": 0.27586206896551724,
-        "n": 87,
+        "mean": 0.2857142857142857,
+        "n": 91,
         "runs": [
-          0.27586206896551724,
-          0.27586206896551724,
-          0.27586206896551724
+          0.2857142857142857,
+          0.2857142857142857,
+          0.2857142857142857
         ],
         "spread": 0.0
       },
       "mrr": {
-        "mean": 0.6105363984674329,
-        "n": 87,
+        "mean": 0.6056776556776556,
+        "n": 91,
         "runs": [
-          0.6105363984674329,
-          0.6105363984674329,
-          0.6105363984674329
+          0.6056776556776556,
+          0.6056776556776556,
+          0.6056776556776556
         ],
         "spread": 0.0
       },
       "recall_at_10": {
-        "mean": 0.7068965517241379,
-        "n": 87,
+        "mean": 0.6868131868131868,
+        "n": 91,
         "runs": [
-          0.7068965517241379,
-          0.7068965517241379,
-          0.7068965517241379
+          0.6868131868131868,
+          0.6868131868131868,
+          0.6868131868131868
         ],
         "spread": 0.0
       },
       "recall_at_5": {
-        "mean": 0.6839080459770115,
-        "n": 87,
+        "mean": 0.6648351648351648,
+        "n": 91,
         "runs": [
-          0.6839080459770115,
-          0.6839080459770115,
-          0.6839080459770115
+          0.6648351648351648,
+          0.6648351648351648,
+          0.6648351648351648
         ],
         "spread": 0.0
       },
       "subq_coverage_at_10": {
-        "mean": 1.0,
-        "n": 4,
+        "mean": 0.75,
+        "n": 8,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.75,
+          0.75,
+          0.75
         ],
         "spread": 0.0
       },
       "subq_coverage_at_5": {
-        "mean": 1.0,
-        "n": 4,
+        "mean": 0.75,
+        "n": 8,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.75,
+          0.75,
+          0.75
         ],
         "spread": 0.0
       }
@@ -14201,28 +16606,28 @@
     },
     "overall": {
       "all_evidence_recall_at_10": {
-        "mean": 1.0,
-        "n": 2,
+        "mean": 0.5,
+        "n": 4,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.5,
+          0.5,
+          0.5
         ],
         "spread": 0.0
       },
       "all_evidence_recall_at_5": {
-        "mean": 1.0,
-        "n": 2,
+        "mean": 0.5,
+        "n": 4,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.5,
+          0.5,
+          0.5
         ],
         "spread": 0.0
       },
       "correct_refusal_rate": {
         "mean": 1.0,
-        "n": 51,
+        "n": 72,
         "runs": [
           1.0,
           1.0,
@@ -14231,62 +16636,62 @@
         "spread": 0.0
       },
       "false_refusal_rate": {
-        "mean": 0.2125,
-        "n": 240,
+        "mean": 0.21721311475409835,
+        "n": 244,
         "runs": [
-          0.2125,
-          0.2125,
-          0.2125
+          0.21721311475409835,
+          0.21721311475409835,
+          0.21721311475409835
         ],
         "spread": 0.0
       },
       "mrr": {
-        "mean": 0.6836507936507936,
-        "n": 240,
+        "mean": 0.68064012490242,
+        "n": 244,
         "runs": [
-          0.6836507936507936,
-          0.6836507936507936,
-          0.6836507936507936
+          0.68064012490242,
+          0.68064012490242,
+          0.68064012490242
         ],
         "spread": 0.0
       },
       "recall_at_10": {
-        "mean": 0.7645833333333333,
-        "n": 240,
+        "mean": 0.7561475409836066,
+        "n": 244,
         "runs": [
-          0.7645833333333333,
-          0.7645833333333333,
-          0.7645833333333333
+          0.7561475409836066,
+          0.7561475409836066,
+          0.7561475409836066
         ],
         "spread": 0.0
       },
       "recall_at_5": {
-        "mean": 0.7520833333333333,
-        "n": 240,
+        "mean": 0.7438524590163934,
+        "n": 244,
         "runs": [
-          0.7520833333333333,
-          0.7520833333333333,
-          0.7520833333333333
+          0.7438524590163934,
+          0.7438524590163934,
+          0.7438524590163934
         ],
         "spread": 0.0
       },
       "subq_coverage_at_10": {
-        "mean": 1.0,
-        "n": 4,
+        "mean": 0.75,
+        "n": 8,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.75,
+          0.75,
+          0.75
         ],
         "spread": 0.0
       },
       "subq_coverage_at_5": {
-        "mean": 1.0,
-        "n": 4,
+        "mean": 0.75,
+        "n": 8,
         "runs": [
-          1.0,
-          1.0,
-          1.0
+          0.75,
+          0.75,
+          0.75
         ],
         "spread": 0.0
       }
@@ -14355,42 +16760,42 @@
         "spread": 0.0
       },
       "false_refusal_rate": {
-        "mean": 0.6,
-        "n": 5,
+        "mean": 0.7142857142857143,
+        "n": 7,
         "runs": [
-          0.6,
-          0.6,
-          0.6
+          0.7142857142857143,
+          0.7142857142857143,
+          0.7142857142857143
         ],
         "spread": 0.0
       },
       "mrr": {
-        "mean": 0.2,
-        "n": 5,
+        "mean": 0.14285714285714285,
+        "n": 7,
         "runs": [
-          0.2,
-          0.2,
-          0.2
+          0.14285714285714285,
+          0.14285714285714285,
+          0.14285714285714285
         ],
         "spread": 0.0
       },
       "recall_at_10": {
-        "mean": 0.2,
-        "n": 5,
+        "mean": 0.14285714285714285,
+        "n": 7,
         "runs": [
-          0.2,
-          0.2,
-          0.2
+          0.14285714285714285,
+          0.14285714285714285,
+          0.14285714285714285
         ],
         "spread": 0.0
       },
       "recall_at_5": {
-        "mean": 0.2,
-        "n": 5,
+        "mean": 0.14285714285714285,
+        "n": 7,
         "runs": [
-          0.2,
-          0.2,
-          0.2
+          0.14285714285714285,
+          0.14285714285714285,
+          0.14285714285714285
         ],
         "spread": 0.0
       }

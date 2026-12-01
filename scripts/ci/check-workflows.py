@@ -88,7 +88,10 @@ ONLINE_SKIP_NOTICE = "::notice::langfuse keys not configured, skipping online ju
 DOCLING_SKIP_NOTICE = "::notice::docling extra not installable, skipping"
 SEC_SKIP_NOTICE = "::notice::generator key not configured, skipping injection runs"
 WEEKLY_JOB = "weekly-report"
-WEEKLY_CRON = "23 4 * * 1"
+# Owner decision 2026-11-28: nightly runs only when started by hand; the tier input selects the daily or weekly jobs.
+NIGHTLY_TIER_OPTIONS = ["all", "daily", "weekly"]
+DAILY_IF = "inputs.tier != 'weekly'"
+WEEKLY_IF = "inputs.tier != 'daily'"
 PRIVATE_FLAG = "HAS_PRIVATE_EVAL"
 WEEKLY_SKIP_NOTICE = "::notice::no private eval data on this runner, skipping weekly report"
 TENANT_NIGHTLY_JOB = "tenant-nightly"
@@ -97,7 +100,7 @@ MONITOR_JOB = "monitor"
 JUDGE_CALIBRATION_SKIP_NOTICE = "::notice::judge keys or generator model not configured, skipping judge calibration"
 WEEKLY_LIFECYCLE = ("rag_eval.drift", "rag_eval.golden_set stale-scan", "rag_eval.golden_set re-review")
 MONITOR_SKIP_NOTICE = "::notice::supabase service-role secrets not configured, skipping monitor"
-# Gap 1 (05.3-VERIFICATION): the settings the scheduled daily monitor reads, each from a repository secret or variable.
+# Gap 1 (05.3-VERIFICATION): the settings the daily monitor reads, each from a repository secret or variable.
 MONITOR_STEP_ENV = {
     "RAG_MONITOR": "vars",
     "RAG_RETRIEVAL_LOG": "vars",
@@ -1060,18 +1063,16 @@ def check_bge_m3_identity(data: dict, errors: list[str]) -> None:
 def check_weekly_report(data: dict, errors: list[str]) -> None:
     """D-25, T-0511-74/75: the weekly report runs only where private eval data exists, never uploads it, never inlines a secret."""
     name = "nightly: weekly-report"
-    crons = [str(entry.get("cron", "")) for entry in (triggers(data).get("schedule") or []) if isinstance(entry, dict)]
     job = (data.get("jobs") or {}).get(WEEKLY_JOB)
     if job is None:
         errors.append(f"nightly: job '{WEEKLY_JOB}' missing")
         return
     condition = str(job.get("if", ""))
     if (
-        WEEKLY_CRON not in crons
-        or f"github.event.schedule == '{WEEKLY_CRON}'" not in condition
-        or "github.event_name == 'workflow_dispatch'" not in condition
+        WEEKLY_IF not in condition
+        or DAILY_IF in condition
     ):
-        errors.append(f"{name} must run only on the weekly schedule '{WEEKLY_CRON}' (listed under schedule) or workflow_dispatch")
+        errors.append(f"{name} must run only on the weekly tier (if: {WEEKLY_IF})")
     steps = all_steps(job)
     first = steps[0] if steps else {}
     first_run = str(first.get("run", ""))
@@ -1126,7 +1127,7 @@ def _check_no_leaks(name: str, steps: list[dict], errors: list[str], *, private:
 
 
 def _daily_only(job: dict) -> bool:
-    return f"github.event.schedule != '{WEEKLY_CRON}'" in str(job.get("if", ""))
+    return DAILY_IF in str(job.get("if", ""))
 
 
 def check_tenant_nightly(data: dict, errors: list[str]) -> None:
@@ -1137,7 +1138,7 @@ def check_tenant_nightly(data: dict, errors: list[str]) -> None:
         errors.append(f"nightly: job '{TENANT_NIGHTLY_JOB}' missing")
         return
     if not _daily_only(job):
-        errors.append(f"{name} must run on the daily schedule (if: github.event.schedule != '{WEEKLY_CRON}')")
+        errors.append(f"{name} must run on the daily tier (if: {DAILY_IF})")
     flag_expr = str((job.get("env") or {}).get("HAS_ADMIN_BEARER", ""))
     if "secrets.RAG_ADMIN_BEARER != ''" not in flag_expr:
         errors.append(f"{name}: job env HAS_ADMIN_BEARER must require secrets.RAG_ADMIN_BEARER")
@@ -1177,7 +1178,7 @@ def check_monitor_job(data: dict, errors: list[str]) -> None:
         errors.append(f"nightly: job '{MONITOR_JOB}' missing")
         return
     if not _daily_only(job):
-        errors.append(f"{name} must run on the daily schedule (if: github.event.schedule != '{WEEKLY_CRON}')")
+        errors.append(f"{name} must run on the daily tier (if: {DAILY_IF})")
     flag_expr = str((job.get("env") or {}).get(flag, ""))
     for secret in ("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"):
         if f"secrets.{secret} != ''" not in flag_expr:
@@ -1219,7 +1220,7 @@ def _check_step_env_sources(label: str, step_env: dict, required: dict[str, str]
 
 
 def check_weekly_sample_job(data: dict, errors: list[str]) -> None:
-    """Gap 2: the weekly representative sample runs on the weekly schedule, gated like the monitor job, report-only."""
+    """Gap 2: the weekly representative sample runs on the weekly tier, gated like the monitor job, report-only."""
     name = f"nightly: {WEEKLY_SAMPLE_JOB}"
     flag = "HAS_MONITOR_SECRETS"
     jobs = data.get("jobs") or {}
@@ -1228,8 +1229,8 @@ def check_weekly_sample_job(data: dict, errors: list[str]) -> None:
         errors.append(f"nightly: job '{WEEKLY_SAMPLE_JOB}' missing")
         return
     condition = str(job.get("if", ""))
-    if f"github.event.schedule == '{WEEKLY_CRON}'" not in condition or f"github.event.schedule != '{WEEKLY_CRON}'" in condition:
-        errors.append(f"{name} must run only on the weekly schedule '{WEEKLY_CRON}' or workflow_dispatch")
+    if WEEKLY_IF not in condition or DAILY_IF in condition:
+        errors.append(f"{name} must run only on the weekly tier (if: {WEEKLY_IF})")
     flag_expr = str((job.get("env") or {}).get(flag, ""))
     for secret in ("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"):
         if f"secrets.{secret} != ''" not in flag_expr:
@@ -1270,17 +1271,17 @@ _PUSH_OR_PR_RE = re.compile(r"\bgit\s+push\b|\bgh\s+pr\b|\bgh\s+api\b.*\bpulls\b
 
 
 def check_judge_calibration(data: dict, errors: list[str]) -> None:
-    """D-32: monthly calibration with a visible skip; the result is an artifact, a person opens the pull request."""
+    """D-32: calibration with a visible skip; the result is an artifact, a person opens the pull request.
+
+    Owner decision 2026-11-29: it runs only when started by hand (each run spends judge calls).
+    """
     name = "judge-calibration"
     trig = triggers(data)
-    schedule = trig.get("schedule") or []
-    if not any(isinstance(entry, dict) and entry.get("cron") for entry in schedule):
-        errors.append(f"{name}: a monthly schedule is required")
     if "workflow_dispatch" not in trig:
         errors.append(f"{name}: trigger 'workflow_dispatch' missing")
-    for forbidden in ("pull_request", "pull_request_target", "push"):
-        if forbidden in trig:
-            errors.append(f"{name}: trigger '{forbidden}' must not be used")
+    other = sorted(str(t) for t in set(trig) - {"workflow_dispatch"})
+    if other:
+        errors.append(f"{name}: only the manual workflow_dispatch trigger is allowed (each run spends judge calls), got {other}")
     if data.get("permissions") != {"contents": "read"}:
         errors.append(f"{name}: top-level permissions must be exactly contents: read (no write permission)")
     env = data.get("env") or {}
@@ -1322,13 +1323,20 @@ def check_judge_calibration(data: dict, errors: list[str]) -> None:
 
 
 def check_nightly_triggers(data: dict, errors: list[str]) -> None:
+    """Owner decision 2026-11-28: manual only (live generator and judge calls cost money); every job stays reachable by tier."""
     trig = triggers(data)
-    for t in ("schedule", "workflow_dispatch"):
-        if t not in trig:
-            errors.append(f"nightly: trigger '{t}' missing")
-    for forbidden in ("pull_request", "push"):
+    if "workflow_dispatch" not in trig:
+        errors.append("nightly: trigger 'workflow_dispatch' missing")
+    tier = ((trig.get("workflow_dispatch") or {}).get("inputs") or {}).get("tier") or {}
+    if tier.get("type") != "choice" or tier.get("options") != NIGHTLY_TIER_OPTIONS or tier.get("default") != "all":
+        errors.append(f"nightly: workflow_dispatch needs a choice input 'tier' with options {NIGHTLY_TIER_OPTIONS} and default all")
+    for name, job in (data.get("jobs") or {}).items():
+        condition = str((job or {}).get("if", ""))
+        if "github.event.schedule" in condition or (DAILY_IF not in condition and WEEKLY_IF not in condition):
+            errors.append(f"nightly: job '{name}' must be selected by the tier input ({DAILY_IF} or {WEEKLY_IF})")
+    for forbidden in ("schedule", "pull_request", "push"):
         if forbidden in trig:
-            errors.append(f"nightly: trigger '{forbidden}' must not be used (secrets must never reach fork code)")
+            errors.append(f"nightly: trigger '{forbidden}' must not be used (manual only; secrets must never reach fork code)")
 
 
 def check_nightly(errors: list[str]) -> None:

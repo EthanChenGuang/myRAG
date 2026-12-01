@@ -170,6 +170,9 @@
     "en-table-004": "dev",
     "en-typo-001": "dev",
     "en-typo-002": "dev",
+    "en-version-compare-001": "dev",
+    "en-version-compare-002": "dev",
+    "en-version-compare-003": "test",
     "ingest-table-split-en-01": "test",
     "ingest-table-split-en-02": "dev",
     "ingest-table-split-en-03": "test",
@@ -447,6 +450,9 @@
     "it-table-004": "dev",
     "it-typo-001": "test",
     "it-typo-002": "test",
+    "it-version-compare-001": "dev",
+    "it-version-compare-002": "test",
+    "it-version-compare-003": "test",
     "parse-cross-boundary-after-table": "test",
     "parse-cross-boundary-q1-notes": "dev",
     "parse-cross-boundary-q3-revenue": "test",
@@ -655,7 +661,10 @@
     "zh-table-003": "test",
     "zh-table-004": "dev",
     "zh-typo-001": "dev",
-    "zh-typo-002": "test"
+    "zh-typo-002": "test",
+    "zh-version-compare-001": "test",
+    "zh-version-compare-002": "test",
+    "zh-version-compare-003": "dev"
   },
   "rule": "sha256-first8hex-mod100-lt70-dev",
   "schema_version": 1

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "set_id": "fixture-ingest",
-  "version": 14,
+  "version": 15,
   "items": [
     {
       "id": "en-ambiguous-001",
@@ -1532,6 +1532,33 @@
       "stale_since": null,
       "retire_reason": null,
       "last_reviewed_at": "2026-11-26"
+    },
+    {
+      "id": "en-version-compare-001",
+      "item_sha256": "963e42c45a2bef47af2eaf3bf9eab9141e48f8cb03ec29f8d1a0250ad99734ce",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-version-compare-002",
+      "item_sha256": "f0327c7486265cf06b797864a1cc078fa4982475c86d8ac1cee5ef2f710c9a4d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-version-compare-003",
+      "item_sha256": "ba03fd89095bd8e736ec7a2da93742592beee7f5d4b23de089d9950751c37007",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
     },
     {
       "id": "ingest-clause-general-rule-zh",
@@ -4171,6 +4198,33 @@
       "last_reviewed_at": "2026-11-26"
     },
     {
+      "id": "it-version-compare-001",
+      "item_sha256": "171d7cdbd30041f228f48c3e7f3c7984c510126590b6b690965dffc53c540312",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-version-compare-002",
+      "item_sha256": "1a982e7a1bc265ae88deec0f7c364e9fbab02ed9a165472c9d1643a9db83c29b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-version-compare-003",
+      "item_sha256": "1d810d32958b6c5b5a9103446977e957709afc0058ff310fbfc08efc3e5dcf69",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
       "id": "parse-cross-boundary-after-table",
       "item_sha256": "5b3b77ffd5ac04f6a2ed01f2a2f18e7329cc6952d29bd7c0045c82a196f8ceb7",
       "status": "active",
@@ -6050,6 +6104,33 @@
       "stale_since": null,
       "retire_reason": null,
       "last_reviewed_at": "2026-11-26"
+    },
+    {
+      "id": "zh-version-compare-001",
+      "item_sha256": "a044851227e751fab0d090d036252ca68b21dcd860521200f3e001d8814261b8",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "zh-version-compare-002",
+      "item_sha256": "6fd46978881c7677fa9f1dc4eb5be491c0b6dadb4127d28a6cc51c84be1c2d60",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "zh-version-compare-003",
+      "item_sha256": "21133abe9a17ff9d231aa7608ff41f02500f1b0364bca4dd9d3bdba36a5acbe3",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-11-28"
     }
   ],
   "changelog": [
@@ -6867,7 +6948,25 @@
       "changed": [],
       "retired": [],
       "stale": []
+    },
+    {
+      "version": 15,
+      "date": "2026-11-28",
+      "added": [
+        "en-version-compare-001",
+        "en-version-compare-002",
+        "en-version-compare-003",
+        "it-version-compare-001",
+        "it-version-compare-002",
+        "it-version-compare-003",
+        "zh-version-compare-001",
+        "zh-version-compare-002",
+        "zh-version-compare-003"
+      ],
+      "changed": [],
+      "retired": [],
+      "stale": []
     }
   ],
-  "manifest_sha256": "1caecf22884f00d88739b7f136b6712f49a75427d14af45593cfb2e194c8eb10"
+  "manifest_sha256": "19a65f0e4b77c81eb3539432aa692a0a0ac4699a89064015721cf6ae66c60828"
 }

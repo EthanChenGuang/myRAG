@@ -95,8 +95,13 @@ interface OrganizationState {
   // Error state
   error: string | null;
 
+  // Signed-in user the cached organization data belongs to
+  ownerUserId: string | null;
+
   // Actions
+  bindUser: (userId: string | null) => void;
   fetchOrganizations: () => Promise<void>;
+  _loadOrganizations: () => Promise<void>;
   setCurrentOrganization: (orgId: string | null) => Promise<void>; // null = personal mode
   switchToPersonalWorkspace: () => void;
   createPersonalOrganization: (name: string) => Promise<Organization | null>;
@@ -132,23 +137,66 @@ const initialState = {
   members: [],
   invitations: [],
   error: null,
+  ownerUserId: null as string | null,
 };
+
+const STORAGE_KEY = 'organization-storage';
+
+let inflightFetch: { userId: string | null; promise: Promise<void> } | null = null;
 
 export const useOrganizationStore = create<OrganizationState>()(
   persist(
     (set, get) => ({
       ...initialState,
 
-      fetchOrganizations: async () => {
+      bindUser: (userId: string | null) => {
+        if (userId === null) {
+          set({ ...initialState });
+          try {
+            globalThis.localStorage?.removeItem(STORAGE_KEY);
+          } catch {
+            // storage unavailable
+          }
+          return;
+        }
+        if (get().ownerUserId === userId) return;
+        set({ ...initialState, ownerUserId: userId });
+      },
+
+      fetchOrganizations: () => {
+        const boundUser = get().ownerUserId;
+        if (inflightFetch && inflightFetch.userId === boundUser) return inflightFetch.promise;
+        const promise = get()._loadOrganizations().finally(() => {
+          if (inflightFetch?.promise === promise) inflightFetch = null;
+        });
+        inflightFetch = { userId: boundUser, promise };
+        return promise;
+      },
+
+      _loadOrganizations: async () => {
+        let requestedFor = get().ownerUserId;
+        const isStale = () => get().ownerUserId !== requestedFor;
         set({ isLoading: true, error: null });
 
         try {
-          // Check if user is authenticated first by getting session
-          const { createClient } = await import('@/lib/supabase/client');
-          const supabase = createClient();
-          const { data: { session } } = await supabase.auth.getSession();
-          
-          if (!session) {
+          // A bound user comes from the auth provider; the API authenticates by cookie.
+          // Unbound callers check the session first.
+          let hasSession = requestedFor !== null;
+          if (!hasSession) {
+            const { createClient } = await import('@/lib/supabase/client');
+            const supabase = createClient();
+            const { data: { session } } = await supabase.auth.getSession();
+            if (isStale()) return;
+            const sessionUserId = session?.user?.id ?? null;
+            if (sessionUserId) {
+              get().bindUser(sessionUserId);
+              requestedFor = sessionUserId;
+              set({ isLoading: true, error: null });
+              hasSession = true;
+            }
+          }
+
+          if (!hasSession) {
             // User not authenticated, set to personal mode and skip API call
             set({
               isPersonalMode: true,
@@ -172,6 +220,7 @@ export const useOrganizationStore = create<OrganizationState>()(
           }
 
           const data = await response.json();
+          if (isStale()) return;
 
           // THREE-TIER WORKSPACE ARCHITECTURE
           // Separate personal projects from collaborative projects
@@ -223,6 +272,7 @@ export const useOrganizationStore = create<OrganizationState>()(
             }
           }
         } catch (error: any) {
+          if (isStale()) return;
           set({
             error: error.message || 'Failed to fetch organizations',
             isLoading: false,
@@ -569,8 +619,9 @@ export const useOrganizationStore = create<OrganizationState>()(
       reset: () => set(initialState),
     }),
     {
-      name: 'organization-storage',
+      name: STORAGE_KEY,
       partialize: (state) => ({
+        ownerUserId: state.ownerUserId,
         isPersonalMode: state.isPersonalMode,
         currentOrganization: state.currentOrganization,
         personalOrganizations: state.personalOrganizations,
