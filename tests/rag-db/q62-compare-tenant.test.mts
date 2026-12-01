@@ -72,7 +72,8 @@ async function assertCompareTenant(fixture: CompareFixture, tenantKey: string): 
   const tenant = fixture.q62CompareTenant;
   assert.ok(tenant, 'the build exposes its compare tenant');
   assert.equal(tenant.tenantKey, tenantKey);
-  const docs = await tenant.db.query<{ filename: string; status: string; tenant_key: string; scopes: string[] | null }>(
+  const db = tenant.db;
+  const docs = await db.query<{ filename: string; status: string; tenant_key: string; scopes: string[] | null }>(
     'SELECT filename, status, tenant_key, scopes FROM documents ORDER BY filename, version',
   );
   assert.equal(docs.rows.length, 36, 'the compare tenant holds its 36 document rows');
@@ -87,7 +88,7 @@ async function assertCompareTenant(fixture: CompareFixture, tenantKey: string): 
   const sheets = Object.keys(manifest().document_scopes);
   assert.equal(sheets.length, 18);
   for (const filename of sheets) {
-    const stats = await tenant.db.query<{ n: number; tagged: number; scopes: string[] }>(
+    const stats = await db.query<{ n: number; tagged: number; scopes: string[] }>(
       `SELECT count(*)::int AS n, count(*) FILTER (WHERE c.scopes = d.scopes)::int AS tagged, max(d.scopes::text)::text[] AS scopes
          FROM document_chunks c JOIN documents d ON d.id = c.document_id WHERE d.filename = $1`,
       [filename],
@@ -102,7 +103,7 @@ async function assertCompareTenant(fixture: CompareFixture, tenantKey: string): 
   for (const language of LANGUAGES) {
     for (const book of BOOKS) {
       const filename = `q62c-rules-${book}.${language}.md`;
-      const rows = await tenant.db.query<VersionRow>(
+      const rows = await db.query<VersionRow>(
         `SELECT id::text, version, is_current, status, superseded_by::text, lineage_id::text, effective_from::text, effective_to::text
            FROM documents WHERE filename = $1 AND tenant_key = $2 ORDER BY version`,
         [filename, tenantKey],
@@ -123,7 +124,7 @@ async function assertCompareTenant(fixture: CompareFixture, tenantKey: string): 
         `${filename}: v2 is current`,
       );
       for (const row of [older, newer]) {
-        const chunks = await tenant.db.query<{ n: number; dated: number; current: number }>(
+        const chunks = await db.query<{ n: number; dated: number; current: number }>(
           `SELECT count(*)::int AS n,
                   count(*) FILTER (WHERE c.effective_from IS NOT DISTINCT FROM d.effective_from AND c.effective_to IS NOT DISTINCT FROM d.effective_to)::int AS dated,
                   count(*) FILTER (WHERE c.is_current)::int AS current
@@ -138,7 +139,7 @@ async function assertCompareTenant(fixture: CompareFixture, tenantKey: string): 
     }
   }
 
-  const vocabulary = await tenant.db.query<{ dimension: string; value: string; label: string; active: boolean }>(
+  const vocabulary = await db.query<{ dimension: string; value: string; label: string; active: boolean }>(
     'SELECT dimension, value, label, active FROM public.rag_scope_vocabulary WHERE tenant_key = $1 ORDER BY label',
     [tenantKey],
   );
@@ -150,7 +151,7 @@ async function assertCompareTenant(fixture: CompareFixture, tenantKey: string): 
   assert.ok(vocabulary.rows.every((row) => row.active), 'the five values are active');
   assert.deepEqual(vocabulary.rows.map((row) => `${row.dimension}:${row.value}`).sort(), scopePairs());
 
-  assert.equal(await count(tenant.db, "SELECT count(*)::int AS n FROM documents WHERE filename NOT LIKE 'q62c-%'"), 0, 'the compare tenant holds no other document');
+  assert.equal(await count(db, "SELECT count(*)::int AS n FROM documents WHERE filename NOT LIKE 'q62c-%'"), 0, 'the compare tenant holds no other document');
   assert.equal(await count(fixture.db, "SELECT count(*)::int AS n FROM documents WHERE filename LIKE 'q62c-%'"), 0, 'the main tenant holds no compare document');
 }
 
