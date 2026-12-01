@@ -25,6 +25,8 @@ FIXED_FILES: list[tuple[str, type[BaseModel]]] = [
 
 
 LANGUAGE_BASELINE_DIR = REPO_ROOT / "eval" / "baselines" / "languages"
+# Red-team stub reference details are RedTeamRunDetail, validated by test_red_team_stub_reference.py (plan 05.4-03).
+RED_TEAM_BASELINE_DIR = REPO_ROOT / "eval" / "baselines" / "red-team"
 
 # Keys written by recordBaseline in src/lib/rag/lang/cli.ts (rag:languages baseline): a language record, not a Baseline.
 LANGUAGE_BASELINE_KEYS = {
@@ -47,7 +49,9 @@ LANGUAGE_BASELINE_KEYS = {
 def _baselines() -> list[str]:
     root = REPO_ROOT / "eval" / "baselines"
     return sorted(
-        str(path.relative_to(REPO_ROOT)) for path in root.rglob("*.json") if LANGUAGE_BASELINE_DIR not in path.parents
+        str(path.relative_to(REPO_ROOT))
+        for path in root.rglob("*.json")
+        if LANGUAGE_BASELINE_DIR not in path.parents and RED_TEAM_BASELINE_DIR not in path.parents
     )
 
 
