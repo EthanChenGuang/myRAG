@@ -223,3 +223,27 @@ def test_cache_export_lists_the_pinned_versions():
     with_cache = _uv_export("--extra", "cache")
     for name, version in CACHE_PINS.items():
         assert f"{name}=={version}" in with_cache, name
+
+
+LANGID_PIN = "fasttext-predict==0.9.2.4"
+
+
+def test_langid_extra_is_optional_with_an_exact_pin():
+    pyproject = _load_pyproject()
+    assert pyproject["project"]["optional-dependencies"]["langid"] == [LANGID_PIN]
+    assert not _named_requirements(pyproject["project"]["dependencies"], {"fasttext-predict", "fasttext"})
+
+
+def test_langid_extra_is_locked_from_pypi_with_sha256_hashes():
+    lock = _load_lock()
+    sidecar = _sidecar_lock_entry(lock)
+    assert "langid" in sidecar.get("metadata", {}).get("provides-extras", [])
+    assert {dep["name"] for dep in sidecar.get("optional-dependencies", {}).get("langid", [])} == {"fasttext-predict"}
+    assert all(dep["name"] != "fasttext-predict" for dep in sidecar.get("dependencies", []))
+    entry = _lock_index(lock)["fasttext-predict"]
+    assert entry["version"] == LANGID_PIN.split("==")[1]
+    assert _registry_source(entry), entry.get("source")
+    artifacts = _package_artifacts(entry)
+    assert artifacts
+    _sha256_hashes_only(artifacts)
+    assert not entry.get("dependencies"), "fasttext-predict ships without dependencies"

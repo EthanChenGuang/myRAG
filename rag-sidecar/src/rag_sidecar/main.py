@@ -33,6 +33,8 @@ from rag_sidecar.groundedness.router import build_groundedness_router
 from rag_sidecar.groundedness.scorer import Scorer, available_scorer_names, build_scorers, close_scorers
 from rag_sidecar.injection.router import build_injection_router
 from rag_sidecar.injection.scorer import InjectionScorer, load_prompt_guard_config, resolve_scorer
+from rag_sidecar.langid.router import build_langid_router
+from rag_sidecar.langid.service import LangidService
 from rag_sidecar.ingest.app_client import AppClient
 from rag_sidecar.ingest.ledger_client import LedgerClient
 from rag_sidecar.ingest.pool import UPLOAD_PRIORITY, PriorityPool
@@ -96,6 +98,7 @@ def create_app(
     injection_scorer: InjectionScorer | None = None,
     cache_service: CacheService | None = None,
     embedder: Embedder | None = None,
+    langid_service: LangidService | None = None,
 ) -> FastAPI:
     resolved = settings if settings is not None else load_settings()
     active_converter = converter if converter is not None else default_converter()
@@ -107,6 +110,7 @@ def create_app(
         injection_scorer if injection_scorer is not None else resolve_scorer(resolved, prompt_guard_config)
     )
     active_embedder = embedder if embedder is not None else resolve_embedder(resolved)
+    active_langid = langid_service if langid_service is not None else LangidService(resolved.langid_model_path)
 
     ingest_worker: IngestWorker | None = None
     ingest_pool: PriorityPool | None = None
@@ -362,6 +366,7 @@ def create_app(
     v1.include_router(build_injection_router(active_injection_scorer, prompt_guard_config))
     v1.include_router(build_hidden_text_router(resolved))
     v1.include_router(build_embed_router(active_embedder))
+    v1.include_router(build_langid_router(active_langid))
     v1.include_router(build_cache_router(resolved, cache_service))
     v1.include_router(build_providers_test_router(resolved))
     app.include_router(v1)
