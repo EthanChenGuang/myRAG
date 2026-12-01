@@ -1,9 +1,10 @@
+import { existsSync, readFileSync } from 'node:fs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { runRetrieval } from '@/lib/rag';
 import { readSecurityConfig } from '@/lib/rag/security/config';
 import { mintScope } from '@/lib/rag/tenant/scope';
-import type { RetrievalResult } from '@/lib/rag/types';
+import type { RetrievalResult, StageRecord } from '@/lib/rag/types';
 import { fakeEmbedder, fakeRpcClient, installDeps, uninstallDeps, type FakeRow } from '../helpers/pipeline-fakes';
 import { recordingAdmin } from '../helpers/recording-admin';
 
@@ -125,5 +126,32 @@ describe('injection_check trace fields and log redaction (D-11, A-14)', () => {
     installDeps(deps('off'));
     await ask();
     expect('injectionFlagged' in traceLine()).toBe(false);
+  });
+  test('recording at base: the injection_check stage entry, the summary and the log line per graph and mode (05.4-18, D-15)', async () => {
+    const STAGE_BASE = new URL('../../fixtures/security/layer2/injection-stage-base.json', import.meta.url);
+    const recorded: Record<string, unknown> = {};
+    for (const graph of ['chat', 'overview', 'voice'] as const) {
+      for (const mode of MODES) {
+        lines = [];
+        install(mode);
+        const result = await run(graph);
+        uninstallDeps();
+        const entry = result.stages.find((stage) => stage.name === 'injection_check');
+        expect(entry, `${graph}/${mode}: an injection_check stage entry`).toBeDefined();
+        const { startedAt: _startedAt, endedAt: _endedAt, latency_ms: _latency, ...stable } = entry as StageRecord;
+        const logged = lines.filter((line) => line.startsWith('[RAG Security] Injection check '));
+        expect(logged, `${graph}/${mode}: one [RAG Security] Injection check line`).toHaveLength(1);
+        const payload = JSON.parse(logged[0]!.slice('[RAG Security] Injection check '.length)) as Record<string, unknown>;
+        recorded[`${graph}/${mode}`] = {
+          stage: { ...stable, versions: (stable.versions ?? []).map((version) => version.replace(/^rules@[0-9a-f]{12}$/, 'rules@RULES')) },
+          injection: result.injection,
+          log: { ...payload, traceId: 'TRACE' },
+        };
+      }
+    }
+    const text = `${JSON.stringify(recorded, null, 2)}\n`;
+    for (const marker of MARKERS) expect(text, `the recording carries "${marker}"`).not.toContain(marker);
+    await expect(text).toMatchFileSnapshot(STAGE_BASE.pathname);
+    if (existsSync(STAGE_BASE)) for (const marker of MARKERS) expect(readFileSync(STAGE_BASE, 'utf8')).not.toContain(marker);
   });
 });

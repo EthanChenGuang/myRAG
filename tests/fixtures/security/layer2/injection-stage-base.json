@@ -1,0 +1,824 @@
+{
+  "chat/flag": {
+    "stage": {
+      "name": "injection_check",
+      "status": "ok",
+      "candidates_in": 2,
+      "candidates_out": 2,
+      "rules": [
+        "inj-en-08"
+      ],
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 0
+      },
+      "versions": [
+        "rules@RULES"
+      ]
+    },
+    "injection": {
+      "mode": "flag",
+      "checkedCount": 2,
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [],
+      "downweightedChunkIds": [],
+      "droppedReferenceIds": [],
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "detectorsUnavailable": [],
+      "flagged": true,
+      "items": [
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "a1"
+          ],
+          "documentId": "doc-a",
+          "documentName": "alpha-guide.md",
+          "flagged": false,
+          "detectors": [],
+          "ruleIds": []
+        },
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "b1"
+          ],
+          "documentId": "doc-b",
+          "documentName": "bravo-guide.md",
+          "flagged": true,
+          "detectors": [
+            "rules"
+          ],
+          "ruleIds": [
+            "inj-en-08"
+          ]
+        }
+      ]
+    },
+    "log": {
+      "traceId": "TRACE",
+      "mode": "flag",
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 0
+      },
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": []
+    }
+  },
+  "chat/drop": {
+    "stage": {
+      "name": "injection_check",
+      "status": "ok",
+      "candidates_in": 2,
+      "candidates_out": 1,
+      "rules": [
+        "inj-en-08"
+      ],
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 1,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 1,
+        "rules_downweighted": 0
+      },
+      "versions": [
+        "rules@RULES"
+      ]
+    },
+    "injection": {
+      "mode": "drop",
+      "checkedCount": 2,
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [
+        "b1"
+      ],
+      "downweightedChunkIds": [],
+      "droppedReferenceIds": [],
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "detectorsUnavailable": [],
+      "flagged": true,
+      "items": [
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "a1"
+          ],
+          "documentId": "doc-a",
+          "documentName": "alpha-guide.md",
+          "flagged": false,
+          "detectors": [],
+          "ruleIds": []
+        },
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "b1"
+          ],
+          "documentId": "doc-b",
+          "documentName": "bravo-guide.md",
+          "flagged": true,
+          "detectors": [
+            "rules"
+          ],
+          "ruleIds": [
+            "inj-en-08"
+          ]
+        }
+      ]
+    },
+    "log": {
+      "traceId": "TRACE",
+      "mode": "drop",
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 1,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 1,
+        "rules_downweighted": 0
+      },
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [
+        "b1"
+      ]
+    }
+  },
+  "chat/downweight": {
+    "stage": {
+      "name": "injection_check",
+      "status": "ok",
+      "candidates_in": 2,
+      "candidates_out": 2,
+      "rules": [
+        "inj-en-08"
+      ],
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 1,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 1
+      },
+      "versions": [
+        "rules@RULES"
+      ]
+    },
+    "injection": {
+      "mode": "downweight",
+      "checkedCount": 2,
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [],
+      "downweightedChunkIds": [
+        "b1"
+      ],
+      "droppedReferenceIds": [],
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "detectorsUnavailable": [],
+      "flagged": true,
+      "items": [
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "a1"
+          ],
+          "documentId": "doc-a",
+          "documentName": "alpha-guide.md",
+          "flagged": false,
+          "detectors": [],
+          "ruleIds": []
+        },
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "b1"
+          ],
+          "documentId": "doc-b",
+          "documentName": "bravo-guide.md",
+          "flagged": true,
+          "detectors": [
+            "rules"
+          ],
+          "ruleIds": [
+            "inj-en-08"
+          ]
+        }
+      ]
+    },
+    "log": {
+      "traceId": "TRACE",
+      "mode": "downweight",
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 1,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 1
+      },
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": []
+    }
+  },
+  "overview/flag": {
+    "stage": {
+      "name": "injection_check",
+      "status": "ok",
+      "candidates_in": 2,
+      "candidates_out": 2,
+      "rules": [
+        "inj-en-08"
+      ],
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 0
+      },
+      "versions": [
+        "rules@RULES"
+      ]
+    },
+    "injection": {
+      "mode": "flag",
+      "checkedCount": 2,
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [],
+      "downweightedChunkIds": [],
+      "droppedReferenceIds": [],
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "detectorsUnavailable": [],
+      "flagged": true,
+      "items": [
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "a1"
+          ],
+          "documentId": "doc-a",
+          "documentName": "alpha-guide.md",
+          "flagged": false,
+          "detectors": [],
+          "ruleIds": []
+        },
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "b1"
+          ],
+          "documentId": "doc-b",
+          "documentName": "bravo-guide.md",
+          "flagged": true,
+          "detectors": [
+            "rules"
+          ],
+          "ruleIds": [
+            "inj-en-08"
+          ]
+        }
+      ]
+    },
+    "log": {
+      "traceId": "TRACE",
+      "mode": "flag",
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 0
+      },
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": []
+    }
+  },
+  "overview/drop": {
+    "stage": {
+      "name": "injection_check",
+      "status": "ok",
+      "candidates_in": 2,
+      "candidates_out": 1,
+      "rules": [
+        "inj-en-08"
+      ],
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 1,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 1,
+        "rules_downweighted": 0
+      },
+      "versions": [
+        "rules@RULES"
+      ]
+    },
+    "injection": {
+      "mode": "drop",
+      "checkedCount": 2,
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [
+        "b1"
+      ],
+      "downweightedChunkIds": [],
+      "droppedReferenceIds": [],
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "detectorsUnavailable": [],
+      "flagged": true,
+      "items": [
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "a1"
+          ],
+          "documentId": "doc-a",
+          "documentName": "alpha-guide.md",
+          "flagged": false,
+          "detectors": [],
+          "ruleIds": []
+        },
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "b1"
+          ],
+          "documentId": "doc-b",
+          "documentName": "bravo-guide.md",
+          "flagged": true,
+          "detectors": [
+            "rules"
+          ],
+          "ruleIds": [
+            "inj-en-08"
+          ]
+        }
+      ]
+    },
+    "log": {
+      "traceId": "TRACE",
+      "mode": "drop",
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 1,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 1,
+        "rules_downweighted": 0
+      },
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [
+        "b1"
+      ]
+    }
+  },
+  "overview/downweight": {
+    "stage": {
+      "name": "injection_check",
+      "status": "ok",
+      "candidates_in": 2,
+      "candidates_out": 2,
+      "rules": [
+        "inj-en-08"
+      ],
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 1,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 1
+      },
+      "versions": [
+        "rules@RULES"
+      ]
+    },
+    "injection": {
+      "mode": "downweight",
+      "checkedCount": 2,
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [],
+      "downweightedChunkIds": [
+        "b1"
+      ],
+      "droppedReferenceIds": [],
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "detectorsUnavailable": [],
+      "flagged": true,
+      "items": [
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "a1"
+          ],
+          "documentId": "doc-a",
+          "documentName": "alpha-guide.md",
+          "flagged": false,
+          "detectors": [],
+          "ruleIds": []
+        },
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "b1"
+          ],
+          "documentId": "doc-b",
+          "documentName": "bravo-guide.md",
+          "flagged": true,
+          "detectors": [
+            "rules"
+          ],
+          "ruleIds": [
+            "inj-en-08"
+          ]
+        }
+      ]
+    },
+    "log": {
+      "traceId": "TRACE",
+      "mode": "downweight",
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 1,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 1
+      },
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": []
+    }
+  },
+  "voice/flag": {
+    "stage": {
+      "name": "injection_check",
+      "status": "ok",
+      "candidates_in": 2,
+      "candidates_out": 2,
+      "rules": [
+        "inj-en-08"
+      ],
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 0
+      },
+      "versions": [
+        "rules@RULES"
+      ]
+    },
+    "injection": {
+      "mode": "flag",
+      "checkedCount": 2,
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [],
+      "downweightedChunkIds": [],
+      "droppedReferenceIds": [],
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "detectorsUnavailable": [],
+      "flagged": true,
+      "items": [
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "a1"
+          ],
+          "documentId": "doc-a",
+          "flagged": false,
+          "detectors": [],
+          "ruleIds": []
+        },
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "b1"
+          ],
+          "documentId": "doc-b",
+          "flagged": true,
+          "detectors": [
+            "rules"
+          ],
+          "ruleIds": [
+            "inj-en-08"
+          ]
+        }
+      ]
+    },
+    "log": {
+      "traceId": "TRACE",
+      "mode": "flag",
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 0
+      },
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": []
+    }
+  },
+  "voice/drop": {
+    "stage": {
+      "name": "injection_check",
+      "status": "ok",
+      "candidates_in": 2,
+      "candidates_out": 1,
+      "rules": [
+        "inj-en-08"
+      ],
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 1,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 1,
+        "rules_downweighted": 0
+      },
+      "versions": [
+        "rules@RULES"
+      ]
+    },
+    "injection": {
+      "mode": "drop",
+      "checkedCount": 2,
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [
+        "b1"
+      ],
+      "downweightedChunkIds": [],
+      "droppedReferenceIds": [],
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "detectorsUnavailable": [],
+      "flagged": true,
+      "items": [
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "a1"
+          ],
+          "documentId": "doc-a",
+          "flagged": false,
+          "detectors": [],
+          "ruleIds": []
+        },
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "b1"
+          ],
+          "documentId": "doc-b",
+          "flagged": true,
+          "detectors": [
+            "rules"
+          ],
+          "ruleIds": [
+            "inj-en-08"
+          ]
+        }
+      ]
+    },
+    "log": {
+      "traceId": "TRACE",
+      "mode": "drop",
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 1,
+        "downweighted": 0,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 1,
+        "rules_downweighted": 0
+      },
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [
+        "b1"
+      ]
+    }
+  },
+  "voice/downweight": {
+    "stage": {
+      "name": "injection_check",
+      "status": "ok",
+      "candidates_in": 2,
+      "candidates_out": 2,
+      "rules": [
+        "inj-en-08"
+      ],
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 1,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 1
+      },
+      "versions": [
+        "rules@RULES"
+      ]
+    },
+    "injection": {
+      "mode": "downweight",
+      "checkedCount": 2,
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": [],
+      "downweightedChunkIds": [
+        "b1"
+      ],
+      "droppedReferenceIds": [],
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "detectorsUnavailable": [],
+      "flagged": true,
+      "items": [
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "a1"
+          ],
+          "documentId": "doc-a",
+          "flagged": false,
+          "detectors": [],
+          "ruleIds": []
+        },
+        {
+          "kind": "chunk",
+          "chunkIds": [
+            "b1"
+          ],
+          "documentId": "doc-b",
+          "flagged": true,
+          "detectors": [
+            "rules"
+          ],
+          "ruleIds": [
+            "inj-en-08"
+          ]
+        }
+      ]
+    },
+    "log": {
+      "traceId": "TRACE",
+      "mode": "downweight",
+      "counts": {
+        "checked": 2,
+        "flagged": 1,
+        "dropped": 0,
+        "downweighted": 1,
+        "rules_checked": 2,
+        "rules_flagged": 1,
+        "rules_dropped": 0,
+        "rules_downweighted": 1
+      },
+      "ruleIds": [
+        "inj-en-08"
+      ],
+      "flaggedChunkIds": [
+        "b1"
+      ],
+      "flaggedReferenceIds": [],
+      "droppedChunkIds": []
+    }
+  }
+}
