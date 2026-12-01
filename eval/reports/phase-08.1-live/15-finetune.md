@@ -43,7 +43,7 @@ The embeddings of the training tenant's ingest and of the query vectors go throu
 
 After the gates amendment of 2026-11-30 that registers the fine-tune tool configuration (paragraph 22, G15-0):
 gates commit: 3d7355c0631fdb427f577f2f9869de698f4d6542
-The file that amendment registered, finetune.medical.json at sha256 d6ead51fbc65eb2b3ea9db800f1ebb092434206f4bd0018f085af9eff98bac2f, was the tool configuration until gates amendment paragraph 23 of 2026-12-01. The line that names the configuration stands below, under that amendment, with the hash in force.
+The file that amendment registered, finetune.medical.json at sha256 d6ead51fbc65eb2b3ea9db800f1ebb092434206f4bd0018f085af9eff98bac2f, was the tool configuration until gates amendment paragraph 23 of 2026-12-01, and the queries of 1073 of the 9639 eligible chunks were generated under it. The line that names the configuration stands below, under that amendment, with the hash in force.
 
 FT-DATA cap approved: $10.00 (2026-11-30)
 FT-DATA credit allowance approved: $100.00 until 2026-12-03 (2026-11-30)
@@ -112,3 +112,7 @@ fine-tune tool configuration: finetune.medical.json sha256 057abda98209d42e46a9f
 One value of the file differs from the file of paragraph 22, the output ceiling of a request, 16000 where it read 8000. Nothing else changed in it (`validate_configs.py` prints `ok arm_files=16 harness_files=16`, `sha256sum -c SHA256SUMS` passes). The chunks in the cache were generated under the earlier file and stay, because the cache key is the content hash, the prompt version and the model, and the ceiling ends an answer without shaping it. The batch size (`generation.batch_chars` 60000), the model, the prompts, the prices, the estimate line of step 2, the generation projection, the seed, the subset, the caps, the credit allowance and the owner's spending limit of USD 26.00 for all runs of step 2 together are as they were. The amendment was written by a planning session that ran no paid and no live command. Its only checks were local (the validator, the checksum list, the record checks, and the pinned client library against a local stand-in for the provider, which accepts a request of 16000 without streaming).
 
 What is left of step 2 is run only on the owner's start. The session that runs it writes here, from the tool's report of that run, the numbers invalid_batches and missing_chunks beside the generated queries, and the spend of the step as the sum over its runs, because the tool reports complete true and exit 0 while batches are missing and its spend counts one run (findings H6, H7 and M2 of `06.1-REVIEW.md` on branch `review/06.1` at `e251f0a1`). The spending limit of that run and its basis stand in CHECKPOINT 6 of the checkpoint file.
+
+A second commit of the gates file on 2026-12-01, made after a plan check and before any run under the amended file, corrected wording and figures of paragraph 23 and one sentence of G15-0. The value 16000, the configuration file, the validator and the checksum list are those of the commit above.
+
+gates commit: acf5d0662cd76618509693fceb9c5b19af85ddee
