@@ -277,6 +277,10 @@ target ref8: e9539992
 | 2026-12-01T11:05:00Z | LOCAL | `uv sync --locked` (sidecar extras ray, preflight, chunking, docling) and `npm ci` (CUDA binaries of onnxruntime-node skipped) | lockfiles only, no package added | 0 |
 | 2026-12-01T11:10:00Z | LOCAL | sidecar HTTP parse service on 127.0.0.1:8090 (worker off, session-only secret) and `next dev` on 127.0.0.1:3100 (site plain values, placeholder keys incl. anon) | internal ingest route refuses a call without the secret | 401 probe |
 | 2026-12-01T11:12:00Z | GET | rest, ingestion ledger (service role, read) | batch e3a63ed2 before the resume: ready 52, queued 160, failed 14, locked 2 (leases lapsed), budget 1.00, status running | 200 |
+\n| 2026-12-01T11:08:00Z | CLI | `rag:backfill --resume e3a63ed2 --runner ray` (third sitting, owner's word "继续 Part B 和 C" in this session) | ran until the local sidecar stopped; see the next rows | stopped |
+| 2026-12-01T13:06:00Z | LOCAL | the local sidecar parse service reached the session's 2-hour background limit and was stopped by the harness; not restarted (the harness forbids restarting a process that already had the longest limit). The runner, Ray, CLI and local app were stopped by the session at once, so no queued job met a worker without a parser | — | stopped |
+| 2026-12-01T13:07:00Z | GET | rest, ingestion ledger (service role, read) | batch e3a63ed2 after the stop: ready 176; failed 34 (embed_failed 22, no_parser_available 12, one of them from the sidecar stop); queued 16 (12 after callback_transient); 2 locked by the stopped runner (leases lapse); batch status running, spent_usd 0.000000 | 200 |
+| 2026-12-01T13:08:00Z | GET | openrouter, key usage (read) | key usage today $0.72; the key is shared with other sessions' work, so this is not this batch's cost | 200 |
 
 ## Uploads to the private eval bucket (D-46, prefix `medical/phase-08.1/`, no overwrite; Part 0 of the run sheet, allowed by the owner on 2026-11-30)
 
