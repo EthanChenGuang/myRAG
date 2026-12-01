@@ -34,6 +34,7 @@ from rag_eval.finetune import bundle
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.decontam import (
     golden_test_document_ids,
+    golden_paths_for,
     golden_test_documents,
     load_golden_items,
 )
@@ -379,7 +380,7 @@ def run_export(
 
     source.consent(keys, purpose)
 
-    golden_items = load_golden_items(golden_paths)
+    golden_items = load_golden_items(golden_paths_for(keys, golden_paths))
     forced_names = {name.casefold() for name in golden_test_documents(golden_items)}
     forced_ids = golden_test_document_ids(golden_items)
     count_tokens, estimated = _token_counter()
@@ -464,7 +465,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--out", type=Path, default=None, help="bundle root (default eval/out/finetune)")
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--source-dir", type=Path, default=None, help="fixture mode: a directory under eval/fixtures/")
-    parser.add_argument("--golden", type=Path, action="append", default=None, help="golden file(s); default fixture + private")
+    parser.add_argument("--golden", type=Path, action="append", default=None, help="golden file(s); default fixture + private; the tenants' domain sets are always added")
     parser.add_argument("--batch-rows", type=int, default=None)
     parser.add_argument("--config", type=Path, default=None)
     return parser

@@ -38,7 +38,8 @@ from rag_sidecar.contracts.languages import LANGUAGE_CODES
 
 from rag_eval.finetune import bundle, filters
 from rag_eval.finetune.config import load_finetune_config
-from rag_eval.finetune.decontam import GoldenIndex, load_golden_questions
+from rag_eval.finetune.decontam import GoldenIndex, golden_paths_for, load_golden_questions
+from rag_eval.paths import resolve_cli_path
 from rag_eval.finetune.generate import load_chunks
 from rag_eval.finetune.textnorm import char_ngrams, jaccard, normalize
 
@@ -286,6 +287,7 @@ def run_import_mined(
     *,
     config: FinetuneConfig | None = None,
     golden: GoldenIndex | None = None,
+    golden_paths: Sequence[Path] | None = None,
     llm: object | None = None,
     out: TextIO | None = None,
     err: TextIO | None = None,
@@ -307,7 +309,7 @@ def run_import_mined(
         return MinedResult(EXIT_USAGE)
 
     if golden is None:
-        golden = GoldenIndex(load_golden_questions())
+        golden = GoldenIndex(load_golden_questions(golden_paths_for(manifest.tenant_keys, golden_paths)))
     chunks_by_key = {(chunk.tenant_key, chunk.chunk_id): chunk for chunk in chunks}
     candidates, dropped = _check_rows(rows, set(manifest.tenant_keys), chunks_by_key)
     held_out = sum(1 for c in candidates if c.pair.split == "held_out")
@@ -362,6 +364,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--bundle", required=True, type=Path, help="run directory written by export")
     parser.add_argument("--input", required=True, type=Path, help="Phase 5.1.1 TrainingPair NDJSON export")
     parser.add_argument("--config", type=Path, default=None, help="finetune.json (default eval/config/finetune.json)")
+    parser.add_argument(
+        "--golden", type=Path, action="append", default=None,
+        help="golden file(s); default fixture + private; the tenants' domain sets are always added",
+    )
     return parser
 
 
@@ -376,4 +382,5 @@ def main(argv: list[str] | None = None, *, config: FinetuneConfig | None = None,
         except (ValueError, OSError):
             print("[Finetune] import-mined refused: config_invalid", file=sys.stderr)
             return EXIT_USAGE
-    return run_import_mined(args.bundle, args.input, config=config, golden=golden).exit_code
+    golden_paths = [resolve_cli_path(path) for path in args.golden] if args.golden else None
+    return run_import_mined(args.bundle, args.input, config=config, golden=golden, golden_paths=golden_paths).exit_code

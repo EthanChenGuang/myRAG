@@ -51,7 +51,8 @@ from rag_eval.finetune.budget import (
     project,
 )
 from rag_eval.finetune.config import load_finetune_config
-from rag_eval.finetune.decontam import GoldenIndex, load_golden_questions
+from rag_eval.finetune.decontam import GoldenIndex, golden_paths_for, load_golden_questions
+from rag_eval.paths import resolve_cli_path
 from rag_eval.finetune.generate import (
     RAW_FILE,
     TEST_RAW_FILE,
@@ -435,6 +436,7 @@ def run_filter(
     llm: QueryLLM | None = None,
     config: FinetuneConfig | None = None,
     golden: GoldenIndex | None = None,
+    golden_paths: Sequence[Path] | None = None,
     out: TextIO | None = None,
     err: TextIO | None = None,
 ) -> FilterResult:
@@ -456,7 +458,7 @@ def run_filter(
         return FilterResult(exc.exit_code)
 
     if golden is None:
-        golden = GoldenIndex(load_golden_questions())
+        golden = GoldenIndex(load_golden_questions(golden_paths_for(manifest.tenant_keys, golden_paths)))
     chunks_by_key = {(chunk.tenant_key, chunk.chunk_id): chunk for chunk in chunks}
     candidates = [_Candidate(row, False) for row in raw] + [_Candidate(row, True) for row in test_raw]
     apply_rules(candidates, chunks_by_key, golden, config.filters)
@@ -572,6 +574,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--fixture", action="store_true", help="fixture run (permits --skip-judge)")
     parser.add_argument("--skip-judge", action="store_true", help="skip the answerability judge (only with --fixture)")
     parser.add_argument("--config", type=Path, default=None, help="finetune.json (default eval/config/finetune.json)")
+    parser.add_argument(
+        "--golden", type=Path, action="append", default=None,
+        help="golden file(s); default fixture + private; the tenants' domain sets are always added",
+    )
     return parser
 
 
@@ -601,4 +607,5 @@ def main(
         llm=llm,
         config=config,
         golden=golden,
+        golden_paths=[resolve_cli_path(path) for path in args.golden] if args.golden else None,
     ).exit_code

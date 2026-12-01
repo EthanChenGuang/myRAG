@@ -382,3 +382,19 @@ def test_cluster_never_straddles_splits_in_the_written_pairs(tmp_path):
 @pytest.mark.parametrize("splits,expected", [(("train", "dev"), "dev"), (("dev", "test", "train"), "test"), (("train",), "train")])
 def test_cluster_strictest_split(splits, expected):
     assert mined.strictest_split(splits) == expected
+
+
+def test_h4_import_mined_accepts_golden_files_on_the_command_line(tmp_path):
+    import json as _json
+
+    from rag_eval.paths import REPO_ROOT
+
+    line = _json.loads((REPO_ROOT / "eval" / "fixtures" / "golden.jsonl").read_text().splitlines()[0])
+    line.update({"id": "en-ambiguous-995", "split": "test", "question": "Which record has a trio of properties?"})
+    golden = tmp_path / "golden.jsonl"
+    golden.write_text(_json.dumps(line) + "\n", encoding="utf-8")
+    run_dir = _bundle(tmp_path)
+    rows = [_row(1, "which record has a trio of properties", "c-train-1"), _row(2, "how often is the placeholder reviewed", "c-train-3")]
+    argv = ["--bundle", str(run_dir), "--input", str(_write_rows(tmp_path, rows)), "--golden", str(golden)]
+    assert mined.main(argv) == 0
+    assert [p.positive_chunk_id for p in _pairs(run_dir)] == ["c-train-3"]

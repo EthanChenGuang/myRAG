@@ -506,3 +506,26 @@ def test_export_refuses_an_existing_run_directory(switch_on, tmp_path):
     fake = FakeSupabase()
     assert _main(["--tenant", TENANT_A, "--purpose", "private", "--out", str(out), "--run-id", "dup"], fake) == 2
     assert fake.requests == []
+
+
+def test_h4_export_forces_documents_of_the_tenants_domain_golden_test_items_to_test(switch_on, tmp_path, monkeypatch):
+    from rag_eval.finetune import decontam
+    from rag_eval.review_queue import tenant_hash
+
+    golden_line = json.loads((REPO_ROOT / "eval" / "fixtures" / "golden.jsonl").read_text().splitlines()[0])
+    golden_line.update(
+        {
+            "id": "en-ambiguous-996",
+            "split": "test",
+            "gold_evidence": [{"document": "Alpha-Two.en.md", "section": "S", "quote": "a neutral quote"}],
+        }
+    )
+    domain = tmp_path / "domain"
+    (domain / tenant_hash(TENANT_A)).mkdir(parents=True)
+    (domain / tenant_hash(TENANT_A) / "golden.jsonl").write_text(json.dumps(golden_line) + "\n", encoding="utf-8")
+    monkeypatch.setattr(decontam, "DOMAIN_DIR", domain)
+    out = tmp_path / "out"
+    assert _main(["--tenant", TENANT_A, "--purpose", "private", "--out", str(out), "--run-id", "r-d"], FakeSupabase()) == 0
+    rows = bundle.read_jsonl(out / "r-d" / "chunks.jsonl", ExportedChunk)
+    forced = [row for row in rows if row.document_id == _uuid(2)]
+    assert forced and all(row.split == "test" and row.is_golden_test_evidence for row in forced)
