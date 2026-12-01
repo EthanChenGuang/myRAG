@@ -40,6 +40,7 @@ import {
 import { installFakeAnswerModels, isFakeGeneratorModel } from './fake-answer-models.mts';
 import { installFakeModelWindows } from './fake-small-window.mts';
 import { withGeneratorDelays } from './generator-delays.mts';
+import { loadFixtureEvalNow } from './eval-clock.mts';
 import { startFakeGroundedness, type FakeGroundedness } from './fake-groundedness.mts';
 import { CHUNKING_PROFILES_NEED_INGEST, RunConfigError, type RunConfig } from './run-config.mts';
 import { PGVECTOR_SNAPSHOT, prepareExternalBackends, type ExternalBackendId, type PrepareExternalBackendsOptions } from './external-backends.mts';
@@ -172,6 +173,8 @@ export interface RunEvalOptions {
   goldenPath: string;
   /** The fixture floor's golden check (prepareInProcessEval); defaults to the golden set in force for the fixture mode (04.1-18), null installs no floor. */
   fixtureFloorGolden?: string | null;
+  /** In-process runs: the pinned "now" of date-relative query handling (prepareInProcessEval.evalNow). */
+  evalNow?: string | null;
   corpusDir: string;
   outDir: string;
   deploymentMode: DeploymentMode;
@@ -435,6 +438,8 @@ export async function prepareInProcessEval(options: {
    * null to install no floor (calibration runs), absent to read the entry unchecked (callers without a run golden file).
    */
   fixtureFloorGolden?: string | null;
+  /** The instant date-relative query handling reads as now (eval/config/eval-clock.json when absent); null keeps the wall clock. */
+  evalNow?: string | null;
 }): Promise<InProcessEval> {
   const {
     corpusDir,
@@ -709,6 +714,11 @@ export async function prepareInProcessEval(options: {
     };
   }
 
+  const evalClock = await import('../../src/lib/rag/eval-clock.ts');
+  const evalNow = options.evalNow === undefined ? loadFixtureEvalNow() : options.evalNow;
+  if (evalNow === null) evalClock.resetEvalClock();
+  else evalClock.setEvalClock(evalNow);
+
   const floorModule = await import('../../src/lib/rag/refusal/floor.ts');
   const { loadFixtureScoreCalibration, translatedFloorRequested } = await import('./fixture-floor.mts');
   floorModule.setEvalScoreCalibration(
@@ -742,6 +752,7 @@ export async function prepareInProcessEval(options: {
       restoreQueryLlm?.();
       translatorModule?.resetTranslatorForTests();
       floorModule.resetEvalScoreCalibration();
+      evalClock.resetEvalClock();
       if (ownsEdge) await startedEdge.close();
       if (ownsDb) {
         await closeTableSplitTenants(fixture.tableSplitTenants);
@@ -1112,6 +1123,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           fixtureMode,
           fixtureFloorGolden:
             options.fixtureFloorGolden === undefined ? goldenInForceSha256(fixtureMode === 'ingest' ? 'ingest' : 'prechunked') : options.fixtureFloorGolden,
+          ...(options.evalNow !== undefined ? { evalNow: options.evalNow } : {}),
           allowedScopes: requestedScope ? [requestedScope] : [],
           embeddingProfileId,
           ingestFixture,
