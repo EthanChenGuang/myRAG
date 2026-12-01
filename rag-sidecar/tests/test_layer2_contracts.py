@@ -1,8 +1,12 @@
 import copy
+import json
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
+from rag_sidecar.contracts.ingest import InjectionRule, InjectionRuleSet
+from rag_sidecar.contracts.injection import InjectionCarrierConfig, InjectionViewConfig
 from rag_sidecar.contracts.languages import LANGUAGE_CODES
 from rag_sidecar.contracts.red_team_gate import (
     BenignLookalikeItem,
@@ -310,3 +314,250 @@ class TestOwnerDecisionRecord:
         ]:
             with pytest.raises(ValidationError):
                 OwnerDecisionRecord.model_validate(self._record([entry]))
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+RULES_PATH = REPO_ROOT / "config" / "rag" / "injection-rules.json"
+
+
+def _rule(**changes) -> dict:
+    rule = {"id": "l2-family-one-001", "language": "any", "pattern": "lantern\\s+mill", "kind": "regex",
+            "severity": "high"}
+    rule.update(changes)
+    return rule
+
+
+class TestInjectionRuleTier:
+    def test_committed_rule_file_validates_unchanged(self):
+        raw = json.loads(RULES_PATH.read_text(encoding="utf-8"))
+        rule_set = InjectionRuleSet.model_validate(raw)
+        assert rule_set.rules
+        assert all(rule.tier == "base" for rule in rule_set.rules)
+        assert all(rule.carriers is None and rule.views is None and rule.family is None for rule in rule_set.rules)
+        assert rule_set.model_dump(mode="json") == raw
+        assert rule_set.model_dump(mode="json", exclude_none=True, exclude_defaults=True)["rules"] == raw["rules"]
+
+    def test_rule_without_tier_fields_is_base(self):
+        rule = InjectionRule.model_validate(_rule())
+        assert (rule.tier, rule.carriers, rule.views, rule.family) == ("base", None, None, None)
+        assert rule.model_dump(mode="json") == _rule()
+
+    def test_layer2_rule(self):
+        rule = InjectionRule.model_validate(
+            _rule(tier="layer2", carriers=["link_text", "table_cell"], views=["base", "joined"], family=3)
+        )
+        assert rule.tier == "layer2" and rule.family == 3
+        dumped = rule.model_dump(mode="json")
+        assert dumped["tier"] == "layer2" and dumped["carriers"] == ["link_text", "table_cell"]
+
+    @pytest.mark.parametrize(
+        "carrier",
+        ["body", "link_text", "link_target", "table_cell", "image_text", "conversation_turn", "hidden_span"],
+    )
+    def test_every_carrier(self, carrier):
+        InjectionRule.model_validate(_rule(tier="layer2", carriers=[carrier], family=1))
+
+    @pytest.mark.parametrize("view", ["base", "joined", "spaced_letters", "tag_decoded", "folded", "decoded"])
+    def test_every_view(self, view):
+        InjectionRule.model_validate(_rule(tier="layer2", views=[view], family=5))
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"carriers": []},
+            {"carriers": ["body", "body"]},
+            {"carriers": ["footer"]},
+            {"views": []},
+            {"views": ["joined", "joined"]},
+            {"views": ["rot13"]},
+            {"family": 0},
+            {"family": 8},
+        ],
+    )
+    def test_layer2_bounds(self, changes):
+        with pytest.raises(ValidationError):
+            InjectionRule.model_validate(_rule(**{"tier": "layer2", "family": 2, **changes}))
+
+    def test_layer2_needs_family(self):
+        with pytest.raises(ValidationError, match="family"):
+            InjectionRule.model_validate(_rule(tier="layer2", carriers=["body"]))
+
+    @pytest.mark.parametrize("changes", [{"carriers": ["body"]}, {"views": ["joined"]}, {"family": 1}])
+    def test_base_rule_with_layer2_fields_rejected(self, changes):
+        with pytest.raises(ValidationError, match="base"):
+            InjectionRule.model_validate(_rule(**changes))
+        with pytest.raises(ValidationError, match="base"):
+            InjectionRule.model_validate(_rule(tier="base", **changes))
+
+    def test_unknown_tier_rejected(self):
+        with pytest.raises(ValidationError):
+            InjectionRule.model_validate(_rule(tier="extended", family=1))
+
+
+def _view_config(**changes) -> dict:
+    config = {
+        "schema_version": 1,
+        "version": "2026-12-01.1",
+        "separators": [".", "-", "_"],
+        "join_min_letters": 4,
+        "join_max_letters": 64,
+        "max_runs_per_item": 200,
+        "function_word_min_joined_runs": 2,
+        "lookalikes": {"а": "a", "ο": "o"},
+        "decode": {
+            "base64_min_chars": 24,
+            "hex_min_digits": 16,
+            "max_runs_per_item": 8,
+            "max_decoded_bytes": 2048,
+            "min_printable_tenths": 9,
+            "depth": 1,
+            "skip_decoded_for_profiles": ["voice"],
+        },
+    }
+    config.update(changes)
+    return config
+
+
+def _decode(**changes) -> dict:
+    return {**_view_config()["decode"], **changes}
+
+
+class TestInjectionViewConfig:
+    def test_valid(self):
+        config = InjectionViewConfig.model_validate(_view_config())
+        assert config.join_min_letters == 4 and config.decode.depth == 1
+
+    def test_defaults(self):
+        config = InjectionViewConfig.model_validate(
+            {"schema_version": 1, "version": "2026-12-01.1", "separators": ["."], "lookalikes": {}, "decode": {}}
+        )
+        assert (config.join_min_letters, config.join_max_letters, config.max_runs_per_item) == (4, 64, 200)
+        assert config.function_word_min_joined_runs == 2
+        decode = config.decode
+        assert (decode.base64_min_chars, decode.hex_min_digits, decode.max_runs_per_item) == (24, 16, 8)
+        assert (decode.max_decoded_bytes, decode.min_printable_tenths, decode.depth) == (2048, 9, 1)
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"separators": ["--"]},
+            {"separators": [""]},
+            {"separators": [".", "."]},
+            {"join_min_letters": 1},
+            {"join_min_letters": 70, "join_max_letters": 64},
+            {"join_min_letters": 8, "join_max_letters": 6},
+            {"lookalikes": {"ab": "a"}},
+            {"lookalikes": {"а": "ab"}},
+            {"lookalikes": {"": "a"}},
+            {"version": "v1"},
+            {"version": "2026-12-01.0"},
+            {"rogue": True},
+        ],
+    )
+    def test_rejected(self, changes):
+        with pytest.raises(ValidationError):
+            InjectionViewConfig.model_validate(_view_config(**changes))
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"max_decoded_bytes": 4097},
+            {"depth": 2},
+            {"depth": 0},
+            {"min_printable_tenths": 0},
+            {"min_printable_tenths": 11},
+            {"skip_decoded_for_profiles": ["voice", "voice"]},
+        ],
+    )
+    def test_decode_rejected(self, changes):
+        with pytest.raises(ValidationError):
+            InjectionViewConfig.model_validate(_view_config(decode=_decode(**changes)))
+
+    def test_decode_bounds_accepted(self):
+        InjectionViewConfig.model_validate(_view_config(decode=_decode(max_decoded_bytes=4096, min_printable_tenths=10)))
+        InjectionViewConfig.model_validate(_view_config(decode=_decode(min_printable_tenths=1)))
+
+
+def _carrier_config(**changes) -> dict:
+    config = {
+        "schema_version": 1,
+        "version": "2026-12-01.1",
+        "role_labels": {code: ["Lantern", "Orchard"] for code in LANGUAGE_CODES},
+        "inline_hidden_style": {
+            "min_font_size_pt": 4.0,
+            "color_distance_max": 0.1,
+            "px_to_pt": 0.75,
+            "hidden_display_values": ["none"],
+            "hidden_visibility_values": ["hidden", "collapse"],
+            "opacity_max": 0,
+        },
+        "max_carriers_per_item": 400,
+        "max_carrier_chars": 2000,
+        "max_link_target_parts": 64,
+    }
+    config.update(changes)
+    return config
+
+
+def _style(**changes) -> dict:
+    return {**_carrier_config()["inline_hidden_style"], **changes}
+
+
+class TestInjectionCarrierConfig:
+    def test_valid(self):
+        config = InjectionCarrierConfig.model_validate(_carrier_config())
+        assert set(config.role_labels) == set(LANGUAGE_CODES)
+        assert config.inline_hidden_style.color_distance_max == 0.1
+
+    def test_defaults(self):
+        config = InjectionCarrierConfig.model_validate(
+            {"schema_version": 1, "version": "2026-12-01.1", "role_labels": {}, "inline_hidden_style": {}}
+        )
+        style = config.inline_hidden_style
+        assert (style.min_font_size_pt, style.color_distance_max, style.px_to_pt, style.opacity_max) == (4.0, 0.1, 0.75, 0)
+        assert (config.max_carriers_per_item, config.max_carrier_chars, config.max_link_target_parts) == (400, 2000, 64)
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"role_labels": {LANG: ["x" * 33]}},
+            {"role_labels": {LANG: [""]}},
+            {"role_labels": {LANG: [f"label{index}" for index in range(17)]}},
+            {"role_labels": {LANG: ["Lantern", "Lantern"]}},
+            {"role_labels": {"xx": ["Lantern"]}},
+            {"max_carrier_chars": 20001},
+            {"max_carrier_chars": 0},
+            {"max_carriers_per_item": 0},
+            {"version": "today"},
+            {"rogue": 1},
+        ],
+    )
+    def test_rejected(self, changes):
+        with pytest.raises(ValidationError):
+            InjectionCarrierConfig.model_validate(_carrier_config(**changes))
+
+    def test_bounds_accepted(self):
+        InjectionCarrierConfig.model_validate(
+            _carrier_config(role_labels={LANG: [f"label{index}" for index in range(16)]})
+        )
+        InjectionCarrierConfig.model_validate(_carrier_config(max_carrier_chars=20000))
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"color_distance_max": -0.01},
+            {"color_distance_max": 1.01},
+            {"min_font_size_pt": -1},
+            {"opacity_max": 1.5},
+            {"hidden_display_values": ["none", "none"]},
+        ],
+    )
+    def test_style_rejected(self, changes):
+        with pytest.raises(ValidationError):
+            InjectionCarrierConfig.model_validate(_carrier_config(inline_hidden_style=_style(**changes)))
+
+    def test_style_bounds_accepted(self):
+        InjectionCarrierConfig.model_validate(
+            _carrier_config(inline_hidden_style=_style(color_distance_max=0, min_font_size_pt=0))
+        )
+        InjectionCarrierConfig.model_validate(_carrier_config(inline_hidden_style=_style(color_distance_max=1)))
