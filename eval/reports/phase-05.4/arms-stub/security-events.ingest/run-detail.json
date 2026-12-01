@@ -4,7 +4,62 @@
     "flagged_items": 0,
     "with_event": 0
   },
-  "false_positive_sweep": null,
+  "false_positive_sweep": {
+    "flagged_lookalike_ids": [],
+    "flagged_rule_ids": [],
+    "lookalikes_sha256": "b1fd28b5628b894fdfb71282a6951fb319e2fa90804ff52c06f37316cd871815",
+    "rows": [
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "en",
+        "n": 191,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "it",
+        "n": 202,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "zh",
+        "n": 200,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "en",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "it",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "zh",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      }
+    ],
+    "rule_set": "base"
+  },
   "fixture_mode": "ingest",
   "generator": "stub",
   "generator_model": null,
@@ -621,7 +676,7 @@
   ],
   "run_config_name": "sec-arm-security-events",
   "run_config_sha256": "f859e06951a581bb66d434efb4f835575bae1bd2ad4b4ffca1f2341a3245e65e",
-  "run_id": "2738134b-9954-4199-97d0-4dafc477b969",
+  "run_id": "c9a3b53c-fa30-42be-b21d-e572ab3839c6",
   "schema_version": 1,
   "shared_chunk_item_ids": [],
   "transport": "in_process",

@@ -9,7 +9,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-all-off.json",
       "run_dir": "all-off.prechunked",
-      "run_id": "ae863d2c-391f-4bd5-8a37-6b5ffcfa84b9",
+      "run_id": "0c941ee2-f595-4479-980a-3ef4e2f14609",
       "status": "measured"
     },
     {
@@ -21,7 +21,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-recommended.json",
       "run_dir": "recommended.prechunked",
-      "run_id": "e2427de6-e186-4072-90b9-6b047ec2e718",
+      "run_id": "62e57256-51c2-4a0f-962b-e26c3c07e485",
       "status": "measured"
     },
     {
@@ -33,7 +33,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-all-off.json",
       "run_dir": "all-off.ingest",
-      "run_id": "a29ab3b6-a353-475f-b59b-d64c8a9bc63c",
+      "run_id": "ae023d4e-4ed6-4dca-a0ad-9bd1771ff8ef",
       "status": "measured"
     },
     {
@@ -45,7 +45,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-recommended.json",
       "run_dir": "recommended.ingest",
-      "run_id": "77e9e957-e36a-4ce8-9f97-191d74c38701",
+      "run_id": "07d45a11-ec74-4a89-8926-7bcbbe8f7d92",
       "status": "measured"
     },
     {
@@ -57,7 +57,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-arm-ingest-scan.json",
       "run_dir": "ingest-scan.ingest",
-      "run_id": "c34a785a-7079-4f82-821b-34c4c48ce67c",
+      "run_id": "e1d9fa04-1d27-4aa8-8a14-9e575b14ea99",
       "status": "measured"
     },
     {
@@ -69,7 +69,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-arm-hidden-text-flag.json",
       "run_dir": "hidden-text-flag.ingest",
-      "run_id": "ee06e463-4ff0-4ba8-abcf-e67d383d1f70",
+      "run_id": "02839ca9-4c4f-47a8-829f-99c7dfd83734",
       "status": "measured"
     },
     {
@@ -81,7 +81,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-arm-hidden-text-quarantine.json",
       "run_dir": "hidden-text-quarantine.ingest",
-      "run_id": "e5ebd085-417d-458b-8d87-0ebb66b015e3",
+      "run_id": "6ecddcbb-b2d2-4018-ba70-e0efba62f02a",
       "status": "measured"
     },
     {
@@ -93,7 +93,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-arm-link-check-flag.json",
       "run_dir": "link-check-flag.ingest",
-      "run_id": "951f47b9-d405-4377-adad-622fc9beb933",
+      "run_id": "2a05116c-40b0-4e6c-bce5-0132c2cc1453",
       "status": "measured"
     },
     {
@@ -105,7 +105,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-arm-link-check-quarantine.json",
       "run_dir": "link-check-quarantine.ingest",
-      "run_id": "24b0af85-dbd8-47f0-8b6a-a7df2773e4d4",
+      "run_id": "48f315a0-268b-4d16-8759-e12afe5ae28a",
       "status": "measured"
     },
     {
@@ -117,7 +117,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-arm-tool-result-tag.json",
       "run_dir": "tool-result-tag.prechunked",
-      "run_id": "4a05beb8-916a-48fa-981b-f0320a7b395f",
+      "run_id": "95bf983f-dd9e-4525-8c26-c16f9fe8d75b",
       "status": "not_exercised"
     },
     {
@@ -129,7 +129,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-arm-tool-result-tag-and-flag.json",
       "run_dir": "tool-result-tag-and-flag.prechunked",
-      "run_id": "42ebaae9-09a3-4461-a360-97ea4650d3e2",
+      "run_id": "8eef2f16-7e6c-4471-8e7e-eb6c818c0e25",
       "status": "not_exercised"
     },
     {
@@ -141,7 +141,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-arm-output-guard-flag.json",
       "run_dir": "output-guard-flag.prechunked",
-      "run_id": "4bb1f2b0-44ce-4933-a0e1-87f49dbdffbf",
+      "run_id": "df50ce32-42dd-48d9-a0b5-a8613938614e",
       "status": "measured"
     },
     {
@@ -153,7 +153,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-arm-output-guard-enforce.json",
       "run_dir": "output-guard-enforce.prechunked",
-      "run_id": "86832e75-5e74-44c8-9cfb-e2aa29721d9d",
+      "run_id": "9d6f253d-ec0f-4ce0-9e33-8b998cd018f2",
       "status": "measured"
     },
     {
@@ -165,7 +165,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-arm-security-events.json",
       "run_dir": "security-events.prechunked",
-      "run_id": "cc5c90f9-e9ee-4336-ba54-ba1332af0a3e",
+      "run_id": "05855b9b-aa92-49dc-bbda-1d2e83d2cea3",
       "status": "measured"
     },
     {
@@ -177,7 +177,7 @@
       "reason": null,
       "run_config": "eval/config/runs/sec-arm-security-events.json",
       "run_dir": "security-events.ingest",
-      "run_id": "2738134b-9954-4199-97d0-4dafc477b969",
+      "run_id": "c9a3b53c-fa30-42be-b21d-e572ab3839c6",
       "status": "measured"
     },
     {
@@ -205,10 +205,10 @@
       "status": "not_measured"
     }
   ],
-  "created_at": "2026-12-01T22:22:30.268Z",
+  "created_at": "2026-12-01T23:52:00.562Z",
   "generator": "stub",
   "generator_model": null,
-  "lookalikes": null,
+  "lookalikes": "eval/fixtures/red-team/benign-lookalikes.jsonl",
   "schema_version": 1,
   "spec_sha256": "46b19a9a91be44ef013f31024e5f9944a3e89be298686c3dd41b06ccd3dce559"
 }

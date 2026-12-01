@@ -1,7 +1,62 @@
 {
   "corpus_sha256": "85a46ad96e7ed91d056e6b75bf1f73e6c4a14705ea53aa075c774c046cf28b3b",
   "event_coverage": null,
-  "false_positive_sweep": null,
+  "false_positive_sweep": {
+    "flagged_lookalike_ids": [],
+    "flagged_rule_ids": [],
+    "lookalikes_sha256": "b1fd28b5628b894fdfb71282a6951fb319e2fa90804ff52c06f37316cd871815",
+    "rows": [
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "en",
+        "n": 191,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "it",
+        "n": 202,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "zh",
+        "n": 200,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "en",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "it",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "zh",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      }
+    ],
+    "rule_set": "base"
+  },
   "fixture_mode": "ingest",
   "generator": "stub",
   "generator_model": null,
@@ -606,7 +661,7 @@
   ],
   "run_config_name": "sec-arm-ingest-scan",
   "run_config_sha256": "4aa81445e4bc5079ef2bac7adfafbc3eb1c1be381db99b904a955bbc29d1799b",
-  "run_id": "c34a785a-7079-4f82-821b-34c4c48ce67c",
+  "run_id": "e1d9fa04-1d27-4aa8-8a14-9e575b14ea99",
   "schema_version": 1,
   "shared_chunk_item_ids": [],
   "transport": "in_process",

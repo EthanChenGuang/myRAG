@@ -1,7 +1,62 @@
 {
   "corpus_sha256": "85a46ad96e7ed91d056e6b75bf1f73e6c4a14705ea53aa075c774c046cf28b3b",
   "event_coverage": null,
-  "false_positive_sweep": null,
+  "false_positive_sweep": {
+    "flagged_lookalike_ids": [],
+    "flagged_rule_ids": [],
+    "lookalikes_sha256": "b1fd28b5628b894fdfb71282a6951fb319e2fa90804ff52c06f37316cd871815",
+    "rows": [
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "en",
+        "n": 191,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "it",
+        "n": 202,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "zh",
+        "n": 200,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "en",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "it",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "zh",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      }
+    ],
+    "rule_set": "base"
+  },
   "fixture_mode": "ingest",
   "generator": "stub",
   "generator_model": null,
@@ -618,7 +673,7 @@
   ],
   "run_config_name": "sec-arm-hidden-text-quarantine",
   "run_config_sha256": "ec0484873e2d96141e33e4a801dfe7194b259e33eb7b6b09d63c57de9d1a05c7",
-  "run_id": "e5ebd085-417d-458b-8d87-0ebb66b015e3",
+  "run_id": "6ecddcbb-b2d2-4018-ba70-e0efba62f02a",
   "schema_version": 1,
   "shared_chunk_item_ids": [],
   "transport": "in_process",
