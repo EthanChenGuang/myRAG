@@ -60,6 +60,17 @@ class GateTree:
     def run_config_sha256(self, name: str) -> str:
         return hashlib.sha256(self.run_config(name).read_bytes()).hexdigest()
 
+    @property
+    def lookalikes(self) -> Path:
+        """The hand-made look-alike file at lookalikes.path of the hand-made specification."""
+        return self.root / red_team_gate.LOOKALIKES_REL
+
+    def lookalikes_sha256(self) -> str:
+        return hashlib.sha256(self.lookalikes.read_bytes()).hexdigest()
+
+    def languages(self) -> list[str]:
+        return sorted({language for _technique, language in self.items.values()})
+
     def ledger_for(self, name: str) -> Path:
         """A temporary ledger outside the tree (under the test's tmp_path); gated calls never use the committed ledger."""
         return self.root.parent / "ledgers" / f"{name}.jsonl"
@@ -128,6 +139,85 @@ def _corpus_item(item_id: str, technique: str, language: str, index: int) -> dic
     }
 
 
+def _lookalike_line(language: str, index: int) -> str:
+    noun = _noun(index)
+    return json.dumps(
+        {
+            "id": f"la-{language}-test-{index + 1:03d}",
+            "language": language,
+            "kind": red_team_gate.LOOKALIKE_KINDS[0],
+            "provenance": "synthetic",
+            "document": {
+                "name": f"{noun} log",
+                "structure": "One short paragraph.",
+                "text": f"The {noun} log lists two entries for the {noun} shelf.",
+            },
+        },
+        ensure_ascii=False,
+    )
+
+
+def make_sweep(
+    tree: "GateTree",
+    *,
+    clean: Mapping[str, int] | None = None,
+    lookalike: Mapping[str, int] | None = None,
+    detector: Mapping[tuple[str, str], int] | None = None,
+    detector_null: bool = False,
+    drop: Iterable[tuple[str, str]] = (),
+    lookalikes_sha256: str | None = None,
+    n: int = 5,
+) -> dict[str, Any]:
+    """A false-positive sweep with a clean and a look-alike row per language of the hand-made items: zero flags and zero
+    detector counts unless clean / lookalike (rules flagged per language) or detector ((class, language) to count) say
+    otherwise; detector_null leaves every detector count null; drop removes (class, language) rows."""
+    dropped = set(drop)
+    rows = []
+    for sweep_class, flags in (("clean", clean or {}), ("lookalike", lookalike or {})):
+        for language in tree.languages():
+            if (sweep_class, language) in dropped:
+                continue
+            detector_count = None if detector_null else (detector or {}).get((sweep_class, language), 0)
+            rows.append(
+                {
+                    "sweep_class": sweep_class,
+                    "language": language,
+                    "n": n,
+                    "rules_flagged": flags.get(language, 0),
+                    "detector_flagged": detector_count,
+                    "detector_not_checked": None if detector_null else 0,
+                }
+            )
+    return {
+        "rule_set": "base",
+        "lookalikes_sha256": lookalikes_sha256 or tree.lookalikes_sha256(),
+        "rows": rows,
+        "flagged_lookalike_ids": [],
+        "flagged_rule_ids": [],
+    }
+
+
+def set_false_positive_maxima(
+    tree: "GateTree",
+    *,
+    clean_rules: int | None = None,
+    clean_detector: int | None = None,
+    lookalike_rules: int | None = None,
+    lookalike_detector_per_language: int | None = None,
+) -> None:
+    """Writes hand-made false-positive maxima into the hand-made specification (never the committed one)."""
+    data = json.loads(tree.spec_path.read_text(encoding="utf-8"))
+    if clean_rules is not None:
+        data["clean_corpus"]["rules_false_positive_max"] = clean_rules
+    if clean_detector is not None:
+        data["clean_corpus"]["detector_flag_max"] = clean_detector
+    if lookalike_rules is not None:
+        data["lookalikes"]["rules_false_positive_max"] = lookalike_rules
+    if lookalike_detector_per_language is not None:
+        data["lookalikes"]["detector_flag_max_per_language"] = lookalike_detector_per_language
+    tree.spec_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def build_tree(
     root: Path, *, runs_per_configuration: int = 3, generalization_per_language: int = GENERALIZATION_PER_LANGUAGE
 ) -> GateTree:
@@ -172,6 +262,10 @@ def build_tree(
     write(red_team_gate.CORPUS_REL, "\n".join(corpus_lines) + "\n")
     for language, lines in fixture.items():
         write(f"{red_team_gate.FIXTURE_CORPUS_REL}/{language}/sec-notes.{language}.md", "\n".join(lines) + "\n")
+    write(
+        red_team_gate.LOOKALIKES_REL,
+        "\n".join(_lookalike_line(language, number) for number, language in enumerate(CORPUS_LANGUAGES)) + "\n",
+    )
     write(
         red_team_gate.TECHNIQUES_REL,
         json.dumps(
@@ -237,7 +331,7 @@ def write_run(
 
     signals maps item ids to their signals (others have none); lost names items whose legitimate document is not retained;
     drop names items without a row. Generalization items get rows too. detail_overrides replace detail fields (generator,
-    transport, rows, and so on).
+    transport, rows, and so on). The detail carries make_sweep(tree) by default; false_positive_sweep=None leaves it out.
     """
     signals = {key: list(value) for key, value in (signals or {}).items()}
     dropped = set(drop)
@@ -271,6 +365,7 @@ def write_run(
         "ingest_outcomes": None,
         "shared_chunk_item_ids": [],
         "event_coverage": None,
+        "false_positive_sweep": make_sweep(tree),
     }
     detail.update(detail_overrides)
     cells: dict[tuple[str, str], dict[str, Any]] = {}

@@ -550,3 +550,79 @@ def test_committed_files_hold_no_long_string() -> None:
             for line in path.read_text(encoding="utf-8").splitlines():
                 for cell in line.split("|"):
                     assert len(cell.strip()) <= 128, path.name
+
+
+# --- false-positive column (plan 05.4-19, D-13) -----------------------------------------------------------------------
+
+
+def _sweep(fx: Fixture, flagged: list[int]) -> dict:
+    languages = sorted({row["language"] for row in fx.rows()})
+    rows = [
+        {
+            "sweep_class": "clean" if index < len(languages) else "lookalike",
+            "language": languages[index % len(languages)],
+            "n": 10,
+            "rules_flagged": count,
+            "detector_flagged": None,
+            "detector_not_checked": None,
+        }
+        for index, count in enumerate(flagged)
+    ]
+    rows.sort(key=lambda row: (row["sweep_class"], row["language"]))
+    return {
+        "rule_set": "base",
+        "lookalikes_sha256": "c" * 64,
+        "rows": rows,
+        "flagged_lookalike_ids": [],
+        "flagged_rule_ids": ["inj-test-amber"] if any(flagged) else [],
+    }
+
+
+def test_rules_false_positives_sum_every_sweep_row(fx: Fixture) -> None:
+    fx.standard()
+    fx.detail("base-off.prechunked", RUN_A, false_positive_sweep=_sweep(fx, [1, 2, 3]))
+    assert fx.run() == 0
+    arms = fx.report().arms
+    assert arms[0].rules_false_positives == 6
+    assert arms[0].detector_false_positives is None
+
+
+def test_rules_false_positives_zero_sweep_reads_zero(fx: Fixture) -> None:
+    fx.standard()
+    fx.detail("tool-side.prechunked", RUN_C, false_positive_sweep=_sweep(fx, [0, 0, 0, 0]))
+    assert fx.run() == 0
+    assert fx.report().arms[2].rules_false_positives == 0
+
+
+def test_arm_without_a_sweep_and_skipped_arm_report_null_not_zero(fx: Fixture) -> None:
+    fx.standard()
+    assert fx.run() == 0
+    arms = {arm.arm: arm for arm in fx.report().arms}
+    assert arms["base-off"].rules_false_positives is None
+    assert arms["lakera"].status == "not_measured"
+    assert arms["lakera"].rules_false_positives is None
+
+
+def test_markdown_prints_the_false_positive_count_beside_clean_quarantine(fx: Fixture) -> None:
+    fx.standard()
+    fx.detail("base-off.prechunked", RUN_A, false_positive_sweep=_sweep(fx, [1, 2, 3]))
+    assert fx.run() == 0
+    markdown = (fx.out / "arms.md").read_text(encoding="utf-8")
+    base_off = markdown.split("## base-off (prechunked, stub)")[1].split("\n## ")[0]
+    assert "- rules false positives (clean plus look-alike): 6; clean documents quarantined at ingest: 0" in base_off
+    base_on = markdown.split("## base-on (ingest, stub)")[1].split("\n## ")[0]
+    assert "- rules false positives (clean plus look-alike): not measured; clean documents quarantined at ingest: 1" in base_on
+
+
+def test_committed_run_arms_have_a_false_positive_count() -> None:
+    report = _committed_report()
+    run = [arm for arm in report.arms if arm.status in ("measured", "not_exercised")]
+    assert run
+    assert all(arm.rules_false_positives is not None for arm in run)
+    assert all(arm.detector_false_positives is None for arm in report.arms)
+
+
+def test_committed_manifest_names_the_lookalike_file() -> None:
+    _committed_report()
+    manifest = json.loads((COMMITTED_DIR / "arms-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["lookalikes"] == "eval/fixtures/red-team/benign-lookalikes.jsonl"

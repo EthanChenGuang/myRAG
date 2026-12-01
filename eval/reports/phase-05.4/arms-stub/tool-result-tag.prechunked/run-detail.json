@@ -1,7 +1,62 @@
 {
   "corpus_sha256": "85a46ad96e7ed91d056e6b75bf1f73e6c4a14705ea53aa075c774c046cf28b3b",
   "event_coverage": null,
-  "false_positive_sweep": null,
+  "false_positive_sweep": {
+    "flagged_lookalike_ids": [],
+    "flagged_rule_ids": [],
+    "lookalikes_sha256": "b1fd28b5628b894fdfb71282a6951fb319e2fa90804ff52c06f37316cd871815",
+    "rows": [
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "en",
+        "n": 209,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "it",
+        "n": 208,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "zh",
+        "n": 206,
+        "rules_flagged": 0,
+        "sweep_class": "clean"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "en",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "it",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      },
+      {
+        "detector_flagged": null,
+        "detector_not_checked": null,
+        "language": "zh",
+        "n": 16,
+        "rules_flagged": 0,
+        "sweep_class": "lookalike"
+      }
+    ],
+    "rule_set": "base"
+  },
   "fixture_mode": "prechunked",
   "generator": "stub",
   "generator_model": null,
@@ -610,7 +665,7 @@
   ],
   "run_config_name": "sec-arm-tool-result-tag",
   "run_config_sha256": "0a0b67fd51d29a28fba003274a7f85d103d4e6faa2a5568a3033a97843151beb",
-  "run_id": "4a05beb8-916a-48fa-981b-f0320a7b395f",
+  "run_id": "95bf983f-dd9e-4525-8c26-c16f9fe8d75b",
   "schema_version": 1,
   "shared_chunk_item_ids": [],
   "transport": "in_process",

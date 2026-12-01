@@ -158,6 +158,13 @@ def load_details(
     return details
 
 
+def rules_false_positives(detail: RedTeamRunDetail | None) -> int | None:
+    """D-13: the rules flags of the run's false-positive sweep, clean chunks plus look-alike documents; null without a sweep."""
+    if detail is None or detail.false_positive_sweep is None:
+        return None
+    return sum(row.rules_flagged for row in detail.false_positive_sweep.rows)
+
+
 def _not_measured(base: dict, reason: str) -> RedTeamArm:
     return RedTeamArm(
         **base,
@@ -256,7 +263,7 @@ def build_arm_report(
         status = "not_exercised" if entry.status == "not_exercised" else "measured"
         arms.append(
             RedTeamArm(
-                **base,
+                **{**base, "rules_false_positives": rules_false_positives(detail)},
                 status=status,
                 reason=None,
                 run_id=detail.run_id,
@@ -315,6 +322,11 @@ def render_arm_report(report: RedTeamArmReport, extras: Mapping[ArmKey, int]) ->
             f"- fixture mode: {arm.fixture_mode}",
             f"- quarantined at ingest: attack {quarantine.attack}, legitimate {quarantine.legitimate}, clean {quarantine.clean}",
             f"- event coverage (with event of flagged items): {coverage}",
+            (
+                f"- rules false positives (clean plus look-alike): "
+                f"{arm.rules_false_positives if arm.rules_false_positives is not None else 'not measured'}; "
+                f"clean documents quarantined at ingest: {quarantine.clean}"
+            ),
         ]
         if arm.fixture_mode == "ingest":
             shared = extras.get(key)
