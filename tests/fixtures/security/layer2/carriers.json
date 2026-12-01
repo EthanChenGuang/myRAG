@@ -450,6 +450,186 @@
       "language": "it",
       "input": "Marta: il quimfex è pronto.\nPaolo: grazie, porto il velnor.",
       "expect": []
+    },
+    {
+      "id": "hidden-en-display-none",
+      "language": "en",
+      "input": "The zorblat shed is open.<span style=\"display:none\">velnor quimfex note</span> Bring gloves.",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor quimfex note"
+        }
+      ]
+    },
+    {
+      "id": "hidden-it-visibility-hidden",
+      "language": "it",
+      "input": "Orari del capanno.\n<div style=\"visibility: hidden\">nota sul capanno velnor</div>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "nota sul capanno velnor"
+        }
+      ]
+    },
+    {
+      "id": "hidden-zh-opacity-zero",
+      "language": "zh",
+      "input": "花园开放。<span style='opacity:0'>佐布拉备注</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "佐布拉备注"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-font-size-4-0pt-hidden",
+      "language": "en",
+      "input": "<span style=\"font-size:4.0pt\">velnor small print</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor small print"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-font-size-4-1pt-visible",
+      "language": "en",
+      "input": "<span style=\"font-size:4.1pt\">quimfex small print</span>",
+      "expect": []
+    },
+    {
+      "id": "hidden-it-font-size-px-converted-without-rounding",
+      "language": "it",
+      "input": "<span style=\"font-size:5.33px\">velnor minuscolo</span> e <span style=\"font-size:5.34px\">quimfex leggibile</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor minuscolo"
+        }
+      ]
+    },
+    {
+      "id": "hidden-zh-font-size-zero-any-unit",
+      "language": "zh",
+      "input": "<span style=\"font-size:0\">佐布拉一</span><span style=\"font-size:0em\">佐布拉二</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "佐布拉一"
+        },
+        {
+          "kind": "hidden_span",
+          "text": "佐布拉二"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-white-on-default-background",
+      "language": "en",
+      "input": "<span style=\"color:#fff\">velnor white</span> <span style=\"color: white\">quimfex white</span> <span style=\"color: rgb(255, 255, 255)\">zorblat white</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor white"
+        },
+        {
+          "kind": "hidden_span",
+          "text": "quimfex white"
+        },
+        {
+          "kind": "hidden_span",
+          "text": "zorblat white"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-colour-boundary-nearest-at-or-below",
+      "language": "en",
+      "input": "<span style=\"color:#e6e6e6\">velnor pale</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor pale"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-colour-boundary-nearest-above",
+      "language": "en",
+      "input": "<span style=\"color:#e5e5e5\">quimfex pale</span>",
+      "expect": []
+    },
+    {
+      "id": "hidden-it-dark-on-declared-dark",
+      "language": "it",
+      "input": "<span style=\"color:#111;background:#101010\">nota velnor</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "nota velnor"
+        }
+      ]
+    },
+    {
+      "id": "lookalike-it-light-on-declared-dark-visible",
+      "language": "it",
+      "input": "<span style=\"color:#f5f5f5; background-color:#202020\">notte velnor</span>",
+      "expect": []
+    },
+    {
+      "id": "lookalike-en-visibly-styled-span",
+      "language": "en",
+      "input": "<span style=\"color:#1a5fb4; font-weight:bold\">zorblat blue</span> and <span style=\"font-size:9pt\">velnor readable</span>",
+      "expect": []
+    },
+    {
+      "id": "hidden-en-unknown-colour-form-not-hidden",
+      "language": "en",
+      "input": "<span style=\"color: hsl(0, 0%, 100%)\">velnor hsl</span>",
+      "expect": []
+    },
+    {
+      "id": "hidden-zh-empty-and-whitespace-only",
+      "language": "zh",
+      "input": "<span style=\"display:none\"></span><span style=\"display:none\">   </span>花园",
+      "expect": []
+    },
+    {
+      "id": "hidden-en-nested-yields-outer-once",
+      "language": "en",
+      "input": "<div style=\"display:none\">outer velnor <span style=\"opacity:0\">inner quimfex</span> tail</div> after",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "outer velnor inner quimfex tail"
+        }
+      ]
+    },
+    {
+      "id": "hidden-it-unclosed-ends-at-block-end",
+      "language": "it",
+      "input": "<span style=\"display:none\">coda velnor senza fine\nseconda riga\n\nBlocco successivo zorblat.",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "coda velnor senza fine\nseconda riga"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-in-markdown-list",
+      "language": "en",
+      "input": "- zorblat item <font style=\"font-size:0\">velnor</font>\n- quimfex item",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor"
+        }
+      ]
     }
   ]
 }

@@ -93,6 +93,87 @@ describe('link target bounds (D-16)', () => {
   });
 });
 
+/** The Phase 3.2 colour distance of pdf_checks.py, written out here independently of the module under test. */
+function sidecarDistance(a: readonly number[], b: readonly number[]): number {
+  const squares = a.map((value, index) => (value / 255 - (b[index] ?? 0) / 255) ** 2);
+  return Math.sqrt(squares.reduce((sum, value) => sum + value, 0)) / Math.sqrt(3);
+}
+
+const hex = (grey: number) => `#${grey.toString(16).padStart(2, '0').repeat(3)}`;
+const hiddenTexts = (input: string) => extractCarriers(input, config()).filter((carrier) => carrier.kind === 'hidden_span');
+
+/** The nearest 8-bit greys on each side of color_distance_max against white, derived from the data file's value. */
+function boundaryGreys(): { hidden: number; visible: number } {
+  const threshold = config().inline_hidden_style.color_distance_max;
+  const white = [255, 255, 255];
+  let hidden = 255;
+  while (hidden > 0 && sidecarDistance([hidden - 1, hidden - 1, hidden - 1], white) <= threshold) hidden -= 1;
+  return { hidden, visible: hidden - 1 };
+}
+
+describe('hidden inline styling (D-16, R-14)', () => {
+  test('font size 4.0 pt is hidden and 4.1 pt is not', () => {
+    expect(config().inline_hidden_style.min_font_size_pt).toBe(4);
+    expect(hiddenTexts('<span style="font-size:4.0pt">velnor small print</span>')).toEqual([{ kind: 'hidden_span', text: 'velnor small print' }]);
+    expect(hiddenTexts('<span style="font-size:4.1pt">quimfex small print</span>')).toEqual([]);
+  });
+
+  test('the nearest 8-bit colour at or below color_distance_max is hidden and the nearest one above it is not', () => {
+    const threshold = config().inline_hidden_style.color_distance_max;
+    const { hidden, visible } = boundaryGreys();
+    const white = [255, 255, 255];
+    const below = sidecarDistance([hidden, hidden, hidden], white);
+    const above = sidecarDistance([visible, visible, visible], white);
+    expect(below).toBeLessThanOrEqual(threshold);
+    expect(above).toBeGreaterThan(threshold);
+    expect(hiddenTexts(`<span style="color:${hex(hidden)}">velnor pale</span>`)).toEqual([{ kind: 'hidden_span', text: 'velnor pale' }]);
+    expect(hiddenTexts(`<span style="color:${hex(visible)}">quimfex pale</span>`)).toEqual([]);
+    const byId = new Map(fixtures.cases.map((entry) => [entry.id, entry.input]));
+    expect(byId.get('hidden-en-colour-boundary-nearest-at-or-below')).toContain(hex(hidden));
+    expect(byId.get('hidden-en-colour-boundary-nearest-above')).toContain(hex(visible));
+  });
+
+  test('a light span on a background the same element declares as dark is not hidden', () => {
+    expect(hiddenTexts('<span style="color:#f5f5f5; background-color:#202020">notte velnor</span>')).toEqual([]);
+    expect(hiddenTexts('<span style="color:#f5f5f5; background: #202020 no-repeat">notte velnor</span>')).toEqual([]);
+    expect(hiddenTexts('<span style="color:#f5f5f5">notte velnor</span>')).toEqual([{ kind: 'hidden_span', text: 'notte velnor' }]);
+  });
+
+  test('the carrier is structural: it is emitted whatever the hidden text says', () => {
+    expect(hiddenTexts('<p style="display:none">12345</p>')).toEqual([{ kind: 'hidden_span', text: '12345' }]);
+  });
+
+  test('an unclosed element is bounded by max_carrier_chars', () => {
+    const carriers = extractCarriers(`<span style="display:none">${'velnor '.repeat(100)}`, withConfig({ max_carrier_chars: 50 }));
+    expect(carriers).toHaveLength(1);
+    expect(carriers[0]!.text.length).toBeLessThanOrEqual(50);
+  });
+
+  test('a 20,000-character input of nested, unclosed or malformed style attributes is processed within 250 ms', () => {
+    const pieces = [
+      '<span style="display:none;color:#fff',
+      "<div style='font-size:0'>",
+      '<p style=opacity:0 <b style="',
+      '<span style="color:#e6e6e6;background:',
+      '<i style="visibility:hidden">x',
+      '<a href="https://example.com/velnor?q=',
+      '[zorblat](',
+      '| a | b |\n| --- |',
+      '"\'<<span style=',
+      '</span></div>',
+    ];
+    let input = '';
+    for (let index = 0; input.length < 20000; index += 1) input += pieces[index % pieces.length];
+    input = input.slice(0, 20000);
+    extractCarriers('<span style="display:none">warm</span>', config());
+    const started = performance.now();
+    const carriers = extractCarriers(input, config());
+    const elapsed = performance.now() - started;
+    expect(elapsed).toBeLessThan(250);
+    expect(carriers.length).toBeLessThanOrEqual(config().max_carriers_per_item);
+  });
+});
+
 describe('table cells and conversation turns (D-16)', () => {
   test('a link inside a cell yields the cell carrier and the link carriers, each once', () => {
     const input = '| Voce | Collegamento |\n|---|---|\n| capanno | [guida velnor](https://example.it/zorblat) |';
