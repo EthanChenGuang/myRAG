@@ -58,6 +58,8 @@ export interface RetrievalConfigHashSecurity {
   semantic?: true;
   /** Multi-tenant only, beside semantic: whether the detector may send text (the acknowledgement). */
   semanticEffective?: boolean;
+  /** Beside semantic only (D-21): the semantic detector version the stored verdicts are read under. */
+  semanticVersion?: string;
 }
 
 /**
@@ -66,7 +68,7 @@ export interface RetrievalConfigHashSecurity {
  */
 export function securityHashComponent(
   security: SecurityConfig,
-  options: { multiTenant: boolean; rulesVersion?: string; detectorsVersion?: string; matcherDataVersion?: string },
+  options: { multiTenant: boolean; rulesVersion?: string; detectorsVersion?: string; matcherDataVersion?: string; semanticVersion?: string },
 ): RetrievalConfigHashSecurity | null {
   if (!security.anyNonDefault) return null;
   const lakeraEffective = lakeraAllowed({
@@ -90,7 +92,11 @@ export function securityHashComponent(
       ? { ruleSet: 'layer2' as const, matcherDataVersion: options.matcherDataVersion ?? injectionMatcherDataVersion() }
       : {}),
     ...(security.semantic && security.injectionCheck !== 'off'
-      ? { semantic: true as const, ...(options.multiTenant ? { semanticEffective: security.semanticMultiTenantAck } : {}) }
+      ? {
+          semantic: true as const,
+          ...(options.multiTenant ? { semanticEffective: security.semanticMultiTenantAck } : {}),
+          ...(options.semanticVersion !== undefined ? { semanticVersion: options.semanticVersion } : {}),
+        }
       : {}),
   };
 }
