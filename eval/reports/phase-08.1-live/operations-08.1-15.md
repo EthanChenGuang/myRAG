@@ -432,3 +432,5 @@ Download of the 386 PDFs of the drawn subset from the agency's public open-data 
 | 2026-11-30T23:04Z to 2026-12-01T07:29Z | rag:backfill batches ccf55fe6…, aee2c4d3… and a last pass (training tenant; local sidecar worker and local app; embeddings through OpenRouter) | write: documents, chunks, ledger rows | 372 ready, 14 failed | done |
 | 2026-12-01T07:29Z | GET rest/v1/documents (training organisation) | read | ready 372, failed versions 97 | 200 |
 | 2026-12-01T07:29:57Z | rag:embedding ft-consent grant (training tenant, scope deployment, ref owner-D35-2026-11-29) | write: one consent row | 1 | exit 0 |
+| 2026-12-01T07:30:22Z | rag_eval.finetune export (training tenant, purpose private) | read | documents 372, chunks 9847 | exit 0 |
+| 2026-12-01T07:31Z | GET rest/v1/documents (training organisation, ids and file names for the train-role check) | read | rows 469 | 200 |

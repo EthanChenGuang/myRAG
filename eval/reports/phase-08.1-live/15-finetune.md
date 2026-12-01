@@ -79,3 +79,15 @@ FT-DATA command consent grant owner start: 2026-11-30
 consent recorded: scope deployment (2026-12-01)
 
 The owner started the consent grant on 2026-11-30 (relayed about 22:31Z); the session ran it after the ingest, as the order of amendment paragraph 18 requires, on 2026-12-01 at 07:29:57Z: tenant o:71bd9aa6…, scope deployment, evidence reference owner-D35-2026-11-29 (the owner decision on training use of row C1). The export of step 1 uses purpose private, which this scope covers.
+
+FT-DATA step 1 estimate: $0.00 (read; supabase; items=1; certain; read-only; run=export)
+FT-DATA step 1 owner start: 2026-11-30
+
+The session ran the owner-started export on 2026-12-01 from 07:30:22Z to 07:30:45Z (exit 0; purpose private; registered configuration): run ft-20261201T073024Z-259f64, 1 tenant, 372 documents, chunks train 7609, dev 1023, test 1215 (the tool's own document split of the tenant), golden test documents 0; the tool counted tokens by its character estimate (its tokenizer is not installed with this extra). Bundle outside the repository; manifest sha256 6bc97d9fcc9993e0fe1a5e105fdda7506a082ec869449a7e0a44bd9d96804124, chunks file sha256 e112c065de9d9fe942f66ec2fc8d09ddfd0e9a44d25bf13da8e5716b6e8d9e6c. Every document of the bundle, in every split, is on the private `TRAIN` list of plan 08.1-03 (504 documents, sha256 11c32755…): 284 documents in train, 43 in dev, 45 in test, none outside the list.
+
+train-role check: non-train documents in bundle train split = 0
+FT-DATA step 1 actual: $0.00
+
+First projection (no step; a local computation on the bundle's files, which calls no party), 2026-12-01 about 07:33Z: `generate --dry-run` with the registered configuration reads chunks 9847, eligible 9639, batches 248, input tokens 3729493, output tokens 1213840, cost_usd 19.597386. It is inside the credit allowance (USD 100.00, steps started by 2026-12-02); it is above the cash cap, so generation runs only as a step paid from the credit. The local estimate of the draw was USD 24.63 for the generation of 386 documents and 11878 eligible chunks; the tenant holds 372 documents and their re-parsed chunks.
+
+generation projection: $19.60
