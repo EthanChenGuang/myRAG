@@ -2,15 +2,15 @@
   "modes": {
     "prechunked": {
       "dev": {
-        "answerable_count": 255,
-        "correct_refusal_rate": 0.5096153846153846,
-        "false_refusal_rate": 0.047058823529411764,
-        "false_refusal_rate_upper_bound": 0.07513146479388462,
+        "answerable_count": 284,
+        "correct_refusal_rate": 0.5480769230769231,
+        "false_refusal_rate": 0.04929577464788732,
+        "false_refusal_rate_upper_bound": 0.07599274329210866,
         "no_answer_count": 104
       },
-      "golden_sha256": "58ef605d4c33f38a881348a89a90be899874856cc240d9f0aa35d750fa4e592e",
+      "golden_sha256": "d49a43cc291670f8fab704a047694c59810a8c962a0491ba771527aa43ba8eb8",
       "score_calibration": {
-        "context_threshold": 0.15257734810968637
+        "context_threshold": 0.16227339146238678
       },
       "status": "calibrated",
       "target_false_refusal": 0.05
