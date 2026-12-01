@@ -1574,3 +1574,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 01:14Z 08.1-15 ingest: ready 50, failed 56 (pre-upgrade), queued 276; concurrency 2 (3 hit 45s); ~1.5 docs/min; main batch ETA ~04:30Z, retry ~40 min, slot to 06 ~05:15Z.
 - 01:43Z 08.1-15 ingest: ready 85, failed 56 (pre-upgrade), queued 241; ~1.2/min; ETA main ~05:00Z, slot to 06 ~05:45Z.
 - 02:13Z 08.1-15 ingest: ready 111, failed 56, queued 215; ~0.9/min; main ETA ~06:00Z, retry ~07:00Z, then 06. Decision: stay on Medium (deadline 12-02 still fine).
+- 05:41Z 08.1-15 main batch ccf55fe6 done: ready 317, failed 69. Tool-recorded spend $0.256 vs --budget 0.10 (likely re-embeds on retried timeouts; budget did not stop it) — disclose to owner; verify vs OpenRouter usage at step 7. Retry batch (69 files, --budget 0.05) started 05:41Z, ETA 40-60 min.
