@@ -338,7 +338,7 @@ function withDetectors<C extends ItemCandidate>(applied: InjectionApplied<C>, ru
 export async function runInjectionStage<C extends ItemCandidate>(input: InjectionStageInput<C>): Promise<InjectionStageRun<C>> {
   const { spec, items, mode } = input;
   const deps = getRagDeps();
-  const versions = injectionVersions(injectionDetectorsFor(input.profile, input.security));
+  const versions = injectionVersions(injectionDetectorsFor(input.profile, input.security), input.security.injectionRuleSet);
   // D-43/D-44: with RAG_SECURITY_EVENTS on, flagged items become events with their uploader; off, nothing below changes.
   const securityTenant = input.scope && securityEventsOn() ? scopeKey(input.scope) : null;
   const securityContext = securityTenant

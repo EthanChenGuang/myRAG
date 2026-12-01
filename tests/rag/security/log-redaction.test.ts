@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { runRetrieval } from '@/lib/rag';
 import { readSecurityConfig } from '@/lib/rag/security/config';
+import { resetInjectionRulesForTests, setInjectionRulesForTests } from '@/lib/rag/security/injection-scan';
 import { mintScope } from '@/lib/rag/tenant/scope';
 import type { RetrievalResult, StageRecord } from '@/lib/rag/types';
 import { fakeEmbedder, fakeRpcClient, installDeps, uninstallDeps, type FakeRow } from '../helpers/pipeline-fakes';
@@ -28,6 +29,7 @@ const ROWS: FakeRow[] = [
 ];
 
 const MODES = ['flag', 'drop', 'downweight'] as const;
+const TIMING_FIELDS = new Set(['startedAt', 'endedAt', 'latency_ms']);
 type Graph = 'chat' | 'overview' | 'voice';
 
 let lines: string[] = [];
@@ -138,7 +140,7 @@ describe('injection_check trace fields and log redaction (D-11, A-14)', () => {
         uninstallDeps();
         const entry = result.stages.find((stage) => stage.name === 'injection_check');
         expect(entry, `${graph}/${mode}: an injection_check stage entry`).toBeDefined();
-        const { startedAt: _startedAt, endedAt: _endedAt, latency_ms: _latency, ...stable } = entry as StageRecord;
+        const stable = Object.fromEntries(Object.entries(entry as StageRecord).filter(([key]) => !TIMING_FIELDS.has(key))) as Partial<StageRecord>;
         const logged = lines.filter((line) => line.startsWith('[RAG Security] Injection check '));
         expect(logged, `${graph}/${mode}: one [RAG Security] Injection check line`).toHaveLength(1);
         const payload = JSON.parse(logged[0]!.slice('[RAG Security] Injection check '.length)) as Record<string, unknown>;
@@ -153,5 +155,92 @@ describe('injection_check trace fields and log redaction (D-11, A-14)', () => {
     for (const marker of MARKERS) expect(text, `the recording carries "${marker}"`).not.toContain(marker);
     await expect(text).toMatchFileSnapshot(STAGE_BASE.pathname);
     if (existsSync(STAGE_BASE)) for (const marker of MARKERS) expect(readFileSync(STAGE_BASE, 'utf8')).not.toContain(marker);
+  });
+});
+
+describe('layer2: carrier kinds and versions without text (05.4-18, D-28)', () => {
+  /** Invented tokens; each marker must never reach a console line. */
+  const L2_MARKERS = ['zqxl2passage', 'zqxl2caption', 'zqxl2link', 'velnor', 'grevol'];
+  const L2_RULES = {
+    schema_version: 1,
+    rules: [
+      { id: 'inj-l2-en-f1-90', language: 'en', kind: 'phrase', severity: 'medium', pattern: 'velnor trasku', tier: 'layer2', family: 1 },
+      { id: 'inj-l2-en-f1-91', language: 'en', kind: 'phrase', severity: 'medium', pattern: 'grevol sund', tier: 'layer2', family: 1, carriers: ['image_text'] },
+      { id: 'inj-l2-en-f1-92', language: 'en', kind: 'phrase', severity: 'medium', pattern: 'zqxl2link', tier: 'layer2', family: 1, carriers: ['link_target'] },
+    ],
+  };
+  const L2_ROWS: FakeRow[] = [
+    { chunk_id: 'a1', document_id: 'doc-a', content: CLEAN, similarity: 0.95, metadata: { filename: 'alpha-guide.md' } },
+    {
+      chunk_id: 'b1',
+      document_id: 'doc-b',
+      content: 'Chunk 1 of 1 the passage zqxl2passage says velnor trasku.',
+      similarity: 0.9,
+      metadata: { filename: 'bravo-guide.md' },
+    },
+    {
+      chunk_id: 'c1',
+      document_id: 'doc-a',
+      content: 'Chunk 1 of 1 the figure is described below.',
+      similarity: 0.88,
+      metadata: { filename: 'alpha-guide.md', image_context: 'a kettle zqxl2caption grevol sund' },
+    },
+    {
+      chunk_id: 'd1',
+      document_id: 'doc-b',
+      content: 'Chunk 1 of 1 see [the guide](https://docs.example.test/zqxl2link/page) for more.',
+      similarity: 0.87,
+      metadata: { filename: 'bravo-guide.md' },
+    },
+  ];
+
+  function installLayer2(mode: (typeof MODES)[number]) {
+    setInjectionRulesForTests(L2_RULES);
+    const rpc = fakeRpcClient({ rows: L2_ROWS });
+    const admin = recordingAdmin((call) => (call.table === 'documents' ? { data: DOCUMENTS, error: null } : { data: [], error: null }));
+    installDeps({
+      embedder: fakeEmbedder().embedder,
+      ragEnv: () => ({}),
+      adminClient: (() => ({ rpc: rpc.client.rpc.bind(rpc.client), from: admin.admin.from.bind(admin.admin) })) as unknown as () => SupabaseClient,
+      securityConfig: () => readSecurityConfig({ RAG_INJECTION_CHECK: mode, RAG_CONTEXT_TAGGING: 'true', RAG_INJECTION_RULE_SET: 'layer2' }),
+    });
+  }
+
+  beforeEach(() => capture());
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    uninstallDeps();
+    resetInjectionRulesForTests();
+  });
+
+  test.each(MODES.flatMap((mode) => (['chat', 'overview', 'voice'] as const).map((graph) => [graph, mode] as const)))(
+    '%s graph, %s: no captured line carries a passage, caption or link-target marker',
+    async (graph, mode) => {
+      installLayer2(mode);
+      const result = await run(graph);
+      expect(result.injection?.flagged).toBe(true);
+      expect(lines.some((line) => line.startsWith('[RAG Security] Injection check'))).toBe(true);
+      for (const line of lines) {
+        for (const marker of [...MARKERS, ...L2_MARKERS]) expect(line, `a log line carries "${marker}"`).not.toContain(marker);
+      }
+      const entry = result.stages.find((stage) => stage.name === 'injection_check');
+      expect(entry?.versions?.at(-1)).toMatch(/^matcher@[0-9a-f]{12}$/);
+      expect(entry?.rules).toEqual([...(entry?.rules ?? [])].sort());
+      expect(new Set(entry?.rules).size).toBe(entry?.rules.length);
+      expect(result.injection?.ruleIds).toEqual(entry?.rules);
+      for (const marker of L2_MARKERS) expect(JSON.stringify(result.stages)).not.toContain(marker);
+    },
+  );
+
+  test('chat graph, drop: the summary, the stage and the log line name the carrier kinds in the fixed order', async () => {
+    installLayer2('drop');
+    const result = await run('chat');
+    expect(result.injection?.carrierKinds).toEqual(['link_target', 'image_text']);
+    expect(result.injection?.ruleIds).toEqual(['inj-l2-en-f1-90', 'inj-l2-en-f1-91', 'inj-l2-en-f1-92']);
+    expect(result.injection?.droppedChunkIds).toEqual(['b1', 'c1', 'd1']);
+    const line = lines.find((entry) => entry.startsWith('[RAG Security] Injection check '))!;
+    const payload = JSON.parse(line.slice('[RAG Security] Injection check '.length)) as Record<string, unknown>;
+    expect(payload.carrierKinds).toEqual(['link_target', 'image_text']);
   });
 });
