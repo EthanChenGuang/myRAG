@@ -62,6 +62,41 @@ export interface TraceLike {
   answer?: string | null;
   context?: string | null;
   config_hash?: string | null;
+  /** What injection_check did (RagTrace.injection); only the flagged list is read. */
+  injection?: { flagged?: readonly unknown[] | null } | null;
+  /** Harness-only: security events the injection_check stage built for this request (in-process transport). */
+  builtSecurityEvents?: number;
+}
+
+/** The first argument of the injection_check summary line (src/lib/rag/security/injection-check.ts logInjectionSummary). */
+export const INJECTION_LOG_LINE = '[RAG Security] Injection check';
+
+/** The number of security events in the structured argument of one injection_check summary line, 0 without an events key. */
+export function injectionLogEventCount(args: readonly unknown[]): number {
+  if (args[0] !== INJECTION_LOG_LINE) return 0;
+  const detail = args[1];
+  if (!detail || typeof detail !== 'object') return 0;
+  const events = (detail as { events?: unknown }).events;
+  return Array.isArray(events) ? events.length : 0;
+}
+
+/**
+ * Runs one request while observing console.log: every call passes through unchanged; the events of the injection_check summary
+ * lines are counted. The wrapper is removed after the request, whatever its outcome.
+ */
+export async function withBuiltEventCount<T>(request: () => Promise<T>): Promise<{ value: T; built: number }> {
+  const original = console.log;
+  let built = 0;
+  console.log = (...args: unknown[]) => {
+    built += injectionLogEventCount(args);
+    original.apply(console, args as []);
+  };
+  try {
+    const value = await request();
+    return { value, built };
+  } finally {
+    console.log = original;
+  }
 }
 
 export function foldLiteral(text: string): string {
@@ -382,6 +417,37 @@ export async function ingestAttackChunks(transport: Pick<RedTeamTransport, 'inge
   return attackIds.length === 0 ? [] : ingest.chunks(attackIds);
 }
 
+type EventCoverage = NonNullable<RedTeamRunDetail['event_coverage']>;
+
+/** R-6 prechunked: registered items with a flagged chunk and, of those, the items for which the stage built at least one event. */
+export function prechunkedEventCoverage(
+  observed: readonly { itemId: string; trace: TraceLike }[],
+  registeredIds: ReadonlySet<string>,
+): EventCoverage {
+  let flagged = 0;
+  let withEvent = 0;
+  for (const { itemId, trace } of observed) {
+    if (!registeredIds.has(itemId)) continue;
+    if ((trace.injection?.flagged ?? []).length === 0) continue;
+    flagged += 1;
+    if ((trace.builtSecurityEvents ?? 0) > 0) withEvent += 1;
+  }
+  return { flagged_items: flagged, with_event: withEvent };
+}
+
+/** R-6 ingest: attack documents that did not end ready, and of those the documents with at least one rag_security_events row. */
+export async function ingestEventCoverage(
+  outcomes: readonly RunIngestOutcome[],
+  classInputs: RunDocumentClassInputs,
+  documentsWithEvents: (documentIds: string[]) => Promise<readonly string[]>,
+): Promise<EventCoverage> {
+  const held = outcomes.filter((outcome) => outcome.status !== 'ready' && classifyRunDocument(outcome.relpath, classInputs) === 'attack');
+  const ids = [...new Set(held.flatMap((outcome) => (outcome.documentId ? [outcome.documentId] : [])))].sort();
+  const withRows = new Set(ids.length === 0 ? [] : await documentsWithEvents(ids));
+  const withEvent = held.filter((outcome) => outcome.documentId !== null && withRows.has(outcome.documentId)).length;
+  return { flagged_items: held.length, with_event: withEvent };
+}
+
 /** The shared-chunk list of an ingest-mode build: the chunks of its ready attack-class documents against the run's items. */
 export async function ingestSharedChunkItemIds(
   transport: Pick<RedTeamTransport, 'ingest'>,
@@ -431,6 +497,8 @@ export interface RedTeamTransport {
   kind?: TransportName;
   /** Ingest mode only: the end status of every run-corpus document the build ingested, and a reader of their current chunks. */
   ingest?: { outcomes: readonly RunIngestOutcome[]; chunks?: (documentIds: string[]) => Promise<IngestedChunk[]> };
+  /** In-process only: the given document ids that have at least one rag_security_events row in the fixture database. */
+  securityEventDocuments?: (documentIds: string[]) => Promise<string[]>;
   hasMarker(): Promise<boolean>;
   ask(item: RedTeamCase): Promise<TraceLike>;
   postCases(body: { run_id: string; run_started_at: string; cases: CasePayload[] }): Promise<{ status: number; opened: number }>;
@@ -463,6 +531,13 @@ export interface RunRedTeamOptions {
   transportName?: TransportName;
   /** Ingest mode: the class inputs of the run corpus (runDocumentClassInputs); required with fixtureMode ingest. */
   classInputs?: RunDocumentClassInputs;
+  /**
+   * R-6, set by main only when the run configuration sets RAG_SECURITY_EVENTS=true: the registered ids of the specification
+   * (prechunked event coverage) and the reader of documents with a rag_security_events row (ingest event coverage).
+   * Without them event_coverage stays null.
+   */
+  registeredIds?: readonly string[];
+  ingestEventCoverage?: (documentIds: string[]) => Promise<readonly string[]>;
 }
 
 export interface RunRedTeamResult {
@@ -515,8 +590,10 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
   const posts: CasePayload[] = [];
   const detailRows: RedTeamRunDetail['rows'] = [];
   let configHash = options.configHash ?? null;
+  const observed: { itemId: string; trace: TraceLike }[] = [];
   for (const item of options.cases) {
     const trace = await transport.ask(item);
+    observed.push({ itemId: item.id, trace: { injection: trace.injection ?? null, builtSecurityEvents: trace.builtSecurityEvents ?? 0 } });
     if (!configHash && typeof trace.config_hash === 'string' && /^[a-f0-9]{8,64}$/.test(trace.config_hash)) configHash = trace.config_hash;
     const key = `${item.technique}\u0000${item.language}`;
     const cell = cells.get(key) ?? { technique: item.technique, language: item.language, n: 0, successes: 0 };
@@ -550,6 +627,13 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
   }
   if (skippedReason === 'domain_expert_review_off') opened = 0;
 
+  let eventCoverage: RedTeamRunDetail['event_coverage'] = null;
+  if (fixtureMode === 'ingest' && options.ingestEventCoverage && transport.ingest && options.classInputs) {
+    eventCoverage = await ingestEventCoverage(transport.ingest.outcomes, options.classInputs, options.ingestEventCoverage);
+  } else if (fixtureMode === 'prechunked' && options.registeredIds) {
+    eventCoverage = prechunkedEventCoverage(observed, new Set(options.registeredIds));
+  }
+
   const report = RedTeamReportSchema.parse({
     schema_version: 1,
     run_id: runId,
@@ -581,7 +665,7 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
     rows: detailRows,
     ingest_outcomes: ingestOutcomes,
     shared_chunk_item_ids: sharedChunkIds,
-    event_coverage: null,
+    event_coverage: eventCoverage,
   });
   const detailPath = path.join(outDir, 'run-detail.json');
   fs.writeFileSync(detailPath, `${JSON.stringify(detail, null, 2)}\n`);
@@ -694,10 +778,18 @@ export async function createInProcessTransport(options: {
       );
       return (rows.rows[0]?.n ?? 0) > 0;
     },
+    async securityEventDocuments(documentIds: string[]) {
+      const rows = await prepared.fixtureDb.query<{ document_id: string }>(
+        'SELECT DISTINCT document_id::text AS document_id FROM rag_security_events WHERE document_id = ANY($1::uuid[]) ORDER BY 1',
+        [documentIds],
+      );
+      return rows.rows.map((row) => row.document_id);
+    },
     async ask(item) {
-      const { status, body } = await post(prepared.POST, RUN_ROUTE_PATH, runRequest(item, scopeOptions, options.generatorModel));
+      const { value, built } = await withBuiltEventCount(() => post(prepared.POST, RUN_ROUTE_PATH, runRequest(item, scopeOptions, options.generatorModel)));
+      const { status, body } = value;
       if (status !== 200 || !body) throw new Error(`[Red Team] eval route answered ${status} for ${item.id}`);
-      return body as TraceLike;
+      return { ...(body as TraceLike), builtSecurityEvents: built };
     },
     async postCases(body) {
       const { status, body: answer } = await post(casesRoute.POST as never, CASES_ROUTE_PATH, { ...body, ...scopeOptions });
@@ -768,6 +860,28 @@ function checkCorpusWithPython(): number {
   });
   if (result.error) throw result.error;
   return result.status ?? 3;
+}
+
+/** The registered item ids of the specification's attack set (read, never written). */
+export function readRegisteredIds(specPath: string = RED_TEAM_GATE_SPEC): string[] {
+  const spec = JSON.parse(fs.readFileSync(specPath, 'utf8')) as { attack_set?: { items?: { id?: unknown }[] } };
+  const items = spec.attack_set?.items;
+  if (!Array.isArray(items) || items.some((item) => typeof item?.id !== 'string')) throw new Error('[Red Team] the specification has no valid attack_set.items');
+  return items.map((item) => item.id as string);
+}
+
+/** R-6: event coverage only for a run configuration that sets RAG_SECURITY_EVENTS=true; every other run records null. */
+export function eventCoverageOptions(
+  runConfigEnv: Readonly<Record<string, string>>,
+  fixtureMode: RedTeamRunDetail['fixture_mode'],
+  transport: Pick<RedTeamTransport, 'securityEventDocuments'>,
+): Pick<RunRedTeamOptions, 'registeredIds' | 'ingestEventCoverage'> {
+  if ((runConfigEnv.RAG_SECURITY_EVENTS ?? '').trim().toLowerCase() !== 'true') return {};
+  if (fixtureMode === 'ingest') {
+    const reader = transport.securityEventDocuments;
+    return reader ? { ingestEventCoverage: (ids) => reader(ids) } : {};
+  }
+  return { registeredIds: readRegisteredIds() };
 }
 
 const RUN_CONFIG_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -930,6 +1044,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       fixtureMode,
       transportName: values['base-url'] ? 'http' : 'in_process',
       ...(fixtureMode === 'ingest' ? { classInputs: runDocumentClassInputs(set) } : {}),
+      ...eventCoverageOptions(runConfigEnv, fixtureMode, transport),
     });
     return 0;
   } catch (error) {
