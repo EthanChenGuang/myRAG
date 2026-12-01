@@ -48,6 +48,7 @@ export interface IngestEnvInput {
   RAG_PAGE_BOILERPLATE?: string;
   RAG_DOC_ATTRIBUTES?: string;
   RAG_ATTRIBUTE_HEADER?: string;
+  RAG_INGEST_EMBED_CHECKPOINT?: string;
 }
 
 export interface IngestConfig {
@@ -88,6 +89,11 @@ export interface IngestConfig {
   pageBoilerplate: PageBoilerplateMode;
   docAttributes: boolean;
   attributeHeader: boolean;
+  /**
+   * RAG_INGEST_EMBED_CHECKPOINT: a queued slice stores each embedded batch before its chunk write and reuses it when the slice is retried,
+   * and a slice the worker aborted leaves the version processing for that retry. Off: today's behaviour.
+   */
+  embedCheckpoint: boolean;
   warnings: string[];
 }
 
@@ -127,6 +133,7 @@ const ENV_NAMES = [
   'RAG_PAGE_BOILERPLATE',
   'RAG_DOC_ATTRIBUTES',
   'RAG_ATTRIBUTE_HEADER',
+  'RAG_INGEST_EMBED_CHECKPOINT',
 ] as const satisfies readonly (keyof IngestEnvInput)[];
 
 const loggedProblems = new Set<string>();
@@ -301,6 +308,7 @@ export function loadIngestConfig(env: IngestEnvInput): IngestConfig {
     effectiveDateLlmExtract: parseFlag('RAG_EFFECTIVE_DATE_LLM_EXTRACT', env.RAG_EFFECTIVE_DATE_LLM_EXTRACT, warnings),
     domainEmbeddings: parseDomainEmbeddings(env.RAG_DOMAIN_EMBEDDINGS, embeddingProfiles, warnings),
     ...parseTemplatedCollection(env, pipeline, warnings),
+    embedCheckpoint: parseFlag('RAG_INGEST_EMBED_CHECKPOINT', env.RAG_INGEST_EMBED_CHECKPOINT, warnings),
     warnings,
   };
   memo.set(snapshot, config);
