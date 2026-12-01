@@ -171,7 +171,7 @@ for (const mode of MODES) {
         [verdict(h.slice(1))],
         [verdict(h, 'unknown_label')],
         [verdict(h, 'directs_system', ['unknown_target'])],
-        [verdict(h, 'directs_system', [1])],
+        [verdict(h, 'directs_system', [1 as unknown as string])],
         [verdict(h, 'directs_system', ['closing_line'], 'Bad-Detector')],
         [verdict(h, 'directs_system', ['closing_line'], DETECTOR, '')],
         [{ text_sha256: h, detector: DETECTOR, detector_version: VERSION, label: 'directs_system' }],
