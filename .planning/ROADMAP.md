@@ -925,7 +925,7 @@ Plans:
 
 ## Progress
 
-**Sync 2026-11-27 (quick 261127-sync):** "Plans Complete" counts plans whose `*-SUMMARY.md` exists on `origin/main` (00afa6d9); plan checkboxes follow the same rule. "Done pending merge" means a SUMMARY exists only on a `ci/merge-train-*` branch (base `ci/merge-train-39` c6f1b3f7, train 40 also read) or only on an `exec/*` / `verify/*` branch; it is not shipped. A SUMMARY proves the executor finished, not that live checks passed; open live checks and holds are in STATE.md Blockers. Per-plan list: `.planning/quick/261127-sync-state-roadmap/261127-sync-SUMMARY.md`.
+**Sync 2026-12-01 (train 59):** "Plans Complete" counts plans whose `*-SUMMARY.md` exists on `origin/main` (3330cc6d, train 58), against the PLAN.md files on main (878 plans, 847 with a SUMMARY). No missing plan has a SUMMARY on any `exec/*`, `verify/*` or `quick/*` branch, so nothing is listed as done pending merge. A SUMMARY proves the executor finished, not that live checks passed; open live checks and holds are in STATE.md Blockers. Plan checkboxes were not resynced in this pass.
 
 **Execution Order:**
 Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2.1 → 4 → 4.1 → 4.1.1 → 4.2 → 4.3 → 4.4 → 5 → 5.1 → 5.1.1 → 5.2 → 5.2.1 → 5.3 → 6 → 6.1 → 6.2 → 6.3 → 7. Phase 6 depends on Phase 5 (its plans build on Phase 5 contracts) and runs after Phase 5.1, which touches the same files. Phase 7's backend and sync work needs only Phases 3 and 4; its regression and closeout need Phases 5 and 6. Inserted 2026-11-24: 3.1.1 follows 3.1 (and needs Phase 4's v2 search on trunk); 4.1 follows Phase 4's automated close (04-42) and flips the retrieval defaults that every later phase runs on; 4.1.1 follows 4.1; 5.1.1 follows 5.1 (plan 05.1.1-24 also needs 4.1.1), takes over EVAL-17 from Phase 7, and Phase 6 plans sharing its files depend on 05.1.1-22; 6.1 needs Phases 6, 3.1.1 and 5.1.1. Phases 3.2, 4.2, 5.2 and 6.2 were inserted on 2026-11-25 so that no plan of a phase already executing changes, 3.2.1 (BGE-M3, split from 3.2 on 2026-11-25) follows 3.2 and needs 3.1.1, and later phases do not wait for it; 5.3 (evaluation gates and online monitoring) follows 5.2 without holding up Phase 6; 6.3 (source deletion sync and purge) follows 6.2, and Phase 7's outbox must carry its purges; 3.3 (templated collections, inserted 2026-11-26) is numbered with the ingestion phases but runs by plan gates: its cleaning, section-rule and attribute-storage plans need only trunk and plan 04.2-14, its identifier feed, quantity wiring and attribute filter wait for plans of Phases 4.2 and 4.1.1, and no other phase waits for it; Phase 7 had 2 of 34 plans executed and gains requirements through a plan revision. 4.4 (true BM25 lexical scoring, inserted 2026-11-26) needs only Phases 4 and 4.2 on trunk and waits for no later phase; it does not redefine `hybrid_search_chunks`. Phase 6 depends on Phase 5 (its plans build on Phase 5 contracts) and runs after Phase 5.1, which touches the same files. Phase 7's backend and sync work needs only Phases 3 and 4; its regression and closeout need Phases 5 and 6.
@@ -936,25 +936,25 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
 | 2. Unified Retrieval Pipeline & Tenant Scope | 36/36 | Executed on main (live checks pending) | 2026-11-24 |
 | 3. Unified Ingestion & Embedding Profiles | 50/53 (+5 summaries with no PLAN.md at HEAD) | In Progress — 3 without SUMMARY (verification pending) | - |
 | 3.1. Tiered Parsing, Incremental Queue & Bulk Backfill (INSERTED) | 55/55 (+1 summaries with no PLAN.md at HEAD) | Executed on main (03.1-53 partial and 03.1-54 blocked: live checks deferred to pre-production) | - |
-| 3.1.1. Domain Embedding Model Candidates & Per-Doc-Type Selection (INSERTED) | 15/16 | In Progress — 1 without SUMMARY | - |
+| 3.1.1. Domain Embedding Model Candidates & Per-Doc-Type Selection (INSERTED) | 15/16 | In Progress — 1 without SUMMARY (03.1.1-15) | - |
 | 3.2. Language Support & Ingestion Hardening (INSERTED) | 65/65 | Executed on main | - |
-| 3.2.1. BGE-M3 Open-Source Fallback Embedding (INSERTED) | 5/5 | Executed on main | - |
-| 3.3. Templated-Collection Ingestion (INSERTED) | 24/26 | In Progress — 1 done pending merge (exec/verify only); 1 without SUMMARY | - |
+| 3.2.1. BGE-M3 Open-Source Fallback Embedding (INSERTED) | 5/5 (+1 summaries with no PLAN.md at HEAD) | Executed on main | - |
+| 3.3. Templated-Collection Ingestion (INSERTED) | 25/26 | In Progress — 1 without SUMMARY (03.3-26) | - |
 | 4. Hybrid Retrieval, Reranking & Calibrated Refusal | 47/47 | Executed on main (04-43 live calibration open (human)) | - |
-| 4.1. Hybrid Retrieval & Rerank On by Default (INSERTED) | 17/18 | Closed: not flipped (owner 2026-11-26, D-29); legacy stays the default; follow-up 04.1-18 drafted; live checks open (corrected by plan-41-fixes) | - |
+| 4.1. Hybrid Retrieval & Rerank On by Default (INSERTED) | 18/18 | Closed: not flipped (owner 2026-11-26, D-29); legacy stays the default; follow-up 04.1-18 executed; live checks open | - |
 | 4.1.1. Domain Terminology Dictionary (INSERTED) | 18/18 | Executed on main | - |
-| 4.2. Retrieval Tuning Additions (INSERTED) | 38/39 | In Progress — 1 done pending merge (train only) | - |
-| 4.3. Document Access Groups (INSERTED) | 17/38 | In Progress — 19 done pending merge (train only); 1 without SUMMARY (04.3-54); 04.3-53 closed by evidence 2026-11-28 (exec/close-done-live) | - |
-| 4.4. True BM25 Lexical Scoring (INSERTED) | 14/15 | In Progress — 1 without SUMMARY | - |
+| 4.2. Retrieval Tuning Additions (INSERTED) | 40/40 | Executed on main | - |
+| 4.3. Document Access Groups (INSERTED) | 37/38 | In Progress — 1 without SUMMARY (04.3-54); 04.3-53 closed by evidence 2026-11-28 (exec/close-done-live) | - |
+| 4.4. True BM25 Lexical Scoring (INSERTED) | 25/26 | In Progress — 1 without SUMMARY (04.4-15) | - |
 | 5. Verified Citations & Groundedness | 26/26 | Executed on main (05-26 partial (live keys pending)) | - |
 | 5.1. Prompt Injection Defense (INSERTED) | 25/25 | Executed on main (05.1-18 and 05.1-25 skipped by owner) | - |
 | 5.1.1. Feedback Loop & Real Domain Test Set (INSERTED) | 25/25 | Executed on main (05.1.1-23 halted (real domain set, human)) | - |
-| 5.2. Grounded Answers & Output Safety (INSERTED) | 38/40 | In Progress — 1 without SUMMARY (05.2-40); 05.2-39 closed by evidence 2026-11-28 (exec/close-done-live) | - |
-| 5.2.1. Calculation Tool & Prompt Budget (INSERTED) | 16/26 | In Progress — 5 done pending merge (train only); 5 without SUMMARY | - |
-| 5.3. Evaluation Gates & Online Monitoring (INSERTED) | 49/52 | In Progress — 1 done pending merge (train only); 2 without SUMMARY | - |
-| 5.5. Source links: open the cited file at its page (INSERTED) | 0/12 | Done pending merge — 12/12 SUMMARY on exec/05.5-12; gates G-01..G-09 pass (fixture); owner live checks open | - |
-| 6. Query Layer (LlamaIndex & LangChain) | 45/46 | In Progress — 1 without SUMMARY | - |
+| 5.2. Grounded Answers & Output Safety (INSERTED) | 39/40 | In Progress — 1 without SUMMARY (05.2-40); 05.2-39 closed by evidence 2026-11-28 (exec/close-done-live) | - |
+| 5.2.1. Calculation Tool & Prompt Budget (INSERTED) | 26/27 | In Progress — 1 without SUMMARY (05.2.1-25) | - |
+| 5.3. Evaluation Gates & Online Monitoring (INSERTED) | 50/59 | In Progress — 9 without SUMMARY (05.3-49, 50, 53..59) | - |
+| 5.5. Source links: open the cited file at its page (INSERTED) | 12/12 | Executed on main (train 58, PR #168); owner live checks open (`05.5-GATES.md`) | - |
+| 6. Query Layer (LlamaIndex & LangChain) | 45/46 | In Progress — 1 without SUMMARY (06-46) | - |
 | 6.1. Embedding Fine-tuning Pipeline (INSERTED) | 20/20 | Executed on main | - |
-| 6.2. Query Layer Additions (INSERTED) | 11/40 | In Progress — 12 done pending merge (train only); 3 done pending merge (exec/verify only); 14 without SUMMARY | - |
-| 6.3. Source Deletion Sync & Purge (INSERTED) | 0/29 | In Progress — 3 done pending merge (train only); 4 done pending merge (exec/verify only); 22 without SUMMARY; 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |
-| 7. External Backends & Release Defaults | 26/53 | In Progress — 2 done pending merge (train only); 2 done pending merge (exec/verify only); 23 without SUMMARY (07-53 added 2026-11-27 for LEX-05; UI-SPEC pending for 07-48, 07-49, 07-52 (as of last ROADMAP revision)) | - |
+| 6.2. Query Layer Additions (INSERTED) | 46/48 | In Progress — 2 without SUMMARY (06.2-13, 06.2-33) | - |
+| 6.3. Source Deletion Sync & Purge (INSERTED) | 27/29 | In Progress — 2 without SUMMARY (06.3-25, 06.3-26); 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |
+| 7. External Backends & Release Defaults | 48/56 | In Progress — 8 without SUMMARY (07-22, 23, 26, 29, 32, 33, 50, 56) | - |
