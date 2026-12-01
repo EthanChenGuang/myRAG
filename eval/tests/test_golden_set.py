@@ -356,6 +356,18 @@ def test_stale_scan_cli_default_corpus_covers_the_isolated_q62_documents(fixture
     assert manifest_path.read_text(encoding="utf-8") == before
 
 
+def test_default_corpus_dirs_cover_the_isolated_compare_documents():
+    compare_dir = REPO_ROOT / "eval/fixtures/q62-compare-corpus"
+    assert compare_dir in golden_set.FIXTURE_ISOLATED_CORPUS_DIRS
+    compare = load_corpus(compare_dir)
+    assert len(compare) == 36
+    documents = golden_set.corpus_documents([doc for directory in golden_set.FIXTURE_ISOLATED_CORPUS_DIRS for doc in load_corpus(directory)])
+    assert "q62c-sheet-arden-heron.en.md" in documents
+    # Both versions of a rule book sit under the lineage filename, so a 2024 quote and a 2025 quote both resolve.
+    tarn = documents["q62c-rules-tarn.en.md"]
+    assert "2024 edition of the Tarn" in tarn and "2025 edition of the Tarn" in tarn
+
+
 def test_real_set_commands_refuse_a_fixture_set(fixture_dir, capsys, monkeypatch):
     golden = fixture_dir / "golden.jsonl"
     manifest_path = fixture_dir / "golden.manifest.json"
