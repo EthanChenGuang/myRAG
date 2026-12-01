@@ -1259,3 +1259,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-01 ~19:50Z OWNER (verbatim, this session): 「微调走路线 2；06.2-55 选 a」. Route 2 = LLM-denoise all mined negatives (~49k), fresh re-audit same limit, then FT-TRAIN; credit must be used by 12-03. Planner session_01X342sjGzKMwTj9b82y6svb (gates/08.1-15-p27). 06.2-55 (a) relayed.
 - 2026-12-01 ~20:00Z OWNER: 「好，写进规则」 → fine-tune data rules 1–6 added to standing-rules. Route 2: planner p27 draft 9ffd10830 (cost corrected: full judging $47–52 est, early-stop design $23–37 est, proposed owner limit $32, room $33.81); denoise executor session_01X342sivua31xk8q1WytfAz (quick/finetune-denoise); FT executor uploading bundle files.
 - 2026-12-01 20:03Z quick/finetune-denoise 42d883db (pick d7cdaacd) done; PR #172 opened, subscribed. FT bundle files uploaded to eval-artifacts (6e27e0c7).
+- 2026-12-01 20:38Z PR #172 merged (31/31) → main bcd37507. 08.1-15 picks d7cdaacd; planner finalizes p27.
