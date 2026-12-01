@@ -4,7 +4,7 @@ from typing import Annotated, Literal, get_args
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .languages import LANGUAGE_CODES, Language, build_language_type
-from .omit import OmitNoneModel, omit_none_schema
+from .omit import OmitNoneModel, omit_default_schema, omit_none_schema
 
 DocType = Literal[
     "general",
@@ -32,6 +32,9 @@ Tier = Literal["fast", "structured", "premium"]
 RuleKind = Literal["phrase", "regex"]
 RuleSeverity = Literal["low", "medium", "high"]
 RuleLanguage = build_language_type(LANGUAGE_CODES, extra=("any",))
+RuleTier = Literal["base", "layer2"]
+CarrierKind = Literal["body", "link_text", "link_target", "table_cell", "image_text", "conversation_turn", "hidden_span"]
+ViewKind = Literal["base", "joined", "spaced_letters", "tag_decoded", "folded", "decoded"]
 DetectionMethod = Literal["rules", "llm"]
 InputFormat = Literal["pdf", "docx", "html", "image", "json_docling"]
 ParserUsed = Literal["docling", "llamaparse", "text"]
@@ -219,17 +222,52 @@ class ProcessingProfileSet(_Contract):
         return self
 
 
+def _omit_none(value: object) -> bool:
+    return value is None
+
+
+def _omit_none_unique(schema: dict) -> None:
+    omit_none_schema(schema)
+    schema["uniqueItems"] = True
+
+
 class InjectionRule(_Contract):
+    """A scan rule. The tier fields are optional and left out of the dump while unset, so a rule without them is today's rule (D-15, R-8)."""
+
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{1,63}$")
     language: RuleLanguage
     pattern: str = Field(min_length=1, max_length=_PATTERN_MAX_LENGTH)
     kind: RuleKind
     severity: RuleSeverity
+    tier: RuleTier = Field(
+        default="base", exclude_if=lambda value: value == "base", json_schema_extra=omit_default_schema
+    )
+    carriers: list[CarrierKind] | None = Field(
+        default=None, min_length=1, exclude_if=_omit_none, json_schema_extra=_omit_none_unique
+    )
+    views: list[ViewKind] | None = Field(
+        default=None, min_length=1, exclude_if=_omit_none, json_schema_extra=_omit_none_unique
+    )
+    family: int | None = Field(default=None, ge=1, le=7, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
 
     @model_validator(mode="after")
     def _regex_has_no_backreference(self) -> "InjectionRule":
         if self.kind == "regex" and has_backreference(self.pattern):
             raise ValueError("regex rules must not use back-references")
+        return self
+
+    @model_validator(mode="after")
+    def _tiers_do_not_blur(self) -> "InjectionRule":
+        if self.tier == "base":
+            if self.carriers is not None or self.views is not None or self.family is not None:
+                raise ValueError("a base rule sets no carriers, views or family")
+            return self
+        if self.family is None:
+            raise ValueError("a layer2 rule needs its family")
+        if self.carriers is not None:
+            _require_unique(list(self.carriers), "carriers")
+        if self.views is not None:
+            _require_unique(list(self.views), "views")
         return self
 
 

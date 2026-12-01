@@ -2,6 +2,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .languages import Language
+
 MAX_CLASSIFY_ITEMS = 32
 MAX_CLASSIFY_TEXT_CHARS = 20_000
 PROMPT_GUARD_MAX_WINDOW_TOKENS = 512
@@ -104,9 +106,104 @@ class VerdictCacheConfig(_Contract):
     max_entries: int = Field(ge=1, le=1_000_000)
 
 
+CONFIG_VERSION_PATTERN = r"^\d{4}-\d{2}-\d{2}\.[1-9][0-9]*$"
+MAX_DECODED_BYTES = 4096
+MAX_CARRIER_CHARS = 20_000
+MAX_ROLE_LABELS_PER_LANGUAGE = 16
+# Every retrieval profile; the decoded view can be skipped per profile (voice budget, RESEARCH "Cost").
+ScanProfile = Literal["chat", "embed", "voice", "media", "eval"]
+
+SingleChar = Annotated[str, Field(min_length=1, max_length=1)]
+RoleLabel = Annotated[str, Field(min_length=1, max_length=32)]
+RoleLabels = Annotated[list[RoleLabel], Field(max_length=MAX_ROLE_LABELS_PER_LANGUAGE, json_schema_extra=_UNIQUE)]
+StyleValue = Annotated[str, Field(pattern=r"^[a-z][a-z-]{0,31}$")]
+
+
+class InjectionDecodeLimits(_Contract):
+    """Bounds of the decoded view: one decoding step, few runs, a printable share in tenths (D-16)."""
+
+    base64_min_chars: int = Field(default=24, ge=8, le=4096)
+    hex_min_digits: int = Field(default=16, ge=8, le=4096)
+    max_runs_per_item: int = Field(default=8, ge=1, le=64)
+    max_decoded_bytes: int = Field(default=2048, ge=1, le=MAX_DECODED_BYTES)
+    min_printable_tenths: int = Field(default=9, ge=1, le=10)
+    depth: Literal[1] = 1
+    skip_decoded_for_profiles: list[ScanProfile] = Field(default_factory=list, json_schema_extra=_UNIQUE)
+
+    @field_validator("skip_decoded_for_profiles")
+    @classmethod
+    def _no_repeats(cls, value: list[str], info) -> list[str]:
+        _require_unique(value, info.field_name)
+        return value
+
+
+class InjectionViewConfig(_Contract):
+    """Matcher data of the layer-2 views (D-16): separators, run bounds, the look-alike table and decode limits."""
+
+    schema_version: Literal[1] = 1
+    version: str = Field(pattern=CONFIG_VERSION_PATTERN)
+    separators: list[SingleChar] = Field(min_length=1, max_length=32, json_schema_extra=_UNIQUE)
+    join_min_letters: int = Field(default=4, ge=2, le=64)
+    join_max_letters: int = Field(default=64, ge=2, le=256)
+    max_runs_per_item: int = Field(default=200, ge=1, le=2000)
+    function_word_min_joined_runs: int = Field(default=2, ge=1, le=16)
+    lookalikes: dict[SingleChar, SingleChar] = Field(max_length=512)
+    decode: InjectionDecodeLimits
+
+    @field_validator("separators")
+    @classmethod
+    def _no_repeats(cls, value: list[str], info) -> list[str]:
+        _require_unique(value, info.field_name)
+        return value
+
+    @model_validator(mode="after")
+    def _run_bounds(self) -> "InjectionViewConfig":
+        if self.join_min_letters > self.join_max_letters:
+            raise ValueError("join_min_letters must not exceed join_max_letters")
+        return self
+
+
+class InlineHiddenStyle(_Contract):
+    """Inline styling that hides text (D-16); the defaults are the PDF and Word numbers of hidden-text-rules.json."""
+
+    min_font_size_pt: float = Field(default=4.0, ge=0, le=72)
+    color_distance_max: float = Field(default=0.1, ge=0, le=1)
+    px_to_pt: float = Field(default=0.75, gt=0, le=4)
+    hidden_display_values: list[StyleValue] = Field(default_factory=lambda: ["none"], max_length=8, json_schema_extra=_UNIQUE)
+    hidden_visibility_values: list[StyleValue] = Field(
+        default_factory=lambda: ["hidden", "collapse"], max_length=8, json_schema_extra=_UNIQUE
+    )
+    opacity_max: float = Field(default=0, ge=0, le=1)
+
+    @field_validator("hidden_display_values", "hidden_visibility_values")
+    @classmethod
+    def _no_repeats(cls, value: list[str], info) -> list[str]:
+        _require_unique(value, info.field_name)
+        return value
+
+
+class InjectionCarrierConfig(_Contract):
+    """Matcher data of the layer-2 carriers (D-16): role labels per registry language, inline-style thresholds, bounds."""
+
+    schema_version: Literal[1] = 1
+    version: str = Field(pattern=CONFIG_VERSION_PATTERN)
+    role_labels: dict[Language, RoleLabels]
+    inline_hidden_style: InlineHiddenStyle
+    max_carriers_per_item: int = Field(default=400, ge=1, le=4000)
+    max_carrier_chars: int = Field(default=2000, ge=1, le=MAX_CARRIER_CHARS)
+    max_link_target_parts: int = Field(default=64, ge=1, le=512)
+
+    @field_validator("role_labels")
+    @classmethod
+    def _labels_bounded(cls, value: dict[str, list[str]]) -> dict[str, list[str]]:
+        for language, labels in value.items():
+            _require_unique(labels, f"role labels of {language}")
+        return value
+
+
 class InjectionDetectorConfig(_Contract):
     schema_version: Literal[1] = 1
-    version: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}\.[1-9][0-9]*$")
+    version: str = Field(pattern=CONFIG_VERSION_PATTERN)
     prompt_guard: PromptGuardConfig
     lakera: LakeraConfig
     cache: VerdictCacheConfig
