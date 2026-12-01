@@ -34,12 +34,16 @@ from rag_eval.draft.sources import _STORED_PREFIX
 from rag_eval.finetune import bundle
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.decontam import (
-    golden_test_document_ids,
     golden_paths_for,
+    golden_test_document_ids,
     golden_test_documents,
     load_golden_items,
 )
-from rag_eval.finetune.split import FT_SPLIT_RULE, assign_document_split, unify_duplicate_splits
+from rag_eval.finetune.split import (
+    FT_SPLIT_RULE,
+    assign_document_split,
+    unify_duplicate_splits,
+)
 from rag_eval.paths import REPO_ROOT
 
 ENV_LOCAL_PATH = REPO_ROOT / ".env.local"

@@ -3,7 +3,11 @@ Documents that share content, in any tenant, share the strictest split of the gr
 import hashlib
 from collections.abc import Sequence
 
-from rag_sidecar.contracts.finetune import FINETUNE_SPLIT_RULE, ExportedChunk, FinetuneSplit
+from rag_sidecar.contracts.finetune import (
+    FINETUNE_SPLIT_RULE,
+    ExportedChunk,
+    FinetuneSplit,
+)
 
 FT_SPLIT_RULE = FINETUNE_SPLIT_RULE
 

@@ -56,7 +56,11 @@ from rag_eval.finetune.budget import (
     project,
 )
 from rag_eval.finetune.config import load_finetune_config
-from rag_eval.finetune.decontam import GoldenIndex, golden_paths_for, load_golden_questions
+from rag_eval.finetune.decontam import (
+    GoldenIndex,
+    golden_paths_for,
+    load_golden_questions,
+)
 from rag_eval.finetune.generate import (
     RAW_FILE,
     TEST_RAW_FILE,
@@ -453,10 +457,18 @@ def run_filter(
     """A dry run reads only; any other run holds the bundle lock for its whole length (M2)."""
     out = out or sys.stdout
     err = err or sys.stderr
-    kwargs = dict(
-        budget_usd=budget_usd, skip_judge=skip_judge, fixture=fixture, dry_run=dry_run, llm=llm, config=config,
-        golden=golden, golden_paths=golden_paths, out=out, err=err,
-    )
+    kwargs = {
+        "budget_usd": budget_usd,
+        "skip_judge": skip_judge,
+        "fixture": fixture,
+        "dry_run": dry_run,
+        "llm": llm,
+        "config": config,
+        "golden": golden,
+        "golden_paths": golden_paths,
+        "out": out,
+        "err": err,
+    }
     if dry_run:
         return _run_filter(run_dir, **kwargs)
     try:

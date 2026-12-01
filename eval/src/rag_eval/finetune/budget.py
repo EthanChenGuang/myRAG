@@ -17,7 +17,7 @@ import os
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol, TypeVar
+from typing import Protocol
 
 from rag_sidecar.contracts.finetune import TokenPrice
 from rag_sidecar.contracts.languages import get_language_pack
@@ -171,10 +171,9 @@ class _Charged(Protocol):
     usage: Usage
 
 
-T = TypeVar("T", bound=_Charged)
-
-
-def charged_call(meter: Budget, estimate: Usage, call: Callable[[], T], *, attempts: int = MAX_CALL_ATTEMPTS) -> T:
+def charged_call[T: _Charged](
+    meter: Budget, estimate: Usage, call: Callable[[], T], *, attempts: int = MAX_CALL_ATTEMPTS
+) -> T:
     """Runs `call` at most `attempts` times. Before each attempt the estimate is checked against the budget (BudgetStop);
     a result or an unusable output is charged its usage; a failure that may have been billed is charged the estimate
     (kind failed_call). Only a retryable failure is tried again; the last failure is re-raised."""

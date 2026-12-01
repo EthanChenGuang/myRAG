@@ -12,7 +12,16 @@ import pytest
 from finetune_fakes import FakeQueryLLM
 from rag_sidecar.contracts.finetune import DatasetManifest, ExportedChunk, TokenPrice
 
-from rag_eval.finetune import budget, bundle, export, filters, generate, llm, prune, split
+from rag_eval.finetune import (
+    budget,
+    bundle,
+    export,
+    filters,
+    generate,
+    llm,
+    prune,
+    split,
+)
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.filters import RawSyntheticQuery
 from rag_eval.finetune.llm import LLMCallFailed
@@ -409,10 +418,8 @@ def test_m2_the_lock_is_exclusive_and_released():
 
     with tempfile.TemporaryDirectory() as tmp:
         run_dir = Path(tmp)
-        with budget.bundle_lock(run_dir):
-            with pytest.raises(budget.BundleLocked):
-                with budget.bundle_lock(run_dir):
-                    pass
+        with budget.bundle_lock(run_dir), pytest.raises(budget.BundleLocked), budget.bundle_lock(run_dir):
+            pass
         with budget.bundle_lock(run_dir):
             pass
 
