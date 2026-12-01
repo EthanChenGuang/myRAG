@@ -43,7 +43,7 @@ The embeddings of the training tenant's ingest and of the query vectors go throu
 
 After the gates amendment of 2026-11-30 that registers the fine-tune tool configuration (paragraph 22, G15-0):
 gates commit: 3d7355c0631fdb427f577f2f9869de698f4d6542
-fine-tune tool configuration: finetune.medical.json sha256 d6ead51fbc65eb2b3ea9db800f1ebb092434206f4bd0018f085af9eff98bac2f
+The file that amendment registered, finetune.medical.json at sha256 d6ead51fbc65eb2b3ea9db800f1ebb092434206f4bd0018f085af9eff98bac2f, was the tool configuration until gates amendment paragraph 23 of 2026-12-01. The line that names the configuration stands below, under that amendment, with the hash in force.
 
 FT-DATA cap approved: $10.00 (2026-11-30)
 FT-DATA credit allowance approved: $100.00 until 2026-12-03 (2026-11-30)
@@ -99,3 +99,16 @@ FT-DATA step 2 owner start: 2026-12-01
 Owner words relayed by the orchestrator (2026-12-01, about 09:45Z, original "开始生成，上限 26"): the generation is started and its spending limit is USD 26.00, not the projection, so that a tokenizer count above the character estimate does not stop the run early. A deviation from the plan's rule that the limit equals the estimate line, made by the owner; the estimate line keeps the registered projection, and USD 26.00 lies inside the credit allowance. Before the start the owner checked the provider console: organization credit USD 114.76, automatic reload off, monthly spend limit USD 100 (relayed; the session cannot see the console).
 
 The owner also confirmed the start in the executor session (2026-12-01, about 09:47Z, original "开始生成，上限 26").
+
+## Gates amendment paragraph 23 (2026-12-01), made with step 2 interrupted
+
+Step 2 was stopped by the executor session at 2026-12-01T10:24:47Z on the orchestrator's instruction, and by the checkpoint file nothing has been sent since. Its state then, from CHECKPOINT 4 and 5 of `08.1-15-CHECKPOINT.md`, was two runs with about 39 requests sent (at most 2 in the first run, about 37 in the second, the interrupted one counted), about 27 batches accepted, the queries of 1073 of the 9639 eligible chunks in the cache (1043 cache files), and 9 requests answered output_invalid (7 truncated at the output ceiling of 8000 tokens, 2 schema_invalid), each charged and none cached. No spend of the two runs was measured, because both ended by a signal and the tool states its spend only when it ends by itself. The free dry run made between 10:30Z and 10:40Z read cached 1073, pending 8566, batches 221, cost_usd 17.403986.
+
+Owner words relayed by the orchestrator (2026-12-01, about 11:00Z, given in the orchestrator session, original "按建议，选 2") answer the choice of CHECKPOINT 5 with option 2, which is decision D-49 of `08.1-CONTEXT.md`. The registered setting `generation.max_tokens` is raised from 8000 to 16000 by a revision of gates rule G15-0, before the rest of the step is run. It is a deviation, made on the owner's decision, from the rule that a registered file changes before the run it governs, and gates amendment paragraph 23 records it as one. The words decide the change and start nothing.
+
+gates commit: e247b70f4be66c881416240db9baa8b72a063afa
+fine-tune tool configuration: finetune.medical.json sha256 057abda98209d42e46a9f4f8fb8eb05054ab77119cb689afda1b7e2a0633d629
+
+One value of the file differs from the file of paragraph 22, the output ceiling of a request, 16000 where it read 8000. Nothing else changed in it (`validate_configs.py` prints `ok arm_files=16 harness_files=16`, `sha256sum -c SHA256SUMS` passes). The chunks in the cache were generated under the earlier file and stay, because the cache key is the content hash, the prompt version and the model, and the ceiling ends an answer without shaping it. The batch size (`generation.batch_chars` 60000), the model, the prompts, the prices, the estimate line of step 2, the generation projection, the seed, the subset, the caps, the credit allowance and the owner's spending limit of USD 26.00 for all runs of step 2 together are as they were. The amendment was written by a planning session that ran no paid and no live command. Its only checks were local (the validator, the checksum list, the record checks, and the pinned client library against a local stand-in for the provider, which accepts a request of 16000 without streaming).
+
+What is left of step 2 is run only on the owner's start. The session that runs it writes here, from the tool's report of that run, the numbers invalid_batches and missing_chunks beside the generated queries, and the spend of the step as the sum over its runs, because the tool reports complete true and exit 0 while batches are missing and its spend counts one run (findings H6, H7 and M2 of `06.1-REVIEW.md` on branch `review/06.1` at `e251f0a1`). The spending limit of that run and its basis stand in CHECKPOINT 6 of the checkpoint file.
