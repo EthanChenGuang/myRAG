@@ -1780,3 +1780,394 @@ Listing calls of the same session, one line per call (a listing is a read; it is
 - 2026-12-02T14:07:50Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/ (read call, nothing written), status 200
 - 2026-12-02T14:07:52Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/memory/chunks.v1/ (read call, nothing written), status 200
 - 2026-12-02T14:08:02Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/memory/vectors.v1/ (read call, nothing written), status 200
+
+MEMORY step 9 (run export-formal), started by the owner on 2026-12-02: read-only paged export, target checked by the script against the medical project reference before the first call.
+
+| UTC time | call | kind | hash or rows | size | status |
+|---|---|---|---|---|---|
+| 2026-12-02T14:28:28Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 1) | read | rows 1000 |
+| 2026-12-02T14:28:42Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 2) | read | rows 1000 |
+| 2026-12-02T14:28:55Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 3) | read | rows 1000 |
+| 2026-12-02T14:29:06Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 4) | read | rows 1000 |
+| 2026-12-02T14:29:17Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 5) | read | rows 1000 |
+| 2026-12-02T14:29:28Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 6) | read | rows 1000 |
+| 2026-12-02T14:29:39Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 7) | read | rows 1000 |
+| 2026-12-02T14:29:50Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 8) | read | rows 1000 |
+| 2026-12-02T14:30:01Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 9) | read | rows 1000 |
+| 2026-12-02T14:30:12Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 10) | read | rows 1000 |
+| 2026-12-02T14:30:23Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 11) | read | rows 1000 |
+| 2026-12-02T14:30:34Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 12) | read | rows 1000 |
+| 2026-12-02T14:30:44Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 13) | read | rows 1000 |
+| 2026-12-02T14:30:55Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 14) | read | rows 1000 |
+| 2026-12-02T14:31:07Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 15) | read | rows 1000 |
+| 2026-12-02T14:31:17Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 16) | read | rows 1000 |
+| 2026-12-02T14:31:29Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 17) | read | rows 1000 |
+| 2026-12-02T14:31:40Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 18) | read | rows 1000 |
+| 2026-12-02T14:31:51Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 19) | read | rows 1000 |
+| 2026-12-02T14:32:02Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 20) | read | rows 1000 |
+| 2026-12-02T14:32:19Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 21) | read | rows 1000 |
+| 2026-12-02T14:32:36Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 22) | read | rows 1000 |
+| 2026-12-02T14:32:49Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 23) | read | rows 1000 |
+| 2026-12-02T14:33:00Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 24) | read | rows 1000 |
+| 2026-12-02T14:33:11Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 25) | read | rows 1000 |
+| 2026-12-02T14:33:21Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 26) | read | rows 1000 |
+| 2026-12-02T14:33:33Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 27) | read | rows 1000 |
+| 2026-12-02T14:33:44Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 28) | read | rows 1000 |
+| 2026-12-02T14:33:55Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 29) | read | rows 1000 |
+| 2026-12-02T14:34:06Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 30) | read | rows 1000 |
+| 2026-12-02T14:34:17Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 31) | read | rows 1000 |
+| 2026-12-02T14:34:28Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 32) | read | rows 1000 |
+| 2026-12-02T14:34:34Z | GET | rest/v1/document_chunks (eval tenant, current ready chunks of current ready documents, keyset page 33) | read | rows 524 |
+
+MEMORY step 10 (run h1-formal), started by the owner on 2026-12-02: embedding calls for the formal export texts no vector exists for (M10 row E1; M2 and M1 row E5). Counts only.
+
+| UTC time | call | kind | hash or rows | size | status |
+|---|---|---|---|---|---|
+| 2026-12-02T14:36:19Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24350 | 200 |
+| 2026-12-02T14:36:20Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25598 | 200 |
+| 2026-12-02T14:36:21Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25416 | 200 |
+| 2026-12-02T14:36:22Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26491 | 200 |
+| 2026-12-02T14:36:23Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24894 | 200 |
+| 2026-12-02T14:36:25Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25180 | 200 |
+| 2026-12-02T14:36:26Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26949 | 200 |
+| 2026-12-02T14:36:27Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26092 | 200 |
+| 2026-12-02T14:36:28Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24690 | 200 |
+| 2026-12-02T14:36:29Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26412 | 200 |
+| 2026-12-02T14:36:30Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24177 | 200 |
+| 2026-12-02T14:36:31Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25869 | 200 |
+| 2026-12-02T14:36:32Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24650 | 200 |
+| 2026-12-02T14:36:32Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26297 | 200 |
+| 2026-12-02T14:36:33Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25600 | 200 |
+| 2026-12-02T14:36:33Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24420 | 200 |
+| 2026-12-02T14:36:34Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26708 | 200 |
+| 2026-12-02T14:36:34Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24868 | 200 |
+| 2026-12-02T14:36:35Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26572 | 200 |
+| 2026-12-02T14:36:35Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26166 | 200 |
+| 2026-12-02T14:36:35Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24446 | 200 |
+| 2026-12-02T14:36:36Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 23929 | 200 |
+| 2026-12-02T14:36:36Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 27195 | 200 |
+| 2026-12-02T14:36:37Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25806 | 200 |
+| 2026-12-02T14:36:37Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26460 | 200 |
+| 2026-12-02T14:36:38Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25662 | 200 |
+| 2026-12-02T14:36:38Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 23791 | 200 |
+| 2026-12-02T14:36:39Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25941 | 200 |
+| 2026-12-02T14:36:39Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25708 | 200 |
+| 2026-12-02T14:36:40Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 27413 | 200 |
+| 2026-12-02T14:36:40Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24978 | 200 |
+| 2026-12-02T14:36:41Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25036 | 200 |
+| 2026-12-02T14:36:41Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25712 | 200 |
+| 2026-12-02T14:36:42Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26133 | 200 |
+| 2026-12-02T14:36:42Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25048 | 200 |
+| 2026-12-02T14:36:43Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24206 | 200 |
+| 2026-12-02T14:36:43Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25391 | 200 |
+| 2026-12-02T14:36:44Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25759 | 200 |
+| 2026-12-02T14:36:44Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24379 | 200 |
+| 2026-12-02T14:36:45Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26688 | 200 |
+| 2026-12-02T14:36:45Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26083 | 200 |
+| 2026-12-02T14:36:46Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25351 | 200 |
+| 2026-12-02T14:36:47Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 27043 | 200 |
+| 2026-12-02T14:36:47Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 27200 | 200 |
+| 2026-12-02T14:36:47Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 23979 | 200 |
+| 2026-12-02T14:36:48Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24862 | 200 |
+| 2026-12-02T14:36:49Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24169 | 200 |
+| 2026-12-02T14:36:50Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25909 | 200 |
+| 2026-12-02T14:36:50Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26245 | 200 |
+| 2026-12-02T14:36:51Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 27173 | 200 |
+| 2026-12-02T14:36:51Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25187 | 200 |
+| 2026-12-02T14:36:52Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26702 | 200 |
+| 2026-12-02T14:36:52Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25579 | 200 |
+| 2026-12-02T14:36:53Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24880 | 200 |
+| 2026-12-02T14:36:53Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25446 | 200 |
+| 2026-12-02T14:36:54Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24744 | 200 |
+| 2026-12-02T14:36:54Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25086 | 200 |
+| 2026-12-02T14:36:55Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24529 | 200 |
+| 2026-12-02T14:36:55Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 27214 | 200 |
+| 2026-12-02T14:36:56Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24130 | 200 |
+| 2026-12-02T14:36:56Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25571 | 200 |
+| 2026-12-02T14:36:57Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25841 | 200 |
+| 2026-12-02T14:36:57Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24174 | 200 |
+| 2026-12-02T14:36:58Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24430 | 200 |
+| 2026-12-02T14:36:58Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26360 | 200 |
+| 2026-12-02T14:36:59Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24967 | 200 |
+| 2026-12-02T14:36:59Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24983 | 200 |
+| 2026-12-02T14:37:00Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26160 | 200 |
+| 2026-12-02T14:37:00Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24545 | 200 |
+| 2026-12-02T14:37:01Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26089 | 200 |
+| 2026-12-02T14:37:01Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26747 | 200 |
+| 2026-12-02T14:37:02Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 23704 | 200 |
+| 2026-12-02T14:37:02Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26827 | 200 |
+| 2026-12-02T14:37:03Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24141 | 200 |
+| 2026-12-02T14:37:03Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26604 | 200 |
+| 2026-12-02T14:37:03Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 23561 | 200 |
+| 2026-12-02T14:37:04Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25473 | 200 |
+| 2026-12-02T14:37:04Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26662 | 200 |
+| 2026-12-02T14:37:05Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25102 | 200 |
+| 2026-12-02T14:37:06Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25039 | 200 |
+| 2026-12-02T14:37:06Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 27023 | 200 |
+| 2026-12-02T14:37:06Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24662 | 200 |
+| 2026-12-02T14:37:07Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25697 | 200 |
+| 2026-12-02T14:37:07Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 27682 | 200 |
+| 2026-12-02T14:37:08Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26068 | 200 |
+| 2026-12-02T14:37:08Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24608 | 200 |
+| 2026-12-02T14:37:09Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26521 | 200 |
+| 2026-12-02T14:37:09Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25635 | 200 |
+| 2026-12-02T14:37:10Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24812 | 200 |
+| 2026-12-02T14:37:10Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24024 | 200 |
+| 2026-12-02T14:37:11Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26464 | 200 |
+| 2026-12-02T14:37:11Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 27042 | 200 |
+| 2026-12-02T14:37:13Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26317 | 200 |
+| 2026-12-02T14:37:13Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 23648 | 200 |
+| 2026-12-02T14:37:14Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25383 | 200 |
+| 2026-12-02T14:37:15Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25091 | 200 |
+| 2026-12-02T14:37:16Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26973 | 200 |
+| 2026-12-02T14:37:16Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24003 | 200 |
+| 2026-12-02T14:37:17Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25869 | 200 |
+| 2026-12-02T14:37:18Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24256 | 200 |
+| 2026-12-02T14:37:18Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25040 | 200 |
+| 2026-12-02T14:37:19Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25167 | 200 |
+| 2026-12-02T14:37:19Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26625 | 200 |
+| 2026-12-02T14:37:20Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25176 | 200 |
+| 2026-12-02T14:37:20Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 24689 | 200 |
+| 2026-12-02T14:37:21Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25490 | 200 |
+| 2026-12-02T14:37:21Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26469 | 200 |
+| 2026-12-02T14:37:22Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26025 | 200 |
+| 2026-12-02T14:37:22Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 27238 | 200 |
+| 2026-12-02T14:37:22Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25553 | 200 |
+| 2026-12-02T14:37:23Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25895 | 200 |
+| 2026-12-02T14:37:23Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26595 | 200 |
+| 2026-12-02T14:37:24Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 26186 | 200 |
+| 2026-12-02T14:37:24Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 25893 | 200 |
+| 2026-12-02T14:37:25Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (64 texts, rows e1) | model call | tokens 27007 | 200 |
+| 2026-12-02T14:37:25Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (47 texts, rows e1) | model call | tokens 18712 | 200 |
+| 2026-12-02T14:37:34Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24474 | 200 |
+| 2026-12-02T14:37:38Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25725 | 200 |
+| 2026-12-02T14:37:42Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25537 | 200 |
+| 2026-12-02T14:37:51Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26617 | 200 |
+| 2026-12-02T14:37:53Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25023 | 200 |
+| 2026-12-02T14:37:55Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25312 | 200 |
+| 2026-12-02T14:37:56Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27074 | 200 |
+| 2026-12-02T14:37:58Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26221 | 200 |
+| 2026-12-02T14:37:59Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24813 | 200 |
+| 2026-12-02T14:38:00Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26540 | 200 |
+| 2026-12-02T14:38:03Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24305 | 200 |
+| 2026-12-02T14:38:10Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25995 | 200 |
+| 2026-12-02T14:38:13Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24774 | 200 |
+| 2026-12-02T14:38:15Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26422 | 200 |
+| 2026-12-02T14:38:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25726 | 200 |
+| 2026-12-02T14:38:19Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24545 | 200 |
+| 2026-12-02T14:38:22Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26834 | 200 |
+| 2026-12-02T14:38:24Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24990 | 200 |
+| 2026-12-02T14:38:25Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26701 | 200 |
+| 2026-12-02T14:38:27Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26293 | 200 |
+| 2026-12-02T14:38:28Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24574 | 200 |
+| 2026-12-02T14:38:29Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24054 | 200 |
+| 2026-12-02T14:38:31Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27320 | 200 |
+| 2026-12-02T14:38:33Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25937 | 200 |
+| 2026-12-02T14:38:34Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26584 | 200 |
+| 2026-12-02T14:38:43Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25785 | 200 |
+| 2026-12-02T14:38:44Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 23917 | 200 |
+| 2026-12-02T14:38:48Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26068 | 200 |
+| 2026-12-02T14:38:50Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25829 | 200 |
+| 2026-12-02T14:38:53Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27545 | 200 |
+| 2026-12-02T14:38:56Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25101 | 200 |
+| 2026-12-02T14:39:01Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25160 | 200 |
+| 2026-12-02T14:39:04Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25839 | 200 |
+| 2026-12-02T14:39:07Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26258 | 200 |
+| 2026-12-02T14:39:11Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25180 | 200 |
+| 2026-12-02T14:39:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24332 | 200 |
+| 2026-12-02T14:39:19Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25518 | 200 |
+| 2026-12-02T14:39:21Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25878 | 200 |
+| 2026-12-02T14:39:23Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24503 | 200 |
+| 2026-12-02T14:39:25Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26808 | 200 |
+| 2026-12-02T14:39:29Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26211 | 200 |
+| 2026-12-02T14:39:32Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25482 | 200 |
+| 2026-12-02T14:39:36Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27171 | 200 |
+| 2026-12-02T14:39:38Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27326 | 200 |
+| 2026-12-02T14:39:42Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24107 | 200 |
+| 2026-12-02T14:39:45Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24986 | 200 |
+| 2026-12-02T14:39:48Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24293 | 200 |
+| 2026-12-02T14:39:49Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26031 | 200 |
+| 2026-12-02T14:39:50Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26373 | 200 |
+| 2026-12-02T14:39:52Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27303 | 200 |
+| 2026-12-02T14:39:53Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25312 | 200 |
+| 2026-12-02T14:39:55Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26831 | 200 |
+| 2026-12-02T14:39:57Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25708 | 200 |
+| 2026-12-02T14:40:02Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25008 | 200 |
+| 2026-12-02T14:40:03Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25559 | 200 |
+| 2026-12-02T14:40:04Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24875 | 200 |
+| 2026-12-02T14:40:06Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25211 | 200 |
+| 2026-12-02T14:40:07Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24647 | 200 |
+| 2026-12-02T14:40:10Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27339 | 200 |
+| 2026-12-02T14:40:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24258 | 200 |
+| 2026-12-02T14:40:20Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25694 | 200 |
+| 2026-12-02T14:40:23Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25960 | 200 |
+| 2026-12-02T14:40:25Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24295 | 200 |
+| 2026-12-02T14:40:30Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24558 | 200 |
+| 2026-12-02T14:40:33Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26478 | 200 |
+| 2026-12-02T14:40:35Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25092 | 200 |
+| 2026-12-02T14:40:37Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25107 | 200 |
+| 2026-12-02T14:40:40Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26284 | 200 |
+| 2026-12-02T14:40:49Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24667 | 200 |
+| 2026-12-02T14:40:50Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26210 | 200 |
+| 2026-12-02T14:40:51Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26879 | 200 |
+| 2026-12-02T14:40:53Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 23834 | 200 |
+| 2026-12-02T14:40:54Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26952 | 200 |
+| 2026-12-02T14:40:55Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24272 | 200 |
+| 2026-12-02T14:40:56Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26728 | 200 |
+| 2026-12-02T14:40:57Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 23682 | 200 |
+| 2026-12-02T14:40:58Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25599 | 200 |
+| 2026-12-02T14:40:59Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26786 | 200 |
+| 2026-12-02T14:41:00Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25220 | 200 |
+| 2026-12-02T14:41:01Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25168 | 200 |
+| 2026-12-02T14:41:02Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27153 | 200 |
+| 2026-12-02T14:41:03Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24782 | 200 |
+| 2026-12-02T14:41:04Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25826 | 200 |
+| 2026-12-02T14:41:06Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27807 | 200 |
+| 2026-12-02T14:41:07Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26192 | 200 |
+| 2026-12-02T14:41:08Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24734 | 200 |
+| 2026-12-02T14:41:09Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26640 | 200 |
+| 2026-12-02T14:41:15Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25760 | 200 |
+| 2026-12-02T14:41:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24934 | 200 |
+| 2026-12-02T14:41:18Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24148 | 200 |
+| 2026-12-02T14:41:20Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26589 | 200 |
+| 2026-12-02T14:41:21Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27172 | 200 |
+| 2026-12-02T14:41:22Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26443 | 200 |
+| 2026-12-02T14:41:23Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 23772 | 200 |
+| 2026-12-02T14:41:24Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25506 | 200 |
+| 2026-12-02T14:41:25Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25216 | 200 |
+| 2026-12-02T14:41:26Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27095 | 200 |
+| 2026-12-02T14:41:28Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24127 | 200 |
+| 2026-12-02T14:41:29Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25993 | 200 |
+| 2026-12-02T14:41:30Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24378 | 200 |
+| 2026-12-02T14:41:32Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25170 | 200 |
+| 2026-12-02T14:41:34Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25300 | 200 |
+| 2026-12-02T14:41:36Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26747 | 200 |
+| 2026-12-02T14:41:37Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25298 | 200 |
+| 2026-12-02T14:41:38Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 24815 | 200 |
+| 2026-12-02T14:41:39Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25614 | 200 |
+| 2026-12-02T14:41:40Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26589 | 200 |
+| 2026-12-02T14:41:43Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26150 | 200 |
+| 2026-12-02T14:41:45Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27358 | 200 |
+| 2026-12-02T14:41:46Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 25676 | 200 |
+| 2026-12-02T14:41:48Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26017 | 200 |
+| 2026-12-02T14:41:50Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26724 | 200 |
+| 2026-12-02T14:41:51Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26309 | 200 |
+| 2026-12-02T14:41:52Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 26015 | 200 |
+| 2026-12-02T14:41:53Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (64 texts, rows e5) | model call | tokens 27129 | 200 |
+| 2026-12-02T14:41:54Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (47 texts, rows e5) | model call | tokens 18804 | 200 |
+| 2026-12-02T14:41:56Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20587 | 200 |
+| 2026-12-02T14:41:57Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21561 | 200 |
+| 2026-12-02T14:41:58Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21383 | 200 |
+| 2026-12-02T14:42:00Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22050 | 200 |
+| 2026-12-02T14:42:01Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21079 | 200 |
+| 2026-12-02T14:42:03Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20970 | 200 |
+| 2026-12-02T14:42:04Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22692 | 200 |
+| 2026-12-02T14:42:05Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21844 | 200 |
+| 2026-12-02T14:42:07Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20517 | 200 |
+| 2026-12-02T14:42:08Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22284 | 200 |
+| 2026-12-02T14:42:10Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20294 | 200 |
+| 2026-12-02T14:42:12Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21430 | 200 |
+| 2026-12-02T14:42:13Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20328 | 200 |
+| 2026-12-02T14:42:15Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22149 | 200 |
+| 2026-12-02T14:42:16Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21424 | 200 |
+| 2026-12-02T14:42:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20106 | 200 |
+| 2026-12-02T14:42:18Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22122 | 200 |
+| 2026-12-02T14:42:20Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20619 | 200 |
+| 2026-12-02T14:42:21Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22319 | 200 |
+| 2026-12-02T14:42:22Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22078 | 200 |
+| 2026-12-02T14:42:24Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20666 | 200 |
+| 2026-12-02T14:42:25Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20299 | 200 |
+| 2026-12-02T14:42:27Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22834 | 200 |
+| 2026-12-02T14:42:28Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21464 | 200 |
+| 2026-12-02T14:42:30Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22096 | 200 |
+| 2026-12-02T14:42:32Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21253 | 200 |
+| 2026-12-02T14:42:33Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20034 | 200 |
+| 2026-12-02T14:42:34Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21817 | 200 |
+| 2026-12-02T14:42:36Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21225 | 200 |
+| 2026-12-02T14:42:37Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22925 | 200 |
+| 2026-12-02T14:42:39Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20753 | 200 |
+| 2026-12-02T14:42:40Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20740 | 200 |
+| 2026-12-02T14:42:42Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21855 | 200 |
+| 2026-12-02T14:42:43Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21804 | 200 |
+| 2026-12-02T14:42:45Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20847 | 200 |
+| 2026-12-02T14:42:47Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20186 | 200 |
+| 2026-12-02T14:42:48Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21373 | 200 |
+| 2026-12-02T14:42:50Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21705 | 200 |
+| 2026-12-02T14:42:51Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20455 | 200 |
+| 2026-12-02T14:42:52Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22073 | 200 |
+| 2026-12-02T14:42:54Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21943 | 200 |
+| 2026-12-02T14:42:55Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21333 | 200 |
+| 2026-12-02T14:42:58Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22349 | 200 |
+| 2026-12-02T14:42:59Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22257 | 200 |
+| 2026-12-02T14:43:01Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 19941 | 200 |
+| 2026-12-02T14:43:02Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20735 | 200 |
+| 2026-12-02T14:43:03Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20297 | 200 |
+| 2026-12-02T14:43:05Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21656 | 200 |
+| 2026-12-02T14:43:06Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21847 | 200 |
+| 2026-12-02T14:43:09Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22538 | 200 |
+| 2026-12-02T14:43:10Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21110 | 200 |
+| 2026-12-02T14:43:11Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22207 | 200 |
+| 2026-12-02T14:43:13Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21382 | 200 |
+| 2026-12-02T14:43:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20694 | 200 |
+| 2026-12-02T14:43:16Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21122 | 200 |
+| 2026-12-02T14:43:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20779 | 200 |
+| 2026-12-02T14:43:19Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20926 | 200 |
+| 2026-12-02T14:43:20Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20419 | 200 |
+| 2026-12-02T14:43:21Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 23025 | 200 |
+| 2026-12-02T14:43:23Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20290 | 200 |
+| 2026-12-02T14:43:24Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20910 | 200 |
+| 2026-12-02T14:43:26Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21313 | 200 |
+| 2026-12-02T14:43:27Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20165 | 200 |
+| 2026-12-02T14:43:29Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20146 | 200 |
+| 2026-12-02T14:43:31Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21858 | 200 |
+| 2026-12-02T14:43:32Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21108 | 200 |
+| 2026-12-02T14:43:34Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20720 | 200 |
+| 2026-12-02T14:43:36Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21844 | 200 |
+| 2026-12-02T14:43:38Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20520 | 200 |
+| 2026-12-02T14:43:40Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21777 | 200 |
+| 2026-12-02T14:43:42Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22623 | 200 |
+| 2026-12-02T14:43:43Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 19611 | 200 |
+| 2026-12-02T14:43:44Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22263 | 200 |
+| 2026-12-02T14:43:46Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20265 | 200 |
+| 2026-12-02T14:43:48Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22068 | 200 |
+| 2026-12-02T14:43:49Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 19643 | 200 |
+| 2026-12-02T14:43:50Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21395 | 200 |
+| 2026-12-02T14:43:52Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21967 | 200 |
+| 2026-12-02T14:43:53Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20717 | 200 |
+| 2026-12-02T14:43:55Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20701 | 200 |
+| 2026-12-02T14:43:57Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22744 | 200 |
+| 2026-12-02T14:43:59Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20600 | 200 |
+| 2026-12-02T14:44:01Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21297 | 200 |
+| 2026-12-02T14:44:03Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22871 | 200 |
+| 2026-12-02T14:44:05Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21681 | 200 |
+| 2026-12-02T14:44:06Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20513 | 200 |
+| 2026-12-02T14:44:08Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22083 | 200 |
+| 2026-12-02T14:44:10Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21565 | 200 |
+| 2026-12-02T14:44:11Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20661 | 200 |
+| 2026-12-02T14:44:12Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20003 | 200 |
+| 2026-12-02T14:44:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22135 | 200 |
+| 2026-12-02T14:44:16Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22222 | 200 |
+| 2026-12-02T14:44:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22017 | 200 |
+| 2026-12-02T14:44:19Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 19764 | 200 |
+| 2026-12-02T14:44:20Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21213 | 200 |
+| 2026-12-02T14:44:22Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20852 | 200 |
+| 2026-12-02T14:44:24Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22517 | 200 |
+| 2026-12-02T14:44:25Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20122 | 200 |
+| 2026-12-02T14:44:27Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21767 | 200 |
+| 2026-12-02T14:44:28Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20109 | 200 |
+| 2026-12-02T14:44:29Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21114 | 200 |
+| 2026-12-02T14:44:31Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20988 | 200 |
+| 2026-12-02T14:44:32Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21995 | 200 |
+| 2026-12-02T14:44:34Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21133 | 200 |
+| 2026-12-02T14:44:35Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 20659 | 200 |
+| 2026-12-02T14:44:37Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21589 | 200 |
+| 2026-12-02T14:44:38Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21845 | 200 |
+| 2026-12-02T14:44:40Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21614 | 200 |
+| 2026-12-02T14:44:41Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22433 | 200 |
+| 2026-12-02T14:44:42Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21468 | 200 |
+| 2026-12-02T14:44:44Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21159 | 200 |
+| 2026-12-02T14:44:45Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21980 | 200 |
+| 2026-12-02T14:44:48Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21718 | 200 |
+| 2026-12-02T14:44:49Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 21599 | 200 |
+| 2026-12-02T14:44:51Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (64 texts, rows e5) | model call | tokens 22253 | 200 |
+| 2026-12-02T14:44:52Z | POST | https://api.deepinfra.com/v1/openai/embeddings model BAAI/bge-m3 (47 texts, rows e5) | model call | tokens 15838 | 200 |

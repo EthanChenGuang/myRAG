@@ -89,3 +89,42 @@ provisional headroom recorded
 The fourth planning revision (amendment paragraph 29 and the paragraphs after it) and the fine-tune line were merged on this branch in merge commit c389512b; the registration in force for plans 08.1-21 and 08.1-23 (R0-3):
 
 gates commit: 1a473e7f271536f3c7a64661b176b8b28cc02a48
+
+Amendment paragraph 35 was put in force from the owner's word of 2026-12-02; the registration in force from then on (R0-3):
+
+gates commit: b5d35921f332d83985a4012707972ba8c686fa4f
+
+The owner's word of 2026-12-02, about 14:26Z, relayed by the orchestrator, original words: "同意第 35 段；MEMORY 上限 4.90；H2 不做；默认模型走 OpenRouter；同意脚本偏差；FT 等向量好了再跑第 11 步。开始第 9 步，开始第 10 步，开始第 3 步，开始第 7 步，开始第 12 步，开始第 13 步，开始第 14 步，等 FT 向量好了开始第 11 步，最后开始第 8 步". From it, the higher cap of the label (R0-5):
+
+MEMORY cap approved: $4.90 (2026-12-02)
+
+Rulings in the same word, each in one sentence. The default model's calls (steps 7 and 12) go to row E3 through the router of row E4, as plan 08.1-08 sent them; their lines name row E3 as registered. Script deviation one, approved: the formal export runs plan 08.1-08's export script with its runaway bound given as an argument (the v1 bound of 26039 rows would stop an export under manifest v2), and nothing else changed. Script deviation two, approved: plan 08.1-08 left no usage script, so the usage read of step 8 runs a new one that sums the provider-reported usage booked by the step scripts and reads the router's key counters.
+
+MEMORY owner start: 2026-12-02
+
+MEMORY step 9 estimate: $0.00 (read; supabase; items=32; certain; read-only; run=export-formal)
+MEMORY step 9 owner start: 2026-12-02
+
+formal export: chunks=32524 sha256 00a34a5bc6136ec2ee1f33947f237f222926f144e31503daa4bc282d85f6c1f1
+MEMORY step 9 actual: $0.00
+
+The formal export (33 read pages, private) holds every chunk of the first export unchanged and 7485 chunks more, from the 193 documents plan 08.1-06 added; no chunk of the first export is gone or changed.
+
+MEMORY step 10 estimate: $0.53 (model call; e1+e5; items=22221; certain; no site change; run=h1-formal)
+
+Basis of the step 10 estimate: a local count of the formal export's texts no vector exists for, 7407 distinct texts for each of M10, M2 and M1 (2896992 cl100k tokens each), times the research table unit prices (0.12, 0.01 and 0.01 US dollars per million tokens, read 2026-11-28 and so within seven days), which gives 0.41, plus 30 percent; the counter refuses any call above 0.53 or above what is left of the 4.90 cap. M4 has no numbers in H1 and is not sent; the default document vectors come with the export.
+
+MEMORY step 10 owner start: 2026-12-02
+MEMORY step 10 actual: $0.41
+
+The actual is the provider usage reported on every call (7407 texts for each model) times the research table unit prices: M10 0.355, M2 0.030, M1 0.025 US dollars. The new vectors are kept privately beside the H1 vectors under the same keys.
+
+Scored as H1 was, on the formal export (32524 chunks) with the same items, rule, seed and resamples; differences on recall at 50 against the default pool, with the 95 percent interval, are +0.024 [+0.004, +0.047] for M10, +0.015 [+0.000, +0.034] for M2 and +0.004 [-0.015, +0.023] for M1 (number file, `h1_formal`).
+
+formal H1 default: recall@50=0.883 recall@100=0.897
+formal H1 M10: recall@50=0.908 recall@100=0.921 vs default shown better
+formal H1 M2: recall@50=0.898 recall@100=0.915 vs default no difference shown
+formal H1 M1: recall@50=0.887 recall@100=0.897 vs default no difference shown
+formal H1 M4: not run (owner decision)
+formal headroom: shown (default pool recall at 50 = 0.883)
+headroom confirmation: confirmed (re-measured)
