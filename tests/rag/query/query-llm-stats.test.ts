@@ -1,0 +1,422 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from 'vitest';
+import registry from '../../../config/rag/language-packs.json';
+import {
+  parseLimits,
+  parseQueryLlmCalls,
+  percentileNearestRank,
+  QueryLlmStatsSchema,
+  runQueryLlmStats,
+  summarizeDecompose,
+  summarizeQueryLlmCalls,
+  type QueryLlmCallRecord,
+  type StatsGoldenItem,
+  type StatsTrace,
+} from '../../../eval/harness/query-llm-stats.mts';
+
+const MARKER = 'MARKER-7f3a';
+const MODEL = 'openai/gpt-4.1-nano';
+const OTHER_MODEL = 'vendor/small-model-1';
+const TOKEN = /^[A-Za-z0-9_.:/-]{1,128}$/;
+
+type Pack = { code: string; script: string; stopwords: { detection: string[] } };
+const packs = (registry as { packs: Pack[] }).packs;
+const HAN = packs.find((pack) => pack.script === 'Hani')!.code;
+const latinPack = packs.find((pack) => pack.script === 'Latn' && pack.stopwords.detection.length > 0)!;
+const LATIN = latinPack.code;
+const otherStopwords = new Set(packs.filter((pack) => pack.code !== LATIN).flatMap((pack) => pack.stopwords.detection));
+const latinOnly = latinPack.stopwords.detection.filter((word) => !otherStopwords.has(word));
+/** A neutral sentence the registry detector reads confidently as the Latin-script pack: three of its own stopwords. */
+const LATIN_TEXT = `${latinOnly[0]} widget ${latinOnly[1]} gadget ${latinOnly[2]} sprocket`;
+/** A neutral Han-script sentence (all Han letters, detector confidence 1). */
+const HAN_TEXT = '合同期限多少天';
+const NO_EVIDENCE = '12345 678 ?';
+
+let spies: MockInstance[] = [];
+let tmp = '';
+
+beforeEach(() => {
+  spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) => vi.spyOn(console, method).mockImplementation(() => undefined));
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'query-llm-stats-'));
+});
+
+afterEach(() => {
+  for (const spy of spies) spy.mockRestore();
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+function consoleText(): string {
+  return spies.flatMap((spy) => spy.mock.calls.map((call) => call.map((value) => String(value)).join(' '))).join('\n');
+}
+
+function rec(
+  seq: number,
+  transform: string,
+  wallMs: number,
+  outcome: QueryLlmCallRecord['outcome'],
+  extra: Partial<QueryLlmCallRecord> & Record<string, unknown> = {},
+): QueryLlmCallRecord {
+  return {
+    seq,
+    transform,
+    model: MODEL,
+    wall_ms: wallMs,
+    input_tokens: outcome === 'ok' ? 100 : null,
+    output_tokens: outcome === 'ok' ? 20 : null,
+    outcome,
+    error_kind: outcome === 'ok' ? null : outcome,
+    target_language: null,
+    ...extra,
+  } as QueryLlmCallRecord;
+}
+
+function writeLines(name: string, rows: unknown[]): string {
+  const file = path.join(tmp, name);
+  fs.writeFileSync(file, rows.map((row) => (typeof row === 'string' ? row : JSON.stringify(row))).join('\n') + '\n');
+  return file;
+}
+
+type TraceOptions = {
+  language?: string;
+  decompose?: string;
+  expand?: string;
+  subQuestions?: string[];
+  expanded?: string[];
+  skipped?: Array<{ transform: string; reason: string }>;
+  counts?: Record<string, Record<string, number>>;
+  text?: string;
+};
+
+function trace(itemId: string, options: TraceOptions = {}): StatsTrace {
+  const text = options.text ?? 'synthetic question';
+  const subQuestions = options.subQuestions ?? [];
+  return {
+    item_id: itemId,
+    query: text,
+    context: text,
+    answer: text,
+    query_plan: {
+      original: text,
+      standalone: text,
+      language: options.language ?? LATIN,
+      variants: [
+        { kind: 'original', text, language: options.language ?? LATIN },
+        ...subQuestions.map((question, index) => ({ kind: 'sub_question', text: question, sub_question_index: index })),
+        ...(options.expanded ?? []).map((variant) => ({ kind: 'expanded', text: variant })),
+      ],
+      sub_questions: subQuestions,
+      skipped: options.skipped ?? [],
+    },
+    stage_status: { decompose: options.decompose ?? 'ok', expand: options.expand ?? 'skipped' },
+    stage_counts: options.counts ?? {},
+  } as StatsTrace;
+}
+
+function golden(id: string, category: string, language: string = LATIN): StatsGoldenItem {
+  return { id, category, language, question: 'synthetic question' } as StatsGoldenItem;
+}
+
+const DECOMPOSE_OPTIONS = { compound: ['cat_a'], excluded: ['cat_c'], maxSubQuestions: 4, confidenceThreshold: 0.6 };
+
+describe('percentileNearestRank', () => {
+  test('nearest rank: p50 is 1000 and p95 is 1900 on 100..2000; one value gives itself; no value gives null', () => {
+    const values = Array.from({ length: 20 }, (_unused, index) => (index + 1) * 100).reverse();
+    expect(percentileNearestRank(values, 50)).toBe(1000);
+    expect(percentileNearestRank(values, 95)).toBe(1900);
+    expect(percentileNearestRank([750], 50)).toBe(750);
+    expect(percentileNearestRank([750], 95)).toBe(750);
+    expect(percentileNearestRank([], 50)).toBeNull();
+    expect(percentileNearestRank([], 95)).toBeNull();
+
+    const onlyFailed = summarizeQueryLlmCalls([rec(1, 'condense', 900, 'timeout'), rec(2, 'condense', 0, 'capped')], { limits: [], dropFirst: 0 });
+    const stats = onlyFailed.by_model[MODEL]!.by_transform.condense!;
+    expect(stats.p50_ms).toBeNull();
+    expect(stats.p95_ms).toBeNull();
+    expect(stats.max_ms).toBeNull();
+    expect(stats.mean_ms).toBeNull();
+  });
+});
+
+describe('summarizeQueryLlmCalls', () => {
+  test('share within a limit: 4 of 10 sent calls at or below 600 ms; 600 counts, 601 does not; capped calls are excluded', () => {
+    const records = [
+      rec(1, 'condense', 100, 'ok'),
+      rec(2, 'condense', 300, 'ok'),
+      rec(3, 'condense', 500, 'ok'),
+      rec(4, 'condense', 600, 'ok'),
+      rec(5, 'condense', 601, 'ok'),
+      rec(6, 'condense', 900, 'ok'),
+      rec(7, 'condense', 1200, 'ok'),
+      rec(8, 'condense', 590, 'timeout'),
+      rec(9, 'condense', 580, 'timeout'),
+      rec(10, 'condense', 20, 'error'),
+      rec(11, 'condense', 0, 'capped'),
+      rec(12, 'condense', 0, 'capped'),
+    ];
+    const limits = parseLimits('condense=600,2000');
+    expect(limits).toEqual([
+      { transform: 'condense', ms: 600 },
+      { transform: null, ms: 2000 },
+    ]);
+    const stats = summarizeQueryLlmCalls(records, { limits, dropFirst: 0 }).by_model[MODEL]!.by_transform.condense!;
+    expect(stats.n).toBe(10);
+    expect([stats.ok, stats.timeout, stats.error, stats.capped]).toEqual([7, 2, 1, 2]);
+    expect(stats.share_within['600']).toBe(0.4);
+    expect(stats.share_within['2000']).toBe(0.7);
+    expect(stats.p50_ms).toBe(600);
+    expect(stats.p95_ms).toBe(1200);
+    expect(stats.max_ms).toBe(1200);
+    expect(stats.mean_ms).toBeCloseTo(4201 / 7, 6);
+    expect(stats.input_tokens).toBe(700);
+    expect(stats.output_tokens).toBe(140);
+
+    const other = summarizeQueryLlmCalls([rec(1, 'translate', 100, 'ok')], { limits, dropFirst: 0 }).by_model[MODEL]!.by_transform.translate!;
+    expect(other.share_within).toEqual({ '2000': 1 });
+
+    expect(() => parseLimits('condense=fast')).toThrow();
+    expect(() => parseLimits('condense=-5')).toThrow();
+    expect(parseLimits('condense=600,translate=600,expand=700,decompose=800')).toHaveLength(4);
+  });
+
+  test('drop-first 3 removes the three lowest seq values of each transform before every statistic', () => {
+    const records = [
+      rec(9, 'condense', 200, 'ok'),
+      rec(1, 'condense', 9000, 'ok'),
+      rec(8, 'translate', 300, 'ok'),
+      rec(3, 'condense', 9000, 'timeout'),
+      rec(2, 'translate', 9000, 'ok'),
+      rec(5, 'condense', 9000, 'ok'),
+      rec(4, 'translate', 9000, 'error'),
+      rec(7, 'condense', 100, 'ok'),
+      rec(6, 'translate', 9000, 'ok'),
+    ];
+    const summary = summarizeQueryLlmCalls(records, { limits: [{ transform: null, ms: 600 }], dropFirst: 3 });
+    expect(summary.drop_first).toBe(3);
+    const condense = summary.by_model[MODEL]!.by_transform.condense!;
+    expect(condense.n).toBe(2);
+    expect([condense.ok, condense.timeout]).toEqual([2, 0]);
+    expect(condense.max_ms).toBe(200);
+    expect(condense.share_within['600']).toBe(1);
+    const translate = summary.by_model[MODEL]!.by_transform.translate!;
+    expect(translate.n).toBe(1);
+    expect(translate.error).toBe(0);
+    expect(translate.p50_ms).toBe(300);
+    expect(translate.input_tokens).toBe(100);
+  });
+
+  test('two models in one calls file give one block each and no statistic mixes them', () => {
+    const records = [
+      rec(1, 'condense', 100, 'ok'),
+      rec(2, 'condense', 1000, 'ok', { model: OTHER_MODEL }),
+      rec(3, 'condense', 200, 'ok'),
+      rec(4, 'condense', 0, 'capped', { model: OTHER_MODEL }),
+    ];
+    const summary = summarizeQueryLlmCalls(records, { limits: [{ transform: 'condense', ms: 600 }], dropFirst: 0 });
+    expect(Object.keys(summary.by_model).sort()).toEqual([MODEL, OTHER_MODEL].sort());
+    const first = summary.by_model[MODEL]!.by_transform.condense!;
+    const second = summary.by_model[OTHER_MODEL]!.by_transform.condense!;
+    expect([first.n, first.max_ms, first.share_within['600'], first.capped]).toEqual([2, 200, 1, 0]);
+    expect([second.n, second.p50_ms, second.share_within['600'], second.capped]).toEqual([1, 1000, 0, 1]);
+  });
+});
+
+describe('the CLI', () => {
+  test('an invalid record stops the tool with exit 2 and names the line number, never the line content', () => {
+    const valid = rec(1, 'condense', 100, 'ok');
+    const missingSeq: Record<string, unknown> = { ...rec(2, 'condense', 100, 'ok', { error_kind: MARKER }) };
+    delete missingSeq.seq;
+    const out = path.join(tmp, 'stats.json');
+    const missing = writeLines('missing.jsonl', [valid, missingSeq]);
+    expect(runQueryLlmStats(['--calls', missing, '--out', out])).toBe(2);
+    expect(consoleText()).toMatch(/line 2\b/);
+    expect(consoleText()).not.toContain(MARKER);
+    expect(fs.existsSync(out)).toBe(false);
+
+    const unknown = writeLines('unknown.jsonl', [valid, valid, { ...rec(3, 'condense', 100, 'ok'), outcome: 'partial-MARKER' }]);
+    expect(runQueryLlmStats(['--calls', unknown, '--out', out])).toBe(2);
+    expect(consoleText()).toMatch(/line 3\b/);
+    expect(consoleText()).not.toContain('partial-MARKER');
+    expect(fs.existsSync(out)).toBe(false);
+
+    expect(() => parseQueryLlmCalls(`${JSON.stringify(valid)}\nnot json ${MARKER}\n`)).toThrow(/line 2\b/);
+    expect(() => parseQueryLlmCalls(`${JSON.stringify(valid)}\nnot json ${MARKER}\n`)).not.toThrow(new RegExp(MARKER));
+  });
+
+  test('region: one value for every record is kept; absent gives null; mixed gives null and exit 2', () => {
+    const out = path.join(tmp, 'stats.json');
+    const same = writeLines('same.jsonl', [rec(1, 'condense', 100, 'ok', { region: 'dub1' }), rec(2, 'condense', 200, 'ok', { region: 'dub1' })]);
+    expect(runQueryLlmStats(['--calls', same, '--out', out])).toBe(0);
+    expect(JSON.parse(fs.readFileSync(out, 'utf8')).region).toBe('dub1');
+
+    const absent = writeLines('absent.jsonl', [rec(1, 'condense', 100, 'ok'), rec(2, 'condense', 200, 'ok')]);
+    expect(runQueryLlmStats(['--calls', absent, '--out', out])).toBe(0);
+    expect(JSON.parse(fs.readFileSync(out, 'utf8')).region).toBeNull();
+
+    fs.rmSync(out);
+    const mixed = writeLines('mixed.jsonl', [rec(1, 'condense', 100, 'ok', { region: 'dub1' }), rec(2, 'condense', 200, 'ok', { region: 'fra1' })]);
+    expect(runQueryLlmStats(['--calls', mixed, '--out', out])).toBe(2);
+    expect(fs.existsSync(out)).toBe(false);
+    const partial = writeLines('partial.jsonl', [rec(1, 'condense', 100, 'ok', { region: 'dub1' }), rec(2, 'condense', 200, 'ok')]);
+    expect(runQueryLlmStats(['--calls', partial, '--out', out])).toBe(2);
+    expect(fs.existsSync(out)).toBe(false);
+  });
+});
+
+describe('summarizeDecompose', () => {
+  test('decompose groups: split, at-cap and mean fan-out over decompose-ok items only', () => {
+    const items = [golden('i1', 'cat_b'), golden('i2', 'cat_b'), golden('i3', 'cat_b'), golden('i4', 'cat_b'), golden('i5', 'cat_b'), golden('i6', 'cat_b')];
+    const traces = [
+      trace('i1', { subQuestions: [] }),
+      trace('i2', { subQuestions: [] }),
+      trace('i3', { subQuestions: ['first part', 'second part'] }),
+      trace('i4', { subQuestions: ['part one', 'part two', 'part three', 'part four'] }),
+      trace('i5', { decompose: 'skipped', subQuestions: ['ignored a', 'ignored b'] }),
+      trace('i6', { decompose: 'disabled' }),
+    ];
+    const result = summarizeDecompose(traces, items, DECOMPOSE_OPTIONS);
+    expect(result.decompose.groups.non_compound).toEqual({ n: 4, split_share: 0.5, at_cap_share: 0.25, mean_fanout: 1.5 });
+    expect(result.decompose.groups.compound).toEqual({ n: 0, split_share: null, at_cap_share: null, mean_fanout: null });
+    expect(result.decompose.groups.excluded.n).toBe(0);
+
+    const grouped = summarizeDecompose(
+      [trace('a1', { subQuestions: ['x one', 'x two'] }), trace('c1', { subQuestions: [] })],
+      [golden('a1', 'cat_a'), golden('c1', 'cat_c')],
+      DECOMPOSE_OPTIONS,
+    );
+    expect(grouped.decompose.groups.compound).toEqual({ n: 1, split_share: 1, at_cap_share: 0, mean_fanout: 2 });
+    expect(grouped.decompose.groups.excluded).toEqual({ n: 1, split_share: 0, at_cap_share: 0, mean_fanout: 0 });
+    expect(grouped.decompose.groups.non_compound.n).toBe(0);
+  });
+
+  test('language block: language_dropped_share per golden item language; a missing count key reads as 0', () => {
+    const items = ['l1', 'l2', 'l3', 'l4', 'l5'].map((id) => golden(id, 'cat_b', LATIN));
+    const traces = items.map((item, index) =>
+      trace(item.id, index === 0 ? { counts: { decompose: { language_dropped: 2 } } } : index === 1 ? { counts: { decompose: { duplicate_dropped: 1 } } } : {}),
+    );
+    const result = summarizeDecompose(traces, items, DECOMPOSE_OPTIONS);
+    expect(result.language[LATIN]).toEqual({ n: 5, language_dropped_share: 0.2 });
+    expect(result.language[HAN]).toBeUndefined();
+  });
+
+  test('protected_token_lost_items counts items, not skip entries', () => {
+    const items = [golden('p1', 'cat_b'), golden('p2', 'cat_b'), golden('p3', 'cat_b')];
+    const traces = [
+      trace('p1', {
+        skipped: [
+          { transform: 'decompose', reason: 'protected_token_lost' },
+          { transform: 'expand', reason: 'protected_token_lost' },
+        ],
+      }),
+      trace('p2', { skipped: [{ transform: 'expand', reason: 'protected_token_lost' }] }),
+      trace('p3', {
+        skipped: [
+          { transform: 'decompose', reason: 'timeout' },
+          { transform: 'translate', reason: 'protected_token_lost' },
+        ],
+      }),
+    ];
+    expect(summarizeDecompose(traces, items, DECOMPOSE_OPTIONS).decompose.protected_token_lost_items).toBe(2);
+  });
+
+  test('kept_language_mismatch: a confident other-language sub-question counts 1, no detection evidence counts 0', () => {
+    const items = [golden('k1', 'cat_b'), golden('k2', 'cat_b')];
+    const traces = [
+      trace('k1', { language: LATIN, subQuestions: [HAN_TEXT, NO_EVIDENCE, LATIN_TEXT], expand: 'ok', expanded: [HAN_TEXT, LATIN_TEXT] }),
+      trace('k2', { language: LATIN, expand: 'ok', expanded: [NO_EVIDENCE], counts: { expand: { language_dropped: 1 } } }),
+    ];
+    const result = summarizeDecompose(traces, items, DECOMPOSE_OPTIONS);
+    expect(result.decompose.kept_language_mismatch).toBe(1);
+    expect(result.expand).toEqual({ items_ok: 2, kept_language_mismatch: 1, language_dropped_items: 1 });
+  });
+});
+
+describe('numbers only (T-06-96)', () => {
+  function fullRun(markerEverywhere: boolean): { code: number; out: string } {
+    const text = markerEverywhere ? `${MARKER} synthetic question` : 'synthetic question';
+    const itemId = markerEverywhere ? `item-${MARKER}-1` : 'item-1';
+    const category = markerEverywhere ? `cat-${MARKER}` : 'cat_a';
+    const extra = markerEverywhere ? { error_kind: MARKER, target_language: MARKER, note: MARKER } : {};
+    const calls = writeLines('calls.jsonl', [
+      rec(1, 'condense', 400, 'ok', { ...extra, region: 'dub1' }),
+      rec(2, 'decompose', 900, 'ok', { ...extra, region: 'dub1' }),
+      rec(3, 'expand', 1500, 'timeout', { ...extra, region: 'dub1' }),
+    ]);
+    const traces = writeLines('traces.jsonl', [
+      {
+        ...trace(itemId, {
+          text,
+          subQuestions: [`${MARKER} part one`, `${MARKER} part two`],
+          expand: 'ok',
+          expanded: [`${MARKER} variant`],
+          counts: { decompose: { language_dropped: 1 } },
+          skipped: [{ transform: 'expand', reason: 'protected_token_lost' }],
+        }),
+      },
+    ]);
+    const goldenFile = writeLines('golden.jsonl', [
+      { ...golden(itemId, category, LATIN), question: text, expected_answer: text, tags: [MARKER] },
+    ]);
+    const out = path.join(tmp, 'out', 'stats.json');
+    const code = runQueryLlmStats([
+      '--calls',
+      calls,
+      '--out',
+      out,
+      '--limits',
+      'condense=600,translate=600,expand=700,decompose=800,2000',
+      '--drop-first',
+      '0',
+      '--traces',
+      traces,
+      '--golden',
+      goldenFile,
+      '--compound-categories',
+      category,
+      '--excluded-categories',
+      'cat_c',
+      '--max-sub-questions',
+      '4',
+    ]);
+    return { code, out };
+  }
+
+  test('marker test: traces and records holding the marker in every text field give an output and a console without it', () => {
+    const { code, out } = fullRun(true);
+    expect(code).toBe(0);
+    expect(fs.existsSync(out)).toBe(true);
+    const written = fs.readFileSync(out, 'utf8');
+    expect(written).not.toContain(MARKER);
+    expect(consoleText()).not.toContain(MARKER);
+    expect(consoleText()).toContain('condense');
+    const parsed = JSON.parse(written);
+    expect(parsed.decompose.groups.compound.n).toBe(1);
+    expect(parsed.decompose.protected_token_lost_items).toBe(1);
+  });
+
+  test('the output validates against the tool schema and every string value is a short token', () => {
+    const { code, out } = fullRun(false);
+    expect(code).toBe(0);
+    expect(fs.existsSync(out)).toBe(true);
+    const parsed = JSON.parse(fs.readFileSync(out, 'utf8'));
+    expect(QueryLlmStatsSchema.safeParse(parsed).success).toBe(true);
+    expect(parsed.schema_version).toBe(1);
+    expect(parsed.tool).toBe('query-llm-stats');
+    expect(parsed.inputs.calls_sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(parsed.inputs.traces_sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(parsed.inputs.golden_sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(parsed.inputs.calls_count).toBe(3);
+    expect(parsed.region).toBe('dub1');
+    expect(parsed.by_model[MODEL].by_transform.decompose.share_within).toEqual({ '800': 0, '2000': 1 });
+    const strings: string[] = [];
+    const walk = (value: unknown): void => {
+      if (typeof value === 'string') strings.push(value);
+      else if (Array.isArray(value)) value.forEach(walk);
+      else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+    };
+    walk(parsed);
+    expect(strings.length).toBeGreaterThan(0);
+    for (const value of strings) expect(value).toMatch(TOKEN);
+  });
+});
