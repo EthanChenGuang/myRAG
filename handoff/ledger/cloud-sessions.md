@@ -1310,3 +1310,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 12:13Z PR #175 merged (31/31) → main d89464e4. FT executor picks f7c0be4e; planner dispatched for next gates paragraph; then owner start for re-rent.
 - 2026-12-02 12:17Z gates ¶32 da959f05 (pick dad1233d; --device cuda required; deadline 350 min at 8.6678; last rental under ¶32). Owner asked for new start 「开始训练，现金，上限 10」 in executor session.
 - 2026-12-02 12:44Z 05.4 waves 8–10 done (8c105b341): layer-2 rules complete (118: zh 39, en 38, it 40, +1 neutral); 0 hits on clean/look-alike. Executor deviation accepted: scan-cost projection test now adds 22 synthetic rules instead of doubling the file (doubling exceeded 1000 ms ceiling); real-file ceiling test unchanged (243 ms chat/194 ms voice). Deploy note: ship 23–25 together. Next 27→28→29→plan 30 owner checkpoint.
+- 2026-12-02 ~12:50Z OWNER (verbatim): "A" for 05.4-27 → L2 uses output-guard-enforce.
