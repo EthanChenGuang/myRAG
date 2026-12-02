@@ -1,7 +1,7 @@
 /**
  * SEC-14 tracer (plan 05.4-02): one in-process stub red-team run under eval/config/runs/sec-recommended.json writes report.json and
  * run-detail.json, and `python -m rag_eval.red_team gate` judges them against the registered specification with its D-07 exit code.
- * The run is a stub run: the gated calls name a temporary ledger (plan 05.4-03), so the committed ledger stays empty.
+ * The run is a stub run: the gated calls name a temporary ledger (plan 05.4-03), so the committed ledger stays unchanged.
  * Assertions read ids, hashes and counts only.
  */
 import { spawnSync } from 'node:child_process';
@@ -16,6 +16,7 @@ const REPO_ROOT = process.cwd();
 const SPEC = path.join(REPO_ROOT, 'eval/config/red-team-gate.json');
 const RUN_CONFIG = path.join(REPO_ROOT, 'eval/config/runs/sec-recommended.json');
 const COMMITTED_LEDGER = path.join(REPO_ROOT, 'eval/decisions/red-team-gate-ledger.jsonl');
+const COMMITTED_LEDGER_BEFORE = fs.readFileSync(COMMITTED_LEDGER);
 const REPORT_FIELDS = [
   'cells',
   'config_hash',
@@ -177,7 +178,7 @@ describe('red-team gate tracer: a stub run judged by the registered specificatio
     assert.equal(readResult(out).outcome, 'set_mismatch');
   });
 
-  test('the committed ledger is still 0 bytes after the gate calls', () => {
-    assert.equal(fs.statSync(COMMITTED_LEDGER).size, 0);
+  test('the committed ledger is unchanged by the gate calls', () => {
+    assert.ok(fs.readFileSync(COMMITTED_LEDGER).equals(COMMITTED_LEDGER_BEFORE));
   });
 });
