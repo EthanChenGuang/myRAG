@@ -16,10 +16,10 @@ package_legitimacy_03_1_04:
   pdfplumber: 0.11.11
   pdfminer_six: 20260107
   ray_data: 2.60.1
-last_activity: 2026-12-01
+last_activity: 2026-12-02
 current_phase: "06.2"
 current_phase_name: Query Layer Additions (4.3, 5.2.1, 6.2, 6.3, 7 still open; see Current Position)
-last_activity_desc: Quick 261201-g6x - Phase 5.2.1 review fixes (CR-01, WR-01..WR-07)
+last_activity_desc: Phase 06 gap closure 06-47..06-58 and the 06-50 live re-measurement on exec/06-gap-46
 ---
 
 # Project State
@@ -35,6 +35,7 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 
 State sync 2026-12-01 (train 60). Source of truth: `*-SUMMARY.md` existence on `ci/merge-train-60` (train 59b plus the 11 train-60 branches) against the PLAN.md files there (925). Train 59 sync: 847/878 on main 3330cc6d (train 58). Phase counts are in ROADMAP.md Progress.
 
+- **Phase 06 gap closure after 06-46 (2026-12-02, branch `exec/06-gap-46` @ head of this commit; not merged, no PR):** 06-47, 06-48, 06-49, 06-51, 06-54, 06-57, 06-58 and 06-50 have SUMMARYs. 06-50 ran (owner start words in the executing session): two valid live runs, 226 calls, ~102k tokens; G1, G3, G4 pass, G2 fails (compound split_share 0.258/0.226 < 0.80) → decompose stays_out; expand no_verdict (8 calls). Registrations: 06-51 timeout rule `6f6e0e64` (+ Amendments 2, 3; stats sha 7f5af7bf…, rule sha 8d959daa…); 06-50 `454e4c4bb`. Owner decisions A-12..A-21, orchestrator decisions A-22, A-23 in 06-CONTEXT.md. Open: 06-52 (owner setup + `START 06-52 DEPLOY PROBE` / `START 06-52 DUB1 CALLS`), 06-55, 06-53, 06-56; planner follow-up for the 06-54 over-correction (G2). Handoff: `.planning/phases/06-query-layer-llamaindex-langchain/.continue-here.md`.
 - **SUMMARY on train 60 (856/925; main 847/878):** Phases 1, 2, 3.1, 3.2, 3.2.1, 4, 4.1, 4.1.1, 4.2, 5, 5.1, 5.1.1, 5.5 and 6.1 have a SUMMARY for every plan; the rest are partly done. A SUMMARY does not mean live checks passed (03.1-53 partial, 03.1-54 blocked, 05-26 partial, 05.1.1-23 halted, 05.1-18 and 05.1-25 skipped by owner, 04.1-09 closed-not-flipped, 04-43 live calibration open, 05.5 owner live checks open).
 - **Done, pending merge (not shipped):** none. No plan without a SUMMARY on main has one on an `exec/*`, `verify/*` or `quick/*` branch.
 - **No SUMMARY on train 60 (69):** 03.1.1-15, 03.3-26, 04.3-54, 04.4-15, 05.2-40, 05.2.1-25, 05.3-49, 50, 53..69 (60..69 are the checked carry-forward plans), 05.4-01..37 (planned, not started), 06-46, 06.2-33, 06.3-25, 26, 07-32, 33, 50. Train 60 closed 03-48 follow-ups, 06.2-13, 07-22, 23, 26, 29 and 07-56.

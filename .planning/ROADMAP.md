@@ -883,24 +883,24 @@ Plans:
 - [ ] 06-46-PLAN.md — W13: live verification checkpoints (autonomous: false)
 
 **Wave 14** *(blocked on Wave 13 completion)*
-- [ ] 06-47-PLAN.md — W14 (gap, A-14): `--live-query-llm` harness option with a fail-closed call cap and a numbers-only per-call record
-- [ ] 06-49-PLAN.md — W14 (gap, A-13): language guard, duplicate and single-question rules for decompose and expand, both frameworks, with a scripted overlay
+- [x] 06-47-PLAN.md — W14 (gap, A-14): `--live-query-llm` harness option with a fail-closed call cap and a numbers-only per-call record (done, exec/06-gap-46)
+- [x] 06-49-PLAN.md — W14 (gap, A-13): language guard, duplicate and single-question rules for decompose and expand, both frameworks, with a scripted overlay (done)
 
 **Wave 15** *(blocked on Wave 14 completion)*
-- [ ] 06-48-PLAN.md — W15 (gap, A-14): query-LLM stats tool and the documentation of the live run and `NODE_USE_ENV_PROXY=1`
-- [ ] 06-54-PLAN.md — W15 (gap, A-13): shared decompose rule block and the LlamaIndex template at version 2, both frameworks
+- [x] 06-48-PLAN.md — W15 (gap, A-14): query-LLM stats tool and the documentation of the live run and `NODE_USE_ENV_PROXY=1` (done)
+- [x] 06-54-PLAN.md — W15 (gap, A-13): shared decompose rule block and the LlamaIndex template at version 2, both frameworks (done; follow-up: G2 under-split in 06-50)
 
 **Wave 16** *(blocked on Wave 15 completion)*
-- [ ] 06-51-PLAN.md — W16 (gap, A-12): the timeout and budget rule as tested code, registered before any dub1 number
+- [x] 06-51-PLAN.md — W16 (gap, A-12): the timeout and budget rule as tested code, registered before any dub1 number (done; registered 6f6e0e64, Amendments 2–3 before any measurement)
 
 **Wave 17** *(blocked on Wave 16 completion)*
-- [ ] 06-57-PLAN.md — W17 (gap, review CR-01 and WR-01, option c): one reference language for the decompose and expand prompt, guard and `kept_language_mismatch`; the stats tool's hash registered again before any dub1 number
+- [x] 06-57-PLAN.md — W17 (gap, review CR-01 and WR-01, option c): one reference language for the decompose and expand prompt, guard and `kept_language_mismatch`; the stats tool's hash registered again before any dub1 number (done; review fixes A-22/A-23)
 
 **Wave 18** *(blocked on Wave 17 completion)*
-- [ ] 06-58-PLAN.md — W18 (gap, A-20): the query-language resolver splits a code token that holds letters of an unspaced registry script, so a Chinese question with a digit and no space resolves to Chinese; recount lines for 06-50, 06-52 and 06-55
+- [x] 06-58-PLAN.md — W18 (gap, A-20): the query-language resolver splits a code token that holds letters of an unspaced registry script, so a Chinese question with a digit and no space resolves to Chinese; recount lines for 06-50, 06-52 and 06-55 (done; ordering deviation accepted A-23)
 
 **Wave 19** *(blocked on Wave 18 completion)*
-- [ ] 06-50-PLAN.md — W19 (gap, A-13, A-19): pre-registered live re-measurement of decompose, gate G3 on `same_reference_dropped_share` (autonomous: false, owner start words)
+- [x] 06-50-PLAN.md — W19 (gap, A-13, A-19): pre-registered live re-measurement of decompose, gate G3 on `same_reference_dropped_share` (autonomous: false, owner start words) (done 2026-12-02: two valid live runs; decompose stays_out on G2, expand no_verdict)
 - [ ] 06-52-PLAN.md — W19 (gap, A-12): dub1 measurement from a throwaway repository and Vercel project that no site project is connected to; proposal by the registered rule (autonomous: false, owner checkpoints)
 
 **Wave 20** *(blocked on Wave 19 completion)*
@@ -1070,7 +1070,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
 | 5.3. Evaluation Gates & Online Monitoring (INSERTED) | 50/69 | In Progress — 19 without SUMMARY (05.3-49, 50, 53..59; carry-forward plans 60..69 checked, train 60) | - |
 | 5.4. Prompt Injection Defense Layer 2 (INSERTED) | 0/37 | Planned (inserted 2026-11-28; plans on plan/injection-defense-layer2, merged in train 60) | - |
 | 5.5. Source links: open the cited file at its page (INSERTED) | 12/12 | Executed on main (train 58, PR #168); owner live checks open (`05.5-GATES.md`) | - |
-| 6. Query Layer (LlamaIndex & LangChain) | 45/46 | In Progress — 1 without SUMMARY (06-46) | - |
+| 6. Query Layer (LlamaIndex & LangChain) | 53/58 | In Progress — on exec/06-gap-46: 06-47..51, 06-54, 06-57, 06-58 done; 06-46 partial (exec/06-46); 06-52, 06-53, 06-55, 06-56 open (owner checkpoints) | - |
 | 6.1. Embedding Fine-tuning Pipeline (INSERTED) | 20/20 | Executed on main | - |
 | 6.2. Query Layer Additions (INSERTED) | 47/48 | In Progress — 1 without SUMMARY (06.2-33); 06.2-13 in train 60 | - |
 | 6.3. Source Deletion Sync & Purge (INSERTED) | 27/29 | In Progress — 2 without SUMMARY (06.3-25, 06.3-26); 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |

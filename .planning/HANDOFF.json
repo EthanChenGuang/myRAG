@@ -1,14 +1,63 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-25T00:25:00Z",
-  "phase": "03.1",
-  "phase_name": "Tiered Parsing, Incremental Queue & Bulk Backfill",
-  "phase_dir": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill",
+  "timestamp": "2026-12-02T23:58:57Z",
+  "phase": "06",
+  "phase_name": "Query Layer (LlamaIndex & LangChain)",
+  "phase_dir": ".planning/phases/06-query-layer-llamaindex-langchain",
   "status": "paused",
-  "trunk": "claude/ecstatic-hamilton-86gtwv",
-  "trunk_base_sha": "21f611b",
-  "merge_train": {"branch": "ci/merge-train", "pr": 23, "chain_base_sha": "045ae01", "remote_head_at_pause": "3f3ed77", "remaining_prs": [13, 18, 21, 17, 16, 20, 19, 22], "ci_job_failing": "ts (tsx DB tests)"},
-  "patches_dir": ".planning/paused/patches/handoff-2026-11-24",
-  "planning_branch": {"name": "planning/recall-layer", "tip": "30c1d55", "pushed": false, "patch_dir": "planning-recall-layer", "base": "bbad74e"},
-  "resume": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill/.continue-here.md"
+  "branch": "exec/06-gap-46",
+  "completed_plans": [
+    "06-47",
+    "06-48",
+    "06-49",
+    "06-51",
+    "06-54",
+    "06-57",
+    "06-58",
+    "06-50"
+  ],
+  "remaining_plans": [
+    {
+      "id": "06-52",
+      "blocked_on": "owner setup (throwaway repo + Vercel project) and START 06-52 DEPLOY PROBE / START 06-52 DUB1 CALLS; planner must update 203/812 to 214/856"
+    },
+    {
+      "id": "06-55",
+      "blocked_on": "06-52"
+    },
+    {
+      "id": "06-53",
+      "blocked_on": "06-55, 06.2-25, 06.2-03, 07-45"
+    },
+    {
+      "id": "06-56",
+      "blocked_on": "06-53, 06-55, 06-48, 06.3-27"
+    }
+  ],
+  "results": {
+    "06-50": "two valid runs; G2 fail (0.258/0.226 < 0.80); decompose stays_out; expand no_verdict"
+  },
+  "registrations": {
+    "06-51": "6f6e0e64 (+Amendment 2, 3; stats 7f5af7bf..., rule 8d959daa...)",
+    "06-50": "454e4c4bb"
+  },
+  "human_actions_pending": [
+    {
+      "action": "decide decompose re-plan after G2 failure (06-54 over-correction)",
+      "blocking": false
+    },
+    {
+      "action": "06-52 throwaway repo/Vercel setup and start phrases",
+      "blocking": true
+    }
+  ],
+  "decisions": "06-CONTEXT.md A-12..A-21 (owner), A-22, A-23 (orchestrator)",
+  "uncommitted_files": [
+    " M .planning/ROADMAP.md",
+    " M .planning/STATE.md",
+    "?? .planning/phases/06-query-layer-llamaindex-langchain/.continue-here.md"
+  ],
+  "model_note": "opus for all sub-agents; Fable unavailable until 2026-12-08",
+  "resume": ".planning/phases/06-query-layer-llamaindex-langchain/.continue-here.md",
+  "next_action": "planner: update 06-52 to 214/856 and plan the decompose follow-up; then owner 06-52 setup"
 }
