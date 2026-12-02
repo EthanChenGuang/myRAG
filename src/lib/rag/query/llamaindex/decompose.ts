@@ -11,7 +11,7 @@ import {
   type PostCheckLimits,
   type PostCheckSkip,
 } from '../post-checks';
-import { loadPrompt, renderPrompt, renderSubqFilterAddendum } from '../prompts/render';
+import { loadPrompt, renderDecomposeRules, renderPrompt, renderSubqFilterAddendum } from '../prompts/render';
 import {
   narrowFilters,
   parseProposedFilter,
@@ -20,7 +20,7 @@ import {
   type SubQuestionFilter,
   type VersionRules,
 } from '../subq-filters';
-import subqPrompt from '../prompts/llamaindex.subq.v1.json';
+import subqPrompt from '../prompts/llamaindex.subq.v2.json';
 import { callNative, NATIVE_SYSTEM_PROMPT, type NativeDeps, type NativeTransformSkip } from './call';
 
 const PROMPT_ID = 'llamaindex.subq';
@@ -237,11 +237,13 @@ function capturingSchema(filtersOn: boolean): { schema: z.ZodType<unknown>; raw:
 export async function nativeDecompose(input: DecomposeInput): Promise<DecomposeResult> {
   const { query, language, protectedTokens, signal, deps } = input;
   const limits = input.limits ?? DEFAULT_POST_CHECK_LIMITS;
-  const base = renderPrompt(
+  const rendered = renderPrompt(
     loadPrompt(PROMPT_ID, { [PROMPT_ID]: subqPrompt }),
     { query_str: query },
     { language, maxItems: limits.maxSubQuestions, protectedTokens },
   );
+  // A-13: template, shared suffix, rule block, then (filters effective) the addendum; the same order as the LangChain adapter.
+  const base = `${rendered}\n\n${renderDecomposeRules({ language, maxItems: limits.maxSubQuestions })}`;
   const prompt = input.subqFilters ? `${base}\n\n${subqFilterAddendum(input.subqFilters)}` : base;
   const wire = capturingSchema(input.subqFilters !== undefined);
   const call = await callNative(deps, {
