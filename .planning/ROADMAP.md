@@ -810,28 +810,39 @@ Plans:
 **Defaults note (2026-11-24, Phase 4.1 D-21)**: Phase 6 was planned while legacy was the default. Once Phase 4.1 flips the defaults (04.1-09), route-fixture tests that assert legacy output must pin `env: { RAG_PIPELINE: 'legacy' }`, and comparisons "against Phase 4" use the post-flip baselines.
 
 Plans:
+**Wave 1**
 - [x] 06-01-PLAN.md — W1: Pydantic query contracts (QueryPlan, transform outputs, RewriteGateResult) and query-params.json
 - [x] 06-02-PLAN.md — W1: Phase 6 env switches and REDIS_URL (always secret) in the five config locations, manifest and eval pin (MCP flag pinned)
 - [x] 06-03-PLAN.md — W1: locked rewrite gate, lexicon, protected tokens, fixture table and p99 < 1 ms benchmark
 - [x] 06-04-PLAN.md — W1: `rag_tenant_language_shares` server-role SQL (0601) with two-tenant tests
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [x] 06-05-PLAN.md — W2: generated JSON Schema and Zod for the query contracts
 - [x] 06-06-PLAN.md — W2: deterministic R2 relative-date normalization
 - [x] 06-07-PLAN.md — W2: shared post-checks, gate-anchored time budget and prompt renderer with the mandatory suffix
 - [x] 06-08-PLAN.md — W2: `hybrid_search_chunks` `p_include_undated` (0602), single overload, default unchanged
 - [x] 06-09-PLAN.md — W2: semantic-cache contracts and golden cache-pair fields
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [x] 06-10-PLAN.md — W3: config stages and switches, query-LLM client and deterministic fake
 - [x] 06-11-PLAN.md — W3: generated schemas for cache, golden, retrieval-params and filter contracts
 - [x] 06-12-PLAN.md — W3: `rag_semantic_cache` table, server-role functions and same-transaction triggers (0603)
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [x] 06-13-PLAN.md — W4: TRACER — eval route to v2 query stage, gate, native condense, QueryPlan, variant seam, trace; layer-off parity
 - [x] 06-14-PLAN.md — W4: router (gate + classifier per A-1) and variant limits loader
 - [x] 06-15-PLAN.md — W4: native multi-query, HyDE and sub-question transforms
 - [x] 06-16-PLAN.md — W4: KB language-share client (per-tenant cache) and native translator
 - [x] 06-17-PLAN.md — W4: cache interface, key hash and deterministic bypass rules
 - [x] 06-18-PLAN.md — W4: CI boundary rules (LangChain fence, adapter reach, zod v4, query-LLM calls, cache RPCs)
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [x] 06-19-PLAN.md — W5: full layer orchestration: parallel group, deadline, soft status, small talk
 - [x] 06-20-PLAN.md — W5: variants through the Phase 4 path with caps, dense-only HyDE, one batch and one RRF
 - [x] 06-21-PLAN.md — W5: pgvector and RedisVL cache backends behind a fail-open wrapper; RedisVL invalidation emission
 - [x] 06-22-PLAN.md — W5: package legitimacy checkpoint, then orchestrator-only install and lock (not before 2026-12-04, `--save-exact --before`); executor verifies the lock, zod isolation CI, optional RedisVL extra (autonomous: false)
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [x] 06-23-PLAN.md — W6: real translator in the Phase 4 translate slot; en/it to zh cross-language retrieval
 - [x] 06-24-PLAN.md — W6: relative-date filter end to end with undated documents kept
 - [x] 06-25-PLAN.md — W6: sub-question coverage reservation; rerank and refusal on the standalone query
@@ -840,32 +851,64 @@ Plans:
 - [x] 06-28-PLAN.md — W6: server-side voice profile within the voice budget; token-bound history with a two-tenant test; server-rewrite header
 - [x] 06-29-PLAN.md — W6: eval overrides for layer, framework, transforms and cache; run configs
 - [x] 06-30-PLAN.md — W6: RedisVL cache endpoints in the sidecar behind the shared secret
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [x] 06-31-PLAN.md — W7: voice-agent `VOICE_SERVER_QUERY_REWRITE` switch (default off)
 - [x] 06-32-PLAN.md — W7: `semantic_cache` stage, config hash, vector reuse and hit short-circuit
 - [x] 06-33-PLAN.md — W7: answer-language instruction appended in createEnhancedRAGPrompt
 - [x] 06-34-PLAN.md — W7: report sections and report-only query and cache budgets
 - [x] 06-35-PLAN.md — W7: LangChain adapter part 1 (condense, expand, HyDE port, fake chat model)
 - [x] 06-38-PLAN.md — W7: golden additions (protected-code, elliptical and relative-time follow-ups, compound, cross-language, small talk) and re-baseline
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [x] 06-36-PLAN.md — W8: cache hits and post-groundedness stores in chat and embed (embed check-only by default)
 - [x] 06-37-PLAN.md — W8: LangChain adapter part 2 (decompose, translate, EnsembleRetriever over the port, framework switch)
 - [x] 06-39-PLAN.md — W8: golden cache paraphrase and near-miss pairs and re-baseline
+
+**Wave 9** *(blocked on Wave 8 completion)*
 - [x] 06-40-PLAN.md — W9: authenticated clear-cache admin route and the Config UI "Query layer" panel
 - [x] 06-41-PLAN.md — W9: cache-pair run, threshold calibration and the near-miss wrong-hit gate
 - [x] 06-42-PLAN.md — W9: two-tenant canary suite with cache and query-layer rows (both frameworks)
+
+**Wave 10** *(blocked on Wave 9 completion)*
 - [x] 06-43-PLAN.md — W10: framework comparison tool, fixture report and CI jobs
+
+**Wave 11** *(blocked on Wave 10 completion)*
 - [x] 06-44-PLAN.md — W11: phase comparison against Phase 4 (D-42 a to e)
+
+**Wave 12** *(blocked on Wave 11 completion)*
 - [x] 06-45-PLAN.md — W12: fold migrations into both setup files, full gates with defaults, AGENTS.md
+
+**Wave 13** *(blocked on Wave 12 completion)*
 - [ ] 06-46-PLAN.md — W13: live verification checkpoints (autonomous: false)
+
+**Wave 14** *(blocked on Wave 13 completion)*
 - [ ] 06-47-PLAN.md — W14 (gap, A-14): `--live-query-llm` harness option with a fail-closed call cap and a numbers-only per-call record
-- [ ] 06-48-PLAN.md — W15 (gap, A-14): query-LLM stats tool and the documentation of the live run and `NODE_USE_ENV_PROXY=1`
 - [ ] 06-49-PLAN.md — W14 (gap, A-13): language guard, duplicate and single-question rules for decompose and expand, both frameworks, with a scripted overlay
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 06-48-PLAN.md — W15 (gap, A-14): query-LLM stats tool and the documentation of the live run and `NODE_USE_ENV_PROXY=1`
+- [ ] 06-54-PLAN.md — W15 (gap, A-13): shared decompose rule block and the LlamaIndex template at version 2, both frameworks
+
+**Wave 16** *(blocked on Wave 15 completion)*
 - [ ] 06-50-PLAN.md — W16 (gap, A-13): pre-registered live re-measurement of decompose (autonomous: false, owner start words)
 - [ ] 06-51-PLAN.md — W16 (gap, A-12): the timeout and budget rule as tested code, registered before any dub1 number
+
+**Wave 17** *(blocked on Wave 16 completion)*
 - [ ] 06-52-PLAN.md — W17 (gap, A-12): dub1 measurement from a throwaway repository and Vercel project that no site project is connected to; proposal by the registered rule (autonomous: false, owner checkpoints)
-- [ ] 06-53-PLAN.md — W19 (gap, A-12): apply the decision to the transform timeouts, the group cap, the query budget and the contract defaults
-- [ ] 06-54-PLAN.md — W15 (gap, A-13): shared decompose rule block and the LlamaIndex template at version 2, both frameworks
+
+**Wave 18** *(blocked on Wave 17 completion)*
 - [ ] 06-55-PLAN.md — W18 (gap, A-12): proof that the dub1 probe is gone and the decision by the rule or the owner (autonomous: false, owner checkpoints)
+
+**Wave 19** *(blocked on Wave 18 completion)*
+- [ ] 06-53-PLAN.md — W19 (gap, A-12): apply the decision to the transform timeouts, the group cap, the query budget and the contract defaults
+
+**Wave 20** *(blocked on Wave 19 completion)*
 - [ ] 06-56-PLAN.md — W20 (gap, A-12): latency-budgets numbers from the decision, voice pinned out of the query LLM, docs; A-15 follow-on named
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- Hard rule 9: every switch default stays off, `openai/gpt-4.1-nano` stays the default model, both legacy smoke tiers and the voice baseline show zero paired differences, and the off-identity tests pass.
+
 **UI hint**: yes
 
 ### Phase 06.1: Embedding fine-tuning pipeline: synthetic queries, hard negatives, MNRL training, re-embed and switch (INSERTED)
