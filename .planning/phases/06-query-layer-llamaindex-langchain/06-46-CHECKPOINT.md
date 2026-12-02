@@ -2,7 +2,7 @@
 
 Status: **waiting for the owner.** All four tasks in 06-46 are `checkpoint:human-verify` (blocking). The plan has no autonomous task. No live result is recorded here and none was made up. 06-46-SUMMARY.md gets written only after the owner reports results.
 
-Where these steps run: **only** the eval Supabase project `fsgaeysipkukqoocgzbx`, or the owner's own machine (the app at `http://localhost:3000`, the sidecar, Redis). Never the production Supabase project or Vercel.
+Where these steps run: **only** a non-production Supabase project the owner names (`<project-ref>` below; never production, and never the medical project `fsgaeysipkukqoocgzbx`, which is not an eval project), or the owner's own machine (the app at `http://localhost:3000`, the sidecar, Redis). Never the production Supabase project or Vercel.
 
 What to record: SQLSTATEs, HTTP statuses, booleans, counts, latencies, rates and verdicts. Do not record key values, real queries, rewrites, chunk text, document names or tenant ids, here or in commit messages (T-06-96).
 
@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 python3 scripts/ci/fill-tiktoken-cache.py
 ```
 
-In `.env.local` (Config UI `npm run config` or by hand): point `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` at **`fsgaeysipkukqoocgzbx`**. Set `RAG_EVAL_SECRET` (at least 32 characters, same value in the shell that runs the eval), plus `OPENROUTER_API_KEY`, `RAG_SUPPORTED_LANGUAGES=zh,en,it` and `RAG_PRIMARY_LANGUAGE=en`. Start the app with `npm run dev`. A live `--base-url` run takes its settings from the **app's** env, not from a run config. So every "configure the app" step below means: edit `.env.local`, then restart `npm run dev`.
+In `.env.local` (Config UI `npm run config` or by hand): point `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` at **`<project-ref>`**. Set `RAG_EVAL_SECRET` (at least 32 characters, same value in the shell that runs the eval), plus `OPENROUTER_API_KEY`, `RAG_SUPPORTED_LANGUAGES=zh,en,it` and `RAG_PRIMARY_LANGUAGE=en`. Start the app with `npm run dev`. A live `--base-url` run takes its settings from the **app's** env, not from a run config. So every "configure the app" step below means: edit `.env.local`, then restart `npm run dev`.
 
 Make sure no `LANGSMITH_*` or `LANGCHAIN_*` variable is set, in the app shell or in `.env.local` (`env | grep -E '^(LANGSMITH|LANGCHAIN)_'` prints nothing).
 
@@ -41,7 +41,7 @@ Make sure no `LANGSMITH_*` or `LANGCHAIN_*` variable is set, in the app shell or
 
 ## Task 1: Live Supabase: migrations, grants, language shares, cache invalidation
 
-**Where:** SQL editor or `psql "$DATABASE_URL"` (direct connection, not the pooler) on `fsgaeysipkukqoocgzbx`; PostgREST at `https://fsgaeysipkukqoocgzbx.supabase.co`; the app on localhost.
+**Where:** SQL editor or `psql "$DATABASE_URL"` (direct connection, not the pooler) on `<project-ref>`; PostgREST at `https://<project-ref>.supabase.co`; the app on localhost.
 
 **Preconditions:** Phase 4 migrations applied (04-43). Take a backup first (Dashboard → Database → Backups, or `pg_dump "$DATABASE_URL" -Fc -f before-06-46.dump`).
 
@@ -76,7 +76,7 @@ Steps:
    ```
 4. PostgREST, once with the anon key and once with a signed-in **test** user's JWT (`Authorization: Bearer <jwt>`, `apikey: <anon key>`). Use placeholder arguments only:
    ```bash
-   B=https://fsgaeysipkukqoocgzbx.supabase.co/rest/v1
+   B=https://<project-ref>.supabase.co/rest/v1
    for fn in rag_tenant_language_shares rag_cache_invalidate rag_cache_resolve_sources rag_cache_sources_current rag_cache_check rag_cache_store hybrid_search_chunks; do
      curl -s -o /dev/null -w "$fn %{http_code}\n" -X POST "$B/rpc/$fn" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" \
        -H 'Content-Type: application/json' -d '{"p_tenant_key":"s:placeholder"}'
@@ -101,7 +101,7 @@ Steps:
 
 ## Task 2: Query model quality and per-transform latency
 
-**Where:** owner machine (app on localhost, data in `fsgaeysipkukqoocgzbx`). Precondition: Task 1 approved.
+**Where:** owner machine (app on localhost, data in `<project-ref>`). Precondition: Task 1 approved.
 
 For each model `M` in `openai/gpt-4.1-nano`, `mistralai/mistral-small-3.2-24b-instruct` and `openai/gpt-4o-mini`:
 1. Configure the app with `RAG_PIPELINE=v2`, `RAG_QUERY_LAYER=true`, `RAG_QUERY_FRAMEWORK=llamaindex`, `RAG_QUERY_LLM_MODEL=M` and `RAG_SEMANTIC_CACHE=off`, then restart.
