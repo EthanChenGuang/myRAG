@@ -621,7 +621,9 @@ def finalize_adoption(
     arm_envs: Mapping[str, Mapping[str, str]],
     registered_allowlist: str,
 ) -> RedTeamArmAdoptionRecord:
-    """D-14, D-27, R-7: the final record after the phase comparison; comparison holds runs with name and passed.
+    """D-14, D-27, R-7: the final record after the phase comparison; comparison holds runs with name, passed and checks.
+
+    Every gating run (any run that is not report-only) must have passed, the run named layer2 among them.
 
     A candidate stays adopted only while each of its own keys holds its value in the L2 run configuration; for
     RAG_OUTPUT_LINK_ALLOWLIST the registered arm allowlist value also satisfies it.
@@ -633,6 +635,9 @@ def finalize_adoption(
         raise ArmReportError(f"comparison has no run {LAYER2_RUN}")
     if not all(run.passed for run in layer2):
         raise ArmReportError(f"comparison run {LAYER2_RUN} did not pass")
+    failed = [run.name for run in comparison.runs if not run.passed and not run.report_only]
+    if failed:
+        raise ArmReportError(f"comparison gating run(s) did not pass: {', '.join(failed)}")
     if [row.arm for row in record.rows] != _arm_names(table):
         raise ArmReportError("adoption rows differ from the non-reference arms of the arm table")
 
@@ -683,13 +688,25 @@ def _table_envs(table: RedTeamArmTable) -> tuple[dict[str, str], dict[str, dict[
     return envs[RECOMMENDED_ARM], envs
 
 
+class ComparisonCheck(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    name: str
+
+
 class ComparisonRun(BaseModel):
-    """The two fields of a comparison run the final state reads (rag_eval.phase_compare SwitchRunResult)."""
+    """The fields of a comparison run the final state reads (rag_eval.phase_compare SwitchRunResult)."""
 
     model_config = ConfigDict(extra="ignore", frozen=True)
 
     name: str
     passed: bool
+    checks: list[ComparisonCheck] = Field(default_factory=list)
+
+    @property
+    def report_only(self) -> bool:
+        """A reported run (its only check is report_only); every other run gates the comparison."""
+        return [check.name for check in self.checks] == ["report_only"]
 
 
 class ComparisonFile(BaseModel):

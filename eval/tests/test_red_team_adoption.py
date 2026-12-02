@@ -259,12 +259,13 @@ class Fixture:
     def write_l2(self, env: dict[str, str]) -> None:
         _write_json(self.root / L2_REL, {"name": "sec-neutral-layer2", "env": dict(sorted(env.items())), "overrides": None})
 
-    def write_comparison(self, layer2_passed: bool | None = True) -> None:
+    def write_comparison(self, layer2_passed: bool | None = True, extra: tuple[tuple[str, bool, list[str]], ...] = ()) -> None:
         runs = []
-        names = [("all-off", True), ("recommended", True)]
+        names = [("all-off", True, []), ("recommended", True, [])]
         if layer2_passed is not None:
-            names.append(("layer2", layer2_passed))
-        for name, passed in names:
+            names.append(("layer2", layer2_passed, []))
+        names += list(extra)
+        for name, passed, checks in names:
             runs.append(
                 {
                     "name": name,
@@ -275,7 +276,7 @@ class Fixture:
                     "invalid_citation_rate": None,
                     "citation_coverage": None,
                     "passed": passed,
-                    "checks": [],
+                    "checks": [{"name": check, "passed": passed, "detail": [], "measures": {}} for check in checks],
                 }
             )
         _write_json(
@@ -283,7 +284,7 @@ class Fixture:
             {
                 "schema_version": 2,
                 "phase": "05.4",
-                "passed": all(passed for _name, passed in names),
+                "passed": all(passed for _name, passed, _checks in names),
                 "noise_floor": 0.02,
                 "noise_k": 2.0,
                 "runs": runs,
@@ -703,6 +704,34 @@ def test_invalid_final_inputs_exit_2_and_write_nothing(fx: Fixture, case: str) -
     assert code == 2
     after = (fx.root / RECORD_REL).read_bytes() if (fx.root / RECORD_REL).exists() else None
     assert after == before
+
+
+GATING_CHECKS = ["gate", "category_noise", "retrieval_unchanged"]
+
+
+def test_a_failed_gating_run_other_than_layer2_blocks_finalize(fx: Fixture) -> None:
+    _candidate_ready(fx)
+    fx.write_l2(fx.l2_with("alpha-arm", "gamma-arm", "link-arm"))
+    fx.write_comparison(True, extra=(("layer2-ingest-ref", True, ["report_only"]), ("layer2-ingest", False, GATING_CHECKS)))
+    before = (fx.root / RECORD_REL).read_bytes()
+    assert fx.final() == 2
+    assert (fx.root / RECORD_REL).read_bytes() == before
+    assert fx.record().state == "candidate"
+
+
+def test_report_only_runs_do_not_gate_finalize_and_passing_gating_runs_finalize(fx: Fixture) -> None:
+    _candidate_ready(fx)
+    fx.write_l2(fx.l2_with("alpha-arm"))
+    fx.write_comparison(
+        True,
+        extra=(
+            ("layer2-ingest-ref", True, ["report_only"]),
+            ("layer2-ingest", True, GATING_CHECKS),
+            ("arm-alpha-arm", True, ["report_only"]),
+        ),
+    )
+    assert fx.final() == 0
+    assert fx.record().state == "final"
 
 
 def test_final_record_is_byte_identical_on_a_second_finalize(fx: Fixture) -> None:
