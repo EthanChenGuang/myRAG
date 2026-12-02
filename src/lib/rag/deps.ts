@@ -19,6 +19,7 @@ import { createQueryLlm, type QueryLlm } from './query/llm';
 import type { RpcClient } from './backend/supabase-rpc';
 import { createSemanticCacheBackend, getSemanticCache, type SemanticCacheIo } from './cache/index';
 import type { SemanticCache } from './cache/types';
+import type { RetrievalCoreDelegate } from './v2/python-core';
 
 export interface ProfileQueryEmbedding {
   vector: number[];
@@ -59,6 +60,8 @@ export interface RagDeps {
   semanticCache: () => SemanticCache | null;
   /** The same backend without the fail-open wrapper, for the admin clear action that must report failures (D-44). */
   semanticCacheAdmin: () => SemanticCache | null;
+  /** Phase 8 D-31: eval harness only; absent in production. Serves the search, fuse and dedupe stages of eval requests. */
+  retrievalCore?: RetrievalCoreDelegate;
 }
 
 function semanticCacheIo(deps: RagDeps): SemanticCacheIo {

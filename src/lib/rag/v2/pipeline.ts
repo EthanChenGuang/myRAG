@@ -30,7 +30,9 @@ import {
   speculativeSearchApplies,
   type QueryLexicalOptions,
   type SearchIdentifiers,
+  type SearchStagesInput,
 } from './stages/search';
+import { runPythonRetrievalCore } from './python-core';
 import { speculativeVariant, type SpeculativeHandle, type SpeculativeSeam } from '../query/speculative';
 import { lexicalOptionsOn, resolveLexicalOptions } from '../lexical/resolve-options';
 import {
@@ -428,7 +430,7 @@ async function runV2PipelineBody(
     translationPlan = await planTranslations(embedding.profile?.id ?? LEGACY_PROFILE.id);
     if (lexicalSwitchOn) queryLexical = await resolveQueryLexical();
 
-    const search = await runSearchStages({
+    const searchInput: SearchStagesInput = {
       input,
       scope,
       config,
@@ -471,7 +473,10 @@ async function runV2PipelineBody(
               .max_searches,
           }
         : {}),
-    });
+    };
+    // Phase 8 D-31: the eval-only Python core seam; absent by default, so every other request runs runSearchStages as before.
+    const search =
+      deps.retrievalCore && profile === 'eval' ? await runPythonRetrievalCore(searchInput, deps.retrievalCore) : await runSearchStages(searchInput);
     searchesCounted = search.searchesCounted;
     sourceRecheck = search.sourceRecheck;
     if (queryPlan && search.filterRetries) queryPlan = withFilterRetries(queryPlan, search.filterRetries);

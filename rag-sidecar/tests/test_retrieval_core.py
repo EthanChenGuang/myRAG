@@ -4,14 +4,20 @@ from __future__ import annotations
 
 import asyncio
 import json
+import subprocess
+import sys
+from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from rag_sidecar.retrieval.core import run_core
-from rag_sidecar.retrieval.models import CoreRequest
+from rag_sidecar.retrieval.eval_app import create_eval_app
+from rag_sidecar.retrieval.models import CoreRequest, CoreResult
 from rag_sidecar.retrieval.rpc_client import NonLoopbackUrlError, RetrievalRpcClient
+from rag_sidecar.settings import SidecarSettings
 
 EDGE_URL = "http://127.0.0.1:54321"
 CHUNK_A = "00000000-0000-4000-8000-00000000000a"
@@ -115,3 +121,66 @@ def test_retrieval_rpc_client_refuses_a_non_loopback_url():
         RetrievalRpcClient(base_url="https://abcdefgh.supabase.co", service_key="fixture")
     client = RetrievalRpcClient(base_url=EDGE_URL, service_key="fixture")
     asyncio.run(client.aclose())
+
+
+SECRET = "s" * 64
+SRC = Path(__file__).resolve().parent.parent / "src"
+
+
+def test_retrieval_core_eval_app_imports_and_builds_without_environment():
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            "from rag_sidecar.retrieval.eval_app import create_eval_app\ncreate_eval_app()\nprint('ok')",
+        ],
+        capture_output=True,
+        text=True,
+        env={"PYTHONPATH": str(SRC)},
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "ok"
+
+
+def _drive(app, calls):
+    async def run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://worker") as http:
+            return [await call(http) for call in calls]
+
+    return asyncio.run(run())
+
+
+def test_retrieval_core_eval_app_answers_503_without_a_client():
+    app = create_eval_app(SidecarSettings(secret=SecretStr(SECRET)))
+    health, retrieve = _drive(
+        app,
+        [
+            lambda http: http.get("/health"),
+            lambda http: http.post(
+                "/v1/eval/retrieve-core", json=core_request_body(), headers={"x-sidecar-secret": SECRET}
+            ),
+        ],
+    )
+    assert health.status_code == 200
+    assert retrieve.status_code == 503
+    assert retrieve.json() == {"error": "rpc_not_configured"}
+
+
+def test_retrieval_core_eval_app_serves_with_an_injected_client():
+    client, seen = stubbed_client()
+    app = create_eval_app(SidecarSettings(secret=SecretStr(SECRET)), rpc_client=client)
+    (retrieve,) = _drive(
+        app,
+        [
+            lambda http: http.post(
+                "/v1/eval/retrieve-core", json=core_request_body(), headers={"x-sidecar-secret": SECRET}
+            ),
+        ],
+    )
+    assert retrieve.status_code == 200
+    result = CoreResult.model_validate(retrieve.json())
+    assert [hit.hit.chunk_id for hit in result.fused_hits] == [CHUNK_A, CHUNK_B]
+    assert len(seen) == 1

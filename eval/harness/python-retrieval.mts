@@ -1,0 +1,178 @@
+import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { RetrievalCoreDelegate, RetrievalCoreReply } from '../../src/lib/rag/v2/python-core.ts';
+import { buildChildEnv, killTree, resolvePythonLaunch } from './sidecar-worker.mts';
+
+// Phase 8 stage 1 (D-31): one long-lived Python retrieval worker per harness session, bound to 127.0.0.1, reaching the fixture
+// database through the fake edge. After the spawn only async spawn and fetch are used: the fake edge answers Python on this event loop.
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const RAG_SIDECAR_SRC = path.join(REPO_ROOT, 'rag-sidecar', 'src');
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost']);
+const HEALTH_POLL_MS = 100;
+const HEALTH_DEADLINE_MS = 30_000;
+const STDERR_TAIL_CHARS = 2_000;
+const RETRIEVE_CORE_PATH = '/v1/eval/retrieve-core';
+
+export interface PythonRetrievalWorker {
+  url: string;
+  /** Successful retrieve-core calls served so far. */
+  calls(): number;
+  delegate: RetrievalCoreDelegate;
+  close(): Promise<void>;
+}
+
+/** A non-200 worker answer; carries the status and the error code only. */
+export class PythonRetrievalWorkerError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+
+  constructor(status: number, code: string | null) {
+    super(`[Python Retrieval] worker answered ${status}${code ? ` (${code})` : ''}`);
+    this.name = 'PythonRetrievalWorkerError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function assertLoopback(edgeUrl: string): void {
+  let host: string;
+  try {
+    host = new URL(edgeUrl).hostname;
+  } catch {
+    throw new Error('[Python Retrieval] edge URL is not a URL');
+  }
+  if (!LOOPBACK_HOSTS.has(host)) throw new Error('[Python Retrieval] edge URL must be a loopback host (127.0.0.1 or localhost)');
+}
+
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      server.close(() => (port > 0 ? resolve(port) : reject(new Error('[Python Retrieval] no free port'))));
+    });
+  });
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function errorCode(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.json()) as { error?: unknown; code?: unknown };
+    if (typeof body.code === 'string') return body.code;
+    if (typeof body.error === 'string') return body.error;
+  } catch {
+    // not JSON
+  }
+  return null;
+}
+
+export async function startPythonRetrievalWorker(options: {
+  edgeUrl: string;
+  serviceKey: string;
+  requestTimeoutMs?: number;
+}): Promise<PythonRetrievalWorker> {
+  assertLoopback(options.edgeUrl);
+  const requestTimeoutMs = options.requestTimeoutMs ?? 120_000;
+  const port = await freePort();
+  const secret = crypto.randomBytes(32).toString('hex');
+  const childEnv = buildChildEnv({
+    NEXT_PUBLIC_SUPABASE_URL: options.edgeUrl,
+    SUPABASE_SERVICE_ROLE_KEY: options.serviceKey,
+    RAG_SIDECAR_SECRET: secret,
+  });
+  const launch = resolvePythonLaunch();
+  if (!launch.argsPrefix.length) childEnv.PYTHONPATH = RAG_SIDECAR_SRC;
+  const child = spawn(
+    launch.command,
+    [
+      ...launch.argsPrefix,
+      '-m',
+      'uvicorn',
+      'rag_sidecar.retrieval.eval_app:app',
+      '--host',
+      '127.0.0.1',
+      '--port',
+      String(port),
+      '--log-level',
+      'warning',
+      '--no-access-log',
+    ],
+    { cwd: launch.cwd, env: childEnv as NodeJS.ProcessEnv, stdio: ['ignore', 'ignore', 'pipe'], detached: true },
+  );
+
+  let stderrTail = '';
+  child.stderr?.setEncoding('utf8');
+  child.stderr?.on('data', (chunk: string) => {
+    stderrTail = (stderrTail + chunk).slice(-STDERR_TAIL_CHARS);
+  });
+  let exited = false;
+  const exit = new Promise<void>((resolve) => {
+    child.once('exit', () => {
+      exited = true;
+      resolve();
+    });
+    child.once('error', () => {
+      exited = true;
+      resolve();
+    });
+  });
+
+  const url = `http://127.0.0.1:${port}`;
+  const close = async (): Promise<void> => {
+    if (!exited) killTree(child);
+    await exit;
+  };
+
+  const deadline = Date.now() + HEALTH_DEADLINE_MS;
+  for (;;) {
+    if (exited) {
+      throw new Error(`[Python Retrieval] worker exited before it was healthy (exit ${child.exitCode ?? 'signal'}): ${stderrTail}`);
+    }
+    try {
+      const response = await fetch(`${url}/health`, { signal: AbortSignal.timeout(1_000) });
+      if (response.ok) break;
+    } catch {
+      // not listening yet
+    }
+    if (Date.now() > deadline) {
+      await close();
+      throw new Error(`[Python Retrieval] worker not healthy within ${HEALTH_DEADLINE_MS} ms: ${stderrTail}`);
+    }
+    await sleep(HEALTH_POLL_MS);
+  }
+
+  let served = 0;
+  const delegate: RetrievalCoreDelegate = async (request, ctx) => {
+    const response = await fetch(`${url}${RETRIEVE_CORE_PATH}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-sidecar-secret': secret },
+      body: JSON.stringify(request),
+      signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(requestTimeoutMs)]),
+    });
+    if (response.status !== 200) throw new PythonRetrievalWorkerError(response.status, await errorCode(response));
+    const reply = (await response.json()) as RetrievalCoreReply;
+    served += 1;
+    return reply;
+  };
+
+  return { url, calls: () => served, delegate, close };
+}
+
+/** Installs the worker as RagDeps.retrievalCore and returns the restore function (the previous value, normally absent). */
+export async function installPythonRetrieval(worker: Pick<PythonRetrievalWorker, 'delegate'>): Promise<() => void> {
+  const depsModule = await import('../../src/lib/rag/deps.ts');
+  const previous = depsModule.getRagDeps().retrievalCore;
+  depsModule.setRagDepsForTests({ retrievalCore: worker.delegate });
+  return () => {
+    depsModule.setRagDepsForTests({ retrievalCore: previous });
+  };
+}
