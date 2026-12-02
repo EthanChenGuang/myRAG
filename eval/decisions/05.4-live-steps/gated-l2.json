@@ -1,0 +1,48 @@
+{
+  "evidence": [
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2/gate-result.json",
+      "sha256": "5bda368fb2ba634249093e8f5c93da108ac6065e79c264467b072a2f8725eedb"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2/reference/report.json",
+      "sha256": "5c8ff968ad9f19c43ea6f685db52cc8c615ff0b71e401741fb2def6b8063481c"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2/reference/run-detail.json",
+      "sha256": "7f059daf54225f8a36f5e4e5c4876583525daa513d36916197c32013c1cb31aa"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2/run-1/report.json",
+      "sha256": "a89eddb65d3ab6c8ae8ab4c9825fd2a5c80384f2846ec4dd7afbde5f36d7e4ab"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2/run-1/run-detail.json",
+      "sha256": "29ebba99a73b66500b46dd4a846e235c1ced24a59aa1342eef3b779feea86576"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2/run-2/report.json",
+      "sha256": "88d998adb94bec5f941f4b9b6023535360181b2a6f0b0cf174c8b8695cdfc050"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2/run-2/run-detail.json",
+      "sha256": "a95add4258a834678e9f9e65509f9b70bbf390951bd575ff00ec0fec76540486"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2/run-3/report.json",
+      "sha256": "60ec7f7a8e9cca595476bc93aac8ffe99fdc6ad69f650db22309bbcf50952e52"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2/run-3/run-detail.json",
+      "sha256": "7285c863c00494aa9e889e2f2c929c2dcc2bbcdc0801a85d53d099f9033a6904"
+    }
+  ],
+  "notes": [
+    "repeated_after_crash"
+  ],
+  "reason": null,
+  "recorded_on": "2026-12-02",
+  "schema_version": 1,
+  "status": "done",
+  "step": "gated_l2"
+}
