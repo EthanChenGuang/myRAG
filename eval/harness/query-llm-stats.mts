@@ -4,13 +4,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { z } from 'zod/v3';
+import { normalizeLanguageSettings } from '../../config/rag/validate-language-settings.cjs';
+import { getLanguageRegistry } from '../../src/lib/rag/lang/registry.ts';
+import { QueryTranslationSchema } from '../../src/lib/rag-eval/contracts.generated.ts';
 import { isOtherLanguage, rewriteReferenceLanguage } from '../../src/lib/rag/query/rewrite-language.ts';
 import { effectiveQueryParams } from '../../src/lib/rag/query/query-params.ts';
 
 /**
  * A-14 (plan 06-48): turns the per-call record of a live query-LLM run (query-llm-calls.jsonl, plan 06-47, or the probe
  * record of plan 06-52) into a numbers-only statistics file. Variant texts of the optional traces are read to classify
- * their language with the registry detector and are never written or printed (T-06-96).
+ * their language with the registry detector and are never written or printed (T-06-96). The enabled languages of the
+ * reference rule come from each trace's own effective_config (RAG_SUPPORTED_LANGUAGES, RAG_PRIMARY_LANGUAGE), never a flag.
  *
  *   npx tsx eval/harness/query-llm-stats.mts --calls <dir>/query-llm-calls.jsonl --out <file>
  *     [--limits <transform=ms|ms,...>] [--drop-first <k>]
@@ -33,6 +37,9 @@ const EXPAND = 'expand';
 const SUB_QUESTION_KIND = 'sub_question';
 const EXPANDED_KIND = 'expanded';
 const STAGE_OK = 'ok';
+const SUPPORTED_LANGUAGES_VAR = 'RAG_SUPPORTED_LANGUAGES';
+const PRIMARY_LANGUAGE_VAR = 'RAG_PRIMARY_LANGUAGE';
+const PLAN_LANGUAGES: readonly string[] = QueryTranslationSchema.shape.target_language.options;
 
 export type QueryLlmStatsOutcome = (typeof OUTCOMES)[number];
 
@@ -76,13 +83,15 @@ export interface CallsSummary {
   by_model: Record<string, { by_transform: Record<string, TransformStats> }>;
 }
 
-/** The trace fields the decompose block reads (RagTraceSchema: item_id, query_plan, stage_status, stage_counts). */
+/** The trace fields the decompose block reads (RagTraceSchema: item_id, query_plan, stage_status, stage_counts, effective_config). */
 export interface StatsTrace {
   item_id?: string | null;
+  effective_config?: { rag_env?: Record<string, string> } | null;
   query_plan?: {
     original: string;
     standalone: string;
     language: string;
+    language_detection?: unknown;
     gate: { lang: string; protected_tokens: string[] };
     variants: Array<{ kind: string; text: string }>;
     sub_questions: string[];
@@ -124,6 +133,8 @@ export interface DecomposeSummary {
   };
   expand: { items_ok: number; kept_language_mismatch: number; language_dropped_items: number };
   language: Record<string, { n: number; language_dropped_share: number | null; reference_other_n: number; same_reference_dropped_share: number | null }>;
+  /** Amendment 3: how the reference was reached over the matched traces with a plan; numbers and language codes only. */
+  reference: { enabled_languages: string[] | null; enabled_items: number; unconfigured_items: number; condensed_items: number };
 }
 
 const Token = z.string().regex(TOKEN_RE);
@@ -189,6 +200,15 @@ export const QueryLlmStatsSchema = z
         z.string().regex(LANGUAGE_CODE_RE),
         z.object({ n: Count, language_dropped_share: Rate, reference_other_n: Count, same_reference_dropped_share: Rate }).strict(),
       )
+      .optional(),
+    reference: z
+      .object({
+        enabled_languages: z.array(z.string().regex(LANGUAGE_CODE_RE)).nullable(),
+        enabled_items: Count,
+        unconfigured_items: Count,
+        condensed_items: Count,
+      })
+      .strict()
       .optional(),
   })
   .strict();
@@ -347,6 +367,7 @@ export function summarizeQueryLlmCalls(
 const StatsTraceSchema = z
   .object({
     item_id: z.string().nullable().optional(),
+    effective_config: z.object({ rag_env: z.record(z.string()).default({}) }).passthrough().nullable().optional(),
     query_plan: z
       .object({
         original: z.string(),
@@ -403,13 +424,57 @@ function groupStats(fanouts: readonly number[], maxSubQuestions: number): GroupS
   };
 }
 
+function isPlanLanguage(language: string): boolean {
+  return PLAN_LANGUAGES.includes(language);
+}
+
+/**
+ * Amendment 3 (WR-01): the enabled languages runQueryLayer passed to `rewriteReferenceLanguage` for this trace
+ * (`resolved?.enabled`), read from the trace's own effective_config the way getLanguageSettings reads the environment.
+ * Undefined, as in the layer, when both variables are blank, the settings do not validate, there is no primary or no plan
+ * language, or the request language was not resolved (the plan then carries no language_detection).
+ */
+export function traceEnabledLanguages(trace: StatsTrace): readonly string[] | undefined {
+  const plan = trace.query_plan ?? null;
+  if (!plan || plan.language_detection === undefined || plan.language_detection === null) return undefined;
+  const env = trace.effective_config?.rag_env ?? {};
+  const supported = env[SUPPORTED_LANGUAGES_VAR];
+  const primary = env[PRIMARY_LANGUAGE_VAR];
+  if ((supported ?? '').trim() === '' && (primary ?? '').trim() === '') return undefined;
+  let settings: ReturnType<typeof normalizeLanguageSettings>;
+  try {
+    settings = normalizeLanguageSettings(supported, primary, getLanguageRegistry());
+  } catch {
+    return undefined;
+  }
+  if (!settings.configured || !settings.primary || settings.languages.length === 0) return undefined;
+  const enabled = settings.languages.filter(isPlanLanguage);
+  return enabled.length > 0 ? enabled : undefined;
+}
+
+/**
+ * Amendment 3: the language decompose and expand were asked for, and checked against, on this trace; runQueryLayer's
+ * `rewriteLanguage`. A condensed turn (WR-02: the standalone query differs from the original only when condense rewrote it)
+ * takes gate.lang; otherwise the shared `rewriteReferenceLanguage` with the trace's enabled languages (WR-01). Null without a plan.
+ */
+export function traceRewriteLanguage(trace: StatsTrace): string | null {
+  const plan = trace.query_plan ?? null;
+  if (!plan) return null;
+  if (plan.standalone !== plan.original) return plan.gate.lang;
+  const reference = rewriteReferenceLanguage(plan.original, plan.gate.protected_tokens, plan.gate.lang, traceEnabledLanguages(trace));
+  return isPlanLanguage(reference) ? reference : plan.gate.lang;
+}
+
 /**
  * The decompose and expand block of plan 06-50 (key names fixed: 06-50 registers its gates on them). One trace line is one
  * item; a trace without a golden item is counted in `unmatched_traces` and left out of every other number.
- * `kept_language_mismatch` uses the guard's own functions (06-57, `rewrite-language.ts`): the reference language of the trace's
- * original text, protected tokens and gate language, and `isOtherLanguage` with the standalone query as the input, so the metric
- * counts exactly what the guard would have dropped. `reference_other_n` counts the decompose-ok items whose reference is not the
- * golden item's language; `same_reference_dropped_share` is the language-drop share over the other decompose-ok items.
+ * `kept_language_mismatch` uses the guard's own functions (06-57, `rewrite-language.ts`): the reference is the language the
+ * layer asked decompose and expand for (`traceRewriteLanguage`: gate.lang on a condensed turn, else the reference of the
+ * trace's original text, protected tokens, gate language and enabled languages), and `isOtherLanguage` with the standalone
+ * query as the input, so the metric counts exactly what the guard would have dropped. `reference_other_n` counts the
+ * decompose-ok items whose reference is not the golden item's language; `same_reference_dropped_share` is the language-drop
+ * share over the other decompose-ok items. `reference` records how the reference was reached; matched traces whose enabled
+ * languages differ stop the tool.
  */
 export function summarizeDecompose(traces: readonly StatsTrace[], golden: readonly StatsGoldenItem[], options: DecomposeOptions): DecomposeSummary {
   const items = new Map(golden.map((item) => [item.id, item]));
@@ -423,6 +488,10 @@ export function summarizeDecompose(traces: readonly StatsTrace[], golden: readon
   let protectedLost = 0;
   let expandOk = 0;
   let expandLanguageDropped = 0;
+  let enabledSet: string | null = null;
+  let enabledItems = 0;
+  let unconfiguredItems = 0;
+  let condensedItems = 0;
 
   for (const trace of traces) {
     const item = trace.item_id ? items.get(trace.item_id) : undefined;
@@ -431,7 +500,18 @@ export function summarizeDecompose(traces: readonly StatsTrace[], golden: readon
       continue;
     }
     const plan = trace.query_plan ?? null;
-    const reference = plan ? rewriteReferenceLanguage(plan.original, plan.gate.protected_tokens, plan.gate.lang) : null;
+    const reference = traceRewriteLanguage(trace);
+    if (plan) {
+      const enabled = traceEnabledLanguages(trace);
+      if (enabled === undefined) unconfiguredItems += 1;
+      else {
+        const key = [...enabled].sort().join(',');
+        if (enabledSet !== null && enabledSet !== key) throw new QueryLlmStatsError(`${PREFIX} traces carry different enabled languages`);
+        enabledSet = key;
+        enabledItems += 1;
+      }
+      if (plan.standalone !== plan.original) condensedItems += 1;
+    }
     if (trace.stage_status?.[DECOMPOSE] === STAGE_OK) {
       const group = excluded.has(item.category) ? 'excluded' : compound.has(item.category) ? 'compound' : 'non_compound';
       fanouts[group].push(plan?.sub_questions.length ?? 0);
@@ -482,6 +562,12 @@ export function summarizeDecompose(traces: readonly StatsTrace[], golden: readon
     },
     expand: { items_ok: expandOk, kept_language_mismatch: expandMismatch, language_dropped_items: expandLanguageDropped },
     language,
+    reference: {
+      enabled_languages: enabledSet === null ? null : enabledSet.split(','),
+      enabled_items: enabledItems,
+      unconfigured_items: unconfiguredItems,
+      condensed_items: condensedItems,
+    },
   };
 }
 
@@ -545,6 +631,11 @@ function printSummary(stats: QueryLlmStats): void {
         `${PREFIX} language ${code}: n ${row.n}, language_dropped_share ${cell(row.language_dropped_share)}, reference_other_n ${row.reference_other_n}, same_reference_dropped_share ${cell(row.same_reference_dropped_share)}`,
       );
     }
+    if (stats.reference) {
+      console.log(
+        `${PREFIX} reference enabled_languages ${stats.reference.enabled_languages?.join(',') ?? '-'}, enabled_items ${stats.reference.enabled_items}, unconfigured_items ${stats.reference.unconfigured_items}, condensed_items ${stats.reference.condensed_items}`,
+      );
+    }
   }
 }
 
@@ -585,7 +676,7 @@ function buildStats(argv: readonly string[]): { stats: QueryLlmStats; out: strin
   const summary = summarizeQueryLlmCalls(records, { limits, dropFirst });
 
   const inputs: QueryLlmStats['inputs'] = { calls_sha256: sha256(callsBytes), calls_count: records.length };
-  let decomposeBlock: Pick<QueryLlmStats, 'decompose' | 'expand' | 'language'> = {};
+  let decomposeBlock: Pick<QueryLlmStats, 'decompose' | 'expand' | 'language' | 'reference'> = {};
   if (withTraces) {
     const compound = categoryList(values['compound-categories']);
     const excluded = categoryList(values['excluded-categories']);

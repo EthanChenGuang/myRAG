@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeQueryLlm, type FakeQueryLlmEntry } from '../../../eval/harness/fake-query-llm.mts';
+import { summarizeDecompose, traceRewriteLanguage, type StatsTrace } from '../../../eval/harness/query-llm-stats.mts';
+import { effectiveQueryParams } from '@/lib/rag/query/query-params';
+import { isOtherLanguage, rewriteReferenceLanguage } from '@/lib/rag/query/rewrite-language';
 import type { QueryClassification } from '@/lib/query-classifier';
 import { loadRagConfig, resetRagConfigForTests } from '@/lib/rag/config';
 import { setRagDepsForTests } from '@/lib/rag/deps';
@@ -438,6 +441,89 @@ describe('runQueryLayer: router, parallel group and native transforms', () => {
           else process.env[name] = value;
         }
         resetLanguageSettingsForTests();
+      }
+    });
+  }
+
+  // Amendment 3 of the 06-50 registration: on the layer's own plan, settings and stage counts, the stats tool reaches the
+  // language decompose was asked for and checked against, and counts no kept sub-question the guard would have dropped.
+  const AGREEMENT_CASES = [
+    { name: 'en enabled', supported: 'en', primary: 'en', condense: null, legacyDisagrees: true },
+    { name: 'en,it enabled', supported: 'en,it', primary: 'en', condense: null, legacyDisagrees: true },
+    { name: 'zh,en,it enabled', supported: 'zh,en,it', primary: 'en', condense: null, legacyDisagrees: false },
+    { name: 'languages unset', supported: null, primary: null, condense: null, legacyDisagrees: false },
+    { name: 'a condensed turn', supported: 'zh,en,it', primary: 'en', condense: 'rewrite', legacyDisagrees: true },
+    { name: 'condense passing through', supported: 'zh,en,it', primary: 'en', condense: 'pass', legacyDisagrees: false },
+  ] as const;
+  for (const entry of AGREEMENT_CASES) {
+    it(`Amendment 3: the stats reference equals the guard's language on the layer's own trace (${entry.name})`, async () => {
+      const saved = { supported: process.env.RAG_SUPPORTED_LANGUAGES, primary: process.env.RAG_PRIMARY_LANGUAGE };
+      const restore = () => {
+        for (const [name, value] of [['RAG_SUPPORTED_LANGUAGES', saved.supported], ['RAG_PRIMARY_LANGUAGE', saved.primary]] as const) {
+          if (value === undefined) delete process.env[name];
+          else process.env[name] = value;
+        }
+        resetLanguageSettingsForTests();
+      };
+      if (entry.supported === null) delete process.env.RAG_SUPPORTED_LANGUAGES;
+      else process.env.RAG_SUPPORTED_LANGUAGES = entry.supported;
+      if (entry.primary === null) delete process.env.RAG_PRIMARY_LANGUAGE;
+      else process.env.RAG_PRIMARY_LANGUAGE = entry.primary;
+      resetLanguageSettingsForTests();
+      try {
+        const standalone = 'What is the battery of Unit Heron and Unit Ibex in Zone Arden?';
+        const questions = ['What is the battery of Unit Heron in Zone Arden?', 'What is the battery of Unit Ibex in Zone Arden?'];
+        const entries: FakeQueryLlmEntry[] =
+          entry.condense === 'rewrite'
+            ? [
+                { transform: 'condense', query: MIXED_FOLLOW_UP, output: { standalone, unchanged: false, language: null } },
+                { transform: 'decompose', query: standalone, output: { questions } },
+              ]
+            : entry.condense === 'pass'
+              ? [
+                  { transform: 'condense', query: MIXED_FOLLOW_UP, output: { standalone: MIXED_FOLLOW_UP, unchanged: true, language: null } },
+                  { transform: 'decompose', query: MIXED_FOLLOW_UP, output: { questions } },
+                ]
+              : [{ transform: 'decompose', query: MIXED_FOLLOW_UP, output: { questions } }];
+        const { prompts } = install(entries);
+        const { out, stage } = await run(MIXED_FOLLOW_UP, { previousTurnLanguage: 'en', ...(entry.condense ? { history: HISTORY } : {}) });
+        const plan = out.plan!;
+        const kept = plan.sub_questions ?? [];
+        expect(stage('decompose')?.status).toBe('ok');
+
+        const ragEnv: Record<string, string> = {};
+        if (entry.supported !== null) ragEnv.RAG_SUPPORTED_LANGUAGES = entry.supported;
+        if (entry.primary !== null) ragEnv.RAG_PRIMARY_LANGUAGE = entry.primary;
+        const trace: StatsTrace = {
+          item_id: 'agreement-1',
+          effective_config: { rag_env: ragEnv },
+          query_plan: plan as unknown as StatsTrace['query_plan'],
+          stage_status: { decompose: 'ok' },
+          stage_counts: { decompose: stage('decompose')?.counts ?? {} },
+        };
+        const reference = traceRewriteLanguage(trace);
+        expect(reference).not.toBeNull();
+        const decompose = prompts.find((row) => row.transform === 'decompose')?.prompt ?? '';
+        expect(decompose).toContain(outputLine(reference as keyof typeof LANGUAGE_NAMES));
+        for (const other of Object.keys(LANGUAGE_NAMES).filter((code) => code !== reference)) {
+          expect(decompose).not.toContain(outputLine(other as keyof typeof LANGUAGE_NAMES));
+        }
+
+        const threshold = effectiveQueryParams('chat').language_confidence_threshold;
+        const options = { compound: ['cat_a'], excluded: [], maxSubQuestions: 4, confidenceThreshold: threshold };
+        const summary = summarizeDecompose([trace], [{ id: 'agreement-1', category: 'cat_a', language: plan.gate.lang }], options);
+        expect(summary.decompose.kept_language_mismatch).toBe(0);
+        const guardDropped = (stage('decompose')?.counts?.language_dropped ?? 0) as number;
+        expect(guardDropped + kept.length).toBe(questions.length);
+        expect(kept.filter((text) => isOtherLanguage(text, reference!, threshold, plan.standalone))).toEqual([]);
+
+        const legacy = rewriteReferenceLanguage(plan.original, plan.gate.protected_tokens, plan.gate.lang);
+        expect(legacy !== reference).toBe(entry.legacyDisagrees);
+        if (entry.legacyDisagrees) {
+          expect(kept.filter((text) => isOtherLanguage(text, legacy, threshold, plan.standalone))).toEqual(questions);
+        }
+      } finally {
+        restore();
       }
     });
   }

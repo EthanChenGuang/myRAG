@@ -12,6 +12,8 @@ import {
   runQueryLlmStats,
   summarizeDecompose,
   summarizeQueryLlmCalls,
+  traceEnabledLanguages,
+  traceRewriteLanguage,
   type QueryLlmCallRecord,
   type StatsGoldenItem,
   type StatsTrace,
@@ -390,6 +392,8 @@ describe('summarizeDecompose on the guard\'s reference language (06-57, WR-01)',
       { original: HAN_ORIGINAL, tokens: [], gateLang: LATIN, standalone: HAN_ORIGINAL, text: LATIN_TEXT },
       { original: `${HAN_ORIGINAL} ${latinOnly[0]}`, tokens: [], gateLang: LATIN, standalone: HAN_ORIGINAL, text: HAN_PART },
       { original: `QX-1 ${latinOnly[0]} ${HAN_ORIGINAL}`, tokens: [`QX-1 ${latinOnly[0]}`], gateLang: LATIN, standalone: HAN_ORIGINAL, text: HAN_PART },
+      { original: `QX-1 ${latinOnly[0]} ${HAN_ORIGINAL}`, tokens: [`QX-1 ${latinOnly[0]}`], gateLang: LATIN, standalone: `QX-1 ${latinOnly[0]} ${HAN_ORIGINAL}`, text: HAN_PART },
+      { original: `QX-1 ${latinOnly[0]} ${HAN_ORIGINAL}`, tokens: [`QX-1 ${latinOnly[0]}`], gateLang: LATIN, standalone: `QX-1 ${latinOnly[0]} ${HAN_ORIGINAL}`, text: LATIN_TEXT },
       { original: 'synthetic widget', tokens: [], gateLang: HAN, standalone: 'synthetic widget', text: LATIN_TEXT },
       { original: 'synthetic widget', tokens: [], gateLang: LATIN, standalone: LATIN_TEXT, text: LATIN_TEXT },
       { original: 'synthetic widget', tokens: [], gateLang: HAN, standalone: LATIN_TEXT, text: ` ${LATIN_TEXT} ` },
@@ -398,7 +402,8 @@ describe('summarizeDecompose on the guard\'s reference language (06-57, WR-01)',
     ];
     for (const [index, entry] of cases.entries()) {
       const id = `t${index}`;
-      const reference = rewriteReferenceLanguage(entry.original, entry.tokens, entry.gateLang);
+      // runQueryLayer's rewriteLanguage: gate.lang on a condensed turn (WR-02), else the shared reference of the request text.
+      const reference = entry.standalone !== entry.original ? entry.gateLang : rewriteReferenceLanguage(entry.original, entry.tokens, entry.gateLang);
       const guard = isOtherLanguage(entry.text, reference, DECOMPOSE_OPTIONS.confidenceThreshold, entry.standalone) ? 1 : 0;
       const base = { original: entry.original, standalone: entry.standalone, gateLang: entry.gateLang, protectedTokens: entry.tokens };
       const sub = summarizeDecompose([trace(id, { ...base, subQuestions: [entry.text] })], [golden(id, 'cat_b')], DECOMPOSE_OPTIONS);
@@ -431,12 +436,134 @@ describe('summarizeDecompose on the guard\'s reference language (06-57, WR-01)',
   });
 });
 
+describe('Amendment 3: the stats reference is the layer\'s rewrite language (WR-01 enabled languages, WR-02 condensed turns)', () => {
+  const HAN_ORIGINAL = '组件甲和组件乙的合同期限';
+  const HAN_PART = '组件乙的合同期限多少天';
+  const ALL_CODES = packs.map((pack) => pack.code);
+  const WITHOUT_HAN = ALL_CODES.filter((code) => code !== HAN);
+  const LATIN_PART = `${LATIN_TEXT} extra`;
+
+  function withLanguages(base: StatsTrace, supported: string | null, primary: string | null, detection = true): StatsTrace {
+    const env: Record<string, string> = {};
+    if (supported !== null) env.RAG_SUPPORTED_LANGUAGES = supported;
+    if (primary !== null) env.RAG_PRIMARY_LANGUAGE = primary;
+    const plan = base.query_plan!;
+    return {
+      ...base,
+      effective_config: { rag_env: env },
+      query_plan: { ...plan, ...(detection ? { language_detection: { language: plan.gate.lang, confidence: 1, source: 'primary' } } : {}) },
+    };
+  }
+
+  /** A Han-script request under a Latin-script gate language with one Latin-script sub-question and one Han-script expansion. */
+  function hanRequest(id: string, standalone?: string): StatsTrace {
+    return trace(id, {
+      original: HAN_ORIGINAL,
+      ...(standalone ? { standalone } : {}),
+      gateLang: LATIN,
+      language: LATIN,
+      subQuestions: [LATIN_PART],
+      expand: 'ok',
+      expanded: [HAN_PART],
+    });
+  }
+
+  test('enabled-language exclusion: without the Han-script language enabled the reference is gate.lang; with it, the script reference', () => {
+    const items = [golden('x1', 'cat_b', HAN)];
+    const excluded = withLanguages(hanRequest('x1'), WITHOUT_HAN.join(','), LATIN);
+    expect(traceEnabledLanguages(excluded)).toEqual(WITHOUT_HAN);
+    expect(traceRewriteLanguage(excluded)).toBe(LATIN);
+    expect(traceRewriteLanguage(excluded)).toBe(rewriteReferenceLanguage(HAN_ORIGINAL, [], LATIN, WITHOUT_HAN));
+    const off = summarizeDecompose([excluded], items, DECOMPOSE_OPTIONS);
+    expect(off.decompose.kept_language_mismatch).toBe(0);
+    expect(off.expand.kept_language_mismatch).toBe(1);
+    expect(off.language[HAN]?.reference_other_n).toBe(1);
+    expect(off.reference).toEqual({ enabled_languages: [...WITHOUT_HAN].sort(), enabled_items: 1, unconfigured_items: 0, condensed_items: 0 });
+
+    const monolingual = withLanguages(hanRequest('x1'), LATIN, LATIN);
+    expect(traceRewriteLanguage(monolingual)).toBe(LATIN);
+    expect(summarizeDecompose([monolingual], items, DECOMPOSE_OPTIONS).decompose.kept_language_mismatch).toBe(0);
+
+    const enabled = withLanguages(hanRequest('x1'), ALL_CODES.join(','), LATIN);
+    expect(traceRewriteLanguage(enabled)).toBe(HAN);
+    const on = summarizeDecompose([enabled], items, DECOMPOSE_OPTIONS);
+    expect(on.decompose.kept_language_mismatch).toBe(1);
+    expect(on.expand.kept_language_mismatch).toBe(0);
+    expect(on.language[HAN]?.reference_other_n).toBe(0);
+    expect(on.reference.enabled_languages).toEqual([...ALL_CODES].sort());
+  });
+
+  test('languages unconfigured for the layer exclude nothing, as in the layer: no config, blank, invalid, no primary, no resolved detection', () => {
+    const items = [golden('u1', 'cat_b', HAN)];
+    const cases: StatsTrace[] = [
+      hanRequest('u1'),
+      withLanguages(hanRequest('u1'), '', ''),
+      withLanguages(hanRequest('u1'), `${LATIN},qq`, LATIN),
+      withLanguages(hanRequest('u1'), WITHOUT_HAN.join(','), null),
+      withLanguages(hanRequest('u1'), WITHOUT_HAN.join(','), HAN),
+      withLanguages(hanRequest('u1'), WITHOUT_HAN.join(','), LATIN, false),
+    ];
+    for (const [index, entry] of cases.entries()) {
+      expect(traceEnabledLanguages(entry), `case ${index}`).toBeUndefined();
+      expect(traceRewriteLanguage(entry), `case ${index}`).toBe(HAN);
+      const result = summarizeDecompose([entry], items, DECOMPOSE_OPTIONS);
+      expect(result.decompose.kept_language_mismatch, `case ${index}`).toBe(1);
+      expect(result.reference, `case ${index}`).toEqual({ enabled_languages: null, enabled_items: 0, unconfigured_items: 1, condensed_items: 0 });
+    }
+  });
+
+  test('a condensed trace (standalone differs from original) takes gate.lang; the same trace passing through keeps the script reference', () => {
+    const items = [golden('c1', 'cat_b', HAN)];
+    const condensed = withLanguages(hanRequest('c1', `${LATIN_TEXT} standalone`), ALL_CODES.join(','), LATIN);
+    expect(rewriteReferenceLanguage(HAN_ORIGINAL, [], LATIN, ALL_CODES)).toBe(HAN);
+    expect(traceRewriteLanguage(condensed)).toBe(LATIN);
+    const result = summarizeDecompose([condensed], items, DECOMPOSE_OPTIONS);
+    expect(result.decompose.kept_language_mismatch).toBe(0);
+    expect(result.expand.kept_language_mismatch).toBe(1);
+    expect(result.language[HAN]?.reference_other_n).toBe(1);
+    expect(result.reference.condensed_items).toBe(1);
+
+    const unconfiguredCondensed = hanRequest('c1', `${LATIN_TEXT} standalone`);
+    expect(traceRewriteLanguage(unconfiguredCondensed)).toBe(LATIN);
+
+    const passThrough = withLanguages(hanRequest('c1'), ALL_CODES.join(','), LATIN);
+    expect(traceRewriteLanguage(passThrough)).toBe(HAN);
+    expect(summarizeDecompose([passThrough], items, DECOMPOSE_OPTIONS).reference.condensed_items).toBe(0);
+  });
+
+  test('the reference block is written and printed with codes and counts only; matched traces with different enabled languages exit 2', () => {
+    const calls = writeLines('calls.jsonl', [rec(1, 'decompose', 900, 'ok')]);
+    const goldenFile = writeLines('golden.jsonl', [golden('g1', 'cat_a', HAN), golden('g2', 'cat_a', HAN)]);
+    const out = path.join(tmp, 'reference', 'stats.json');
+    const args = (traces: string) => ['--calls', calls, '--out', out, '--traces', traces, '--golden', goldenFile, '--compound-categories', 'cat_a'];
+
+    const same = writeLines('same.jsonl', [
+      withLanguages(hanRequest('g1'), WITHOUT_HAN.join(','), LATIN),
+      withLanguages(hanRequest('g2', LATIN_TEXT), WITHOUT_HAN.join(','), LATIN),
+    ]);
+    expect(runQueryLlmStats(args(same))).toBe(0);
+    const written = QueryLlmStatsSchema.parse(JSON.parse(fs.readFileSync(out, 'utf8')));
+    expect(written.reference).toEqual({ enabled_languages: [...WITHOUT_HAN].sort(), enabled_items: 2, unconfigured_items: 0, condensed_items: 1 });
+    expect(consoleText()).toContain(`reference enabled_languages ${[...WITHOUT_HAN].sort().join(',')}, enabled_items 2, unconfigured_items 0, condensed_items 1`);
+
+    fs.rmSync(out);
+    const mixed = writeLines('mixed.jsonl', [
+      withLanguages(hanRequest('g1'), WITHOUT_HAN.join(','), LATIN),
+      withLanguages(hanRequest('g2'), ALL_CODES.join(','), LATIN),
+    ]);
+    expect(runQueryLlmStats(args(mixed))).toBe(2);
+    expect(fs.existsSync(out)).toBe(false);
+    expect(consoleText()).toContain('traces carry different enabled languages');
+  });
+});
+
 /**
  * The calls block on a fixed synthetic record of 856 calls (four transforms, 214 each, region dub1, a few error and timeout
  * outcomes, no text), with the arguments of plan 06-52: the file and the console are byte-identical to the tool as registered
  * by plan 06-51 (sha256 of its output on this record, made with the registered copy before plan 06-57 changed the tool).
+ * Amendment 3 (2026-12-02) leaves both hashes unchanged.
  */
-describe('the calls block is unchanged by plan 06-57', () => {
+describe('the calls block is unchanged by plan 06-57 and by Amendment 3', () => {
   const REGISTERED_OUTPUT_SHA256 = '261773ff185c0df4de118f2f0a5c71351732a41b1ca5c0922470cb494fd06e0a';
   const REGISTERED_CONSOLE_SHA256 = 'f11b1d2bac735449413b4cbbd4274bf0a3139dac98d35ed8446f0c5f2db036dd';
 
