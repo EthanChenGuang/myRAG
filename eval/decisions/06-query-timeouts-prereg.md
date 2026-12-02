@@ -82,6 +82,22 @@ What did not change: `eval/harness/query-timeout-rule.mts` and its sha256, the r
 
 sha256 of `eval/harness/query-llm-stats.mts`: before `c5226a0109b81983f2cf9fa1958b487e84d7af25c66fe3514c2c541ab5cc3656`, after `0d869b58af203648cf2ce064c1edf1ffc4b3d1fb36cca6601ac29770a0a8a6db` (section 8).
 
+### Amendment 3 (before any measurement), 2026-12-02
+
+No `dub1` number exists when this amendment is committed: plan 06-52 has not measured anything, and no call record, statistics file, proposal or decision file exists. Neither `eval/reports/phase-06-live/dub1-query-llm-latency.json` nor `eval/decisions/06-query-timeouts.md` exists on any ref (`git log --all --oneline -- <path>` prints nothing for either).
+
+Decision: the orchestrator decided this amendment (option 2) before any measurement. Reason: after the 06-57 review fixes WR-01 (commit 444f335b8: the Han-script reference counts only for an enabled language) and WR-02 (commit 89d845378: on a condensed turn decompose and expand use `gate.lang`), the stats tool still called `rewriteReferenceLanguage` with the trace's original text, protected tokens and gate language only. Its reference therefore equalled the guard's only under the eval pins and on turns that were not condensed. This amendment makes the two agree by construction.
+
+What changed: `eval/harness/query-llm-stats.mts`, in its decompose and expand block only (commit b30dd226e). The reference of `kept_language_mismatch`, `reference_other_n` and `same_reference_dropped_share` is now the language `runQueryLayer` asked decompose and expand for and checked them against:
+- on a condensed turn (the plan's `standalone` differs from its `original`, which holds only when condense rewrote the query), it is `gate.lang`;
+- otherwise it is the shared `rewriteReferenceLanguage` called with the enabled languages, and `gate.lang` for a non-plan language, as in `run-layer.ts`.
+
+The enabled languages come from each trace's own `effective_config.rag_env` (`RAG_SUPPORTED_LANGUAGES`, `RAG_PRIMARY_LANGUAGE`), read through the shared `normalizeLanguageSettings` and the registry as `getLanguageSettings` reads them. They are none, which excludes nothing, as in the layer, when the variables are blank or invalid, when there is no primary or no plan language, or when the plan carries no `language_detection`. No command-line option was added: the trace schema requires `effective_config`, and the eval pins set both variables. Every output gains one optional descriptive block `reference` (`enabled_languages`, `enabled_items`, `unconfigured_items`, `condensed_items`), written only with `--traces`. Matched traces whose enabled languages differ stop the tool with exit 2. Every key name plan 06-50 registers on is unchanged.
+
+What did not change: `eval/harness/query-timeout-rule.mts` and its sha256 `8d959daa8b3c9b0f2e659626f290f8817861cf73098fe20e0f483085dacc6e3d`, the rule R1 to R6 and every parameter, the sample plan as amended above, and every statistic the rule reads. The calls block is identical over 856 records. The tool at ecc3cfbb5 and the amended tool were run on the same synthetic record of 856 calls (214 per transform × 4 transforms, numbers only) with `--drop-first 3` and `--limits condense=600,translate=600,expand=700,decompose=800`. They wrote byte-identical statistics files and console output (`cmp`). The statistics file's sha256 is still `261773ff185c0df4de118f2f0a5c71351732a41b1ca5c0922470cb494fd06e0a`, the value the calls-block test pins.
+
+sha256 of `eval/harness/query-llm-stats.mts`: before `0d869b58af203648cf2ce064c1edf1ffc4b3d1fb36cca6601ac29770a0a8a6db`, after `7f5af7bf80e89a871c172f591c9be76935a3866f11f4c95e1e8559f3d715f5b9` (section 8).
+
 ## 7. Worked example (an illustration on the 06-46 container values, not a prediction of the `dub1` values)
 
 p95 of 1750 (condense), 1650 (translate), 1990 (decompose) and 1370 ms (expand) give timeouts of 1950, 1850, 2200 and 1550 ms and a group cap of 2200 ms. `keep_2000` keeps the 1200 ms budget with every timeout and the group cap cut to 1050 ms and a pre-generation p95 of 2000 ms. `one_step` has a budget of 2350 ms (2200 + 150) and a pre-generation p95 of 3150 ms. `two_step` has a budget of 4300 ms (1950 + 2200 + 150) and a pre-generation p95 of 5100 ms. `max(1950, 2200) + 150 = 2350 > 1200`, so `fit` is false and the owner decides. The test `worked example: timeouts, group cap, the three options and fit` pins these numbers.
@@ -89,6 +105,6 @@ p95 of 1750 (condense), 1650 (translate), 1990 (decompose) and 1370 ms (expand) 
 ## 8. Frozen files
 
 - `eval/harness/query-timeout-rule.mts` sha256 `8d959daa8b3c9b0f2e659626f290f8817861cf73098fe20e0f483085dacc6e3d`
-- `eval/harness/query-llm-stats.mts` sha256 `0d869b58af203648cf2ce064c1edf1ffc4b3d1fb36cca6601ac29770a0a8a6db`
+- `eval/harness/query-llm-stats.mts` sha256 `7f5af7bf80e89a871c172f591c9be76935a3866f11f4c95e1e8559f3d715f5b9`
 
-The rule tool is frozen at the commit that adds this file, and the statistics tool as amended before any measurement (section 6, "Amendment 2"); the sample plan is frozen as amended before any measurement (section 6, "Amendment"). Plans 06-52 and 06-55 check that both files still have these hashes before they measure and before they decide.
+The rule tool is frozen at the commit that adds this file, and the statistics tool as amended before any measurement (section 6, "Amendment 3"); the sample plan is frozen as amended before any measurement (section 6, "Amendment"). Plans 06-52 and 06-55 check that both files still have these hashes before they measure and before they decide.
