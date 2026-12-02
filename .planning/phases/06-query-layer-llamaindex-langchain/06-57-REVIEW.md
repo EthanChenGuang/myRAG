@@ -208,3 +208,23 @@ This is option c as the owner chose it, but its sensitivity is asymmetric. A sin
 _Reviewed: 2026-12-02T21:40:00Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
+
+## Fixes applied
+
+Applied 2026-12-02 by gsd-code-fixer in the main checkout (branch exec/06-gap-46); every check below ran in the main checkout. No network call to a model host.
+
+| Finding | Status | Commit | What changed |
+|---|---|---|---|
+| IN-03 | fixed | 63749596c | `src/lib/rag/lang/script-evidence.ts` renamed (`git mv`) to `script-language.ts` as the revised plan names it. `detectScriptLanguage` imports only `./registry`: each pack's own `script` value is compiled on its own as a Unicode script property (rejected values left out, never thrown); the Han-script pack is the first pack whose property matches a Han-script letter of the text. Tests hold the helper and the detector to the same pack, read the registry, and cover a rejected script value. `detect.ts` and the calibration file are byte-identical to f3ed3e0c. |
+| IN-05 | fixed | dd171511b | `q06-decompose-guards.test.mts`: exact variant lists; 004 and 005 equal their scripts, 006 equals its script plus its one deterministic completeness repair. |
+| IN-06, IN-01 | fixed | b00aca2b7 | SUMMARY quotes no fixture text and carries the `06-57 detector:` line; `isOtherLanguage` docstring says the never-judged item is the checked input (the condensed query on a follow-up). |
+| WR-01 | fixed (orchestrator decision, A-21 "WR-01 a") | 444f335b8 | `rewriteReferenceLanguage(..., enabled?)`; the layer passes the resolved enabled languages; tests for en, en,it and zh,en,it. |
+| WR-02 | fixed (orchestrator decision, option b) | 89d845378 | On a condensed turn decompose and expand use `gate.lang`; condense unchanged; pinned test replaced by a condensed and a pass-through case. |
+| IN-02 | fixed (orchestrator decision; A-21 keeps G3's zero-kept term) | 39ef29039 | The guard judges completeness repairs with the same `isOtherLanguage` call; an other-language repair is dropped and counted `language_dropped`. |
+| IN-04, IN-07 | not changed | - | No fix required by the review. |
+
+SUMMARY: b00aca2b7 and beff1fd2f (deviations 6 to 11, recount changed_items=13, changed_routed=5 under the eval pins).
+
+Stats tool not edited: `eval/harness/query-llm-stats.mts` sha256 0d869b58af203648cf2ce064c1edf1ffc4b3d1fb36cca6601ac29770a0a8a6db, `eval/harness/query-timeout-rule.mts` sha256 8d959daa8b3c9b0f2e659626f290f8817861cf73098fe20e0f483085dacc6e3d. Residual for the orchestrator: the tool computes the reference without the enabled languages and without the condensed flag. On the eval pins and the golden set this equals the guard on every item (zh enabled; none of the 13 changed items has a conversation). Outside the pins, a zh-disabled deployment's trace or a condensed Han-script follow-up with another `gate.lang` would be judged against the Han-script language by the tool and against `gate.lang` by the guard. Closing this by construction needs a tool edit (pass the enabled languages and skip the script reference when `plan.condensed` differs from `plan.original`), which would move the registered sha256.
+
+Verification (main checkout): vitest `tests/rag/query tests/rag/lang tests/rag/lang-confidence.test.ts` 82 files, 1704 passed; `node --import tsx --test tests/rag-db/q06-decompose-guards.test.mts tests/rag-db/eval-query-layer-overlay.test.mts` 22/22; `npx tsc --noEmit -p tsconfig.json` 0 errors; check-language-literals and check-rag-boundary ok, no allow-list entry; `calibrate-language-confidence.mts --check` up to date; `rag_eval.compare frameworks --fixtures --out eval/out/06-57-review-fix-frameworks`: "frameworks: ALL ZERO; 1 transform(s) differ; fused order 1 tie-only, 6 rank; 0 problem(s)" (same line as before the fixes); no diff against f3ed3e0c under `eval/config`, `eval/fixtures`, `config/rag`, `rag-sidecar/config`, the allow-list, `detect.ts` or `completeness.ts`.
