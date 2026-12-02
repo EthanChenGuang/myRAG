@@ -2,6 +2,8 @@
 
 Building the app builds no RPC client and validates no URL: the client is built on the first retrieve-core request from the
 existing settings fields, or injected by the caller (who then owns and closes it).
+
+Every error reply is a fixed body of codes (T-08-08): no handler echoes the request, a vector, tokens, chunk text or the key.
 """
 
 from __future__ import annotations
@@ -9,7 +11,8 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from rag_sidecar.auth import SharedSecretMiddleware
@@ -18,9 +21,49 @@ from rag_sidecar.retrieval.args import UnsupportedArgumentError
 from rag_sidecar.retrieval.core import run_core
 from rag_sidecar.retrieval.models import CoreRequest
 from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient, RetrievalRpcError, RetrievalRpcTransient
+from rag_sidecar.retrieval.stages import StageFailed
 from rag_sidecar.settings import SidecarSettings, load_settings
 
 RPC_NOT_CONFIGURED = {"error": "rpc_not_configured"}
+INVALID_REQUEST = {"error": "invalid_request"}
+
+
+def _rpc_failed(error: RetrievalRpcError) -> JSONResponse:
+    return JSONResponse(status_code=502, content={"error": "rpc_failed", "code": error.code, "status": error.status})
+
+
+def _rpc_unavailable() -> JSONResponse:
+    return JSONResponse(status_code=504, content={"error": "rpc_unavailable"})
+
+
+async def _on_validation_error(_request: Request, _error: Exception) -> JSONResponse:
+    # FastAPI's default 422 body echoes the offending input (a vector, tokens); this one names nothing.
+    return JSONResponse(status_code=422, content=INVALID_REQUEST)
+
+
+async def _on_unsupported_argument(_request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, UnsupportedArgumentError)
+    return JSONResponse(status_code=422, content={"error": "unsupported_argument", "code": error.code})
+
+
+async def _on_rpc_error(_request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, RetrievalRpcError)
+    return _rpc_failed(error)
+
+
+async def _on_rpc_transient(_request: Request, _error: Exception) -> JSONResponse:
+    return _rpc_unavailable()
+
+
+async def _on_stage_failed(_request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, StageFailed)
+    # An RPC failure inside the search stage keeps the codes plan 08-01 gave it; any other stage failure is stage_failed.
+    cause = error.__cause__
+    if error.reason == "failed" and isinstance(cause, RetrievalRpcError):
+        return _rpc_failed(cause)
+    if error.reason == "failed" and isinstance(cause, RetrievalRpcTransient):
+        return _rpc_unavailable()
+    return JSONResponse(status_code=500, content={"error": "stage_failed", "stage": error.name, "reason": error.reason})
 
 
 def create_eval_app(settings: SidecarSettings | None = None, *, rpc_client: RetrievalRpcClient | None = None) -> FastAPI:
@@ -54,6 +97,11 @@ def create_eval_app(settings: SidecarSettings | None = None, *, rpc_client: Retr
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.add_middleware(SharedSecretMiddleware, settings=resolved)
+    app.add_exception_handler(RequestValidationError, _on_validation_error)
+    app.add_exception_handler(UnsupportedArgumentError, _on_unsupported_argument)
+    app.add_exception_handler(StageFailed, _on_stage_failed)
+    app.add_exception_handler(RetrievalRpcError, _on_rpc_error)
+    app.add_exception_handler(RetrievalRpcTransient, _on_rpc_transient)
 
     @app.get("/health", response_model=SidecarHealth)
     def health() -> SidecarHealth:
@@ -64,14 +112,7 @@ def create_eval_app(settings: SidecarSettings | None = None, *, rpc_client: Retr
         client = client_or_none()
         if client is None:
             return JSONResponse(status_code=503, content=RPC_NOT_CONFIGURED)
-        try:
-            result = await run_core(body, client)
-        except UnsupportedArgumentError as error:
-            return JSONResponse(status_code=422, content={"error": "unsupported_argument", "code": error.code})
-        except RetrievalRpcError as error:
-            return JSONResponse(status_code=502, content={"error": "rpc_failed", "code": error.code, "status": error.status})
-        except RetrievalRpcTransient:
-            return JSONResponse(status_code=504, content={"error": "rpc_unavailable"})
+        result = await run_core(body, client)
         return JSONResponse(status_code=200, content=result.model_dump(mode="json"))
 
     return app

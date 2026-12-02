@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -15,6 +15,18 @@ StageRunStatus = Literal["ok", "skipped", "disabled", "degraded", "error", "time
 StageFailureReason = Literal["failed", "timeout", "aborted", "disabled"]
 CoreStageName = Literal["search", "fuse", "dedupe"]
 DenseMode = Literal["ann", "exact"]
+
+# T-08-07: request size bounds of the eval worker (422 above them).
+MAX_VARIANTS = 16
+MAX_VECTOR_COMPONENTS = 4096
+MAX_LEXICAL_TOKENS = 256
+MAX_LIMIT = 500
+MIN_TIMEOUT_MS = 1
+MAX_TIMEOUT_MS = 60000
+
+FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
+Limit = Annotated[int, Field(ge=0, le=MAX_LIMIT)]
+TimeoutMs = Annotated[int, Field(ge=MIN_TIMEOUT_MS, le=MAX_TIMEOUT_MS)]
 
 
 def _omit_none(value: object) -> bool:
@@ -45,16 +57,16 @@ class DenseScan(_Model):
 
 class CoreParams(_Model):
     rrf_k: int = Field(ge=1)
-    leg_weight_dense: float
-    leg_weight_lexical: float
-    rerank_input_cap: int = Field(ge=0)
+    leg_weight_dense: FiniteFloat
+    leg_weight_lexical: FiniteFloat
+    rerank_input_cap: Limit
     dedupe_by_parent: bool
 
 
 class StageTimeouts(_Model):
-    search: int = Field(ge=1)
-    fuse: int = Field(ge=1)
-    dedupe: int = Field(ge=1)
+    search: TimeoutMs
+    fuse: TimeoutMs
+    dedupe: TimeoutMs
 
 
 class DateRange(_Model):
@@ -93,12 +105,12 @@ class VersionRange(_Model):
 class VariantSearch(_Model):
     index: int = Field(ge=0)
     embedding_profile_id: str
-    dense_vector: list[float] | None
-    lexical_tokens: list[str]
+    dense_vector: Annotated[list[FiniteFloat], Field(max_length=MAX_VECTOR_COMPONENTS)] | None
+    lexical_tokens: list[str] = Field(max_length=MAX_LEXICAL_TOKENS)
     lexical_languages: list[str] | None = None
-    dense_limit: int = Field(ge=0)
-    lexical_limit: int = Field(ge=0)
-    dense_factor: float = 1.0
+    dense_limit: Limit
+    lexical_limit: Limit
+    dense_factor: FiniteFloat = 1.0
     filters: SearchFilters
     chunking_profile_override: dict[str, str] | None = None
     version_scope: Literal["current", "all"] | VersionRange | None = None
@@ -111,7 +123,7 @@ class CoreRequest(_Model):
     scan: DenseScan
     params: CoreParams
     timeouts_ms: StageTimeouts
-    variants: list[VariantSearch] = Field(min_length=1, max_length=16)
+    variants: list[VariantSearch] = Field(min_length=1, max_length=MAX_VARIANTS)
 
 
 class HybridRow(BaseModel):
