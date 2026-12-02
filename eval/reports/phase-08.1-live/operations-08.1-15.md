@@ -517,3 +517,4 @@ signed upload probe: second write to an existing name refused (409)
 | 2026-12-02T13:07:02Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-input-p33/hostio.py | e0d7e0920d5273875281662e60bd0b7199e9c10bb40b6a71db8b9ab43967d7f3 | 200 |
 
 Host line (paragraph 32/33), pod j7w75cnihhm20h, zero-shot evaluate started 2026-12-02T13:30:07Z: `[Finetune] evaluate device=cuda`; nvidia-smi at 13:30:48Z: GPU 79 %, 2813 MiB.
+| 2026-12-02T13:34:39Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/zero-shot.json | ef618b805017c46195395b766d3596489f51bbc40706ff8e18318bf2578a4ee1 | 200 |
