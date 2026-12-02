@@ -219,3 +219,69 @@ describe('A-20: golden items by id under the eval pins', () => {
     expect(await resolveItem(id)).toMatchObject({ language: primary, source: 'primary' });
   });
 });
+
+describe('A-23: known limits of the A-20 rule, pinned as the resolver returns them (not repaired)', () => {
+  const env = JSON.parse(readFileSync(join(process.cwd(), 'eval/config/rag-eval-env.json'), 'utf8')) as Record<string, string>;
+  const evalEnabled = String(env.RAG_SUPPORTED_LANGUAGES).split(',');
+  const evalPrimary = env.RAG_PRIMARY_LANGUAGE!;
+  const resolveEval = (text: string, primary: string) =>
+    resolveQueryLanguage({ text, enabled: evalEnabled, primary, profile: 'eval', params: PARAMS });
+
+  it('the eval pins enable the Han-, English- and Italian-script languages', () => {
+    expect([...evalEnabled].sort()).toEqual(['en', 'it', 'zh']);
+    expect(evalPrimary).toBe('en');
+  });
+
+  describe('known limit (A-23 (3), review 06-58 WR-01): a Latin-script question with a longer glued Han-script token holding a code character falls to the primary language', () => {
+    it('with a digit: primary it, source primary', async () => {
+      expect(await resolveEval('what is the status of 示例模块的日志文件配置项3', 'it')).toEqual({
+        language: 'it',
+        confidence: 0.6336206896551724,
+        source: 'primary',
+      });
+    });
+
+    it('contrast, the no-digit form: the same result (spaced-form invariant)', async () => {
+      expect(await resolveEval('what is the status of 示例模块的日志文件配置项', 'it')).toEqual({
+        language: 'it',
+        confidence: 0.6336206896551724,
+        source: 'primary',
+      });
+    });
+
+    it('the second review scenario, with and without a digit: primary it, source primary', async () => {
+      const expected = { language: 'it', confidence: 0.5121951219512195, source: 'primary' };
+      expect(await resolveEval('what is the status of the sample module 示例模块的日志文件3', 'it')).toEqual(expected);
+      expect(await resolveEval('what is the status of the sample module 示例模块的日志文件', 'it')).toEqual(expected);
+    });
+  });
+
+  describe('known limit (A-21 (4) partial; A-23 (4), review 06-58 WR-02): a Han-script name joined to a Latin extension or key by . or : without a digit keeps falling back', () => {
+    it.each([
+      ['请打开报告.pdf', 0.765625],
+      ['把配置.yaml改成什么', 0.7727272727272727],
+      ['文档/报告.pdf', 0.7321428571428571],
+      ['模块:value', 0.5535714285714286],
+    ])('%s gives the primary language with confidence %s', async (text, confidence) => {
+      const expected = { language: 'en', confidence, source: 'primary' };
+      expect(await resolve(text)).toEqual(expected);
+      expect(await resolveEval(text, evalPrimary)).toEqual(expected);
+    });
+
+    it('contrast: with a digit the path counts as Chinese evidence (the A-20 stated consequence)', async () => {
+      expect(await resolve('文档/报告2024.pdf')).toMatchObject({ language: 'zh', source: 'detector' });
+    });
+  });
+
+  describe('note (A-23 (5), review 06-58 IN-03): Japanese text with a digit resolves to the Han-script registry language', () => {
+    it('ログ3件の設定 gives zh from the detector, as its no-digit form does', async () => {
+      const expected = { language: 'zh', confidence: 1, source: 'detector' };
+      expect(await resolve('ログ3件の設定')).toEqual(expected);
+      expect(await resolve('ログの設定')).toEqual(expected);
+    });
+
+    it('contrast: Hangul is not in the unspaced class, so the Korean form keeps the primary language with confidence 0', async () => {
+      expect(await resolve('로그3건 설정')).toEqual({ language: 'en', confidence: 0, source: 'primary' });
+    });
+  });
+});
