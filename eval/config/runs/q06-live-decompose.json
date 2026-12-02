@@ -1,0 +1,15 @@
+{
+  "name": "q06-live-decompose",
+  "env": {
+    "RAG_PIPELINE": "v2",
+    "RAG_QUERY_LAYER": "true",
+    "RAG_QUERY_DECOMPOSE": "true",
+    "RAG_QUERY_EXPAND": "true",
+    "RAG_QUERY_DATE_NORMALIZE": "true",
+    "RAG_QUERY_CONDENSE": "false",
+    "RAG_QUERY_TRANSLATE": "false",
+    "RAG_QUERY_HYDE": "false",
+    "RAG_SEMANTIC_CACHE": "off"
+  },
+  "overrides": null
+}
