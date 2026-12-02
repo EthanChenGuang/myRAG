@@ -389,3 +389,29 @@ def test_the_noise_band_against_the_reference_is_the_committed_one(tmp_path: Pat
     failing = {run.name: run for run in _run(spec, tmp_path, _comparison_outputs(spec, largest + 1)).runs}["layer2-ingest"]
     assert failing.passed is False
     assert next(check for check in failing.checks if check.name == "category_noise").passed is False
+
+
+# ---------- the committed result (plan 05.4-29 Task 3)
+
+COMPARISON = REPO_ROOT / "eval" / "reports" / "phase-05.4" / "comparison.json"
+
+
+def test_committed_comparison_lists_the_spec_runs_and_every_gating_run_passed():
+    stored = _load(COMPARISON)
+    spec = _spec()
+    assert [run["name"] for run in stored["runs"]] == [run.name for run in spec.runs]
+    for run in stored["runs"]:
+        if [check["name"] for check in run["checks"]] != ["report_only"]:
+            assert run["passed"] is True, run["name"]
+    by_name = {run["name"]: run for run in stored["runs"]}
+    for run in spec.runs:
+        assert by_name[run.name].get("baseline_run") == run.baseline_run, run.name
+
+
+def test_committed_adoption_record_is_final_and_names_the_committed_l2_file():
+    record = _load(ADOPTION)
+    assert record["state"] == "final"
+    assert record["l2_run_config_sha256"] == hashlib.sha256(L2.read_bytes()).hexdigest()
+    rows = {row["arm"]: row for row in record["rows"]}
+    assert rows["output-guard-flag"]["adopted"] is False
+    assert rows["output-guard-flag"]["reason"].startswith("owner_decision_")
