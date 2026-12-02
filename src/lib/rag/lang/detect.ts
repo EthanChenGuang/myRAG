@@ -97,3 +97,8 @@ export function detectLanguageWithConfidence(text: string, candidates?: readonly
 export function detectLanguage(text: string, candidates?: readonly string[]): DetectedLanguage | null {
   return detectLanguageWithConfidence(text, candidates).language;
 }
+
+/** 06-57 stub (RED): script evidence for the rewrite reference language. */
+export function detectScriptLanguage(_text: string): DetectedLanguage | null {
+  return null;
+}

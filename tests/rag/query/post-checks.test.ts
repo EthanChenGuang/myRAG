@@ -10,6 +10,7 @@ import {
   type SubQuestionsCheck,
   type VariantCheck,
 } from '@/lib/rag/query/post-checks';
+import { rewriteReferenceLanguage } from '@/lib/rag/query/rewrite-language';
 
 const LIMITS = DEFAULT_POST_CHECK_LIMITS;
 
@@ -204,12 +205,58 @@ describe('A-13 language guard, duplicate drop and single-question rule', () => {
     expect(isOtherLanguage('battery life of unit', 'zh', 0.6)).toBe(false);
   });
 
-  it('isOtherLanguage keeps an item in the language the same detector reads in the input', () => {
+  it('isOtherLanguage judges an item in the input\'s detected language like any other; only the input\'s own wording is exempt (06-57)', () => {
     const mixed = '请问 Zone Arden 的 Unit Heron、Zone Brevik 的 Unit Ibex 分别每隔多少天更换一次信号灯电池？';
     const part = '请问 Zone Arden 的 Unit Heron 每隔多少天更换一次信号灯电池？';
     expect(isOtherLanguage(part, 'en', 0.6)).toBe(true);
-    expect(isOtherLanguage(part, 'en', 0.6, mixed)).toBe(false);
+    expect(isOtherLanguage(part, 'en', 0.6, mixed)).toBe(true);
+    expect(isOtherLanguage(part, rewriteReferenceLanguage(mixed, [], 'en'), 0.6, mixed)).toBe(false);
+    expect(isOtherLanguage(` ${mixed} `, 'en', 0.6, mixed)).toBe(false);
     expect(isOtherLanguage(EN_DRIFT, 'zh', 0.6, ZH_INPUT)).toBe(true);
+  });
+
+  it('CR-01: a confident English pair under an Italian reference is dropped although the input reads as English', () => {
+    const input = 'prezzo X-200 for 2024';
+    const questions = ['What is the price of the X-200?', 'What is the X-200 price for 2024?'];
+    const language = rewriteReferenceLanguage(input, ['X-200'], 'it');
+    expect(language).toBe('it');
+    expect(checkSubQuestions({ questions, input, protectedTokens: ['X-200'], language }, LIMITS)).toEqual({
+      subQuestions: [],
+      notCompound: false,
+      skipped: [
+        { kind: 'decompose', reason: 'language_mismatch', index: 0 },
+        { kind: 'decompose', reason: 'language_mismatch', index: 1 },
+      ],
+    });
+  });
+
+  it('mixed script: under the reference every Chinese sub-question is kept and an English one among them is dropped', () => {
+    const mixed = '请问 Zone Arden 的 Unit Heron、Zone Brevik 的 Unit Ibex 分别每隔多少天更换一次信号灯电池？';
+    const first = '请问 Zone Arden 的 Unit Heron 每隔多少天更换一次信号灯电池？';
+    const second = '请问 Zone Brevik 的 Unit Ibex 每隔多少天更换一次信号灯电池？';
+    const english = 'How often is the beacon battery of Unit Heron in Zone Arden replaced?';
+    const language = rewriteReferenceLanguage(mixed, [], 'en');
+    expect(language).toBe('zh');
+    expect(checkSubQuestions({ questions: [first, english, second], input: mixed, protectedTokens: [], language }, LIMITS)).toEqual({
+      subQuestions: [first, second],
+      notCompound: false,
+      skipped: [{ kind: 'decompose', reason: 'language_mismatch', index: 1 }],
+    });
+  });
+
+  it('checkVariant judges an expansion against the reference; translate and HyDE are not judged', () => {
+    const mixed = '请问 Zone Arden 的 Unit Heron、Zone Brevik 的 Unit Ibex 分别每隔多少天更换一次信号灯电池？';
+    const chinese = '请问 Zone Arden 的 Unit Heron 和 Zone Brevik 的 Unit Ibex 的信号灯电池多久更换一次？';
+    const english = 'How often is the beacon battery of Unit Heron in Zone Arden replaced?';
+    const language = rewriteReferenceLanguage(mixed, [], 'en');
+    expect(checkVariant({ kind: 'expand', text: english, input: mixed, protectedTokens: [], language }, LIMITS)).toEqual({
+      ok: false,
+      skip: { kind: 'expand', reason: 'language_mismatch' },
+    });
+    expect(checkVariant({ kind: 'expand', text: chinese, input: mixed, protectedTokens: [], language }, LIMITS)).toEqual({ ok: true, text: chinese });
+    expect(checkVariant({ kind: 'expand', text: chinese, input: mixed, protectedTokens: [], language: 'en' }, LIMITS).ok).toBe(false);
+    expect(checkVariant({ kind: 'translate', text: english, input: mixed, protectedTokens: [], language }, LIMITS)).toEqual({ ok: true, text: english });
+    expect(checkVariant({ kind: 'hyde', text: english, input: mixed, protectedTokens: [], language }, LIMITS)).toEqual({ ok: true, text: english });
   });
 
   it('drops a sub-question in another language with language_mismatch and keeps the others in order', () => {
