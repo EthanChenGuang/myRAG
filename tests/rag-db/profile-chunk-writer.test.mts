@@ -274,7 +274,8 @@ for (const mode of MODES) {
       assert.equal(last[0]?.children_deleted, 0);
       assert.equal(last[0]?.parents_deleted, 0);
 
-      const strip = (rows: Row[]) => rows.map(({ id: _id, parent_id: _parent, ...rest }) => rest);
+      const strip = (rows: Row[]) =>
+        rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== 'id' && key !== 'parent_id')));
       assert.deepEqual(strip(await childRows(split, P256)), strip(await childRows(whole, P256)));
       assert.deepEqual(strip(await parentRows(split, P256)), strip(await parentRows(whole, P256)));
       assert.ok((await childRows(split, P256)).every((row) => row.has_embedding === true));
