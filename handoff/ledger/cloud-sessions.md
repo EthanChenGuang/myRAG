@@ -1371,3 +1371,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 21:32Z 06-57 done (exec/06-gap-46 @ 160c258b); review WR-01/WR-02/IN-02 → orchestrator decided WR-01 (a) enabled-language check, WR-02 (b) gate.lang on condensed turns, IN-02 consistent clone handling; told executor + planner.
 - 2026-12-02 21:47Z 06-57 post-review fixes in (exec/06-gap-46 @ ecc3cfbb); orchestrator authorised Amendment 3 (stats tool agrees with guard by construction) before any measurement; planner told.
 - 2026-12-02 21:49Z created owner Q&A session session_01X342skJ556Dzour8845yfu (Docling parsing + chunking, read-only, opus).
+- 2026-12-02 22:05Z 06 planner alignment b05df427; eval/out check defect found (fix commit pending); A-22 Amendment 3 to be recorded in 06-CONTEXT; executor told to merge b05df427 and wait for eval/out fix before 06-58 checks.
