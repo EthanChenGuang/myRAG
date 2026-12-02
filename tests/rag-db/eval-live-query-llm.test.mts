@@ -9,7 +9,16 @@ import { NextRequest } from 'next/server';
 import { MockLanguageModelV3 } from 'ai/test';
 import type { LanguageModel } from 'ai';
 import { GoldenItemSchema, type GoldenItem } from '../../src/lib/rag-eval/contracts.generated.ts';
-import { liveQueryLlmConfigRefusal, prepareInProcessEval, runConfigHashInput, runConfigHashOf, runEval, type RunConfigHashParts } from '../../eval/harness/run-eval.mts';
+import {
+  clearStaleRunFiles,
+  liveQueryLlmConfigRefusal,
+  prepareInProcessEval,
+  runConfigHashInput,
+  runConfigHashOf,
+  runEval,
+  STALE_RUN_FILES,
+  type RunConfigHashParts,
+} from '../../eval/harness/run-eval.mts';
 import { loadRunConfig, RunConfigError } from '../../eval/harness/run-config.mts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -195,12 +204,70 @@ describe('runEval refusals for the live query LLM', () => {
   });
 });
 
+describe('stale run files in a reused out directory (review WR-04)', () => {
+  const NAMED = ['report.json', 'gate.json', 'traces.jsonl', 'query-llm-calls.jsonl', 'query-llm-usage.json'];
+
+  test('clearStaleRunFiles removes only the named files and never a directory or another file', () => {
+    assert.deepEqual([...STALE_RUN_FILES], NAMED);
+    const dir = makeTmpDir();
+    for (const name of NAMED) fs.writeFileSync(path.join(dir, name), 'stale');
+    for (const name of ['run.json', 'harness.log', 'report.md', 'gate.md', 'golden.merged.jsonl', 'notes.txt']) fs.writeFileSync(path.join(dir, name), 'keep');
+    fs.mkdirSync(path.join(dir, 'baseline'));
+    fs.writeFileSync(path.join(dir, 'baseline', 'report.json'), 'keep');
+    clearStaleRunFiles(dir);
+    for (const name of NAMED) assert.equal(fs.existsSync(path.join(dir, name)), false, `${name} removed`);
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['baseline', 'gate.md', 'golden.merged.jsonl', 'harness.log', 'notes.txt', 'report.md', 'run.json']);
+    assert.equal(fs.readFileSync(path.join(dir, 'baseline', 'report.json'), 'utf8'), 'keep', 'a nested report stays');
+
+    const odd = makeTmpDir();
+    fs.mkdirSync(path.join(odd, 'report.json'));
+    fs.writeFileSync(path.join(odd, 'report.json', 'inner.txt'), 'keep');
+    clearStaleRunFiles(odd);
+    assert.equal(fs.statSync(path.join(odd, 'report.json')).isDirectory(), true, 'a directory of a named file stays');
+    assert.equal(fs.existsSync(path.join(odd, 'report.json', 'inner.txt')), true);
+    clearStaleRunFiles(path.join(odd, 'missing'));
+  });
+
+  test('a run without the live option removes a stale usage and calls file before it starts', async () => {
+    const dir = makeTmpDir();
+    const outDir = path.join(dir, 'out');
+    fs.mkdirSync(outDir);
+    for (const name of NAMED) fs.writeFileSync(path.join(outDir, name), 'stale');
+    fs.writeFileSync(path.join(outDir, 'notes.txt'), 'keep');
+    const previous = process.env.RAG_EVAL_SECRET;
+    delete process.env.RAG_EVAL_SECRET;
+    try {
+      // The --base-url run stops on the missing secret before any request is sent; the out directory is prepared by then.
+      await assert.rejects(
+        runEval({
+          goldenPath: writeGolden(dir, ['en-general-001']),
+          corpusDir: CORPUS_DIR,
+          outDir,
+          deploymentMode: 'single-tenant',
+          baseUrl: 'https://app.example.invalid',
+        }),
+        /RAG_EVAL_SECRET|base/i,
+      );
+    } finally {
+      if (previous !== undefined) process.env.RAG_EVAL_SECRET = previous;
+    }
+    for (const name of ['report.json', 'gate.json', 'query-llm-calls.jsonl', 'query-llm-usage.json']) {
+      assert.equal(fs.existsSync(path.join(outDir, name)), false, `${name} removed`);
+    }
+    assert.equal(fs.readFileSync(path.join(outDir, 'traces.jsonl'), 'utf8'), '', 'traces start empty');
+    assert.equal(fs.readFileSync(path.join(outDir, 'notes.txt'), 'utf8'), 'keep');
+  });
+});
+
 describe('a live run that reaches its cap (child process, stub model)', () => {
   test('cap 1 stops after the item in flight, writes the usage block with cap_reached and no report', () => {
     const dir = makeTmpDir();
     const outDir = path.join(dir, 'out');
     const resultFile = path.join(dir, 'result.json');
     const goldenPath = writeGolden(dir, ['en-compound-005', 'en-multi-turn-001', 'en-general-001']);
+    fs.mkdirSync(outDir);
+    fs.writeFileSync(path.join(outDir, 'report.json'), '{"stale": "fixture report of an earlier run"}');
+    fs.writeFileSync(path.join(outDir, 'gate.json'), '{"stale": "fixture gate of an earlier run"}');
     const child = spawnSync(process.execPath, ['--import', 'tsx', 'tests/helpers/live-query-llm-run.mts', goldenPath, outDir, '1', resultFile], {
       cwd: REPO_ROOT,
       encoding: 'utf8',
@@ -217,7 +284,8 @@ describe('a live run that reaches its cap (child process, stub model)', () => {
     assert.equal(usage.estimated_usd, 'not_provided');
     const traces = fs.readFileSync(path.join(outDir, 'traces.jsonl'), 'utf8').split('\n').filter((line) => line.trim() !== '');
     assert.ok(traces.length < 3, `the run stopped early (${traces.length} traces)`);
-    assert.equal(fs.existsSync(path.join(outDir, 'report.json')), false, 'no report.json');
+    assert.equal(fs.existsSync(path.join(outDir, 'report.json')), false, 'no report.json, not even an earlier run\'s');
+    assert.equal(fs.existsSync(path.join(outDir, 'gate.json')), false, 'no gate.json of an earlier run');
     const lines = fs.readFileSync(path.join(outDir, 'query-llm-calls.jsonl'), 'utf8').split('\n').filter((line) => line.trim() !== '');
     assert.equal(lines.filter((line) => (JSON.parse(line) as { outcome: string }).outcome === 'capped').length >= 1, true);
     for (const file of ['query-llm-calls.jsonl', 'query-llm-usage.json', 'harness.log']) {

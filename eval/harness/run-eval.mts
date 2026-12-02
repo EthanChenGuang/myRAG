@@ -1119,6 +1119,23 @@ export function runConfigHashOf(input: Record<string, unknown>): string {
   return crypto.createHash('sha256').update(canonicalJson(input), 'utf8').digest('hex');
 }
 
+/** Files one run writes into its out directory; a later run removes them first so it never sits next to another run's files. */
+export const STALE_RUN_FILES = ['report.json', 'gate.json', 'traces.jsonl', LIVE_QUERY_LLM_CALLS_FILE, LIVE_QUERY_LLM_USAGE_FILE] as const;
+
+/** Removes only the named regular files (or links) from outDir; a directory of that name and every other entry stay. */
+export function clearStaleRunFiles(outDir: string): void {
+  for (const name of STALE_RUN_FILES) {
+    const file = path.join(outDir, name);
+    let stat: fs.Stats;
+    try {
+      stat = fs.lstatSync(file);
+    } catch {
+      continue;
+    }
+    if (stat.isFile() || stat.isSymbolicLink()) fs.unlinkSync(file);
+  }
+}
+
 export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   const {
     goldenPath,
@@ -1259,6 +1276,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   // Run-level answers keep their own generator; otherwise an in-process smoke run answers the injection items with the stub only.
   const stubInjectionAnswers = !includeAnswer && !voiceEntry && !baseUrl && items.some((item) => answersItemForInjectionMetrics(tier, item));
   fs.mkdirSync(outDir, { recursive: true });
+  clearStaleRunFiles(outDir);
   const tracesPath = path.join(outDir, 'traces.jsonl');
   const logPath = path.join(outDir, 'harness.log');
   fs.writeFileSync(tracesPath, '');
