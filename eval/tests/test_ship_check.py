@@ -1,6 +1,8 @@
 import hashlib
 import json
 
+import pytest
+
 from _private_runs import make_private_root
 from rag_sidecar.contracts.baseline import NoiseConfig
 from rag_sidecar.contracts.feedback_loop import GatePopulationConfig, ShipCheckResult
@@ -257,6 +259,24 @@ def test_cli_refuses_an_output_outside_the_private_directory(tmp_path, monkeypat
     paths = _write_reports(tmp_path, baseline, candidate)
     code = main([*paths, *_write_population(tmp_path), "--target", "recall_at_5", "--out", str(tmp_path / "out.json")])
     assert code == EXIT_PRIVATE
+
+
+@pytest.mark.parametrize("side", ["baseline", "candidate"])
+def test_cli_refuses_a_live_query_llm_run_on_either_side(tmp_path, monkeypatch, capsys, side):
+    private = make_private_root(tmp_path, monkeypatch)
+    baseline, candidate = _improving_pair()
+    paths = []
+    for name, report in (("baseline", baseline), ("candidate", candidate)):
+        run_dir = tmp_path / name
+        run_dir.mkdir()
+        (run_dir / "report.json").write_text(report.model_dump_json(), encoding="utf-8")
+        if name == side:
+            (run_dir / "query-llm-usage.json").write_text("{}", encoding="utf-8")
+        paths += [f"--{name}", str(run_dir / "report.json")]
+    code = main([*paths, *_write_population(tmp_path), "--target", "recall_at_5"])
+    assert code == EXIT_INPUT
+    assert "a live query-LLM run is never a gate input" in capsys.readouterr().err
+    assert list(private.rglob("ship-check-*.json")) == []
 
 
 def test_module_exposes_the_default_resamples():

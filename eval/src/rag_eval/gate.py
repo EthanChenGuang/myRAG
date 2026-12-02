@@ -29,7 +29,14 @@ EXIT_ABSOLUTE = 11
 EXIT_COMPOSITION = 12
 EXIT_INTERNAL = 70
 RE_RECORD_HINT = "re-record the baseline: npm run eval:baseline"
+# Written by a live query-LLM run (eval/harness/live-query-llm.mts, plan 06-47); a report next to it is never gated.
+LIVE_QUERY_LLM_USAGE_FILE = "query-llm-usage.json"
+LIVE_QUERY_LLM_REFUSAL = "a live query-LLM run is never a gate input"
 NO_BASELINE_NOTE = "(not gated: no baseline)"
+
+
+def is_live_query_llm_report(report_path: Path) -> bool:
+    return (report_path.parent / LIVE_QUERY_LLM_USAGE_FILE).exists()
 
 
 def _report_slices(report: EvalReport) -> dict[str, SliceMetrics]:
@@ -840,6 +847,10 @@ def _main(argv: list[str] | None = None) -> int:
         except ValueError as exc:
             print(f"error: --gates-report-only: {exc}", file=sys.stderr)
             return EXIT_MISMATCH
+
+    if is_live_query_llm_report(resolve_cli_path(args.report)):
+        print(f"error: {LIVE_QUERY_LLM_REFUSAL}", file=sys.stderr)
+        return EXIT_MISMATCH
 
     try:
         report = EvalReport.model_validate_json(_read(resolve_cli_path(args.report)))

@@ -1109,7 +1109,8 @@ export function runConfigHashInput(parts: RunConfigHashParts): Record<string, un
     ...(parts.envOverlay ? { env_overlay: parts.envOverlay } : {}),
     // A pgvector run keeps its hash; an external run's hash names the implementation it measured.
     ...(parts.backendSnapshot.backend !== 'pgvector' ? { backend_snapshot: parts.backendSnapshot } : {}),
-    // A-14: a live query-LLM run never shares a hash with a fixture run, so it can never be gated against one.
+    // A-14: a live query-LLM run never shares a hash with a fixture run. The hash refuses nothing; the gate readers
+    // (rag_eval gate, ship_check, phase_compare, baseline) refuse a report next to query-llm-usage.json.
     ...(parts.liveQueryLlmModel ? { query_llm: { mode: 'live', model: parts.liveQueryLlmModel } } : {}),
   };
 }
