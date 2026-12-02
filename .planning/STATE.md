@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + exec/06.2-gap); 865/934 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-01T21:59:01.111Z"
-state_head: 60fbc76d1900e24e8dd24fbfc4909e6509c99714
+last_updated: "2026-12-02T13:41:31.649Z"
+state_head: d89464e488d82f5991631edca5316f00605938ee
 progress:
-  total_phases: 27
+  total_phases: 28
   completed_phases: 14
   total_plans: 934
   completed_plans: 865
@@ -255,6 +255,7 @@ None yet.
 - Phase 5.1.1 inserted after Phase 5.1: Feedback loop + real domain test set (pulls EVAL-16/EVAL-17 forward): thumbs, failed-query mining into dictionary, training data and golden set
 - Phase 6.1 inserted after Phase 6: Embedding fine-tuning: synthetic queries, filtering, hard negatives, MNRL, document-level split, re-embed + profile switch
 - Phase 05.4 inserted after Phase 5: Prompt Injection Defense Layer 2: red-team gate registered per technique, existing switches as arms, carrier-aware rules, optional semantic detector (owner decision 2026-11-28) (URGENT)
+- Phase 8 added: Python Retrieval Service: optional POST /v1/retrieve in rag-sidecar behind a runtime switch (default ts), parity with TS v2 and latency in budget at each of 5 stages (owner brief 2026-12-02)
 
 ## Deferred Items
 

@@ -44,6 +44,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 6.2: Query Layer Additions** (INSERTED) - Complete decomposition, per-sub-question filters, comparison answers, translation glossary, query-language confidence, voice cross-language, speculative retrieval and Auto model routing behind switches
 - [ ] **Phase 6.3: Source Deletion Sync & Purge** (INSERTED) - Change-feed deletions, scheduled reconciliation with alerts, purge across every store, source-of-truth recheck at retrieval, SharePoint/OneDrive connector
 - [ ] **Phase 7: External Backends & Release Defaults** - Weaviate and Qdrant synced from Supabase behind tenant canaries; a full regression sets the defaults; Config UI and docs complete
+- [ ] **Phase 8: Python Retrieval Service** - Optional Python runtime for the retrieval v2 core in `rag-sidecar` (`POST /v1/retrieve`, switch `RAG_RETRIEVAL_RUNTIME=ts|python`, default `ts`, automatic fallback to TS v2 marked degraded); five stages, each gated by parity with TS v2 and per-stage latency within budget; TS v2 stays
 
 ## Phase Details
 
@@ -1016,3 +1017,20 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
 | 6.2. Query Layer Additions (INSERTED) | 47/48 | In Progress — 1 without SUMMARY (06.2-33); 06.2-13 in train 60 | - |
 | 6.3. Source Deletion Sync & Purge (INSERTED) | 27/29 | In Progress — 2 without SUMMARY (06.3-25, 06.3-26); 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |
 | 7. External Backends & Release Defaults | 53/56 | In Progress — 3 without SUMMARY (07-32, 33, 50); 07-22, 23, 26, 29 retired and 07-56 closed (quick/plan-reconcile, train 60) | - |
+
+### Phase 8: Python Retrieval Service
+
+**Goal:** The core of retrieval v2 can run in Python inside `rag-sidecar` as an optional retrieval service (`POST /v1/retrieve`), selected by a new switch whose default (`ts`) reproduces today's behaviour byte for byte. Next.js keeps tenant resolution, streaming chat, generation and citations. The phase proves, stage by stage, that the Python runtime returns the same results as TS v2 and stays within the latency budgets; it does not aim for higher scores. TS v2 is kept and both runtimes are held equal by eval. Source: owner brief 2026-12-02 (`handoff/briefs/python-retrieval-migration.md` on `ops/orchestrator-briefs`).
+**Requirements**: PYR-01 (stage 1: non-production Python dense-only retriever on the fixture tenant, RagTrace, zero per-item differences against TS v2 all-off, per-stage latency), PYR-02 (stage 2: Pydantic contracts for retrieve request, result and signed tenant token, generated Zod, CI parity, boundary rules for the Python path), PYR-03 (stage 3: Python query rewriting behind the same QueryTransformer contract, concurrent transform group, fixture parity), PYR-04 (stage 4: lexical/BM25 with the ts_rank_cd ladder, RRF, rerank, refusal; `/v1/retrieve` and the switch, default off, chat and embed only, TS fallback marked degraded), PYR-05 (stage 5: live latency against `eval/config/latency-budgets.json`, `rag_eval.ship_check`, owner decision on scope)
+**Depends on:** Phase 7 (and the shipped Phase 2, 4, 4.4 and 6 contracts it mirrors)
+**Success Criteria** (what must be TRUE):
+  1. Stage 1: a Python retriever calls `hybrid_search_chunks` (dense leg only) for the fixed fixture tenant on the in-process fixture database, emits a `RagTrace`, and `rag_eval.phase_compare` against TS v2 with every sub-switch off shows zero per-item differences, with per-stage latency reported. No production system is touched. The owner confirms the report before stage 2 starts.
+  2. Stage 2: retrieve request, result and the signed tenant token are Pydantic v2 models with generated Zod schemas and a CI parity check; `scripts/ci/check-rag-boundary.mjs` has explicit rules for the Python retrieval path; the token is short-lived, signed by Next.js and is the only tenant input Python accepts.
+  3. Stage 3: Python condense, expand, decompose, translate and HyDE run behind the same `QueryTransformer` contract, concurrently, and fixtures show the same query plans as the TS implementation; the migrate-or-not decisions for query_gate, protected words, glossary and semantic cache are recorded.
+  4. Stage 4: with `RAG_RETRIEVAL_RUNTIME=python` chat and embedded chat retrieve through `/v1/retrieve` with results equal to TS v2 on the fixture comparison; a Python failure or timeout falls back to TS v2 and marks the trace degraded; with the switch at its default nothing changes (paired differences zero); voice, legacy, ingestion, generation and SQL are untouched.
+  5. Stage 5: live per-stage latency is measured against `eval/config/latency-budgets.json` and `rag_eval.ship_check` has run; the owner decides whether to widen the scope. No default is flipped without the ship check and the owner's signature.
+  6. Every production-affecting action (sidecar deploy, Vercel variables, turning the switch on) happened only after a blocking owner checkpoint; the sidecar host platform and region were chosen by the owner before stage 4.
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 8 to break down)
