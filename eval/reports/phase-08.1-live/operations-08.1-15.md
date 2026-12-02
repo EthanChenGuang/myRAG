@@ -507,3 +507,5 @@ Download of the 386 PDFs of the drawn subset from the agency's public open-data 
 | 2026-12-01T23:39:49Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-input/tools.tar.gz.part00 | e8d4090ce5f7c948523565a8c877e724e1a034460899da49d520b6f4e906a070 | 200 |
 | 2026-12-02T12:17:33Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-input-p32/tools.tar.gz.part00 | 0d5644895e0c5622ab26040ee9222947e4e876d39f27d0e59aa491a82557574e | 200 |
 | 2026-12-02T12:17:34Z | POST | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-input-p32/SHA256SUMS | 92258de9f7e2828ea24d6dd06743b01d8688c55bd0a580975a29c7d6b387f660 | 200 |
+
+Host line (paragraph 32), pod o5q4xm47oyaxnz, zero-shot evaluate started 2026-12-02T12:52:45Z: `[Finetune] evaluate device=cuda`; nvidia-smi at 12:53:30Z: GPU 100 %, 2813 MiB.
