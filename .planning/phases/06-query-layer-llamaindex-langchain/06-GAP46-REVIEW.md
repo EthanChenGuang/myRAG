@@ -194,3 +194,23 @@ A live run in which the model writes those sub-questions in zh (the input's scri
 _Reviewed: 2026-12-02T18:55:00Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
+
+## Fixes applied
+
+Applied on 2026-12-02 on branch `exec/06-gap-46`, in the main checkout (no worktree), one commit per finding. No network call to a model host, no live database, no switch default changed.
+
+| Finding | Outcome | Commit |
+| --- | --- | --- |
+| WR-03 | fixed | `7f572e7e` |
+| WR-04 | fixed | `362b932f` |
+| WR-02 | fixed (prereg markdown only) | `fe8cc5be` |
+| CR-01 | not fixed in code (owner question); 06-49 SUMMARY corrected | `919e226b` |
+| WR-01 | skipped: not in this fix run's scope; it follows the owner's CR-01 decision | none |
+| IN-01 to IN-07 | skipped: Info, not in this fix run's scope | none |
+
+- **WR-03:** `rag_eval.gate`, `rag_eval.ship_check` (either side) and `rag_eval.phase_compare` (schema-3 arm reports, the only path that reads report files it did not produce) exit 2 with `a live query-LLM run is never a gate input` when the report's directory holds `query-llm-usage.json`. The constant and the check (`LIVE_QUERY_LLM_USAGE_FILE`, `is_live_query_llm_report`) live in `gate.py`; `baseline.py` keeps its own refusal unchanged. The `run-eval.mts` comment now says the hash marker refuses nothing. Tests: `test_gate.py`, `test_ship_check.py` (both sides), `test_phase_compare.py`. A marker inside `report.json` (so a copied report is still refused) was not added.
+- **WR-04:** `runEval` calls `clearStaleRunFiles(outDir)` right after creating the out directory, for every run: it unlinks `report.json`, `gate.json`, `traces.jsonl`, `query-llm-calls.jsonl` and `query-llm-usage.json` when they are regular files or links, and leaves directories and every other file. `report.md` and `gate.md` are not in the list. Tests in `tests/rag-db/eval-live-query-llm.test.mts`: the helper (named files only, a directory of that name stays), a non-live run removing stale live files, and the cap-reached child run with a stale `report.json` and `gate.json` seeded. AGENTS.md's live-run line names `--out eval/out/<name>`; `gen-pipeline-doc --check` passes.
+- **WR-02:** section 6 of `eval/decisions/06-query-timeouts-prereg.md` now plans 214 calls per transform (3 warm-up plus `ceil(200/0.95)` = 211; 71 zh, 71 en, 72 it items; condense cycled to 214), with a dated "Amendment (before any measurement)" note stating that no `dub1` number exists. `query-timeout-rule.mts` and `query-llm-stats.mts` are unchanged; their sha256 values match section 8. Follow-up: `06-52-PLAN.md` still states 203 calls per transform, 812 planned calls and checks `length == 203` / `requests=812`; it needs the same update (856 calls, under its 900-call cap) before 06-52 runs.
+- **CR-01:** `post-checks.ts` unchanged. `06-49-SUMMARY.md` no longer claims that real drift is always dropped and has a "Known issue (review CR-01, open owner question)" paragraph with the repro and the trade-off against `zh-scoped-compound-004..006`. The layer is off by default, so production is unaffected.
+
+Verification: `uv run --directory eval python -m pytest tests/test_gate.py tests/test_ship_check.py tests/test_phase_compare.py tests/test_baseline.py` 258 passed; `npx vitest run tests/rag/query/` 924 passed (55 files); `node --import tsx --test tests/rag-db/eval-live-query-llm.test.mts tests/rag-db/eval-query-layer-overlay.test.mts` 35 passed; `npx tsc --noEmit -p tsconfig.json` exit 0; `node scripts/rag/gen-pipeline-doc.mjs --check` ok; sha256 of both frozen files matches section 8. All of it ran in the main checkout.
