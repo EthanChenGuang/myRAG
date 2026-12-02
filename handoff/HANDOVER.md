@@ -30,6 +30,7 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | Parent-child status | ops/parent-child-status | (session_01X342sjNwjiz74sSMnKjj1J) | $0 per-site table; awaiting report |
 | Docling sidecar prod | plan/docling-sidecar-prod | (new) | planning session_01X342shFirg6m2sotUspwTY (opus); owner decides host/monthly budget/sites |
 | Docling Q&A | — | session_01X342skJ556Dzour8845yfu | owner talks there directly |
+| Migrations 0428/0927/1018 | — | session_01X342si6DPCrLn3LhoP7naW | STUCK on permission prompt since 12-02 09:56Z; nothing applied; owner approve or re-dispatch |
 | Medical latency | ops/medical-latency | 237094c4 | closed |
 
 main = 7417cc15 (train 62). Unmerged branches above need a merge train (CI green, merge commit) before STATE.md/ROADMAP.md on main are current; branches deliberately do not update STATE.md.

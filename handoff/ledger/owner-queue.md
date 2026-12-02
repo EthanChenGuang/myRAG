@@ -67,3 +67,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - 2026-12-02 OWNER DECISION (verbatim, orchestrator session): 「阶段 2 通过；确认令牌租户规则；阶段 3：TS 保留、纯 httpx」 → relayed to Phase 8 executor session_01X342sjYJZ1rWZbLiV659Ge (stage 3 / 08-12 onward, free work).
 - 2026-12-02 OWNER (verbatim): golden review — 「我建议选两个 Anthropic 的模型…另外再选一个别的别家的模型，这样的话费用能够降到最低。你再重新评估一下。」 → re-estimate sent to session_01X342siV1qN7jaknQ1LExnr.
 - 2026-12-02 23:52Z OWNER REQUEST (verbatim): 「想让线上也能解析 PDF，需要部署 Docling 侧车并配上 RAG_SIDECAR_URL、RAG_SIDECAR_SECRET。这属于改配置，请找调度会话安排。」 → planning session_01X342shttkJh9WMhd4nYzuM (plan/docling-sidecar-prod, fable, planning only).
+- 2026-12-03 PENDING OWNER: migrations 0428/0927/1018 on medical (+PROD 0927 after compat check) still NOT applied — session_01X342si6DPCrLn3LhoP7naW stuck on a permission prompt since 12-02 09:56Z. Owner: approve there, or say 「重开迁移会话」.
