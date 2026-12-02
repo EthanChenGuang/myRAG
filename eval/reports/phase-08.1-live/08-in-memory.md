@@ -194,3 +194,12 @@ MEMORY step 14 owner start: 2026-12-02
 MEMORY step 14 actual: $0.44
 
 The actual is the provider's reported tokens of the 266 requests (8838821) times the unit price; the reranked lists and timings are kept privately until the lines of step 11 stand.
+
+Amendment paragraph 36 was put in force from the owner's word of 2026-12-02, about 15:15Z (original words: "C-T 改为相对上限：慢端不超过默认模型，写段落后再跑第 11 步"); the registration in force from then on (R0-3):
+
+gates commit: 8cda8706cda8e4675831bac4f286465e46fd4f09
+
+Before the sheet of step 11, the check of G22-1 as paragraph 35 places it here: a comparison of private lists with no call. The bundle of plan 08.1-15 (run ft-20261201T073024Z-259f64; the fine-tune record holds its `train-role check:` line) and the tuned model are already in the session's private directory, so the free reads of label CLOSING, step 3 (`ft-list`) and step 6 (`ft-model`), are not needed and were not made. The bundle's train-split documents were matched to the eval tenant's documents by normalised chunk text (284 of 284 matched, all of them in the TRAIN list) and compared by file name with the VERDICT and SELECT lists and by document with the evidence documents of the 320 items of the selection population (92 documents).
+
+leakage check: training documents=284 in VERDICT=0 in SELECT=0 evidence documents of the selection population=0
+leakage: none found
