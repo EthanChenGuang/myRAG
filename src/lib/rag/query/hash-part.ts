@@ -11,7 +11,8 @@ import llamaindexFusion from './prompts/llamaindex.fusion.v1.json';
 import llamaindexHydeEn from './prompts/llamaindex.hyde.en.v1.json';
 import llamaindexHydeIt from './prompts/llamaindex.hyde.it.v1.json';
 import llamaindexHydeZh from './prompts/llamaindex.hyde.zh.v1.json';
-import llamaindexSubq from './prompts/llamaindex.subq.v1.json';
+import llamaindexSubq from './prompts/llamaindex.subq.v2.json';
+import sharedDecomposeRules from './prompts/shared.decompose-rules.v1.json';
 import sharedSubqFilters from './prompts/shared.subq-filters.v2.json';
 import sharedSuffix from './prompts/shared.suffix.v1.json';
 import sharedTerminology from './prompts/shared.terminology.v1.json';
@@ -37,6 +38,7 @@ const PROMPT_FILES: ReadonlyArray<{ id: string; version: number }> = [
   llamaindexHydeIt,
   llamaindexHydeZh,
   llamaindexSubq,
+  sharedDecomposeRules,
   sharedSuffix,
   sharedTranslate,
 ];

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { SubQuestionsSchema } from '@/lib/rag-eval/contracts.generated';
 import type { QueryLlm, QueryLlmRequest } from '@/lib/rag/query/llm';
 import { finishDecompose, nativeDecompose } from '@/lib/rag/query/llamaindex/decompose';
-import subqPrompt from '@/lib/rag/query/prompts/llamaindex.subq.v1.json';
+import subqPrompt from '@/lib/rag/query/prompts/llamaindex.subq.v2.json';
 import { loadPrompt, renderDecomposeRules } from '@/lib/rag/query/prompts/render';
 import { createFakeQueryLlm, type FakeQueryLlmEntry } from '../../../eval/harness/fake-query-llm.mts';
 

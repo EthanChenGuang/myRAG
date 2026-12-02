@@ -11,7 +11,7 @@ import type { DecomposeResult, SubqFilterContext } from '@/lib/rag/query/llamain
 import type { QueryLlmRequest } from '@/lib/rag/query/llm';
 import { buildQueryPlan } from '@/lib/rag/query/plan';
 import { loadPrompt, renderDecomposeRules, renderPrompt } from '@/lib/rag/query/prompts/render';
-import subqPrompt from '@/lib/rag/query/prompts/llamaindex.subq.v1.json';
+import subqPrompt from '@/lib/rag/query/prompts/llamaindex.subq.v2.json';
 import langchainDecomposePrompt from '@/lib/rag/query/prompts/langchain.decompose.v1.json';
 import { needsRewrite } from '@/lib/rag/query/rewrite-gate';
 import { subqFilterContextFor } from '@/lib/rag/query/run-layer';
