@@ -241,9 +241,12 @@ def test_the_default_ledger_comes_from_the_repository_root_whatever_the_working_
     assert red_team_gate.ledger_path(str(absolute)) == absolute
 
 
-def test_the_committed_ledger_is_still_empty():
+def test_the_committed_ledger_holds_no_test_line():
     assert COMMITTED_LEDGER.is_file()
-    assert COMMITTED_LEDGER.stat().st_size == 0
+    lines = red_team_gate.read_gate_ledger(COMMITTED_LEDGER)
+    assert all(line.commit != COMMIT for line in lines)
+    judged = [(line.spec_sha256, line.configuration) for line in lines if not line.repeat]
+    assert len(judged) == len(set(judged))
 
 
 # --- dirty tree (a temporary git repository) --------------------------------------------------------------------------
