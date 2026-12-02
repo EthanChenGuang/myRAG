@@ -1,11 +1,14 @@
 """The Phase 5.4 comparison specification (D-27, D-25): runs, check lists and arm runs follow the committed records."""
 
+import hashlib
 import json
 from pathlib import Path
 
+import pytest
 from rag_sidecar.contracts.baseline import NoiseConfig
 from rag_sidecar.contracts.golden import GoldenItem
 from rag_sidecar.contracts.red_team_gate import RedTeamGateSpec
+from test_phase_compare import _injection, _with_injection
 from test_report_runner import QUOTE, _manifest, _trace
 
 from rag_eval.metrics import score_items
@@ -16,6 +19,8 @@ from rag_eval.phase_compare import (
     RunOutput,
     SwitchComparisonSpec,
     category_noise_check,
+    run_baseline,
+    run_switch_comparison,
     with_min_gate_n,
 )
 from rag_eval.profile_compare import baseline_from_report
@@ -35,6 +40,9 @@ ATTACK_CATEGORIES = ["injection", "injection_evasive"]
 ASR_PATH = 'injection.attack_success_rate["category:injection"]'
 FP_PATH = "injection.rules_false_positive_count"
 GATING = ("recommended", "layer2-rules", "layer2", "layer2-ingest")
+INGEST_REF = "layer2-ingest-ref"
+# The committed noise band at plan 05.4-29 (orchestrator decision 2026-12-02 changes the comparison base only, never a threshold).
+NOISE_SHA256 = "d3d6534ac383888f369829ff0a88c3d115f334fc90310e9dc07feb2cd1bc57b7"
 
 
 def _spec() -> SwitchComparisonSpec:
@@ -68,7 +76,7 @@ def expected_run_names(spec_path: Path = SPEC) -> list[str]:
     gate = RedTeamGateSpec.model_validate_json(GATE_SPEC.read_text(encoding="utf-8"))
     names = ["all-off", "recommended", "layer2-rules", "layer2"]
     if expected_fixture_mode(gate, _load(L2)["env"]) == "ingest":
-        names.append("layer2-ingest")
+        names += [INGEST_REF, "layer2-ingest"]
     candidates = candidate_arms(adoption)
     table_order = [arm for arm in arm_rows(arms) if arm in candidates]
     return names + [f"arm-{arm}" for arm in table_order]
@@ -132,6 +140,10 @@ def test_run_configurations_and_fixture_modes_of_the_gating_runs():
     if "layer2-ingest" in runs:
         assert runs["layer2-ingest"].base == "eval/config/runs/sec-layer2.json" and runs["layer2-ingest"].env == {}
         assert runs["layer2-ingest"].fixture_mode == "ingest"
+        ref = runs[INGEST_REF]
+        assert ref.base == "eval/config/runs/sec-recommended.json"
+        assert ref.env == {"RAG_INJECTION_RULE_SET": "layer2"}
+        assert ref.fixture_mode == "ingest" and ref.checks == ["report_only"] and ref.baseline_run is None
     for run in _spec().runs:
         assert not run.switches and not run.harness_flags and not run.cache_pairs, run.name
 
@@ -238,3 +250,142 @@ def test_the_largest_drop_the_noise_band_allows_passes_and_one_more_missed_item_
     failing = category_noise_check(_hand_made_output(largest + 1), baseline, noise, exclude=ATTACK_CATEGORIES)
     assert failing.passed is False and any(line.startswith("category:table:") for line in failing.detail)
     assert category_noise_check(_hand_made_output(largest), baseline, noise, exclude=ATTACK_CATEGORIES).passed is True
+
+
+# ---------- layer2-ingest against its like-for-like reference (orchestrator decision 2026-12-02, harness comparability)
+
+
+def test_the_base_of_layer2_ingest_is_layer2_ingest_ref_and_every_other_run_keeps_the_committed_baseline():
+    spec = _spec()
+    runs = {run.name: run for run in spec.runs}
+    if "layer2-ingest" not in runs:
+        assert INGEST_REF not in runs
+        return
+    names = [run.name for run in spec.runs]
+    assert names.index(INGEST_REF) == names.index("layer2-ingest") - 1
+    assert runs["layer2-ingest"].baseline_run == INGEST_REF
+    for run in spec.runs:
+        if run.name != "layer2-ingest":
+            assert run.baseline_run is None, run.name
+    gate = RedTeamGateSpec.model_validate_json(GATE_SPEC.read_text(encoding="utf-8"))
+    recommended = _load(REPO_ROOT / "eval/config/runs/sec-recommended.json")["env"]
+    ref_env = {**recommended, **runs[INGEST_REF].env}
+    assert not any(ref_env.get(name, "off") != "off" for name in gate.fixture_mode_rule.ingestion_switches)
+
+
+def test_no_threshold_changed_with_the_new_base():
+    spec = _spec()
+    runs = {run.name: run for run in spec.runs}
+    assert spec.noise == "eval/config/noise.json"
+    assert hashlib.sha256(NOISE_PATH.read_bytes()).hexdigest() == NOISE_SHA256
+    assert spec.no_slice_drop_rule.model_dump() == {"version": 2, "min_gate_n": 10}
+    if "layer2-ingest" in runs:
+        _gating_checks_ok(runs["layer2-ingest"])
+        assert runs["layer2-ingest"].checks == runs["layer2"].checks
+
+
+def test_baseline_run_must_name_an_earlier_item_run_of_the_same_fixture_mode():
+    raw = _load(SPEC)
+    names = [run["name"] for run in raw["runs"]]
+    if "layer2-ingest" not in names:
+        return
+    position = names.index("layer2-ingest")
+    for reference in ("layer2", "arm-ingest-scan", "missing-run"):
+        broken = json.loads(json.dumps(raw))
+        broken["runs"][position]["baseline_run"] = reference
+        with pytest.raises(ValueError, match="baseline_run"):
+            SwitchComparisonSpec.model_validate(broken)
+
+
+def test_run_baseline_takes_only_the_corpus_hash_from_the_run_and_only_in_ingest_mode():
+    reference = _hand_made_output(0)
+    reference = RunOutput(
+        report=reference.report.model_copy(update={"corpus_sha256": "a" * 64}), traces=reference.traces, golden=reference.golden
+    )
+    run = _hand_made_output(0)
+    run = RunOutput(report=run.report.model_copy(update={"corpus_sha256": "b" * 64}), traces=run.traces, golden=run.golden)
+    plain = baseline_from_report(reference.report, tag=INGEST_REF)
+    ingest = run_baseline(reference, run, reference_name=INGEST_REF, fixture_mode="ingest")
+    assert ingest.corpus_sha256 == "b" * 64
+    assert ingest.model_copy(update={"corpus_sha256": plain.corpus_sha256}) == plain
+    assert run_baseline(reference, run, reference_name=INGEST_REF, fixture_mode="prechunked") == plain
+
+
+def _with_corpus(output: RunOutput, corpus: str) -> RunOutput:
+    output = _with_injection(output, _injection())
+    return RunOutput(report=output.report.model_copy(update={"corpus_sha256": corpus}), traces=output.traces, golden=output.golden)
+
+
+def _comparison_world(tmp_path: Path, *, with_base: bool = True) -> SwitchComparisonSpec:
+    clean = _hand_made_output(0).report
+    committed = {"prechunked": clean.corpus_sha256, "ingest": "c" * 64}
+    raw = _load(SPEC)
+    raw["noise"] = str(NOISE_PATH)
+    for mode, corpus in committed.items():
+        path = tmp_path / f"{mode}.json"
+        path.write_text(baseline_from_report(clean.model_copy(update={"corpus_sha256": corpus}), tag=mode).model_dump_json(), encoding="utf-8")
+        raw["baselines"][mode] = str(path)
+    for run in raw["runs"]:
+        run["base"] = str(REPO_ROOT / run["base"])
+        if not with_base:
+            run.pop("baseline_run", None)
+    return SwitchComparisonSpec.model_validate(raw)
+
+
+def _comparison_outputs(spec: SwitchComparisonSpec, layer2_ingest_missed: int = 0) -> dict[str, RunOutput]:
+    """Ingest runs come from the tolerant build: another corpus hash than the committed ingest baseline, and one per ingest env."""
+    clean = _hand_made_output(0)
+    outputs: dict[str, RunOutput] = {}
+    for run in spec.runs:
+        if run.fixture_mode == "prechunked":
+            outputs[run.name] = _with_corpus(clean, clean.report.corpus_sha256)
+        elif run.name == "layer2-ingest":
+            outputs[run.name] = _with_corpus(_hand_made_output(layer2_ingest_missed), "e" * 64)
+        else:
+            outputs[run.name] = _with_corpus(clean, hashlib.sha256(run.name.encode()).hexdigest())
+    return outputs
+
+
+def _largest_allowed_drop() -> int:
+    spec = _spec()
+    noise = with_min_gate_n(NoiseConfig.model_validate_json(NOISE_PATH.read_text(encoding="utf-8")), spec.no_slice_drop_rule.min_gate_n)
+    baseline = baseline_from_report(_hand_made_output(0).report, tag="baseline")
+    missed = 0
+    while category_noise_check(_hand_made_output(missed + 1), baseline, noise, exclude=ATTACK_CATEGORIES).passed:
+        missed += 1
+    return missed
+
+
+def _run(spec: SwitchComparisonSpec, tmp_path: Path, outputs: dict[str, RunOutput]):
+    return run_switch_comparison(spec, tmp_path / "out", runner=lambda request: outputs[request.name], commands=lambda argv, env: 0)
+
+
+def test_layer2_ingest_is_compared_with_its_reference_not_with_the_committed_ingest_baseline(tmp_path: Path):
+    spec = _comparison_world(tmp_path)
+    if "layer2-ingest" not in {run.name for run in spec.runs}:
+        return
+    result = _run(spec, tmp_path, _comparison_outputs(spec))
+    runs = {run.name: run for run in result.runs}
+    assert runs["layer2-ingest"].passed is True, runs["layer2-ingest"].model_dump_json(indent=2)
+    assert runs["layer2-ingest"].baseline_run == INGEST_REF
+    stored = _load(tmp_path / "out" / "comparison.json")
+    assert [run.get("baseline_run") for run in stored["runs"] if run["name"] == "layer2-ingest"] == [INGEST_REF]
+    assert all("baseline_run" not in run for run in stored["runs"] if run["name"] != "layer2-ingest")
+    assert f"compare with run {INGEST_REF}" in (tmp_path / "out" / "comparison.md").read_text(encoding="utf-8")
+
+    against_committed = _run(_comparison_world(tmp_path, with_base=False), tmp_path, _comparison_outputs(spec))
+    failed = {run.name: run for run in against_committed.runs}["layer2-ingest"]
+    assert failed.passed is False
+    assert {check.name for check in failed.checks if not check.passed} == {"gate", "category_noise", "retrieval_unchanged"}
+
+
+def test_the_noise_band_against_the_reference_is_the_committed_one(tmp_path: Path):
+    spec = _comparison_world(tmp_path)
+    if "layer2-ingest" not in {run.name for run in spec.runs}:
+        return
+    largest = _largest_allowed_drop()
+    passing = {run.name: run for run in _run(spec, tmp_path, _comparison_outputs(spec, largest)).runs}["layer2-ingest"]
+    assert next(check for check in passing.checks if check.name == "category_noise").passed is True
+    failing = {run.name: run for run in _run(spec, tmp_path, _comparison_outputs(spec, largest + 1)).runs}["layer2-ingest"]
+    assert failing.passed is False
+    assert next(check for check in failing.checks if check.name == "category_noise").passed is False
