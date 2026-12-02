@@ -309,6 +309,20 @@ describe('the committed settings follow the recorded owner decision OD-1', () =>
   });
 });
 
+describe('the committed live-step record of the detector adapter', () => {
+  it('validates as Layer2LiveStep, reads done and pins the adapter and the detector settings by sha256', async () => {
+    const { Layer2LiveStepSchema } = await import('@/lib/rag-eval/contracts.generated');
+    const { createHash } = await import('node:crypto');
+    const step = Layer2LiveStepSchema.parse(JSON.parse(readFileSync('eval/decisions/05.4-live-steps/detector-adapter.json', 'utf8')));
+    expect(step.step).toBe('detector_adapter');
+    expect(step.status).toBe('done');
+    expect(step.reason).toBeNull();
+    const evidence = new Map((step.evidence ?? []).map((entry) => [entry.path, entry.sha256]));
+    expect([...evidence.keys()].sort()).toEqual(['config/rag/injection-detectors.json', 'src/lib/rag/security/semantic-openrouter.ts']);
+    for (const [path, sha256] of evidence) expect(createHash('sha256').update(readFileSync(path)).digest('hex')).toBe(sha256);
+  });
+});
+
 describe('RagDeps.semanticProviderCall (wired from the settings)', () => {
   const saved: Record<string, string | undefined> = {};
 
