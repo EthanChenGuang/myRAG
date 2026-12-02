@@ -1373,3 +1373,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 21:49Z created owner Q&A session session_01X342skJ556Dzour8845yfu (Docling parsing + chunking, read-only, opus).
 - 2026-12-02 22:05Z 06 planner alignment b05df427; eval/out check defect found (fix commit pending); A-22 Amendment 3 to be recorded in 06-CONTEXT; executor told to merge b05df427 and wait for eval/out fix before 06-58 checks.
 - 2026-12-02 22:16Z 06 planner d1615b49 (A-22 recorded; eval/out checks scoped); executor told to merge it.
+- 2026-12-02 22:16Z Phase 8 stage 2 STOP (08-11): gate PASS; 571/571 equal; review 0 blockers, 4 warnings fixed; branch @ 99ed0044. Owner: confirm WR-02 token claim rules; 08-12 stage-3 decisions.

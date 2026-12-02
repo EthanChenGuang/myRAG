@@ -21,7 +21,7 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 |---|---|---|---|
 | 08.1 embedder screen (plans 21+23) | exec/08.1-embed-screen | 08f73686 | DONE: challenger none; $4.17 spent; summary written; merge with 08.1 train |
 | 08.1 medical re-import 35 files | exec/medical-reimport-35 | (session) | 1022 applied on medical; Large since 19:53Z, hard stop ~00:23Z back to Micro |
-| Phase 8 Python retrieval | exec/08-python-retrieval | 40bf7c81 | stage 1 approved; stage 2 (08-08/10 → 08-09 → 08-11 STOP) running; 08-07 = body-hash; gitignore fix |
+| Phase 8 Python retrieval | exec/08-python-retrieval | 99ed0044 | stages 1-2 done (gate PASS); waiting owner: stage-2 approve, WR-02 claim rules, 08-12 decisions |
 | 05.4 injection defense L2 | exec/05.4 | 9be5df7b+ | plan 30 PASSED; 31 declined, 32 running; 33 adapter next; 34 needs spend approval |
 | 06 gap after 06-46 | exec/06-gap-46 (+ plan/06-gap-46b) | f3ed3e0c / 281565a7 | 06-57 executing; planner adding G3 metric switch (A-19) + zh-digit resolver plan (A-20); then 06-50 start words |
 | 06-46 measurement | exec/06-46 | d6d7c467 | done, SUMMARY only, not merged |
