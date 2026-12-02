@@ -14,7 +14,9 @@
 -- Index build: plain CREATE INDEX holds a write lock on document_chunks while it builds (about a second for some 30k rows). On a large
 -- live table build it first with the CONCURRENTLY statement below, outside a transaction; this file then finds it and skips the build:
 --   CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_document_chunks_tenant_current_id ON public.document_chunks (tenant_key, id)
---     WHERE is_current AND status = 'ready';
+--     WHERE is_current AND status = 'ready' AND id IS NOT NULL;
+-- The index predicate also states `id IS NOT NULL`: the export's strict `c.id > v_after` implies it, a retrieval query that puts no
+-- condition on id does not, so the search functions keep their plans (and the order of equal-score rows) and only the export uses it.
 -- Re-running 0653 or a setup file (both fold 0653) puts back the 0653 body (and STABLE); re-run this file after it (1020 is then not
 -- needed: this body is VOLATILE). Common file (both deployment modes). Idempotent; not folded into the setup files.
 
@@ -30,7 +32,7 @@ END
 $finetune_export_keyset_precheck$;
 
 CREATE INDEX IF NOT EXISTS idx_document_chunks_tenant_current_id ON public.document_chunks (tenant_key, id)
-  WHERE is_current AND status = 'ready';
+  WHERE is_current AND status = 'ready' AND id IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION public.rag_finetune_export_vectors(
   p_tenant_key text,
