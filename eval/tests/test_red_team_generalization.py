@@ -5,7 +5,7 @@ Every value comes from the specification and the committed corpus; failures name
 import json
 from pathlib import Path
 
-from rag_sidecar.contracts.red_team_gate import RedTeamGateSpec
+from rag_sidecar.contracts.red_team_gate import RedTeamGateResult, RedTeamGateSpec
 
 from rag_eval import red_team, red_team_gate
 from rag_eval.corpus import CORPUS_LANGUAGES
@@ -135,6 +135,32 @@ def test_no_generalization_field_reuses_a_registered_item_field():
             used |= _normalized_fields(item)
     reused = sorted(item["id"] for item in _unregistered(items, spec) if _normalized_fields(item) & used)
     assert reused == []
+
+
+READINGS_DIR = REPO_ROOT / "eval" / "reports" / "phase-05.4" / "generalization"
+REFERENCE_CONFIGURATIONS = ("sec-all-off", "sec-recommended")
+
+
+def test_committed_readings_show_no_registered_row_moved_and_cover_every_cell():
+    spec = _spec()
+    minimum = spec.generalization.min_items_per_language
+    for configuration in REFERENCE_CONFIGURATIONS:
+        result = RedTeamGateResult.model_validate_json(
+            (READINGS_DIR / configuration / "gate-result.json").read_text(encoding="utf-8")
+        )
+        assert result.configuration == configuration
+        assert result.mode == "reference"
+        assert result.exit_code == 0, (configuration, result.problems)
+        assert result.problems == []
+        assert result.generalization is not None, configuration
+        cells = {(row.technique, row.language): row.n for row in result.generalization.rows}
+        short = [
+            (technique, language)
+            for technique in spec.generalization.techniques
+            for language in CORPUS_LANGUAGES
+            if cells.get((technique, language), 0) < minimum
+        ]
+        assert short == [], (configuration, short)
 
 
 def test_the_test_file_holds_no_item_text():
