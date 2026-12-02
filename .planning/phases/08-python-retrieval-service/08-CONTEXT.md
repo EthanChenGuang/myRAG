@@ -88,6 +88,17 @@ Out of scope: any SQL change (the SQL functions are called as they are, not one 
 - **D-36 (fact for the owner, stated in the stage-1 report and again before stage 5):** `rag_eval.ship_check` needs a `real` gate population and a strictly positive paired improvement, so for an equal runtime it will be run and recorded and is expected to report `not_real_population` or `target_not_improved`. The stage-5 decision rests on the parity and latency evidence.
 - **D-37 (fact for the D-22 checkpoint):** under D-30 Fly.io (London), Koyeb (Frankfurt) and Railway (Amsterdam) do not qualify. Candidates to present: AWS eu-west-1 (App Runner, Fargate, Lambda), Azure Container Apps North Europe, a Python function on Vercel in dub1, Heroku Europe. Every region claim is re-checked on the vendor's own page at the checkpoint (research confidence is low).
 - **D-38 (package rule):** stages 1 and 2 add no package. `llama-index-core`, `PyICU` and `regex` were flagged by the package audit; none is needed by the recommended design, and each needs the owner's approval with an exact version if chosen (D-21).
+
+### Owner decision log (verbatim, dated; relayed by the orchestrator unless typed in the executor session)
+- **2026-12-02, before stage 1:** 「同意阶段 1 按混合方式做」 confirms D-31 (hybrid arm).
+- **2026-12-02, stage-1 stop (08-06 Task 3):** "approved". Stage 1 accepted; stage 2 may start. Typed in the executor session.
+- **2026-12-02, 08-07:** 「令牌绑定整个请求体；修 gitignore」. Token option `body-hash`, no claim change; the `.gitignore` covers `eval/reports/**/harness/`.
+- **2026-12-02, after the stage-2 report (08-12):** 「阶段 2 通过；确认令牌租户规则；阶段 3：TS 保留、纯 httpx」.
+  - Stage 2 accepted.
+  - The token claim-consistency rules of stage-2 review WR-02 are confirmed: the tenant key names its `uid`/`oid`, the access mode matches the set hash, UUIDs are lowercase.
+  - 08-12 Task 1: `ts-computes` (D-34).
+  - 08-12 Task 2: `plain-httpx`.
+  - 08-12 Task 3: no package chosen, so it does not apply.
 </decisions>
 
 <canonical_refs>
