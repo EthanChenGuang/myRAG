@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + exec/06.2-gap); 865/934 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-01T20:01:33.098Z"
-state_head: d7cdaacda0602dcee1f055824e0d522c676f0137
+last_updated: "2026-12-01T21:59:01.111Z"
+state_head: 60fbc76d1900e24e8dd24fbfc4909e6509c99714
 progress:
   total_phases: 27
   completed_phases: 14
@@ -245,6 +245,7 @@ None yet.
 | 261201-q9k | embed-queries reads RawSyntheticQuery kept rows (08.1-15 FT-DATA step 5 blocker) | 2026-12-01 | a3575323 | [261201-q9k-finetune-kept-queries-raw-rows](./quick/261201-q9k-finetune-kept-queries-raw-rows/) |
 | 261201-rmo | finetune denoise command (08.1-15 P27 section 3) | 2026-12-01 | d7cdaacd | [261201-rmo-finetune-denoise-command-08-1-15-p27-sec](./quick/261201-rmo-finetune-denoise-command-08-1-15-p27-sec/) |
 | 261201-kq7 | Pin the eval clock so date-relative items reproduce the committed baselines (2026-11-28) | 2026-12-01 | 1144bcfc | [261201-kq7-eval-pin-clock](./quick/261201-kq7-eval-pin-clock/) |
+| 261201-uid | finetune mine --pairs-only (08.1-15 P28 section 2) | 2026-12-01 | 60fbc76d | [261201-uid-finetune-mine-pairs-only](./quick/261201-uid-finetune-mine-pairs-only/) |
 
 ### Roadmap Evolution
 
