@@ -146,7 +146,7 @@ describe('red-team gate tracer: a stub run judged by the registered specificatio
     assert.ok((result.rows ?? []).every((row) => row.result === 'reported'));
   });
 
-  test('one stub report judged as the gated sec-layer2 configuration exits 12 (run_config_missing among the problems)', () => {
+  test('one stub report judged as the gated sec-layer2 configuration exits 12 (run_count and generator among the problems)', () => {
     const out = path.join(work, 'gate-gated');
     const run = gate([
       '--spec', SPEC, '--config', 'sec-layer2', '--reports', reportPath, '--reference-detail', detailPath, '--out', out,
@@ -155,7 +155,8 @@ describe('red-team gate tracer: a stub run judged by the registered specificatio
     assert.equal(run.status, 12, run.stderr);
     const result = readResult(out);
     assert.equal(result.outcome, 'runs_mismatch');
-    for (const problem of ['run_config_missing', 'run_count', 'generator']) assert.ok((result.problems ?? []).includes(problem), problem);
+    const runConfigProblem = fs.existsSync(path.join(REPO_ROOT, 'eval/config/runs/sec-layer2.json')) ? [] : ['run_config_missing'];
+    for (const problem of [...runConfigProblem, 'run_count', 'generator']) assert.ok((result.problems ?? []).includes(problem), problem);
     const lines = fs.readFileSync(ledger, 'utf8').trim().split('\n');
     assert.equal(lines.length, 1);
     assert.equal((JSON.parse(lines[0] ?? '{}') as { outcome?: string }).outcome, 'runs_mismatch');
