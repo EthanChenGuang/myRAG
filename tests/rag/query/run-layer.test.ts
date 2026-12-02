@@ -338,7 +338,7 @@ describe('runQueryLayer: router, parallel group and native transforms', () => {
     expect(out.plan?.gate.lang).toBe('en');
     const prompt = (transform: string) => prompts.find((entry) => entry.transform === transform)?.prompt ?? '';
     expect(prompt('condense')).toContain(outputLine('en'));
-    expect(prompt('hyde')).not.toContain(LANGUAGE_NAMES.zh);
+    expect(prompt('hyde')).toContain(outputLine('en'));
     expect(prompt('decompose')).toContain(outputLine('zh'));
     expect(prompt('decompose')).toContain(`Write every sub-question in ${LANGUAGE_NAMES.zh}, the language of the request.`);
     expect(prompt('decompose')).not.toContain(outputLine('en'));

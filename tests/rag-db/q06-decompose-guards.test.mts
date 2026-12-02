@@ -242,8 +242,9 @@ describe('06-57: the reference language keeps the mixed-script decompositions un
         assert.equal(trace.query_plan?.framework, framework);
         assert.equal(trace.stage_status.decompose, 'ok', `${framework}: decompose stage status`);
         const variants = stageVariants(trace, 'decompose');
-        assert.deepEqual(variants.map((variant) => variant.text), expected, `${framework}: sub_question variants`);
-        assert.deepEqual(variants.map((variant) => variant.sub_question_index), expected.map((_text, index) => index));
+        // The completeness repair (D-04) may append a sub-question for a scope the script left out; the scripted ones lead, in order.
+        assert.deepEqual(variants.slice(0, expected.length).map((variant) => variant.text), expected, `${framework}: sub_question variants`);
+        assert.deepEqual(variants.map((variant) => variant.sub_question_index), variants.map((_variant, index) => index));
         assert.equal(trace.stage_counts?.decompose?.language_dropped, undefined, `${framework}: no language_dropped count`);
         texts.set(framework, variants.map((variant) => variant.text));
       }
