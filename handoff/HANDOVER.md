@@ -3,6 +3,12 @@
 Updated: 2026-12-02 20:35Z by orchestrator session_01X342shLsAZx6PYph2vA7hc.
 Owner asked to keep this ready for a move to another Claude account (no hurry).
 
+## FIRST THING if the old account stopped mid-run
+Check the medical Supabase project fsgaeysipkukqoocgzbx compute size; if still Large, set it back to Micro (re-import session had a 00:23Z hard stop that cannot run if the account is blocked).
+
+## Owner instruction (2026-12-02 ~20:45Z)
+When usage nears the limit, prepare the handover autonomously: after running work reaches checkpoints, merge green branches (merge commit), /gsd-pause-work, update this file, start no new paid work.
+
 ## How to resume
 1. Read `handoff/standing-rules.md` (owner rules, verbatim) and `.claude/skills/gsd-orchestrator` on main.
 2. Read `handoff/ledger/owner-queue.md` (PENDING lines) and the tail of `handoff/ledger/cloud-sessions.md`.
