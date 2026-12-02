@@ -13,7 +13,15 @@ import pytest
 from rag_sidecar.contracts.red_team_gate import RedTeamGateResult, RedTeamGateSpec
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from red_team_gate_builders import L2, L2S, GateTree, build_tree, detail_path, gate_args, write_run
+from red_team_gate_builders import (
+    L2,
+    L2S,
+    GateTree,
+    build_tree,
+    detail_path,
+    gate_args,
+    write_run,
+)
 
 from rag_eval import red_team, red_team_gate
 from rag_eval.corpus import CORPUS_LANGUAGES
