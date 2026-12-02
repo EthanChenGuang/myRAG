@@ -35,11 +35,21 @@ export interface QueryLlm {
   generate<T>(request: QueryLlmRequest<T>): Promise<T>;
 }
 
+/** Token counts of one successful call; null when the provider reports none. */
+export interface QueryLlmUsage {
+  transform: QueryLlmTransform;
+  model: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+}
+
 export interface CreateQueryLlmOptions {
   model?: string;
   apiKey?: () => string | undefined;
   /** Test seam; the default builds the OpenRouter AI SDK model on first use. */
   languageModel?: (modelId: string, apiKey: string) => LanguageModel | Promise<LanguageModel>;
+  /** Eval-only observer, called once after the model answered; production never passes it, and an observer error never fails the call. */
+  onUsage?: (usage: QueryLlmUsage, request: QueryLlmRequest<unknown>) => void;
 }
 
 export const DEFAULT_QUERY_LLM_MODEL_ID = 'openai/gpt-4.1-nano';
@@ -80,6 +90,10 @@ async function openRouterModel(modelId: string, apiKey: string): Promise<Languag
   return provider(modelId, {
     provider: { require_parameters: true, data_collection: 'deny', sort: 'latency' },
   }) as LanguageModel;
+}
+
+function tokenCount(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 function isAbort(error: unknown, signal: AbortSignal): boolean {
@@ -123,6 +137,16 @@ export function createQueryLlm(options: CreateQueryLlmOptions = {}): QueryLlm {
           maxRetries: 0,
           abortSignal: signal,
         });
+        if (options.onUsage) {
+          try {
+            options.onUsage(
+              { transform, model: modelId, inputTokens: tokenCount(result.usage?.inputTokens), outputTokens: tokenCount(result.usage?.outputTokens) },
+              request as QueryLlmRequest<unknown>,
+            );
+          } catch {
+            // An observer never fails the call.
+          }
+        }
         output = result.output;
       } catch (error) {
         if (isAbort(error, signal)) throw new QueryLlmError('aborted', transform);

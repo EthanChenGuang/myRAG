@@ -46,6 +46,8 @@ import { startFakeGroundedness, type FakeGroundedness } from './fake-groundednes
 import { CHUNKING_PROFILES_NEED_INGEST, RunConfigError, type RunConfig } from './run-config.mts';
 import { PGVECTOR_SNAPSHOT, prepareExternalBackends, type ExternalBackendId, type PrepareExternalBackendsOptions } from './external-backends.mts';
 import { CACHE_PAIRS_APP_ENV, CACHE_PAIRS_FILE, cachePairOptions, cachePairSpecs, cachePairsRun, runCachePairs } from './cache-pairs.mts';
+import { createLiveQueryLlm, LIVE_QUERY_LLM_CALLS_FILE, LIVE_QUERY_LLM_PLACEHOLDER_KEY, type LiveQueryLlm } from './live-query-llm.mts';
+import type { CreateQueryLlmOptions } from '../../src/lib/rag/query/llm.ts';
 
 export type EvalTier = 'smoke' | 'nightly' | 'live';
 
@@ -170,6 +172,8 @@ export interface InProcessEval {
   corpusSha256: string;
   sqlSha256: Record<string, string>;
   fakeQueryLlm?: import('./fake-query-llm.mts').FakeQueryLlm;
+  /** A-14: set when the session answers its query-LLM calls through the app's createQueryLlm instead of the fake. */
+  liveQueryLlm?: LiveQueryLlm;
   /** D-36: set when the run's effective lexical scoring is bm25 and the fixture tenants' statistics were rebuilt. */
   lexicalStats?: import('./pglite-supabase.mts').RunLexicalStatsReport;
   /** D-06: the backend the session serves and its index settings (pgvector unless an external backend was prepared). */
@@ -238,6 +242,11 @@ export interface RunEvalOptions {
   allowLiveCache?: boolean;
   /** D-34: the rag_mode of every request (the output-cap sweep runs each mode); default strict. */
   ragMode?: EvalRagMode;
+  /**
+   * A-14 (--live-query-llm): in-process runs answer their query-LLM calls through the app's createQueryLlm behind a call cap,
+   * never the fake. The test seam is a stub language model, so no test reaches a model host.
+   */
+  liveQueryLlm?: { callCap: number; languageModelForTests?: CreateQueryLlmOptions['languageModel'] };
 }
 
 export interface RunEvalResult {
@@ -450,6 +459,8 @@ export async function prepareInProcessEval(options: {
   fixtureFloorGolden?: string | null;
   /** The instant date-relative query handling reads as now (eval/config/eval-clock.json when absent); null keeps the wall clock. */
   evalNow?: string | null;
+  /** A-14: install the app's createQueryLlm behind the call cap where the fake is installed otherwise; the key stays in memory. */
+  liveQueryLlm?: { callCap: number; apiKey: string; callsPath: string; languageModelForTests?: CreateQueryLlmOptions['languageModel'] };
 }): Promise<InProcessEval> {
   const {
     corpusDir,
@@ -746,8 +757,24 @@ export async function prepareInProcessEval(options: {
 
   // The effective env: the pinned eval env with the overlay applied above.
   let fakeQueryLlm: import('./fake-query-llm.mts').FakeQueryLlm | undefined;
+  let liveQueryLlm: LiveQueryLlm | undefined;
   let restoreQueryLlm: (() => void) | undefined;
-  if (shouldInstallFakeQueryLlm(process.env, { queryLayer: options.queryLayer })) {
+  if (options.liveQueryLlm) {
+    // A-14: the app's own client behind the cap; neither the fake nor the LangChain fake is built, and nothing falls back to them.
+    const depsModule = await import('../../src/lib/rag/deps.ts');
+    const { DEFAULT_QUERY_LLM_MODEL_ID } = await import('../../src/lib/rag/query/llm.ts');
+    const previous = depsModule.getRagDeps().queryLlm;
+    const live = createLiveQueryLlm({
+      model: (process.env.RAG_QUERY_LLM_MODEL ?? '').trim() || DEFAULT_QUERY_LLM_MODEL_ID,
+      apiKey: options.liveQueryLlm.apiKey,
+      callCap: options.liveQueryLlm.callCap,
+      callsPath: options.liveQueryLlm.callsPath,
+      ...(options.liveQueryLlm.languageModelForTests ? { languageModel: options.liveQueryLlm.languageModelForTests } : {}),
+    });
+    liveQueryLlm = live;
+    depsModule.setRagDepsForTests({ queryLlm: () => live });
+    restoreQueryLlm = () => depsModule.setRagDepsForTests({ queryLlm: previous });
+  } else if (shouldInstallFakeQueryLlm(process.env, { queryLayer: options.queryLayer })) {
     const depsModule = await import('../../src/lib/rag/deps.ts');
     const { createFakeQueryLlm, loadFakeQueryLlmTable } = await import('./fake-query-llm.mts');
     const transformerModule = await import('../../src/lib/rag/query/transformer.ts');
@@ -806,6 +833,7 @@ export async function prepareInProcessEval(options: {
     corpusSha256: fixture.corpusSha256,
     sqlSha256: fixture.sqlSha256,
     ...(fakeQueryLlm ? { fakeQueryLlm } : {}),
+    ...(liveQueryLlm ? { liveQueryLlm } : {}),
     ...(lexicalStats ? { lexicalStats } : {}),
     backendSnapshot: externalBackends?.snapshot ?? PGVECTOR_SNAPSHOT,
     close: async () => {
@@ -1103,6 +1131,15 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     }
   }
 
+  // A-14: the query LLM's key is read here, before the fixture pins replace it, and stays in memory; none set means the proxy supplies it.
+  const liveQueryLlmOption = options.liveQueryLlm;
+  let liveQueryLlmKey = '';
+  if (liveQueryLlmOption) {
+    liveQueryLlmKey = (process.env.OPENROUTER_API_KEY ?? '').trim();
+    if (liveQueryLlmKey === fixtureProcessEnv('').OPENROUTER_API_KEY) liveQueryLlmKey = '';
+    if (liveQueryLlmKey === '') liveQueryLlmKey = LIVE_QUERY_LLM_PLACEHOLDER_KEY;
+  }
+
   const externalBackend = externalBackendOf(requestOptions.retrieval_overrides);
 
   const goldenFilter = goldenFilterFor(includeDrafts);
@@ -1125,6 +1162,8 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   const logPath = path.join(outDir, 'harness.log');
   fs.writeFileSync(tracesPath, '');
   fs.writeFileSync(logPath, '');
+  const liveCallsPath = liveQueryLlmOption ? path.join(outDir, LIVE_QUERY_LLM_CALLS_FILE) : undefined;
+  if (liveCallsPath) fs.writeFileSync(liveCallsPath, '');
 
   let httpSecret = '';
   if (baseUrl) {
@@ -1204,6 +1243,16 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
               ? { appEnv: options.appEnv }
               : {}),
           ...(requestOptions.query_layer === true ? { queryLayer: true } : {}),
+          ...(liveQueryLlmOption && liveCallsPath
+            ? {
+                liveQueryLlm: {
+                  callCap: liveQueryLlmOption.callCap,
+                  apiKey: liveQueryLlmKey,
+                  callsPath: liveCallsPath,
+                  ...(liveQueryLlmOption.languageModelForTests ? { languageModelForTests: liveQueryLlmOption.languageModelForTests } : {}),
+                },
+              }
+            : {}),
           ...(externalBackend ? { externalBackends: [externalBackend] } : {}),
           ...(externalBackend && options.externalBackendTestHooks ? { externalBackendTestHooks: options.externalBackendTestHooks } : {}),
         });
