@@ -203,3 +203,46 @@ Before the sheet of step 11, the check of G22-1 as paragraph 35 places it here: 
 
 leakage check: training documents=284 in VERDICT=0 in SELECT=0 evidence documents of the selection population=0
 leakage: none found
+
+MEMORY step 11 estimate: $1.90 (model call; e1; items=66500; certain; no site change; run=screen-rerank)
+
+Basis of the step 11 estimate: the local cl100k count of the requests on the five pools of the formal export, the question and each of the first 50 chunks (default 5817068, M10 5686843, M2 5896269, the tuned model 5832434 and M1 5867172 tokens, 29099786 in all), times the research table unit price of rerank-3 (0.05 US dollars per million tokens, read 2026-11-28), plus 30 percent; the counter refuses any request above 1.90 or above what is left of the 4.90 cap. With the label's actual lines so far (2.69) the label reaches 4.59, inside the cap, so no pool is cut (paragraph 35). The pools are sent in the order default, M10, M2, the tuned model, M1. The owner's word of 2026-12-02 started this step once the tuned model's vectors were complete, which the orchestrator relayed at about 20:42Z.
+
+MEMORY step 11 owner start: 2026-12-02
+MEMORY step 11 actual: $1.47
+
+The actual is the provider's reported tokens of the 1330 requests times the unit price; the reranked lists and the timings are kept privately. Each list is read at depth 10 on the 266 answerable items of the selection population, with the evidence rule of H1; the readings are the paired bootstrap of G08 against the default model's list (10000 resamples, seed 20261128), and the pool recall at 50 is the number of each model's formal H1 line (the tuned model's from its own pool on the formal export).
+
+screen default: recall_at_10=0.875 mrr_at_10=0.691 doc_at_1=0.598 pool recall@50=0.883
+screen M10: recall_at_10=0.890 mrr_at_10=0.697 doc_at_1=0.602 pool recall@50=0.908 vs default recall_at_10 no difference shown mrr_at_10 no difference shown doc_at_1 no difference shown
+screen M2: recall_at_10=0.884 mrr_at_10=0.690 doc_at_1=0.594 pool recall@50=0.898 vs default recall_at_10 no difference shown mrr_at_10 no difference shown doc_at_1 no difference shown
+screen FT: recall_at_10=0.878 mrr_at_10=0.691 doc_at_1=0.602 pool recall@50=0.891 vs default recall_at_10 no difference shown mrr_at_10 no difference shown doc_at_1 no difference shown
+screen M1: recall_at_10=0.875 mrr_at_10=0.690 doc_at_1=0.598 pool recall@50=0.887 vs default recall_at_10 no difference shown mrr_at_10 no difference shown doc_at_1 no difference shown
+rerank calls K50: p50 250 ms p95 498 ms tokens per question=22169 calls=266
+
+Differences against the default model's list with their 95 percent intervals (number file, `screen`): M10 recall at 10 +0.015 [-0.004, +0.036], MRR at 10 +0.006 [-0.003, +0.017], doc at 1 +0.004 [-0.008, +0.019]; M2 +0.009 [-0.006, +0.026], -0.000 [-0.006, +0.004], -0.004 [-0.011, +0.000]; the tuned model +0.004 [-0.015, +0.023], +0.000 [-0.010, +0.011], +0.004 [-0.008, +0.015]; M1 +0.000 [-0.019, +0.019], -0.000 [-0.005, +0.004], +0.000 [+0.000, +0.000]. The lines of the tuned model and of M1 are read by no rule (paragraph 35).
+
+screen latency default: p50 378 ms p95 515 ms calls=266 host=E3
+screen latency M10: p50 232 ms p95 271 ms calls=266 host=E1
+screen latency M2: p50 385 ms p95 1028 ms calls=266 host=E5
+screen latency FT: local p50 135 ms p95 180 ms calls=266 (no endpoint)
+screen latency limit: p95 515 ms (default model, factor 1.00)
+
+The latencies are those of step 12 and, for the tuned model, of one local query encoding in this session (4 CPU threads, 5 uncounted warm-ups, 266 single-question encodings, nearest rank). By the owner's ruling the default model's requests went through the router of row E4 to row E3, so its time, and with it the limit, includes the router's own part and is likely higher than a direct call to the provider would give; M10 and M2 were measured on their registered hosts. A time measured from a session is no time of the site.
+
+Paragraph 36 changed the latency limit of the challenger rule after step 12 was made and with its times known: the line in force reads against the default model's measured p95, and the line of the rule registered before step 12 (200 ms) stands directly above it, read by no rule.
+
+screen challenger (200 ms rule): none
+screen challenger: none
+screen runner-up: none
+
+fine-tuned entry: made
+
+backbone lite: recall_at_10=0.873 mrr_at_10=0.682 doc_at_1=0.605 vs rerank-3 recall_at_10 no difference shown mrr_at_10 no difference shown doc_at_1 no difference shown
+rerank calls lite: p50 244 ms p95 454 ms tokens per question=22169 calls=266
+backbone K75: recall_at_10=0.873 mrr_at_10=0.690 doc_at_1=0.598 vs K50 recall_at_10 no difference shown mrr_at_10 no difference shown doc_at_1 no difference shown
+rerank calls K75: p50 288 ms p95 472 ms tokens per question=33229 calls=266
+
+Against the list of step 11 at depth 50, the lighter reranker differs by -0.002 [-0.006, +0.000] in recall at 10, -0.009 [-0.031, +0.014] in MRR at 10 and +0.008 [-0.034, +0.049] in doc at 1; depth 75 by -0.002 [-0.006, +0.000], -0.000 [-0.001, +0.000] and +0.000 [+0.000, +0.000] (number file, `backbone`). The two forms of the backbone differ in the lexical leg (the experiment's BM25 here, the application's lexical search on the site), in the fusion code and in the rerank depth (50 here, the application's cap of 75 on the site); a time measured from a session is no time of the site.
+
+embedder screen recorded
