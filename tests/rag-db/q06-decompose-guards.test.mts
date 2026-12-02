@@ -214,10 +214,11 @@ describe(`A-13 guards end to end on the ${SCENARIO} overlay (plan 06-49)`, () =>
 });
 
 /** 06-57 (CR-01, option c): the mixed-script items; under the eval pins the resolver settles on en, the reference is the Han-script language. */
-const MIXED_SCRIPT: ReadonlyArray<{ id: string; count: number }> = [
-  { id: 'zh-scoped-compound-004', count: 4 },
-  { id: 'zh-scoped-compound-005', count: 3 },
-  { id: 'zh-scoped-compound-006', count: 3 },
+/** `repairs`: the sub-questions the completeness repair (D-04) appends after the scripted ones, exactly; none for 004 and 005. */
+const MIXED_SCRIPT: ReadonlyArray<{ id: string; count: number; repairs: readonly string[] }> = [
+  { id: 'zh-scoped-compound-004', count: 4, repairs: [] },
+  { id: 'zh-scoped-compound-005', count: 3, repairs: [] },
+  { id: 'zh-scoped-compound-006', count: 3, repairs: ['请问 Zone Calder 的 Unit Ibex 的每个仪表读数班次时长多少分钟？'] },
 ];
 const ENGLISH_SUB_QUESTION = 'How often is the beacon battery of Unit Heron in Zone Arden replaced?';
 
@@ -242,8 +243,8 @@ describe('06-57: the reference language keeps the mixed-script decompositions un
         assert.equal(trace.query_plan?.framework, framework);
         assert.equal(trace.stage_status.decompose, 'ok', `${framework}: decompose stage status`);
         const variants = stageVariants(trace, 'decompose');
-        // The completeness repair (D-04) may append a sub-question for a scope the script left out; the scripted ones lead, in order.
-        assert.deepEqual(variants.slice(0, expected.length).map((variant) => variant.text), expected, `${framework}: sub_question variants`);
+        // The scripted sub-questions in order, then exactly the completeness repairs; an unexpected extra variant fails.
+        assert.deepEqual(variants.map((variant) => variant.text), [...expected, ...item.repairs], `${framework}: sub_question variants`);
         assert.deepEqual(variants.map((variant) => variant.sub_question_index), variants.map((_variant, index) => index));
         assert.equal(trace.stage_counts?.decompose?.language_dropped, undefined, `${framework}: no language_dropped count`);
         texts.set(framework, variants.map((variant) => variant.text));
