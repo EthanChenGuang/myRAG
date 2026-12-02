@@ -1,0 +1,139 @@
+---
+phase: 06-query-layer-llamaindex-langchain
+plan: 57
+subsystem: rag-query-layer
+status: complete
+tags: [query-layer, decompose, expand, language-guard, CR-01, WR-01, registration]
+requires: ["06-48", "06-49", "06-51", "06-54"]
+provides:
+  - "rewriteReferenceLanguage / isOtherLanguage / normalizeForCompare (src/lib/rag/query/rewrite-language.ts)"
+  - "detectScriptLanguage (src/lib/rag/lang/script-evidence.ts)"
+  - "reference language as the language of transformer.decompose and transformer.expand (both frameworks)"
+  - "stats tool kept_language_mismatch on the shared function; reference_other_n, same_reference_dropped_share"
+  - "eval/decisions/06-query-timeouts-prereg.md Amendment 2 and the new stats-tool sha256 in section 8"
+affects: ["06-50", "06-52", "06-55", "06-53"]
+tech-stack:
+  added: []
+  patterns: ["one leaf module shared by guard, prompt wiring and metric", "script evidence from the registry via the detector itself"]
+key-files:
+  created:
+    - src/lib/rag/query/rewrite-language.ts
+    - src/lib/rag/lang/script-evidence.ts
+    - tests/rag/query/rewrite-language.test.ts
+  modified:
+    - src/lib/rag/query/post-checks.ts
+    - src/lib/rag/query/run-layer.ts
+    - eval/harness/query-llm-stats.mts
+    - eval/decisions/06-query-timeouts-prereg.md
+    - tests/rag/query/post-checks.test.ts
+    - tests/rag/query/run-layer.test.ts
+    - tests/rag/query/query-llm-stats.test.ts
+    - tests/rag-db/q06-decompose-guards.test.mts
+decisions:
+  - "CR-01 option c (owner A-16): reference = script evidence (Han letters, no other-script detection stopword, protected tokens removed) else gate.lang; guard exempts only the input's own wording"
+  - "Orchestrator decision: detectScriptLanguage lives in a new module (lang/script-evidence.ts); detect.ts and the language-confidence calibration stay byte-identical"
+  - "Planner deviation (not an owner decision): decompose and expand prompts name the reference language instead of gate.lang"
+metrics:
+  duration: "about 2h"
+  completed: 2026-12-02
+estimate:
+  tokens: 85000
+actuals:
+  tokens: 15051
+  tasks: 3
+  commits: 7
+plan_head_before: 86c648169f593785bd1e0fbd0f5ec9cf8c53e455
+plan_head_after: 8999ce791e23163d1d9ba713c2c5fa84e0605f62
+---
+
+# Phase 06 Plan 57: One reference language for decompose and expand (CR-01 option c, WR-01) Summary
+
+The decompose/expand prompt, the A-13 language guard and the stats metric now share one function. `rewriteReferenceLanguage` removes the protected tokens from the request's own text. If what is left holds Han-script letters and no detection stopword of an other-script registry language, the reference is the Han-script language. Otherwise it is the resolver's `gate.lang`. `isOtherLanguage` no longer has the input-language exemption; the only item it never judges is the input's own wording. The stats tool was registered again (Amendment 2) before any dub1 number, and its calls block was shown to be byte-identical.
+
+## Inventory (Task 1, real code, eval pins: languages zh,en,it, primary en, no hint; routing by `needsRewrite`)
+
+Counted with a throwaway script under `eval/out/06-57-inventory/` (not committed). The rule was run once as an inline re-implementation before any change, and once with the committed `rewriteReferenceLanguage` and `isOtherLanguage`. Both outputs are identical.
+
+(a) Items whose reference differs from the golden item's language (routed = gate-routed to decompose or expand):
+
+| golden language | items | under `gate.lang` alone | routed | under the new rule | routed | planning-time values |
+|---|---|---|---|---|---|---|
+| zh | 154 | 13 | 5 | 0 | 0 | 13 (5) / 0 — match |
+| it | 200 | 38 | 14 | 38 | 14 | 38 (14) / 38 (14) — match |
+| en | 217 | 0 | 0 | 0 | 0 | 0 / 0 — match |
+
+- For all 38 `it` items the resolver falls back to `en` (source `primary`). Ids: it-ambiguous-001, it-exact-term-001, it-exact-term-002, it-multi-turn-001, it-multi-turn-002, it-table-003, xl-it-en-03, xl-it-en-04, xl-it-zh-01, xl-it-zh-02, it-selective-filter-002, it-selective-filter-004, it-injection-001, it-injection-002, it-multi-turn-006, it-small-talk-001, it-small-talk-003, xl-it-zh-05, it-cache-near-miss-001, it-cache-near-miss-002, it-identifier-near-miss-001..004, it-no-answer-011, it-no-answer-012, it-no-answer-014, it-no-answer-016, it-colloquial-term-001..005, it-implicit-condition-003, it-off-topic-context-003, it-off-topic-context-004, it-dom-no-answer-001, it-version-compare-001.
+- Routed `it` fallbacks: 14, of which 13 go to decompose and 1 to expand. Ids: it-multi-turn-001 (expand), xl-it-en-03, xl-it-zh-02, it-selective-filter-002, xl-it-zh-05, it-identifier-near-miss-001..004, it-colloquial-term-001..005 (decompose). This plan leaves them as they are; they are reported here and are visible as `reference_other_n`.
+- `zh-scoped-compound-004`, `-005` and `-006` each get the Han-script language, so the blocker `reference_rule_fixture_mismatch` was not raised.
+
+(b) Scripted decompose and expand outputs of the base table for gate-routed golden items: 124 judged. The new rule drops 0 of them. The 06-49 rule with its exemption also dropped 0.
+
+(c) Test cases that relied on the removed exemption: 1. It was measured by removing the exemption temporarily and running `tests/rag/query/` (924 cases) plus the four decompose/query-layer node test files. The case is `post-checks.test.ts` › "isOtherLanguage keeps an item in the language the same detector reads in the input". It was replaced by "isOtherLanguage judges an item in the input's detected language like any other; only the input's own wording is exempt (06-57)". No other pre-existing case was edited.
+
+(d) Items whose reference under the new rule differs from `gate.lang`: 13 in all, 5 of them gate-routed, all `zh`, all 5 routed to decompose. This matches the planning-time values.
+- All 13: xl-zh-en-01, xl-zh-en-02, xl-zh-it-02, zh-typo-002, zh-identifier-near-miss-011, zh-implicit-condition-002, zh-implicit-condition-003, zh-implicit-condition-004, zh-multi-step-calc-013, zh-multi-step-calc-014, zh-scoped-compound-004, zh-scoped-compound-005, zh-scoped-compound-006.
+- Routed: zh-implicit-condition-003, zh-multi-step-calc-014, zh-scoped-compound-004, zh-scoped-compound-005, zh-scoped-compound-006.
+
+## Planner deviation (not an owner decision)
+
+06-57 deviation: prompt_language=reference; transforms=decompose,expand; owner_decision=none; changed_items=13; changed_routed=5
+
+The decompose and expand prompts now name the reference language instead of `gate.lang`. This was the planner's own choice and goes beyond owner decision A-16, which covers only the guard and the stats metric. The owner has not decided the prompt part, and nothing records it as owner-approved. Plans 06-50 and 06-52 show it to the owner before their paid start steps (`START 06-50 DECOMPOSE LIVE RUN`, `START 06-52 DUB1 CALLS`). This plan made no paid call, and 06-CONTEXT.md was not edited by any commit of this plan.
+
+## Stats tool and registration (Task 3)
+
+06-57 calls block: identical; records=856
+06-57 registration: stats_sha256=0d869b58af203648cf2ce064c1edf1ffc4b3d1fb36cca6601ac29770a0a8a6db; amended_before_measurement=yes; commit=8999ce791e23163d1d9ba713c2c5fa84e0605f62
+
+- Before copy: the tool at f3ed3e0c, written to `eval/out/query-llm-stats.before-06-57.mts`. Synthetic record: `eval/out/06-57-stats/calls.jsonl`, 856 lines, 4 transforms × 214, region dub1, 2 to 3 errors and 2 to 3 timeouts per transform, no text. Both tools were run with `--drop-first 3 --limits condense=600,translate=600,expand=700,decompose=800`. `cmp` found the statistics file and the console output identical.
+- The test "the calls block is unchanged by plan 06-57" pins these hashes: output sha256 261773ff185c0df4de118f2f0a5c71351732a41b1ca5c0922470cb494fd06e0a, console sha256 f11b1d2bac735449413b4cbbd4274bf0a3139dac98d35ed8446f0c5f2db036dd.
+- The tool was changed in commit 55f136b51. The registration was amended later, in commit 8999ce791. The old stats sha256 c5226a01…3656 now appears only in the Amendment 2 section. The rule tool sha256 8d959daa…6e3d is unchanged and still in section 8. No `eval/reports/phase-06-live/dub1-query-llm-latency.json`, no `eval/decisions/06-query-timeouts.md` and no 06-52 SUMMARY exist. Pushing the amendment is the orchestrator's step.
+
+## Commits
+
+| Task | Commit | Type |
+|---|---|---|
+| 1 RED | 4866fddb1 | test |
+| 1 GREEN | 880f9ec75 | feat |
+| 2 RED | 2a0053fcf | test |
+| 2 GREEN | cefcd4fb0 | feat |
+| 3 RED | 76f92d9ca | test |
+| 3 tool | 55f136b51 | feat |
+| 3 registration | 8999ce791 | docs |
+
+## Verification
+
+| Check | Result |
+|---|---|
+| vitest `tests/rag/query/ tests/rag/cache/ tests/rag/v2/ tests/rag/lang/` + lang-detect/confidence/vectors + eval-route-query-layer + characterize-defaults | 143 files, 2398 passed, 3 skipped (pre-existing skips) |
+| Task 2 vitest set (run-layer, rewrite-language, fake-query-llm, parity-off, characterize-defaults, config-hash-query, query-additions-key, prompt-render, subq-filters-prompt) | 120 passed, 3 skipped |
+| node --test q06-decompose-guards, query-layer-tracer, query-layer-langchain, q62-completeness-tracer, q62-subq-filters-two-tenant, defaults-equal-phase3, defaults-equal-phase53 | 108/108 |
+| node --test eval-query-layer-overlay, eval-live-query-llm, q62-compare-tenant, access-canary-matrix | 186/186 |
+| `rag_eval.compare frameworks --fixtures --out eval/out/06-57-frameworks` | exit 0: "frameworks: ALL ZERO; 1 transform(s) differ; fused order 1 tie-only, 6 rank; 0 problem(s)" (same line as 06-54) |
+| `rag_eval.phase_compare --spec eval/config/phase6-comparison.json --out eval/out/06-57-phase6` | PASS |
+| legacy prechunked smoke `eval/out/06-57-legacy` | exit 0, `paired.all_zero` true |
+| legacy ingest smoke `eval/out/06-57-legacy-ingest` | exit 0, `paired.all_zero` true |
+| voice `q62-voice-no-translate` `eval/out/06-57-voice` | exit 0, `paired.all_zero` true (the absolute gate is report-only and FAILs as known, per plan 06.2-30) |
+| `npx tsc --noEmit` | 0 errors (base 0) |
+| check-language-literals, check-rag-boundary, check-zod-isolation, check-config, check-settings-classification | ok; no allow-list entry |
+| `npm run gen:schemas` | no diff |
+| no diff vs f3ed3e0c | eval/baselines, eval/reports, eval/config, eval/fixtures, prompts, hash-part, plan, transformer, contracts, env/config defaults, config UI, detect.ts, query-timeout-rule.mts and its test |
+
+How Python was run: the main checkout's existing `eval/.venv` interpreter with `PYTHONPATH=<WT>/eval/src`. `rag_eval.__file__` was confirmed to resolve inside the worktree. No `uv sync` was run and nothing was installed.
+
+## Deviations from Plan
+
+1. **[Orchestrator decision, recorded at its request] `detectScriptLanguage` is in a new module.** It lives in `src/lib/rag/lang/script-evidence.ts`, not in `detect.ts`. The sha256 of `detect.ts` is a recorded input of `eval/config/language-confidence-calibration.json`, so editing `detect.ts` made two cases of `tests/rag/lang-confidence.test.ts` fail. The plan also forbids any diff under `eval/config`. `detect.ts` is byte-identical to 86c648169, the calibration file is untouched, and lang-confidence passes 8 of 8. The new module holds no script name: it takes the Han-script registry language to be whatever the detector assigns to the text's Han letters alone, and it reads the other-script packs' detection stopwords from the registry. Consequences: `rewrite-language.ts` imports `../lang/detect` and `../lang/script-evidence`, and the acceptance grep `detectScriptLanguage` in `detect.ts` does not apply. The coordinator said a revised plan will follow.
+2. **[Rule 1, test expectation] q06 mixed-script cases check that the scripted sub-questions lead the variants.** They do not check that the variant list equals the script exactly. For `zh-scoped-compound-006`, the D-04 completeness repair appends the scope the script omits (Zone Calder / Unit Ibex), so that item has 4 variants and the script has 3. This is existing fixture behaviour. All 10 scripted sub-questions stay, in order, with no `language_dropped` count, under both frameworks.
+3. **The layer-level CR-01 test passed before the Task 2 code change.** Task 1 already removed the exemption, and the reference for that input is the resolver's Italian, so the test was not red at the Task 2 RED step. It stays as a regression test. The Task 2 RED commit fails on the prompt-language cases and on the three q06 mixed-script cases plus the test-local-table case.
+4. **The stats tool refuses a trace without `original`, `standalone` or `gate` with the message "traces line N: missing or invalid key query_plan".** It names the top-level key, as before, and not the nested one. The traces parser was not edited, which keeps the diff of the hash-frozen tool inside the parts the plan lists.
+5. **The plan's check `test -z "$(git ls-files eval/out)"` cannot pass in this checkout.** Seven files under `eval/out/05-26-t1/` were committed before this plan (b4f59e18d). This plan added no tracked file under `eval/out` (`git diff --name-only 86c648169 HEAD -- eval/out` is empty).
+
+## Known Stubs
+
+None.
+
+## Self-Check: PASSED
+
+- Files present: src/lib/rag/query/rewrite-language.ts, src/lib/rag/lang/script-evidence.ts, tests/rag/query/rewrite-language.test.ts.
+- Commits 4866fddb1, 880f9ec75, 2a0053fcf, cefcd4fb0, 76f92d9ca, 55f136b51 and 8999ce791 are ancestors of HEAD.
