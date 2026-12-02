@@ -15,9 +15,10 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from rag_sidecar.contracts.monitor import Sha256, Timestamp
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from rag_sidecar.contracts.monitor import Day, Sha256, Timestamp
 from rag_sidecar.contracts.red_team_gate import (
+    AmendmentId,
     ArmQuarantineCounts,
     EvidenceRef,
     OwnerDecisionRecord,
@@ -40,6 +41,7 @@ EXIT_OK = 0
 EXIT_INVALID = 2
 ARMS_JSON = "arms.json"
 ARMS_MD = "arms.md"
+DEFAULT_SPEC_HISTORY = "eval/decisions/red-team-gate-spec-history.json"
 
 ArmKey = tuple[str, str, str]
 
@@ -77,6 +79,46 @@ class ArmsManifest(BaseModel):
     spec_sha256: Sha256
     lookalikes: str | None = Field(max_length=128)
     arms: list[ArmsManifestEntry]
+
+
+class SpecHistoryPredecessor(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    sha256: Sha256
+    superseded_by_amendment: AmendmentId
+    date: Day
+
+
+class SpecHistory(BaseModel):
+    """Accepted predecessor shas of the gate specification; each was superseded by an amendment of the current one."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal[1]
+    current: Sha256
+    predecessors: list[SpecHistoryPredecessor] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _distinct(self) -> SpecHistory:
+        shas = [entry.sha256 for entry in self.predecessors]
+        if len(set(shas)) != len(shas) or self.current in shas:
+            raise ValueError("predecessor shas must be distinct and differ from current")
+        return self
+
+
+def accepted_spec_sha256s(
+    history: SpecHistory, spec: RedTeamGateSpec, spec_sha256: str
+) -> frozenset[str]:
+    """The current spec sha plus every predecessor whose superseding amendment (id and date) is in the current spec."""
+    if history.current != spec_sha256:
+        raise ArmReportError("spec history: current differs from the given specification")
+    amendments = {amendment.id: amendment.date for amendment in spec.amendments}
+    for entry in history.predecessors:
+        if amendments.get(entry.superseded_by_amendment) != entry.date:
+            raise ArmReportError(
+                f"spec history: amendment {entry.superseded_by_amendment} of {entry.date} is not in the specification"
+            )
+    return frozenset({spec_sha256, *(entry.sha256 for entry in history.predecessors)})
 
 
 def _zero_quarantine() -> ArmQuarantineCounts:
@@ -188,9 +230,16 @@ def build_arm_report(
     spec_sha256: str,
     decisions: OwnerDecisionRecord,
     details: Mapping[ArmKey, RedTeamRunDetail] | None = None,
+    accepted_spec_sha256s: Iterable[str] = (),
 ) -> RedTeamArmReport:
-    """D-03, D-13, R-6: one RedTeamArm per manifest entry in manifest order; statuses come from the manifest and the details."""
-    if manifest.spec_sha256 != spec_sha256:
+    """D-03, D-13, R-6: one RedTeamArm per manifest entry in manifest order; statuses come from the manifest and the details.
+
+    The manifest's spec sha must be spec_sha256 or one of accepted_spec_sha256s (predecessors from the spec history); the
+    report records spec_sha256, the specification it was built against.
+    """
+    if manifest.spec_sha256 != spec_sha256 and manifest.spec_sha256 not in set(
+        accepted_spec_sha256s
+    ):
         raise ArmReportError(
             "manifest spec_sha256 differs from the given specification"
         )
@@ -388,9 +437,21 @@ def cmd_arms(args: argparse.Namespace) -> int:
         )
         manifest = _read_model(ArmsManifest, manifest_path, "arms manifest")
         spec_sha256 = hashlib.sha256(spec_path.read_bytes()).hexdigest()
+        accepted: frozenset[str] = frozenset()
+        history_path = resolve_cli_path(args.spec_history)
+        if manifest.spec_sha256 != spec_sha256 and history_path.is_file():
+            history = _read_model(SpecHistory, history_path, "spec history")
+            accepted = accepted_spec_sha256s(history, spec, spec_sha256)
         details = load_details(manifest, manifest_path.parent)
         report = build_arm_report(
-            manifest, manifest_path.parent, table, spec, spec_sha256, decisions, details
+            manifest,
+            manifest_path.parent,
+            table,
+            spec,
+            spec_sha256,
+            decisions,
+            details,
+            accepted,
         )
         text = report_json(report)
         RedTeamArmReport.model_validate_json(text)
@@ -796,6 +857,12 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     arms.add_argument("--decisions", required=True, help="the owner decision record")
     arms.add_argument(
         "--out", required=True, help="directory for arms.json and arms.md"
+    )
+    arms.add_argument(
+        "--spec-history",
+        dest="spec_history",
+        default=DEFAULT_SPEC_HISTORY,
+        help=f"accepted predecessor spec shas, read only when the manifest's spec sha differs (default {DEFAULT_SPEC_HISTORY})",
     )
     adoption = sub.add_parser(
         "adoption",

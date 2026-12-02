@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "current": "2df9ceaeb8c0535e71d9a2c782638e377ab31e2e92d0a497ae42d2b43958af82",
+  "predecessors": [
+    {
+      "sha256": "46b19a9a91be44ef013f31024e5f9944a3e89be298686c3dd41b06ccd3dce559",
+      "superseded_by_amendment": "AM-1",
+      "date": "2026-12-02"
+    }
+  ]
+}
