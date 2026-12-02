@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-12-01 state sync on ci/merge-train-60 (train 59b + 11 branches); 856/925 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-01T21:59:01.111Z"
-state_head: 60fbc76d1900e24e8dd24fbfc4909e6509c99714
+last_updated: "2026-12-02T00:34:37.027Z"
+state_head: fa12342013ef1581a3abce799926898e5f7fd321
 progress:
   total_phases: 27
   completed_phases: 14
@@ -245,6 +245,7 @@ None yet.
 | 261201-q9k | embed-queries reads RawSyntheticQuery kept rows (08.1-15 FT-DATA step 5 blocker) | 2026-12-01 | a3575323 | [261201-q9k-finetune-kept-queries-raw-rows](./quick/261201-q9k-finetune-kept-queries-raw-rows/) |
 | 261201-rmo | finetune denoise command (08.1-15 P27 section 3) | 2026-12-01 | d7cdaacd | [261201-rmo-finetune-denoise-command-08-1-15-p27-sec](./quick/261201-rmo-finetune-denoise-command-08-1-15-p27-sec/) |
 | 261201-uid | finetune mine --pairs-only (08.1-15 P28 section 2) | 2026-12-01 | 60fbc76d | [261201-uid-finetune-mine-pairs-only](./quick/261201-uid-finetune-mine-pairs-only/) |
+| 261202-0mz | rag:backfill: retry transient rag_batch_progress reads; keep the Ray runner alive on a monitoring failure | 2026-12-02 | fa123420 | [261202-0mz-backfill-cli-retry-transient-rag-batch-p](./quick/261202-0mz-backfill-cli-retry-transient-rag-batch-p/) |
 
 ### Roadmap Evolution
 
