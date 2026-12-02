@@ -1078,6 +1078,44 @@ async function writeLexicalTies(session: InProcessEval, deploymentMode: Deployme
   fs.writeFileSync(path.join(outDir, TIES_FILE), `${JSON.stringify(report, null, 2)}\n`);
 }
 
+export interface RunConfigHashParts {
+  effectiveConfigHash: string;
+  embedder: { id: string; version: string; source_sha256: string } | null;
+  corpusSha256: string | null;
+  goldenSha256: string;
+  goldenFilter: GoldenFilter;
+  sqlSha256: Record<string, string>;
+  requestOptions: Record<string, unknown>;
+  deploymentMode: DeploymentMode;
+  runConfig: Record<string, unknown> | null;
+  envOverlay: Record<string, string> | undefined;
+  backendSnapshot: { backend: string };
+  /** A-14: the model of a live query-LLM run; null or absent for every other run. */
+  liveQueryLlmModel?: string | null;
+}
+
+/** The run_config_hash input. A run without a live query LLM hashes exactly what it hashed before plan 06-47. */
+export function runConfigHashInput(parts: RunConfigHashParts): Record<string, unknown> {
+  return {
+    effective_config_hash: parts.effectiveConfigHash,
+    embedder: parts.embedder,
+    corpus_sha256: parts.corpusSha256,
+    golden_sha256: parts.goldenSha256,
+    golden_filter: parts.goldenFilter,
+    sql_sha256: parts.sqlSha256,
+    request_options: parts.requestOptions,
+    deployment_mode: parts.deploymentMode,
+    ...(parts.runConfig ? { run_config: parts.runConfig } : {}),
+    ...(parts.envOverlay ? { env_overlay: parts.envOverlay } : {}),
+    // A pgvector run keeps its hash; an external run's hash names the implementation it measured.
+    ...(parts.backendSnapshot.backend !== 'pgvector' ? { backend_snapshot: parts.backendSnapshot } : {}),
+  };
+}
+
+export function runConfigHashOf(input: Record<string, unknown>): string {
+  return crypto.createHash('sha256').update(canonicalJson(input), 'utf8').digest('hex');
+}
+
 export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   const {
     goldenPath,
@@ -1578,26 +1616,22 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   const backendSnapshot =
     inProcess?.backendSnapshot ?? (externalBackend ? { ...PGVECTOR_SNAPSHOT, ...(await externalSnapshot(externalBackend, embeddingProfile)) } : PGVECTOR_SNAPSHOT);
   const effectiveConfigHash = configHash(firstEffectiveConfig);
-  const runConfigHash = crypto
-    .createHash('sha256')
-    .update(
-      canonicalJson({
-        effective_config_hash: effectiveConfigHash,
-        embedder,
-        corpus_sha256: manifestInputs.corpusSha256,
-        golden_sha256: goldenSha256,
-        golden_filter: goldenFilter,
-        sql_sha256: manifestInputs.sqlSha256,
-        request_options: normalizedOptions,
-        deployment_mode: effectiveDeploymentMode,
-        ...(runConfigRecord ? { run_config: runConfigRecord } : {}),
-        ...(envOverlay ? { env_overlay: envOverlay } : {}),
-        // A pgvector run keeps its hash; an external run's hash names the implementation it measured.
-        ...(backendSnapshot.backend !== 'pgvector' ? { backend_snapshot: backendSnapshot } : {}),
-      }),
-      'utf8',
-    )
-    .digest('hex');
+  const runConfigHash = runConfigHashOf(
+    runConfigHashInput({
+      effectiveConfigHash,
+      embedder,
+      corpusSha256: manifestInputs.corpusSha256,
+      goldenSha256,
+      goldenFilter,
+      sqlSha256: manifestInputs.sqlSha256,
+      requestOptions: normalizedOptions,
+      deploymentMode: effectiveDeploymentMode,
+      runConfig: runConfigRecord,
+      envOverlay,
+      backendSnapshot,
+      liveQueryLlmModel: inProcess?.liveQueryLlm?.model ?? null,
+    }),
+  );
 
   const manifest = RunManifestSchema.parse({
     schema_version: 1,

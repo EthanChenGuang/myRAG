@@ -9,7 +9,7 @@ import { NextRequest } from 'next/server';
 import { MockLanguageModelV3 } from 'ai/test';
 import type { LanguageModel } from 'ai';
 import { GoldenItemSchema, type GoldenItem } from '../../src/lib/rag-eval/contracts.generated.ts';
-import { liveQueryLlmConfigRefusal, prepareInProcessEval, runEval } from '../../eval/harness/run-eval.mts';
+import { liveQueryLlmConfigRefusal, prepareInProcessEval, runConfigHashInput, runConfigHashOf, runEval, type RunConfigHashParts } from '../../eval/harness/run-eval.mts';
 import { loadRunConfig, RunConfigError } from '../../eval/harness/run-config.mts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -288,5 +288,48 @@ describe('npm run test-rag --live-query-llm refusals (exit 2, nothing run)', () 
     const quiet = smoke(['--run-config', LAYER_OFF, '--live-query-llm', '--live-query-llm-cap', '5']);
     assert.equal(quiet.status, 2);
     assert.equal(`${quiet.stdout}\n${quiet.stderr}`.includes('NODE_USE_ENV_PROXY=1'), false);
+  });
+});
+
+describe('run_config_hash marks a live query-LLM run (never a baseline)', () => {
+  const parts: RunConfigHashParts = {
+    effectiveConfigHash: 'e'.repeat(64),
+    embedder: { id: 'fixture-ngram', version: '3', source_sha256: 's'.repeat(64) },
+    corpusSha256: 'c'.repeat(64),
+    goldenSha256: 'g'.repeat(64),
+    goldenFilter: { review_statuses: ['approved'], gate_split: 'dev' },
+    sqlSha256: { 'setup.sql': 'q'.repeat(64) },
+    requestOptions: { max_results: null, organization_id: null, user_id: null, embedding_profile: null },
+    deploymentMode: 'single-tenant',
+    runConfig: { name: 'query-layer-llamaindex', env: { RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true' }, overrides: null },
+    envOverlay: undefined,
+    backendSnapshot: { backend: 'pgvector' },
+  };
+
+  test('a run without the option hashes exactly the pre-plan input; a live run adds query_llm with the model', () => {
+    const before = {
+      effective_config_hash: parts.effectiveConfigHash,
+      embedder: parts.embedder,
+      corpus_sha256: parts.corpusSha256,
+      golden_sha256: parts.goldenSha256,
+      golden_filter: parts.goldenFilter,
+      sql_sha256: parts.sqlSha256,
+      request_options: parts.requestOptions,
+      deployment_mode: parts.deploymentMode,
+      run_config: parts.runConfig,
+    };
+    for (const input of [runConfigHashInput(parts), runConfigHashInput({ ...parts, liveQueryLlmModel: null })]) {
+      assert.deepEqual(input, before);
+      assert.equal('query_llm' in input, false);
+    }
+    const live = runConfigHashInput({ ...parts, liveQueryLlmModel: 'openai/gpt-4.1-nano' });
+    assert.deepEqual(live, { ...before, query_llm: { mode: 'live', model: 'openai/gpt-4.1-nano' } });
+    assert.notEqual(runConfigHashOf(live), runConfigHashOf(before));
+  });
+
+  test('two live runs that differ only in the model id have different hashes', () => {
+    const a = runConfigHashOf(runConfigHashInput({ ...parts, liveQueryLlmModel: 'openai/gpt-4.1-nano' }));
+    const b = runConfigHashOf(runConfigHashInput({ ...parts, liveQueryLlmModel: 'openai/gpt-4.1-mini' }));
+    assert.notEqual(a, b);
   });
 });
