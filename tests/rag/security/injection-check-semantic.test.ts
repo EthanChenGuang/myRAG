@@ -9,6 +9,7 @@ import { loadRagConfig, resetRagConfigForTests } from '@/lib/rag/config';
 import { setRagDepsForTests } from '@/lib/rag/deps';
 import { INJECTION_DETECTOR_UNAVAILABLE } from '@/lib/rag/pipeline';
 import { readSecurityConfig } from '@/lib/rag/security/config';
+import { injectionRulesVersion } from '@/lib/rag/security/injection-rules';
 import type { Detector } from '@/lib/rag/security/detectors';
 import {
   chunkKey,
@@ -76,8 +77,12 @@ function stage(result: RetrievalResult): StageRecord | undefined {
 function recorded(result: RetrievalResult): { stage: string; injection: string } {
   const timing = new Set(['startedAt', 'endedAt', 'latency_ms']);
   const rest = Object.fromEntries(Object.entries(stage(result) ?? {}).filter(([key]) => !timing.has(key)));
-  return { stage: JSON.stringify(rest), injection: JSON.stringify(result.injection ?? null) };
+  // The rule file grows with later 05.4 plans; the rules version is pinned to the value recorded at step 0.
+  const stageJson = JSON.stringify(rest).split(`"rules@${injectionRulesVersion()}"`).join(`"rules@${RECORDED_RULES_VERSION}"`);
+  return { stage: stageJson, injection: JSON.stringify(result.injection ?? null) };
 }
+
+const RECORDED_RULES_VERSION = '8eade169ab89';
 
 /** Recorded before plan 05.4-15's first product edit (Task 1, step 0): the off-identity reference of Task 3. */
 const RECORDED_DROP = {
