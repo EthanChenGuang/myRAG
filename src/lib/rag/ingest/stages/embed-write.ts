@@ -3,7 +3,7 @@ import { EmbeddingProfileMismatch } from '../../embeddings/mrl';
 import { ProfileUnavailableError, type EmbeddingProfile } from '../../embeddings/active-profile';
 import { canonicalModelId, getEmbeddingProviderFor } from '../../embeddings/registry';
 import { resolveEmbeddingTargets, type EmbeddingTarget } from '../embedding-targets';
-import { buildProfileChunks, liveProfilesByDocType, writeProfileChunks } from '../profile-chunks';
+import { BYTES_PER_VECTOR_DIM, PROFILE_WRITE_MAX_BYTES, buildProfileChunks, liveProfilesByDocType, planProfileWrites, writeProfileCall } from '../profile-chunks';
 import { buildEmbeddingText, EMBEDDING_TEXT_VERSION, templateHeaderFor } from '../text/embedding-text';
 import { attributeHeaderEnabled, documentHeadersFor, type StoredAttributeHeader } from '../attributes/header';
 import { effectiveEmbeddingTextVersion } from '../text/table-rows';
@@ -12,6 +12,7 @@ import {
   requireDocument,
   requireIdentity,
   type EmbedProgress,
+  type ProfileWriteProgress,
   type StageContext,
   type StageOutcome,
   type StageSpec,
@@ -24,8 +25,7 @@ import { createHash } from 'node:crypto';
 import { loadArtifact, saveArtifact, versionPrefix } from '../artifacts';
 import { getObjectStore } from '../object-store';
 
-const MAX_BATCH_BYTES = 1_000_000;
-const BYTES_PER_VECTOR_DIM = 20;
+const MAX_BATCH_BYTES = PROFILE_WRITE_MAX_BYTES;
 
 export function toWrites(ctx: Pick<StageContext, 'work'>): ChunkWrite[] {
   return ctx.work.chunks.map((draft, index) => ({
@@ -252,12 +252,24 @@ function logProfileFailure(step: string, error: unknown): void {
   });
 }
 
+/** When the profile writes may start another call: true for the first call of a stage invocation that wrote nothing yet, so every call makes progress. */
+interface WriteBudget {
+  mayContinue(): boolean;
+  noteWork(): void;
+}
+
+type ProfileWriteOutcome = { kind: 'done' } | { kind: 'yield'; progress: ProfileWriteProgress };
+
 /**
  * Under RAG_PIPELINE=v2 only (D-23): every non-legacy chunking profile of the document's type that is building, ready or active (only the
  * active one with RAG_CHUNKING_PUBLISH_WRITE=active, whose other profiles are filled by rag:rechunk) gets the
  * parents and children of this version, embedded for the same targets as the legacy chunks, so a new upload is complete in every built profile
  * before it is published (D-21). A failing active embedding target or a failing profile write fails the run, so no half-built version is
  * published; a failing other target leaves its vectors out and records a gap like the legacy chunks do.
+ *
+ * A profile is written in calls of about 1 MB (planProfileWrites), each embedded just before it is sent, so no statement holds a whole long
+ * document. Before each call after the first the time left is checked; with too little the writes yield with the profiles finished and the
+ * calls done of the next, and a resumed run (the plan is deterministic) continues there. The version stays unpublished meanwhile.
  */
 async function dualWriteProfiles(
   ctx: StageContext,
@@ -266,7 +278,9 @@ async function dualWriteProfiles(
   failed: Map<string, TargetFailure>,
   templateHeader: string,
   attributeHeader: StoredAttributeHeader | null | undefined,
-): Promise<void> {
+  budget: WriteBudget,
+  resume: ProfileWriteProgress | undefined,
+): Promise<ProfileWriteOutcome> {
   const identity = requireIdentity(ctx, 'embed');
   let rows;
   try {
@@ -276,15 +290,18 @@ async function dualWriteProfiles(
     // D-07: a defaulted v2 on a database without the Phase 4 functions ingests as legacy; an explicit v2 still fails.
     if (error instanceof IngestWriterError && isMissingPhase4Function(error) && resolveEffectivePipeline().source === 'default') {
       markV2Unavailable(error.rpc);
-      return;
+      return { kind: 'done' };
     }
     logProfileFailure('list', error);
     throw new IngestStageError('embed', 'chunking_profiles_unavailable');
   }
   const live = liveProfilesByDocType(rows).get(identity.docType) ?? [];
   const profiles = ctx.config?.chunkingPublishWrite === 'active' ? live.filter((profile) => profile.status === 'active') : live;
+  const done = new Set(resume?.done ?? []);
+  const vectorBytes = targets.reduce((sum, target) => sum + target.profile.dims * BYTES_PER_VECTOR_DIM, 0);
 
   for (const profile of profiles) {
+    if (done.has(profile.id)) continue;
     ctx.signal.throwIfAborted();
     const built = buildProfileChunks(
       {
@@ -299,57 +316,75 @@ async function dualWriteProfiles(
       ctx.work.parseText ?? '',
       profile,
     );
-    if (built.children.length === 0) continue;
+    if (built.children.length === 0) {
+      done.add(profile.id);
+      continue;
+    }
     guardHiddenSpans(ctx, [...built.parents.map((parent) => ({ content: parent.content })), ...built.children]);
 
-    const outcomes = await Promise.all(
-      targets.map(async (target) => {
-        const earlier = failed.get(target.profile.id);
-        if (earlier) return { target, failure: earlier, result: null };
-        try {
-          return { target, failure: null, result: await embedGroups(ctx, target, built.embeddingTexts) };
-        } catch (error) {
-          if (!(error instanceof TargetFailure)) throw error;
-          return { target, failure: error, result: null };
-        }
-      }),
-    );
-    ctx.signal.throwIfAborted();
-
-    const embeddings: Record<string, ProfileVectors> = {};
-    const missing: Array<{ target: EmbeddingTarget; reason: GapReason }> = [];
-    for (const { target, failure, result } of outcomes) {
-      if (failure || !result) {
-        if (target.role === 'active') {
-          logTargetFailure(target, failure as TargetFailure);
-          throw new IngestStageError('embed', failure?.reason === 'embedding_profile_mismatch' ? 'embedding_profile_mismatch' : 'embed_failed');
-        }
-        if (!failed.has(target.profile.id)) logTargetFailure(target, failure as TargetFailure);
-        failed.set(target.profile.id, failure as TargetFailure);
-        missing.push({ target, reason: (failure as TargetFailure).reason });
-        continue;
+    const plan = planProfileWrites(built, vectorBytes);
+    const firstCall = resume?.current?.id === profile.id && resume.current.callsDone < plan.length ? resume.current.callsDone : 0;
+    for (let position = firstCall; position < plan.length; position += 1) {
+      ctx.signal.throwIfAborted();
+      if (!budget.mayContinue()) {
+        return { kind: 'yield', progress: { done: [...done], current: { id: profile.id, callsDone: position } } };
       }
-      embeddings[target.profile.id] = target.profile.storage === 'legacy_column' ? result.vectors : { vectors: result.vectors, host: result.host };
-    }
+      const call = plan[position] as (typeof plan)[number];
+      const texts = built.embeddingTexts.slice(call.childStart, call.childEnd);
 
-    try {
-      await writeProfileChunks(ctx.writer, documentId, profile.id, built, embeddings);
-    } catch (error) {
-      if (ctx.signal.aborted) throw error;
-      logProfileFailure('write', error);
-      throw new IngestStageError('embed', 'profile_write_failed');
-    }
+      const embeddings: Record<string, ProfileVectors> = {};
+      const missing: Array<{ target: EmbeddingTarget; reason: GapReason }> = [];
+      if (texts.length > 0) {
+        const outcomes = await Promise.all(
+          targets.map(async (target) => {
+            const earlier = failed.get(target.profile.id);
+            if (earlier) return { target, failure: earlier, result: null };
+            try {
+              return { target, failure: null, result: await embedGroups(ctx, target, texts) };
+            } catch (error) {
+              if (!(error instanceof TargetFailure)) throw error;
+              return { target, failure: error, result: null };
+            }
+          }),
+        );
+        ctx.signal.throwIfAborted();
+        for (const { target, failure, result } of outcomes) {
+          if (failure || !result) {
+            if (target.role === 'active') {
+              logTargetFailure(target, failure as TargetFailure);
+              throw new IngestStageError('embed', failure?.reason === 'embedding_profile_mismatch' ? 'embedding_profile_mismatch' : 'embed_failed');
+            }
+            if (!failed.has(target.profile.id)) logTargetFailure(target, failure as TargetFailure);
+            failed.set(target.profile.id, failure as TargetFailure);
+            missing.push({ target, reason: (failure as TargetFailure).reason });
+            continue;
+          }
+          embeddings[target.profile.id] = target.profile.storage === 'legacy_column' ? result.vectors : { vectors: result.vectors, host: result.host };
+        }
+      }
 
-    for (const { target, reason } of missing) {
-      if (target.runId === null) continue;
-      await ctx.writer.recordBackfillGap({
-        runId: target.runId,
-        chunkIds: built.children.map((child) => profileRowIdFor(documentId, profile.id, 'child', child.chunk_index)),
-        profileId: target.profile.id,
-        reason,
-      });
+      try {
+        await writeProfileCall(ctx.writer, documentId, profile.id, built, call, position === plan.length - 1, embeddings);
+      } catch (error) {
+        if (ctx.signal.aborted) throw error;
+        logProfileFailure('write', error);
+        throw new IngestStageError('embed', 'profile_write_failed');
+      }
+      budget.noteWork();
+
+      for (const { target, reason } of missing) {
+        if (target.runId === null) continue;
+        await ctx.writer.recordBackfillGap({
+          runId: target.runId,
+          chunkIds: built.children.slice(call.childStart, call.childEnd).map((child) => profileRowIdFor(documentId, profile.id, 'child', child.chunk_index)),
+          profileId: target.profile.id,
+          reason,
+        });
+      }
     }
+    done.add(profile.id);
   }
+  return { kind: 'done' };
 }
 
 /**
@@ -370,7 +405,10 @@ async function storedHeaderOf(ctx: StageContext): Promise<StoredAttributeHeader 
 
 function usableEmbedProgress(progress: EmbedProgress | undefined, targetIds: string[], total: number, batchCount: number): EmbedProgress | null {
   if (!progress) return null;
-  if (progress.total !== total || progress.batchesDone <= 0 || progress.batchesDone >= batchCount) return null;
+  if (progress.total !== total || progress.batchesDone > batchCount) return null;
+  // Legacy batches all written is a resume point only once the profile writes yielded.
+  const inLegacy = progress.batchesDone > 0 && progress.batchesDone < batchCount;
+  if (!inLegacy && !(progress.profiles && progress.batchesDone === batchCount)) return null;
   if (progress.targets.length !== targetIds.length || progress.targets.some((id, index) => id !== targetIds[index])) return null;
   return progress;
 }
@@ -406,12 +444,19 @@ async function runEmbed(ctx: StageContext): Promise<StageOutcome> {
   const attributeHeader = await storedHeaderOf(ctx);
   let written = progress ? progress.written : 0;
   const firstPosition = progress ? progress.batchesDone : 0;
+  let worked = false;
+  const budget: WriteBudget = {
+    mayContinue: () => !worked || ctx.deadline - ctx.deps.now() >= EMBED_MIN_MS,
+    noteWork: () => {
+      worked = true;
+    },
+  };
 
   for (const [position, batch] of batches.entries()) {
     if (position < firstPosition) continue;
     ctx.signal.throwIfAborted();
     // At least one batch per call, so every call makes progress; then yield while there is no room for another batch.
-    if (position > firstPosition && ctx.deadline - ctx.deps.now() < EMBED_MIN_MS) {
+    if (!budget.mayContinue()) {
       ctx.state.embedProgress = { batchesDone: position, written, total: writes.length, targets: targetIds, gaps: gaps.slice() };
       ctx.work.chunksWritten = written;
       return { kind: 'yield', reason: 'deadline' };
@@ -431,6 +476,7 @@ async function runEmbed(ctx: StageContext): Promise<StageOutcome> {
       ctx.signal.throwIfAborted();
       const writeResult = await ctx.writer.writeChunks(document.id, batch, { embeddings: reused, final: position === batches.length - 1, total: writes.length });
       written += writeResult.chunksWritten;
+      budget.noteWork();
       continue;
     }
     const outcomes = await Promise.all(
@@ -470,6 +516,7 @@ async function runEmbed(ctx: StageContext): Promise<StageOutcome> {
       total: writes.length,
     });
     written += writeResult.chunksWritten;
+    budget.noteWork();
 
     for (const { target, reason } of missing) {
       for (const write of batch) gaps.push({ profileId: target.profile.id, chunkIndex: write.chunk_index });
@@ -484,7 +531,14 @@ async function runEmbed(ctx: StageContext): Promise<StageOutcome> {
     }
   }
 
-  if (dualWrite) await dualWriteProfiles(ctx, document.id, targets, failed, templateHeader, attributeHeader);
+  if (dualWrite) {
+    const outcome = await dualWriteProfiles(ctx, document.id, targets, failed, templateHeader, attributeHeader, budget, progress?.profiles);
+    if (outcome.kind === 'yield') {
+      ctx.state.embedProgress = { batchesDone: batches.length, written, total: writes.length, targets: targetIds, gaps: gaps.slice(), profiles: outcome.progress };
+      ctx.work.chunksWritten = written;
+      return { kind: 'yield', reason: 'deadline' };
+    }
+  }
   if (checkpointOn(ctx)) await dropCheckpoints(ctx, batches.length);
 
   ctx.work.chunksWritten = written;
@@ -520,19 +574,39 @@ async function runDeferredEmbed(ctx: StageContext): Promise<StageOutcome> {
     throw error;
   }
   const batches = batchByBytes(writes, 0);
-  let written = 0;
-  for (const [position, batch] of batches.entries()) {
-    ctx.signal.throwIfAborted();
-    const result = await ctx.writer.writeChunks(document.id, batch, { embeddings: null, final: position === batches.length - 1, total: writes.length });
-    written += result.chunksWritten;
+  const targetIds = targets.map((target) => target.profile.id);
+  // Only the profile writes yield here; the vector-free legacy batches are cheap and written again by a resumed run unless it recorded them.
+  const progress = usableEmbedProgress(ctx.state.embedProgress, targetIds, writes.length, batches.length);
+  const resumeProfiles = progress?.batchesDone === batches.length ? progress.profiles : undefined;
+  let written = resumeProfiles ? (progress?.written ?? 0) : 0;
+  let worked = false;
+  const budget: WriteBudget = {
+    mayContinue: () => !worked || typeof ctx.deadline !== 'number' || ctx.deadline - ctx.deps.now() >= EMBED_MIN_MS,
+    noteWork: () => {
+      worked = true;
+    },
+  };
+  if (!resumeProfiles) {
+    for (const [position, batch] of batches.entries()) {
+      ctx.signal.throwIfAborted();
+      const result = await ctx.writer.writeChunks(document.id, batch, { embeddings: null, final: position === batches.length - 1, total: writes.length });
+      written += result.chunksWritten;
+      budget.noteWork();
+    }
   }
   if (dualWrite) {
     const templateHeader = templateHeaderFor(ctx.identity?.profile.embedding_text_template, ctx.work.templateRow);
-    await dualWriteProfiles(ctx, document.id, targets, new Map(), templateHeader, await storedHeaderOf(ctx));
+    const outcome = await dualWriteProfiles(ctx, document.id, targets, new Map(), templateHeader, await storedHeaderOf(ctx), budget, resumeProfiles);
+    if (outcome.kind === 'yield') {
+      ctx.state.embedProgress = { batchesDone: batches.length, written, total: writes.length, targets: targetIds, gaps: [], profiles: outcome.progress };
+      ctx.work.chunksWritten = written;
+      return { kind: 'yield', reason: 'deadline' };
+    }
   }
   ctx.work.chunksWritten = written;
-  ctx.state.embeddingTargets = targets.map((target) => target.profile.id);
+  ctx.state.embeddingTargets = targetIds;
   ctx.state.embeddingGaps = [];
+  delete ctx.state.embedProgress;
   return { kind: 'next', outcome: 'deferred' };
 }
 

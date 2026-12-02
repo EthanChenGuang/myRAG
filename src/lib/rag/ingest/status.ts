@@ -276,7 +276,18 @@ function embedProgressOf(value: unknown): EmbedProgress | null {
     if (!entry || typeof entry.profileId !== 'string' || !isCount(entry.chunkIndex)) return null;
     gaps.push({ profileId: entry.profileId, chunkIndex: entry.chunkIndex });
   }
-  return { batchesDone: slice.batchesDone, written: slice.written, total: slice.total, targets: slice.targets as string[], gaps };
+  const progress: EmbedProgress = { batchesDone: slice.batchesDone, written: slice.written, total: slice.total, targets: slice.targets as string[], gaps };
+  if (slice.profiles !== undefined) {
+    const profiles = objectOf<Record<string, unknown>>(slice.profiles);
+    if (!profiles || !Array.isArray(profiles.done) || !profiles.done.every((id) => typeof id === 'string')) return null;
+    progress.profiles = { done: profiles.done as string[] };
+    if (profiles.current !== undefined) {
+      const current = objectOf<Record<string, unknown>>(profiles.current);
+      if (!current || typeof current.id !== 'string' || !isCount(current.callsDone)) return null;
+      progress.profiles.current = { id: current.id, callsDone: current.callsDone };
+    }
+  }
+  return progress;
 }
 
 /** A persisted state record (a document row's processing_state or a ledger row's stage_state), with every slice checked for shape; anything unreadable falls back to its empty value. */

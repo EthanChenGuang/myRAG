@@ -125,16 +125,124 @@ export function buildProfileChunks(document: ProfileDocument, parseMarkdown: str
   return { parents, children, embeddingTexts, warnings: cut.warnings };
 }
 
+/** About 1 MB of JSON per writer call, vectors included, so no single statement runs into the database's statement timeout. */
+export const PROFILE_WRITE_MAX_BYTES = 1_000_000;
+/** The JSON size of one vector dimension, as the legacy chunk batches count it. */
+export const BYTES_PER_VECTOR_DIM = 20;
+
+/** One writer call of a profile: a run of parents (possibly none) and the children [childStart, childEnd) (possibly none). */
+export interface ProfileWriteCall {
+  parents: ProfileParentWrite[];
+  childStart: number;
+  childEnd: number;
+}
+
+const jsonBytes = (value: unknown): number => Buffer.byteLength(JSON.stringify(value), 'utf8');
+
 /**
- * Writes one profile's parents, children and vectors through the ingest writer in one call, which the database applies in one transaction
- * for the writer's tenant. The writer is the only caller of the rag_* writer functions.
+ * Splits a profile's write into calls of about maxBytes each (vectors counted at vectorBytes per child). A profile that fits is one call,
+ * as before. Otherwise the parents go first (in parent-only calls when they do not fit beside the first children), since a child may only
+ * name a parent already written, and the children follow; only the last call is final. Pure and deterministic, so a resumed run makes the
+ * same plan and can skip the calls an earlier attempt finished.
  */
-export function writeProfileChunks(
+export function planProfileWrites(built: Pick<BuiltProfileChunks, 'parents' | 'children'>, vectorBytes: number, maxBytes = PROFILE_WRITE_MAX_BYTES): ProfileWriteCall[] {
+  const parentBytes = built.parents.reduce((sum, parent) => sum + jsonBytes(parent), 0);
+  const calls: ProfileWriteCall[] = [];
+  let leadParents: ProfileParentWrite[] = built.parents;
+  if (parentBytes > maxBytes) {
+    let current: ProfileParentWrite[] = [];
+    let bytes = 0;
+    for (const parent of built.parents) {
+      const size = jsonBytes(parent);
+      if (current.length > 0 && bytes + size > maxBytes) {
+        calls.push({ parents: current, childStart: 0, childEnd: 0 });
+        current = [];
+        bytes = 0;
+      }
+      current.push(parent);
+      bytes += size;
+    }
+    if (current.length > 0) calls.push({ parents: current, childStart: 0, childEnd: 0 });
+    leadParents = [];
+  }
+  let bytes = leadParents === built.parents ? parentBytes : 0;
+  let childStart = 0;
+  let parents = leadParents;
+  for (let index = 0; index < built.children.length; index += 1) {
+    const size = jsonBytes(built.children[index]) + vectorBytes;
+    if (index > childStart && bytes + size > maxBytes) {
+      calls.push({ parents, childStart, childEnd: index });
+      parents = [];
+      childStart = index;
+      bytes = 0;
+    }
+    bytes += size;
+  }
+  if (built.children.length > 0 || calls.length === 0) calls.push({ parents, childStart, childEnd: built.children.length });
+  return calls;
+}
+
+/** The vectors of children [start, end) of every embedding profile. */
+export function sliceProfileVectors(embeddings: Record<string, ProfileVectors> | null, start: number, end: number): Record<string, ProfileVectors> | null {
+  if (embeddings === null) return null;
+  const sliced: Record<string, ProfileVectors> = {};
+  for (const [id, value] of Object.entries(embeddings)) {
+    sliced[id] = Array.isArray(value) ? value.slice(start, end) : { vectors: value.vectors.slice(start, end), host: value.host };
+  }
+  return sliced;
+}
+
+/** Sends one planned call; final on the plan's last call, with the profile's whole child count. */
+export function writeProfileCall(
+  writer: Pick<IngestWriter, 'writeProfileChunks'>,
+  documentId: string,
+  profileId: string,
+  built: Pick<BuiltProfileChunks, 'children'>,
+  call: ProfileWriteCall,
+  final: boolean,
+  embeddings: Record<string, ProfileVectors> | null,
+): Promise<WriteProfileChunksResult> {
+  return writer.writeProfileChunks(documentId, {
+    profileId,
+    parents: call.parents,
+    children: built.children.slice(call.childStart, call.childEnd),
+    embeddings: call.childEnd > call.childStart ? embeddings : null,
+    final,
+    total: built.children.length,
+  });
+}
+
+/**
+ * Writes one profile's parents, children and vectors through the ingest writer, the only caller of the rag_* writer functions, in calls of
+ * about 1 MB (planProfileWrites): each call is its own transaction for the writer's tenant, and only the last removes what a smaller rewrite
+ * left behind. A profile that fits is written in one call, as before.
+ */
+export async function writeProfileChunks(
   writer: Pick<IngestWriter, 'writeProfileChunks'>,
   documentId: string,
   profileId: string,
   built: BuiltProfileChunks,
   embeddings: Record<string, ProfileVectors> | null,
 ): Promise<WriteProfileChunksResult> {
-  return writer.writeProfileChunks(documentId, { profileId, parents: built.parents, children: built.children, embeddings });
+  const plan = planProfileWrites(built, vectorBytesOf(embeddings));
+  const total: WriteProfileChunksResult = { parentsWritten: 0, childrenWritten: 0, parentsDeleted: 0, childrenDeleted: 0 };
+  for (const [index, call] of plan.entries()) {
+    const result = await writeProfileCall(writer, documentId, profileId, built, call, index === plan.length - 1, sliceProfileVectors(embeddings, call.childStart, call.childEnd));
+    total.parentsWritten += result.parentsWritten;
+    total.childrenWritten += result.childrenWritten;
+    total.parentsDeleted += result.parentsDeleted;
+    total.childrenDeleted += result.childrenDeleted;
+  }
+  return total;
+}
+
+function vectorBytesOf(embeddings: Record<string, ProfileVectors> | null): number {
+  if (embeddings === null) return 0;
+  let bytes = 0;
+  for (const value of Object.values(embeddings)) {
+    const vectors = Array.isArray(value) ? value : value.vectors;
+    const dims = vectors.find((vector) => Array.isArray(vector))?.length ?? 0;
+    bytes += dims * BYTES_PER_VECTOR_DIM;
+  }
+  return bytes;
 }
