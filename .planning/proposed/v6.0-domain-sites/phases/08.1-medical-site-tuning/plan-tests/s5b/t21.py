@@ -11,6 +11,7 @@ def run():
     no_e5 = [l for l in EGRESS_OK if not l.startswith("E5 evaluation")]
     no_e4 = [l for l in EGRESS_OK if not l.startswith("E4 evaluation")] + ["E4 evaluation use: refused (2026-12-02)"]
     no_e10 = [l for l in EGRESS_OK if not l.startswith("E10 ")]
+    no_e1r = [l for l in EGRESS_OK if not l.startswith("E1 evaluation")] + ["E1 evaluation use: refused (2026-12-02)"]
 
     # task 1: the formal headroom reading and the confirmation line (amendment paragraph 20, owner decision D-41)
     c = command("21", 1)
@@ -59,15 +60,55 @@ def run():
     scenario("21.1-A3b", "FAIL", "a line of the full branch is present: MEMORY step (9|10)", "class A3: MEMORY not run, with a line of step 9", c, files=f(SKIP8 + F9()[:1]), **k)
     scenario("21.1-A4", "FAIL", "a product path differs", "A4: a committed product change", c, repo="prod", files=f(t2(base=t1(repo="prod")) + SAME, h1j()), **k)
 
+    # task 2 (gates amendment paragraph 29, owner decision D-53): the backbone in memory and the embedder screen after rerank
     c = command("21", 2)
-    # the command of this task (task 3 of plan 08.1-08 before amendment paragraph 20) ends with the calls of tasks 1 and 2 of plan
+    p = t2()
+    fs = lambda r, j=None: f(r, h1j() if j is None else j)
+    scenario("21.2s-t", "PASS", "ok calc", "the screen of three candidates, the latency, the challenger M10 and the runner-up M2, both backbone readings", c, files=fs(p + SAME + SCR), **k)
+    scenario("21.2s-t2", "PASS", "ok skipped", "the owner did not start step 11: the one not-run line", c, files=fs(p + SAME + NOSCR()), **k)
+    scenario("21.2s-skip", "PASS", "ok skipped", "plan 08.1-08 ended without a run: nothing is added", c, files=f(SKIP8), **k)
+    slow = screen(lat=[ES(12, "screen-latency", "e3+e1+e5", "0.01", 813), OSO(12, "2026-12-09"), LAT("default", 260), LAT("M10", 300), LAT("M2", 1500, 550), "screen latency limit: p95 260 ms", act("MEMORY", 12, "0.01")], challenger="none", runner="none")
+    scenario("21.2s-t3", "PASS", "ok calc", "M10 shown better and slower than the limit: no challenger, no runner-up", c, files=fs(p + SAME + slow), **k)
+    nolat = screen(lat=NOLAT(), challenger="none", runner="none")
+    scenario("21.2s-t4", "PASS", "ok calc", "the owner did not start the latency step: no limit line, no challenger", c, files=fs(p + SAME + nolat), **k)
+    nom2 = screen(m2="screen M2: not run (cap)", lat=[ES(12, "screen-latency", "e3+e1", "0.01", 542), OSO(12, "2026-12-09"), LAT("default", 260), LAT("M10", 240), "screen latency limit: p95 260 ms", act("MEMORY", 12, "0.01")], runner="none")
+    scenario("21.2s-t5", "PASS", "ok calc", "M2 left out by the cap: no latency line of M2, no runner-up", c, files=fs(p + SAME + nom2), **k)
+    short = screen(lite=["backbone lite: not run (owner decision)"], k75=["backbone K75: not run (cap)"])
+    scenario("21.2s-t6", "PASS", "ok calc", "the lighter reranker not started and depth 75 stopped by the cap: their not-run lines, no step line", c, files=fs(p + SAME + short), **k)
+    fast = screen(lat=[ES(12, "screen-latency", "e3+e1+e5", "0.01", 813), OSO(12, "2026-12-09"), LAT("default", 120, 90), LAT("M10", 190), LAT("M2", 1500, 550), "screen latency limit: p95 200 ms", act("MEMORY", 12, "0.01")])
+    scenario("21.2s-t7", "PASS", "ok calc", "the default model under 200 ms: the limit is 200", c, files=fs(p + SAME + fast), **k)
+    worse = screen(m10=SCRX("M10", "0.905", "0.800", "0.700", "0.941", VS("shown better", NDS, "shown worse")))
+    scenario("21.2s-ch1", "FAIL", "does not hold: (ch == 1) == (b == 1 and w == 0", "the challenger named although one reading of M10 reads shown worse", c, files=fs(p + SAME + worse), **k)
+    scenario("21.2s-ch2", "FAIL", "does not hold: (ch == 1) == (b == 1 and w == 0", "no challenger although M10 is shown better, never worse and inside the limit", c, files=fs(p + SAME + screen(challenger="none", runner="none")), **k)
+    scenario("21.2s-ch3", "FAIL", "does not hold: (ch == 1) == (b == 1 and w == 0", "the challenger named although M10 is slower than the limit", c, files=fs(p + SAME + swap(slow, "screen challenger: none", "screen challenger: M10")), **k)
+    far = screen(m2=SCRX("M2", "0.880", "0.795", "0.750", "0.915", VS(NDS, NDS, "shown better")))
+    scenario("21.2s-ru1", "FAIL", "does not hold: (ru == 1) == (ch == 1 and r2 >= 0 and r2 >= r10 - 0.02)", "the runner-up named although M2 is 0.025 below M10", c, files=fs(p + SAME + far), **k)
+    scenario("21.2s-ru2", "FAIL", "does not hold: (ru == 1) == (ch == 1 and r2 >= 0 and r2 >= r10 - 0.02)", "no runner-up although M2 is within the band of the challenger", c, files=fs(p + SAME + screen(runner="none")), **k)
+    scenario("21.2s-lim", "FAIL", "does not hold: (pd == -1 and lim == -1)", "a limit line that is not the larger of 200 and the default model's p95", c, files=fs(p + SAME + screen(limit="400")), **k)
+    scenario("21.2s-R11", "FAIL", "an actual line without the step's own line", "D-39: the rerank requests of the screen with no MEMORY step 11 owner start", c, files=fs(p + SAME + drop(SCR, "MEMORY step 11 owner start")), **k)
+    scenario("21.2s-A3", "FAIL", "a line of the full branch is present", "the screen not run, with a screen line beside it", c, files=fs(p + SAME + NOSCR("cap") + [SCRX("default", "0.880", "0.790", "0.720", "0.912")]), **k)
+    scenario("21.2s-E14", "FAIL", "absent: found 1 line", "the screen recorded next to its not-run line", c, files=fs(p + SAME + SCR + NOSCR()), **k)
+    nostep = screen(k75=[BB("K75", "K50"), RCALLS("K75", 30600)])
+    scenario("21.2s-k75", "FAIL", "MEMORY step 14: no estimate line", "depth 75 with numbers and no line of step 14", c, files=fs(p + SAME + nostep), **k)
+    scenario("21.2s-k75b", "FAIL", "a line of the full branch is present", "depth 75 not run, with its requests line", c, files=fs(p + SAME + screen(k75=["backbone K75: not run (cap)", RCALLS("K75", 30600)])), **k)
+    scenario("21.2s-json", "FAIL", "does not hold: jd == rd", "the number file's default recall is not the record's", c, files=fs(p + SAME + SCR, dict(h1j(), screen=[dict(SCRJ[0], recall_at_10=0.5)] + SCRJ[1:])), **k)
+    scenario("21.2s-nojson", "FAIL", "screen", "the screen recorded without its entries in the number file", c, files=fs(p + SAME + SCR, {"h1": h1j()["h1"]}), **k)
+    m4 = t2(models=["H1 M10: not run (egress decision)"] + H1ALL[1:])
+    scenario("21.2s-h1", "FAIL", "needs a line in 08-in-memory.md: H1 M10:", "M10 has numbers in the screen although it did not run in H1", c, files=fs(m4 + SAME + SCR, h1j(labels=("M2", "M1", "M4"))), **k)
+    scenario("21.2s-lat", "FAIL", "needs a line in 08-in-memory.md: screen latency M2", "M2 has numbers and no latency line", c, files=fs(p + SAME + drop(SCR, "screen latency M2")), **k)
+    scenario("21.2s-two", "FAIL", KEYED, "two challenger lines", c, files=fs(p + SAME + SCR + ["screen challenger: none"]), **k)
+    scenario("21.2s-ord", "FAIL", "order: a line of", "the screen written above the confirmation line of task 1", c, files=fs(p + SCR + SAME), **k)
+    scenario("21.2s-egr", "FAIL", "does not read 'evaluation use: allowed'", "the screen ran although row E1 reads refused", c, files=fs(t2(base=t1(egr=COPY_E(no_e1r))) + SAME + SCR), egress=no_e1r, **k)
+
+    c = command("21", 3)
+    # the command of this task (task 3 of plan 08.1-08 before amendment paragraph 20; task 3 of this plan since paragraph 29) ends with the calls of tasks 1 and 2 of plan
     # 08.1-08 (plan check iteration 5, C5-2), so the finished record is
     # checked with the number file of task 2 beside it
     f3 = lambda r, j=None: f(r, h1j() if j is None else j)
     scenario("21.2-t", "PASS", "ok calc", "three open rerankers run locally on downloaded weights against reused lists; one within 0.02", c, files=f3(t3()), **k)
     scenario("21.2-t2", "PASS", "ok calc", "M13 local, M14 on a hosted party with an allowed row, M15 served by neither route; lists computed again; the owner started the hosted call", c, files=f3(t3(**MIXED)), **k)
     no_e1 = [l for l in EGRESS_OK if not l.startswith("E1 evaluation")]
-    nolists = t3(lists="not available", weights="none", step4=[], h2=NONE3, close="no", met=False, spend="1.90", base=t2(base=t1(E2(rows="e3+e5+e4"), egr=COPY_E(no_e1)), head="not shown", models=["H1 M10: not run (egress decision)"] + H1ALL[1:]))
+    nolists = t3(scr=NOSCR("egress decision"), lists="not available", weights="none", step4=[], h2=NONE3, close="no", met=False, spend="1.90", base=t2(base=t1(E2(rows="e3+e5+e4"), egr=COPY_E(no_e1)), head="not shown", models=["H1 M10: not run (egress decision)"] + H1ALL[1:]))
     scenario("21.2-t3", "PASS", "ok calc", "no hosted lists (row E1 holds no decision): no model read, the line reads 'no', no Phase 9 line", c, files=f3(nolists, h1j(labels=("M2", "M1", "M4"))), egress=no_e1, **k)
     refused = t3(lists="not available", weights="M13", step4=E4L(1), step5=[E5E("e1")], h2=[NOT(m, "owner decision") for m in ("M13", "M14", "M15")], close="no", met=False)
     scenario("21.2-t4", "PASS", "ok calc", "the owner did not start the hosted call for the lists: weights downloaded, no model read", c, files=f3(refused), **k)
@@ -117,7 +158,7 @@ def run():
     scenario("21.2-R11", "FAIL", "an actual line without the step's own line", "D-39: a hosted call with no MEMORY step 5 owner start", c, files=f3([l for l in t3(**MIXED) if not l.startswith("MEMORY step 5 owner start")]), **k)
     cheap = dict(MIXED, step5=[E5E(cert="certain"), OL("2026-12-09"), OSO(5, "2026-12-09"), act("MEMORY", 5, "0.38")])
     scenario("21.2-unc", "FAIL", "does not hold: hos == 0 or e5unc == 1", "a hosted call that serves an open reranker estimated 'certain', though the table holds no price for it", c, files=f3(t3(**cheap)), **k)
-    lists_only = t3(lists="recomputed", calls="reference lists", step5=[E5E("e1", "certain", "0.02"), OL("2026-12-09"), OSO(5, "2026-12-09"), act("MEMORY", 5, "0.02")])
+    lists_only = t3(lists="recomputed", calls="reference lists", step5=[E5E("e1", "certain", "0.02"), OL("2026-12-09"), OSO(5, "2026-12-09"), act("MEMORY", 5, "0.02")], spend="1.92")  # the four steps of task 2 add 0.04 to the label's actual lines
     scenario("21.2-t6", "PASS", "ok calc", "the hosted reranker's lists recomputed after the owner started step 5; three open models local", c, files=f3(lists_only), **k)
     scenario("21.2-one5", "FAIL", "does not hold: e5any == e5form", "an estimate line of step 5 that is not the registered hosted call", c, files=f3(t3(step5=[est("MEMORY", 5, "0.40", "model call", "e5", 100, "uncertain", "no site change", "h2")])), **k)
     full = t3()
@@ -154,14 +195,14 @@ def run8():
     """C5-2 for plan 08.1-21: both commands on the finished record of the label, the reviewer's contradicting lines of
     plan check iteration 5 (plan-tests/chk5/t99.py) under the command of the task that moved here, and the sentence
     on titles."""
-    cmds = [(str(n), command("21", n)) for n in (1, 2)]
+    cmds = [(str(n), command("21", n)) for n in (1, 2, 3)]
     f = lambda r, j=None, ops=None: {"08-in-memory.md": r, "08-in-memory.json": h1j() if j is None else j, **(OPS("08") if ops is None else ops), **BENCH}
     k = dict(licence=LIC8)
     title = ["# In-memory checks before the full runs (plans 08.1-08 and 08.1-21)", ""]
     packages = ["Scratch packages, with their versions:", "- numpy 2.1.3", "- rank-bm25 0.2.2", "- sentence-transformers 3.3.1"]
     doc = lambda lines: title + lines[:-1] + packages + lines[-1:]
     no_e1 = [l for l in EGRESS_OK if not l.startswith("E1 evaluation")]
-    nolists = t3(lists="not available", weights="none", step4=[], h2=NONE3, close="no", met=False, base=t2(base=t1(E2(rows="e3+e5+e4"), egr=COPY_E(no_e1)), head="not shown", models=["H1 M10: not run (egress decision)"] + H1ALL[1:]))
+    nolists = t3(scr=NOSCR("egress decision"), lists="not available", weights="none", step4=[], h2=NONE3, close="no", met=False, base=t2(base=t1(E2(rows="e3+e5+e4"), egr=COPY_E(no_e1)), head="not shown", models=["H1 M10: not run (egress decision)"] + H1ALL[1:]))
     refused = t3(lists="not available", weights="M13", step4=E4L(1), step5=[E5E("e1")], h2=[NOT(m, "owner decision") for m in ("M13", "M14", "M15")], close="no", met=False)
     declined = dict(RENT, rented="none", step6=[E6R()], h2=[ROUTE("M13"), DIFF("M13"), NOT("M14", "owner decision"), NOT("M15")], spend="1.90")
     owner = t3(base=t2(base=t1(E2("3.40", "uncertain")), actual="2.95"), spend="3.30")
@@ -182,21 +223,21 @@ def run8():
            "- H2 rented host inputs: chunks=1900 questions=340 customer documents=3", "dictionary simulation: shown worse", "H2 hosted calls: reference lists and models"]
     second = KEYED + ("needs a cap line and exactly one spend line", "absent: found 1 line(s): H2 rented host: none")  # a second spend line; an inputs line without a rental
     for i, x in enumerate(t99):
-        scenario("K21.2-%d" % i, "FAIL", second, "C5-1, C5-2: the finished record (local) next to %r, under the command of task 2" % x, cmds[1][1], files=f(t3() + [x]), **k)
-        scenario("K21.2r-%d" % i, "FAIL", second, "C5-1, C5-2: the finished record (rented host) next to %r, under the command of task 2" % x, cmds[1][1], files=f(t3(**RENT) + [x]), **k)
+        scenario("K21.2-%d" % i, "FAIL", second, "C5-1, C5-2: the finished record (local) next to %r, under the command of task 2" % x, cmds[2][1], files=f(t3() + [x]), **k)
+        scenario("K21.2r-%d" % i, "FAIL", second, "C5-1, C5-2: the finished record (rented host) next to %r, under the command of task 2" % x, cmds[2][1], files=f(t3(**RENT) + [x]), **k)
     fin = t3()
     one = [("sum", fin, "licence rows checked: none"), ("egr", fin, "- egress rows checked: E1"), ("man", fin, "manifest in force: v1 sha256 %s files=2000" % HB), ("exp", fin, "export: chunks=1 sha256 " + HB),
            ("est", fin, "| MEMORY step 2 estimate | $0.01 |")]
     two = [("h1", fin, "H1 M10: not run (cap)"), ("h1b", fin, "- H1 M10: not run (cap)"), ("def", fin, "H1 default: recall@50=0.990 recall@100=0.990"), ("row", fin, "| H1 M2 | not run (cap) |")]
-    later("21", "2", cmds[1][1], [(n + "1", l, x) for n, l, x in one] + [(n + "2", l, x) for n, l, x in two] + [("closing", fin, "in-memory checks recorded: no")], f, **k)
+    later("21", "3", cmds[2][1], [(n + "1", l, x) for n, l, x in one] + [(n + "2", l, x) for n, l, x in two] + [("closing", fin, "in-memory checks recorded: no")], f, **k)
     conf = [("conf", fin, CONF("overturned (re-measured)")), ("confb", fin, "- headroom confirmation: not made (cap)"), ("fexp", fin, "formal export: chunks=2 sha256 " + HB), ("status", fin, "| headroom status | confirmed |")]
     later("21", "1", cmds[0][1], conf, f, text=KEYED + ("does not hold: d == 1",), **k)
-    scenario("C21.2-json", "FAIL", "does not hold: j50 == d50", "C5-2: the number file's default recall at 50 changed after plan 08.1-08, under the command of task 2", cmds[1][1], files=f(fin, h1j(0.95)), **k)
-    scenario("C21.2-nojson", "FAIL", "08-in-memory.json", "the finished record without the number file, under the command of task 2", cmds[1][1], files={"08-in-memory.md": fin, **OPS("08"), **BENCH}, **k)
-    scenario("C21.2-ops", "FAIL", "found 0 line(s): target ref8", "the finished record with an operations log that lacks the target line, under the command of task 2", cmds[1][1],
+    scenario("C21.2-json", "FAIL", "does not hold: j50 == d50", "C5-2: the number file's default recall at 50 changed after plan 08.1-08, under the command of task 2", cmds[2][1], files=f(fin, h1j(0.95)), **k)
+    scenario("C21.2-nojson", "FAIL", "08-in-memory.json", "the finished record without the number file, under the command of task 2", cmds[2][1], files={"08-in-memory.md": fin, **OPS("08"), **BENCH}, **k)
+    scenario("C21.2-ops", "FAIL", "found 0 line(s): target ref8", "the finished record with an operations log that lacks the target line, under the command of task 2", cmds[2][1],
              files={**f(fin), "operations-08.1-08.md": ["header"]}, **k)
-    scenario("H21.2-head", "FAIL", "with another value than the line the check reads", "a sentence that begins with a key: 'Headroom: the reading of H1'", cmds[1][1], files=f(["Headroom: the reading of H1"] + fin), **k)
-    scenario("H21.2-pkg", "FAIL", "with another value than the line the check reads", "a package list whose item begins with a licence row id: '- M13: weights from the hub, revision pinned'", cmds[1][1],
+    scenario("H21.2-head", "FAIL", "with another value than the line the check reads", "a sentence that begins with a key: 'Headroom: the reading of H1'", cmds[2][1], files=f(["Headroom: the reading of H1"] + fin), **k)
+    scenario("H21.2-pkg", "FAIL", "with another value than the line the check reads", "a package list whose item begins with a licence row id: '- M13: weights from the hub, revision pinned'", cmds[2][1],
              files=f(fin[:-1] + ["- M13: weights from the hub, revision pinned"] + fin[-1:]), **k)
     scenario("H21.1-conf", "FAIL", "with another value than the line the check reads", "a sentence that begins with the key of the confirmation line", cmds[0][1], files=f(["Headroom confirmation: see below"] + fin), **k)
 

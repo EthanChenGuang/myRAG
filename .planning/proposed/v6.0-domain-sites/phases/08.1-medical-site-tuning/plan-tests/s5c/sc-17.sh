@@ -17,6 +17,7 @@ src17() {
   echo 'TERMS: not run (owner decision)' | rec 12-dictionary-arm.md
   { echo 'candidate if E1 confirmed: V3'; echo 'candidate if E1 pending: L1'; printf '%s\n' "${CAL17[@]}"; echo 'calibration cell it|quality: fit fitted cell calibrated'; echo 'calibration cell it|fast: fit cap_not_met cell uncalibrated'; echo 'COMBINED spend: $0.90'; } | rec 13-candidate.md
   echo "$PN17" | rec 14-answers.md
+  { reg_block; echo 'CLOSING: not run (cap)'; } | rec 22-closing.md  # plan 08.1-22 (gates amendment paragraph 29): here it ended without a cap
   { reg_block; echo "$H17"; echo 'C1: use: yes with condition (2026-11-28)'; echo "$NLC"; } | rec 15-finetune.md
   { reg_block; echo 'golden v1 review no-answer: rejected 4 of 40 [0.040, 0.231]'; echo 'golden v1 review multi-evidence: rejected 6 of 98 [0.028, 0.127]'; echo 'golden v1 review seeded: rejected 3 of 60 [0.017, 0.137]'
     echo "$POP17"; echo 'slices below 51: none'; echo "verdict file sha256: $hb"; echo 'real set v1 frozen: 2026-12-15'; echo "$KN17"; } | rec 16-real-set.md
@@ -36,10 +37,13 @@ tab17() {
   echo "| L1 | $(run_line L1 yes) | L1 vs REF-B recall_at_10: no difference shown | L1 selection: kept | 09-query-arms.md | |"
   echo '| A-CAND-P | A-CAND-P: not run (owner decision) | | | 14-answers.md | |'
 }
+# the lines of gates amendment paragraph 29 (G17-1, owner decision D-53): the provisional line, the embedder line, the two lines of what
+# was not run by the owner's decision, and the copy of what plan 08.1-22 left (here its not-run line)
+d53() { echo 'results: provisional (no reviewer)'; echo 'embedder of the candidate lines: default profile (no profile activated)'; echo 'query layer arms: not run (owner decision)'; echo 'Cohere reranker: not run (owner decision)'; echo "${D53C:-CLOSING: not run (cap)}"; }
 a1() { reg_block; tab17; echo 'class terminologies and classifications: ran'; echo 'class standard documents as corpus: ran'; echo 'class public benchmarks: not run: no fit (owner decision)'
   echo "class domain models: ran (fine-tune arm: ${1:-not run (no licensed training corpus)})"
   echo 'candidate if E1 confirmed: V3'; echo 'candidate if E1 pending: L1'; printf '%s\n' "${CAL17[@]}"; echo "$PN17"; echo "${2:-$NLC}"; echo "$H17"; echo "$MAN"
-  echo "$POP17"; echo 'slices below 51: none'; echo "$KN17"; printf '%s\n' "${SP17[@]}"; echo "spend total: \$${3:-9.45}"; echo 'capability requests met: 3, 7'; echo 'arm table built'; }
+  echo "$POP17"; echo 'slices below 51: none'; echo "$KN17"; printf '%s\n' "${SP17[@]}"; echo "spend total: \$${3:-9.45}"; echo 'capability requests met: 3, 7'; d53; echo 'arm table built'; }
 a2() { echo "sensitivity read: ${1:-same candidate}"; [ "${2:-9}" = - ] || echo "sensitivity read items left out: ${2:-9}"; echo 'the first read binds'; echo 'candidate record built'; }
 
 egress; licence; src17
@@ -264,3 +268,34 @@ t 17p4 PASS 17-1 'subset too small: reported as an outcome of the fine-tune arm'
 { a1 'not run (subset too small)' 'fine-tune arm: not run (subset too small)' | grep -v '^arm table built'; echo 'headroom confirmation: confirmed (same export)'; echo 'arm table built'; } | rec 17-candidate-record.md
 t 17p5 FAIL 17-1 'a confirmation line here that the in-memory record does not hold'
 src17
+
+# gates amendment paragraph 29 (G17-1 as amended; owner decision D-53): the embedder line, the copies of the screen and of the closing,
+# the two not-run lines, the provisional line
+src17; a1 | rec 17-candidate-record.md
+t 17d1 PASS 17-1 'the closing ended without a cap: its not-run line copied, no screen in the in-memory record'
+a1 | grep -v '^embedder of the candidate lines' | rec 17-candidate-record.md
+t 17d2 FAIL 17-1 'D-53: no line that says which embedder the candidate lines rest on'
+a1 | grep -v '^query layer arms' | rec 17-candidate-record.md
+t 17d3 FAIL 17-1 'D-53: the query layer was not run and the record does not say so'
+a1 | grep -v '^Cohere reranker' | rec 17-candidate-record.md
+t 17d4 FAIL 17-1 'D-53: the Cohere reranker was not run and the record does not say so'
+a1 | grep -v '^results: provisional' | rec 17-candidate-record.md
+t 17d5 FAIL 17-1 'no reviewer yet, and the candidate record has no provisional line'
+a1 | grep -v '^CLOSING: not run' | rec 17-candidate-record.md
+t 17d6 FAIL 17-1 'the not-run line of plan 08.1-22 is not copied'
+{ a1; echo 'screen challenger: M10'; echo 'screen runner-up: none'; } | rec 17-candidate-record.md
+t 17d7 FAIL 17-1 'a challenger line here that the in-memory record does not hold'
+{ echo "$H17"; echo 'MEMORY spend: $0.80'; echo 'screen default: recall_at_10=0.880 mrr_at_10=0.790 doc_at_1=0.720 pool recall@50=0.912'; echo 'screen challenger: M10'; echo 'screen runner-up: none'; } | rec 08-in-memory.md
+{ reg_block; echo 'final model: M10'; echo 'closing configuration: chunk structure, header'; echo 'fine-tuned entry: not available (no tuned model)'; echo 'CLOSING spend: $8.70'; } | rec 22-closing.md
+D53C="$(printf 'screen challenger: M10\nscreen runner-up: none\nfinal model: M10\nclosing configuration: chunk structure, header\nfine-tuned entry: not available (no tuned model)\nCLOSING spend: $8.70')"
+a1 '' '' 18.15 | rec 17-candidate-record.md
+t 17d8 PASS 17-1 'the screen named a challenger and the closing ran: five copied lines, the CLOSING spend in the total'
+a1 '' '' 18.15 | sed 's/^closing configuration: .*/closing configuration: chunk structure, header, dictionary/' | rec 17-candidate-record.md
+t 17d9 FAIL 17-1 'the copied closing configuration differs from the record of plan 08.1-22'
+a1 '' '' 18.15 | sed 's/^screen challenger: M10/screen challenger: none/' | rec 17-candidate-record.md
+t 17d10 FAIL 17-1 'the copied challenger line differs from the in-memory record'
+a1 '' '' 18.15 | grep -v '^final model' | rec 17-candidate-record.md
+t 17d11 FAIL 17-1 'the final model of the closing is not copied'
+a1 '' '' 9.45 | grep -v '^CLOSING spend' | rec 17-candidate-record.md
+t 17d12 FAIL 17-1 'the closing spent and its spend line is not copied'
+unset D53C; src17

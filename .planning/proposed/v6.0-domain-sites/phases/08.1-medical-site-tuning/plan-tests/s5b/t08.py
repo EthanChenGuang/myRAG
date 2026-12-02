@@ -30,7 +30,7 @@ def t2(default="0.912", head="shown", shown=None, models=None, actual="1.62", ba
 
 
 def h1j(default=0.912, labels=("M10", "M2", "M1", "M4")):
-    return {"h1": [{"label": "default", "recall_at_50": default, "recall_at_100": 0.95}] + [{"label": l, "recall_at_50": 0.93, "recall_at_100": 0.96, "mean_diff": 0.02, "interval": [0.004, 0.036]} for l in labels]}
+    return {"screen": SCRJ, "h1": [{"label": "default", "recall_at_50": default, "recall_at_100": 0.95}] + [{"label": l, "recall_at_50": 0.93, "recall_at_100": 0.96, "mean_diff": 0.02, "interval": [0.004, 0.036]} for l in labels]}
 
 
 SKIP8 = t1(E2(cert="uncertain")) + ["MEMORY: not run (owner decision)"]
@@ -40,6 +40,32 @@ def _mem3(day="2026-12-09"):
     return [est("MEMORY", 3, "0.00", "read", "agency+supabase", 2, run="listing-reads"), OL(day), OSO(3, day), act("MEMORY", 3)]
 
 E3L = _mem3()
+# Plan 08.1-21 task 2 (gates amendment paragraph 29, owner decision D-53): the backbone readings and the embedder screen.
+NDS = "no difference shown"
+ES = lambda k, run, rows="e1", amount="0.02", items=39900, cert="uncertain": est("MEMORY", k, amount, "model call", rows, items, cert, "no site change", run)
+SCRX = lambda m, r10, mrr, d1, pool, tail="": "screen %s: recall_at_10=%s mrr_at_10=%s doc_at_1=%s pool recall@50=%s%s" % (m, r10, mrr, d1, pool, tail)
+VS = lambda a, b, c: " vs default recall_at_10 %s mrr_at_10 %s doc_at_1 %s" % (a, b, c)
+LAT = lambda m, p95, p50=150: "screen latency %s: p50 %d ms p95 %d ms calls=266" % (m, p50, p95)
+NOLAT = lambda why="owner decision", labels=("default", "M10", "M2"): ["screen latency %s: not measured (%s)" % (m, why) for m in labels]
+RCALLS = lambda what, tok=20400: "rerank calls %s: p50 180 ms p95 320 ms tokens per question=%d calls=266" % (what, tok)
+BB = lambda what, ref: "backbone %s: recall_at_10=0.885 mrr_at_10=0.792 doc_at_1=0.722 vs %s recall_at_10 %s mrr_at_10 %s doc_at_1 %s" % (what, ref, NDS, NDS, NDS)
+M10S = SCRX("M10", "0.905", "0.800", "0.760", "0.941", VS("shown better", NDS, "shown better"))
+M2S = SCRX("M2", "0.890", "0.795", "0.750", "0.915", VS(NDS, NDS, "shown better"))
+NOSCR = lambda why="owner decision": ["embedder screen: not run (%s)" % why]
+
+
+def screen(day="2026-12-09", m10=M10S, m2=M2S, lat=None, limit="260", challenger="M10", runner="M2", lite=None, k75=None, pool="0.912", s11=None):
+    """The lines task 2 of plan 08.1-21 adds: step 11 and the screen lines, step 12 and the latency lines, the challenger and the
+    runner-up, steps 13 and 14 with the two backbone readings, the closing line."""
+    lat = [ES(12, "screen-latency", "e3+e1+e5", "0.01", 813), OSO(12, day), LAT("default", 260), LAT("M10", 240), LAT("M2", 1500, 550), "screen latency limit: p95 %s ms" % limit, act("MEMORY", 12, "0.01")] if lat is None else lat
+    lite = [ES(13, "backbone-lite"), OSO(13, day), act("MEMORY", 13, "0.01"), BB("lite", "rerank-3"), RCALLS("lite")] if lite is None else lite
+    k75 = [ES(14, "backbone-k75", items=59850), OSO(14, day), act("MEMORY", 14, "0.01"), BB("K75", "K50"), RCALLS("K75", 30600)] if k75 is None else k75
+    s11 = [ES(11, "screen-rerank"), OL(day), OSO(11, day), act("MEMORY", 11, "0.01")] if s11 is None else s11
+    return (s11 + [SCRX("default", "0.880", "0.790", "0.720", pool), m10, m2, RCALLS("K50")] + lat + ["screen challenger: " + challenger, "screen runner-up: " + runner] + lite + k75 + ["embedder screen recorded"])
+
+
+SCR = screen()
+SCRJ = [{"label": "default", "recall_at_10": 0.88, "mrr_at_10": 0.79, "doc_at_1": 0.72}, {"label": "M10", "recall_at_10": 0.905, "mrr_at_10": 0.8, "doc_at_1": 0.76}, {"label": "M2", "recall_at_10": 0.89, "mrr_at_10": 0.795, "doc_at_1": 0.75}]
 E4L = lambda n=3, day="2026-12-09": [est("MEMORY", 4, "0.00", "download", "e8", n, run="h2-weights"), OSO(4, day), act("MEMORY", 4)]
 E5E = lambda rows="e1+e5", cert="uncertain", amount="0.40": est("MEMORY", 5, amount, "model call", rows, 16650, cert, "no site change", "h2-hosted")
 E6R = lambda cert="uncertain", amount="1.50": est("MEMORY", 6, amount, "model call", "e10", 6800, cert, "no site change", "h2-rented")
@@ -69,9 +95,9 @@ def h1fj(default=0.93, labels=("M10", "M2", "M1", "M4"), base=None):
     return {**(h1j() if base is None else base), "h1_formal": [{"label": "default", "recall_at_50": default, "recall_at_100": 0.96}] + [{"label": l, "recall_at_50": 0.94, "recall_at_100": 0.97} for l in labels]}
 
 
-def t3(lists="reused", weights="M13, M14, M15", calls="none", step4=None, step5=None, h2=None, close="yes", met=True, spend="1.90", base=None, rented="none", step6=None, conf=None):
+def t3(lists="reused", weights="M13, M14, M15", calls="none", step4=None, step5=None, h2=None, close="yes", met=True, spend="1.90", base=None, rented="none", step6=None, conf=None, scr=None):
     h2 = h2 if h2 is not None else [ROUTE("M13"), DIFF("M13"), ROUTE("M14"), DIFF("M14", "-0.040 [-0.066, -0.014]"), ROUTE("M15"), DIFF("M15", "-0.055 [-0.081, -0.029]")]
-    return ((base or t2()) + (SAME if conf is None else conf) + E3L + ["H2 hosted lists: " + lists, "H2 local weights: " + weights, "H2 hosted calls: " + calls, "H2 rented host: " + rented] + (E4L() if step4 is None else step4) + (step5 or []) + (step6 or []) + E6L + h2
+    return ((base or t2()) + (SAME if conf is None else conf) + (SCR if scr is None else scr) + E3L + ["H2 hosted lists: " + lists, "H2 local weights: " + weights, "H2 hosted calls: " + calls, "H2 rented host: " + rented] + (E4L() if step4 is None else step4) + (step5 or []) + (step6 or []) + E6L + h2
             + ["open reranker close to hosted: " + close] + (["phase 9 request 9: met in H2"] if met else []) + SIM + END(spend))
 
 

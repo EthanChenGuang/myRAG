@@ -11,6 +11,15 @@ def stab(ref, same="identical", r10="0.000000", n=0, line="stable"):
     ]
 
 
+DEP7 = [probe("DEP"), run_line("DEP")] + readings("DEP", "shown better", "shown worse")
+DEPN = num("DEP", figures=False)  # the control's run entry: the five fields, no figures of G13-3
+
+
+def no_dep(lines, reason="owner decision"):
+    """The record with the control not run: its one not-run line in place of its probe, run, reading and latency lines."""
+    return [l for l in lines if not l.startswith(("DEP ", "latency DEP"))] + ["DEP: not run (%s)" % reason]
+
+
 def tracer(repo="base"):
     lines = reg(repo) + [GOLD, "manifest in force: v2 sha256 %s files=2180" % HC, "TRACER cap approved: $5.00 (2026-12-01)", "E1 evaluation use: allowed (2026-11-29)", "E3 evaluation use: allowed (2026-12-01)",
                          est("TRACER", 1, "0.00", "read", "vercel", 1, run="values-read"), act("TRACER", 1), "TRACER owner start: 2026-12-08", "deployment values recorded: 41 names sha256 " + HA]
@@ -21,17 +30,19 @@ def tracer(repo="base"):
                 lines.append(run_line(label))
                 if ref != "REF-A":
                     lines.append(inj(label))
+    lines += DEP7  # the control (G07-9; gates amendment paragraph 29): one run after V0, no injection line
     lines += stab("REF-A") + stab("REF-B", "differs", "0.004000", 3) + ["baseline ref-a sha256: " + HA, "baseline ref-b sha256: " + HB] + readings("V0", "shown better", "no difference shown")
     return lines + ["deployment restored: yes", est("TRACER", 2, "0.00", "read", "usage", 1, run="usage-read"), act("TRACER", 2), "measured cost per run: embeddings $0.01 rerank $0.70", "TRACER spend: $3.10"]
 
 
 T7 = tracer()
 IDENT = {"mean_diff_recall_at_5": 0.01, "mean_diff_mrr": -0.005, "mean_diff_correct_refusal_rate": 0.0, "mean_diff_false_refusal_rate": 0.012}  # G07-5: the four other overall mean paired differences of V0
-J7 = {"runs": [dict(num(label), **(IDENT if label == "V0" else {})) for label in R7]}
+J7 = {"runs": [dict(num(label), **(IDENT if label == "V0" else {})) for label in R7] + [DEPN]}
+J7N = {"runs": J7["runs"][:-1]}  # the number file when the control did not run
 README7 = {"README.md": readme()}
-VERDICT7 = ["stable manifest: yes", "V0 identity with REF-B: equal within band", "latency REF-A: inside budgets", "latency REF-B: inside budgets", "latency V0: inside budgets",
+VERDICT7 = ["stable manifest: yes", "V0 identity with REF-B: equal within band", "latency REF-A: inside budgets", "latency REF-B: inside budgets", "latency V0: inside budgets", "latency DEP: inside budgets",
             "REF-B.1 vs REF-A recall_at_10: shown better", "tracer: pass"]
-SKIP7 = reg("base") + ["TRACER cap approved: $5.00 (2026-12-01)", est("TRACER", 1, "0.00", "read", "vercel", 1, run="values-read"), act("TRACER", 1), "TRACER: not run (owner decision)"] + ["%s: not run (owner decision)" % l for l in R7]
+SKIP7 = reg("base") + ["TRACER cap approved: $5.00 (2026-12-01)", est("TRACER", 1, "0.00", "read", "vercel", 1, run="values-read"), act("TRACER", 1), "TRACER: not run (owner decision)"] + ["%s: not run (owner decision)" % l for l in R7 + ["DEP"]]
 JEMPTY = {"runs": []}
 
 
@@ -65,12 +76,12 @@ def run():
     scenario("07.1b-W3c", "FAIL", "does not follow from the spread line", "W3: a spread of 0.010000 recorded stable", cb, files=fb(unst))
     unst_ok = swap(unst, "REF-B stability: stable", "REF-B stability: unstable (recall_at_10)")
     scenario("07.1b-t2", "PASS", "ok one", "REF-B recorded unstable: a measured property, not a failure", cb, files=fb(unst_ok))
-    scenario("07.1b-json", "FAIL", "does not equal the run line", "the number file lacks the REF-A.2 run", cb, files=fb(T7, {"runs": [num(l) for l in R7 if l != "REF-A.2"]}))
+    scenario("07.1b-json", "FAIL", "does not equal the run line", "the number file lacks the REF-A.2 run", cb, files=fb(T7, {"runs": [num(l) for l in R7 if l != "REF-A.2"] + [DEPN]}))
     scenario("07.1b-rest", "FAIL", "deployment restored: yes", "the deployment not restored", cb, files=fb(drop(T7, "deployment restored")))
     # check 3: class A3/E14 (skip), E5 (probe order), S7 (six places), C6 (figures, number file in every end state), E13
     scenario("07.1a-A3a", "FAIL", "a line of the full branch is present", "class A3: not run, with a probe line and 'deployment values recorded:'", ca, files=fa(SKIP7 + ["deployment values recorded: 41 names sha256 " + HA, probe("REF-A")]))
     scenario("07.1a-A3b", "FAIL", "absent: found 1 line", "class E14: the full set next to the not-run line", ca, files=fa(T7 + ["TRACER: not run (owner decision)"]))
-    scenario("07.1a-A3c", "FAIL", "no run line and no not-run line", "not run, without the not-run lines of the seven labels", ca, files=fa(SKIP7[:-7]))
+    scenario("07.1a-A3c", "FAIL", "no run line and no not-run line", "not run, without the not-run lines of the seven labels", ca, files=fa(SKIP7[:-8]))
     scenario("07.1a-A3d", "FAIL", "a line of the full branch is present", "class A3: not run, with 'tracer: pass'", ca, files=fa(SKIP7 + ["tracer: pass"]))
     scenario("07.1a-A3e", "FAIL", "a line of the full branch is present", "class A3: not run, with a spend line and the measured cost", ca, files=fa(SKIP7 + ["measured cost per run: embeddings $0.01 rerank $0.70", "TRACER spend: $0.00"]))
     above = [l for l in T7 if l != probe("REF-B")]
@@ -93,9 +104,10 @@ def run():
     scenario("07.1b-S7b", "FAIL", "exactly six decimal places", "S7: a spread of 0.007 (three places) written next to 'stable'", cb, files=fb(s7))
     scenario("07.1b-S7c", "FAIL", "does not follow from the spread line", "S7: a spread of 0.006667 recorded stable (3 x 0.006667 is above 0.02)", cb, files=fb([l.replace("recall_at_10=0.004000", "recall_at_10=0.006667") if l.startswith("REF-B spread") else l for l in T7]))
     scenario("07.1b-S7d", "PASS", "ok one", "a spread of 0.006666 is stable (3 x 0.006666 is at most 0.02)", cb, files=fb([l.replace("recall_at_10=0.004000", "recall_at_10=0.006666") if l.startswith("REF-B spread") else l for l in T7]))
-    scenario("07.1b-C6a", "FAIL", "lacks one of recall_at_10", "C6: the V0 entry without the seven figures", cb, files=fb(T7, {"runs": [num(l, figures=False) for l in R7]}))
+    scenario("07.1b-C6a", "FAIL", "lacks one of recall_at_10", "C6: the V0 entry without the seven figures", cb, files=fb(T7, {"runs": [num(l, figures=False) for l in R7] + [DEPN]}))
     bad = [num(l) for l in R7]
     bad[-1] = dict(bad[-1], p50_ms=2500)
+    bad.append(DEPN)
     scenario("07.1b-C6b", "FAIL", "holds a figure outside its range", "C6: p50 above p95 in the V0 entry", cb, files=fb(T7, {"runs": bad}))
     scenario("07.1b-C6c", "FAIL", "number file missing", "C6: not run, and no number file", cb, files=fb(SKIP7, None))
     scenario("07.1b-C6d", "FAIL", "not run, but the number file holds an entry", "not run, with a run entry in the number file", cb, files=fb(SKIP7, {"runs": [num("V0")]}))
@@ -103,8 +115,22 @@ def run():
     scenario("07.1b-E13c", "FAIL", "does not hold: ta == tb", "E13: the two references count their differing items over different totals", cb, files=fb(swap(T7, "REF-B items differing between runs: 3 of 476", "REF-B items differing between runs: 3 of 300")))
     scenario("07.1b-E13d", "FAIL", "does not hold: ta <= items", "E13: more items compared than were sent", cb, files=fb([l.replace(" of 476", " of 900") if "items differing" in l else l for l in T7]))
 
+    # the control DEP (G07-9; gates amendment paragraph 29, owner decision D-53)
+    scenario("07.1a-dep-nr", "PASS", "ok calc", "the seven runs made and the control not started: its one not-run line", ca, files=fa(no_dep(T7)))
+    scenario("07.1b-dep-nr", "PASS", "ok one", "the control not run: the number file holds the seven entries", cb, files=fb(no_dep(T7), J7N))
+    scenario("07.1a-dep-read", "FAIL", "DEP: a valid run needs one reading against REF-A and one against REF-B", "the control ran and has no reading against REF-B", ca, files=fa(drop(T7, "DEP vs REF-B")))
+    scenario("07.1a-dep-inj", "FAIL", "absent: found 1", "an injection line for the control, which runs no injection check", ca, files=fa(T7 + [inj("DEP")]))
+    scenario("07.1a-dep-man", "FAIL", "DEP", "R0-8: the control ran on another item count than REF-B.1", ca, files=fa([l.replace("items=476", "items=470") if l.startswith("DEP run") else l for l in T7]))
+    scenario("07.1a-dep-probe", "FAIL", "DEP: the run line does not lie below the probe line", "the control's run without its own probe line", ca, files=fa(drop(T7, "DEP probe")))
+    scenario("07.1a-dep-both", "FAIL", "DEP", "the control with a run line and a not-run line", ca, files=fa(T7 + ["DEP: not run (cap)"]))
+    scenario("07.1a-dep-none", "FAIL", "DEP: no run line and no not-run line", "no line of the control at all", ca, files=fa(drop(T7, "DEP ")))
+    scenario("07.1b-dep-json", "FAIL", "DEP", "the control ran and the number file lacks its entry", cb, files=fb(T7, J7N))
+
     c = command("07", 2)
     f2 = lambda r, j=J7: {"07-tracer.md": r, "07-tracer.json": j}
+    scenario("07.2-dep-nr", "PASS", "ok calc", "tracer: pass with the control not run (cap): it gates nothing", c, files=f2(no_dep(T7 + VERDICT7, "cap"), J7N))
+    scenario("07.2-dep-lat", "FAIL", "needs a line in 07-tracer.md: latency DEP", "the control ran valid and has no latency line", c, files=f2(drop(T7 + VERDICT7, "latency DEP")))
+    scenario("07.2-dep-lat2", "FAIL", "latency DEP", "the control not run, with a latency line of its own", c, files=f2(no_dep(T7 + VERDICT7) + ["latency DEP: inside budgets"], J7N))
     scenario("07.2-t", "PASS", "ok calc", "tracer: pass with everything G07-7 asks", c, files=f2(T7 + VERDICT7))
     differs = swap(T7 + VERDICT7, "V0 identity with REF-B: equal within band", "V0 identity with REF-B: differs")
     JD = {"runs": [dict(r, mean_diff_recall_at_10=-0.08, worst_slice_diff=-0.09, mean_diff_mrr=-0.03) if r["label"] == "V0" else r for r in J7["runs"]]}

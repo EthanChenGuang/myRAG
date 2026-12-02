@@ -114,3 +114,35 @@ t N16-19t PASS 19-1 "the record with a heading and a settings table whose rows b
 { p19 | grep -v '^decision record drafted'; tab19 ''; echo 'decision record drafted'; } | rec 19-decision.md
 t N16-19f FAIL 19-1 "a table row that begins with the key of the prompt line"
 mk18 better; { p19; p19d; } | rec 19-decision.md
+
+# gates amendment paragraph 29 (G19-1 as amended): the rerank depth, its evidence and the owner's choice
+mk18 better; p19 | rec 19-decision.md
+t 19k-t1 PASS 19-1 "no reading of depth 75 in the in-memory record: 'rerank depth evidence: none' and the depth in force"
+p19 | grep -v '^rerank depth in force' | rec 19-decision.md
+t 19k-f1 FAIL 19-1 "the draft without the line of the depth in force"
+p19 | grep -v '^rerank depth evidence' | rec 19-decision.md
+t 19k-f2 FAIL 19-1 "no reading of depth 75 and no evidence line"
+{ echo 'headroom: shown (default pool recall at 50 = 0.91)'; echo "$K75L"; echo 'rerank calls K50: p50 180 ms p95 320 ms tokens per question=20400 calls=266'; echo 'rerank calls K75: p50 250 ms p95 430 ms tokens per question=30600 calls=266'; } | rec 08-in-memory.md
+p19 | rec 19-decision.md
+t 19k-f3 FAIL 19-1 "the in-memory record holds the reading of depth 75 and the draft says there is none"
+K19="$(printf '%s\nrerank calls K50: p50 180 ms p95 320 ms tokens per question=20400 calls=266\nrerank calls K75: p50 250 ms p95 430 ms tokens per question=30600 calls=266' "$K75L")"
+p19 | rec 19-decision.md
+t 19k-t2 PASS 19-1 "the reading of depth 75 and the two request lines, copied"
+p19 | sed 's/^backbone K75: recall_at_10=0.885/backbone K75: recall_at_10=0.900/' | rec 19-decision.md
+t 19k-f4 FAIL 19-1 "the copied reading differs from the in-memory record"
+p19 | grep -v '^rerank calls K75' | rec 19-decision.md
+t 19k-f5 FAIL 19-1 "the request line of depth 75 is not copied"
+{ p19; p19d; } | rec 19-decision.md
+t 19k-t3 PASS 19-2 "the owner chose no depth: 'rerank depth decided: none'"
+{ p19; D19=50 p19d; echo 'phase 9 request 20: met in the settings decision'; } | rec 19-decision.md
+t 19k-t4 PASS 19-2 "the owner chose 50: the Phase 9 line stands, nothing is applied"
+{ p19; D19=50 p19d; } | rec 19-decision.md
+t 19k-f6 FAIL 19-2 "a decided 50 without the Phase 9 line"
+{ p19; D19=75 p19d; echo 'phase 9 request 20: met in the settings decision'; } | rec 19-decision.md
+t 19k-f7 FAIL 19-2 "the Phase 9 line next to a decided 75"
+{ p19; p19d | grep -v '^rerank depth decided'; } | rec 19-decision.md
+t 19k-f8 FAIL 19-2 "the owner's decision without a line for the rerank depth"
+{ p19; D19=60 p19d; } | rec 19-decision.md
+t 19k-f9 FAIL 19-2 "a depth outside the three registered answers"
+unset K19; echo 'headroom: shown (default pool recall at 50 = 0.91)' | rec 08-in-memory.md
+mk18 better; { p19; p19d; } | rec 19-decision.md

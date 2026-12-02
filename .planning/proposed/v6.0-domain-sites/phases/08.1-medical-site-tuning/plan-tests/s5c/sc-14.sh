@@ -33,6 +33,14 @@ t A3-14f1 FAIL 14-1 "A3 class: the M6 line next to approval lines"
 # task 2
 { p14_head; p14_prompt; p14_probe; p14_runs; } | rec 14-answers.md; lock 14
 t 14.2-t1 PASS 14-2 "task 2 truthful: values read after the owner's yes, cost probe, three runs each below its probe, judge, spend, restore"
+# G14-7 (gates amendment paragraph 29, owner decision D-53 point 7): the reviewer's rejected items left out of the selection set
+p14_runs_f() { echo "answer items: rejected ids left out=10 (rejection list sha256 $hb)"; echo 'answer set: full items=290'; run_line A-REF-B yes "$hc" 290; inj_line A-REF-B; probe A-CAND; run_line A-CAND yes "$hc" 290; inj_line A-CAND; echo 'A-CAND-L: not run (precondition)'; probe A-CAND-P; run_line A-CAND-P yes "$hc" 290; inj_line A-CAND-P; est ANSWERS 2 8.70 'model call' openrouter 870 certain 'no site change' judge; act ANSWERS 2 8.40; echo 'judge ran: arms=3 items=870'; p14_end; }
+{ p14_head; p14_prompt; p14_probe; p14_runs_f; } | rec 14-answers.md; lock 14
+t 14.2-t1r PASS 14-2 "G14-7: rejected items left out; the runs carry one manifest of their own and are not compared with the tracer's"
+{ p14_head; p14_prompt; p14_probe; p14_runs_f | grep -v 'answer items'; } | rec 14-answers.md; lock 14
+t 14.2-f1r FAIL 14-2 "G14-7: a full set with another manifest than the tracer's and no left-out line"
+{ p14_head; p14_prompt; p14_probe; p14_runs_f | sed 's/left out=10/left out=0/'; } | rec 14-answers.md; lock 14
+t 14.2-f2r FAIL 14-2 "G14-7: a left-out line that counts no item does not lift the comparison with the tracer"
 { p14_head; p14_prompt; echo 'ANSWERS: not run (too slow today)'; not4 precondition; echo 'deployment restored: yes (unchanged)'; } | rec 14-answers.md
 t C12-f1 FAIL 14-2 "C12 (task 2): a not-run reason outside the list"
 { p14_head; p14_prompt; p14_probe 0.20 32.00 17.50; echo 'ANSWERS: not run (cap)'; a_run A-CAND; not4 cap 'A-REF-B A-CAND-L A-CAND-P'; p14_end 1.00; } | rec 14-answers.md

@@ -6,7 +6,7 @@ import sys
 PD = pathlib.Path(sys.argv[1])
 MODES = ["guards", "registration", "start", "step", "spend", "run", "arm", "runs", "items", "calc", "licence", "finetune", "refb", "inventory", "line", "one", "absent", "each",
          "copied", "order", "committed-before", "share", "egress", "skipped", "implies", "grants", "stability", "composition", "selection", "calibration", "candidate", "provisional",
-         "scorecard", "ledger", "verdict", "settings", "version", "preconditions", "oneway"]
+         "scorecard", "ledger", "verdict", "settings", "version", "preconditions", "oneway", "uploads"]
 CALL = re.compile(r'bash "\$(?:C|0)" ([a-z-]+)((?: (?:decision|no-read|read|before|after)\b)?)')
 
 
@@ -41,7 +41,7 @@ def summary(commands):
 
 
 rows, total = [], 0
-for n in range(1, 22):
+for n in range(1, 23):  # plans 08.1-01 to 08.1-22 (plan 08.1-22 since gates amendment paragraph 29)
     text = (PD / ("08.1-%02d-PLAN.md" % n)).read_text(encoding="utf-8")
     wave = re.search(r"^wave: (\d+)", text, re.M).group(1)
     reqs = re.search(r"^requirements: \[(.*?)\]", text, re.M).group(1)
