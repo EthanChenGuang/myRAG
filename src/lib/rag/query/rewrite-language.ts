@@ -1,5 +1,5 @@
 import { detectLanguageWithConfidence } from '../lang/detect';
-import { detectScriptLanguage } from '../lang/script-evidence';
+import { detectScriptLanguage } from '../lang/script-language';
 
 /** NFC, trim, whitespace collapse and case folding: the comparison form of a query text. */
 export function normalizeForCompare(text: string): string {

@@ -1,13 +1,19 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { detectScriptLanguage } from '@/lib/rag/lang/script-evidence';
-import { getLanguageRegistry } from '@/lib/rag/lang/registry';
+import { afterEach, describe, expect, it } from 'vitest';
+import { detectLanguageWithConfidence } from '@/lib/rag/lang/detect';
+import { detectScriptLanguage } from '@/lib/rag/lang/script-language';
+import {
+  getLanguageRegistry,
+  resetLanguageRegistryForTests,
+  setLanguageRegistryForTests,
+} from '@/lib/rag/lang/registry';
 import { scanProtected } from '@/lib/rag/query/protected';
 import { isOtherLanguage, normalizeForCompare, rewriteReferenceLanguage } from '@/lib/rag/query/rewrite-language';
 
 const goldenPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../eval/fixtures/golden.jsonl');
+const registryPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../config/rag/language-packs.json');
 const golden = new Map(
   readFileSync(goldenPath, 'utf8')
     .split('\n')
@@ -51,6 +57,45 @@ describe('detectScriptLanguage', () => {
   it('an empty text gives null', () => {
     expect(detectScriptLanguage('')).toBeNull();
     expect(detectScriptLanguage('   ')).toBeNull();
+  });
+
+  it('names the pack the detector names: for Han-script letters only it gives what detectLanguageWithConfidence gives', () => {
+    for (const text of ['组件甲的价格是多少', '价格', '保修期']) {
+      const detected = detectLanguageWithConfidence(text).language;
+      expect(detected, text).not.toBeNull();
+      expect(detectScriptLanguage(text), text).toBe(detected);
+    }
+  });
+});
+
+describe('detectScriptLanguage reads the registry', () => {
+  function registryCopy(): { packs: Array<Record<string, unknown> & { code: string; script: string }> } {
+    return JSON.parse(readFileSync(registryPath, 'utf8'));
+  }
+
+  afterEach(() => {
+    resetLanguageRegistryForTests();
+  });
+
+  it('without its Han-script pack a Han-script text gives null; after the reset it gives the Han-script language again', () => {
+    const copy = registryCopy();
+    copy.packs = copy.packs.filter((pack) => pack.code !== HAN);
+    setLanguageRegistryForTests(copy);
+    expect(detectScriptLanguage('组件甲的价格是多少？')).toBeNull();
+    resetLanguageRegistryForTests();
+    expect(detectScriptLanguage('组件甲的价格是多少？')).toBe(HAN);
+  });
+
+  it('never throws on a registry script value the regex engine rejects', () => {
+    const copy = registryCopy();
+    const latin = copy.packs.find((pack) => pack.code === FIRST_OTHER)!;
+    const unknownCode = 'qqq';
+    expect(copy.packs.some((pack) => pack.code === unknownCode)).toBe(false);
+    expect(() => new RegExp('\\p{Script=Jpan}', 'u')).toThrow();
+    copy.packs = [{ ...structuredClone(latin), code: unknownCode, script: 'Jpan' }, ...copy.packs];
+    setLanguageRegistryForTests(copy);
+    expect(() => detectScriptLanguage('组件甲的价格是多少？')).not.toThrow();
+    expect(detectScriptLanguage('组件甲的价格是多少？')).toBe(HAN);
   });
 });
 
