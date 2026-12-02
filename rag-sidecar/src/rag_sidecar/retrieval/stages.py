@@ -1,0 +1,103 @@
+"""run_stage: the project's own stage runner with the TS runStage vocabulary (D-01, D-04).
+
+A throw stage records `timeout` or `error` and raises StageFailed; a skip stage records `skipped` with reason `timeout` or
+`failed` and returns SKIPPED. Every call appends exactly one StageRecord. asyncio.CancelledError is never swallowed.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import time
+from collections.abc import Awaitable, Callable
+from typing import Literal, TypeVar
+
+from rag_sidecar.retrieval.models import CoreStageName, StageRecord
+
+T = TypeVar("T")
+
+OnFail = Literal["throw", "skip"]
+FailureReason = Literal["timeout", "failed"]
+
+
+class StageFailed(Exception):
+    """A throw stage failed; carries the stage name, the reason and the records written so far (never request content)."""
+
+    def __init__(self, name: CoreStageName, reason: FailureReason, records: list[StageRecord] | None = None) -> None:
+        super().__init__(f"stage failed: {name} ({reason})")
+        self.name = name
+        self.reason = reason
+        self.records: tuple[StageRecord, ...] = tuple(records or ())
+
+
+class _Skipped:
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return "SKIPPED"
+
+
+SKIPPED = _Skipped()
+
+
+def offset_ms(started_at: float) -> float:
+    return (time.perf_counter() - started_at) * 1000.0
+
+
+async def run_stage(
+    name: CoreStageName,
+    timeout_ms: int,
+    fn: Callable[[], Awaitable[T]],
+    records: list[StageRecord],
+    *,
+    on_fail: OnFail,
+    started_at: float,
+    candidates_in: int | None = None,
+    candidates_out: Callable[[T], int] | None = None,
+    counts: Callable[[T], dict[str, int]] | None = None,
+) -> T | _Skipped:
+    stage_started = offset_ms(started_at)
+    deadline = asyncio.timeout(timeout_ms / 1000.0)
+    try:
+        async with deadline:
+            value = await fn()
+        record = StageRecord(
+            name=name,
+            status="ok",
+            started_ms=stage_started,
+            ended_ms=offset_ms(started_at),
+            candidates_in=candidates_in,
+            candidates_out=candidates_out(value) if candidates_out is not None else None,
+            counts=counts(value) if counts is not None else None,
+        )
+    except asyncio.CancelledError:
+        raise
+    except Exception as error:
+        # As runStage tells a timeout from a failure by its own timer signal, not by the error type.
+        reason: FailureReason = "timeout" if deadline.expired() else "failed"
+        ended = offset_ms(started_at)
+        if on_fail == "throw":
+            records.append(
+                StageRecord(
+                    name=name,
+                    status="timeout" if reason == "timeout" else "error",
+                    reason=reason,
+                    started_ms=stage_started,
+                    ended_ms=ended,
+                    candidates_in=candidates_in,
+                )
+            )
+            raise StageFailed(name, reason, records) from error
+        records.append(
+            StageRecord(
+                name=name,
+                status="skipped",
+                reason=reason,
+                started_ms=stage_started,
+                ended_ms=ended,
+                candidates_in=candidates_in,
+            )
+        )
+        return SKIPPED
+
+    records.append(record)
+    return value

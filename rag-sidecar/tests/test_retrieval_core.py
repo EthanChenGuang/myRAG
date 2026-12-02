@@ -6,6 +6,7 @@ import asyncio
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -13,10 +14,12 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
+import rag_sidecar.retrieval.core as core_module
 from rag_sidecar.retrieval.core import run_core
 from rag_sidecar.retrieval.eval_app import create_eval_app
-from rag_sidecar.retrieval.models import CoreRequest, CoreResult
-from rag_sidecar.retrieval.rpc_client import NonLoopbackUrlError, RetrievalRpcClient
+from rag_sidecar.retrieval.models import CoreRequest, CoreResult, StageRecord
+from rag_sidecar.retrieval.rpc_client import NonLoopbackUrlError, RetrievalRpcClient, RetrievalRpcError
+from rag_sidecar.retrieval.stages import SKIPPED, StageFailed, run_stage
 from rag_sidecar.settings import SidecarSettings
 
 EDGE_URL = "http://127.0.0.1:54321"
@@ -184,3 +187,219 @@ def test_retrieval_core_eval_app_serves_with_an_injected_client():
     result = CoreResult.model_validate(retrieve.json())
     assert [hit.hit.chunk_id for hit in result.fused_hits] == [CHUNK_A, CHUNK_B]
     assert len(seen) == 1
+
+
+# --- Plan 08-03: stage semantics of the core (runStage vocabulary, timeouts, dedupe skip, concurrency order) ---
+
+CHUNK_C = "00000000-0000-4000-8000-00000000000c"
+
+
+def _request(**overrides: Any) -> CoreRequest:
+    body = core_request_body()
+    for key, value in overrides.items():
+        body[key] = value
+    return CoreRequest.model_validate(body)
+
+
+def _variant(index: int, vector: list[float]) -> dict[str, Any]:
+    variant = dict(core_request_body()["variants"][0])
+    variant["index"] = index
+    variant["dense_vector"] = vector
+    return variant
+
+
+def _client_for(handler) -> RetrievalRpcClient:
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    return RetrievalRpcClient(base_url=EDGE_URL, service_key="fixture", client=http)
+
+
+def _run_core(request: CoreRequest, client: RetrievalRpcClient):
+    async def run():
+        try:
+            return await run_core(request, client)
+        finally:
+            await client._client.aclose()
+
+    return asyncio.run(run())
+
+
+def _run_core_failure(request: CoreRequest, client: RetrievalRpcClient) -> StageFailed:
+    with pytest.raises(StageFailed) as caught:
+        _run_core(request, client)
+    return caught.value
+
+
+def test_retrieval_core_records_offsets_and_counts_of_each_stage():
+    client, _seen = stubbed_client()
+    result = _run_core(_request(), client)
+
+    search, fuse, dedupe = result.stages
+    assert [stage.name for stage in result.stages] == ["search", "fuse", "dedupe"]
+    assert all(stage.status == "ok" and stage.reason is None for stage in result.stages)
+    previous_end = 0.0
+    for stage in result.stages:
+        assert stage.started_ms >= previous_end
+        assert stage.ended_ms >= stage.started_ms
+        previous_end = stage.ended_ms
+    assert search.candidates_in is None
+    assert search.candidates_out == 2
+    assert search.counts == {"dense": 2, "lexical": 0}
+    assert fuse.candidates_in is None
+    assert fuse.candidates_out == 2
+    assert fuse.counts is None
+    assert dedupe.candidates_in == 2
+    assert dedupe.candidates_out == 2
+    assert dedupe.counts == {"candidates_in": 2, "deduped": 0, "rerank_input": 2, "capped_from": 2}
+    assert result.dedupe_counts.model_dump() == dedupe.counts
+
+
+def test_retrieval_core_search_timeout_fails_the_request():
+    async def slow(_request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(1.0)
+        return httpx.Response(200, json=[])
+
+    request = _request(timeouts_ms={"search": 20, "fuse": 1000, "dedupe": 1000})
+    failure = _run_core_failure(request, _client_for(slow))
+
+    assert (failure.name, failure.reason) == ("search", "timeout")
+    assert [(record.name, record.status, record.reason) for record in failure.records] == [("search", "timeout", "timeout")]
+    assert failure.records[0].ended_ms >= failure.records[0].started_ms
+
+
+def test_retrieval_core_rpc_error_fails_the_search_stage():
+    def broken(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, json={"code": "XX000", "message": "fixture failure"})
+
+    failure = _run_core_failure(_request(), _client_for(broken))
+
+    assert (failure.name, failure.reason) == ("search", "failed")
+    assert [(record.name, record.status, record.reason) for record in failure.records] == [("search", "error", "failed")]
+    assert isinstance(failure.__cause__, RetrievalRpcError)
+
+
+def test_retrieval_core_dedupe_failure_is_skipped_and_falls_back_to_a_plain_cap(monkeypatch):
+    def failing_dedupe(*_args: Any, **_kwargs: Any):
+        raise RuntimeError("injected")
+
+    monkeypatch.setattr(core_module, "dedupe_and_cap", failing_dedupe)
+    params = dict(core_request_body()["params"], rerank_input_cap=1)
+    client, _seen = stubbed_client()
+    result = _run_core(_request(params=params), client)
+
+    search, fuse, dedupe = result.stages
+    assert (search.status, fuse.status) == ("ok", "ok")
+    assert (dedupe.name, dedupe.status, dedupe.reason) == ("dedupe", "skipped", "failed")
+    assert dedupe.candidates_in == 2
+    assert dedupe.candidates_out is None
+    assert dedupe.counts is None
+    assert [hit.hit.chunk_id for hit in result.fused_hits] == [CHUNK_A]
+    assert result.dedupe_counts.model_dump() == {"candidates_in": 2, "deduped": 0, "rerank_input": 1, "capped_from": 2}
+
+
+def test_retrieval_core_variants_run_concurrently_and_keep_index_order():
+    events: list[tuple[str, int, float]] = []
+
+    async def reverse(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        index = 0 if body["p_query_embedding"][0] == 0.0 else 1
+        events.append(("start", index, time.perf_counter()))
+        await asyncio.sleep(0.15 if index == 0 else 0.0)
+        events.append(("end", index, time.perf_counter()))
+        chunk = CHUNK_A if index == 0 else CHUNK_C
+        return httpx.Response(200, json=[_row(chunk, 1, 0.8)])
+
+    variants = [_variant(1, [1.0, 0.0, 0.0]), _variant(0, [0.0, 1.0, 0.0])]
+    result = _run_core(_request(variants=variants), _client_for(reverse))
+
+    ends = [index for kind, index, _at in events if kind == "end"]
+    assert ends == [1, 0]
+    start_1 = next(at for kind, index, at in events if kind == "start" and index == 1)
+    end_0 = next(at for kind, index, at in events if kind == "end" and index == 0)
+    assert start_1 < end_0
+    ranks = {hit.hit.chunk_id: hit.ranks for hit in result.fused_hits}
+    assert ranks == {CHUNK_A: {"dense:0": 1}, CHUNK_C: {"dense:1": 1}}
+    assert result.rpc_calls == 2
+
+
+def test_retrieval_core_zero_rows_give_empty_hits_and_ok_records():
+    def empty(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=[])
+
+    result = _run_core(_request(), _client_for(empty))
+
+    assert result.fused_hits == []
+    assert result.dedupe_counts.model_dump() == {"candidates_in": 0, "deduped": 0, "rerank_input": 0, "capped_from": 0}
+    assert [(stage.name, stage.status) for stage in result.stages] == [("search", "ok"), ("fuse", "ok"), ("dedupe", "ok")]
+    search, fuse, dedupe = result.stages
+    assert search.counts == {"dense": 0, "lexical": 0}
+    assert search.candidates_out == 0
+    assert fuse.candidates_out == 0
+    assert dedupe.candidates_in == 0
+    assert dedupe.candidates_out == 0
+
+
+def test_retrieval_core_rpc_calls_equal_the_number_of_variants():
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=[])
+
+    variants = [_variant(index, [float(index), 1.0, 0.0]) for index in range(3)]
+    result = _run_core(_request(variants=variants), _client_for(handler))
+
+    assert result.rpc_calls == 3
+    assert len(seen) == 3
+    assert result.dense_modes == [None, None, None]
+
+
+def test_run_stage_skip_stage_timeout_returns_skipped_with_reason_timeout():
+    records: list[StageRecord] = []
+
+    async def slow() -> int:
+        await asyncio.sleep(1.0)
+        return 1
+
+    async def run():
+        return await run_stage("dedupe", 10, slow, records, on_fail="skip", started_at=time.perf_counter(), candidates_in=4)
+
+    value = asyncio.run(run())
+
+    assert value is SKIPPED
+    assert [(record.name, record.status, record.reason, record.candidates_in) for record in records] == [
+        ("dedupe", "skipped", "timeout", 4)
+    ]
+
+
+def test_run_stage_throw_stage_error_records_one_error_and_raises():
+    records: list[StageRecord] = []
+
+    async def broken() -> int:
+        raise TimeoutError("an error of the timeout type, not the stage's own deadline")
+
+    async def run():
+        return await run_stage("fuse", 1000, broken, records, on_fail="throw", started_at=time.perf_counter())
+
+    with pytest.raises(StageFailed) as caught:
+        asyncio.run(run())
+
+    assert (caught.value.name, caught.value.reason) == ("fuse", "failed")
+    assert [(record.status, record.reason) for record in records] == [("error", "failed")]
+
+
+def test_run_stage_does_not_swallow_cancellation():
+    records: list[StageRecord] = []
+
+    async def blocked() -> int:
+        await asyncio.sleep(10)
+        return 1
+
+    async def run():
+        task = asyncio.create_task(run_stage("search", 60000, blocked, records, on_fail="skip", started_at=time.perf_counter()))
+        await asyncio.sleep(0.01)
+        task.cancel()
+        await task
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(run())
+    assert records == []
