@@ -173,7 +173,7 @@ No test called a live model; every run used the scripted fake query LLM.
 **1. [Rule 1 - Bug] Language guard also exempts the input's own detected language**
 - **Found during:** Task 1 inventory
 - **Issue:** the gate's language (`detectGateLanguage`, CJK share 30%) and the registry detector (Han share 20%) disagree on mixed-script queries. For `zh-scoped-compound-004..006` the gate says `en`, while the detector reads the query and its sub-questions as `zh`. A guard on `gate.lang` alone would drop all 10 correct sub-questions of those three golden items (fixture slice move, and T-06-121).
-- **Fix:** `isOtherLanguage` keeps an item whose confidently detected language equals the language the same detector confidently reads in the input. This only keeps more items. Real drift (a zh or it input with an English sub-question) still differs from both and is dropped. This matches A-13 ("sub-questions are written in the input's language").
+- **Fix:** `isOtherLanguage` keeps an item whose confidently detected language equals the language the same detector confidently reads in the input. This only keeps more items. Correction (code review 06-GAP46, CR-01): the earlier claim here that real drift (a zh or it input with an English sub-question) is always still dropped is wrong. The exemption does not apply the confidence threshold to the input, so drift in the input's weakly detected language is kept; see "Known issue (review CR-01, open owner question)" below. The intent was A-13 ("sub-questions are written in the input's language").
 - **Files modified:** `src/lib/rag/query/post-checks.ts`
 - **Commit:** `3685f0de`
 
@@ -197,6 +197,8 @@ No test called a live model; every run used the scripted fake query LLM.
 - **Commit:** `41cf9708`
 
 ## Known Limitations
+
+**Known issue (review CR-01, open owner question).** The input-language exemption in `isOtherLanguage` fires when the detector reads the input as `confident` (stopword margin above zero) even when its confidence is below `language_confidence_threshold` (0.6), which is exactly when the D-17 resolver falls back and `gate.lang` differs from the input's detected language. Repro (offline, shipped detector, default limits): the input `prezzo X-200 for 2024` is detected `en` at confidence 0.50; with `gate.lang` `it` (for example an Italian conversation), two English sub-questions detected `en` at 0.89 are both kept, while the guard without the input would drop them. Requiring the 0.6 threshold on the input as well would close this, but it would also drop the correct zh sub-questions of the mixed-script fixture items `zh-scoped-compound-004..006`, whose input confidence is 0.52 to 0.53 (the case deviation 1 was made for). No change was made: the choice (threshold on the input, the registry or resolver language as the guard's reference instead of `gate.lang`, or keeping the exemption) is pending the owner's decision. The query layer is off by default (`RAG_QUERY_LAYER=false`), so production is unaffected.
 
 - A short keyword query without stopword evidence (for example an Italian two-word follow-up) takes the primary language as its request language, so an expansion in the primary language is not treated as drift. This is by design: no evidence means no drop.
 
