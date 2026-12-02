@@ -253,3 +253,5 @@ FT-DATA step 6 actual: $0.04 paid from credit
 FT-DATA step 8 actual: $30.29 paid from credit
 FT-DATA credit spend: $90.40
 FT-DATA spend: $0.01
+
+Test of the command channel (part of step 2 of label FT-TRAIN, on the owner's words typed in this session on 2026-12-02 about 10:34Z, original "同意先租一台最便宜的 CPU 机器测试命令通道，几分钱，测完立刻删除。"). The owner deleted the two broad keys on 2026-12-02 and saved a new key in the secure form (shown in the console as "Key 1", type Restricted with every scope ticked; the console offers no type All). A CPU pod was created at 10:34:51Z (id sadmd5tf2osmgo, Secure Cloud, flavor cpu3c with 2 vCPUs, USD 0.06 an hour, image ubuntu:24.04, `sleep infinity`, disk 5, no ports, no SSH, env empty; no bundle text). `exec` answered 409 "Pod container is starting" four times, then 200: `true` exit 0, `sh -c 'echo ok'` exit 0 with stdout "ok". The pod was terminated at 10:35:45Z (204), then `GET` answered 404 and `GET /v2/pods` listed none. The prepaid balance still read 9.8183272463 right after, so the test cost under one cent. The command channel works with this key; the 403 of the first attempt came with the keys that were deleted.
