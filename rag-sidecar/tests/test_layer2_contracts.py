@@ -340,8 +340,11 @@ class TestInjectionRuleTier:
         raw = json.loads(RULES_PATH.read_text(encoding="utf-8"))
         rule_set = InjectionRuleSet.model_validate(raw)
         assert rule_set.rules
-        assert all(rule.tier == "base" for rule in rule_set.rules)
-        assert all(rule.carriers is None and rule.views is None and rule.family is None for rule in rule_set.rules)
+        base = [rule for rule in rule_set.rules if rule.tier == "base"]
+        layer2 = [rule for rule in rule_set.rules if rule.tier == "layer2"]
+        assert base and len(base) + len(layer2) == len(rule_set.rules)
+        assert all(rule.carriers is None and rule.views is None and rule.family is None for rule in base)
+        assert all(rule.carriers and rule.views and rule.family is not None for rule in layer2)
         assert rule_set.model_dump(mode="json") == raw
         assert rule_set.model_dump(mode="json", exclude_none=True, exclude_defaults=True)["rules"] == raw["rules"]
 
@@ -690,8 +693,14 @@ class TestSemanticDetectorSettings:
             _settings(timeout_ms=30000, max_passage_chars=20000, concurrency=8, after_response_batch_max=64)
         )
 
+    def test_committed_detector_config_round_trips(self):
+        raw = json.loads(DETECTORS_PATH.read_text(encoding="utf-8"))
+        config = InjectionDetectorConfig.model_validate(raw)
+        assert config.model_dump(mode="json") == raw
+
     def test_detector_config_without_semantic_block(self):
         raw = json.loads(DETECTORS_PATH.read_text(encoding="utf-8"))
+        raw.pop("semantic", None)
         config = InjectionDetectorConfig.model_validate(raw)
         assert config.semantic is None
         assert config.model_dump(mode="json") == raw
