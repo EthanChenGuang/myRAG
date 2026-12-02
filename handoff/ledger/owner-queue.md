@@ -39,3 +39,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - 2026-12-02 morning: 05.4-21 live arm runs need owner approval (est $9–20; exact run count from executor).
 - 2026-12-02 morning RunPod: (1) create API key type **All** (not Restricted) named myrag-ft-exec; enable any Terminal/Exec switch if shown; paste via secure form in 08.1-15 session; (2) check console.runpod.io/team (personal vs team; role Admin/Dev / Pods Use+Terminal); (3) optional words for a few-cents CPU pod exec test: 「同意先租一台最便宜的 CPU 机器测试命令通道，几分钱，测完立刻删除。」; backup words: 「同意机器自动运行方案。」
 - 2026-12-02: migration 1022 (finetune export keyset + partial index) — medical apply needs owner approval after train 62.
+- 2026-12-02 morning: PR #174 (train 61) blocked by eval-smoke-p521 gate policy: choose a (new v2 budget-off baseline for budget-overflow-v2 step; recommended) / b (exclude q62_compare items from that step) / c (accept gap, wait for retrieval fix).
