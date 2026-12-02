@@ -46,7 +46,16 @@ import { startFakeGroundedness, type FakeGroundedness } from './fake-groundednes
 import { CHUNKING_PROFILES_NEED_INGEST, RunConfigError, type RunConfig } from './run-config.mts';
 import { PGVECTOR_SNAPSHOT, prepareExternalBackends, type ExternalBackendId, type PrepareExternalBackendsOptions } from './external-backends.mts';
 import { CACHE_PAIRS_APP_ENV, CACHE_PAIRS_FILE, cachePairOptions, cachePairSpecs, cachePairsRun, runCachePairs } from './cache-pairs.mts';
-import { createLiveQueryLlm, LIVE_QUERY_LLM_CALLS_FILE, LIVE_QUERY_LLM_PLACEHOLDER_KEY, type LiveQueryLlm } from './live-query-llm.mts';
+import {
+  createLiveQueryLlm,
+  LIVE_QUERY_LLM_CALLS_FILE,
+  LIVE_QUERY_LLM_PLACEHOLDER_KEY,
+  LIVE_QUERY_LLM_USAGE_FILE,
+  liveQueryLlmCiActive,
+  type LiveQueryLlm,
+  type LiveQueryLlmStop,
+} from './live-query-llm.mts';
+import { loadPinnedEvalEnv } from './eval-env.mts';
 import type { CreateQueryLlmOptions } from '../../src/lib/rag/query/llm.ts';
 
 export type EvalTier = 'smoke' | 'nightly' | 'live';
@@ -261,6 +270,9 @@ export interface RunEvalResult {
   manifest: RunManifest;
   /** Set by a cache-pairs run. */
   cachePairsPath?: string;
+  /** A-14: set by a live query-LLM run; a non-null stop means the run left its item loop early and must not be scored. */
+  liveQueryLlmStop?: LiveQueryLlmStop;
+  liveQueryLlmUsagePath?: string;
 }
 
 /** An item filter names a document id that ingest mode did not write from any corpus file: the run stops instead of dropping it. */
@@ -374,9 +386,23 @@ export function shouldInstallFakeQueryLlm(env: Record<string, string | undefined
   return switchIsOn(env?.RAG_QUERY_LAYER, 'true') || options.queryLayer === true;
 }
 
-/** A-14: why the effective configuration cannot take a live query LLM; null when it can. */
-export function liveQueryLlmConfigRefusal(_env: Record<string, string | undefined>, _options: { queryLayer?: boolean } = {}): string | null {
+/**
+ * A-14: why the effective configuration cannot take a live query LLM; null when it can. The layer must be on under v2 (the rule that
+ * installs the fake otherwise), and LangChain is refused: its chat model is built outside QueryLlm, so the cap could not count its calls.
+ */
+export function liveQueryLlmConfigRefusal(env: Record<string, string | undefined>, options: { queryLayer?: boolean } = {}): string | null {
+  if (!shouldInstallFakeQueryLlm(env, options)) {
+    return '[Eval Harness] --live-query-llm needs an effective configuration that turns the query layer on under RAG_PIPELINE=v2';
+  }
+  if (switchIsOn(env.RAG_QUERY_FRAMEWORK, 'langchain')) {
+    return '[Eval Harness] --live-query-llm refuses RAG_QUERY_FRAMEWORK=langchain: its chat model is built outside the query LLM client, so the cap could not count its calls';
+  }
   return null;
+}
+
+/** The RAG_ variables an in-process session will run with: the pinned eval env with the overlays applied as applyFixtureProcessEnv does. */
+export function inProcessEnvPreview(...layers: Array<Record<string, string> | undefined>): Record<string, string> {
+  return Object.assign({}, loadPinnedEvalEnv(), ...layers.filter((layer) => layer !== undefined));
 }
 
 const FIXTURE_TERMINOLOGY_PATH = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), 'eval/fixtures/terminology/dictionary.jsonl');
@@ -494,6 +520,13 @@ export async function prepareInProcessEval(options: {
   if (dominantLanguage && ingestRouting) throw new Error('[Eval Harness] dominant_language items do not run under --routing');
   const q62Compare = options.q62Compare === true;
   if (q62Compare && ingestRouting) throw new Error('[Eval Harness] q62_compare items do not run under --routing');
+  if (options.liveQueryLlm) {
+    const refusal = liveQueryLlmConfigRefusal(
+      inProcessEnvPreview(fixtureMode === 'ingest' ? ingestModeRetrievalEnv() : undefined, envOverrides, options.ingestBuildEnv, appEnv),
+      { queryLayer: options.queryLayer },
+    );
+    if (refusal) throw new RunConfigError(refusal);
+  }
   const existingSecret = process.env.RAG_EVAL_SECRET ?? '';
   const secret = existingSecret.length >= 32 ? existingSecret : crypto.randomBytes(24).toString('hex');
   const evalEnv = {
@@ -778,7 +811,15 @@ export async function prepareInProcessEval(options: {
     });
     liveQueryLlm = live;
     depsModule.setRagDepsForTests({ queryLlm: () => live });
-    restoreQueryLlm = () => depsModule.setRagDepsForTests({ queryLlm: previous });
+    // Fails closed: a LangChain chat model would bypass the cap, so building one under a live run throws instead.
+    const transformerModule = await import('../../src/lib/rag/query/transformer.ts');
+    transformerModule.setLangChainChatModelFactoryForTests(() => {
+      throw new Error('[Eval Harness] a live query-LLM run never builds a LangChain chat model');
+    });
+    restoreQueryLlm = () => {
+      depsModule.setRagDepsForTests({ queryLlm: previous });
+      transformerModule.setLangChainChatModelFactoryForTests(null);
+    };
   } else if (shouldInstallFakeQueryLlm(process.env, { queryLayer: options.queryLayer })) {
     const depsModule = await import('../../src/lib/rag/deps.ts');
     const { createFakeQueryLlm, loadFakeQueryLlmTable } = await import('./fake-query-llm.mts');
@@ -1140,6 +1181,20 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   const liveQueryLlmOption = options.liveQueryLlm;
   let liveQueryLlmKey = '';
   if (liveQueryLlmOption) {
+    if (baseUrl) throw new RunConfigError('[Eval Harness] --live-query-llm runs in process only; a live app has its own query LLM (omit --base-url)');
+    if (cachePairs) throw new RunConfigError('[Eval Harness] --live-query-llm cannot be combined with --cache-pairs');
+    if (retainInProcess) throw new RunConfigError('[Eval Harness] --live-query-llm installs its client when the in-process session is prepared');
+    if (!Number.isInteger(liveQueryLlmOption.callCap) || liveQueryLlmOption.callCap < 1 || liveQueryLlmOption.callCap > 5000) {
+      throw new RunConfigError('[Eval Harness] the live query-LLM call cap must be an integer from 1 to 5000');
+    }
+    if (liveQueryLlmCiActive(process.env) && !liveQueryLlmOption.languageModelForTests) {
+      throw new RunConfigError('[Eval Harness] --live-query-llm is refused while CI is set');
+    }
+    const refusal = liveQueryLlmConfigRefusal(
+      inProcessEnvPreview(fixtureMode === 'ingest' ? ingestModeRetrievalEnv() : undefined, runConfig?.env, envOverlay, options.ingestBuildEnv, options.appEnv),
+      { queryLayer: requestOptions.query_layer === true },
+    );
+    if (refusal) throw new RunConfigError(refusal);
     liveQueryLlmKey = (process.env.OPENROUTER_API_KEY ?? '').trim();
     if (liveQueryLlmKey === fixtureProcessEnv('').OPENROUTER_API_KEY) liveQueryLlmKey = '';
     if (liveQueryLlmKey === '') liveQueryLlmKey = LIVE_QUERY_LLM_PLACEHOLDER_KEY;
@@ -1184,6 +1239,8 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   let fakeGroundedness: FakeGroundedness | undefined;
   let edgeErrors = 0;
   let cachePairsPath: string | undefined;
+  let liveQueryLlmStop: LiveQueryLlmStop = null;
+  let liveQueryLlmUsagePath: string | undefined;
   let firstEffectiveConfig: RagTrace['effective_config'] | null = null;
   let manifestInputs: { corpusSha256: string | null; sqlSha256: Record<string, string> } = { corpusSha256: null, sqlSha256: {} };
   try {
@@ -1445,6 +1502,9 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         }
       }
       fs.appendFileSync(tracesPath, `${JSON.stringify(trace)}\n`);
+      // A-14: a reached cap or an unreachable host stops the run after the item in flight; no further item is sent.
+      liveQueryLlmStop = inProcess?.liveQueryLlm?.stop() ?? null;
+      if (liveQueryLlmStop !== null) break;
     }
 
     if (inProcess) {
@@ -1464,6 +1524,12 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     }
   } finally {
     restoreConsole();
+    const live = inProcess?.liveQueryLlm;
+    if (live) {
+      liveQueryLlmStop = live.stop();
+      liveQueryLlmUsagePath = path.join(outDir, LIVE_QUERY_LLM_USAGE_FILE);
+      fs.writeFileSync(liveQueryLlmUsagePath, `${JSON.stringify(live.usage(), null, 2)}\n`);
+    }
     answerModule?.setEvalLanguageModelFactory(null);
     answerModule?.setEvalGroundednessRequest(null);
     clearFakeModelWindows?.();
@@ -1570,6 +1636,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     runPath,
     manifest,
     ...(cachePairsPath ? { cachePairsPath } : {}),
+    ...(liveQueryLlmOption ? { liveQueryLlmStop, ...(liveQueryLlmUsagePath ? { liveQueryLlmUsagePath } : {}) } : {}),
   };
 }
 
