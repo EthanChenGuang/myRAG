@@ -1308,3 +1308,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 11:42Z FT-TRAIN blocker: evaluate hardcodes device=cpu (zero-shot 1 h on CPU, GPU idle). Orchestrator chose C: terminate pod rcy1l3wfh3tpie now; quick fix quick/finetune-evaluate-device → PR → pick → gates paragraph → re-rent on new owner start.
 - 2026-12-02 11:47Z FT-TRAIN attempt 2 terminated 11:42:10Z, cost $1.15 (balance 8.668). quick/finetune-evaluate-device f7c0be4e → PR #175 opened. Next: merge → pick → gates paragraph (next free) → owner start for re-rent.
 - 2026-12-02 12:13Z PR #175 merged (31/31) → main d89464e4. FT executor picks f7c0be4e; planner dispatched for next gates paragraph; then owner start for re-rent.
+- 2026-12-02 12:17Z gates ¶32 da959f05 (pick dad1233d; --device cuda required; deadline 350 min at 8.6678; last rental under ¶32). Owner asked for new start 「开始训练，现金，上限 10」 in executor session.
