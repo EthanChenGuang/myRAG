@@ -1335,3 +1335,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 15:25Z owner typed in embed-screen: 「C-T 改为相对上限：慢端不超过默认模型，写段落后再跑第 11 步」 (per owner's report to orchestrator).
 - 2026-12-02 15:23Z dispatched 06-46 gap planning session_01X342skuiT6aHZiPBJk6VPo (fable; branch plan/06-gap-46; planning only).
 - 2026-12-02 15:30Z embed-screen: ¶36 in force (gates 8cda8706; plan 23 restamp 71fec79a): challenger latency limit = default p95 (515 ms via router) ×1.00; record keeps both 200 ms-rule line (none) and in-force line; marked post-hoc. Step 11 ~22:00Z.
+- 2026-12-02 15:35Z train 62 PR #176 merged (merge commit 7417cc15), 31/31 checks green. Next owner asks: apply 1022 on medical; Large resize for 35-file re-import.
