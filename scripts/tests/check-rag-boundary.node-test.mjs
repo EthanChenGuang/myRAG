@@ -52,6 +52,10 @@ test('exports a rule list with unique ids and an allow-list naming every exempti
     'mint-access-scope',
     'access-rpc',
     'access-admin-rpc',
+    'retrieve-endpoint',
+    'retrieve-token-mint',
+    'retrieve-token-secret',
+    'python-retrieval-rpc',
   ]) {
     assert.ok(ids.includes(id), `missing rule ${id}`);
   }
@@ -1097,5 +1101,139 @@ test('whatsapp-history-retrieval: buildHistoryWindow from @/lib/rag and other Wh
 
 test('the current tree passes the Phase 6.2 boundary rules', () => {
   const ids = new Set(['scope-gate-reach', 'model-routing-retrieval', 'whatsapp-history-retrieval']);
+  assert.deepEqual(checkBoundary(ROOT).filter((v) => ids.has(v.rule)), []);
+});
+
+// Phase 8 (PYR-02, D-18): the Python retrieval path, its one caller, its one minter, its secret and Python's one database path.
+const PY_CLIENT = 'src/lib/rag/v2/python-runtime-client.ts';
+const PY_ROOT = 'rag-sidecar/src/rag_sidecar';
+const PHASE8_IDS = ['retrieve-endpoint', 'retrieve-token-mint', 'retrieve-token-secret', 'python-retrieval-rpc'];
+
+test('retrieve-endpoint: the endpoint path outside the client module is flagged, in app code, scripts and the voice agent', () => {
+  const files = {
+    'src/lib/rag/context/x.ts': 'const url = `${base}/v1/retrieve`;\n',
+    'src/app/api/x/route.ts': "await fetch('http://127.0.0.1:8000/v1/retrieve', { method: 'POST' });\n",
+    'scripts/x.js': 'const p = "/v1/retrieve?trace=1";\n',
+    'voice-agent/src/a.ts': "const p = '/v1/retrieve/';\n",
+    'scripts/rag/reprocess-documents.js': "const p = '/v1/retrieve';\n",
+  };
+  assert.deepEqual(onlyRule(files, 'retrieve-endpoint'), [
+    'scripts/rag/reprocess-documents.js:retrieve-endpoint',
+    'scripts/x.js:retrieve-endpoint',
+    'src/app/api/x/route.ts:retrieve-endpoint',
+    'src/lib/rag/context/x.ts:retrieve-endpoint',
+    'voice-agent/src/a.ts:retrieve-endpoint',
+  ]);
+});
+
+test('retrieve-endpoint: the client module, the eval worker path, look-alikes, comments, tests/ and eval/harness/ pass', () => {
+  const code = "const url = `${base}/v1/retrieve`;\n";
+  assert.deepEqual(onlyRule({ [PY_CLIENT]: code }, 'retrieve-endpoint'), []);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/v2/python-core.ts': "const url = `${base}/v1/eval/retrieve-core`;\n" }, 'retrieve-endpoint'), []);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/context/x.ts': "const a = '/v1/retrieve-core';\nconst b = '/v1/retrieved';\n" }, 'retrieve-endpoint'), []);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/context/x.ts': '// only the client calls /v1/retrieve\nexport const a = 1;\n' }, 'retrieve-endpoint'), []);
+  assert.deepEqual(onlyRule({ 'tests/rag/v2/a.test.ts': code, 'eval/harness/b.mts': code }, 'retrieve-endpoint'), []);
+});
+
+test('retrieve-token-mint: import, re-export, namespace, require and dynamic import of mintRetrieveToken fail outside the tenant module and the client', () => {
+  const files = {
+    'src/app/api/chat/route.ts': "import { mintRetrieveToken } from '@/lib/rag/tenant/retrieve-token';\n",
+    'src/lib/rag/index.ts': "export { mintRetrieveToken } from './tenant/retrieve-token';\n",
+    'src/lib/rag/v2/other.ts': "import * as rt from '../tenant/retrieve-token';\n",
+    'scripts/x.js': "const { mintRetrieveToken } = require('../src/lib/rag/tenant/retrieve-token');\n",
+    'src/lib/rag/context/y.ts': "const { mintRetrieveToken: mint } = await import('../tenant/retrieve-token');\n",
+  };
+  assert.deepEqual(onlyRule(files, 'retrieve-token-mint'), [
+    'scripts/x.js:retrieve-token-mint',
+    'src/app/api/chat/route.ts:retrieve-token-mint',
+    'src/lib/rag/context/y.ts:retrieve-token-mint',
+    'src/lib/rag/index.ts:retrieve-token-mint',
+    'src/lib/rag/v2/other.ts:retrieve-token-mint',
+  ]);
+});
+
+test('retrieve-token-mint: the client module and src/lib/rag/tenant/ may mint; other bindings of the token module pass', () => {
+  const code = "import { mintRetrieveToken } from '@/lib/rag/tenant/retrieve-token';\n";
+  assert.deepEqual(onlyRule({ [PY_CLIENT]: code }, 'retrieve-token-mint'), []);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/tenant/y.ts': "import { mintRetrieveToken } from './retrieve-token';\n" }, 'retrieve-token-mint'), []);
+  assert.deepEqual(
+    onlyRule({ 'src/lib/rag/context/x.ts': "import type { RetrieveTokenClaims } from '../tenant/retrieve-token';\n" }, 'retrieve-token-mint'),
+    [],
+  );
+  assert.deepEqual(onlyRule({ 'tests/rag/tenant/a.test.ts': code }, 'retrieve-token-mint'), []);
+});
+
+test('retrieve-token-secret: the secret name outside its named homes is flagged, eval/harness/ included', () => {
+  const files = {
+    'src/lib/rag/context/x.ts': 'const s = process.env.RAG_RETRIEVE_TOKEN_SECRET;\n',
+    'src/app/api/x/route.ts': "console.log('RAG_RETRIEVE_TOKEN_SECRET', present);\n",
+    'scripts/rag/other.js': "const s = process.env['RAG_RETRIEVE_TOKEN_SECRET'];\n",
+    'eval/harness/run.mts': 'const s = process.env.RAG_RETRIEVE_TOKEN_SECRET;\n',
+  };
+  assert.deepEqual(onlyRule(files, 'retrieve-token-secret'), [
+    'eval/harness/run.mts:retrieve-token-secret',
+    'scripts/rag/other.js:retrieve-token-secret',
+    'src/app/api/x/route.ts:retrieve-token-secret',
+    'src/lib/rag/context/x.ts:retrieve-token-secret',
+  ]);
+});
+
+test('retrieve-token-secret: the token module, the client, env, config, deps, the config scripts, eval-env and tests/ pass', () => {
+  const code = 'const s = process.env.RAG_RETRIEVE_TOKEN_SECRET;\n';
+  const homes = [
+    'src/lib/rag/tenant/retrieve-token.ts',
+    PY_CLIENT,
+    'src/lib/env.ts',
+    'src/lib/rag/config.ts',
+    'src/lib/rag/deps.ts',
+    'scripts/init-env.js',
+    'scripts/config-server.js',
+    'scripts/check-config.mjs',
+    'scripts/config-ui/rag-panels/x.js',
+    'eval/harness/eval-env.mts',
+    'tests/rag/tenant/a.test.ts',
+  ];
+  assert.deepEqual(onlyRule(Object.fromEntries(homes.map((rel) => [rel, code])), 'retrieve-token-secret'), []);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/context/x.ts': 'const a = process.env.RAG_RETRIEVE_TOKEN_SECRET_FILE;\n' }, 'retrieve-token-secret'), []);
+});
+
+test('python-retrieval-rpc: the PostgREST prefix under rag_sidecar outside the two RPC clients is flagged, raw text included', () => {
+  const files = {
+    [`${PY_ROOT}/retrieval/core.py`]: 'URL = f"{base}/rest/v1/rpc/hybrid_search_chunks"\n',
+    [`${PY_ROOT}/parse/x.py`]: 'n = a // b; URL = "/rest/v1/documents"\n',
+  };
+  assert.deepEqual(onlyRule(files, 'python-retrieval-rpc'), [
+    `${PY_ROOT}/parse/x.py:python-retrieval-rpc`,
+    `${PY_ROOT}/retrieval/core.py:python-retrieval-rpc`,
+  ]);
+});
+
+test('python-retrieval-rpc: the two RPC clients pass, and Python files are scanned by this rule only', () => {
+  const rpc = 'url = f"{self._base_url}/rest/v1/rpc/{fn}"\n';
+  assert.deepEqual(rulesFor({ [`${PY_ROOT}/ingest/ledger_client.py`]: rpc, [`${PY_ROOT}/retrieval/rpc_client.py`]: rpc }), []);
+  const jsLike =
+    "await o.embeddings.create({})\nawait db.rpc('match_documents', {})\nimport { mintScope } from '@/lib/rag/tenant/scope'\n" +
+    "P = '/v1/retrieve'\nS = 'RAG_RETRIEVE_TOKEN_SECRET'\nimport { ChatOpenAI } from '@langchain/openai'\n";
+  assert.deepEqual(rulesFor({ [`${PY_ROOT}/retrieval/core.py`]: jsLike }), []);
+  assert.deepEqual(
+    rulesFor({
+      'src/lib/rag/x.py': `${jsLike}URL = "/rest/v1/rpc/x"\n`,
+      'rag-sidecar/tests/test_x.py': 'URL = "/rest/v1/rpc/x"\n',
+      [`${PY_ROOT}/retrieval/x.ts`]: "const u = '/rest/v1/rpc/x';\n",
+    }),
+    [],
+  );
+});
+
+test('per-rule scan trees: only python-retrieval-rpc declares its own roots and extensions, and .py is not a global extension', () => {
+  assert.ok(!boundary.SCAN_EXTENSIONS.has('.py'));
+  const own = RULES.filter((r) => r.roots !== undefined || r.extensions !== undefined);
+  assert.deepEqual(own.map((r) => r.id), ['python-retrieval-rpc']);
+  assert.deepEqual(own[0].roots, [PY_ROOT]);
+  assert.deepEqual([...own[0].extensions], ['.py']);
+});
+
+test('the current tree passes the Phase 8 retrieval boundary rules', () => {
+  const ids = new Set(PHASE8_IDS);
   assert.deepEqual(checkBoundary(ROOT).filter((v) => ids.has(v.rule)), []);
 });

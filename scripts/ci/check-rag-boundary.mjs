@@ -491,6 +491,33 @@ function findRetrievalReach(text, rel) {
   return out;
 }
 
+// Phase 8 (PYR-02, D-18): the Python retrieval path. One module calls the retrieve endpoint, the tenant module and that client mint the
+// retrieve token, the secret name stays in its homes, and the Python package reaches the database through its two RPC clients only.
+export const PYTHON_RUNTIME_CLIENT = 'src/lib/rag/v2/python-runtime-client.ts';
+export const RETRIEVE_TOKEN_MODULE = 'src/lib/rag/tenant/retrieve-token.ts';
+const RETRIEVE_ENDPOINT_RE = /\/v1\/retrieve(?![\w-])/g;
+const RETRIEVE_ENDPOINT_EXEMPT_ALLOWLISTED = ['tests/', 'eval/harness/', SELF_TEST_DIR];
+const RETRIEVE_TOKEN_REQUIRE_RE = /\{[^}]*\bmintRetrieveToken\b[^}]*\}\s*=\s*(?:await\s+)?(?:require|import)\s*\(/g;
+const RETRIEVE_TOKEN_SPEC_RE = /(?:^|\/)tenant\/retrieve-token$/;
+const RETRIEVE_TOKEN_SECRET_RE = /\bRAG_RETRIEVE_TOKEN_SECRET\b/g;
+export const RETRIEVE_TOKEN_SECRET_HOMES = [
+  { path: RETRIEVE_TOKEN_MODULE, reason: 'the token module signs with the secret' },
+  { path: PYTHON_RUNTIME_CLIENT, reason: 'the client module reports a missing secret before calling' },
+  { path: 'src/lib/env.ts', reason: 'typed env reader' },
+  { path: 'src/lib/rag/config.ts', reason: 'RAG config resolution' },
+  { path: 'src/lib/rag/deps.ts', reason: 'RagDeps env input' },
+  { path: 'scripts/init-env.js', reason: 'config script: env template' },
+  { path: 'scripts/config-server.js', reason: 'config script: Config UI server' },
+  { path: 'scripts/check-config.mjs', reason: 'config script: env sync check' },
+  { path: 'scripts/config-ui/', reason: 'config script: Config UI panels' },
+  { path: 'eval/harness/eval-env.mts', reason: 'the eval environment loader' },
+];
+const RETRIEVE_TOKEN_SECRET_EXEMPT_ALLOWLISTED = ['tests/', SELF_TEST_DIR];
+export const PYTHON_SIDECAR_ROOT = 'rag-sidecar/src/rag_sidecar';
+export const PYTHON_RPC_CLIENTS = [`${PYTHON_SIDECAR_ROOT}/ingest/ledger_client.py`, `${PYTHON_SIDECAR_ROOT}/retrieval/rpc_client.py`];
+const POSTGREST_PREFIX_RE = /\/rest\/v1\//g;
+const notUnder = (prefixes) => (rel) => !prefixes.some((p) => pathMatches(rel, p));
+
 export const RULES = [
   {
     id: 'embeddings-call',
@@ -781,45 +808,87 @@ export const RULES = [
     appliesTo: everywhere,
     find: (text) => importMatches(text, ({ spec }) => (ZOD_V4_RE.test(spec) ? spec : null)),
   },
+  {
+    id: 'retrieve-endpoint',
+    description: `the Python retrieve endpoint path called outside ${PYTHON_RUNTIME_CLIENT} (D-18)`,
+    appliesTo: (rel) => rel !== PYTHON_RUNTIME_CLIENT,
+    enforcedOnAllowlisted: notUnder(RETRIEVE_ENDPOINT_EXEMPT_ALLOWLISTED),
+    find: (text) => regexMatches(RETRIEVE_ENDPOINT_RE, text),
+  },
+  {
+    id: 'retrieve-token-mint',
+    description: `mintRetrieveToken used outside src/lib/rag/tenant/ and ${PYTHON_RUNTIME_CLIENT} (D-18)`,
+    appliesTo: (rel) => outsideTenant(rel) && rel !== PYTHON_RUNTIME_CLIENT,
+    find: (text, rel) => {
+      const tokenModule = (spec) => RETRIEVE_TOKEN_SPEC_RE.test(specBase(resolveSpec(rel, spec) ?? spec));
+      const out = importMatches(text, ({ spec, clause, kind }) => {
+        if (kind === 'call' && tokenModule(spec)) return `dynamic import of ${spec}`;
+        if (kind !== 'from') return null;
+        if (clauseNames(clause).includes('mintRetrieveToken')) return `mintRetrieveToken from ${spec}`;
+        if (/\*/.test(clause) && tokenModule(spec)) return `namespace import of ${spec}`;
+        return null;
+      });
+      out.push(...regexMatches(RETRIEVE_TOKEN_REQUIRE_RE, text).map((m) => ({ index: m.index, message: 'mintRetrieveToken via require' })));
+      return out;
+    },
+  },
+  {
+    id: 'retrieve-token-secret',
+    description: 'the retrieve token secret name outside the token module, the client module, env, config, deps and the config scripts (D-18)',
+    appliesTo: (rel) => rel !== BOUNDARY_SCRIPT && !RETRIEVE_TOKEN_SECRET_HOMES.some((h) => pathMatches(rel, h.path)),
+    enforcedOnAllowlisted: notUnder(RETRIEVE_TOKEN_SECRET_EXEMPT_ALLOWLISTED),
+    find: (text) => regexMatches(RETRIEVE_TOKEN_SECRET_RE, text),
+  },
+  {
+    id: 'python-retrieval-rpc',
+    description: `PostgREST path under ${PYTHON_SIDECAR_ROOT} outside its two RPC clients (D-18)`,
+    roots: [PYTHON_SIDECAR_ROOT],
+    extensions: new Set(['.py']),
+    appliesTo: (rel) => !PYTHON_RPC_CLIENTS.includes(rel),
+    find: (text) => regexMatches(POSTGREST_PREFIX_RE, text),
+  },
 ];
 
 export function isAllowlisted(rel) {
   return ALLOWLIST.some((a) => (a.path.endsWith('/') ? rel.startsWith(a.path) : rel === a.path));
 }
 
-function walk(dir, files = []) {
+// A rule that declares its own roots and extensions scans only that tree, and no other rule scans it (Phase 8: Python files).
+const hasOwnTree = (rule) => rule.roots !== undefined || rule.extensions !== undefined;
+
+function walk(dir, extensions = SCAN_EXTENSIONS, files = []) {
   if (!fs.existsSync(dir)) return files;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (SKIP_DIRS.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, files);
-    else if (SCAN_EXTENSIONS.has(path.extname(entry.name))) files.push(full);
+    if (entry.isDirectory()) walk(full, extensions, files);
+    else if (extensions.has(path.extname(entry.name))) files.push(full);
   }
   return files;
 }
 
-export function collectFiles(root) {
+export function collectFiles(root, roots = SCAN_ROOTS, extensions = SCAN_EXTENSIONS) {
   const seen = new Set();
-  for (const scanRoot of SCAN_ROOTS) {
-    for (const file of walk(path.join(root, scanRoot))) seen.add(file);
+  for (const scanRoot of roots) {
+    for (const file of walk(path.join(root, scanRoot), extensions)) seen.add(file);
   }
   return [...seen].sort();
 }
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
-export function checkBoundary(root = DEFAULT_ROOT) {
-  const violations = [];
-  for (const file of collectFiles(root)) {
+function scanTree(root, files, rules, { stripJsComments }, violations) {
+  for (const file of files) {
     const rel = path.relative(root, file).split(path.sep).join('/');
     const allowlisted = isAllowlisted(rel);
-    const rules = RULES.filter(
+    const active = rules.filter(
       (rule) => rule.appliesTo(rel) && (!allowlisted || (rule.enforcedOnAllowlisted?.(rel) ?? false)),
     );
-    if (rules.length === 0) continue;
-    const text = stripComments(fs.readFileSync(file, 'utf8'));
+    if (active.length === 0) continue;
+    const raw = fs.readFileSync(file, 'utf8');
+    const text = stripJsComments ? stripComments(raw) : raw;
     const seen = new Set();
-    for (const rule of rules) {
+    for (const rule of active) {
       for (const hit of rule.find(text, rel)) {
         const line = lineOf(text, hit.index);
         const key = `${line}:${rule.id}`;
@@ -828,6 +897,19 @@ export function checkBoundary(root = DEFAULT_ROOT) {
         violations.push({ file: rel, line, rule: rule.id, message: hit.message });
       }
     }
+  }
+}
+
+export function scannedFileCount(root = DEFAULT_ROOT) {
+  return RULES.filter(hasOwnTree).reduce((n, rule) => n + collectFiles(root, rule.roots, rule.extensions).length, collectFiles(root).length);
+}
+
+export function checkBoundary(root = DEFAULT_ROOT) {
+  const violations = [];
+  scanTree(root, collectFiles(root), RULES.filter((rule) => !hasOwnTree(rule)), { stripJsComments: true }, violations);
+  // stripComments knows JS syntax only, so a rule with its own tree reads the file as written.
+  for (const rule of RULES.filter(hasOwnTree)) {
+    scanTree(root, collectFiles(root, rule.roots, rule.extensions), [rule], { stripJsComments: false }, violations);
   }
   return violations;
 }
@@ -844,7 +926,7 @@ function main() {
   const { root } = parseArgs(process.argv.slice(2));
   const violations = checkBoundary(root);
   if (violations.length === 0) {
-    console.log(`[check-rag-boundary] ok: ${collectFiles(root).length} file(s) scanned, no boundary violations`);
+    console.log(`[check-rag-boundary] ok: ${scannedFileCount(root)} file(s) scanned, no boundary violations`);
     return 0;
   }
   for (const v of violations) console.error(`${v.file}:${v.line} [${v.rule}] ${v.message}`);
