@@ -1,0 +1,463 @@
+"""Phase 8 stage 2 (PYR-02, D-18): the retrieve request, the search payload, the result and the signed tenant token."""
+
+import copy
+import json
+import math
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from rag_sidecar.contracts import (
+    RetrieveRequest,
+    RetrieveResult,
+    RetrieveSearchPayload,
+    RetrieveTenantToken,
+)
+from rag_sidecar.contracts.samples import build_samples
+from rag_sidecar.export_schemas import CONTRACTS, export_all
+
+FORBIDDEN_FIELDS = ("tenant_key", "tenant", "user_id", "organization_id", "access", "access_keys", "profile")
+ZERO = "00000000-0000-0000-0000-000000000000"
+ONE = "11111111-1111-1111-1111-111111111111"
+HEX64 = "0" * 63 + "1"
+
+
+def _variant(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "index": 0,
+        "embedding_profile_id": "openai-3-small-1536",
+        "dense_vector": [0.25, -0.5, 0.125],
+        "lexical_tokens": ["term"],
+        "lexical_languages": None,
+        "dense_limit": 75,
+        "lexical_limit": 75,
+        "dense_factor": 1.0,
+        "filters": {"current_only": True},
+        "chunking_profile_override": None,
+        "version_scope": None,
+        "identifiers_norm": None,
+    }
+    body.update(overrides)
+    return body
+
+
+def _payload(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "request_id": "0" * 31 + "1",
+        "scan": {"iterative_scan": "off", "exact_scan_cutoff": 0},
+        "params": {
+            "rrf_k": 60,
+            "leg_weight_dense": 1.0,
+            "leg_weight_lexical": 1.0,
+            "rerank_input_cap": 75,
+            "dedupe_by_parent": False,
+        },
+        "timeouts_ms": {"search": 5000, "fuse": 1000, "dedupe": 1000},
+        "variants": [_variant()],
+    }
+    body.update(overrides)
+    return body
+
+
+def _request(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {"contract_version": 1, "token": "e30.c2ln", "payload": json.dumps(_payload())}
+    body.update(overrides)
+    return body
+
+
+def _token(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "v": 1,
+        "aud": "rag-retrieve",
+        "iat": 1_800_000_000,
+        "exp": 1_800_000_060,
+        "jti": "0" * 32,
+        "tk": f"o:{ONE}",
+        "uid": ZERO,
+        "oid": ONE,
+        "pf": "chat",
+        "am": "keys",
+        "ak": ["all", f"g:{ONE}"],
+        "ash": HEX64,
+        "bh": HEX64,
+    }
+    body.update(overrides)
+    return body
+
+
+def _hit(chunk: str, rank: int, **optional: Any) -> dict[str, Any]:
+    return {
+        "rank": rank,
+        "chunk_id": chunk,
+        "document_id": ONE,
+        "parent_id": None,
+        "content": "fixture chunk body",
+        "metadata": {},
+        "chunk_index": rank - 1,
+        "section_path": [],
+        "chunk_kind": None,
+        "similarity": 0.9,
+        "lexical_score": None,
+        "doc_type": None,
+        "language": "en",
+        "document": {"filename": "fixture.md", "created_at": None, "metadata": {}, "content_preview": ""},
+        **optional,
+    }
+
+
+def _result(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "contract_version": 1,
+        "request_id": "0" * 31 + "1",
+        "fused_hits": [
+            {
+                "hit": _hit(ZERO, 1, dup_cluster_id="cluster-0", is_current=True, document_version=3),
+                "score": 1 / 61,
+                "ranks": {"dense:0": 1},
+            },
+            {"hit": _hit(ONE, 2), "score": 1 / 62, "ranks": {"dense:0": 2}},
+        ],
+        "dedupe_counts": {"candidates_in": 2, "deduped": 0, "rerank_input": 2, "capped_from": 2},
+        "dense_modes": ["exact"],
+        "stages": [
+            {
+                "name": "search",
+                "status": "ok",
+                "started_ms": 0.0,
+                "ended_ms": 1.5,
+                "candidates_in": None,
+                "candidates_out": 2,
+                "counts": {"dense": 2, "lexical": 0},
+            },
+            {"name": "fuse", "status": "ok", "started_ms": 1.5, "ended_ms": 1.75, "candidates_in": None, "candidates_out": 2},
+            {
+                "name": "dedupe",
+                "status": "ok",
+                "started_ms": 1.75,
+                "ended_ms": 2.0,
+                "candidates_in": 2,
+                "candidates_out": 2,
+                "counts": {"candidates_in": 2, "deduped": 0, "rerank_input": 2, "capped_from": 2},
+            },
+        ],
+        "rpc_calls": 1,
+    }
+    body.update(overrides)
+    return body
+
+
+# --- RetrieveTenantToken -------------------------------------------------------------------------------------------------
+
+
+def test_token_accepts_the_planned_claims():
+    token = RetrieveTenantToken.model_validate(_token())
+    assert token.tk == f"o:{ONE}" and token.am == "keys" and token.ak == ["all", f"g:{ONE}"]
+    assert RetrieveTenantToken.model_validate(_token(tk="s:default", uid=None, oid=None, am="off", ak=[], ash=None)).uid is None
+    assert RetrieveTenantToken.model_validate(_token(tk=f"u:{ZERO}", oid=None, pf="embed", am="admin_all", ak=[])).pf == "embed"
+
+
+@pytest.mark.parametrize(
+    ("name", "overrides"),
+    [
+        ("v 2", {"v": 2}),
+        ("v true", {"v": True}),
+        ("v 1.0", {"v": 1.0}),
+        ("another audience", {"aud": "voice-rag"}),
+        ("float iat", {"iat": 1_800_000_000.5}),
+        ("integral float iat", {"iat": 1_800_000_000.0}),
+        ("boolean iat", {"iat": True}),
+        ("string iat", {"iat": "1800000000"}),
+        ("float exp", {"exp": 1_800_000_060.0}),
+        ("boolean exp", {"exp": False}),
+        ("negative iat", {"iat": -1}),
+        ("exp above 2^53-1", {"exp": 2**53}),
+        ("profile voice", {"pf": "voice"}),
+        ("profile eval", {"pf": "eval"}),
+        ("tenant without prefix", {"tk": ONE}),
+        ("tenant s:other", {"tk": "s:other"}),
+        ("tenant g:<uuid>", {"tk": f"g:{ONE}"}),
+        ("tenant u:<not a uuid>", {"tk": "u:not-a-uuid"}),
+        ("keys without a key", {"am": "keys", "ak": []}),
+        ("off with a key", {"am": "off", "ak": ["all"]}),
+        ("admin_all with a key", {"am": "admin_all", "ak": ["all"]}),
+        ("unknown access mode", {"am": "everything"}),
+        ("513 keys", {"ak": ["all"] * 513}),
+        ("malformed access key", {"ak": ["group-1"]}),
+        ("bh too short", {"bh": "0" * 63}),
+        ("bh uppercase", {"bh": "A" * 64}),
+        ("bh not hex", {"bh": "g" * 64}),
+        ("ash not hex", {"ash": "z" * 64}),
+        ("uid not a uuid", {"uid": "user-1"}),
+        ("jti too short", {"jti": "short"}),
+        ("unknown claim", {"qh": HEX64}),
+        ("tenant_key claim", {"tenant_key": "s:default"}),
+    ],
+)
+def test_token_rejects(name, overrides):
+    with pytest.raises(ValidationError):
+        RetrieveTenantToken.model_validate(_token(**overrides))
+
+
+@pytest.mark.parametrize("claim", ["v", "aud", "iat", "exp", "jti", "tk", "uid", "oid", "pf", "am", "ak", "ash", "bh"])
+def test_token_requires_every_claim(claim):
+    body = _token()
+    del body[claim]
+    with pytest.raises(ValidationError):
+        RetrieveTenantToken.model_validate(body)
+
+
+def test_token_is_frozen():
+    token = RetrieveTenantToken.model_validate(_token())
+    with pytest.raises(ValidationError):
+        token.tk = "s:default"  # type: ignore[misc]
+
+
+# --- RetrieveRequest -----------------------------------------------------------------------------------------------------
+
+
+def test_request_has_exactly_three_fields():
+    assert set(RetrieveRequest.model_fields) == {"contract_version", "token", "payload"}
+    request = RetrieveRequest.model_validate(_request())
+    assert request.contract_version == 1
+    assert RetrieveSearchPayload.model_validate_json(request.payload).request_id == "0" * 31 + "1"
+
+
+@pytest.mark.parametrize(
+    ("name", "overrides"),
+    [
+        ("empty token", {"token": ""}),
+        ("empty payload", {"payload": ""}),
+        ("token of 16385 characters", {"token": "a" * 16385}),
+        ("payload of 2000001 characters", {"payload": "a" * 2_000_001}),
+        ("contract version 2", {"contract_version": 2}),
+        ("contract version true", {"contract_version": True}),
+        ("payload as an object", {"payload": _payload()}),
+    ],
+)
+def test_request_rejects(name, overrides):
+    with pytest.raises(ValidationError):
+        RetrieveRequest.model_validate(_request(**overrides))
+
+
+def test_request_accepts_the_bounds():
+    assert RetrieveRequest.model_validate(_request(token="a" * 16384)).token == "a" * 16384
+    assert len(RetrieveRequest.model_validate(_request(payload="a" * 2_000_000)).payload) == 2_000_000
+
+
+@pytest.mark.parametrize("field", FORBIDDEN_FIELDS)
+def test_request_rejects_a_tenant_access_or_profile_field(field):
+    with pytest.raises(ValidationError):
+        RetrieveRequest.model_validate(_request(**{field: "s:default"}))
+
+
+# --- RetrieveSearchPayload -----------------------------------------------------------------------------------------------
+
+
+def test_payload_accepts_the_stage_one_search_shape():
+    payload = RetrieveSearchPayload.model_validate(_payload())
+    assert payload.variants[0].dense_vector == [0.25, -0.5, 0.125]
+    assert payload.params.rrf_k == 60
+
+
+def test_payload_empty_edges():
+    nulls = _variant(dense_vector=None, lexical_tokens=[], lexical_languages=None, identifiers_norm=None)
+    payload = RetrieveSearchPayload.model_validate(_payload(variants=[nulls]))
+    assert payload.variants[0].dense_vector is None and payload.variants[0].lexical_tokens == []
+
+
+def test_payload_carries_vector_components_and_weights_without_rounding():
+    components = [1e-7, 0.1 + 0.2, -2.2250738585072014e-308, 1 / 3, 0.03125]
+    body = _payload(variants=[_variant(dense_vector=components, dense_factor=0.1 + 0.2)])
+    payload = RetrieveSearchPayload.model_validate_json(json.dumps(body))
+    assert payload.variants[0].dense_vector == components
+    assert payload.variants[0].dense_factor == 0.1 + 0.2
+    dumped = json.loads(json.dumps(payload.model_dump(mode="json")))
+    assert dumped["variants"][0]["dense_vector"] == components
+
+
+def test_payload_keeps_the_date_range_alias():
+    body = _payload(variants=[_variant(filters={"current_only": True, "date_range": {"from": "2026-01-01", "to": None}})])
+    payload = RetrieveSearchPayload.model_validate(body)
+    assert payload.model_dump(mode="json")["variants"][0]["filters"]["date_range"]["from"] == "2026-01-01"
+
+
+@pytest.mark.parametrize(
+    ("name", "mutate"),
+    [
+        ("zero variants", lambda body: body.update(variants=[])),
+        ("17 variants", lambda body: body.update(variants=[_variant(index=0)] * 17)),
+        ("a vector of 4097 components", lambda body: body["variants"][0].update(dense_vector=[0.0] * 4097)),
+        ("a NaN component", lambda body: body["variants"][0].update(dense_vector=[math.nan])),
+        ("an infinite component", lambda body: body["variants"][0].update(dense_vector=[math.inf])),
+        ("an infinite weight", lambda body: body["params"].update(leg_weight_dense=math.inf)),
+        ("a NaN dense factor", lambda body: body["variants"][0].update(dense_factor=math.nan)),
+        ("a boolean component", lambda body: body["variants"][0].update(dense_vector=[True])),
+        ("a float limit", lambda body: body["variants"][0].update(dense_limit=75.0)),
+        ("a boolean limit", lambda body: body["variants"][0].update(dense_limit=True)),
+        ("a limit above 500", lambda body: body["variants"][0].update(lexical_limit=501)),
+        ("a negative limit", lambda body: body["variants"][0].update(dense_limit=-1)),
+        ("a cap above 500", lambda body: body["params"].update(rerank_input_cap=501)),
+        ("rrf_k zero", lambda body: body["params"].update(rrf_k=0)),
+        ("a string dedupe flag", lambda body: body["params"].update(dedupe_by_parent="false")),
+        ("an integer dedupe flag", lambda body: body["params"].update(dedupe_by_parent=0)),
+        ("a timeout of 0", lambda body: body["timeouts_ms"].update(search=0)),
+        ("a timeout above 60000", lambda body: body["timeouts_ms"].update(fuse=60001)),
+        ("257 lexical tokens", lambda body: body["variants"][0].update(lexical_tokens=["t"] * 257)),
+        ("current_only false", lambda body: body["variants"][0].update(filters={"current_only": False})),
+        ("current_only 1", lambda body: body["variants"][0].update(filters={"current_only": 1})),
+        ("1025 document ids", lambda body: body["variants"][0].update(filters={"current_only": True, "document_ids": [ZERO] * 1025})),
+        ("257 identifiers", lambda body: body["variants"][0].update(identifiers_norm=["id"] * 257)),
+        ("an empty request id", lambda body: body.update(request_id="")),
+        ("a request id with spaces", lambda body: body.update(request_id="not an id")),
+        ("an unknown filter", lambda body: body["variants"][0]["filters"].update(tenant="s:default")),
+        ("an unknown scan member", lambda body: body["scan"].update(access="keys")),
+        ("an unknown variant member", lambda body: body["variants"][0].update(profile="chat")),
+        ("an empty embedding profile id", lambda body: body["variants"][0].update(embedding_profile_id="")),
+    ],
+)
+def test_payload_rejects(name, mutate):
+    body = copy.deepcopy(_payload())
+    mutate(body)
+    with pytest.raises(ValidationError):
+        RetrieveSearchPayload.model_validate(body)
+
+
+@pytest.mark.parametrize("field", FORBIDDEN_FIELDS)
+def test_payload_rejects_a_tenant_access_or_profile_field(field):
+    with pytest.raises(ValidationError):
+        RetrieveSearchPayload.model_validate(_payload(**{field: "s:default"}))
+
+
+def test_payload_accepts_sixteen_variants_and_4096_components():
+    many = [_variant(index=index) for index in range(16)]
+    assert len(RetrieveSearchPayload.model_validate(_payload(variants=many)).variants) == 16
+    wide = [_variant(dense_vector=[0.5] * 4096)]
+    assert len(RetrieveSearchPayload.model_validate(_payload(variants=wide)).variants[0].dense_vector or []) == 4096
+
+
+# --- RetrieveResult ------------------------------------------------------------------------------------------------------
+
+
+def test_result_round_trips_and_omits_unset_optional_hit_fields():
+    result = RetrieveResult.model_validate(_result())
+    dumped = result.model_dump(mode="json")
+    assert dumped == json.loads(json.dumps(_result()))
+    first, second = dumped["fused_hits"]
+    assert first["hit"]["dup_cluster_id"] == "cluster-0" and first["hit"]["is_current"] is True
+    assert first["hit"]["document_version"] == 3 and isinstance(first["hit"]["document_version"], int)
+    for key in ("dup_cluster_id", "is_current", "document_version"):
+        assert key not in second["hit"]
+    assert "reason" not in dumped["stages"][0] and "counts" not in dumped["stages"][1]
+    assert dumped["fused_hits"][0]["score"] == 1 / 61
+
+
+@pytest.mark.parametrize(
+    ("name", "mutate"),
+    [
+        ("contract version 2", lambda body: body.update(contract_version=2)),
+        ("no request id", lambda body: body.pop("request_id")),
+        ("no fused_hits", lambda body: body.pop("fused_hits")),
+        ("an unknown top-level field", lambda body: body.update(tenant_key="s:default")),
+        ("a non-finite score", lambda body: body["fused_hits"][0].update(score=math.inf)),
+        ("a float rank", lambda body: body["fused_hits"][0]["hit"].update(rank=1.0)),
+        ("a negative rank", lambda body: body["fused_hits"][0]["hit"].update(rank=-1)),
+        ("a hit lacking chunk_id", lambda body: body["fused_hits"][0]["hit"].pop("chunk_id")),
+        ("an unknown stage status", lambda body: body["stages"][0].update(status="OK")),
+        ("an unknown failure reason", lambda body: body["stages"][0].update(reason="crashed")),
+        ("an unknown stage name", lambda body: body["stages"][0].update(name="rerank")),
+        ("a float count", lambda body: body["dedupe_counts"].update(deduped=0.5)),
+        ("a negative candidates_out", lambda body: body["stages"][0].update(candidates_out=-1)),
+        ("a NaN stage clock", lambda body: body["stages"][0].update(started_ms=math.nan)),
+        ("a boolean rpc_calls", lambda body: body.update(rpc_calls=True)),
+        ("an unknown dense mode", lambda body: body.update(dense_modes=["hnsw"])),
+        ("an unknown hit field", lambda body: body["fused_hits"][0]["hit"].update(score=1.0)),
+    ],
+)
+def test_result_rejects(name, mutate):
+    body = copy.deepcopy(_result())
+    mutate(body)
+    with pytest.raises(ValidationError):
+        RetrieveResult.model_validate(body)
+
+
+# --- Schemas, samples and export -----------------------------------------------------------------------------------------
+
+NEW_MODELS = (RetrieveRequest, RetrieveSearchPayload, RetrieveResult, RetrieveTenantToken)
+
+
+def test_new_models_are_exported_with_the_neighbouring_modes():
+    modes = {model: mode for model, mode in CONTRACTS}
+    assert modes[RetrieveRequest] == "validation"
+    assert modes[RetrieveSearchPayload] == "validation"
+    assert modes[RetrieveTenantToken] == "validation"
+    assert modes[RetrieveResult] == "serialization"
+
+
+def test_export_writes_the_four_schema_files(tmp_path):
+    written = {path.name for path in export_all(tmp_path / "schemas", tmp_path / "samples.json")}
+    for model in NEW_MODELS:
+        assert f"{model.__name__}.schema.json" in written
+
+
+@pytest.mark.parametrize("model", [RetrieveRequest, RetrieveSearchPayload])
+def test_request_schemas_name_no_tenant_access_or_profile_field(model):
+    schema = model.model_json_schema(mode="validation")
+    assert schema["additionalProperties"] is False
+    for field in FORBIDDEN_FIELDS:
+        assert field not in schema["properties"]
+
+
+def test_payload_schema_carries_the_bounds():
+    schema = RetrieveSearchPayload.model_json_schema(mode="validation")
+    variants = schema["properties"]["variants"]
+    assert variants["minItems"] == 1 and variants["maxItems"] == 16
+    variant = schema["$defs"]["RetrieveVariantSearch"]["properties"]
+    vector = next(branch for branch in variant["dense_vector"]["anyOf"] if branch.get("type") == "array")
+    assert vector["maxItems"] == 4096
+
+
+def test_token_schema_carries_the_access_rule():
+    schema = RetrieveTenantToken.model_json_schema(mode="validation")
+    assert sorted(schema["required"]) == sorted(["v", "aud", "iat", "exp", "jti", "tk", "uid", "oid", "pf", "am", "ak", "ash", "bh"])
+    assert "if" in schema and "then" in schema
+    assert schema["properties"]["iat"]["type"] == "integer"
+
+
+def test_every_new_model_has_a_default_sample_and_a_nulls_variant():
+    built = build_samples()
+    for model in NEW_MODELS:
+        name = model.__name__
+        assert name in built["samples"]
+        assert f"{name}:nulls" in built["variants"]
+        assert built["variants"][f"{name}:nulls"]["model"] == name
+
+
+def test_retrieve_samples_and_variants_round_trip_through_pydantic():
+    built = json.loads(json.dumps(build_samples()))
+    by_name = {model.__name__: model for model in NEW_MODELS}
+    entries = [(name, value) for name, value in built["samples"].items() if name in by_name]
+    entries += [(entry["model"], entry["value"]) for entry in built["variants"].values() if entry["model"] in by_name]
+    assert len(entries) >= 8
+    for name, value in entries:
+        assert by_name[name].model_validate(value).model_dump(mode="json") == value
+
+
+def test_retrieve_samples_carry_no_real_identifier():
+    built = json.dumps(
+        {name: value for name, value in build_samples()["samples"].items() if name.startswith("Retrieve")}, sort_keys=True
+    )
+    import re
+
+    for uuid in re.findall(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", built):
+        assert set(uuid.replace("-", "")) <= {"0", "1"}, uuid
+
+
+def test_request_sample_binds_the_payload_hash():
+    import hashlib
+
+    built = build_samples()
+    request = built["samples"]["RetrieveRequest"]
+    token = built["samples"]["RetrieveTenantToken"]
+    assert token["bh"] == hashlib.sha256(request["payload"].encode("utf-8")).hexdigest()
+    RetrieveSearchPayload.model_validate_json(request["payload"])
