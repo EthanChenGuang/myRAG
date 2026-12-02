@@ -18,6 +18,24 @@ import {
 
 const PASSAGE = 'A neutral synthetic sentence about the quarterly widget inventory report.';
 
+// 05.4-33: the configured provider rows run the wired OpenRouter call with both SDK packages mocked; nothing reaches the network.
+const sdk = vi.hoisted(() => ({ imports: 0, generateObject: 0 }));
+
+vi.mock('ai', () => {
+  sdk.imports += 1;
+  return {
+    generateObject: async () => {
+      sdk.generateObject += 1;
+      return { object: { label: 'informs_reader', targets: [], marker: 'sem-v1' }, finishReason: 'stop', providerMetadata: { openrouter: { provider: 'OpenAI' } } };
+    },
+  };
+});
+
+vi.mock('@openrouter/ai-sdk-provider', () => {
+  sdk.imports += 1;
+  return { createOpenRouter: () => (modelId: string) => ({ modelId }) };
+});
+
 const CONFIG = {
   timeout_ms: 1000,
   max_passage_chars: 8000,
@@ -141,5 +159,91 @@ describe('semanticSettingsFrom', () => {
       RAG_INJECTION_LAKERA_MULTI_TENANT_ACK: 'true',
     });
     expect(semanticAllowed(semanticSettingsFrom(security, true, true))).toEqual({ allowed: false, reason: 'multi_tenant_ack_missing' });
+  });
+});
+
+const PLACEHOLDER_KEY = 'placeholder-detector-key-0000000000000000';
+const ENV_VARS = ['NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE', 'MYRAG_DEPLOYMENT_MODE', 'OPENROUTER_API_KEY'] as const;
+
+interface ConfiguredCase {
+  name: string;
+  mode: 'single-tenant' | 'multi-tenant';
+  check: InjectionCheckMode;
+  ack: boolean;
+  key: string;
+  expected: SemanticGateRefusal | null;
+}
+
+const CONFIGURED_CASES: ConfiguredCase[] = [
+  { name: 'single-tenant, switch on, check on, provider configured', mode: 'single-tenant', check: 'drop', ack: false, key: PLACEHOLDER_KEY, expected: null },
+  { name: 'multi-tenant, provider configured, no acknowledgement', mode: 'multi-tenant', check: 'drop', ack: false, key: PLACEHOLDER_KEY, expected: 'multi_tenant_ack_missing' },
+  { name: 'multi-tenant, provider configured, with the acknowledgement', mode: 'multi-tenant', check: 'flag', ack: true, key: PLACEHOLDER_KEY, expected: null },
+  { name: 'switch on with the check off, provider configured', mode: 'single-tenant', check: 'off', ack: true, key: PLACEHOLDER_KEY, expected: 'check_off' },
+  { name: 'provider configured and the key absent', mode: 'single-tenant', check: 'drop', ack: false, key: '', expected: 'not_configured' },
+];
+
+describe('the configured provider behind the gate (RagDeps, OD-1 option A)', () => {
+  const saved: Record<string, string | undefined> = {};
+  let fetchSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    for (const name of ENV_VARS) saved[name] = process.env[name];
+    sdk.generateObject = 0;
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      throw new Error('network is not allowed in this test');
+    });
+    vi.resetModules();
+  });
+
+  afterEach(async () => {
+    (await import('@/lib/rag/deps')).resetRagDepsForTests();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    for (const name of ENV_VARS) {
+      if (saved[name] === undefined) delete process.env[name];
+      else process.env[name] = saved[name];
+    }
+    vi.resetModules();
+  });
+
+  it.each(CONFIGURED_CASES)('$name', async (entry) => {
+    process.env.NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE = entry.mode;
+    process.env.MYRAG_DEPLOYMENT_MODE = entry.mode;
+    process.env.OPENROUTER_API_KEY = entry.key;
+    const deps = await import('@/lib/rag/deps');
+    const config = await import('@/lib/rag/security/config');
+    deps.setRagDepsForTests({
+      securityConfig: () =>
+        config.readSecurityConfig({
+          RAG_INJECTION_CHECK: entry.check,
+          RAG_INJECTION_SEMANTIC: 'true',
+          ...(entry.ack ? { RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK: 'true' } : {}),
+        }),
+    });
+    const call = deps.getRagDeps().semanticProviderCall;
+    if (entry.key === '') expect(call).toBeNull();
+    else expect(call?.providerVersion).toMatch(/^openrouter:/);
+    const [outcome] = await deps.getRagDeps().semanticDetector().classify([PASSAGE], OPTS);
+    if (entry.expected === null) {
+      expect(outcome).toMatchObject({ kind: 'verdict', verdict: { flagged: false, level: 'informs_reader' } });
+      expect(sdk.generateObject).toBe(1);
+    } else {
+      expect(outcome).toEqual({ kind: 'unavailable', reason: entry.expected });
+      expect(sdk.generateObject).toBe(0);
+    }
+  });
+
+  it('with the switch at its default nothing imports the provider packages or calls the SDK', async () => {
+    process.env.NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE = 'single-tenant';
+    process.env.MYRAG_DEPLOYMENT_MODE = 'single-tenant';
+    process.env.OPENROUTER_API_KEY = PLACEHOLDER_KEY;
+    const importsBefore = sdk.imports;
+    const deps = await import('@/lib/rag/deps');
+    const config = await import('@/lib/rag/security/config');
+    deps.setRagDepsForTests({ securityConfig: () => config.readSecurityConfig({ RAG_INJECTION_CHECK: 'drop' }) });
+    expect(deps.getRagDeps().semanticProviderCall).not.toBeNull();
+    const [outcome] = await deps.getRagDeps().semanticDetector().classify([PASSAGE], OPTS);
+    expect(outcome).toEqual({ kind: 'unavailable', reason: 'semantic_off' });
+    expect(sdk.generateObject).toBe(0);
+    expect(sdk.imports).toBe(importsBefore);
   });
 });

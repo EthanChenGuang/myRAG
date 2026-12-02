@@ -112,6 +112,12 @@ const inSrcOrScripts = (rel) => rel.startsWith('src/') || rel.startsWith('script
 const outsideRerankHttp = (rel) => inSrcOrScripts(rel) && !rel.startsWith(RERANK_DIR);
 const LAKERA_ADAPTER = 'src/lib/rag/security/lakera.ts';
 const outsideLakeraAdapter = (rel) => rel !== LAKERA_ADAPTER;
+export const SEMANTIC_ADAPTER = 'src/lib/rag/security/semantic-openrouter.ts';
+const SEMANTIC_ADAPTER_IMPORTER = 'src/lib/rag/deps.ts';
+const SEMANTIC_DETECTOR_MODULE = 'src/lib/rag/security/semantic-detector';
+export const SEMANTIC_PROMPT_BINDINGS = ['SEMANTIC_PROMPT', 'buildSemanticPrompt'];
+export const SEMANTIC_PROVIDER_SDK_RE = /^(?:ai|openai|@ai-sdk\/|@openrouter\/|@anthropic-ai\/|@langchain\/)/;
+const outsideSemanticAdapter = (rel) => inSrcOrScripts(rel) && rel !== SEMANTIC_ADAPTER;
 const outsideTenant = (rel) => !rel.startsWith(TENANT_DIR);
 const VECTOR_STORE_DIRS = ['src/lib/rag/backend/weaviate/', 'src/lib/rag/backend/qdrant/', 'src/lib/rag/sync/'];
 const outsideVectorStoreDirs = (rel) => !VECTOR_STORE_DIRS.some((d) => rel.startsWith(d));
@@ -312,6 +318,31 @@ function findQueryLlmCall(text, rel) {
     }
     return null;
   });
+}
+
+// D-24: the adapter is reached only through RagDeps, and the detector prompt never meets a provider SDK outside the adapter.
+function findSemanticProviderReach(text, rel) {
+  const imports = listImports(text);
+  const out = [];
+  const baseOf = (imp) => {
+    const resolved = resolveSpec(rel, imp.spec);
+    return resolved === null ? null : specBase(resolved);
+  };
+  if (rel !== SEMANTIC_ADAPTER_IMPORTER) {
+    for (const imp of imports) {
+      if (baseOf(imp) === specBase(SEMANTIC_ADAPTER)) out.push({ index: imp.index, message: `semantic detector adapter ${imp.spec}` });
+    }
+  }
+  const sdk = imports.find((imp) => resolveSpec(rel, imp.spec) === null && !imp.typeOnly && SEMANTIC_PROVIDER_SDK_RE.test(imp.spec));
+  if (sdk) {
+    for (const imp of imports) {
+      if (baseOf(imp) !== SEMANTIC_DETECTOR_MODULE) continue;
+      const names = clauseNames(imp.clause);
+      const prompt = imp.kind === 'call' || /\*/.test(imp.clause) || names.some((n) => SEMANTIC_PROMPT_BINDINGS.includes(n));
+      if (prompt) out.push({ index: imp.index, message: `detector prompt with provider SDK ${sdk.spec}` });
+    }
+  }
+  return out;
 }
 
 const LANGCHAIN_PACKAGE_RE = /^(?:@langchain\/|langchain(?:\/|$))/;
@@ -731,6 +762,12 @@ export const RULES = [
       ...regexMatches(/\b(?:[a-z0-9-]+\.)*api\.lakera\.ai\b/gi, text),
       ...regexMatches(/\/v2\/guard\b/g, text),
     ],
+  },
+  {
+    id: 'semantic-detector-provider',
+    description: `semantic detector adapter (${SEMANTIC_ADAPTER}) imported outside ${SEMANTIC_ADAPTER_IMPORTER}, or the detector prompt imported with a provider SDK outside the adapter (D-24)`,
+    appliesTo: outsideSemanticAdapter,
+    find: findSemanticProviderReach,
   },
   {
     id: 'langchain-import',

@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SemanticDetectorVerdictSchema } from '@/lib/rag-eval/contracts.generated';
+import { OwnerDecisionRecordSchema, SemanticDetectorVerdictSchema } from '@/lib/rag-eval/contracts.generated';
 import { mintScope } from '@/lib/rag/tenant/scope';
 import {
   SEMANTIC_PROMPT,
@@ -248,7 +249,14 @@ describe('provider version and settings', () => {
   });
 
   it('settings without provider, model and upstream are refused when the call is created', () => {
-    const { provider: _p, model: _m, upstream: _u, ...bare } = SETTINGS;
+    const bare = {
+      timeout_ms: SETTINGS.timeout_ms,
+      max_passage_chars: SETTINGS.max_passage_chars,
+      concurrency: SETTINGS.concurrency,
+      prompt_version: SETTINGS.prompt_version,
+      publish_hook_timeout_ms: SETTINGS.publish_hook_timeout_ms,
+      after_response_batch_max: SETTINGS.after_response_batch_max,
+    };
     expect(semanticPinnedProvider(bare)).toBeNull();
     expect(() => createOpenRouterSemanticCall(bare)).toThrow(/settings_without_provider/);
     expect(() => createOpenRouterSemanticCall({ ...SETTINGS, upstream: '' })).toThrow(/settings_without_provider/);
@@ -276,5 +284,76 @@ describe('the default SDK path (provider package and ai mocked; no network)', ()
     expect(args.abortSignal).toBe(controller.signal);
     expect(args.schema).toBe(SemanticDetectorVerdictSchema);
     expect(args).not.toHaveProperty('tools');
+  });
+});
+
+const ENV_VARS = ['NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE', 'MYRAG_DEPLOYMENT_MODE', 'OPENROUTER_API_KEY'] as const;
+
+function od1() {
+  const record = OwnerDecisionRecordSchema.parse(JSON.parse(readFileSync('eval/decisions/05.4-owner-decisions.json', 'utf8')));
+  const entry = record.decisions.find((decision) => decision.id === 'OD-1');
+  if (!entry) throw new Error('OD-1 missing');
+  return entry;
+}
+
+describe('the committed settings follow the recorded owner decision OD-1', () => {
+  it('OD-1 is option A with a model, and the semantic block pins that model and its upstream', async () => {
+    const entry = od1();
+    expect(entry.status).toBe('approved');
+    expect(entry.option).toBe('openrouter_small_model');
+    expect(entry.model).toBeTruthy();
+    const upstream = entry.upstream ?? entry.model!.split('/')[0];
+    const { loadInjectionDetectorConfig } = await import('@/lib/rag/security/detectors');
+    const semantic = loadInjectionDetectorConfig().semantic;
+    expect(semanticPinnedProvider(semantic)).toEqual({ provider: 'openrouter', model: entry.model, upstream });
+  });
+});
+
+describe('RagDeps.semanticProviderCall (wired from the settings)', () => {
+  const saved: Record<string, string | undefined> = {};
+
+  beforeEach(() => {
+    for (const name of ENV_VARS) saved[name] = process.env[name];
+    process.env.NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE = 'single-tenant';
+    process.env.MYRAG_DEPLOYMENT_MODE = 'single-tenant';
+    vi.resetModules();
+  });
+
+  afterEach(async () => {
+    (await import('@/lib/rag/deps')).resetRagDepsForTests();
+    for (const name of ENV_VARS) {
+      if (saved[name] === undefined) delete process.env[name];
+      else process.env[name] = saved[name];
+    }
+    vi.resetModules();
+  });
+
+  it('is the adapter call over the pinned settings when the key is present, and null when it is absent or empty', async () => {
+    process.env.OPENROUTER_API_KEY = KEY;
+    const deps = await import('@/lib/rag/deps');
+    const { loadInjectionDetectorConfig } = await import('@/lib/rag/security/detectors');
+    const call = deps.getRagDeps().semanticProviderCall;
+    expect(call).not.toBeNull();
+    expect(call!.providerVersion).toBe(semanticProviderVersion(loadInjectionDetectorConfig().semantic!));
+    expect(deps.getRagDeps().semanticProviderCall).toBe(call);
+    process.env.OPENROUTER_API_KEY = '';
+    expect(deps.getRagDeps().semanticProviderCall).toBeNull();
+    process.env.OPENROUTER_API_KEY = '   ';
+    expect(deps.getRagDeps().semanticProviderCall).toBeNull();
+  });
+
+  it('the detector version under the wired call differs from the version under the fake call', async () => {
+    process.env.OPENROUTER_API_KEY = KEY;
+    const deps = await import('@/lib/rag/deps');
+    const { loadInjectionDetectorConfig } = await import('@/lib/rag/security/detectors');
+    const wired = deps.getRagDeps().semanticDetector().version;
+    expect(wired).toBe(`${semanticProviderVersion(loadInjectionDetectorConfig().semantic!)}/1/sem-v1`);
+    const { createFakeSemanticCall, loadFakeSemanticTable } = await import('../../../eval/harness/fake-semantic-detector.mts');
+    deps.setRagDepsForTests({ semanticProviderCall: createFakeSemanticCall(loadFakeSemanticTable('eval/fixtures/semantic-detector/verdicts.json')) });
+    const fake = deps.getRagDeps().semanticDetector().version;
+    expect(fake.startsWith('fake/')).toBe(true);
+    expect(fake).not.toBe(wired);
+    deps.setRagDepsForTests({ semanticProviderCall: createOpenRouterSemanticCall(loadInjectionDetectorConfig().semantic!, { sdk: async () => ({ object: INFORMS }) }) });
+    expect(deps.getRagDeps().semanticDetector().version).not.toBe(wired);
   });
 });

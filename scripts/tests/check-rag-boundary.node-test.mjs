@@ -610,6 +610,37 @@ test('lakera-http: the Lakera host and /v2/guard fail outside src/lib/rag/securi
   assert.deepEqual(rulesFor({ 'src/lib/b.ts': '// docs: https://api.lakera.ai/v2/guard\nconst x = 1;\n' }), []);
 });
 
+test('semantic-detector-provider: the adapter is imported only by deps.ts, and the detector prompt never meets a provider SDK elsewhere', () => {
+  const semanticRule = (files) => rulesFor(files).filter((v) => v.endsWith(':semantic-detector-provider')).sort();
+  const viaAlias = "import { createOpenRouterSemanticCall } from '@/lib/rag/security/semantic-openrouter';\nexport const c = createOpenRouterSemanticCall;\n";
+  const viaRelative = "import { createOpenRouterSemanticCall } from './semantic-openrouter';\nexport const c = createOpenRouterSemanticCall;\n";
+  const viaDynamic = "export async function f() { return await import('../../src/lib/rag/security/semantic-openrouter.ts'); }\n";
+  const promptWithSdk =
+    "import { generateObject } from 'ai';\nimport { SEMANTIC_PROMPT } from '@/lib/rag/security/semantic-detector';\nexport const g = [generateObject, SEMANTIC_PROMPT];\n";
+  const builderWithProvider =
+    "import { buildSemanticPrompt } from '../security/semantic-detector';\nexport async function h() { const m = await import('@openrouter/ai-sdk-provider'); return [m, buildSemanticPrompt]; }\n";
+  const promptOnly = "import { SEMANTIC_PROMPT } from './semantic-detector';\nexport const p = SEMANTIC_PROMPT;\n";
+  const sdkTypeOnly = "import type { LanguageModel } from 'ai';\nimport { SEMANTIC_PROMPT } from './semantic-detector';\nexport const p: [LanguageModel | null, string] = [null, SEMANTIC_PROMPT];\n";
+
+  assert.ok(RULES.some((r) => r.id === 'semantic-detector-provider'));
+  assert.equal(boundary.SEMANTIC_ADAPTER, 'src/lib/rag/security/semantic-openrouter.ts');
+  assert.deepEqual(semanticRule({ 'src/lib/rag/pipeline.ts': viaAlias }), ['src/lib/rag/pipeline.ts:semantic-detector-provider']);
+  assert.deepEqual(semanticRule({ 'src/lib/rag/security/verdict-writer.ts': viaRelative }), [
+    'src/lib/rag/security/verdict-writer.ts:semantic-detector-provider',
+  ]);
+  assert.deepEqual(semanticRule({ 'scripts/rag/x.mjs': viaDynamic }), ['scripts/rag/x.mjs:semantic-detector-provider']);
+  assert.deepEqual(semanticRule({ 'src/app/api/x/route.ts': promptWithSdk }), ['src/app/api/x/route.ts:semantic-detector-provider']);
+  assert.deepEqual(semanticRule({ 'src/lib/rag/v2/x.ts': builderWithProvider }), ['src/lib/rag/v2/x.ts:semantic-detector-provider']);
+
+  assert.deepEqual(semanticRule({ 'src/lib/rag/deps.ts': viaAlias }), []);
+  assert.deepEqual(semanticRule({ 'src/lib/rag/security/semantic-openrouter.ts': promptWithSdk + viaRelative }), []);
+  assert.deepEqual(semanticRule({ 'src/lib/rag/security/verdict-backfill.ts': promptOnly }), []);
+  assert.deepEqual(semanticRule({ 'src/lib/rag/security/x.ts': sdkTypeOnly }), []);
+  assert.deepEqual(semanticRule({ 'tests/rag/security/semantic-openrouter.test.ts': viaAlias + promptWithSdk }), []);
+  assert.deepEqual(semanticRule({ 'eval/harness/x.mts': viaAlias + promptWithSdk }), []);
+  assert.deepEqual(semanticRule({ 'src/lib/b.ts': "// import { x } from '@/lib/rag/security/semantic-openrouter';\nconst x = 1;\n" }), []);
+});
+
 const ADAPTER = 'src/lib/rag/query/langchain/index.ts';
 const LC_STATIC = "import { BaseRetriever } from '@langchain/core/retrievers';\nexport const a = BaseRetriever;\n";
 const onlyRule = (files, id) => rulesFor(files).filter((v) => v.endsWith(`:${id}`)).sort();

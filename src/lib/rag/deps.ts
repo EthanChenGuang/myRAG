@@ -22,6 +22,7 @@ import {
   semanticSettingsFrom,
   type SemanticProviderCall,
 } from './security/semantic-detector';
+import { createOpenRouterSemanticCall, semanticPinnedProvider, semanticProviderVersion } from './security/semantic-openrouter';
 import { createVerdictStore, type VerdictStore } from './security/verdict-store';
 import { createSemanticVerdictWriter, type VerdictWriterDeps } from './security/verdict-writer';
 import { currentIngestConfig } from './ingest/current-config';
@@ -55,7 +56,10 @@ export interface RagDeps {
   lakeraDetector: () => Detector;
   /** The sidecar Prompt Guard client; answers not_configured without RAG_SIDECAR_URL and RAG_SIDECAR_SECRET. */
   promptGuardClassifier: PromptGuardClassifier;
-  /** D-24: the semantic detector's provider call; null until the owner's provider decision (OD-1). Tests inject the fake. */
+  /**
+   * D-24: the semantic detector's provider call: the OpenRouter adapter when the semantic settings name a provider and the OpenRouter
+   * key is present, else null. Resolved when the dependencies are read; tests inject a fake.
+   */
   semanticProviderCall: SemanticProviderCall | null;
   /** The semantic detector over semanticProviderCall; its gate re-checks semanticAllowed before every call. */
   semanticDetector: () => Detector;
@@ -212,6 +216,23 @@ let defaultQueryLlm: QueryLlm | null = null;
 
 let defaultVerdictWriter: SemanticVerdictWriter | null = null;
 
+let wiredSemanticCall: { version: string; call: SemanticProviderCall } | null = null;
+
+/** Presence only: the key's value is never kept, logged or returned here. */
+function openRouterKeyPresent(): boolean {
+  const value = process.env.OPENROUTER_API_KEY ?? env.OPENROUTER_API_KEY;
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+/** OD-1 option A: the adapter over the pinned settings, built on first read and kept while provider, model and upstream stay the same. */
+function defaultSemanticProviderCall(): SemanticProviderCall | null {
+  const pinned = semanticPinnedProvider(loadInjectionDetectorConfig().semantic);
+  if (!pinned || !openRouterKeyPresent()) return null;
+  const version = semanticProviderVersion(pinned);
+  if (wiredSemanticCall?.version !== version) wiredSemanticCall = { version, call: createOpenRouterSemanticCall(pinned) };
+  return wiredSemanticCall.call;
+}
+
 /** Created on first use; its dependencies are read from the registry at call time, so test overrides still apply. */
 function defaultSemanticVerdictWriter(): SemanticVerdictWriter {
   if (!defaultVerdictWriter) defaultVerdictWriter = createSemanticVerdictWriter(verdictWriterDeps());
@@ -251,7 +272,9 @@ const defaults: RagDeps = {
       gate: () => lakeraSettingsFrom(getRagDeps().securityConfig(), isMultiTenant()),
     }),
   promptGuardClassifier: (items, opts) => classifyWithPromptGuard(items, { ...opts, fetch: getRagDeps().fetch }),
-  semanticProviderCall: null,
+  get semanticProviderCall() {
+    return defaultSemanticProviderCall();
+  },
   semanticDetector: () => {
     const call = getRagDeps().semanticProviderCall;
     return createSemanticDetector({
@@ -313,6 +336,7 @@ export function verdictWriterDeps(): VerdictWriterDeps {
 export function resetRagDepsForTests(): void {
   overrides = {};
   defaultQueryLlm = null;
+  wiredSemanticCall = null;
 }
 /** Phase 5.2.1 D-83: RAG_CONTEXT_TOKEN_BUDGET as the pipeline reads it, the document target of the prompt budget. */
 export function currentContextTokenBudget(): number {
