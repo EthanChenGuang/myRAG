@@ -2693,3 +2693,1363 @@ MEMORY step 7 (run h3), started by the owner on 2026-12-02: one embedding pass o
 | 2026-12-02T14:56:37Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (64 texts, rows e4+e3) | model call | tokens 29443 | 200 |
 | 2026-12-02T14:56:37Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (64 texts, rows e4+e3) | model call | tokens 29267 | 200 |
 | 2026-12-02T14:56:38Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (12 texts, rows e4+e3) | model call | tokens 5618 | 200 |
+
+MEMORY step 12 (run screen-latency), started by the owner on 2026-12-02: one query-embedding request per question, sequential and timed (default model row E3 through the router, row E4; M10 row E1; M2 row E5). Counts only.
+
+| UTC time | call | kind | hash or rows | size | status |
+|---|---|---|---|---|---|
+| 2026-12-02T14:59:40Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, warm-up, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T14:59:40Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, warm-up, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T14:59:41Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, warm-up, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T14:59:41Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, warm-up, row E4 (router to E3)) | model call | tokens 11 | 200 |
+| 2026-12-02T14:59:41Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, warm-up, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T14:59:42Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T14:59:42Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T14:59:43Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T14:59:43Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 11 | 200 |
+| 2026-12-02T14:59:44Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T14:59:44Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T14:59:45Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T14:59:45Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 15 | 200 |
+| 2026-12-02T14:59:46Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T14:59:46Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 42 | 200 |
+| 2026-12-02T14:59:46Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 23 | 200 |
+| 2026-12-02T14:59:47Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 17 | 200 |
+| 2026-12-02T14:59:47Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 26 | 200 |
+| 2026-12-02T14:59:47Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T14:59:48Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T14:59:48Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T14:59:48Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 30 | 200 |
+| 2026-12-02T14:59:49Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 42 | 200 |
+| 2026-12-02T14:59:49Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 21 | 200 |
+| 2026-12-02T14:59:50Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 37 | 200 |
+| 2026-12-02T14:59:50Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 35 | 200 |
+| 2026-12-02T14:59:50Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 32 | 200 |
+| 2026-12-02T14:59:51Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T14:59:51Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T14:59:51Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 37 | 200 |
+| 2026-12-02T14:59:52Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T14:59:53Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T14:59:53Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T14:59:53Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T14:59:54Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 34 | 200 |
+| 2026-12-02T14:59:54Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T14:59:55Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 26 | 200 |
+| 2026-12-02T14:59:55Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T14:59:55Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 37 | 200 |
+| 2026-12-02T14:59:56Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 32 | 200 |
+| 2026-12-02T14:59:56Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T14:59:57Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 18 | 200 |
+| 2026-12-02T14:59:57Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T14:59:57Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T14:59:58Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T14:59:58Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T14:59:59Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 23 | 200 |
+| 2026-12-02T14:59:59Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T14:59:59Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 37 | 200 |
+| 2026-12-02T15:00:00Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T15:00:00Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:00:01Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:00:01Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 21 | 200 |
+| 2026-12-02T15:00:02Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:00:02Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 37 | 200 |
+| 2026-12-02T15:00:02Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:00:03Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:00:03Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 32 | 200 |
+| 2026-12-02T15:00:03Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 32 | 200 |
+| 2026-12-02T15:00:04Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 32 | 200 |
+| 2026-12-02T15:00:04Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 36 | 200 |
+| 2026-12-02T15:00:05Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 20 | 200 |
+| 2026-12-02T15:00:05Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T15:00:05Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T15:00:06Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:00:06Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 36 | 200 |
+| 2026-12-02T15:00:07Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T15:00:07Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 23 | 200 |
+| 2026-12-02T15:00:07Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:00:08Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 23 | 200 |
+| 2026-12-02T15:00:08Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 35 | 200 |
+| 2026-12-02T15:00:08Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:00:09Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 26 | 200 |
+| 2026-12-02T15:00:09Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 51 | 200 |
+| 2026-12-02T15:00:09Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T15:00:10Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 35 | 200 |
+| 2026-12-02T15:00:10Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T15:00:11Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 18 | 200 |
+| 2026-12-02T15:00:11Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T15:00:11Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:00:12Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 32 | 200 |
+| 2026-12-02T15:00:12Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 17 | 200 |
+| 2026-12-02T15:00:13Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T15:00:13Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 23 | 200 |
+| 2026-12-02T15:00:14Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T15:00:14Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T15:00:15Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:00:15Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 30 | 200 |
+| 2026-12-02T15:00:15Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 19 | 200 |
+| 2026-12-02T15:00:16Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 23 | 200 |
+| 2026-12-02T15:00:16Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 21 | 200 |
+| 2026-12-02T15:00:16Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T15:00:17Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 18 | 200 |
+| 2026-12-02T15:00:17Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:00:17Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:00:18Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:00:18Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 12 | 200 |
+| 2026-12-02T15:00:19Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 23 | 200 |
+| 2026-12-02T15:00:19Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 20 | 200 |
+| 2026-12-02T15:00:20Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 19 | 200 |
+| 2026-12-02T15:00:20Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T15:00:20Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:00:21Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 49 | 200 |
+| 2026-12-02T15:00:21Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 47 | 200 |
+| 2026-12-02T15:00:22Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T15:00:22Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:00:22Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T15:00:23Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 34 | 200 |
+| 2026-12-02T15:00:23Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:00:24Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 46 | 200 |
+| 2026-12-02T15:00:24Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 58 | 200 |
+| 2026-12-02T15:00:25Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 52 | 200 |
+| 2026-12-02T15:00:25Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T15:00:25Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 46 | 200 |
+| 2026-12-02T15:00:26Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T15:00:26Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 36 | 200 |
+| 2026-12-02T15:00:27Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:00:27Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 36 | 200 |
+| 2026-12-02T15:00:27Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 34 | 200 |
+| 2026-12-02T15:00:28Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 54 | 200 |
+| 2026-12-02T15:00:28Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:00:29Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 54 | 200 |
+| 2026-12-02T15:00:29Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 45 | 200 |
+| 2026-12-02T15:00:29Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 70 | 200 |
+| 2026-12-02T15:00:30Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 32 | 200 |
+| 2026-12-02T15:00:30Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 43 | 200 |
+| 2026-12-02T15:00:30Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 50 | 200 |
+| 2026-12-02T15:00:31Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 30 | 200 |
+| 2026-12-02T15:00:31Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:00:32Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 44 | 200 |
+| 2026-12-02T15:00:32Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 35 | 200 |
+| 2026-12-02T15:00:33Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 48 | 200 |
+| 2026-12-02T15:00:33Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 52 | 200 |
+| 2026-12-02T15:00:33Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 40 | 200 |
+| 2026-12-02T15:00:34Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 50 | 200 |
+| 2026-12-02T15:00:34Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 61 | 200 |
+| 2026-12-02T15:00:35Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 34 | 200 |
+| 2026-12-02T15:00:35Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T15:00:35Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 46 | 200 |
+| 2026-12-02T15:00:36Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:00:36Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 48 | 200 |
+| 2026-12-02T15:00:37Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 55 | 200 |
+| 2026-12-02T15:00:37Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:00:37Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:00:38Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:00:38Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 36 | 200 |
+| 2026-12-02T15:00:38Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T15:00:39Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 52 | 200 |
+| 2026-12-02T15:00:39Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:00:40Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 16 | 200 |
+| 2026-12-02T15:00:40Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T15:00:41Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:00:41Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:00:41Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 34 | 200 |
+| 2026-12-02T15:00:42Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:00:42Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 43 | 200 |
+| 2026-12-02T15:00:42Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:00:43Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:00:43Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 34 | 200 |
+| 2026-12-02T15:00:44Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 16 | 200 |
+| 2026-12-02T15:00:44Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:00:44Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T15:00:45Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 40 | 200 |
+| 2026-12-02T15:00:45Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:00:46Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 23 | 200 |
+| 2026-12-02T15:00:46Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T15:00:46Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T15:00:47Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 32 | 200 |
+| 2026-12-02T15:00:47Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:00:48Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 40 | 200 |
+| 2026-12-02T15:00:48Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 41 | 200 |
+| 2026-12-02T15:00:48Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 52 | 200 |
+| 2026-12-02T15:00:49Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 26 | 200 |
+| 2026-12-02T15:00:49Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T15:00:50Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 35 | 200 |
+| 2026-12-02T15:00:50Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:00:50Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 41 | 200 |
+| 2026-12-02T15:00:51Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 40 | 200 |
+| 2026-12-02T15:00:51Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 45 | 200 |
+| 2026-12-02T15:00:51Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 32 | 200 |
+| 2026-12-02T15:00:52Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 34 | 200 |
+| 2026-12-02T15:00:52Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 26 | 200 |
+| 2026-12-02T15:00:53Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 26 | 200 |
+| 2026-12-02T15:00:53Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 37 | 200 |
+| 2026-12-02T15:00:53Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T15:00:54Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T15:00:54Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 41 | 200 |
+| 2026-12-02T15:00:55Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 26 | 200 |
+| 2026-12-02T15:00:55Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:00:55Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:00:56Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T15:00:56Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 23 | 200 |
+| 2026-12-02T15:00:57Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T15:00:57Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:00:57Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 20 | 200 |
+| 2026-12-02T15:00:58Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T15:00:58Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 30 | 200 |
+| 2026-12-02T15:00:58Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:00:59Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:00:59Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:01:00Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 26 | 200 |
+| 2026-12-02T15:01:00Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 11 | 200 |
+| 2026-12-02T15:01:01Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 30 | 200 |
+| 2026-12-02T15:01:01Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 19 | 200 |
+| 2026-12-02T15:01:02Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:02Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:01:02Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 13 | 200 |
+| 2026-12-02T15:01:03Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:03Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:01:03Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:04Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T15:01:04Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:01:05Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 30 | 200 |
+| 2026-12-02T15:01:05Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 35 | 200 |
+| 2026-12-02T15:01:06Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:06Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:06Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:01:07Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:08Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:08Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:01:08Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 37 | 200 |
+| 2026-12-02T15:01:09Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:01:09Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:09Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:01:10Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 16 | 200 |
+| 2026-12-02T15:01:10Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 30 | 200 |
+| 2026-12-02T15:01:11Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 17 | 200 |
+| 2026-12-02T15:01:11Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:11Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:12Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:12Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:01:13Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 18 | 200 |
+| 2026-12-02T15:01:13Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 33 | 200 |
+| 2026-12-02T15:01:13Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 20 | 200 |
+| 2026-12-02T15:01:14Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 20 | 200 |
+| 2026-12-02T15:01:14Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 18 | 200 |
+| 2026-12-02T15:01:14Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:15Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:01:15Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T15:01:15Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 23 | 200 |
+| 2026-12-02T15:01:16Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 17 | 200 |
+| 2026-12-02T15:01:16Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 27 | 200 |
+| 2026-12-02T15:01:17Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 35 | 200 |
+| 2026-12-02T15:01:17Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:18Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 37 | 200 |
+| 2026-12-02T15:01:18Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:18Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:19Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 30 | 200 |
+| 2026-12-02T15:01:19Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 26 | 200 |
+| 2026-12-02T15:01:20Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:20Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:20Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 35 | 200 |
+| 2026-12-02T15:01:21Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:21Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:21Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:22Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:22Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 25 | 200 |
+| 2026-12-02T15:01:22Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:23Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:01:23Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 29 | 200 |
+| 2026-12-02T15:01:24Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:24Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:24Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 39 | 200 |
+| 2026-12-02T15:01:25Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 58 | 200 |
+| 2026-12-02T15:01:25Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 36 | 200 |
+| 2026-12-02T15:01:25Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 31 | 200 |
+| 2026-12-02T15:01:26Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 41 | 200 |
+| 2026-12-02T15:01:26Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 38 | 200 |
+| 2026-12-02T15:01:27Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 43 | 200 |
+| 2026-12-02T15:01:27Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 38 | 200 |
+| 2026-12-02T15:01:28Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (latency, row E4 (router to E3)) | model call | tokens 35 | 200 |
+| 2026-12-02T15:01:28Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, warm-up, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:28Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, warm-up, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:29Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, warm-up, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:29Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, warm-up, row E1) | model call | tokens 10 | 200 |
+| 2026-12-02T15:01:29Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, warm-up, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:30Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:30Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:30Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:30Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 10 | 200 |
+| 2026-12-02T15:01:31Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:31Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:01:31Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:31Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 14 | 200 |
+| 2026-12-02T15:01:32Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:32Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 41 | 200 |
+| 2026-12-02T15:01:32Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:32Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 16 | 200 |
+| 2026-12-02T15:01:33Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 25 | 200 |
+| 2026-12-02T15:01:33Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 29 | 200 |
+| 2026-12-02T15:01:33Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:33Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:34Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 29 | 200 |
+| 2026-12-02T15:01:34Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 41 | 200 |
+| 2026-12-02T15:01:34Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 20 | 200 |
+| 2026-12-02T15:01:34Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 36 | 200 |
+| 2026-12-02T15:01:35Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 34 | 200 |
+| 2026-12-02T15:01:35Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 31 | 200 |
+| 2026-12-02T15:01:35Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:35Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 38 | 200 |
+| 2026-12-02T15:01:36Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 36 | 200 |
+| 2026-12-02T15:01:36Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:36Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:36Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 23 | 200 |
+| 2026-12-02T15:01:36Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 23 | 200 |
+| 2026-12-02T15:01:37Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 33 | 200 |
+| 2026-12-02T15:01:37Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:37Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 25 | 200 |
+| 2026-12-02T15:01:37Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:38Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 36 | 200 |
+| 2026-12-02T15:01:38Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 31 | 200 |
+| 2026-12-02T15:01:38Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:01:38Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 17 | 200 |
+| 2026-12-02T15:01:39Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:01:39Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:39Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:01:39Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:39Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:40Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 29 | 200 |
+| 2026-12-02T15:01:40Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 36 | 200 |
+| 2026-12-02T15:01:40Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:01:41Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:41Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:41Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 20 | 200 |
+| 2026-12-02T15:01:41Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:42Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 36 | 200 |
+| 2026-12-02T15:01:42Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:42Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:42Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 31 | 200 |
+| 2026-12-02T15:01:43Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 31 | 200 |
+| 2026-12-02T15:01:43Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 31 | 200 |
+| 2026-12-02T15:01:43Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 35 | 200 |
+| 2026-12-02T15:01:43Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 19 | 200 |
+| 2026-12-02T15:01:44Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 40 | 200 |
+| 2026-12-02T15:01:44Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 23 | 200 |
+| 2026-12-02T15:01:44Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:44Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 35 | 200 |
+| 2026-12-02T15:01:45Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:45Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:45Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:45Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:46Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 34 | 200 |
+| 2026-12-02T15:01:46Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:46Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 25 | 200 |
+| 2026-12-02T15:01:46Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 55 | 200 |
+| 2026-12-02T15:01:46Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 23 | 200 |
+| 2026-12-02T15:01:47Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 33 | 200 |
+| 2026-12-02T15:01:47Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 38 | 200 |
+| 2026-12-02T15:01:47Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 18 | 200 |
+| 2026-12-02T15:01:47Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:01:48Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:48Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:48Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 16 | 200 |
+| 2026-12-02T15:01:48Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 38 | 200 |
+| 2026-12-02T15:01:48Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:49Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 38 | 200 |
+| 2026-12-02T15:01:49Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:01:49Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 30 | 200 |
+| 2026-12-02T15:01:49Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 29 | 200 |
+| 2026-12-02T15:01:50Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 18 | 200 |
+| 2026-12-02T15:01:50Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 22 | 200 |
+| 2026-12-02T15:01:50Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 20 | 200 |
+| 2026-12-02T15:01:50Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:01:51Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 17 | 200 |
+| 2026-12-02T15:01:51Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:51Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 30 | 200 |
+| 2026-12-02T15:01:51Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:51Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 11 | 200 |
+| 2026-12-02T15:01:52Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:01:52Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 19 | 200 |
+| 2026-12-02T15:01:52Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 18 | 200 |
+| 2026-12-02T15:01:52Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 23 | 200 |
+| 2026-12-02T15:01:53Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:53Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 48 | 200 |
+| 2026-12-02T15:01:53Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 48 | 200 |
+| 2026-12-02T15:01:53Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 38 | 200 |
+| 2026-12-02T15:01:54Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:54Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:01:54Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 33 | 200 |
+| 2026-12-02T15:01:54Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:01:55Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 47 | 200 |
+| 2026-12-02T15:01:55Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 57 | 200 |
+| 2026-12-02T15:01:55Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 51 | 200 |
+| 2026-12-02T15:01:55Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 38 | 200 |
+| 2026-12-02T15:01:55Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 45 | 200 |
+| 2026-12-02T15:01:56Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 38 | 200 |
+| 2026-12-02T15:01:56Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 35 | 200 |
+| 2026-12-02T15:01:56Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:56Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 35 | 200 |
+| 2026-12-02T15:01:57Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 33 | 200 |
+| 2026-12-02T15:01:57Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 54 | 200 |
+| 2026-12-02T15:01:57Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:01:57Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 53 | 200 |
+| 2026-12-02T15:01:58Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 44 | 200 |
+| 2026-12-02T15:01:58Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 71 | 200 |
+| 2026-12-02T15:01:58Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:58Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 45 | 200 |
+| 2026-12-02T15:01:58Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 49 | 200 |
+| 2026-12-02T15:01:59Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 29 | 200 |
+| 2026-12-02T15:01:59Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:01:59Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 44 | 200 |
+| 2026-12-02T15:01:59Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 34 | 200 |
+| 2026-12-02T15:02:00Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 47 | 200 |
+| 2026-12-02T15:02:00Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 51 | 200 |
+| 2026-12-02T15:02:00Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 39 | 200 |
+| 2026-12-02T15:02:00Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 49 | 200 |
+| 2026-12-02T15:02:00Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 62 | 200 |
+| 2026-12-02T15:02:01Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:02:01Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 38 | 200 |
+| 2026-12-02T15:02:01Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 45 | 200 |
+| 2026-12-02T15:02:01Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:02:02Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 47 | 200 |
+| 2026-12-02T15:02:02Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 54 | 200 |
+| 2026-12-02T15:02:02Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:02:02Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 33 | 200 |
+| 2026-12-02T15:02:03Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 30 | 200 |
+| 2026-12-02T15:02:03Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 35 | 200 |
+| 2026-12-02T15:02:03Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:02:03Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 54 | 200 |
+| 2026-12-02T15:02:04Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 31 | 200 |
+| 2026-12-02T15:02:04Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 15 | 200 |
+| 2026-12-02T15:02:04Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:02:04Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:02:05Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:02:05Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 33 | 200 |
+| 2026-12-02T15:02:05Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 25 | 200 |
+| 2026-12-02T15:02:05Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 43 | 200 |
+| 2026-12-02T15:02:06Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 25 | 200 |
+| 2026-12-02T15:02:06Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 30 | 200 |
+| 2026-12-02T15:02:06Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 33 | 200 |
+| 2026-12-02T15:02:06Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 15 | 200 |
+| 2026-12-02T15:02:07Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:02:07Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 23 | 200 |
+| 2026-12-02T15:02:07Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 39 | 200 |
+| 2026-12-02T15:02:07Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 29 | 200 |
+| 2026-12-02T15:02:08Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 22 | 200 |
+| 2026-12-02T15:02:08Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 31 | 200 |
+| 2026-12-02T15:02:08Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:02:08Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 31 | 200 |
+| 2026-12-02T15:02:09Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 25 | 200 |
+| 2026-12-02T15:02:09Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 40 | 200 |
+| 2026-12-02T15:02:09Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 42 | 200 |
+| 2026-12-02T15:02:09Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 52 | 200 |
+| 2026-12-02T15:02:09Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:02:10Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:02:10Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 34 | 200 |
+| 2026-12-02T15:02:10Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 31 | 200 |
+| 2026-12-02T15:02:11Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 40 | 200 |
+| 2026-12-02T15:02:11Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 39 | 200 |
+| 2026-12-02T15:02:11Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 46 | 200 |
+| 2026-12-02T15:02:11Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:02:11Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 33 | 200 |
+| 2026-12-02T15:02:12Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:02:12Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:02:12Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 36 | 200 |
+| 2026-12-02T15:02:12Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:02:13Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 39 | 200 |
+| 2026-12-02T15:02:13Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 40 | 200 |
+| 2026-12-02T15:02:13Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:02:13Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:02:14Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 31 | 200 |
+| 2026-12-02T15:02:14Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:02:14Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 22 | 200 |
+| 2026-12-02T15:02:14Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 38 | 200 |
+| 2026-12-02T15:02:15Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:02:15Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 18 | 200 |
+| 2026-12-02T15:02:15Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:02:15Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 29 | 200 |
+| 2026-12-02T15:02:15Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:02:16Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 23 | 200 |
+| 2026-12-02T15:02:16Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 30 | 200 |
+| 2026-12-02T15:02:16Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 25 | 200 |
+| 2026-12-02T15:02:16Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 10 | 200 |
+| 2026-12-02T15:02:17Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 29 | 200 |
+| 2026-12-02T15:02:17Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 19 | 200 |
+| 2026-12-02T15:02:17Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:02:17Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:02:18Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 12 | 200 |
+| 2026-12-02T15:02:18Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:02:18Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:02:18Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:02:18Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:02:19Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:02:19Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 29 | 200 |
+| 2026-12-02T15:02:19Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 34 | 200 |
+| 2026-12-02T15:02:19Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:02:20Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 20 | 200 |
+| 2026-12-02T15:02:20Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:02:20Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:02:20Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 20 | 200 |
+| 2026-12-02T15:02:20Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 30 | 200 |
+| 2026-12-02T15:02:21Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 36 | 200 |
+| 2026-12-02T15:02:21Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 30 | 200 |
+| 2026-12-02T15:02:21Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:02:21Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:02:22Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 15 | 200 |
+| 2026-12-02T15:02:22Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 29 | 200 |
+| 2026-12-02T15:02:22Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 16 | 200 |
+| 2026-12-02T15:02:22Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:02:23Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:02:23Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 20 | 200 |
+| 2026-12-02T15:02:23Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 30 | 200 |
+| 2026-12-02T15:02:23Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 17 | 200 |
+| 2026-12-02T15:02:23Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:02:24Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 19 | 200 |
+| 2026-12-02T15:02:24Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 19 | 200 |
+| 2026-12-02T15:02:24Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 17 | 200 |
+| 2026-12-02T15:02:24Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 23 | 200 |
+| 2026-12-02T15:02:25Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:02:25Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 27 | 200 |
+| 2026-12-02T15:02:25Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:02:25Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 16 | 200 |
+| 2026-12-02T15:02:26Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:02:26Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 35 | 200 |
+| 2026-12-02T15:02:26Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:02:26Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 37 | 200 |
+| 2026-12-02T15:02:27Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:02:27Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:02:27Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 32 | 200 |
+| 2026-12-02T15:02:27Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 26 | 200 |
+| 2026-12-02T15:02:27Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:02:28Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:02:28Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 34 | 200 |
+| 2026-12-02T15:02:28Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:02:28Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 28 | 200 |
+| 2026-12-02T15:02:29Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 23 | 200 |
+| 2026-12-02T15:02:29Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 23 | 200 |
+| 2026-12-02T15:02:29Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 24 | 200 |
+| 2026-12-02T15:02:29Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 23 | 200 |
+| 2026-12-02T15:02:30Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 29 | 200 |
+| 2026-12-02T15:02:30Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 30 | 200 |
+| 2026-12-02T15:02:30Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 21 | 200 |
+| 2026-12-02T15:02:30Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 31 | 200 |
+| 2026-12-02T15:02:30Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 40 | 200 |
+| 2026-12-02T15:02:31Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 57 | 200 |
+| 2026-12-02T15:02:31Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 35 | 200 |
+| 2026-12-02T15:02:31Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 30 | 200 |
+| 2026-12-02T15:02:31Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 42 | 200 |
+| 2026-12-02T15:02:32Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 38 | 200 |
+| 2026-12-02T15:02:32Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 42 | 200 |
+| 2026-12-02T15:02:32Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 37 | 200 |
+| 2026-12-02T15:02:32Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (latency, row E1) | model call | tokens 34 | 200 |
+| 2026-12-02T15:02:34Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, warm-up, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:02:36Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, warm-up, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:02:37Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, warm-up, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:02:38Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, warm-up, row E5) | model call | tokens 31 | 200 |
+| 2026-12-02T15:02:38Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, warm-up, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:02:38Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:02:39Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:02:39Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:02:40Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 31 | 200 |
+| 2026-12-02T15:02:40Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:02:40Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:02:40Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:02:41Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 35 | 200 |
+| 2026-12-02T15:02:41Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:02:42Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 62 | 200 |
+| 2026-12-02T15:02:42Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 43 | 200 |
+| 2026-12-02T15:02:42Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 36 | 200 |
+| 2026-12-02T15:02:43Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 46 | 200 |
+| 2026-12-02T15:02:43Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 50 | 200 |
+| 2026-12-02T15:02:43Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:02:44Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:02:44Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 50 | 200 |
+| 2026-12-02T15:02:45Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 62 | 200 |
+| 2026-12-02T15:02:45Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 41 | 200 |
+| 2026-12-02T15:02:45Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 56 | 200 |
+| 2026-12-02T15:02:46Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 55 | 200 |
+| 2026-12-02T15:02:47Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:02:47Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:02:49Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 59 | 200 |
+| 2026-12-02T15:02:49Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 57 | 200 |
+| 2026-12-02T15:02:50Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:02:50Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:02:50Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 44 | 200 |
+| 2026-12-02T15:02:51Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 44 | 200 |
+| 2026-12-02T15:02:52Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 54 | 200 |
+| 2026-12-02T15:02:52Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:02:52Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:02:53Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:02:53Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 57 | 200 |
+| 2026-12-02T15:02:54Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:02:54Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:02:54Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 38 | 200 |
+| 2026-12-02T15:02:55Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:02:55Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:02:55Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:02:55Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:02:56Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 43 | 200 |
+| 2026-12-02T15:02:56Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 50 | 200 |
+| 2026-12-02T15:02:56Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 57 | 200 |
+| 2026-12-02T15:02:57Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:02:57Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:02:57Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:02:57Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 41 | 200 |
+| 2026-12-02T15:02:58Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:02:58Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 57 | 200 |
+| 2026-12-02T15:02:59Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:02:59Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:02:59Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:03:00Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:03:01Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:03:01Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 55 | 200 |
+| 2026-12-02T15:03:02Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 40 | 200 |
+| 2026-12-02T15:03:03Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 61 | 200 |
+| 2026-12-02T15:03:03Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 44 | 200 |
+| 2026-12-02T15:03:04Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:03:04Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 56 | 200 |
+| 2026-12-02T15:03:04Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:03:05Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 43 | 200 |
+| 2026-12-02T15:03:06Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:03:06Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 43 | 200 |
+| 2026-12-02T15:03:07Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 55 | 200 |
+| 2026-12-02T15:03:07Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:03:09Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 46 | 200 |
+| 2026-12-02T15:03:09Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 76 | 200 |
+| 2026-12-02T15:03:09Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 43 | 200 |
+| 2026-12-02T15:03:10Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 55 | 200 |
+| 2026-12-02T15:03:10Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 59 | 200 |
+| 2026-12-02T15:03:11Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 39 | 200 |
+| 2026-12-02T15:03:11Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:03:12Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:03:12Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:03:13Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 37 | 200 |
+| 2026-12-02T15:03:13Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 59 | 200 |
+| 2026-12-02T15:03:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 43 | 200 |
+| 2026-12-02T15:03:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 58 | 200 |
+| 2026-12-02T15:03:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:03:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 51 | 200 |
+| 2026-12-02T15:03:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:03:15Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 39 | 200 |
+| 2026-12-02T15:03:16Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:03:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 41 | 200 |
+| 2026-12-02T15:03:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:03:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 38 | 200 |
+| 2026-12-02T15:03:18Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:03:18Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 51 | 200 |
+| 2026-12-02T15:03:18Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:03:19Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 32 | 200 |
+| 2026-12-02T15:03:21Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:03:21Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 40 | 200 |
+| 2026-12-02T15:03:22Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 39 | 200 |
+| 2026-12-02T15:03:22Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 43 | 200 |
+| 2026-12-02T15:03:22Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:03:23Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 69 | 200 |
+| 2026-12-02T15:03:23Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 69 | 200 |
+| 2026-12-02T15:03:23Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 59 | 200 |
+| 2026-12-02T15:03:24Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:03:24Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:03:25Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 54 | 200 |
+| 2026-12-02T15:03:25Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:03:26Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 68 | 200 |
+| 2026-12-02T15:03:26Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 78 | 200 |
+| 2026-12-02T15:03:27Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 72 | 200 |
+| 2026-12-02T15:03:28Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 59 | 200 |
+| 2026-12-02T15:03:28Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 65 | 200 |
+| 2026-12-02T15:03:28Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 59 | 200 |
+| 2026-12-02T15:03:29Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 55 | 200 |
+| 2026-12-02T15:03:29Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:03:30Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 56 | 200 |
+| 2026-12-02T15:03:30Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 54 | 200 |
+| 2026-12-02T15:03:31Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 74 | 200 |
+| 2026-12-02T15:03:31Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:03:31Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 74 | 200 |
+| 2026-12-02T15:03:32Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 65 | 200 |
+| 2026-12-02T15:03:33Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 92 | 200 |
+| 2026-12-02T15:03:33Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:03:34Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 66 | 200 |
+| 2026-12-02T15:03:35Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 70 | 200 |
+| 2026-12-02T15:03:36Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 50 | 200 |
+| 2026-12-02T15:03:36Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:03:36Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 65 | 200 |
+| 2026-12-02T15:03:37Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 55 | 200 |
+| 2026-12-02T15:03:37Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 67 | 200 |
+| 2026-12-02T15:03:38Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 72 | 200 |
+| 2026-12-02T15:03:38Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 60 | 200 |
+| 2026-12-02T15:03:38Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 70 | 200 |
+| 2026-12-02T15:03:39Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 83 | 200 |
+| 2026-12-02T15:03:40Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 54 | 200 |
+| 2026-12-02T15:03:40Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 59 | 200 |
+| 2026-12-02T15:03:41Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 66 | 200 |
+| 2026-12-02T15:03:42Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:03:42Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 68 | 200 |
+| 2026-12-02T15:03:42Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 75 | 200 |
+| 2026-12-02T15:03:43Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:03:44Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 54 | 200 |
+| 2026-12-02T15:03:44Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 51 | 200 |
+| 2026-12-02T15:03:45Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 56 | 200 |
+| 2026-12-02T15:03:45Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:03:46Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 74 | 200 |
+| 2026-12-02T15:03:46Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:03:46Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 35 | 200 |
+| 2026-12-02T15:03:46Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:03:47Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:03:47Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:03:48Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 54 | 200 |
+| 2026-12-02T15:03:48Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 46 | 200 |
+| 2026-12-02T15:03:49Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 63 | 200 |
+| 2026-12-02T15:03:49Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 46 | 200 |
+| 2026-12-02T15:03:50Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 51 | 200 |
+| 2026-12-02T15:03:50Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 54 | 200 |
+| 2026-12-02T15:03:51Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 36 | 200 |
+| 2026-12-02T15:03:51Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:03:51Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 44 | 200 |
+| 2026-12-02T15:03:52Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 59 | 200 |
+| 2026-12-02T15:03:52Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 50 | 200 |
+| 2026-12-02T15:03:53Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 43 | 200 |
+| 2026-12-02T15:03:54Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:03:54Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:03:56Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:03:56Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 46 | 200 |
+| 2026-12-02T15:03:57Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 61 | 200 |
+| 2026-12-02T15:03:57Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 63 | 200 |
+| 2026-12-02T15:03:57Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 73 | 200 |
+| 2026-12-02T15:03:58Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:03:58Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:03:59Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 55 | 200 |
+| 2026-12-02T15:03:59Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:03:59Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 61 | 200 |
+| 2026-12-02T15:03:59Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 60 | 200 |
+| 2026-12-02T15:04:00Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 67 | 200 |
+| 2026-12-02T15:04:00Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:04:00Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 54 | 200 |
+| 2026-12-02T15:04:01Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:04:01Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:04:01Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 57 | 200 |
+| 2026-12-02T15:04:02Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:04:02Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 60 | 200 |
+| 2026-12-02T15:04:03Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 61 | 200 |
+| 2026-12-02T15:04:04Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:04:04Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:04:05Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:04:05Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:04:05Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:04:06Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 59 | 200 |
+| 2026-12-02T15:04:07Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:04:07Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 40 | 200 |
+| 2026-12-02T15:04:08Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:04:09Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 50 | 200 |
+| 2026-12-02T15:04:09Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:04:09Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:04:09Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 51 | 200 |
+| 2026-12-02T15:04:09Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:04:10Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 31 | 200 |
+| 2026-12-02T15:04:11Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:04:11Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 39 | 200 |
+| 2026-12-02T15:04:12Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:04:12Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:04:13Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 33 | 200 |
+| 2026-12-02T15:04:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:04:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:04:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:04:14Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:04:15Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:04:15Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 50 | 200 |
+| 2026-12-02T15:04:15Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 55 | 200 |
+| 2026-12-02T15:04:16Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:04:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 40 | 200 |
+| 2026-12-02T15:04:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:04:17Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 44 | 200 |
+| 2026-12-02T15:04:18Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 41 | 200 |
+| 2026-12-02T15:04:19Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 50 | 200 |
+| 2026-12-02T15:04:19Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 56 | 200 |
+| 2026-12-02T15:04:19Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 51 | 200 |
+| 2026-12-02T15:04:20Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:04:21Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:04:21Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 36 | 200 |
+| 2026-12-02T15:04:21Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 50 | 200 |
+| 2026-12-02T15:04:22Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 37 | 200 |
+| 2026-12-02T15:04:22Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:04:22Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:04:22Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 41 | 200 |
+| 2026-12-02T15:04:23Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 51 | 200 |
+| 2026-12-02T15:04:23Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 38 | 200 |
+| 2026-12-02T15:04:23Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:04:24Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 40 | 200 |
+| 2026-12-02T15:04:24Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 40 | 200 |
+| 2026-12-02T15:04:25Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 38 | 200 |
+| 2026-12-02T15:04:25Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 44 | 200 |
+| 2026-12-02T15:04:26Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:04:26Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 48 | 200 |
+| 2026-12-02T15:04:27Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:04:27Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 37 | 200 |
+| 2026-12-02T15:04:27Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:04:28Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 56 | 200 |
+| 2026-12-02T15:04:28Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:04:28Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 58 | 200 |
+| 2026-12-02T15:04:28Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:04:29Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:04:29Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 53 | 200 |
+| 2026-12-02T15:04:29Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 47 | 200 |
+| 2026-12-02T15:04:30Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:04:30Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 42 | 200 |
+| 2026-12-02T15:04:30Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 55 | 200 |
+| 2026-12-02T15:04:30Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:04:31Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 49 | 200 |
+| 2026-12-02T15:04:31Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 44 | 200 |
+| 2026-12-02T15:04:31Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 44 | 200 |
+| 2026-12-02T15:04:32Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 45 | 200 |
+| 2026-12-02T15:04:32Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 44 | 200 |
+| 2026-12-02T15:04:32Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 50 | 200 |
+| 2026-12-02T15:04:32Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 51 | 200 |
+| 2026-12-02T15:04:33Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 41 | 200 |
+| 2026-12-02T15:04:33Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 52 | 200 |
+| 2026-12-02T15:04:33Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 61 | 200 |
+| 2026-12-02T15:04:33Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 78 | 200 |
+| 2026-12-02T15:04:34Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 56 | 200 |
+| 2026-12-02T15:04:35Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 51 | 200 |
+| 2026-12-02T15:04:35Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 63 | 200 |
+| 2026-12-02T15:04:35Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 59 | 200 |
+| 2026-12-02T15:04:36Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 63 | 200 |
+| 2026-12-02T15:04:36Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 58 | 200 |
+| 2026-12-02T15:04:36Z | POST | https://api.deepinfra.com/v1/openai/embeddings model Qwen/Qwen3-Embedding-8B (latency, row E5) | model call | tokens 55 | 200 |
+
+MEMORY step 13 (run backbone-lite), started by the owner on 2026-12-02: rerank-3-lite on the first 50 chunks of the default pool, one request per question (row E1). Counts only.
+
+| UTC time | call | kind | hash or rows | size | status |
+|---|---|---|---|---|---|
+| 2026-12-02T15:04:56Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23329 | 200 |
+| 2026-12-02T15:04:56Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23323 | 200 |
+| 2026-12-02T15:04:56Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19725 | 200 |
+| 2026-12-02T15:04:56Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21985 | 200 |
+| 2026-12-02T15:04:57Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22125 | 200 |
+| 2026-12-02T15:04:57Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21586 | 200 |
+| 2026-12-02T15:04:57Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23244 | 200 |
+| 2026-12-02T15:04:57Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22056 | 200 |
+| 2026-12-02T15:04:58Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20272 | 200 |
+| 2026-12-02T15:04:58Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23153 | 200 |
+| 2026-12-02T15:04:58Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21471 | 200 |
+| 2026-12-02T15:04:58Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 18129 | 200 |
+| 2026-12-02T15:04:59Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22011 | 200 |
+| 2026-12-02T15:04:59Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23916 | 200 |
+| 2026-12-02T15:04:59Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19008 | 200 |
+| 2026-12-02T15:04:59Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23083 | 200 |
+| 2026-12-02T15:05:00Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22665 | 200 |
+| 2026-12-02T15:05:00Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23993 | 200 |
+| 2026-12-02T15:05:00Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21551 | 200 |
+| 2026-12-02T15:05:01Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22208 | 200 |
+| 2026-12-02T15:05:01Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23320 | 200 |
+| 2026-12-02T15:05:01Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23414 | 200 |
+| 2026-12-02T15:05:02Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22337 | 200 |
+| 2026-12-02T15:05:02Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24070 | 200 |
+| 2026-12-02T15:05:02Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23290 | 200 |
+| 2026-12-02T15:05:03Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21370 | 200 |
+| 2026-12-02T15:05:03Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22473 | 200 |
+| 2026-12-02T15:05:03Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22172 | 200 |
+| 2026-12-02T15:05:04Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22497 | 200 |
+| 2026-12-02T15:05:04Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24185 | 200 |
+| 2026-12-02T15:05:04Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22754 | 200 |
+| 2026-12-02T15:05:04Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20415 | 200 |
+| 2026-12-02T15:05:05Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20728 | 200 |
+| 2026-12-02T15:05:05Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21345 | 200 |
+| 2026-12-02T15:05:05Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21759 | 200 |
+| 2026-12-02T15:05:05Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20731 | 200 |
+| 2026-12-02T15:05:06Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21375 | 200 |
+| 2026-12-02T15:05:06Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20555 | 200 |
+| 2026-12-02T15:05:06Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22733 | 200 |
+| 2026-12-02T15:05:06Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22957 | 200 |
+| 2026-12-02T15:05:07Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23449 | 200 |
+| 2026-12-02T15:05:07Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20926 | 200 |
+| 2026-12-02T15:05:07Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22369 | 200 |
+| 2026-12-02T15:05:07Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21566 | 200 |
+| 2026-12-02T15:05:08Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23439 | 200 |
+| 2026-12-02T15:05:08Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22004 | 200 |
+| 2026-12-02T15:05:08Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21984 | 200 |
+| 2026-12-02T15:05:08Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20768 | 200 |
+| 2026-12-02T15:05:09Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21468 | 200 |
+| 2026-12-02T15:05:09Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20785 | 200 |
+| 2026-12-02T15:05:09Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 18947 | 200 |
+| 2026-12-02T15:05:09Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22847 | 200 |
+| 2026-12-02T15:05:10Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20020 | 200 |
+| 2026-12-02T15:05:10Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23692 | 200 |
+| 2026-12-02T15:05:10Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24314 | 200 |
+| 2026-12-02T15:05:10Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24587 | 200 |
+| 2026-12-02T15:05:11Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21631 | 200 |
+| 2026-12-02T15:05:11Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24495 | 200 |
+| 2026-12-02T15:05:11Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21295 | 200 |
+| 2026-12-02T15:05:11Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21026 | 200 |
+| 2026-12-02T15:05:12Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23410 | 200 |
+| 2026-12-02T15:05:12Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19455 | 200 |
+| 2026-12-02T15:05:12Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21547 | 200 |
+| 2026-12-02T15:05:13Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21103 | 200 |
+| 2026-12-02T15:05:13Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21647 | 200 |
+| 2026-12-02T15:05:13Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22962 | 200 |
+| 2026-12-02T15:05:13Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23559 | 200 |
+| 2026-12-02T15:05:14Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21743 | 200 |
+| 2026-12-02T15:05:14Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23816 | 200 |
+| 2026-12-02T15:05:14Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21010 | 200 |
+| 2026-12-02T15:05:14Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23846 | 200 |
+| 2026-12-02T15:05:15Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22059 | 200 |
+| 2026-12-02T15:05:15Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20482 | 200 |
+| 2026-12-02T15:05:15Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21035 | 200 |
+| 2026-12-02T15:05:15Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22481 | 200 |
+| 2026-12-02T15:05:16Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22611 | 200 |
+| 2026-12-02T15:05:16Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19655 | 200 |
+| 2026-12-02T15:05:16Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24718 | 200 |
+| 2026-12-02T15:05:16Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23311 | 200 |
+| 2026-12-02T15:05:17Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20101 | 200 |
+| 2026-12-02T15:05:17Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22301 | 200 |
+| 2026-12-02T15:05:17Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20986 | 200 |
+| 2026-12-02T15:05:17Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 18340 | 200 |
+| 2026-12-02T15:05:18Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19077 | 200 |
+| 2026-12-02T15:05:18Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21293 | 200 |
+| 2026-12-02T15:05:18Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21439 | 200 |
+| 2026-12-02T15:05:18Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22144 | 200 |
+| 2026-12-02T15:05:19Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 18632 | 200 |
+| 2026-12-02T15:05:19Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21195 | 200 |
+| 2026-12-02T15:05:19Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23499 | 200 |
+| 2026-12-02T15:05:19Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23513 | 200 |
+| 2026-12-02T15:05:20Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22486 | 200 |
+| 2026-12-02T15:05:20Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19736 | 200 |
+| 2026-12-02T15:05:20Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19841 | 200 |
+| 2026-12-02T15:05:20Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21173 | 200 |
+| 2026-12-02T15:05:21Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20168 | 200 |
+| 2026-12-02T15:05:21Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23106 | 200 |
+| 2026-12-02T15:05:21Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23759 | 200 |
+| 2026-12-02T15:05:21Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22740 | 200 |
+| 2026-12-02T15:05:21Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22751 | 200 |
+| 2026-12-02T15:05:22Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22209 | 200 |
+| 2026-12-02T15:05:22Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21676 | 200 |
+| 2026-12-02T15:05:22Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22795 | 200 |
+| 2026-12-02T15:05:22Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21063 | 200 |
+| 2026-12-02T15:05:23Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23401 | 200 |
+| 2026-12-02T15:05:23Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 25039 | 200 |
+| 2026-12-02T15:05:23Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23438 | 200 |
+| 2026-12-02T15:05:24Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23219 | 200 |
+| 2026-12-02T15:05:24Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23479 | 200 |
+| 2026-12-02T15:05:24Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24200 | 200 |
+| 2026-12-02T15:05:24Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21741 | 200 |
+| 2026-12-02T15:05:24Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21046 | 200 |
+| 2026-12-02T15:05:25Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 18560 | 200 |
+| 2026-12-02T15:05:25Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22561 | 200 |
+| 2026-12-02T15:05:25Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23830 | 200 |
+| 2026-12-02T15:05:26Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21626 | 200 |
+| 2026-12-02T15:05:26Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24877 | 200 |
+| 2026-12-02T15:05:26Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24172 | 200 |
+| 2026-12-02T15:05:27Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 25553 | 200 |
+| 2026-12-02T15:05:27Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20796 | 200 |
+| 2026-12-02T15:05:28Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23547 | 200 |
+| 2026-12-02T15:05:28Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24101 | 200 |
+| 2026-12-02T15:05:29Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22272 | 200 |
+| 2026-12-02T15:05:29Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 18863 | 200 |
+| 2026-12-02T15:05:29Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24636 | 200 |
+| 2026-12-02T15:05:29Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22501 | 200 |
+| 2026-12-02T15:05:30Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24311 | 200 |
+| 2026-12-02T15:05:30Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23548 | 200 |
+| 2026-12-02T15:05:30Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20664 | 200 |
+| 2026-12-02T15:05:30Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23347 | 200 |
+| 2026-12-02T15:05:31Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23390 | 200 |
+| 2026-12-02T15:05:31Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21903 | 200 |
+| 2026-12-02T15:05:31Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23584 | 200 |
+| 2026-12-02T15:05:32Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24147 | 200 |
+| 2026-12-02T15:05:32Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23045 | 200 |
+| 2026-12-02T15:05:32Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21719 | 200 |
+| 2026-12-02T15:05:32Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22321 | 200 |
+| 2026-12-02T15:05:33Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20111 | 200 |
+| 2026-12-02T15:05:33Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19529 | 200 |
+| 2026-12-02T15:05:33Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23447 | 200 |
+| 2026-12-02T15:05:33Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23384 | 200 |
+| 2026-12-02T15:05:34Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23638 | 200 |
+| 2026-12-02T15:05:34Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24324 | 200 |
+| 2026-12-02T15:05:34Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21706 | 200 |
+| 2026-12-02T15:05:34Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21165 | 200 |
+| 2026-12-02T15:05:35Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22664 | 200 |
+| 2026-12-02T15:05:35Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22947 | 200 |
+| 2026-12-02T15:05:35Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22478 | 200 |
+| 2026-12-02T15:05:36Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23538 | 200 |
+| 2026-12-02T15:05:36Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22076 | 200 |
+| 2026-12-02T15:05:36Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23034 | 200 |
+| 2026-12-02T15:05:36Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23225 | 200 |
+| 2026-12-02T15:05:37Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23115 | 200 |
+| 2026-12-02T15:05:37Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23040 | 200 |
+| 2026-12-02T15:05:37Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 18605 | 200 |
+| 2026-12-02T15:05:37Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22017 | 200 |
+| 2026-12-02T15:05:38Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22096 | 200 |
+| 2026-12-02T15:05:38Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24480 | 200 |
+| 2026-12-02T15:05:38Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23708 | 200 |
+| 2026-12-02T15:05:38Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23043 | 200 |
+| 2026-12-02T15:05:39Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23415 | 200 |
+| 2026-12-02T15:05:39Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20248 | 200 |
+| 2026-12-02T15:05:39Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21962 | 200 |
+| 2026-12-02T15:05:39Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22227 | 200 |
+| 2026-12-02T15:05:40Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24417 | 200 |
+| 2026-12-02T15:05:40Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 25365 | 200 |
+| 2026-12-02T15:05:40Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24785 | 200 |
+| 2026-12-02T15:05:41Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22260 | 200 |
+| 2026-12-02T15:05:41Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22791 | 200 |
+| 2026-12-02T15:05:41Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24239 | 200 |
+| 2026-12-02T15:05:42Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23239 | 200 |
+| 2026-12-02T15:05:42Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24219 | 200 |
+| 2026-12-02T15:05:42Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23307 | 200 |
+| 2026-12-02T15:05:42Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23274 | 200 |
+| 2026-12-02T15:05:43Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22896 | 200 |
+| 2026-12-02T15:05:43Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22202 | 200 |
+| 2026-12-02T15:05:43Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23175 | 200 |
+| 2026-12-02T15:05:43Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22780 | 200 |
+| 2026-12-02T15:05:44Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24016 | 200 |
+| 2026-12-02T15:05:44Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20593 | 200 |
+| 2026-12-02T15:05:44Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22699 | 200 |
+| 2026-12-02T15:05:44Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24775 | 200 |
+| 2026-12-02T15:05:45Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22424 | 200 |
+| 2026-12-02T15:05:45Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22893 | 200 |
+| 2026-12-02T15:05:45Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22779 | 200 |
+| 2026-12-02T15:05:45Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19826 | 200 |
+| 2026-12-02T15:05:46Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 18805 | 200 |
+| 2026-12-02T15:05:46Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22307 | 200 |
+| 2026-12-02T15:05:46Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20186 | 200 |
+| 2026-12-02T15:05:46Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22353 | 200 |
+| 2026-12-02T15:05:47Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22051 | 200 |
+| 2026-12-02T15:05:47Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19071 | 200 |
+| 2026-12-02T15:05:47Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20980 | 200 |
+| 2026-12-02T15:05:47Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21471 | 200 |
+| 2026-12-02T15:05:48Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22841 | 200 |
+| 2026-12-02T15:05:48Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22237 | 200 |
+| 2026-12-02T15:05:48Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21432 | 200 |
+| 2026-12-02T15:05:48Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22251 | 200 |
+| 2026-12-02T15:05:49Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21853 | 200 |
+| 2026-12-02T15:05:49Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22012 | 200 |
+| 2026-12-02T15:05:49Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22480 | 200 |
+| 2026-12-02T15:05:49Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21391 | 200 |
+| 2026-12-02T15:05:50Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21323 | 200 |
+| 2026-12-02T15:05:50Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20166 | 200 |
+| 2026-12-02T15:05:50Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20452 | 200 |
+| 2026-12-02T15:05:50Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 18724 | 200 |
+| 2026-12-02T15:05:51Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24086 | 200 |
+| 2026-12-02T15:05:51Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22074 | 200 |
+| 2026-12-02T15:05:51Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21830 | 200 |
+| 2026-12-02T15:05:51Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20470 | 200 |
+| 2026-12-02T15:05:52Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21498 | 200 |
+| 2026-12-02T15:05:52Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22906 | 200 |
+| 2026-12-02T15:05:52Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23404 | 200 |
+| 2026-12-02T15:05:53Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21027 | 200 |
+| 2026-12-02T15:05:53Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22230 | 200 |
+| 2026-12-02T15:05:53Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24773 | 200 |
+| 2026-12-02T15:05:53Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21975 | 200 |
+| 2026-12-02T15:05:54Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21092 | 200 |
+| 2026-12-02T15:05:54Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22959 | 200 |
+| 2026-12-02T15:05:54Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20804 | 200 |
+| 2026-12-02T15:05:55Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20714 | 200 |
+| 2026-12-02T15:05:55Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22840 | 200 |
+| 2026-12-02T15:05:55Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21580 | 200 |
+| 2026-12-02T15:05:55Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20208 | 200 |
+| 2026-12-02T15:05:56Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21222 | 200 |
+| 2026-12-02T15:05:56Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19653 | 200 |
+| 2026-12-02T15:05:56Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20935 | 200 |
+| 2026-12-02T15:05:57Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22931 | 200 |
+| 2026-12-02T15:05:57Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 18613 | 200 |
+| 2026-12-02T15:05:57Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20459 | 200 |
+| 2026-12-02T15:05:58Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19483 | 200 |
+| 2026-12-02T15:05:58Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21527 | 200 |
+| 2026-12-02T15:05:58Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21835 | 200 |
+| 2026-12-02T15:05:58Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21350 | 200 |
+| 2026-12-02T15:05:58Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21359 | 200 |
+| 2026-12-02T15:05:59Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21095 | 200 |
+| 2026-12-02T15:05:59Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22058 | 200 |
+| 2026-12-02T15:05:59Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21987 | 200 |
+| 2026-12-02T15:05:59Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21888 | 200 |
+| 2026-12-02T15:06:00Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22749 | 200 |
+| 2026-12-02T15:06:00Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23462 | 200 |
+| 2026-12-02T15:06:00Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22598 | 200 |
+| 2026-12-02T15:06:00Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23199 | 200 |
+| 2026-12-02T15:06:01Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21994 | 200 |
+| 2026-12-02T15:06:01Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24871 | 200 |
+| 2026-12-02T15:06:01Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20709 | 200 |
+| 2026-12-02T15:06:01Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21986 | 200 |
+| 2026-12-02T15:06:02Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 19981 | 200 |
+| 2026-12-02T15:06:02Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22490 | 200 |
+| 2026-12-02T15:06:02Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22394 | 200 |
+| 2026-12-02T15:06:02Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22365 | 200 |
+| 2026-12-02T15:06:03Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23240 | 200 |
+| 2026-12-02T15:06:03Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 20005 | 200 |
+| 2026-12-02T15:06:03Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22301 | 200 |
+| 2026-12-02T15:06:03Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23148 | 200 |
+| 2026-12-02T15:06:04Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 22322 | 200 |
+| 2026-12-02T15:06:04Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21882 | 200 |
+| 2026-12-02T15:06:04Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23113 | 200 |
+| 2026-12-02T15:06:04Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24718 | 200 |
+| 2026-12-02T15:06:05Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23383 | 200 |
+| 2026-12-02T15:06:05Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21898 | 200 |
+| 2026-12-02T15:06:05Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23484 | 200 |
+| 2026-12-02T15:06:05Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 24044 | 200 |
+| 2026-12-02T15:06:06Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21795 | 200 |
+| 2026-12-02T15:06:06Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 21197 | 200 |
+| 2026-12-02T15:06:06Z | POST | api.voyageai.com/v1/rerank model rerank-3-lite (pool default, 50 documents, row e1, run backbone-lite) | model call | tokens 23293 | 200 |
+
+MEMORY step 14 (run backbone-k75), started by the owner on 2026-12-02: rerank-3 on the first 75 chunks of the default pool, one request per question (row E1). Counts only.
+
+| UTC time | call | kind | hash or rows | size | status |
+|---|---|---|---|---|---|
+| 2026-12-02T15:06:23Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34601 | 200 |
+| 2026-12-02T15:06:23Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34119 | 200 |
+| 2026-12-02T15:06:24Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30811 | 200 |
+| 2026-12-02T15:06:24Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32851 | 200 |
+| 2026-12-02T15:06:24Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33548 | 200 |
+| 2026-12-02T15:06:24Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33231 | 200 |
+| 2026-12-02T15:06:25Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34970 | 200 |
+| 2026-12-02T15:06:25Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31129 | 200 |
+| 2026-12-02T15:06:25Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30712 | 200 |
+| 2026-12-02T15:06:26Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34087 | 200 |
+| 2026-12-02T15:06:26Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31991 | 200 |
+| 2026-12-02T15:06:26Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 26603 | 200 |
+| 2026-12-02T15:06:26Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33640 | 200 |
+| 2026-12-02T15:06:27Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35265 | 200 |
+| 2026-12-02T15:06:27Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 28563 | 200 |
+| 2026-12-02T15:06:27Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33811 | 200 |
+| 2026-12-02T15:06:28Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34549 | 200 |
+| 2026-12-02T15:06:28Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35468 | 200 |
+| 2026-12-02T15:06:28Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32283 | 200 |
+| 2026-12-02T15:06:29Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34366 | 200 |
+| 2026-12-02T15:06:29Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35287 | 200 |
+| 2026-12-02T15:06:29Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35680 | 200 |
+| 2026-12-02T15:06:29Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34159 | 200 |
+| 2026-12-02T15:06:30Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36121 | 200 |
+| 2026-12-02T15:06:30Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34141 | 200 |
+| 2026-12-02T15:06:30Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32799 | 200 |
+| 2026-12-02T15:06:31Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33290 | 200 |
+| 2026-12-02T15:06:31Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32512 | 200 |
+| 2026-12-02T15:06:31Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33389 | 200 |
+| 2026-12-02T15:06:31Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35705 | 200 |
+| 2026-12-02T15:06:32Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33066 | 200 |
+| 2026-12-02T15:06:32Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30996 | 200 |
+| 2026-12-02T15:06:32Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31179 | 200 |
+| 2026-12-02T15:06:33Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32395 | 200 |
+| 2026-12-02T15:06:33Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33161 | 200 |
+| 2026-12-02T15:06:33Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31418 | 200 |
+| 2026-12-02T15:06:34Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31975 | 200 |
+| 2026-12-02T15:06:34Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31225 | 200 |
+| 2026-12-02T15:06:34Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32518 | 200 |
+| 2026-12-02T15:06:34Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34930 | 200 |
+| 2026-12-02T15:06:35Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34815 | 200 |
+| 2026-12-02T15:06:35Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31233 | 200 |
+| 2026-12-02T15:06:35Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32780 | 200 |
+| 2026-12-02T15:06:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33063 | 200 |
+| 2026-12-02T15:06:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33868 | 200 |
+| 2026-12-02T15:06:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33422 | 200 |
+| 2026-12-02T15:06:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32389 | 200 |
+| 2026-12-02T15:06:37Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32106 | 200 |
+| 2026-12-02T15:06:37Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31725 | 200 |
+| 2026-12-02T15:06:37Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31374 | 200 |
+| 2026-12-02T15:06:38Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29194 | 200 |
+| 2026-12-02T15:06:38Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33772 | 200 |
+| 2026-12-02T15:06:38Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31333 | 200 |
+| 2026-12-02T15:06:39Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35088 | 200 |
+| 2026-12-02T15:06:39Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36656 | 200 |
+| 2026-12-02T15:06:39Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36028 | 200 |
+| 2026-12-02T15:06:40Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32110 | 200 |
+| 2026-12-02T15:06:40Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36906 | 200 |
+| 2026-12-02T15:06:41Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32649 | 200 |
+| 2026-12-02T15:06:41Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31585 | 200 |
+| 2026-12-02T15:06:41Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35464 | 200 |
+| 2026-12-02T15:06:42Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29145 | 200 |
+| 2026-12-02T15:06:42Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33012 | 200 |
+| 2026-12-02T15:06:42Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31474 | 200 |
+| 2026-12-02T15:06:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32574 | 200 |
+| 2026-12-02T15:06:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34786 | 200 |
+| 2026-12-02T15:06:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35253 | 200 |
+| 2026-12-02T15:06:44Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32673 | 200 |
+| 2026-12-02T15:06:44Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35233 | 200 |
+| 2026-12-02T15:06:44Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31641 | 200 |
+| 2026-12-02T15:06:44Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35207 | 200 |
+| 2026-12-02T15:06:45Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32137 | 200 |
+| 2026-12-02T15:06:45Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30375 | 200 |
+| 2026-12-02T15:06:45Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32590 | 200 |
+| 2026-12-02T15:06:46Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33142 | 200 |
+| 2026-12-02T15:06:46Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33592 | 200 |
+| 2026-12-02T15:06:46Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29241 | 200 |
+| 2026-12-02T15:06:47Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36853 | 200 |
+| 2026-12-02T15:06:47Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34020 | 200 |
+| 2026-12-02T15:06:47Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31112 | 200 |
+| 2026-12-02T15:06:47Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33723 | 200 |
+| 2026-12-02T15:06:48Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31339 | 200 |
+| 2026-12-02T15:06:48Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 27351 | 200 |
+| 2026-12-02T15:06:48Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30313 | 200 |
+| 2026-12-02T15:06:49Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31902 | 200 |
+| 2026-12-02T15:06:49Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31550 | 200 |
+| 2026-12-02T15:06:49Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33836 | 200 |
+| 2026-12-02T15:06:50Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29090 | 200 |
+| 2026-12-02T15:06:50Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32345 | 200 |
+| 2026-12-02T15:06:50Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34390 | 200 |
+| 2026-12-02T15:06:51Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34315 | 200 |
+| 2026-12-02T15:06:56Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33725 | 200 |
+| 2026-12-02T15:06:57Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29724 | 200 |
+| 2026-12-02T15:06:57Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 28993 | 200 |
+| 2026-12-02T15:06:57Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31776 | 200 |
+| 2026-12-02T15:06:57Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31276 | 200 |
+| 2026-12-02T15:06:58Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34947 | 200 |
+| 2026-12-02T15:06:58Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35726 | 200 |
+| 2026-12-02T15:06:58Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34882 | 200 |
+| 2026-12-02T15:07:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33716 | 200 |
+| 2026-12-02T15:07:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33369 | 200 |
+| 2026-12-02T15:07:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32870 | 200 |
+| 2026-12-02T15:07:05Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34292 | 200 |
+| 2026-12-02T15:07:05Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31869 | 200 |
+| 2026-12-02T15:07:05Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36115 | 200 |
+| 2026-12-02T15:07:06Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 37569 | 200 |
+| 2026-12-02T15:07:11Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34885 | 200 |
+| 2026-12-02T15:07:11Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35706 | 200 |
+| 2026-12-02T15:07:12Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35128 | 200 |
+| 2026-12-02T15:07:12Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35472 | 200 |
+| 2026-12-02T15:07:12Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33117 | 200 |
+| 2026-12-02T15:07:13Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31380 | 200 |
+| 2026-12-02T15:07:13Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29074 | 200 |
+| 2026-12-02T15:07:13Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33505 | 200 |
+| 2026-12-02T15:07:19Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34861 | 200 |
+| 2026-12-02T15:07:19Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32818 | 200 |
+| 2026-12-02T15:07:19Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36377 | 200 |
+| 2026-12-02T15:07:19Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36511 | 200 |
+| 2026-12-02T15:07:20Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 37778 | 200 |
+| 2026-12-02T15:07:20Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31188 | 200 |
+| 2026-12-02T15:07:20Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35009 | 200 |
+| 2026-12-02T15:07:21Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35254 | 200 |
+| 2026-12-02T15:07:21Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33415 | 200 |
+| 2026-12-02T15:07:21Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 28698 | 200 |
+| 2026-12-02T15:07:27Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 37120 | 200 |
+| 2026-12-02T15:07:27Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33767 | 200 |
+| 2026-12-02T15:07:27Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36313 | 200 |
+| 2026-12-02T15:07:28Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34750 | 200 |
+| 2026-12-02T15:07:28Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32837 | 200 |
+| 2026-12-02T15:07:28Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35780 | 200 |
+| 2026-12-02T15:07:29Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33542 | 200 |
+| 2026-12-02T15:07:34Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32901 | 200 |
+| 2026-12-02T15:07:35Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34970 | 200 |
+| 2026-12-02T15:07:35Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36157 | 200 |
+| 2026-12-02T15:07:35Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35227 | 200 |
+| 2026-12-02T15:07:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33397 | 200 |
+| 2026-12-02T15:07:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33523 | 200 |
+| 2026-12-02T15:07:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29629 | 200 |
+| 2026-12-02T15:07:37Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29809 | 200 |
+| 2026-12-02T15:07:42Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35221 | 200 |
+| 2026-12-02T15:07:42Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35220 | 200 |
+| 2026-12-02T15:07:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34657 | 200 |
+| 2026-12-02T15:07:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36074 | 200 |
+| 2026-12-02T15:07:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32505 | 200 |
+| 2026-12-02T15:07:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30742 | 200 |
+| 2026-12-02T15:07:44Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34231 | 200 |
+| 2026-12-02T15:07:49Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34276 | 200 |
+| 2026-12-02T15:07:49Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34596 | 200 |
+| 2026-12-02T15:07:50Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33741 | 200 |
+| 2026-12-02T15:07:50Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32945 | 200 |
+| 2026-12-02T15:07:50Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34459 | 200 |
+| 2026-12-02T15:07:51Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35459 | 200 |
+| 2026-12-02T15:07:51Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35847 | 200 |
+| 2026-12-02T15:07:51Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35208 | 200 |
+| 2026-12-02T15:07:57Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 28719 | 200 |
+| 2026-12-02T15:07:57Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33193 | 200 |
+| 2026-12-02T15:07:57Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33250 | 200 |
+| 2026-12-02T15:07:58Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36615 | 200 |
+| 2026-12-02T15:07:58Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35477 | 200 |
+| 2026-12-02T15:07:59Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33940 | 200 |
+| 2026-12-02T15:07:59Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34903 | 200 |
+| 2026-12-02T15:07:59Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31757 | 200 |
+| 2026-12-02T15:08:00Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32482 | 200 |
+| 2026-12-02T15:08:00Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33653 | 200 |
+| 2026-12-02T15:08:00Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35123 | 200 |
+| 2026-12-02T15:08:06Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 37122 | 200 |
+| 2026-12-02T15:08:06Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 37198 | 200 |
+| 2026-12-02T15:08:06Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34069 | 200 |
+| 2026-12-02T15:08:07Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33757 | 200 |
+| 2026-12-02T15:08:07Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36283 | 200 |
+| 2026-12-02T15:08:07Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34887 | 200 |
+| 2026-12-02T15:08:13Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36128 | 200 |
+| 2026-12-02T15:08:13Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35301 | 200 |
+| 2026-12-02T15:08:13Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35375 | 200 |
+| 2026-12-02T15:08:13Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35400 | 200 |
+| 2026-12-02T15:08:14Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32470 | 200 |
+| 2026-12-02T15:08:14Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34913 | 200 |
+| 2026-12-02T15:08:14Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34335 | 200 |
+| 2026-12-02T15:08:20Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35577 | 200 |
+| 2026-12-02T15:08:20Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33116 | 200 |
+| 2026-12-02T15:08:20Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33500 | 200 |
+| 2026-12-02T15:08:21Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36503 | 200 |
+| 2026-12-02T15:08:21Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33188 | 200 |
+| 2026-12-02T15:08:22Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34096 | 200 |
+| 2026-12-02T15:08:22Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34064 | 200 |
+| 2026-12-02T15:08:22Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29613 | 200 |
+| 2026-12-02T15:08:28Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29054 | 200 |
+| 2026-12-02T15:08:28Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33334 | 200 |
+| 2026-12-02T15:08:28Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29767 | 200 |
+| 2026-12-02T15:08:29Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33030 | 200 |
+| 2026-12-02T15:08:29Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32897 | 200 |
+| 2026-12-02T15:08:29Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 28808 | 200 |
+| 2026-12-02T15:08:30Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31218 | 200 |
+| 2026-12-02T15:08:30Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31392 | 200 |
+| 2026-12-02T15:08:35Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32963 | 200 |
+| 2026-12-02T15:08:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31934 | 200 |
+| 2026-12-02T15:08:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32015 | 200 |
+| 2026-12-02T15:08:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34176 | 200 |
+| 2026-12-02T15:08:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33526 | 200 |
+| 2026-12-02T15:08:37Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33326 | 200 |
+| 2026-12-02T15:08:37Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34465 | 200 |
+| 2026-12-02T15:08:37Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32343 | 200 |
+| 2026-12-02T15:08:38Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31345 | 200 |
+| 2026-12-02T15:08:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30938 | 200 |
+| 2026-12-02T15:08:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29570 | 200 |
+| 2026-12-02T15:08:44Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 28304 | 200 |
+| 2026-12-02T15:08:44Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35217 | 200 |
+| 2026-12-02T15:08:45Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33230 | 200 |
+| 2026-12-02T15:08:45Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31323 | 200 |
+| 2026-12-02T15:08:45Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 27584 | 200 |
+| 2026-12-02T15:08:46Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29955 | 200 |
+| 2026-12-02T15:08:46Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33657 | 200 |
+| 2026-12-02T15:08:46Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35036 | 200 |
+| 2026-12-02T15:08:52Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31818 | 200 |
+| 2026-12-02T15:08:52Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33460 | 200 |
+| 2026-12-02T15:08:53Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36024 | 200 |
+| 2026-12-02T15:08:53Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33147 | 200 |
+| 2026-12-02T15:08:54Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31627 | 200 |
+| 2026-12-02T15:08:54Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34150 | 200 |
+| 2026-12-02T15:08:54Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31594 | 200 |
+| 2026-12-02T15:08:55Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31327 | 200 |
+| 2026-12-02T15:08:55Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33693 | 200 |
+| 2026-12-02T15:08:55Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31773 | 200 |
+| 2026-12-02T15:08:56Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30950 | 200 |
+| 2026-12-02T15:08:56Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32218 | 200 |
+| 2026-12-02T15:09:01Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30467 | 200 |
+| 2026-12-02T15:09:02Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30450 | 200 |
+| 2026-12-02T15:09:02Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33857 | 200 |
+| 2026-12-02T15:09:02Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 28613 | 200 |
+| 2026-12-02T15:09:02Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31489 | 200 |
+| 2026-12-02T15:09:03Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 29537 | 200 |
+| 2026-12-02T15:09:03Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30984 | 200 |
+| 2026-12-02T15:09:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32000 | 200 |
+| 2026-12-02T15:09:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31839 | 200 |
+| 2026-12-02T15:09:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32861 | 200 |
+| 2026-12-02T15:09:10Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32128 | 200 |
+| 2026-12-02T15:09:10Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33940 | 200 |
+| 2026-12-02T15:09:10Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33812 | 200 |
+| 2026-12-02T15:09:11Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33365 | 200 |
+| 2026-12-02T15:09:11Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33841 | 200 |
+| 2026-12-02T15:09:11Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34971 | 200 |
+| 2026-12-02T15:09:12Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32768 | 200 |
+| 2026-12-02T15:09:17Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34555 | 200 |
+| 2026-12-02T15:09:18Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33398 | 200 |
+| 2026-12-02T15:09:18Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36671 | 200 |
+| 2026-12-02T15:09:18Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 31774 | 200 |
+| 2026-12-02T15:09:18Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33382 | 200 |
+| 2026-12-02T15:09:19Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30404 | 200 |
+| 2026-12-02T15:09:19Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34380 | 200 |
+| 2026-12-02T15:09:19Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33604 | 200 |
+| 2026-12-02T15:09:25Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33315 | 200 |
+| 2026-12-02T15:09:25Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34647 | 200 |
+| 2026-12-02T15:09:25Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 30568 | 200 |
+| 2026-12-02T15:09:26Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33618 | 200 |
+| 2026-12-02T15:09:26Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34089 | 200 |
+| 2026-12-02T15:09:26Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32317 | 200 |
+| 2026-12-02T15:09:26Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32450 | 200 |
+| 2026-12-02T15:09:27Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35845 | 200 |
+| 2026-12-02T15:09:32Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 37333 | 200 |
+| 2026-12-02T15:09:33Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34370 | 200 |
+| 2026-12-02T15:09:33Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 33610 | 200 |
+| 2026-12-02T15:09:33Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35688 | 200 |
+| 2026-12-02T15:09:33Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 36173 | 200 |
+| 2026-12-02T15:09:34Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 34207 | 200 |
+| 2026-12-02T15:09:34Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 32048 | 200 |
+| 2026-12-02T15:09:39Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 75 documents, row e1, run backbone-k75) | model call | tokens 35012 | 200 |

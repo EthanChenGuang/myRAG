@@ -165,3 +165,32 @@ dictionary simulation, no-answer items with a top-10 expansion-only hit: 23 of 5
 The no-answer count reads the lexical leg's top 10 (a chunk in the expanded lexical top 10 that the unexpanded one lacks), because the 54 no-answer questions of the selection population have no stored query vector and this check makes no call. Scratch packages, in a scratch virtual environment and not in the repository: Python 3.11.18, numpy 2.4.6, tiktoken 0.14.0, torch 2.5.1+cpu, sentence-transformers 3.3.1, transformers 4.46.3, huggingface-hub 0.36.2 (the last three unused, as H2 was not run).
 
 in-memory checks recorded
+
+The owner chose the order of the screen's steps in the word above ("开始第 12 步，开始第 13 步，开始第 14 步，等 FT 向量好了开始第 11 步"): steps 12, 13 and 14 are made now and step 11 when the fine-tuned vectors are ready; the lines that report steps 12 to 14 are written below the lines of step 11, after it.
+
+MEMORY step 12 estimate: $0.01 (model call; e3+e1+e5; items=813; certain; no site change; run=screen-latency)
+
+Basis of the step 12 estimate: the local cl100k count of the 266 answerable questions and 5 warm-up questions for each of the default model, M10 and M2 (8270, 8270 and 13385 tokens with M2's instruction) times the research table unit prices (0.02, 0.12 and 0.01 US dollars per million tokens, read 2026-11-28), plus 30 percent, rounded up to the cent; the counter refuses any request above 0.01 or above what is left of the 4.90 cap. The default model's requests go through the router of row E4 to row E3, as the owner's word rules.
+
+MEMORY step 12 owner start: 2026-12-02
+MEMORY step 12 actual: $0.00
+
+The actual is the providers' reported usage of the 813 requests (USD 0.0013) times the unit prices, rounded to the cent; the timings are kept privately until the lines of step 11 stand.
+
+MEMORY step 13 estimate: $0.16 (model call; e1; items=13300; certain; no site change; run=backbone-lite)
+
+Basis of the step 13 estimate: the local cl100k count of the requests on the formal export's default pool, the question and each of the first 50 chunks (5817068 tokens), times the research table unit price of rerank-3-lite (0.02 US dollars per million tokens, read 2026-11-28), plus 30 percent; the counter refuses any request above 0.16 or above what is left of the 4.90 cap.
+
+MEMORY step 13 owner start: 2026-12-02
+MEMORY step 13 actual: $0.12
+
+The actual is the provider's reported tokens of the 266 requests (5896883) times the unit price; the reranked lists and timings are kept privately until the lines of step 11 stand.
+
+MEMORY step 14 estimate: $0.57 (model call; e1; items=19950; certain; no site change; run=backbone-k75)
+
+Basis of the step 14 estimate: the local cl100k count of the requests on the formal export's default pool, the question and each of the first 75 chunks (8710401 tokens), times the research table unit price of rerank-3 (0.05 US dollars per million tokens, read 2026-11-28), plus 30 percent; the counter refuses any request above 0.57 or above what is left of the 4.90 cap.
+
+MEMORY step 14 owner start: 2026-12-02
+MEMORY step 14 actual: $0.44
+
+The actual is the provider's reported tokens of the 266 requests (8838821) times the unit price; the reranked lists and timings are kept privately until the lines of step 11 stand.
