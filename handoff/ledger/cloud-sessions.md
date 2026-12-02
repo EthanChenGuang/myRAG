@@ -1289,3 +1289,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 00:34Z train 61 PR #174 head b949a16e (exec/06.2-gap 831a5e3a; 3 test fixes from exec branch; gates green). Subscribed.
 - 2026-12-02 00:35Z quick/backfill-progress-retry 8be494d3 done (readWithRetry, BackfillRpcError, runner not killed on monitor failure; vitest 1614 pass). Queue for train 62 with debug/ingest-runner-transient.
 - 2026-12-02 00:36Z 05.4 wave 7: 22, 26 done (c5e0537f1). Critical path blocked on owner answer for 21 (run/decline); executor doing only 23 Task 1 meanwhile.
+- 2026-12-02 00:46Z debug/finetune-export-perf 0406c282 DONE: root cause generic-plan unbounded cursor (quadratic); migration 1022_finetune_export_keyset (COALESCE cursor + partial index tenant_key,id WHERE is_current AND ready). Queue train 62; medical apply needs owner OK.
