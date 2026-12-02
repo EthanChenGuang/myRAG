@@ -539,3 +539,8 @@ target ref8: e9539992
 | 2026-11-30T22:18:48Z | POST | eval-artifacts/medical/phase-08.1/benchmark/addition/docs/049798_RCP.pdf | 9a11ee65d880115c04e5d6e454ff18d95c723364003397a56d34bf4a8db29f70 | 200 |
 | 2026-11-30T22:18:48Z | POST | eval-artifacts/medical/phase-08.1/benchmark/addition/docs/049821_RCP.pdf | cff4ac005101d94bcab7bc11b7d25e39c3b9ee4497e01d7a2daef776f5943f20 | 200 |
 | 2026-11-30T22:18:49Z | POST | eval-artifacts/medical/phase-08.1/benchmark/addition/docs/049877_RCP.pdf | 783de798be4042c4d63d96c6721b41eb6ae0ccb860e1511898e1c358f856dc36 | 200 |
+| 2026-12-02T02:15:20Z | POST | eval-artifacts/medical/phase-08.1/benchmark/benchmark-items.goldenitem.jsonl | 190cc517f86706b5557d0559dbcae4438e4e958e5e4fda2fec8ebfdab294b830 | 200 |
+| 2026-12-02T02:15:22Z | POST | eval-artifacts/medical/phase-08.1/benchmark/benchmark-sample-pack.csv | 32bc3c642fa2308078cfefe62f20bf1140fcbe7b4a4c88cc29220bec608e47ae | 200 |
+| 2026-12-02T02:15:22Z | POST | eval-artifacts/medical/phase-08.1/benchmark/manifest-v2.csv | 43d7210bd5b6898ae6a2d86f72cfcabe8670c5b93479a840be7d51e1a6400fca | 200 |
+| 2026-12-02T02:15:23Z | POST | eval-artifacts/medical/phase-08.1/benchmark/fit-v2.json | 5fac4d48b45f8277fc66d06c8a7b6ecd9c6ac57b2ce266f4642d4946f96ce6ae | 200 |
+| 2026-12-02T02:15:23Z | POST | eval-artifacts/medical/phase-08.1/benchmark/build-drops.json | 1427b825d8fca882aef19468858c2a2ed4705cc94e5211521ecdd489542bc054 | 200 |
