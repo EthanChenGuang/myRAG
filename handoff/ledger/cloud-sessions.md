@@ -1375,3 +1375,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 22:16Z 06 planner d1615b49 (A-22 recorded; eval/out checks scoped); executor told to merge it.
 - 2026-12-02 22:16Z Phase 8 stage 2 STOP (08-11): gate PASS; 571/571 equal; review 0 blockers, 4 warnings fixed; branch @ 99ed0044. Owner: confirm WR-02 token claim rules; 08-12 stage-3 decisions.
 - 2026-12-02 22:19Z session_01X342siV1qN7jaknQ1LExnr (golden review planning) DONE: plans 08.1-24..29 @ e1c27ce52, checker PASS round 2. No spend. Awaiting owner.
+- 2026-12-02 22:23Z session_01X342siSUnQuqC3HygoPxv6 medical-reimport-35 DONE @ 0f0049ed: 1022 applied (medical only); 226/228 ready; 2 lease_expired left; Micro since 22:23:15Z; Large ~2h29m ~$0.38; embed $0.093. Debug candidates: Ray MapWorker processes leak (~7 GB), CLI refuses $0 projection ("fits: no"); orphan pending batch 73c513af.
