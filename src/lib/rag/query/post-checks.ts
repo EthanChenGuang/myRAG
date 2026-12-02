@@ -40,6 +40,11 @@ export type VariantInput = { kind: VariantKind; text: string; input: string; pro
 export type CondensedInput = { text: string; input: string; protectedTokens: readonly string[] } & GlossaryProtection;
 export type SubQuestionsInput = { questions: readonly string[]; input: string; protectedTokens: readonly string[] } & GlossaryProtection;
 
+/** A-13 stub: replaced by the detector-based check. */
+export function isOtherLanguage(_text: string, _language: string, _threshold: number, _input?: string): boolean {
+  return false;
+}
+
 function charCount(text: string): number {
   return Array.from(text).length;
 }

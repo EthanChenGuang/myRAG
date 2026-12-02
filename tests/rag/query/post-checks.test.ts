@@ -2,8 +2,10 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   checkCondensed,
   checkSubQuestions,
+  checkSubQuestionsWithCompleteness,
   checkVariant,
   DEFAULT_POST_CHECK_LIMITS,
+  isOtherLanguage,
   type CondensedCheck,
   type SubQuestionsCheck,
   type VariantCheck,
@@ -175,6 +177,189 @@ describe('checkSubQuestions', () => {
     );
     expect(result.subQuestions).toEqual(['AB12 and AB13 price']);
     expect(result.skipped).toEqual([{ kind: 'decompose', reason: 'length', index: 1 }]);
+  });
+});
+
+describe('A-13 language guard, duplicate drop and single-question rule', () => {
+  const ZH_INPUT = '组件甲和组件乙有什么区别？';
+  const ZH_A = '组件甲有哪些特点？';
+  const ZH_B = '组件乙有哪些特点？';
+  const EN_DRIFT = 'What are the features of the second component?';
+  const IT_INPUT = 'Quali sono le regole del modulo campione per la zona alfa e per la zona beta?';
+  const IT_A = 'Quali sono le regole del modulo campione per la zona alfa?';
+  const IT_B = 'Quali sono le regole del modulo campione per la zona beta?';
+  const EN_INPUT = 'compare the AB12 and AB13 price and size';
+  const EN_TOKENS = ['AB12', 'AB13'];
+
+  it('the default limits carry the committed language confidence threshold', () => {
+    expect(LIMITS.languageConfidenceThreshold).toBe(0.6);
+  });
+
+  it('isOtherLanguage: confident, at or above the threshold and another language', () => {
+    expect(isOtherLanguage(EN_DRIFT, 'zh', 0.6)).toBe(true);
+    expect(isOtherLanguage(EN_DRIFT, 'en', 0.6)).toBe(false);
+    expect(isOtherLanguage(ZH_A, 'zh', 0.6)).toBe(false);
+    expect(isOtherLanguage('QX-1 QX-2', 'zh', 0.6)).toBe(false);
+    expect(isOtherLanguage('il modulo the module', 'zh', 0.6)).toBe(false);
+    expect(isOtherLanguage('battery life of unit', 'zh', 0.6)).toBe(false);
+  });
+
+  it('isOtherLanguage keeps an item in the language the same detector reads in the input', () => {
+    const mixed = '请问 Zone Arden 的 Unit Heron、Zone Brevik 的 Unit Ibex 分别每隔多少天更换一次信号灯电池？';
+    const part = '请问 Zone Arden 的 Unit Heron 每隔多少天更换一次信号灯电池？';
+    expect(isOtherLanguage(part, 'en', 0.6)).toBe(true);
+    expect(isOtherLanguage(part, 'en', 0.6, mixed)).toBe(false);
+    expect(isOtherLanguage(EN_DRIFT, 'zh', 0.6, ZH_INPUT)).toBe(true);
+  });
+
+  it('drops a sub-question in another language with language_mismatch and keeps the others in order', () => {
+    const result = checkSubQuestions({ questions: [ZH_A, EN_DRIFT, ZH_B], input: ZH_INPUT, protectedTokens: [], language: 'zh' }, LIMITS);
+    expect(result).toEqual({
+      subQuestions: [ZH_A, ZH_B],
+      notCompound: false,
+      skipped: [{ kind: 'decompose', reason: 'language_mismatch', index: 1 }],
+    });
+  });
+
+  it('keeps a sub-question without detection evidence, with a tie or below the threshold', () => {
+    const questions = [ZH_A, 'QX-1 QX-2', 'il modulo the module', 'battery life of unit', ZH_B];
+    const result = checkSubQuestions({ questions, input: ZH_INPUT, protectedTokens: [], language: 'zh' }, LIMITS);
+    expect(result.subQuestions).toEqual(questions.slice(0, 4));
+    expect(result.skipped).toEqual([{ kind: 'decompose', reason: 'cap', count: 1 }]);
+  });
+
+  it('drops a sub-question detected at exactly the threshold and keeps it just above', () => {
+    const at = { ...LIMITS, languageConfidenceThreshold: 0.8 };
+    const above = { ...LIMITS, languageConfidenceThreshold: 0.81 };
+    const sub = { questions: [ZH_A, ZH_B, 'What is the size of the module?'], input: ZH_INPUT, protectedTokens: [], language: 'zh' };
+    expect(checkSubQuestions(sub, at).skipped).toEqual([{ kind: 'decompose', reason: 'language_mismatch', index: 2 }]);
+    expect(checkSubQuestions(sub, above).subQuestions).toHaveLength(3);
+  });
+
+  it('drops a later duplicate after NFC, trim, whitespace and case folding; the first is kept', () => {
+    const questions = ['What is the AB12 price?', '  what is the   AB12 PRICE? ', 'What is the AB13 price?'];
+    const result = checkSubQuestions({ questions, input: EN_INPUT, protectedTokens: EN_TOKENS, language: 'en' }, LIMITS);
+    expect(result).toEqual({
+      subQuestions: ['What is the AB12 price?', 'What is the AB13 price?'],
+      notCompound: false,
+      skipped: [{ kind: 'decompose', reason: 'duplicate', index: 1 }],
+    });
+  });
+
+  it('keeps a sub-question equal to the input inside a longer list', () => {
+    const questions = [EN_INPUT, 'What is the AB12 price?'];
+    const result = checkSubQuestions({ questions, input: EN_INPUT, protectedTokens: EN_TOKENS, language: 'en' }, LIMITS);
+    expect(result).toEqual({ subQuestions: questions, notCompound: false, skipped: [] });
+  });
+
+  it('an input without language is checked exactly as before', () => {
+    expect(checkSubQuestions({ questions: [ZH_A, EN_DRIFT, ZH_B], input: ZH_INPUT, protectedTokens: [] }, LIMITS)).toEqual({
+      subQuestions: [ZH_A, EN_DRIFT, ZH_B],
+      notCompound: false,
+      skipped: [],
+    });
+    const dup = ['What is the AB12 price?', 'what is the  AB12 price? ', 'What is the AB13 price?'];
+    expect(checkSubQuestions({ questions: dup, input: EN_INPUT, protectedTokens: EN_TOKENS }, LIMITS).subQuestions).toEqual(dup);
+    expect(checkSubQuestions({ questions: ['What is the AB12 and AB13 price?'], input: EN_INPUT, protectedTokens: EN_TOKENS }, LIMITS)).toEqual({
+      subQuestions: ['What is the AB12 and AB13 price?'],
+      notCompound: false,
+      skipped: [],
+    });
+  });
+
+  it('existing reasons come first: a length or protected-token failure keeps its reason when the language also differs', () => {
+    const long = `What is the AB12 price of ${'the '.repeat(60)}module?`;
+    const lost = 'What is the price of the second unit?';
+    const result = checkSubQuestions(
+      { questions: ['AB12 和 AB13 的价格', long, lost, 'AB13 的尺寸'], input: '比较 AB12 和 AB13 的价格和尺寸以及它们之间的所有其他相关的区别和不同点', protectedTokens: EN_TOKENS, language: 'zh' },
+      LIMITS,
+    );
+    expect(result.skipped).toEqual([
+      { kind: 'decompose', reason: 'length', index: 1 },
+      { kind: 'decompose', reason: 'protected_token_lost', index: 2 },
+    ]);
+  });
+
+  it('single rule: one rewritten question without a filter is not compound, with one internal skip', () => {
+    const result = checkSubQuestions({ questions: [IT_A], input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS);
+    expect(result).toEqual({ subQuestions: [], notCompound: true, skipped: [{ kind: 'decompose', reason: 'single' }] });
+  });
+
+  it('single rule runs before the completeness repair: no repair and no completeness record with required terms', () => {
+    const required = [
+      { cls: 'scope', surface: 'zona alfa', forms: ['zona alfa'], verbatim: false },
+      { cls: 'scope', surface: 'zona beta', forms: ['zona beta'], verbatim: false },
+    ] as unknown as Parameters<typeof checkSubQuestionsWithCompleteness>[2];
+    const result = checkSubQuestionsWithCompleteness({ questions: [IT_A], input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS, required);
+    expect(result).toEqual({ subQuestions: [], notCompound: true, skipped: [{ kind: 'decompose', reason: 'single' }] });
+    expect('completeness' in result).toBe(false);
+  });
+
+  it('single rule: a lone sub-question that carries a proposed filter follows the Phase 6.2 path', () => {
+    const result = checkSubQuestions(
+      { questions: [IT_A], input: IT_INPUT, protectedTokens: [], language: 'it', carriesFilter: [true] },
+      LIMITS,
+    );
+    expect(result).toEqual({ subQuestions: [IT_A], notCompound: false, skipped: [] });
+  });
+
+  it('single rule: one survivor after a drop is not compound and the drop stays recorded', () => {
+    const result = checkSubQuestions({ questions: [IT_A, 'What are the rules of the sample module?'], input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS);
+    expect(result).toEqual({
+      subQuestions: [],
+      notCompound: true,
+      skipped: [
+        { kind: 'decompose', reason: 'language_mismatch', index: 1 },
+        { kind: 'decompose', reason: 'single' },
+      ],
+    });
+  });
+
+  it('all sub-questions dropped for language: no sub-question, not "not compound", the drops recorded', () => {
+    const result = checkSubQuestions(
+      { questions: ['What are the rules of the alpha zone?', 'What are the rules of the beta zone?'], input: IT_INPUT, protectedTokens: [], language: 'it' },
+      LIMITS,
+    );
+    expect(result).toEqual({
+      subQuestions: [],
+      notCompound: false,
+      skipped: [
+        { kind: 'decompose', reason: 'language_mismatch', index: 0 },
+        { kind: 'decompose', reason: 'language_mismatch', index: 1 },
+      ],
+    });
+  });
+
+  it('an empty list and a list whose only element equals the input stay not compound with no skip', () => {
+    expect(checkSubQuestions({ questions: [], input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS)).toEqual({
+      subQuestions: [],
+      notCompound: true,
+      skipped: [],
+    });
+    expect(checkSubQuestions({ questions: [` ${IT_INPUT} `], input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS)).toEqual({
+      subQuestions: [],
+      notCompound: true,
+      skipped: [],
+    });
+    expect(checkSubQuestions({ questions: [IT_A, IT_B], input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS).subQuestions).toEqual([IT_A, IT_B]);
+  });
+
+  it('checkVariant drops an expansion in another language after the existing checks', () => {
+    expect(checkVariant({ kind: 'expand', text: 'What are the rules of the alpha zone?', input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS)).toEqual({
+      ok: false,
+      skip: { kind: 'expand', reason: 'language_mismatch' },
+    });
+    expect(
+      checkVariant({ kind: 'expand', text: 'What are the rules of the AB12 zone?', input: 'AB12 的规则', protectedTokens: ['AB13'], language: 'zh' }, LIMITS),
+    ).toEqual({ ok: false, skip: { kind: 'expand', reason: 'protected_token_lost' } });
+    expect(checkVariant({ kind: 'expand', text: IT_A, input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS)).toEqual({ ok: true, text: IT_A });
+    expect(checkVariant({ kind: 'expand', text: 'What are the rules of the alpha zone?', input: IT_INPUT, protectedTokens: [] }, LIMITS).ok).toBe(true);
+  });
+
+  it('translate and HyDE variants are never language-checked', () => {
+    const english = 'What are the rules of the alpha zone?';
+    expect(checkVariant({ kind: 'translate', text: english, input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS)).toEqual({ ok: true, text: english });
+    expect(checkVariant({ kind: 'hyde', text: english, input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS)).toEqual({ ok: true, text: english });
   });
 });
 
