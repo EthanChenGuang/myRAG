@@ -74,7 +74,7 @@ Inventory (c): no pre-existing test case feeds a text of the changed class throu
 
 A-20 of 06-CONTEXT.md names 13 of 154 `zh` items; that is the count of all `zh` items with another resolved language, while the cause A-20 describes (a code token holding Han-script letters) accounts for 5 of them, the recounted number this plan repairs.
 
-## Not repaired (D-17 rules, no owner decision)
+## Not repaired (D-17 rules kept by owner decision A-21 (2) until the A-15 flip test)
 
 | Item | Deciding rule |
 |---|---|
@@ -123,9 +123,13 @@ A-20 of 06-CONTEXT.md names 13 of 154 `zh` items; that is the count of all `zh` 
 
 ## Deviations from Plan
 
-1. **[Rule 3 - Precondition path] The 06-57 script helper is at `src/lib/rag/lang/script-evidence.ts`, not `script-language.ts`.** The Task 1 precondition and verify name `script-language.ts` (revised 06-57 plan text); the executed 06-57 on this branch put `detectScriptLanguage` in `script-evidence.ts` (06-57-SUMMARY deviation 1). The substance of the precondition holds: the helper is exported, `rewrite-language.ts` exists, `detect.ts` is byte-identical to the calibrated sha256 `b4502b5b…`, no 06-50 registration and no dub1 latency file exist. The Task 1 verify grep was run against `script-evidence.ts`. The recounts that use `rewriteReferenceLanguage` (`06-58 g3 population:`, `06-58 prompt language:`) are taken with that module at `a7ac67da6`; if the parallel 06-57 fix changes its behaviour, those two lines must be re-taken.
+1. **[Rule 3 - Precondition path; superseded on the merged head] At execution time the 06-57 script helper was at `src/lib/rag/lang/script-evidence.ts`; the 06-57 review fix (63749596c) renamed it to `script-language.ts`, the path the plan names.** The Task 1 precondition and verify name `script-language.ts` (revised 06-57 plan text); the executed 06-57 on this branch put `detectScriptLanguage` in `script-evidence.ts` (06-57-SUMMARY deviation 1). The substance of the precondition holds: the helper is exported, `rewrite-language.ts` exists, `detect.ts` is byte-identical to the calibrated sha256 `b4502b5b…`, no 06-50 registration and no dub1 latency file exist. The Task 1 verify grep was run against `script-evidence.ts`. The recounts that use `rewriteReferenceLanguage` (`06-58 g3 population:`, `06-58 prompt language:`) are taken with that module at `a7ac67da6`; if the parallel 06-57 fix changes its behaviour, those two lines must be re-taken.
 2. **[Scope] The verify term `test -z "$(git ls-files eval/out)"` cannot pass on this branch:** 7 files under `eval/out/05-26-t1/` are tracked at the base already. Status: pending planner fix (orchestrator note: the check will be scoped to each plan's own out dir). This plan adds no tracked file under `eval/out/` (`git diff --name-only <base> -- eval/out` is empty).
 3. **Python tools were run with `uv run --offline`** so no dependency sync could reach the network.
+
+## Merged-head note (orchestrator, 2026-12-02)
+
+This plan ran on `a7ac67da6`, before the 06-57 review fixes and Amendment 3 (`430a6032a`), against its Task 1 precondition (verification `06-GAP46B-VERIFICATION.md`, review `06-58-REVIEW.md` WR-03). On the merged head `22ee77652` the merge adds only the resolver, two test files and this SUMMARY; no other file under `src` or `eval/harness` changed after `430a6032a`; the resolver sha256 equals the `06-58 resolver:` line. Reviewer and verifier re-took every fixed line with the 4-argument `rewriteReferenceLanguage` (enabled languages) and the WR-02 condensed-turn rule on the merged head: all values identical. Task 1 and Task 3 verify checks that compare against `06-58 base:` fail on the merged head for that reason only; the ordering deviation is open for the orchestrator/owner to accept.
 
 ## Deferred Issues
 
