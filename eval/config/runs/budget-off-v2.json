@@ -1,0 +1,8 @@
+{
+  "name": "budget-off-v2",
+  "env": {
+    "RAG_PIPELINE": "v2",
+    "RAG_PROMPT_BUDGET": "false"
+  },
+  "overrides": null
+}

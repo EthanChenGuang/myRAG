@@ -4,6 +4,7 @@ import { RetrievalBackendError } from '../backend/supabase-rpc';
 import { isMissingPhase4Function, markV2Unavailable, resolveEffectivePipeline, V2_UNAVAILABLE } from './readiness';
 import { loadRagConfig } from '../config';
 import { getRagDeps } from '../deps';
+import { evalReferenceNow } from '../eval-clock';
 import { LEGACY_PROFILE } from '../embeddings/active-profile';
 import { classifyProfileFailure, type QueryEmbedding } from '../embeddings/query-embedding';
 import { assembleVoiceResults, voiceContext, type VoiceResults } from '../context/voice';
@@ -254,7 +255,7 @@ async function runV2PipelineBody(
         bindingHash: bindingHashFields(await planBindingsEarly()),
         translationHash: translationHashFields(await planTranslations(embedded.profile?.id ?? LEGACY_PROFILE.id), params),
         queryLayerHash: await layerHash(),
-        ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, deps.now()) } : {}),
+        ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, deps.now)) } : {}),
         terminology: terminologyStage,
         ...(await lexicalStampFor()),
         attributeFilter: attributeStage,

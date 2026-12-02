@@ -114,11 +114,18 @@ RELATIVE_DATE_CJK = ("今天", "昨天", "上周", "本月")
 # Plan 06.2-41 (tag dominant_language): items served from the isolated dominant-language tenant
 # (eval/fixtures/q62-dominant-corpus, not this corpus); test_golden_phase62.py checks them.
 DOMINANT_LANGUAGE_TAG = "dominant_language"
+# Plan 06.2-51 (tag q62_compare): items served from the isolated compare tenant (eval/fixtures/q62-compare-corpus, not
+# this corpus); test_golden_q62_compare.py checks them.
+COMPARE_TAG = "q62_compare"
 
 
 @pytest.fixture(scope="module")
 def items():
-    return [item for item in load_golden(GOLDEN_PATH) if DOMINANT_LANGUAGE_TAG not in item.tags]
+    return [
+        item
+        for item in load_golden(GOLDEN_PATH)
+        if DOMINANT_LANGUAGE_TAG not in item.tags and COMPARE_TAG not in item.tags
+    ]
 
 
 def test_corpus_has_nineteen_documents_per_language():
@@ -236,7 +243,10 @@ def test_splits_equal_manifest_and_rule(items):
     }
     # The dominant-language items (06.2-41) are listed too; test_golden_phase62.py checks their split.
     dominant_ids = {item.id for item in load_golden(GOLDEN_PATH) if DOMINANT_LANGUAGE_TAG in item.tags}
-    assert set(manifest) == {item.id for item in items} | ingest_ids | dominant_ids
+    # So are the compare items (06.2-51); test_golden_q62_compare.py checks their split.
+    compare_ids = {item.id for item in load_golden(GOLDEN_PATH) if COMPARE_TAG in item.tags}
+    assert len(compare_ids) == 38
+    assert set(manifest) == {item.id for item in items} | ingest_ids | dominant_ids | compare_ids
     for item in items:
         assert manifest[item.id] == item.split == assign_split(item.id), item.id
 

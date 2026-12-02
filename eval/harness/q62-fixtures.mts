@@ -33,6 +33,14 @@ export const DOMINANT_LANGUAGE_CORPUS_DIR = path.join(REPO_ROOT, 'eval/fixtures/
 export const DOMINANT_LANGUAGE_USER_ID = '00000000-0000-4000-8000-0000000006c2';
 export const DOMINANT_LANGUAGE_TAG = 'dominant_language';
 
+/**
+ * Plan 06.2-57 (G-A, D-45): the compare tenant. Same-template sheets and two-version rule books for the SC2 / QRY-11 items, which would
+ * be distractors for every other item, so they load into a fourth isolated tenant; items reach it only through the tag.
+ */
+export const Q62_COMPARE_TAG = 'q62_compare';
+export const Q62_COMPARE_CORPUS_DIR = path.join(REPO_ROOT, 'eval/fixtures/q62-compare-corpus');
+export const Q62_COMPARE_USER_ID = '00000000-0000-4000-8000-0000000006d2';
+
 /** What sets an isolated fixture tenant apart: its corpus (with a manifest.json beside it) and the reserved fixture user that owns it. */
 export interface IsolatedTenantDescriptor {
   name: string;
@@ -59,6 +67,13 @@ export const DOMINANT_LANGUAGE_TENANT: IsolatedTenantDescriptor = {
   userId: DOMINANT_LANGUAGE_USER_ID,
   email: 'dominant-language-fixture@example.invalid',
   recordDocumentLanguage: true,
+};
+
+export const Q62_COMPARE_TENANT: IsolatedTenantDescriptor = {
+  name: 'q62_compare',
+  corpusDir: Q62_COMPARE_CORPUS_DIR,
+  userId: Q62_COMPARE_USER_ID,
+  email: 'q62-compare-fixture@example.invalid',
 };
 
 const manifestPath = (descriptor: IsolatedTenantDescriptor): string => path.join(descriptor.corpusDir, 'manifest.json');
@@ -103,7 +118,9 @@ export interface IsolatedFixtureTenant {
 
 export type Q62Tenant = IsolatedFixtureTenant;
 
+/** A q62 item runs against the q62 tenant; an item tagged q62_compare is a compare item whatever its category, never a q62 item. */
 export function isQ62Item(item: { category: string; tags?: readonly string[] | null }): boolean {
+  if (isQ62CompareItem(item)) return false;
   return (Q62_CATEGORIES as readonly string[]).includes(item.category) || (item.tags ?? []).includes(Q62_OFF_DOMAIN_TAG);
 }
 
@@ -112,9 +129,17 @@ export function isDominantLanguageItem(item: { tags?: readonly string[] | null }
   return (item.tags ?? []).includes(DOMINANT_LANGUAGE_TAG);
 }
 
-/** Every item served by an isolated Phase 6.2 tenant (q62 or dominant-language): older checks on the main tenant leave them out. */
+/** An item tagged q62_compare runs against the compare tenant and no other (plan 06.2-57). */
+export function isQ62CompareItem(item: { tags?: readonly string[] | null }): boolean {
+  return (item.tags ?? []).includes(Q62_COMPARE_TAG);
+}
+
+/**
+ * Every item served by an isolated Phase 6.2 tenant (q62, dominant-language or compare): the one predicate every check that keeps items
+ * away from the main tenant uses.
+ */
 export function isIsolatedQ62Item(item: { category: string; tags?: readonly string[] | null }): boolean {
-  return isQ62Item(item) || isDominantLanguageItem(item);
+  return isQ62Item(item) || isDominantLanguageItem(item) || isQ62CompareItem(item);
 }
 
 export function loadIsolatedManifest(descriptor: IsolatedTenantDescriptor): Q62Manifest {
@@ -145,6 +170,10 @@ export function q62CorpusParts(): string[] {
 
 export function dominantLanguageCorpusParts(): string[] {
   return isolatedCorpusParts(DOMINANT_LANGUAGE_TENANT);
+}
+
+export function q62CompareCorpusParts(): string[] {
+  return isolatedCorpusParts(Q62_COMPARE_TENANT);
 }
 
 export function isolatedTenantKey(descriptor: IsolatedTenantDescriptor, deploymentMode: DeploymentMode): string {

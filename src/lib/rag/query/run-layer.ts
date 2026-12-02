@@ -1,6 +1,7 @@
 import { QueryTranslationSchema, type QueryPlan } from '@/lib/rag-eval/contracts.generated';
 import { logger } from '@/lib/logger';
 import type { QueryFramework, QueryLayerConfig, QueryTransformSwitches, RagConfig, StageName } from '../config';
+import { evalReferenceNow } from '../eval-clock';
 import { getRagDeps } from '../deps';
 import { runStage, stageSpec, StageError, type StageSpec } from '../pipeline';
 import type { TenantScope } from '../tenant/scope';
@@ -618,6 +619,8 @@ async function frameworkRuntime(framework: QueryFramework, model: string, collec
 export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOutcome> {
   const { input, config, profile, signal, collector, stageOverrides } = ctx;
   const deps = getRagDeps();
+  // Date-relative handling reads the pinned eval clock in eval runs only; elapsed time keeps deps.now.
+  const dateNow = () => evalReferenceNow(input, deps.now);
   const overrides = queryLayerOverrides(profile, stageOverrides);
   const layer = effectiveQueryLayerConfig(config.queryLayer, overrides);
   const params = effectiveQueryParams(profile, overrides?.queryParams);
@@ -661,7 +664,7 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
     () =>
       needsRewrite(input.query, {
         hasHistory: history.length > 0,
-        now: new Date(deps.now()),
+        now: new Date(dateNow()),
         ...(kbShares ? { kbShares } : {}),
         ...(detection ? { language: detection.language } : {}),
       }),
@@ -710,7 +713,7 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
   if (ctx.speculative && ctx.scope && speculativeProfile && config.queryAdditions.effective.speculativeRetrieval) {
     const earlyRange =
       routed.has('normalize_dates') && transformSpec('normalize_dates').enabled
-        ? normalizeRelativeDates(input.query, { now: new Date(deps.now()), timeZone: input.timeZone }).range
+        ? normalizeRelativeDates(input.query, { now: new Date(dateNow()), timeZone: input.timeZone }).range
         : null;
     speculative = startSpeculativeRetrieval({
       text: input.query,
@@ -857,8 +860,8 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
   ] = [
     routed.has('normalize_dates')
       ? runTransform(transformRun<NormalizedDates>('normalize_dates', { detail: (value) => (value.range ? `range=${value.range.from}..${value.range.to} tz=${value.timeZone}` : 'no_range') }), () => {
-          const dates = normalizeRelativeDates(standalone, { now: new Date(deps.now()), timeZone: input.timeZone });
-          return dates.range || standalone === input.query ? dates : normalizeRelativeDates(input.query, { now: new Date(deps.now()), timeZone: input.timeZone });
+          const dates = normalizeRelativeDates(standalone, { now: new Date(dateNow()), timeZone: input.timeZone });
+          return dates.range || standalone === input.query ? dates : normalizeRelativeDates(input.query, { now: new Date(dateNow()), timeZone: input.timeZone });
         })
       : null,
     runExpand

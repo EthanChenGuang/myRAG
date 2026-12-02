@@ -8,7 +8,7 @@
         "false_refusal_rate_upper_bound": 0.4507197283469412,
         "no_answer_count": 42
       },
-      "golden_sha256": "58e8fca4f65958e0dd8ad76cbb51d4a8ea91583d1a993b4ed24a598d3c2fef52",
+      "golden_sha256": "72edf58602d00f7b142accfc6b9c6c6fe765ec7febf485a1f116fbdaf080c4e3",
       "score_calibration": {
         "context_threshold_translated": 0.5800336645061894
       },

@@ -122,7 +122,7 @@ describe('full fixture set through the in-process harness', () => {
     // The harness runs the main-tenant items in golden order, then each isolated tenant's items in golden order (run-eval.mts).
     const { partitionIngestModeItems } = await import('../eval/harness/ingest-mode.mts');
     const routed = partitionIngestModeItems(golden);
-    const order = [...routed.main, ...routed.tableSplit, ...routed.q62, ...routed.dominantLanguage].map((item) => item.id);
+    const order = [...routed.main, ...routed.tableSplit, ...routed.q62, ...routed.dominantLanguage, ...routed.q62Compare].map((item) => item.id);
     expect(order).toHaveLength(golden.length);
     expect(traces.map((trace) => trace.item_id)).toEqual(order);
   }, TIMEOUT_MS);

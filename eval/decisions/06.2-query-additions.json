@@ -1,12 +1,12 @@
 {
   "d31_checklist": [
     {
-      "evidence": "31-defaults: gate passed=True, paired all_zero=True; 31-defaults-ingest: gate passed=True, paired all_zero=True",
+      "evidence": "53-defaults: gate passed=True, paired all_zero=True; 53-defaults-ingest: gate passed=True, paired all_zero=True",
       "letter": "a",
       "passed": true
     },
     {
-      "evidence": "completeness vs single-pass: improved none, regressions none; targets measured: category:scoped_compound, category:version_compare",
+      "evidence": "pair q62-vs-completeness vs q62-vs-single-pass; guard q62-completeness vs q62-single-pass; category:scoped_compound n=12/12, category:version_compare n=12/12; not improved on both families: category:version_compare; improved ['category:scoped_compound'], regressions none; information only, q62-vs-subq-filters vs q62-vs-single-pass: improved ['category:scoped_compound', 'category:version_compare'], regressions none",
       "letter": "b",
       "passed": false
     },
@@ -26,7 +26,7 @@
       "passed": true
     },
     {
-      "evidence": "speculative traced on 527 turns, model_route on 533; eligibility recorded; tests passed: tests/rag/query/speculative.test.ts, tests/rag/model-router.test.ts",
+      "evidence": "speculative traced on 565 turns, model_route on 571; eligibility recorded; tests passed: tests/rag/query/speculative.test.ts, tests/rag/model-router.test.ts",
       "letter": "f",
       "passed": true
     },
@@ -36,41 +36,46 @@
       "passed": true
     },
     {
-      "evidence": "7 unanswerable items refused out_of_scope; scope gate p95 0.292259 ms (budget 5 ms); false-refusal regressions ['category:cross_lingual:false_refusal_rate', 'category:multi_turn:false_refusal_rate', 'category:typo:false_refusal_rate', 'language:zh:false_refusal_rate', 'pair:zh->en:false_refusal_rate']; off equal True; tests passed: tests/rag/scope/stage.test.ts",
+      "evidence": "7 unanswerable items refused out_of_scope; scope gate p95 0.193539 ms (budget 5 ms); false-refusal regressions ['category:cross_lingual:false_refusal_rate', 'category:typo:false_refusal_rate', 'pair:zh->en:false_refusal_rate']; off equal True; tests passed: tests/rag/scope/stage.test.ts",
       "letter": "h",
       "passed": false
     },
     {
-      "evidence": "written by rag_eval.compare query-additions from 14 arm runs",
+      "evidence": "written by rag_eval.compare query-additions from 18 arm runs",
       "letter": "i",
       "passed": true
     }
   ],
   "decided_by": "rag_eval.compare query-additions",
-  "recorded_at": "2026-11-28T23:21:42Z",
-  "report_hash": "08d9356abd96300be8584957511c8d1056eac1f960143734c3c6b6146c259921",
+  "recorded_at": "2026-12-01T20:40:59Z",
+  "report_hash": "d19ebe9e3d173f248b91dca7c65df1f9c36ee5d4eff53635384152c14f4a0c41",
   "schema_version": 1,
   "source": "fixture",
   "switches": [
     {
       "eligible": false,
-      "improved_slices": [],
+      "improved_slices": [
+        "category:scoped_compound"
+      ],
       "name": "RAG_QUERY_DECOMPOSE",
-      "notes": "targets measured: category:scoped_compound, category:version_compare",
+      "notes": "pair q62-vs-decompose vs q62-vs-single-pass; guard q62-decompose vs q62-single-pass; category:scoped_compound n=12/12, category:version_compare n=12/12; not improved on both families: category:version_compare",
       "regressions": []
     },
     {
       "eligible": false,
       "improved_slices": [],
       "name": "RAG_QUERY_DECOMPOSE_COMPLETENESS",
-      "notes": "targets measured: category:scoped_compound, category:version_compare",
+      "notes": "pair q62-vs-completeness vs q62-vs-decompose; guard q62-completeness vs q62-decompose; category:scoped_compound n=12/12, category:version_compare n=12/12; not improved on both families: category:scoped_compound, category:version_compare",
       "regressions": []
     },
     {
-      "eligible": false,
-      "improved_slices": [],
+      "eligible": true,
+      "improved_slices": [
+        "category:scoped_compound",
+        "category:version_compare"
+      ],
       "name": "RAG_QUERY_SUBQ_FILTERS",
-      "notes": "targets measured: category:scoped_compound, category:version_compare",
+      "notes": "pair q62-vs-subq-filters vs q62-vs-completeness; guard q62-subq-filters vs q62-completeness; category:scoped_compound n=12/12, category:version_compare n=12/12",
       "regressions": []
     },
     {
@@ -84,7 +89,7 @@
       "eligible": true,
       "improved_slices": [],
       "name": "RAG_SPECULATIVE_RETRIEVAL",
-      "notes": "all-turns pre-retrieval p95 40 ms vs 42 ms",
+      "notes": "all-turns pre-retrieval p95 25 ms vs 34 ms",
       "regressions": []
     },
     {
@@ -98,12 +103,10 @@
       "eligible": false,
       "improved_slices": [],
       "name": "RAG_SCOPE_GATE",
-      "notes": "correct refusals 0.973333 vs 0.973333; off equal to baseline: 31-defaults: gate passed=True, paired all_zero=True; 31-defaults-ingest: gate passed=True, paired all_zero=True",
+      "notes": "correct refusals 0.973333 vs 0.973333; off equal to baseline: 53-defaults: gate passed=True, paired all_zero=True; 53-defaults-ingest: gate passed=True, paired all_zero=True",
       "regressions": [
         "category:cross_lingual:false_refusal_rate",
-        "category:multi_turn:false_refusal_rate",
         "category:typo:false_refusal_rate",
-        "language:zh:false_refusal_rate",
         "pair:zh->en:false_refusal_rate"
       ]
     },
