@@ -217,6 +217,30 @@ Mirror the change in `test_retrieval_boundary.py` with planted-violation tests f
 - Because `src/lib/rag/config.ts` and `deps.ts` are secret homes, the value will reach other modules as a config property. The name rule cannot see those reads.
 **Fix:** Accept the textual limit, and in stage 4 keep the secret out of `loadRagConfig()`'s returned object: read it only in the client module through a dedicated accessor that the rule can name. Optionally add a rule that flags `'/v1/'` together with `retrieve` in one expression.
 
+## Fix status (2026-12-02, gsd-code-fixer)
+
+Scope: WR-01 to WR-04. The INFO items are not fixed here. Each fix was written test-first (RED, then GREEN). Edits and commits were made in the main checkout on `exec/08-python-retrieval`, and the checks below ran there.
+
+| Finding | Status | Commit | What changed |
+|---------|--------|--------|--------------|
+| WR-01 | fixed | `4218425f` | Both verifiers now refuse `exp <= iat` and `exp - iat > 60` with `malformed`. The check runs after the claims schema and before `expired`, at the same point on both sides, so no reason union changed. There are 11 new shared vectors: max-safe and millisecond `exp`, `exp < iat`, `exp == iat`, `iat = 0`, a 60 s token (valid) and a 61 s token. Four more 61 s vectors pin the placement: against expiry, against issued-in-future, against a payload mismatch, and after audience. `signed_expired_and_payload_mismatch` now carries `iat = NOW - 60`, so it still proves "expired before payload". The commit message says twelve vectors; the correct count is 11 new plus 1 changed. |
+| WR-02 | fixed, requires human verification | `90d7a071` | `RetrieveTenantToken._claims_rule` now enforces the following: `s:default` has no `uid`/`oid`; `u:<x>` has `uid == x` and no `oid`; `o:<x>` has `oid == x`; `keys` needs `ash`, while `off`/`admin_all` forbid it; the token UUIDs in `tk`, `uid`, `oid` and `ak` must be lowercase (`TOKEN_UUID_PATTERN`). Other contracts keep `UUID_PATTERN`, and the eval `CoreRequest` keeps `TENANT_KEY_PATTERN`. The exported if/then (`allOf` of two `anyOf`) moves every part that JSON Schema can state into the generated Zod. JSON Schema cannot state the tk-suffix equality, so the Pydantic validator holds it, and so do `tenantKeyNamesItsIds` in the TS verifier and in the mint. The `admin_all` sample now carries `ash: null`, and the schemas were regenerated. There are 17 new shared vectors and new reject and accept cases in `test_retrieve_contracts.py` and in the seam's Zod list. |
+| WR-03 | fixed | `dfc81fa9` | `retrieve-token-mint` now applies everywhere, `src/lib/rag/tenant/` included. It is also enforced on the allow-listed `eval/harness/` and `scripts/rag/reprocess-documents.js`; `tests/` and `scripts/tests/` stay exempt. The rule flags every value import, re-export (`export *`, `export * as`, `export { … as … } from`), namespace import, `require` or dynamic import of the token module outside the client. The client may only use `import { mintRetrieveToken } from <token module>`. In the token module and the client, a rename or a value alias of the minter is flagged. Type-only imports pass everywhere. `eval/harness/eval-env.mts` is no longer a secret home: plan 08-23 adds only the prefix `RAG_RETRIEVE_TOKEN_` there, which the rule does not match, and plan 08-20 mints in the client only. The reason is recorded in the checker. Two existing tests that encoded the old exemptions were tightened. |
+| WR-04 | fixed | `f677be37` | The checker rule and the pytest twin now match `rest/v1` without slashes. Under `retrieval/` they add four checks: (a) an HTTP client import (`httpx`, `requests`, `urllib`, `urllib3`, `aiohttp`, `http.client`, also through `__import__`/`import_module`) is allowed only in `rpc_client.py`; `eval_app.py` needs none and gets no exemption; (b) no import of `ledger_client`/`storage_client`; (c) no `storage/v1`/`auth/v1`; (d) outside `rpc_client.py`, no bare `rest`/`storage`/`auth` path-segment literal, which catches `"/rest/" "v1/…"`. The textual limit is recorded in both rule comments: finer splits, joins, `chr()`, decoded bytes and indirect clients are not caught. The service-role field rule suggested in the finding was not added. |
+
+Verification, run in the main checkout after the last fix commit:
+- `npx vitest run tests/rag/tenant/retrieve-token.test.ts tests/rag/v2/python-core-seam.test.ts tests/contracts.test.ts tests/eval-python-arm.test.ts`: 909 passed (868 before).
+- The seven listed sidecar pytest files: 385 passed (305 before).
+- The full sidecar suite with `chunking`, `preflight` and `hidden-text`: 3467 passed, 13 skipped (pre-existing).
+- `node --test scripts/tests/check-rag-boundary.node-test.mjs`: 99/99 (93 before).
+- `node scripts/ci/check-rag-boundary.mjs`: ok, 3177 files.
+- The other checker importers (`approval-gate-boundary`, `check-rag-boundary-terminology`): 15 passed.
+- `npm run gen:schemas`, then `git diff --exit-code` on the generated files: no diff.
+- `npx next typegen && npx tsc --noEmit -p tsconfig.json`: exit 0.
+- `npm run typecheck:new`: no errors.
+- `node scripts/ci/check-zod-isolation.mjs`: ok.
+- `UPDATE_PARITY_VECTORS=1` re-record: byte-identical (109 vectors: 21 valid, 88 negative).
+
 ---
 
 _Reviewed: 2026-12-02T20:52:48Z_
