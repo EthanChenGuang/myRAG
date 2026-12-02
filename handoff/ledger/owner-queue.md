@@ -54,3 +54,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - 2026-12-02 17:21Z OPTIONAL: update network secret x-rag-eval-secret for myrag-medical-eval.vercel.app to run part A (~$1).
 - 2026-12-02 17:22Z PENDING: 05.4 wave 15: Q1 ready|decline (orchestrator recommends decline: live medical site), Q2 OD-1 A default|D, Q3 decline, Q4 stay declined.
 - 2026-12-02 19:42Z DONE (owner: 「06 修复：CR-01 选 c；同意每项 214 次」): 06 gap CR-01 choice (a keep exemption / b drop exemption / c script-based reference language, new plan; orchestrator recommends c) + ack WR-02 (214 calls per transform). Blocks 06-50.
+- 2026-12-02 19:47Z PENDING: Phase 8 08-06 approve stage 2? + 08-07 token binding (body-hash recommended) + .gitignore one-liner.
