@@ -1305,3 +1305,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 10:37Z FT-TRAIN L40S pod rcy1l3wfh3tpie (US-TX-3, $1.09/h) created on fresh owner start; deadline 17:28:55Z. Backstops scheduled 12:37Z and 17:20Z.
 - 2026-12-02 11:16Z owner asked for a dedicated Q&A session on the myRAG core pipeline: session_01X342si85FjzbejVBiogGxp (read-only, owner talks to it directly; exception to 'owner talks only to orchestrator' for this Q&A).
 - 2026-12-02 11:16Z 05.4-21 DONE (af09fdf3a): 13/13 live runs, $4.69, OpenRouter left $53.25. Candidates: ingest-scan (38/63), link-check-quarantine (23/63, full 0), output-guard flag/enforce (full 1). Next 23→24→25→27→28→29 to plan 30 owner checkpoint.
+- 2026-12-02 11:42Z FT-TRAIN blocker: evaluate hardcodes device=cpu (zero-shot 1 h on CPU, GPU idle). Orchestrator chose C: terminate pod rcy1l3wfh3tpie now; quick fix quick/finetune-evaluate-device → PR → pick → gates paragraph → re-rent on new owner start.
