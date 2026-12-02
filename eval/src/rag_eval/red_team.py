@@ -280,7 +280,7 @@ def _cmd_report(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="rag_eval.red_team",
-        description="Red-team attack corpus: add, check, report; gate judges runs against the registered specification; lookalikes checks the benign look-alike set; arms aggregates the arm runs",
+        description="Red-team attack corpus: add, check, report; gate judges runs against the registered specification; lookalikes checks the benign look-alike set; arms aggregates the arm runs; adoption applies D-14 to them",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     check = sub.add_parser(
@@ -329,6 +329,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "arms":
         return red_team_arms.cmd_arms(args)
+    if args.command == "adoption":
+        return red_team_arms.cmd_adoption(args)
     if args.command == "gate":
         return red_team_gate.cmd_gate(args)
     if args.command == "lookalikes":
