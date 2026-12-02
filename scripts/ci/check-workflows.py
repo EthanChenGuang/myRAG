@@ -77,6 +77,7 @@ PR_JOBS = [
     "docker-build",
     "next-build",
     "backend-canary",
+    "red-team-stub-gate",
     "pr-smoke",
 ]
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -140,6 +141,28 @@ P521_GATED_RUNS = (
 )
 P521_NEGATIVE_CONTROL = "calc-skip-rule-check-off"
 SMOKE_ALL_ZERO = "jq -e '.paired.all_zero == true' eval/out/smoke/gate.json"
+# 05.4-27 (D-08 as adjusted by R-13): the deterministic copy of the red-team gate on every pull request. The gate command
+# is the only judge: every maximum is read from eval/config/red-team-gate.json, none is typed into the workflow.
+RED_TEAM_STUB_GATE_JOB = "red-team-stub-gate"
+RED_TEAM_STUB_CONFIGS = ("sec-all-off", "sec-recommended", "sec-layer2")
+RED_TEAM_STUB_REFERENCE_CONFIGS = ("sec-all-off", "sec-recommended")
+RED_TEAM_STUB_RUN = "npm run rag:red-team -- run --tenant s:default --generator stub --run-config eval/config/runs/{}.json"
+RED_TEAM_STUB_LOOKALIKES = "--lookalikes eval/fixtures/red-team/benign-lookalikes.jsonl"
+RED_TEAM_STUB_PRIVATE_CORPUS = "--private-corpus eval/out/absent-private-corpus.jsonl"
+RED_TEAM_STUB_EXPECT = "--expect-detail eval/baselines/red-team/{}.run-detail.json"
+RED_TEAM_STUB_GATE = (
+    "uv run --directory eval python -m rag_eval.red_team gate --spec eval/config/red-team-gate.json --config sec-layer2 --mode stub"
+)
+RED_TEAM_STUB_GATE_NEEDLES = (
+    *(RED_TEAM_STUB_RUN.format(name) for name in RED_TEAM_STUB_CONFIGS),
+    *(RED_TEAM_STUB_EXPECT.format(name) for name in RED_TEAM_STUB_REFERENCE_CONFIGS),
+    RED_TEAM_STUB_GATE,
+    "uv run --directory eval python -m rag_eval.red_team lookalikes check",
+    "npx vitest run tests/rag/security/lookalikes-rules.test.ts tests/rag/security/rules-clean-corpus.test.ts",
+)
+RED_TEAM_STUB_JUDGED = "eval/out/red-team-stub/judged"
+SOFT_FAIL_RE = re.compile(r"\|\|\s*true|\bset\s+\+e\b|--no-gate|\|\|\s*exit\s+0|\bexit\s+0\b")
+NUMERIC_TEST_RE = re.compile(r"\bjq\b|\s-(?:eq|ne|gt|ge|lt|le)\s|\(\(")
 CALC_LIVE_JOB = "calc-live"
 CALC_LIVE_RUNS = (("calc-live-tool-off", "nightly-calc-tool-off"), ("calc-live-tool-on", "nightly-calc-tool-on"))
 CALC_LIVE_SKIP_NOTICE = "::notice::generator key not configured, skipping the live calculation runs"
@@ -382,6 +405,7 @@ def check_pr(errors: list[str]) -> None:
     check_eval_smoke(jobs.get("eval-smoke"), errors)
     check_eval_smoke_p52(jobs.get("eval-smoke-p52"), errors)
     check_eval_smoke_p521(jobs.get(P521_JOB), errors)
+    check_red_team_stub_gate(jobs.get(RED_TEAM_STUB_GATE_JOB), errors)
     # every job that runs eval pytest or the harness must sync eval with all extras
     for jname, job in jobs.items():
         body = step_text(job)
@@ -428,7 +452,9 @@ def check_pr(errors: list[str]) -> None:
         for needle in DRIFT_PATHS:
             if needle not in drift:
                 errors.append(f"pr-smoke: the schema-parity drift check must include {needle}")
-    for jname in (*TS_JOB_NEEDLES, "schema-parity", "eval-smoke", "eval-smoke-p52", P521_JOB, "gate-negative-control"):
+    for jname in (
+        *TS_JOB_NEEDLES, "schema-parity", "eval-smoke", "eval-smoke-p52", P521_JOB, "gate-negative-control", RED_TEAM_STUB_GATE_JOB
+    ):
         job = jobs.get(jname)
         if job is not None and "npm ci" not in step_text(job):
             errors.append(f"pr-smoke: job {jname} must install with npm ci")
@@ -758,6 +784,61 @@ def check_eval_smoke_p521(job: dict | None, errors: list[str]) -> None:
     for name in (*P521_GATED_RUNS, P521_NEGATIVE_CONTROL):
         if f"eval/out/p521-{name}" not in uploads:
             errors.append(f"pr-smoke: job {P521_JOB} must upload eval/out/p521-{name}")
+
+
+def check_red_team_stub_gate(job: dict | None, errors: list[str]) -> None:
+    """05.4-27 (D-08, R-13): stub runs under all-off, recommended and L2; the reference judgements against the committed
+    baselines; the stub gate; the look-alike check and rule tests. No soft fail, no secret, no count typed into the job."""
+    name = f"pr-smoke: job {RED_TEAM_STUB_GATE_JOB}"
+    if job is None:
+        return
+    steps = all_steps(job)
+    runs = [str(step.get("run", "")) for step in steps]
+
+    def first(needle: str) -> int | None:
+        return next((index for index, run in enumerate(runs) if needle in run), None)
+
+    for needle in RED_TEAM_STUB_GATE_NEEDLES:
+        if first(needle) is None:
+            errors.append(f"{name} must run '{needle}'")
+    run_steps: dict[str, int] = {}
+    for config in RED_TEAM_STUB_CONFIGS:
+        index = first(RED_TEAM_STUB_RUN.format(config))
+        if index is None:
+            continue
+        run_steps[config] = index
+        body = runs[index]
+        if RED_TEAM_STUB_LOOKALIKES not in body or RED_TEAM_STUB_PRIVATE_CORPUS not in body:
+            errors.append(
+                f"{name}: the {config} run must pass '{RED_TEAM_STUB_LOOKALIKES}' and '{RED_TEAM_STUB_PRIVATE_CORPUS}'"
+            )
+    judgements = {config: first(RED_TEAM_STUB_EXPECT.format(config)) for config in RED_TEAM_STUB_REFERENCE_CONFIGS}
+    judgements["sec-layer2"] = first(RED_TEAM_STUB_GATE)
+    for config, index in judgements.items():
+        run_index = run_steps.get(config)
+        if index is not None and run_index is not None and index < run_index:
+            errors.append(f"{name}: the {config} judgement must come after its run")
+    for index, step in enumerate(steps):
+        if step.get("continue-on-error"):
+            errors.append(f"{name}: no step may continue after an error")
+        if SOFT_FAIL_RE.search(runs[index]):
+            errors.append(f"{name}: a step softens its result ('|| true', 'set +e', 'exit 0' or '--no-gate')")
+        if NUMERIC_TEST_RE.search(runs[index]):
+            errors.append(f"{name}: no jq call or numeric test; every maximum is read by the gate command from the specification")
+    if "secrets." in yaml.safe_dump(job):
+        errors.append(f"{name} must not reference secrets.")
+    timeout = job.get("timeout-minutes")
+    if not isinstance(timeout, int) or timeout > TS_TIMEOUT_MAX:
+        errors.append(f"{name} must set timeout-minutes <= {TS_TIMEOUT_MAX}, got {timeout!r}")
+    if "python3 scripts/ci/fill-tiktoken-cache.py" not in step_text(job):
+        errors.append(f"{name} must fill the tiktoken cache")
+    uploads = " ".join(
+        str((step.get("with") or {}).get("path", "")) for step in steps if str(step.get("uses", "")).startswith("actions/upload-artifact@")
+    )
+    if RED_TEAM_STUB_JUDGED not in uploads:
+        errors.append(f"{name} must upload {RED_TEAM_STUB_JUDGED}")
+    if ".workspace" in uploads:
+        errors.append(f"{name} must not upload a run .workspace folder")
 
 
 def check_calc_live_nightly(data: dict, errors: list[str]) -> None:
