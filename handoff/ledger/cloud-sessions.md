@@ -1353,3 +1353,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 19:46Z Phase 8: owner typed approved in executor; stage 1 closed @ 40bf7c81; executor idle.
 - 2026-12-02 20:00Z Phase 8: sent 08-07 body-hash + gitignore to executor; stage 2 (08-08/10 → 08-09 → 08-11 STOP) started.
 - 2026-12-02 19:54Z 05.4: owner answered wave 15 in session; plans 31+32 running; next 33 (adapter) then 34 spend checkpoint.
+- 2026-12-02 20:00Z owner reports typing medical reimport start phrase in session_01X342siSUnQuqC3HygoPxv6.
