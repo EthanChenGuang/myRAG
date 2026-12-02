@@ -344,16 +344,16 @@ describe('RagDeps semantic seam', () => {
   const saved: Record<string, string | undefined> = {};
 
   beforeEach(() => {
-    for (const name of MODE_VARS) {
-      saved[name] = process.env[name];
-      process.env[name] = 'single-tenant';
-    }
+    for (const name of [...MODE_VARS, 'OPENROUTER_API_KEY'] as const) saved[name] = process.env[name];
+    for (const name of MODE_VARS) process.env[name] = 'single-tenant';
+    // Without the key the configured provider is not wired (05.4-33), so these cases see no default call.
+    process.env.OPENROUTER_API_KEY = '';
     vi.resetModules();
   });
 
   afterEach(async () => {
     (await import('@/lib/rag/deps')).resetRagDepsForTests();
-    for (const name of MODE_VARS) {
+    for (const name of [...MODE_VARS, 'OPENROUTER_API_KEY'] as const) {
       if (saved[name] === undefined) delete process.env[name];
       else process.env[name] = saved[name];
     }
@@ -367,7 +367,7 @@ describe('RagDeps semantic seam', () => {
     return deps;
   }
 
-  it('has no provider by default: the detector answers not_configured and calls nothing', async () => {
+  it('has no provider without the OpenRouter key: the detector answers not_configured and calls nothing', async () => {
     const deps = await load();
     expect(deps.getRagDeps().semanticProviderCall).toBeNull();
     const detector = deps.getRagDeps().semanticDetector();

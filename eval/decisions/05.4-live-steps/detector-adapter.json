@@ -1,0 +1,18 @@
+{
+  "evidence": [
+    {
+      "path": "config/rag/injection-detectors.json",
+      "sha256": "4a437a1901a38b58e0a461d6efcca1064f07be55c29d295ed709b1d9d1a7a8dd"
+    },
+    {
+      "path": "src/lib/rag/security/semantic-openrouter.ts",
+      "sha256": "61365002060b8ba4f7ca7594cde4282811c3b3191e2ff5451f94c0ce8ab221f8"
+    }
+  ],
+  "notes": [],
+  "reason": null,
+  "recorded_on": "2026-12-02",
+  "schema_version": 1,
+  "status": "done",
+  "step": "detector_adapter"
+}
