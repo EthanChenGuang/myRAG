@@ -225,7 +225,8 @@ describe('summarizeQueryLlmCalls', () => {
 describe('the CLI', () => {
   test('an invalid record stops the tool with exit 2 and names the line number, never the line content', () => {
     const valid = rec(1, 'condense', 100, 'ok');
-    const { seq: _seq, ...missingSeq } = rec(2, 'condense', 100, 'ok', { error_kind: MARKER });
+    const missingSeq: Record<string, unknown> = { ...rec(2, 'condense', 100, 'ok', { error_kind: MARKER }) };
+    delete missingSeq.seq;
     const out = path.join(tmp, 'stats.json');
     const missing = writeLines('missing.jsonl', [valid, missingSeq]);
     expect(runQueryLlmStats(['--calls', missing, '--out', out])).toBe(2);
