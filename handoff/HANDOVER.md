@@ -32,5 +32,7 @@ main = 7417cc15 (train 62). Unmerged branches above need a merge train (CI green
 ## Owner notes to carry forward
 - Put "section titles on each chunk" (08.1-21 H3: recall@10 +0.113, shown better) into the next step for the medical site (owner, 2026-12-02).
 
+- Embedding model decision (2026-12-02): 「暂不换模型；先做章节标题；以后有审过的题库再复测」.
+
 ## Owner checkpoints coming
 06-50 start `START 06-50 DECOMPOSE LIVE RUN`; 06-52 dub1 probe setup (throwaway repo, $1 key, Vercel project); 05.4-34 spend; Phase 8 08-11 stop; embedder final table → site-path confirmation plan (after Phase 9 req 5, 19); medical eval endpoint OFF after 08.1.
