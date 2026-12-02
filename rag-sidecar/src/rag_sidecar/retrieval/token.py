@@ -94,7 +94,8 @@ def verify_retrieve_token(token: str, *, secret: str, now: int, payload: str) ->
     """Return the validated claims or raise RetrieveTokenError; `now` is epoch seconds.
 
     Order: usable secret, string and length, two non-empty base64url parts, signature (constant time, on the received text, before
-    any JSON is parsed), typed `v` and `aud`, version, audience, the claims model, expiry, issued-in-future, payload hash.
+    any JSON is parsed), typed `v` and `aud`, version, audience, the claims model, lifetime (0 < exp - iat <= 60, `malformed`),
+    expiry, issued-in-future, payload hash.
     """
     key = _secret_key(secret)
     if not isinstance(token, str) or token == "":
@@ -127,6 +128,9 @@ def verify_retrieve_token(token: str, *, secret: str, now: int, payload: str) ->
         claims = RetrieveTenantToken.model_validate(parsed, strict=True)
     except ValidationError:
         raise RetrieveTokenError("malformed") from None
+    # WR-01: the verifier holds the 60-second lifetime itself, so a token minted with a distant exp (or exp in milliseconds) is refused.
+    if claims.exp <= claims.iat or claims.exp - claims.iat > RETRIEVE_TOKEN_TTL_SECONDS:
+        raise RetrieveTokenError("malformed")
 
     now_seconds = math.floor(now)
     if claims.exp <= now_seconds:

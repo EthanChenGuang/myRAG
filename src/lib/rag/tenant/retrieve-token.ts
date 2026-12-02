@@ -137,7 +137,8 @@ function decodeClaims(part0: string): string | null {
 
 /**
  * Order: usable secret, string and length, two non-empty base64url parts, signature (constant time, on the received text, before any
- * JSON is parsed), typed `v` and `aud`, version, audience, the claims schema, expiry, issued-in-future, payload hash.
+ * JSON is parsed), typed `v` and `aud`, version, audience, the claims schema, lifetime (0 < exp - iat <= 60, `malformed`), expiry,
+ * issued-in-future, payload hash.
  */
 export function verifyRetrieveToken(token: unknown, options: VerifyRetrieveTokenOptions): VerifyRetrieveTokenResult {
   if (!hasUsableSecret(options.secret)) return { ok: false, status: 503, reason: 'secret_not_configured' };
@@ -169,6 +170,8 @@ export function verifyRetrieveToken(token: unknown, options: VerifyRetrieveToken
   const checked = RetrieveTenantTokenSchema.safeParse(raw);
   if (!checked.success) return refuse('malformed');
   const claims = checked.data;
+  // WR-01: the verifier holds the 60-second lifetime itself, so a token minted with a distant exp (or exp in milliseconds) is refused.
+  if (claims.exp <= claims.iat || claims.exp - claims.iat > RETRIEVE_TOKEN_TTL_SECONDS) return refuse('malformed');
 
   const now = seconds(options.now);
   if (claims.exp <= now) return refuse('expired');

@@ -84,6 +84,26 @@ def test_the_vector_file_holds_valid_and_negative_cases_for_every_reason() -> No
     assert {case["expected"]["reason"] for case in negative} == REASONS
 
 
+def test_the_vector_file_pins_the_lifetime_rule() -> None:
+    """Stage-2 WR-01: 0 < exp - iat <= 60 is refused as malformed after the claims model and before expiry."""
+    by_name = {case["name"]: case for case in CASES}
+    for name in (
+        "lifetime_exp_max_safe_integer",
+        "lifetime_exp_in_milliseconds",
+        "lifetime_exp_before_iat",
+        "lifetime_exp_equals_iat",
+        "lifetime_iat_zero",
+        "lifetime_61s",
+        "lifetime_61s_and_expired",
+        "lifetime_61s_and_issued_in_future",
+        "lifetime_61s_and_payload_mismatch",
+    ):
+        assert by_name[name]["expected"] == {"ok": False, "status": 401, "reason": "malformed"}, name
+    assert by_name["lifetime_60s_valid"]["expected"]["ok"] is True
+    assert by_name["signed_resigned_exp_now_plus_1"]["expected"]["ok"] is True
+    assert by_name["lifetime_61s_and_other_audience"]["expected"]["reason"] == "bad_audience"
+
+
 def test_the_constants_match_the_ts_module() -> None:
     assert RETRIEVE_TOKEN_AUDIENCE == "rag-retrieve"
     assert MIN_RETRIEVE_SECRET_LENGTH == 32

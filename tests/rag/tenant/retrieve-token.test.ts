@@ -298,8 +298,21 @@ function caseDefs(): CaseDef[] {
   add('signed_bad_profile', 'malformed', at(resign(base, (c) => (c.pf = 'voice'))));
   add('signed_short_jti', 'malformed', at(resign(base, (c) => (c.jti = 'abc'))));
   add('signed_uppercase_bh', 'malformed', at(resign(base, (c) => (c.bh = String(c.bh).toUpperCase()))));
-  add('signed_expired_and_payload_mismatch', 'expired', at(resign(base, (c) => (c.exp = NOW)), { payload: `${PAYLOAD} ` }));
+  add('signed_expired_and_payload_mismatch', 'expired', at(resign(base, (c) => ((c.iat = NOW - 60), (c.exp = NOW))), { payload: `${PAYLOAD} ` }));
   add('signed_resigned_exp_now_plus_1', 'ok', at(resign(base, (c) => (c.exp = NOW + 1))));
+
+  // Lifetime (stage-2 WR-01): 0 < exp - iat <= 60, checked after the claims schema and before expiry.
+  add('lifetime_exp_max_safe_integer', 'malformed', at(resign(base, (c) => (c.exp = Number.MAX_SAFE_INTEGER))));
+  add('lifetime_exp_in_milliseconds', 'malformed', at(resign(base, (c) => (c.exp = (NOW + RETRIEVE_TOKEN_TTL_SECONDS) * 1000))));
+  add('lifetime_exp_before_iat', 'malformed', at(resign(base, (c) => ((c.iat = NOW + 20), (c.exp = NOW + 10)))));
+  add('lifetime_exp_equals_iat', 'malformed', at(resign(base, (c) => ((c.iat = NOW + 10), (c.exp = NOW + 10)))));
+  add('lifetime_iat_zero', 'malformed', at(resign(base, (c) => ((c.iat = 0), (c.exp = NOW + RETRIEVE_TOKEN_TTL_SECONDS)))));
+  add('lifetime_60s_valid', 'ok', at(resign(base, (c) => ((c.iat = NOW - 5), (c.exp = NOW + 55)))));
+  add('lifetime_61s', 'malformed', at(resign(base, (c) => ((c.iat = NOW - 5), (c.exp = NOW + 56)))));
+  add('lifetime_61s_and_expired', 'malformed', at(resign(base, (c) => ((c.iat = NOW - 100), (c.exp = NOW - 39)))));
+  add('lifetime_61s_and_issued_in_future', 'malformed', at(resign(base, (c) => ((c.iat = NOW + 31), (c.exp = NOW + 92)))));
+  add('lifetime_61s_and_payload_mismatch', 'malformed', at(resign(base, (c) => (c.exp = NOW + 61)), { payload: `${PAYLOAD} ` }));
+  add('lifetime_61s_and_other_audience', 'bad_audience', at(resign(base, (c) => ((c.aud = 'voice-rag'), (c.exp = NOW + 61)))));
 
   // Payload binding, byte for byte, no normalisation.
   add('payload_other_string', 'payload_mismatch', at(base, { payload: '{"request_id":"ffffffffffffffffffffffffffffffff","variants":[]}' }));
