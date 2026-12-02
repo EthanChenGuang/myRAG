@@ -5,7 +5,11 @@ import { loadRagConfig, resetRagConfigForTests } from '@/lib/rag/config';
 import { setRagDepsForTests } from '@/lib/rag/deps';
 import type { QueryLlm, QueryLlmRequest } from '@/lib/rag/query/llm';
 import { runQueryLayer } from '@/lib/rag/query/run-layer';
-import { QueryPlanSchema } from '@/lib/rag-eval/contracts.generated';
+import { createFakeLangChainChatModel, type FakeLangChainTable } from '@/lib/rag/query/langchain/fake';
+import { LANGUAGE_NAMES } from '@/lib/rag/query/prompts/render';
+import { setLangChainChatModelFactoryForTests } from '@/lib/rag/query/transformer';
+import { getLanguageRegistry } from '@/lib/rag/lang/registry';
+import { QueryPlanSchema, QueryTranslationSchema } from '@/lib/rag-eval/contracts.generated';
 import { mintScope } from '@/lib/rag/tenant/scope';
 import { createTraceCollector } from '@/lib/rag/trace/collector';
 import type { HistoryTurn, Profile, StageOverrides } from '@/lib/rag/types';
@@ -64,6 +68,7 @@ interface RunOptions {
   env?: Record<string, string>;
   classification?: QueryClassification;
   stageOverrides?: StageOverrides;
+  previousTurnLanguage?: string;
 }
 
 async function run(query: string, options: RunOptions = {}) {
@@ -79,6 +84,7 @@ async function run(query: string, options: RunOptions = {}) {
       ...(options.history ? { history: options.history } : {}),
       ...(options.classification ? { classification: options.classification } : {}),
       ...(options.stageOverrides ? { stageOverrides: options.stageOverrides } : {}),
+      ...(options.previousTurnLanguage ? { previousTurnLanguage: options.previousTurnLanguage } : {}),
     },
     config: config(options.env),
     profile,
@@ -313,6 +319,76 @@ describe('runQueryLayer: router, parallel group and native transforms', () => {
     install([{ transform: 'decompose', query: COMPARISON_ZH, output: { questions } }]);
     const { out } = await run(COMPARISON_ZH);
     expect(out.plan?.sub_questions).toEqual(['A 是什么？', 'B 是什么？']);
+  });
+
+  // 06-57 (CR-01, option c): Han letters with no other-script stopword outside the protected tokens; the resolver falls back to en.
+  const MIXED_FOLLOW_UP = '它在 Zone Arden 的 Unit Heron 和 Unit Ibex 里的电池';
+  // Two question marks route decompose; one English stopword: confident, below the threshold; the resolver takes the previous turn.
+  const CR01_COMPOUND = 'prezzo alfa for modulo? prezzo beta modulo?';
+  const CR01_ENGLISH = ['What is the price of the alfa module?', 'What is the price of the beta module?'];
+  const outputLine = (language: keyof typeof LANGUAGE_NAMES) => `Write the output in ${LANGUAGE_NAMES[language]}, the same language as the query.`;
+
+  it('06-57: decompose and expand are asked for the reference language; condense and HyDE keep the request language', async () => {
+    const { prompts } = install([
+      { transform: 'decompose', query: MIXED_FOLLOW_UP, output: { questions: ['Zone Arden 的 Unit Heron 的电池', 'Zone Arden 的 Unit Ibex 的电池'] } },
+      { transform: 'expand', query: MIXED_FOLLOW_UP, output: { queries: ['Zone Arden 的 Unit Heron 和 Unit Ibex 的电池型号'] } },
+    ]);
+    const { out, stage } = await run(MIXED_FOLLOW_UP, { history: HISTORY, previousTurnLanguage: 'en', env: { RAG_QUERY_HYDE: 'true' } });
+
+    expect(out.plan?.gate.lang).toBe('en');
+    const prompt = (transform: string) => prompts.find((entry) => entry.transform === transform)?.prompt ?? '';
+    expect(prompt('condense')).toContain(outputLine('en'));
+    expect(prompt('hyde')).not.toContain(LANGUAGE_NAMES.zh);
+    expect(prompt('decompose')).toContain(outputLine('zh'));
+    expect(prompt('decompose')).toContain(`Write every sub-question in ${LANGUAGE_NAMES.zh}, the language of the request.`);
+    expect(prompt('decompose')).not.toContain(outputLine('en'));
+    expect(prompt('expand')).toContain(outputLine('zh'));
+    expect(prompt('expand')).not.toContain(outputLine('en'));
+    expect(stage('decompose')?.status).toBe('ok');
+    expect(out.plan?.sub_questions).toEqual(['Zone Arden 的 Unit Heron 的电池', 'Zone Arden 的 Unit Ibex 的电池']);
+    expect(out.plan?.language).toBe('en');
+    expect(new Set((out.plan?.variants ?? []).filter((variant) => variant.kind !== 'translated').map((variant) => variant.language))).toEqual(new Set(['en']));
+  });
+
+  it('06-57: a follow-up condensed into another language keeps the reference of the original request text', async () => {
+    const standalone = 'What is the battery of Unit Heron and Unit Ibex in Zone Arden?';
+    const { prompts } = install([
+      { transform: 'condense', query: MIXED_FOLLOW_UP, output: { standalone, unchanged: false, language: null } },
+      { transform: 'decompose', query: standalone, output: { questions: ['What is the battery of Unit Heron in Zone Arden?', 'What is the battery of Unit Ibex in Zone Arden?'] } },
+    ]);
+    const { out, stage } = await run(MIXED_FOLLOW_UP, { history: HISTORY, previousTurnLanguage: 'en' });
+
+    expect(prompts.find((entry) => entry.transform === 'decompose')?.prompt).toContain(outputLine('zh'));
+    expect(stage('decompose')?.status).toBe('ok');
+    expect(stage('decompose')?.counts).toEqual({ language_dropped: 2 });
+    expect(out.plan?.sub_questions ?? []).toEqual([]);
+  });
+
+  for (const framework of ['llamaindex', 'langchain'] as const) {
+    it(`06-57 CR-01 at the layer (${framework}): a confident English pair under an Italian reference is dropped and counted`, async () => {
+      const entries: FakeQueryLlmEntry[] = [{ transform: 'decompose', query: CR01_COMPOUND, output: { questions: CR01_ENGLISH } }];
+      install(entries);
+      setLangChainChatModelFactoryForTests(() => createFakeLangChainChatModel({ table: { version: 1, entries } as unknown as FakeLangChainTable }));
+      try {
+        const { out, stage } = await run(CR01_COMPOUND, { previousTurnLanguage: 'it', env: { RAG_QUERY_FRAMEWORK: framework } });
+        expect(out.plan?.framework).toBe(framework);
+        expect(out.plan?.gate.lang).toBe('it');
+        expect(stage('decompose')?.status).toBe('ok');
+        expect(stage('decompose')?.counts).toEqual({ language_dropped: 2 });
+        expect(out.plan?.sub_questions ?? []).toEqual([]);
+        expect((out.plan?.skipped ?? []).filter((entry) => entry.transform === 'decompose')).toEqual([]);
+        expect(out.variants.map((variant) => variant.kind)).toEqual(['original']);
+      } finally {
+        setLangChainChatModelFactoryForTests(null);
+      }
+    });
+  }
+
+  it('06-57: every registry language, the Han-script one included, is a plan language', () => {
+    const planLanguages: readonly string[] = QueryTranslationSchema.shape.target_language.options;
+    const packs = getLanguageRegistry().packs;
+    expect(packs.some((pack) => pack.script === 'Hani')).toBe(true);
+    for (const pack of packs) expect(planLanguages).toContain(pack.code);
   });
 
   it('small talk short-circuits under the layer with no transform call', async () => {

@@ -98,7 +98,10 @@ let langchainFakeModule: typeof import('../../src/lib/rag/query/langchain/fake.t
 let fakeModule: typeof import('../../eval/harness/fake-query-llm.mts');
 
 function useScenario(): void {
-  const table = fakeModule.applyFakeQueryLlmScenario(fakeModule.loadFakeQueryLlmTable(), SCENARIO);
+  useTable(fakeModule.applyFakeQueryLlmScenario(fakeModule.loadFakeQueryLlmTable(), SCENARIO));
+}
+
+function useTable(table: ReturnType<typeof fakeModule.loadFakeQueryLlmTable>): void {
   const nativeFake = fakeModule.createFakeQueryLlm({ table });
   depsModule.setRagDepsForTests({ queryLlm: () => nativeFake });
   const langchainFake = langchainFakeModule.createFakeLangChainChatModel({ table: table as unknown as FakeLangChainTable });
@@ -208,4 +211,72 @@ describe(`A-13 guards end to end on the ${SCENARIO} overlay (plan 06-49)`, () =>
       assert.deepEqual(langchain.stage_counts?.[item.stage], native.stage_counts?.[item.stage]);
     });
   }
+});
+
+/** 06-57 (CR-01, option c): the mixed-script items; under the eval pins the resolver settles on en, the reference is the Han-script language. */
+const MIXED_SCRIPT: ReadonlyArray<{ id: string; count: number }> = [
+  { id: 'zh-scoped-compound-004', count: 4 },
+  { id: 'zh-scoped-compound-005', count: 3 },
+  { id: 'zh-scoped-compound-006', count: 3 },
+];
+const ENGLISH_SUB_QUESTION = 'How often is the beacon battery of Unit Heron in Zone Arden replaced?';
+
+function scriptedQuestions(table: ReturnType<typeof fakeModule.loadFakeQueryLlmTable>, question: string): string[] {
+  const key = fakeModule.normalizeFakeQuery(question);
+  const entry = table.entries.find((row) => row.transform === 'decompose' && fakeModule.normalizeFakeQuery(row.query) === key);
+  assert.ok(entry, 'a scripted decomposition');
+  const output = entry.output as { questions: Array<string | { text: string }> };
+  return output.questions.map((item) => (typeof item === 'string' ? item : item.text));
+}
+
+describe('06-57: the reference language keeps the mixed-script decompositions under both frameworks', () => {
+  for (const item of MIXED_SCRIPT) {
+    test(`${item.id}: every scripted sub-question stays, in order, with no language_dropped count`, async () => {
+      const table = fakeModule.loadFakeQueryLlmTable();
+      useTable(table);
+      const expected = scriptedQuestions(table, GOLDEN.get(item.id)!.question);
+      assert.equal(expected.length, item.count);
+      const texts = new Map<Framework, string[]>();
+      for (const framework of ['llamaindex', 'langchain'] as const) {
+        const trace = await runItem(item.id, framework);
+        assert.equal(trace.query_plan?.framework, framework);
+        assert.equal(trace.stage_status.decompose, 'ok', `${framework}: decompose stage status`);
+        const variants = stageVariants(trace, 'decompose');
+        assert.deepEqual(variants.map((variant) => variant.text), expected, `${framework}: sub_question variants`);
+        assert.deepEqual(variants.map((variant) => variant.sub_question_index), expected.map((_text, index) => index));
+        assert.equal(trace.stage_counts?.decompose?.language_dropped, undefined, `${framework}: no language_dropped count`);
+        texts.set(framework, variants.map((variant) => variant.text));
+      }
+      assert.deepEqual(texts.get('langchain'), texts.get('llamaindex'));
+    });
+  }
+
+  test('zh-scoped-compound-004 with an English sub-question added first (test-local table): it is dropped and counted once', async () => {
+    const base = fakeModule.loadFakeQueryLlmTable();
+    const question = GOLDEN.get('zh-scoped-compound-004')!.question;
+    const key = fakeModule.normalizeFakeQuery(question);
+    const chinese = scriptedQuestions(base, question);
+    const entries = base.entries.map((row) => {
+      if (row.transform !== 'decompose' || fakeModule.normalizeFakeQuery(row.query) !== key) return row;
+      const output = row.output as { questions: unknown[] };
+      return { ...row, output: { ...output, questions: [ENGLISH_SUB_QUESTION, ...output.questions] } };
+    });
+    useTable({ ...base, entries });
+    const traces = new Map<Framework, TraceBody>();
+    for (const framework of ['llamaindex', 'langchain'] as const) {
+      const trace = await runItem('zh-scoped-compound-004', framework);
+      traces.set(framework, trace);
+      assert.equal(trace.stage_status.decompose, 'ok', `${framework}: decompose stage status`);
+      const plan = trace.query_plan;
+      assert.ok(plan);
+      assert.ok(!plan.variants.some((variant) => variant.text === ENGLISH_SUB_QUESTION), `${framework}: the English sub-question is no variant`);
+      assert.deepEqual(stageVariants(trace, 'decompose').map((variant) => variant.text), chinese, `${framework}: the Chinese sub-questions stay`);
+      assert.equal(trace.stage_counts?.decompose?.language_dropped, 1, `${framework}: language_dropped`);
+    }
+    assert.deepEqual(traces.get('langchain')!.stage_counts?.decompose, traces.get('llamaindex')!.stage_counts?.decompose);
+    assert.deepEqual(
+      stageVariants(traces.get('langchain')!, 'decompose').map((variant) => variant.text),
+      stageVariants(traces.get('llamaindex')!, 'decompose').map((variant) => variant.text),
+    );
+  });
 });
