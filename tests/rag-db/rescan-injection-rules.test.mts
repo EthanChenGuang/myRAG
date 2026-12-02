@@ -13,6 +13,7 @@ import type { FakeObjectStore } from '../helpers/fake-object-store.ts';
 import type { RpcClient } from '@/lib/rag/backend/supabase-rpc';
 import type { IngestEnvInput } from '@/lib/rag/ingest/config';
 import type { ReadRescanDocumentRows, RescanReport } from '@/lib/rag/security/rescan';
+import type { ReadRescanStates, RescanStateRow } from '@/lib/rag/ingest/fingerprint/impact';
 
 type Row = Record<string, unknown>;
 
@@ -40,6 +41,7 @@ let artifacts: typeof import('@/lib/rag/ingest/artifacts');
 let linkCheck: typeof import('@/lib/rag/security/link-check');
 let cli: typeof import('@/lib/rag/ingest/rebuild/cli');
 let ingestDeps: typeof import('@/lib/rag/ingest/deps');
+let impact: typeof import('@/lib/rag/ingest/fingerprint/impact');
 let store: FakeObjectStore;
 
 const envOf = (overrides: IngestEnvInput): IngestEnvInput => ({ RAG_INJECTION_SCAN: 'quarantine', RAG_INJECTION_RULE_SET: 'base', ...overrides });
@@ -139,6 +141,7 @@ before(async () => {
   linkCheck = await import('@/lib/rag/security/link-check');
   cli = await import('@/lib/rag/ingest/rebuild/cli');
   ingestDeps = await import('@/lib/rag/ingest/deps');
+  impact = await import('@/lib/rag/ingest/fingerprint/impact');
   scan.setInjectionRulesForTests(TEST_RULES);
   store = (await import('../helpers/fake-object-store.ts')).installFakeObjectStore();
 });
@@ -469,6 +472,196 @@ for (const mode of MODES) {
     test('no console line holds a document text, a snippet or a file name', () => {
       assert.ok(logs.length > 0, 'the runs logged their counts');
       for (const line of logs) assert.ok(!LEAKS.test(line), `a log line leaked text: ${line.slice(0, 40)}`);
+    });
+  });
+}
+
+
+/** The rescan rows of an impact answer, per doc type, without the zero rows. */
+function rescanCounts(answer: { by_mechanism: Array<{ mechanism: string; doc_type: string; affected: number }> }): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const row of answer.by_mechanism) if (row.mechanism === 'rescan' && row.affected > 0) counts[row.doc_type] = row.affected;
+  return counts;
+}
+
+/** The page reader on the test database: the same predicate, tenant filter, keyset and order as the default select. */
+function sqlRescanStates(db: PGlite, calls: Array<{ tenantKey: string | null; afterId: string | null; limit: number }>): ReadRescanStates {
+  return async ({ tenantKey, afterId, limit }) => {
+    calls.push({ tenantKey, afterId, limit });
+    const result = await rows(
+      db,
+      `SELECT id::text AS id, doc_type, metadata -> 'security_rescan' AS security_rescan FROM documents
+        WHERE is_current AND status = 'ready' AND tenant_key IS NOT NULL AND lineage_id IS NOT NULL
+          AND ($1::text IS NULL OR tenant_key = $1) AND ($2::uuid IS NULL OR id > $2::uuid)
+        ORDER BY id LIMIT $3`,
+      [tenantKey, afterId, limit],
+    );
+    return result.map((row): RescanStateRow => ({ id: String(row.id), docType: String(row.doc_type ?? 'general'), rescan: row.security_rescan ?? null }));
+  };
+}
+
+/** A groups RPC that answers no group: the fingerprint part of the answer is empty, so only the rescan count shows. */
+function noGroupsRpc() {
+  const request = {
+    abortSignal: () => request,
+    then: (onFulfilled: (value: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(onFulfilled),
+  };
+  return request;
+}
+
+describe('rescan count of the impact answer: the default page reader (R-10)', () => {
+  test('the default reader selects the doc type and the rescan object of current, ready documents in id order', async () => {
+    const calls: Array<{ table: string; ops: Array<[string, unknown[]]> }> = [];
+    const client = {
+      rpc: noGroupsRpc,
+      from(table: string) {
+        const call = { table, ops: [] as Array<[string, unknown[]]> };
+        const builder: Record<string, unknown> = {};
+        for (const method of ['select', 'eq', 'not', 'gt', 'order', 'limit', 'abortSignal']) {
+          builder[method] = (...args: unknown[]) => {
+            call.ops.push([method, args]);
+            return builder;
+          };
+        }
+        builder.then = (onFulfilled: (value: unknown) => unknown) => {
+          calls.push(call);
+          return Promise.resolve({ data: [{ id: '00000000-0000-4000-8000-000000002611', doc_type: 'invoice_receipt', security_rescan: null }], error: null }).then(onFulfilled);
+        };
+        return builder;
+      },
+    } as unknown as RpcClient;
+    const due = await impact.computeFingerprintImpact({ RAG_INJECTION_RULE_SET: 'layer2' }, { db: client, tenantKey: 's:default' });
+    assert.deepEqual(rescanCounts(due), { invoice_receipt: 1 });
+    assert.equal(calls.length, 1);
+    const [call] = calls;
+    assert.equal(call?.table, 'documents');
+    assert.deepEqual(call?.ops, [
+      ['select', ['id, doc_type, security_rescan:metadata->security_rescan']],
+      ['eq', ['is_current', true]],
+      ['eq', ['status', 'ready']],
+      ['not', ['tenant_key', 'is', null]],
+      ['not', ['lineage_id', 'is', null]],
+      ['eq', ['tenant_key', 's:default']],
+      ['order', ['id', { ascending: true }]],
+      ['limit', [impact.RESCAN_STATE_PAGE_SIZE]],
+    ]);
+  });
+
+  test('pages follow the last id of the previous page and every row of every page is counted', async () => {
+    const size = impact.RESCAN_STATE_PAGE_SIZE;
+    const ids = Array.from({ length: size + 3 }, (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`);
+    const seen: Array<string | null> = [];
+    const reader: ReadRescanStates = async ({ afterId, limit }) => {
+      seen.push(afterId);
+      const start = afterId === null ? 0 : ids.indexOf(afterId) + 1;
+      return ids.slice(start, start + limit).map((id) => ({ id, docType: 'general', rescan: null }));
+    };
+    const answer = await impact.computeFingerprintImpact({ RAG_INJECTION_RULE_SET: 'layer2' }, { db: { rpc: noGroupsRpc } as unknown as RpcClient, readRescanStates: reader });
+    assert.deepEqual(rescanCounts(answer), { general: size + 3 });
+    assert.deepEqual(seen, [null, ids[size - 1]]);
+  });
+});
+
+for (const mode of MODES) {
+  describe(`rescan count of the impact answer for RAG_INJECTION_RULE_SET=layer2, ${mode} (D-19, R-10)`, () => {
+    let world: PurgeWorld;
+    let admin: RpcClient;
+    const docs: Record<string, string> = {};
+    const reads: Array<{ tenantKey: string | null; afterId: string | null; limit: number }> = [];
+    const layer2 = { RAG_INJECTION_RULE_SET: 'layer2' };
+    const options = (tenantKey: string | null) => ({ db: admin, tenantKey, readRescanStates: sqlRescanStates(world.db, reads) });
+    const snapshot = () => rows(world.db, 'SELECT id, ingest_fingerprint, metadata FROM documents ORDER BY id');
+
+    before(async () => {
+      world = await createWorld(mode);
+      admin = createPgliteAdmin(world.db) as unknown as RpcClient;
+      const seed = async (name: string, spec: Omit<SeedSpec, 'name'>, tenant: Tenant = world.tenantA) => {
+        docs[name] = (await seedDocument(world, tenant, { name, ...spec })).id;
+      };
+      const baseKey = rescan.injectionRulesCheckKey('base');
+      const staleLayerKey = rescan.injectionRulesCheckKey('layer2', { rules: '000000000000' });
+      await seed('plain', { content: NEUTRAL });
+      await seed('layerHit', { content: `${NEUTRAL} ${TOKEN_L2}.` });
+      await seed('cleanBase', { content: NEUTRAL, docType: 'invoice_receipt', metadata: { security_rescan: { injection_rules: { key: baseKey, outcome: 'clean' } } } });
+      await seed('cleanStale', { content: NEUTRAL, docType: 'contract_legal', metadata: { security_rescan: { injection_rules: { key: staleLayerKey, outcome: 'clean' } } } });
+      await seed('notCurrent', { content: NEUTRAL, isCurrent: false });
+      await seed('pending', { content: NEUTRAL, status: 'pending_review', isCurrent: false });
+      if (world.tenantB) await seed('foreign', { content: NEUTRAL, docType: 'product_technical' }, world.tenantB);
+    });
+
+    after(async () => {
+      await world?.db.close();
+    });
+
+    test('count before a rescan: every current, ready document without a clean record under the layer2 key, per doc type', async () => {
+      const before = await snapshot();
+      reads.length = 0;
+      const answer = await impact.computeFingerprintImpact(layer2, options(world.tenantA.key));
+      assert.ok(answer.ingestion_keys.includes('RAG_INJECTION_RULE_SET'));
+      assert.deepEqual(rescanCounts(answer), { general: 2, invoice_receipt: 1, contract_legal: 1 });
+      assert.ok(answer.by_mechanism.every((row) => row.mechanism === 'rescan'), 'no other mechanism is listed');
+      const baseline = impact.impactFromGroups(await impact.loadFingerprintGroups({ db: admin, tenantKey: world.tenantA.key }), layer2);
+      assert.equal(answer.without_fingerprint, baseline.without_fingerprint);
+      assert.equal(answer.total_current, baseline.total_current);
+      assert.deepEqual(reads, [{ tenantKey: world.tenantA.key, afterId: null, limit: impact.RESCAN_STATE_PAGE_SIZE }]);
+      assert.deepEqual(await snapshot(), before, 'no fingerprint, part or record is written');
+      const json = JSON.stringify(answer);
+      assert.ok(!LEAKS.test(json), 'the answer holds counts only');
+      for (const id of Object.values(docs)) assert.ok(!json.includes(id), 'the answer names no document');
+    });
+
+    test('a clean record under the base key or under another rules version still counts', async () => {
+      const answer = await impact.computeFingerprintImpact(layer2, options(world.tenantA.key));
+      assert.equal(rescanCounts(answer).invoice_receipt, 1, 'clean under base');
+      assert.equal(rescanCounts(answer).contract_legal, 1, 'clean under another rules version');
+    });
+
+    test('proposal base and a proposal without the variable give the answer of today and make no read', async () => {
+      const proposals: Array<Record<string, string>> = [{ RAG_INJECTION_RULE_SET: 'base' }, { RAG_TABLE_HEADER_REPEAT: 'always' }, { RAG_INJECTION_SCAN: 'quarantine' }];
+      for (const proposal of proposals) {
+        reads.length = 0;
+        const answer = await impact.computeFingerprintImpact(proposal, options(world.tenantA.key));
+        const today = impact.impactFromGroups(await impact.loadFingerprintGroups({ db: admin, tenantKey: world.tenantA.key }), proposal);
+        assert.deepEqual(answer, today, JSON.stringify(proposal));
+        assert.deepEqual(reads, [], `no rescan read for ${JSON.stringify(proposal)}`);
+      }
+    });
+
+    test('tenant isolation: a tenant-limited count covers that tenant only; an invalid tenant key is refused', async () => {
+      if (world.tenantB) {
+        reads.length = 0;
+        const other = await impact.computeFingerprintImpact(layer2, options(world.tenantB.key));
+        assert.deepEqual(rescanCounts(other), { product_technical: 1 });
+        assert.deepEqual(reads.map((read) => read.tenantKey), [world.tenantB.key]);
+        const mine = await impact.computeFingerprintImpact(layer2, options(world.tenantA.key));
+        assert.equal(rescanCounts(mine).product_technical, undefined, "tenant B's document is not counted for tenant A");
+      } else {
+        const every = await impact.computeFingerprintImpact(layer2, options(null));
+        assert.deepEqual(rescanCounts(every), { general: 2, invoice_receipt: 1, contract_legal: 1 });
+      }
+      await assert.rejects(impact.computeFingerprintImpact(layer2, options('not-a-key')), (error: unknown) => error instanceof impact.FingerprintImpactError);
+    });
+
+    test('a failed read of the rescan states is an error, never a count of zero', async () => {
+      const failing: ReadRescanStates = async () => {
+        throw new Error('read refused');
+      };
+      await assert.rejects(
+        impact.computeFingerprintImpact(layer2, { db: admin, tenantKey: world.tenantA.key, readRescanStates: failing }),
+        (error: unknown) => error instanceof impact.FingerprintImpactError && error.code === 'rescan_states_failed',
+      );
+    });
+
+    test('count after a rescan under layer2 over the same tenant is 0', async () => {
+      const result = await quiet(() =>
+        rescan.rescanDocuments({ check: 'injection_rules', tenantKey: world.tenantA.key }, { db: admin, env: envOf({ RAG_INJECTION_RULE_SET: 'layer2' }) }),
+      );
+      assert.ok(result.ok, JSON.stringify(result));
+      assert.equal(result.report.quarantined, 1);
+      assert.equal((await documentOf(world.db, docs.layerHit as string)).status, 'quarantined');
+      const answer = await impact.computeFingerprintImpact(layer2, options(world.tenantA.key));
+      assert.deepEqual(rescanCounts(answer), {});
+      if (world.tenantB) assert.deepEqual(rescanCounts(await impact.computeFingerprintImpact(layer2, options(world.tenantB.key))), { product_technical: 1 }, 'tenant B is still due');
     });
   });
 }
