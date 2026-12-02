@@ -1,6 +1,8 @@
-import { detectLanguageWithConfidence } from '../lang/detect';
 import { checkDecompositionCompleteness, type CompletenessRecord, type RequiredTerm } from './completeness';
 import { keepsProtectedTokens } from './protected';
+import { isOtherLanguage, normalizeForCompare } from './rewrite-language';
+
+export { isOtherLanguage };
 
 export type CheckedKind = 'condense' | 'expand' | 'translate' | 'decompose' | 'hyde';
 export type VariantKind = Exclude<CheckedKind, 'condense' | 'decompose'>;
@@ -43,8 +45,9 @@ export type SubQuestionsCheck = { subQuestions: string[]; notCompound: boolean; 
  */
 export type GlossaryProtection = { glossaryProtected?: readonly string[] };
 /**
- * A-13: the request's language (the gate's). Present, it turns on the language guard (expansions; sub-questions) and,
- * for sub-questions, the duplicate drop and the single rule; absent, the checks are exactly the earlier ones.
+ * A-13: the reference language of the rewrite (06-57: `rewriteReferenceLanguage`, the language the prompt names). Present, it
+ * turns on the language guard (expansions; sub-questions) and, for sub-questions, the duplicate drop and the single rule;
+ * absent, the checks are exactly the earlier ones.
  */
 export type RequestLanguage = { language?: string };
 export type VariantInput = { kind: VariantKind; text: string; input: string; protectedTokens: readonly string[] } & GlossaryProtection & RequestLanguage;
@@ -58,28 +61,8 @@ export type SubQuestionsInput = {
 } & GlossaryProtection &
   RequestLanguage;
 
-/**
- * A-13: true when the registry detector assigns the text, confidently and at or above the threshold, to a language that is
- * neither the request's language nor the language the same detector confidently reads in the input (a mixed-script query
- * the gate reads otherwise). No evidence, a tie or a lower confidence keeps the text.
- */
-export function isOtherLanguage(text: string, language: string, threshold: number, input?: string): boolean {
-  const detected = detectLanguageWithConfidence(text);
-  if (!detected.confident || detected.language === null || detected.confidence < threshold) return false;
-  if (detected.language === language) return false;
-  if (input !== undefined) {
-    const own = detectLanguageWithConfidence(input);
-    if (own.confident && own.language === detected.language) return false;
-  }
-  return true;
-}
-
 function charCount(text: string): number {
   return Array.from(text).length;
-}
-
-function normalizeForCompare(text: string): string {
-  return text.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
 }
 
 function failure(

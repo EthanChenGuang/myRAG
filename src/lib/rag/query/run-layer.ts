@@ -22,6 +22,7 @@ import { buildHistoryFallbackVariant, previousUserTurn } from './history-fallbac
 import { buildQueryPlan, planToVariants, type SkippedTransform } from './plan';
 import { effectiveQueryParams } from './query-params';
 import { needsRewrite, type GateResult, type Lang } from './rewrite-gate';
+import { rewriteReferenceLanguage } from './rewrite-language';
 import { routeTransforms, type RoutedTransform, type RoutedTransforms } from './router';
 import {
   getQueryTransformer,
@@ -697,6 +698,9 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
   );
   if (gated.skipped) return { ...NO_LAYER_OUTCOME };
   const gate = gated.value;
+  // 06-57 (CR-01, option c): the one language decompose and expand are asked for and checked against, from the request's own text.
+  const referenceLanguage = rewriteReferenceLanguage(input.query, gate.protectedTokens, gate.lang);
+  const rewriteLanguage: Lang = isPlanLanguage(referenceLanguage) ? referenceLanguage : gate.lang;
 
   const route: RoutedTransforms = routeTransforms({
     gate,
@@ -891,7 +895,7 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
       : null,
     runExpand
       ? runTransform(transformRun<ExpandResult>('expand', { failed: (value) => callFailed(value.skipped), counts: (value) => dropCounts(value.skipped) }), async (stageSignal) =>
-          transformer.expand({ ...base, ...(await glossaryProtectedFor(standalone)), maxItems: expandItems, signal: stageSignal }),
+          transformer.expand({ ...base, language: rewriteLanguage, ...(await glossaryProtectedFor(standalone)), maxItems: expandItems, signal: stageSignal }),
         )
       : null,
     runHyde
@@ -938,6 +942,7 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
             ]);
             return transformer.decompose({
               ...base,
+              language: rewriteLanguage,
               ...glossaryProtection,
               ...(requiredTerms ? { requiredTerms } : {}),
               ...(subqFilters ? { subqFilters } : {}),

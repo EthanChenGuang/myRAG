@@ -72,6 +72,16 @@ The sample plan as first registered sent 203 calls per transform and dropped 3, 
 
 The amendment changes the sample size only: 214 calls per transform (3 warm-up plus 211), 856 calls in all, with the items per language and the condense cycle extended to match. The rule, its parameters (`min_ok_calls` 200, `max_failed_share` 0.05, `warmup_drop` 3) and both tools are unchanged; their sha256 values in section 8 still hold. Plan 06-52 sends the amended number of calls per transform.
 
+### Amendment 2 (before any measurement), 2026-12-02
+
+No `dub1` number exists when this amendment is committed: plan 06-52 has not measured anything, and no call record, statistics file, proposal or decision file exists (no `eval/reports/phase-06-live/dub1-query-llm-latency.json`, no `eval/decisions/06-query-timeouts.md`).
+
+What changed: `eval/harness/query-llm-stats.mts`, in its decompose and expand block only (plan 06-57, code review 06-GAP46, findings CR-01 and WR-01). `kept_language_mismatch` is now judged by the functions the guard itself uses (`rewriteReferenceLanguage` and `isOtherLanguage` from `src/lib/rag/query/rewrite-language.ts`): the reference language of the trace's original text, protected tokens and gate language, with the standalone query as the checked input, so a kept variant equal to the standalone query is not counted. A trace's `query_plan` must carry `original`, `standalone`, `gate.lang` and `gate.protected_tokens`. Each `language.<code>` entry gains two descriptive keys, `reference_other_n` and `same_reference_dropped_share`; every existing key name is unchanged.
+
+What did not change: `eval/harness/query-timeout-rule.mts` and its sha256, the rule R1 to R6 and every parameter, the sample plan of this section as amended above, and every statistic the rule reads. The calls block (`parseQueryLlmCalls`, `percentileNearestRank`, `summarizeQueryLlmCalls`, `--drop-first`, `share_within`, `QueryLlmStatsSchema` on a file made without `--traces`) gives byte-identical output: the tool as registered and the amended tool, run on the same synthetic record of 856 calls with `--drop-first 3` and `--limits condense=600,translate=600,expand=700,decompose=800`, wrote byte-identical statistics files and console output (`cmp`).
+
+sha256 of `eval/harness/query-llm-stats.mts`: before `c5226a0109b81983f2cf9fa1958b487e84d7af25c66fe3514c2c541ab5cc3656`, after `0d869b58af203648cf2ce064c1edf1ffc4b3d1fb36cca6601ac29770a0a8a6db` (section 8).
+
 ## 7. Worked example (an illustration on the 06-46 container values, not a prediction of the `dub1` values)
 
 p95 of 1750 (condense), 1650 (translate), 1990 (decompose) and 1370 ms (expand) give timeouts of 1950, 1850, 2200 and 1550 ms and a group cap of 2200 ms. `keep_2000` keeps the 1200 ms budget with every timeout and the group cap cut to 1050 ms and a pre-generation p95 of 2000 ms. `one_step` has a budget of 2350 ms (2200 + 150) and a pre-generation p95 of 3150 ms. `two_step` has a budget of 4300 ms (1950 + 2200 + 150) and a pre-generation p95 of 5100 ms. `max(1950, 2200) + 150 = 2350 > 1200`, so `fit` is false and the owner decides. The test `worked example: timeouts, group cap, the three options and fit` pins these numbers.
@@ -79,6 +89,6 @@ p95 of 1750 (condense), 1650 (translate), 1990 (decompose) and 1370 ms (expand) 
 ## 8. Frozen files
 
 - `eval/harness/query-timeout-rule.mts` sha256 `8d959daa8b3c9b0f2e659626f290f8817861cf73098fe20e0f483085dacc6e3d`
-- `eval/harness/query-llm-stats.mts` sha256 `c5226a0109b81983f2cf9fa1958b487e84d7af25c66fe3514c2c541ab5cc3656`
+- `eval/harness/query-llm-stats.mts` sha256 `0d869b58af203648cf2ce064c1edf1ffc4b3d1fb36cca6601ac29770a0a8a6db`
 
-The rule and the tools are frozen at the commit that adds this file; the sample plan is frozen as amended before any measurement (section 6, "Amendment"). Plans 06-52 and 06-55 check that both files still have these hashes before they measure and before they decide.
+The rule tool is frozen at the commit that adds this file, and the statistics tool as amended before any measurement (section 6, "Amendment 2"); the sample plan is frozen as amended before any measurement (section 6, "Amendment"). Plans 06-52 and 06-55 check that both files still have these hashes before they measure and before they decide.
