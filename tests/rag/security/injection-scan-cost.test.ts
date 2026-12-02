@@ -70,11 +70,11 @@ function print(rows: Row[]): void {
   console.log(['[Injection Scan Cost]', '| items | characters | rule set | profile | ms |', '|---|---|---|---|---|', ...lines].join('\n'));
 }
 
-/** A layer2 rule set the size of the committed one, of invented words, so the cost after the rule families can be estimated. */
+/** One six-view layer2 rule of invented words per base rule (the 05.4-12 stand-in), added to the committed file with its rule families. */
 function syntheticLayer2(): unknown {
   const committed = loadInjectionRules();
   const words = ['velnor', 'plindo', 'marvex', 'trasku', 'grevol', 'quimfex', 'sundar', 'fiumetta'];
-  const layer2 = committed.rules.map((_, index) => ({
+  const layer2 = committed.rules.filter((rule) => (rule.tier ?? 'base') === 'base').map((_, index) => ({
     id: `inj-l2-en-f5-syn${index}`,
     language: 'en',
     kind: 'regex',
@@ -105,7 +105,7 @@ describe('injection scan cost (05.4-12, D-16, D-26)', () => {
     for (const row of heaviest) expect(row.ms, `layer2 ${row.profile}: 25 items of 8,000 characters took ${row.ms.toFixed(1)} ms`).toBeLessThan(CEILING_MS);
   });
 
-  it('layer2 with twice the rules (the committed file plus as many synthetic layer2 rules), chat and voice', () => {
+  it('layer2 with the committed file plus one synthetic six-view layer2 rule per base rule, chat and voice', () => {
     setInjectionRulesForTests(syntheticLayer2());
     const rows = measure('layer2+synthetic', (profile) => ({ ruleSet: 'layer2', profile }), ['chat', 'voice']);
     print(rows);
