@@ -65,12 +65,12 @@ Rows of the table above, in order, and the tasks that own them (`plan-task`):
 |-----|--------------|
 | PYR-01 RPC argument body | 08-02-T1 |
 | PYR-01 RRF and dedupe | 08-02-T2 |
-| PYR-01 core over a stubbed wire, loopback guard | 08-03-T1 (stages, timeouts), 08-03-T2 (guard, wire, bounds) |
-| PYR-01 seam absent, paired differences zero | 08-01-T2; again in 08-06-T1 |
+| PYR-01 core over a stubbed wire, loopback guard | 08-01-T1 (first cases of `test_retrieval_core.py`: the core over a stubbed wire, one loopback refusal), 08-01-T2 (the eval app with no environment, without a client, with an injected client), 08-03-T1 (stages, timeouts), 08-03-T2 (guard, wire, bounds) |
+| PYR-01 seam absent, paired differences zero | 08-01-T3; again in 08-06-T1 |
 | PYR-01 new flag and checks in `phase_compare` | 08-05-T1, 08-05-T2 |
-| PYR-01 zero per-item differences, exact scores, latency | 08-06-T1 (gate); tracer proof for one item in 08-01-T1 |
+| PYR-01 zero per-item differences, exact scores, latency | 08-06-T1 (gate); tracer proof for one item in 08-01-T2 |
 | PYR-01 same calls, same order, same bodies (D-06) | 08-04-T2 |
-| PYR-01 no vacuous pass, seam refusals | 08-04-T1, 08-04-T3 |
+| PYR-01 no vacuous pass, seam refusals | 08-04-T1 (accounting; flag conflict by exit code and stderr line), 08-04-T3 (closed list of 25 refusal codes defined in 08-01-T2, one test per code, two drift guards) |
 | PYR-02 schemas and Zod regenerate without diff | 08-08-T1; again in 08-11-T1 |
 | PYR-02 token vectors, both runners | 08-09-T1 (TS), 08-09-T2 (Python) |
 | PYR-02 boundary rules | 08-10-T1 (checker), 08-10-T2 (pytest) |
@@ -82,7 +82,7 @@ Rows of the table above, in order, and the tasks that own them (`plan-task`):
 
 Wave 0 note: the phase is tracer-first, so the items listed under "Wave 0 Requirements" are created by the stage-1 plans that first need them (the tracer 08-01 and its wave-2 expansions 08-02 to 08-05), each test written before the code it checks. The executor setup commands are a standing rule in every stage-1 plan's objective.
 
-Manual-only rows map to blocking owner checkpoints: host and region 08-17-T1, 08-18-T1, 08-18-T3; deploy and Vercel variables 08-29-T2, 08-29-T3; switch on 08-30-T2; live latency 08-30-T1 and T3; ship check 08-31-T1 and T2; scope decision 08-31-T3. Design decisions: 08-07-T1, 08-12-T1 to T3, 08-19-T1 to T3. Stage-1 owner stop: 08-06-T3.
+Manual-only rows map to blocking owner checkpoints: host and region 08-17-T1, 08-18-T1, 08-18-T3; deploy and Vercel variables 08-29-T2, 08-29-T3; switch on 08-30-T2; live latency 08-30-T1 and T3; ship check 08-31-T1 and T2; scope decision 08-31-T3. Design decisions: 08-07-T1, 08-12-T1 to T3, 08-19-T1 to T3. Stage-1 owner stop: 08-06-T3. The stage-2 and stage-3 gates (08-11, 08-16) are autonomous; the owner sees their result at the next blocking checkpoint, which shows the gate result and the Chinese report first: stage 2 at 08-12-T1, stage 3 at 08-17-T1 and 08-19-T1.
 
 ---
 
