@@ -2201,3 +2201,49 @@ def test_latency_budget_report_only_reports_absolute_overages_but_keeps_the_agai
     assert slower.passed is False and any(not line.startswith("report only:") and "search" in line for line in slower.detail)
     unmeasured = latency_budget_check(_with_latency(_output(), None), budgets, absolute.model_copy(update={"budgets_report_only": True}))
     assert unmeasured.passed is False
+
+
+SPEC8 = REPO_ROOT / "eval" / "config" / "phase8-stage1-comparison.json"
+
+
+def test_committed_phase8_stage1_spec_selects_the_python_arm_by_harness_flag():
+    spec = SwitchComparisonSpec.model_validate_json(SPEC8.read_text(encoding="utf-8"))
+    assert spec.phase == "08"
+    assert [run.name for run in spec.runs] == ["v2-all-off", "python-dense"]
+    reference, arm = spec.runs
+    for run in spec.runs:
+        assert run.fixture_mode == "prechunked" and run.base == "eval/config/runs/v2-all-off.json"
+        assert run.switches == {} and run.env == {}
+    assert reference.harness_flags == [] and arm.harness_flags == ["--python-retrieval"]
+    assert [check.kind for check in reference.checks] == ["latency_budget"]
+    ref_latency = reference.checks[0]
+    assert ref_latency.profile == "chat" and ref_latency.budgets_report_only is True and ref_latency.against is None
+    assert [check.kind for check in arm.checks] == ["equal_runs", "equal_retrieval", "latency_budget"]
+    equal_runs, equal_retrieval, latency = arm.checks
+    assert equal_runs.reference == "v2-all-off" and equal_retrieval.reference == "v2-all-off"
+    assert equal_retrieval.ignore_stages == [PY_STAGE] and equal_retrieval.require_stages == [PY_STAGE]
+    assert equal_retrieval.min_items == 50
+    assert latency.profile == "chat" and latency.against == "v2-all-off"
+    assert latency.allow_extra_stages == [PY_STAGE] and latency.budgets_report_only is True
+    raw = json.loads(SPEC8.read_text(encoding="utf-8"))
+    assert not {"summary", "verdicts", "commands"} & set(raw)
+    assert "switches" not in raw["runs"][1]
+    assert raw["baselines"] == json.loads(SPEC6.read_text(encoding="utf-8"))["baselines"]
+
+
+def test_run_switch_comparison_dispatches_the_phase8_stage1_checks(tmp_path: Path):
+    raw = json.loads(SPEC8.read_text(encoding="utf-8"))
+    raw["runs"][1]["checks"][1]["min_items"] = len(GOLDEN)
+    spec = SwitchComparisonSpec.model_validate(raw)
+    reference = _with_latency(_staged(), FAST)
+    arm = _with_latency(_py_arm(_staged()), {**FAST, PY_STAGE: 0.7})
+    seen: dict = {}
+    result = run_switch_comparison(spec, tmp_path / "out", runner=_switch_runner({"v2-all-off": reference, "python-dense": arm}, seen))
+    assert result.passed is True, result.model_dump_json(indent=2)
+    assert list(seen["python-dense"].harness_flags) == ["--python-retrieval"] and list(seen["v2-all-off"].harness_flags) == []
+    checks = {check.name: check for check in next(run for run in result.runs if run.name == "python-dense").checks}
+    assert checks["equal_retrieval:v2-all-off"].measures["items_compared"] == len(GOLDEN)
+    served_by_ts = run_switch_comparison(
+        spec, tmp_path / "ts", runner=_switch_runner({"v2-all-off": reference, "python-dense": reference}, {})
+    )
+    assert served_by_ts.passed is False

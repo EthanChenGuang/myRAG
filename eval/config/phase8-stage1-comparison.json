@@ -1,0 +1,54 @@
+{
+  "schema_version": 2,
+  "phase": "08",
+  "noise": "eval/config/noise.json",
+  "baselines": {
+    "prechunked": "eval/baselines/fixture-baseline.json",
+    "ingest": "eval/baselines/fixture-ingest-baseline.json"
+  },
+  "fixture_note": "Fixture corpus only (prechunked): the stage-1 gate is the two equality checks and the latency against rule; absolute latency budgets are reported, not gated (D-32).",
+  "notes": [
+    "Phase 8 stage 1 (D-16, D-31, D-32): python-dense runs the same base run config as v2-all-off with the harness flag --python-retrieval, so the Python core computes the RPC arguments, the hybrid_search_chunks call, the leg split, RRF and dedupe while TS keeps embedding, refusal and context. Each item's result and whole trace must equal v2-all-off exactly, scores included; every python-dense trace carries python_runtime ok and no v2-all-off trace carries it.",
+    "min_items 50 is a floor against an accidentally filtered run, far below the fixture golden set's size; the exact count is in the equal_retrieval measures."
+  ],
+  "runs": [
+    {
+      "name": "v2-all-off",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-dense",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "harness_flags": ["--python-retrieval"],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-all-off"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "v2-all-off",
+          "ignore_stages": ["python_runtime"],
+          "require_stages": ["python_runtime"],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "v2-all-off",
+          "allow_extra_stages": ["python_runtime"],
+          "budgets_report_only": true
+        }
+      ]
+    }
+  ]
+}
