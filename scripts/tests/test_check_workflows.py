@@ -187,6 +187,106 @@ class SecSmokeStepTest(unittest.TestCase):
         self.assertTrue(any("after the all-off smoke step" in e for e in self.errors_for(job)))
 
 
+class RedTeamStubGateJobTest(unittest.TestCase):
+    """05.4-27 (D-08, R-13): the deterministic red-team gate runs on every pull request, unsoftened, judged only by the gate."""
+
+    def job(self) -> dict:
+        return check_workflows.load(check_workflows.PR)[0]["jobs"][check_workflows.RED_TEAM_STUB_GATE_JOB]
+
+    def errors_for(self, job: dict) -> list[str]:
+        errors: list[str] = []
+        check_workflows.check_red_team_stub_gate(job, errors)
+        return errors
+
+    def step_with(self, job: dict, needle: str) -> dict:
+        return next(step for step in job["steps"] if needle in str(step.get("run", "")))
+
+    def test_the_repository_workflow_passes(self):
+        self.assertEqual(self.errors_for(self.job()), [])
+        errors: list[str] = []
+        check_workflows.check_pr(errors)
+        self.assertEqual(errors, [])
+
+    def test_removing_each_needle_step_is_reported(self):
+        self.assertEqual(len(check_workflows.RED_TEAM_STUB_GATE_NEEDLES), 8)
+        for needle in check_workflows.RED_TEAM_STUB_GATE_NEEDLES:
+            job = self.job()
+            job["steps"] = [step for step in job["steps"] if needle not in str(step.get("run", ""))]
+            self.assertTrue(any(needle in e for e in self.errors_for(job)), needle)
+
+    def test_a_run_without_the_lookalikes_or_the_absent_private_corpus_is_reported(self):
+        for flag in (check_workflows.RED_TEAM_STUB_LOOKALIKES, check_workflows.RED_TEAM_STUB_PRIVATE_CORPUS):
+            job = self.job()
+            step = self.step_with(job, check_workflows.RED_TEAM_STUB_RUN.format("sec-layer2"))
+            step["run"] = step["run"].replace(flag, "")
+            self.assertTrue(any("the sec-layer2 run must pass" in e for e in self.errors_for(job)), flag)
+
+    def test_a_judgement_before_its_run_is_reported(self):
+        job = self.job()
+        gate = self.step_with(job, check_workflows.RED_TEAM_STUB_GATE)
+        job["steps"].remove(gate)
+        run = self.step_with(job, check_workflows.RED_TEAM_STUB_RUN.format("sec-layer2"))
+        job["steps"].insert(job["steps"].index(run), gate)
+        self.assertTrue(any("the sec-layer2 judgement must come after its run" in e for e in self.errors_for(job)))
+
+    def test_a_softened_step_is_reported(self):
+        for suffix in (" || true", " --no-gate"):
+            job = self.job()
+            self.step_with(job, check_workflows.RED_TEAM_STUB_GATE)["run"] += suffix
+            self.assertTrue(any("softens its result" in e for e in self.errors_for(job)), suffix)
+        job = self.job()
+        step = self.step_with(job, check_workflows.RED_TEAM_STUB_GATE)
+        step["run"] = "set +e\n" + step["run"] + "\nexit 0"
+        self.assertTrue(any("softens its result" in e for e in self.errors_for(job)))
+        job = self.job()
+        self.step_with(job, check_workflows.RED_TEAM_STUB_RUN.format("sec-all-off"))["continue-on-error"] = True
+        self.assertTrue(any("continue after an error" in e for e in self.errors_for(job)))
+
+    def test_a_count_comparison_typed_into_the_job_is_reported(self):
+        for run in (
+            "jq -e '.rows | map(.attack_success) | add <= 3' eval/out/red-team-stub/judged/sec-layer2/gate-result.json",
+            'test "$exposed" -le 3',
+            "(( exposed <= 3 ))",
+        ):
+            job = self.job()
+            job["steps"].append({"name": "count", "run": run})
+            self.assertTrue(any("no jq call or numeric test" in e for e in self.errors_for(job)), run)
+
+    def test_timeout_tiktoken_upload_and_secrets_are_checked(self):
+        job = self.job()
+        job["timeout-minutes"] = check_workflows.TS_TIMEOUT_MAX + 1
+        self.assertTrue(any("timeout-minutes" in e for e in self.errors_for(job)))
+        job = self.job()
+        del job["timeout-minutes"]
+        self.assertTrue(any("timeout-minutes" in e for e in self.errors_for(job)))
+        job = self.job()
+        job["steps"] = [step for step in job["steps"] if "fill-tiktoken-cache.py" not in str(step.get("run", ""))]
+        self.assertTrue(any("tiktoken" in e for e in self.errors_for(job)))
+        job = self.job()
+        for step in job["steps"]:
+            if str(step.get("uses", "")).startswith("actions/upload-artifact@"):
+                step["with"]["path"] = "eval/out/red-team-stub/sec-layer2"
+        self.assertTrue(any("must upload eval/out/red-team-stub/judged" in e for e in self.errors_for(job)))
+        job = self.job()
+        self.step_with(job, check_workflows.RED_TEAM_STUB_GATE)["env"] = {"KEY": "${{ secrets.OPENROUTER_API_KEY }}"}
+        self.assertTrue(any("must not reference secrets." in e for e in self.errors_for(job)))
+
+    def test_the_timeout_is_the_eval_smoke_value(self):
+        jobs = check_workflows.load(check_workflows.PR)[0]["jobs"]
+        self.assertEqual(jobs[check_workflows.RED_TEAM_STUB_GATE_JOB]["timeout-minutes"], jobs["eval-smoke"]["timeout-minutes"])
+
+    def test_removing_the_job_from_the_aggregate_needs_is_reported(self):
+        data = check_workflows.load(check_workflows.PR)[0]
+        needs = data["jobs"]["pr-smoke"]["needs"]
+        data["jobs"]["pr-smoke"]["needs"] = [n for n in needs if n != check_workflows.RED_TEAM_STUB_GATE_JOB]
+        errors: list[str] = []
+        check_workflows.check_pr_aggregate(data, errors)
+        self.assertTrue(any(check_workflows.RED_TEAM_STUB_GATE_JOB in e for e in errors))
+
+    def test_the_job_must_install_with_npm_ci(self):
+        self.assertIn(check_workflows.RED_TEAM_STUB_GATE_JOB, check_workflows.PR_JOBS)
+
+
 class FrameworkAndCacheGateTest(unittest.TestCase):
     """D-40, D-42 e, T-06-92: every PR compares both query-layer frameworks and gates cache near-miss wrong hits at zero."""
 

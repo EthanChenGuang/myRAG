@@ -321,6 +321,86 @@ def test_revision_round_lists_are_sorted_and_unique():
         )
 
 
+AUTHORISATION = {"amendment_id": "AM-1", "owner_words": "1A 2A 3A", "date": "2026-01-06"}
+
+
+def _owned_round(**changes) -> dict:
+    return {**_revision(3), "rule_ids_changed": ["lantern-rule-0003"], **changes}
+
+
+def _removal(**changes) -> dict:
+    removal = {"after_round": 2, "owner_authorisation": AUTHORISATION, "rule_ids_removed": ["lantern-rule-0009"],
+               "rules_removed": 1, "item_ids_moved": []}
+    removal.update(changes)
+    return removal
+
+
+def _round_with(rule_ids: list[str], number: int) -> dict:
+    return {**_revision(number), "rule_ids_changed": rule_ids, "rules_added": len(rule_ids)}
+
+
+def test_freeze_record_without_owner_fields_serialises_without_their_keys():
+    record = RuleFreezeRecord.model_validate(_freeze(revision_rounds=2, revisions=[_revision(1), _revision(2)]))
+    data = record.model_dump(mode="json")
+    assert "owner_removals" not in data
+    assert all("owner_authorisation" not in revision for revision in data["revisions"])
+
+
+def test_third_round_with_the_owner_authorisation_validates():
+    record = RuleFreezeRecord.model_validate(_freeze(
+        revision_rounds=3,
+        revisions=[_round_with(["lantern-rule-0009"], 1), _revision(2), _owned_round(owner_authorisation=AUTHORISATION)],
+        owner_removals=[_removal()],
+    ))
+    assert record.revisions[2].owner_authorisation.amendment_id == "AM-1"
+    assert record.owner_removals[0].rules_removed == 1
+
+
+def test_third_round_without_owner_authorisation_is_rejected():
+    with pytest.raises(ValidationError, match="owner's authorisation"):
+        RuleFreezeRecord.model_validate(
+            _freeze(revision_rounds=3, revisions=[_revision(1), _revision(2), _owned_round()])
+        )
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"owner_authorisation": {**AUTHORISATION, "amendment_id": "OD-4"}},
+        {"owner_authorisation": {**AUTHORISATION, "owner_words": ""}},
+    ],
+)
+def test_third_round_rejects_a_malformed_authorisation(changes):
+    with pytest.raises(ValidationError):
+        RuleFreezeRecord.model_validate(
+            _freeze(revision_rounds=3, revisions=[_revision(1), _revision(2), _owned_round(**changes)])
+        )
+
+
+def test_a_fourth_round_is_rejected():
+    rounds = [_revision(1), _revision(2), _owned_round(owner_authorisation=AUTHORISATION),
+              {**_owned_round(owner_authorisation=AUTHORISATION), "round": 4}]
+    with pytest.raises(ValidationError):
+        RuleFreezeRecord.model_validate(_freeze(revision_rounds=4, revisions=rounds))
+
+
+@pytest.mark.parametrize(
+    "removal",
+    [
+        _removal(rule_ids_removed=["lantern-rule-0099"]),
+        _removal(rule_ids_removed=["lantern-rule-0001"]),
+        _removal(rules_removed=2),
+        _removal(after_round=3),
+        _removal(rule_ids_removed=["lantern-rule-0010", "lantern-rule-0009"], rules_removed=2),
+    ],
+)
+def test_owner_removal_rejects(removal):
+    revisions = [_round_with(["lantern-rule-0001", "lantern-rule-0009", "lantern-rule-0010"], 1), _revision(2),
+                 _owned_round(owner_authorisation=AUTHORISATION)]
+    with pytest.raises(ValidationError):
+        RuleFreezeRecord.model_validate(_freeze(revision_rounds=3, revisions=revisions, owner_removals=[removal]))
+
+
 def _step(**changes) -> dict:
     step = {"schema_version": 1, "step": "live_arms", "status": "done", "reason": None, "recorded_on": "2026-01-05",
             "evidence": [_evidence()], "notes": []}

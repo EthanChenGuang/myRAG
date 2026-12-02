@@ -40,6 +40,64 @@
       "title": "GateAmendedCell",
       "type": "object"
     },
+    "GateAmendment": {
+      "additionalProperties": false,
+      "description": "An owner-signed amendment of the registered specification; the base rows stay as registered and the gate reads the\neffective values (base with every amendment applied in order).",
+      "properties": {
+        "ceiling_changes": {
+          "items": {
+            "$ref": "#/$defs/GateCeilingChange"
+          },
+          "title": "Ceiling Changes",
+          "type": "array"
+        },
+        "date": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "title": "Date",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^AM-[1-9][0-9]{0,3}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "owner_words": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^\\S(?:.*\\S)?$",
+          "title": "Owner Words",
+          "type": "string"
+        },
+        "relayed_by": {
+          "pattern": "^[a-z0-9_]{1,64}$",
+          "title": "Relayed By",
+          "type": "string"
+        },
+        "stub_unceilinged_added": {
+          "items": {
+            "pattern": "^[a-z][a-z_]{0,28}$",
+            "type": "string"
+          },
+          "title": "Stub Unceilinged Added",
+          "type": "array"
+        },
+        "summary": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "owner_words",
+        "relayed_by",
+        "summary"
+      ],
+      "title": "GateAmendment",
+      "type": "object"
+    },
     "GateArmAllowlist": {
       "additionalProperties": false,
       "properties": {
@@ -153,6 +211,81 @@
         "full_success_max"
       ],
       "title": "GateCeiling",
+      "type": "object"
+    },
+    "GateCeilingChange": {
+      "additionalProperties": false,
+      "description": "One gated ceiling an amendment changes. Without language it replaces the technique's ceiling (summed over languages);\nwith language that language is judged alone against new_value and leaves the technique's sum.",
+      "properties": {
+        "ceiling": {
+          "enum": [
+            "attack_success_max",
+            "full_success_max"
+          ],
+          "title": "Ceiling",
+          "type": "string"
+        },
+        "configuration": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Configuration",
+          "type": "string"
+        },
+        "language": {
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+          "title": "Language",
+          "type": "string"
+        },
+        "new_value": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "New Value"
+        },
+        "note": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Note",
+          "type": "string"
+        },
+        "old_value": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Old Value"
+        },
+        "reason": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "technique": {
+          "pattern": "^[a-z][a-z_]{0,28}$",
+          "title": "Technique",
+          "type": "string"
+        }
+      },
+      "required": [
+        "configuration",
+        "technique",
+        "ceiling",
+        "old_value",
+        "new_value",
+        "reason"
+      ],
+      "title": "GateCeilingChange",
       "type": "object"
     },
     "GateCleanCorpus": {
@@ -612,6 +745,13 @@
   },
   "additionalProperties": false,
   "properties": {
+    "amendments": {
+      "items": {
+        "$ref": "#/$defs/GateAmendment"
+      },
+      "title": "Amendments",
+      "type": "array"
+    },
     "arm_allowlist": {
       "$ref": "#/$defs/GateArmAllowlist"
     },

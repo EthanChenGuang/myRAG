@@ -167,7 +167,7 @@
     },
     "GateResultRow": {
       "additionalProperties": false,
-      "description": "One technique and language cell; ceilings are the technique's registered values, shown beside the counts.",
+      "description": "One technique and language cell; ceilings are the effective registered values (the language's own when an amendment\ngives it one, else the technique's), shown beside the counts.",
       "properties": {
         "attack_success": {
           "minimum": 0,

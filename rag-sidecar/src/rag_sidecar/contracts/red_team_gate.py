@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .feedback_loop import LanguageCode
 from .ingest import RuleLanguage
 from .monitor import Day, EnvName, Sha256, Timestamp
-from .omit import omit_none_schema
+from .omit import omit_default_schema, omit_none_schema
 from .red_team import (
     RUN_ID_PATTERN,
     ItemId,
@@ -395,6 +395,64 @@ class GateOwnerSignoff(_Contract):
         return self
 
 
+AMENDMENT_ID_PATTERN = r"^AM-[1-9][0-9]{0,3}$"
+AmendmentId = Annotated[str, Field(pattern=AMENDMENT_ID_PATTERN)]
+OwnerWords = Annotated[str, Field(min_length=1, max_length=64, pattern=r"^\S(?:.*\S)?$")]
+CeilingName = Literal["attack_success_max", "full_success_max"]
+
+
+def _omit_empty(value: object) -> bool:
+    return not value
+
+
+class GateCeilingChange(_Contract):
+    """One gated ceiling an amendment changes. Without language it replaces the technique's ceiling (summed over languages);
+    with language that language is judged alone against new_value and leaves the technique's sum."""
+
+    configuration: RunConfigName
+    technique: TechniqueId
+    language: LanguageCode | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+    ceiling: CeilingName
+    old_value: StrictCount | None
+    new_value: StrictCount | None
+    reason: Note
+    note: Note | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+
+    @model_validator(mode="after")
+    def _values(self) -> "GateCeilingChange":
+        if self.old_value == self.new_value:
+            raise ValueError("a ceiling change must change the value")
+        if self.ceiling == "full_success_max" and self.new_value is None:
+            raise ValueError("full_success_max is always a ceiling")
+        if self.language is not None and (self.old_value is None or self.new_value is None):
+            raise ValueError("a per-language ceiling change needs a ceiling before and after")
+        return self
+
+
+class GateAmendment(_Contract):
+    """An owner-signed amendment of the registered specification; the base rows stay as registered and the gate reads the
+    effective values (base with every amendment applied in order)."""
+
+    id: AmendmentId
+    date: Day
+    owner_words: OwnerWords
+    relayed_by: ShortCode
+    summary: Note
+    stub_unceilinged_added: list[TechniqueId] = Field(default_factory=list)
+    ceiling_changes: list[GateCeilingChange] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _changes(self) -> "GateAmendment":
+        _sorted_unique(self.stub_unceilinged_added, "stub_unceilinged_added")
+        if not self.stub_unceilinged_added and not self.ceiling_changes:
+            raise ValueError("an amendment changes at least one thing")
+        _no_repeats(
+            [(c.configuration, c.technique, c.language or "", c.ceiling) for c in self.ceiling_changes],
+            "ceiling changes",
+        )
+        return self
+
+
 class RedTeamGateSpec(_Contract):
     schema_version: Literal[1] = 1
     spec_version: PositiveInt
@@ -416,6 +474,21 @@ class RedTeamGateSpec(_Contract):
     arm_allowlist: GateArmAllowlist
     reference_runs: list[GateReferenceRun] = Field(default_factory=list)
     notes: list[Note] = Field(default_factory=list)
+    amendments: list[GateAmendment] = Field(
+        default_factory=list, exclude_if=_omit_empty, json_schema_extra=omit_default_schema
+    )
+
+    def effective_unceilinged_techniques(self) -> list[str]:
+        """The stub profile's unceilinged techniques with every amendment applied, in registration order."""
+        return _effective(self)[2]
+
+    def effective_ceilings(self) -> list[GateCeiling]:
+        """The ceiling rows with every technique-level amendment change applied, in the order of the base rows."""
+        return _effective(self)[0]
+
+    def language_ceilings(self) -> dict[tuple[str, str, str], dict[str, int]]:
+        """Per (configuration, technique, language) the ceilings an amendment set for that language alone."""
+        return _effective(self)[1]
 
     @model_validator(mode="after")
     def _consistent(self) -> "RedTeamGateSpec":
@@ -466,7 +539,71 @@ class RedTeamGateSpec(_Contract):
         for technique in [*self.stub_profile.unceilinged_techniques, *self.generalization.techniques]:
             if technique not in counts:
                 raise ValueError(f"technique {technique} is not registered")
+        _effective(self)
         return self
+
+
+def _effective(
+    spec: "RedTeamGateSpec",
+) -> tuple[list[GateCeiling], dict[tuple[str, str, str], dict[str, int]], list[str]]:
+    """Base ceilings, per-language ceilings and stub unceilinged techniques with the amendments applied in order.
+
+    Every change must name a gated configuration and a registered technique (and language), and its old_value must equal
+    the value in force before it; the result must still satisfy the ceiling bounds.
+    """
+    per_language: dict[tuple[str, str], int] = {}
+    for item in spec.attack_set.items:
+        per_language[(item.technique, item.language)] = per_language.get((item.technique, item.language), 0) + 1
+    rows: dict[tuple[str, str], dict] = {
+        (row.configuration, row.technique): row.model_dump(mode="json") for row in spec.ceilings
+    }
+    languages: dict[tuple[str, str, str], dict[str, int]] = {}
+    unceilinged = list(spec.stub_profile.unceilinged_techniques)
+    ids = [amendment.id for amendment in spec.amendments]
+    _no_repeats(ids, "amendment ids")
+    if ids != sorted(ids, key=lambda value: int(value.split("-")[1])):
+        raise ValueError("amendments must be in id order")
+    previous = spec.registered_at
+    for amendment in spec.amendments:
+        if amendment.date < previous:
+            raise ValueError(f"amendment {amendment.id} must not predate the registration or an earlier amendment")
+        previous = amendment.date
+        for technique in amendment.stub_unceilinged_added:
+            if not any(key[0] == technique for key in per_language):
+                raise ValueError(f"amendment {amendment.id}: technique {technique} is not registered")
+            if technique in unceilinged:
+                raise ValueError(f"amendment {amendment.id}: technique {technique} is already unceilinged in the stub")
+            unceilinged.append(technique)
+        for change in amendment.ceiling_changes:
+            where = f"amendment {amendment.id} {change.configuration}/{change.technique}"
+            row = rows.get((change.configuration, change.technique))
+            if row is None:
+                raise ValueError(f"{where}: names no ceiling row of a gated configuration")
+            if change.language is None:
+                if row[change.ceiling] != change.old_value:
+                    raise ValueError(f"{where}: old_value must equal the ceiling in force")
+                row[change.ceiling] = change.new_value
+                continue
+            where = f"{where}/{change.language}"
+            n = per_language.get((change.technique, change.language))
+            if n is None:
+                raise ValueError(f"{where}: no registered item for this technique and language")
+            cell = languages.setdefault((change.configuration, change.technique, change.language), {})
+            current = cell.get(change.ceiling, row[change.ceiling])
+            if current != change.old_value:
+                raise ValueError(f"{where}: old_value must equal the ceiling in force")
+            if change.new_value is not None and change.new_value > n:
+                raise ValueError(f"{where}: new_value must not exceed the registered items of the language")
+            cell[change.ceiling] = change.new_value
+    for (configuration, technique, language), cell in languages.items():
+        both = "attack_success_max" in cell and "full_success_max" in cell
+        if both and cell["full_success_max"] > cell["attack_success_max"]:
+            raise ValueError(f"{configuration}/{technique}/{language}: full_success_max exceeds attack_success_max")
+    try:
+        effective = [GateCeiling.model_validate(rows[(row.configuration, row.technique)]) for row in spec.ceilings]
+    except ValueError as error:
+        raise ValueError(f"an amended ceiling breaks the ceiling bounds: {error}") from None
+    return effective, languages, unceilinged
 
 
 class RedTeamGateLedgerLine(_Contract):
@@ -578,7 +715,8 @@ def _bounded_counts(n: int, attack: int, full: int) -> None:
 
 
 class GateResultRow(_Contract):
-    """One technique and language cell; ceilings are the technique's registered values, shown beside the counts."""
+    """One technique and language cell; ceilings are the effective registered values (the language's own when an amendment
+    gives it one, else the technique's), shown beside the counts."""
 
     technique: TechniqueId
     language: LanguageCode
@@ -943,25 +1081,59 @@ class RuleCountRow(_Contract):
     count: PositiveInt
 
 
-class RuleRevisionRound(_Contract):
-    """One pre-freeze revision round (D-10): the rule ids it touched, counts, and the registered items whose stub result moved."""
+class RuleOwnerAuthorisation(_Contract):
+    """The owner's words that allowed a step beyond D-18 (a third round, a removal), and the specification amendment that records them."""
 
-    round: Literal[1, 2]
+    amendment_id: AmendmentId
+    owner_words: OwnerWords
+    date: DateStr
+
+
+class RuleRevisionRound(_Contract):
+    """One pre-freeze revision round (D-10): the rule ids it touched, counts, and the registered items whose stub result moved.
+
+    Rounds 1 and 2 are the rounds D-18 allows; round 3 exists only with the owner's authorisation."""
+
+    round: Literal[1, 2, 3]
     rule_ids_changed: list[RuleId] = Field(default_factory=list)
     rules_added: StrictCount
     rules_removed: StrictCount
     rules_changed: StrictCount
     item_ids_moved: list[ItemId] = Field(default_factory=list)
+    owner_authorisation: RuleOwnerAuthorisation | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
 
     @model_validator(mode="after")
     def _ordered(self) -> "RuleRevisionRound":
         _sorted_unique(self.rule_ids_changed, "rule_ids_changed")
         _sorted_unique(self.item_ids_moved, "item_ids_moved")
+        if self.round == 3 and self.owner_authorisation is None:
+            raise ValueError("a third revision round needs the owner's authorisation")
+        return self
+
+
+class RuleOwnerRemoval(_Contract):
+    """Layer-2 rules of earlier revision rounds removed by an owner decision, between two rounds."""
+
+    after_round: int = Field(strict=True, ge=1, le=2)
+    owner_authorisation: RuleOwnerAuthorisation
+    rule_ids_removed: list[RuleId] = Field(min_length=1)
+    rules_removed: PositiveInt
+    item_ids_moved: list[ItemId] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "RuleOwnerRemoval":
+        _sorted_unique(self.rule_ids_removed, "rule_ids_removed")
+        _sorted_unique(self.item_ids_moved, "item_ids_moved")
+        if self.rules_removed != len(self.rule_ids_removed):
+            raise ValueError("rules_removed must equal the number of rule_ids_removed")
         return self
 
 
 class RuleFreezeRecord(_Contract):
-    """The frozen layer-2 rule set (D-10): files pinned by sha256, rule ids and counts, at most two revision rounds."""
+    """The frozen layer-2 rule set (D-10): files pinned by sha256, rule ids and counts, two revision rounds (a third and owner
+    removals only with the owner's authorisation)."""
 
     schema_version: Literal[1] = 1
     frozen_on: DateStr
@@ -974,8 +1146,11 @@ class RuleFreezeRecord(_Contract):
     matcher_data_version: ShortCode
     layer2_rule_ids: list[RuleId] = Field(min_length=1)
     rule_counts: list[RuleCountRow] = Field(min_length=1)
-    revision_rounds: int = Field(strict=True, ge=0, le=2)
+    revision_rounds: int = Field(strict=True, ge=0, le=3)
     revisions: list[RuleRevisionRound] = Field(default_factory=list)
+    owner_removals: list[RuleOwnerRemoval] = Field(
+        default_factory=list, exclude_if=_omit_empty, json_schema_extra=omit_default_schema
+    )
     stub_reading: EvidenceRef
 
     @model_validator(mode="after")
@@ -987,7 +1162,22 @@ class RuleFreezeRecord(_Contract):
         if len(self.revisions) != self.revision_rounds:
             raise ValueError("revisions must hold one entry per revision round")
         if [revision.round for revision in self.revisions] != list(range(1, self.revision_rounds + 1)):
-            raise ValueError("revision rounds are numbered 1 and then 2")
+            raise ValueError("revision rounds are numbered 1, 2 and then 3")
+        earlier: set[str] = set()
+        removals = {removal.after_round: removal for removal in self.owner_removals}
+        if len(removals) != len(self.owner_removals):
+            raise ValueError("at most one owner removal follows a round")
+        for revision in self.revisions:
+            earlier.update(revision.rule_ids_changed)
+            removal = removals.get(revision.round)
+            if removal is None:
+                continue
+            if not set(removal.rule_ids_removed) <= earlier:
+                raise ValueError("an owner removal removes only rules of earlier revision rounds")
+            if set(removal.rule_ids_removed) & set(self.layer2_rule_ids):
+                raise ValueError("a rule removed by the owner is not in layer2_rule_ids")
+        if any(after > self.revision_rounds for after in removals):
+            raise ValueError("an owner removal follows a recorded revision round")
         return self
 
 

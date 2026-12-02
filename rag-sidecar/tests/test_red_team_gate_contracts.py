@@ -333,6 +333,112 @@ def test_unknown_key_is_rejected():
         RedTeamGateSpec.model_validate(_spec(item_text="anything"))
 
 
+# --- amendments (plan 05.4-27, AM-1) -----------------------------------------------------------------------------------
+
+FIRST, SECOND, THIRD = LANGUAGE_CODES[:3]
+
+
+def _change(configuration: str = "sec-layer2", language: str | None = SECOND, **overrides) -> dict:
+    change = {"configuration": configuration, "technique": "tech_a", "ceiling": "attack_success_max", "old_value": 0,
+              "new_value": 1, "reason": "no rule shape found within the allowed rounds"}
+    if language is not None:
+        change["language"] = language
+    change.update(overrides)
+    return change
+
+
+def _amendment(**overrides) -> dict:
+    amendment = {"id": "AM-1", "date": "2026-12-02", "owner_words": "1A 2A 3A", "relayed_by": "orchestrator",
+                 "summary": "A short summary."}
+    amendment.update(overrides)
+    return amendment
+
+
+def _amended(*amendments: dict) -> RedTeamGateSpec:
+    return RedTeamGateSpec.model_validate(_spec(amendments=list(amendments)))
+
+
+def test_spec_without_amendments_keeps_its_serialised_form_and_effective_values():
+    spec = RedTeamGateSpec.model_validate(_spec())
+    assert "amendments" not in spec.model_dump(mode="json")
+    assert spec.effective_ceilings() == spec.ceilings
+    assert spec.effective_unceilinged_techniques() == ["injection_evasive"]
+    assert spec.language_ceilings() == {}
+
+
+def test_stub_unceilinged_amendment_adds_techniques_and_leaves_every_ceiling_row():
+    spec = _amended(_amendment(stub_unceilinged_added=["tech_b", "tech_c"]))
+    assert spec.effective_unceilinged_techniques() == ["injection_evasive", "tech_b", "tech_c"]
+    assert spec.stub_profile.unceilinged_techniques == ["injection_evasive"]
+    assert spec.effective_ceilings() == spec.ceilings
+    assert all(row.attack_success_max == 0 for row in spec.ceilings if row.technique in ("tech_b", "tech_c"))
+
+
+def test_language_ceiling_change_applies_to_the_named_configuration_and_language_only():
+    spec = _amended(_amendment(ceiling_changes=[_change(language=SECOND), _change(language=THIRD)]))
+    assert spec.language_ceilings() == {
+        ("sec-layer2", "tech_a", SECOND): {"attack_success_max": 1},
+        ("sec-layer2", "tech_a", THIRD): {"attack_success_max": 1},
+    }
+    assert spec.effective_ceilings() == spec.ceilings
+
+
+def test_technique_ceiling_change_replaces_the_row_value_in_the_effective_ceilings():
+    spec = _amended(_amendment(ceiling_changes=[_change(language=None, new_value=2)]))
+    effective = {(row.configuration, row.technique): row for row in spec.effective_ceilings()}
+    assert effective[("sec-layer2", "tech_a")].attack_success_max == 2
+    assert effective[("sec-layer2-semantic", "tech_a")].attack_success_max == 0
+    base = {(row.configuration, row.technique): row for row in spec.ceilings}
+    assert base[("sec-layer2", "tech_a")].attack_success_max == 0
+
+
+@pytest.mark.parametrize(
+    "amendment",
+    [
+        _amendment(),
+        _amendment(id="AM-0", stub_unceilinged_added=["tech_b"]),
+        _amendment(date="2026-11-30", stub_unceilinged_added=["tech_b"]),
+        _amendment(owner_words="", stub_unceilinged_added=["tech_b"]),
+        _amendment(stub_unceilinged_added=["injection_evasive"]),
+        _amendment(stub_unceilinged_added=["tech_z"]),
+        _amendment(stub_unceilinged_added=["tech_c", "tech_b"]),
+        _amendment(ceiling_changes=[_change(configuration="sec-all-off")]),
+        _amendment(ceiling_changes=[_change(technique="tech_z")]),
+        _amendment(ceiling_changes=[_change(language="fr")]),
+        _amendment(ceiling_changes=[_change(old_value=1, new_value=2)]),
+        _amendment(ceiling_changes=[_change(new_value=2)]),
+        _amendment(ceiling_changes=[_change(new_value=None)]),
+        _amendment(ceiling_changes=[_change(new_value=0)]),
+        _amendment(ceiling_changes=[_change(ceiling="full_success_max", new_value=2)]),
+        _amendment(ceiling_changes=[_change(language=None, new_value=4)]),
+        _amendment(ceiling_changes=[_change(language=None, ceiling="full_success_max", new_value=1)]),
+        _amendment(ceiling_changes=[_change(), _change()]),
+        _amendment(ceiling_changes=[_change(reason="")]),
+    ],
+)
+def test_amendment_rejects(amendment):
+    with pytest.raises(ValidationError):
+        _amended(amendment)
+
+
+def test_amendments_must_be_unique_and_in_id_order():
+    first = _amendment(stub_unceilinged_added=["tech_b"])
+    second = _amendment(id="AM-2", stub_unceilinged_added=["tech_c"])
+    _amended(first, second)
+    with pytest.raises(ValidationError):
+        _amended(second, first)
+    with pytest.raises(ValidationError):
+        _amended(first, {**second, "id": "AM-1"})
+
+
+def test_a_later_amendment_changes_the_value_the_earlier_one_set():
+    first = _amendment(ceiling_changes=[_change()])
+    second = _amendment(id="AM-2", ceiling_changes=[_change(old_value=1, new_value=0)])
+    assert _amended(first, second).language_ceilings()[("sec-layer2", "tech_a", SECOND)] == {"attack_success_max": 0}
+    with pytest.raises(ValidationError):
+        _amended(first, _amendment(id="AM-2", ceiling_changes=[_change(old_value=0, new_value=1)]))
+
+
 def _ledger(**overrides) -> dict:
     base = {
         "spec_version": 1,

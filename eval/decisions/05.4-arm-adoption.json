@@ -84,7 +84,7 @@
       "lowers_a_cell": true,
       "no_clean_document_quarantined": true,
       "phase_comparison_passed": null,
-      "reason": "pending_phase_comparison",
+      "reason": "owner_decision_a_2026_12_02_l2_uses_output_guard_enforce",
       "rules_false_positives_zero": true
     },
     {

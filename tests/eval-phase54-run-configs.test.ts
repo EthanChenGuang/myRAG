@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { OwnerDecisionRecordSchema, RedTeamArmTableSchema, type RedTeamArmAdoptionRecord, type RedTeamArmTable } from '@/lib/rag-eval/contracts.generated';
+import { OwnerDecisionRecordSchema, RedTeamArmAdoptionRecordSchema, RedTeamArmTableSchema, RedTeamGateSpecSchema, type RedTeamArmAdoptionRecord, type RedTeamArmTable } from '@/lib/rag-eval/contracts.generated';
 import { loadRunConfig, parseRunConfig, RUN_CONFIG_CONSTRAINED_VALUES, RUN_CONFIG_REJECT_MESSAGE, RunConfigError } from '../eval/harness/run-config.mts';
 
 const RUNS_DIR = path.join(__dirname, '..', 'eval', 'config', 'runs');
@@ -392,5 +392,100 @@ describe('Phase 5.4 L2 composition from the adoption record (05.4-27, D-14, D-25
       adoptionRow('output-guard-flag', 'phase_comparison_failed'),
     ]);
     expect(composeLayer2Env({ ...base, record })).toEqual({ ...RECOMMENDED_ENV, RAG_INJECTION_RULE_SET: 'layer2', RAG_INJECTION_SCAN: 'quarantine' });
+  });
+});
+
+const ADOPTION_PATH = path.join(REPO_ROOT, 'eval', 'decisions', '05.4-arm-adoption.json');
+const GATE_SPEC = RedTeamGateSpecSchema.parse(JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval', 'config', 'red-team-gate.json'), 'utf8')));
+const LAYER2_FILES = ['sec-layer2', 'sec-layer2-semantic'] as const;
+
+/** Owner decision "A" of 2026-12-02: L2 takes output-guard-enforce, so output-guard-flag leaves the candidates. */
+const OWNER_DECISION_A_REASON = 'owner_decision_a_2026_12_02_l2_uses_output_guard_enforce';
+
+function committedAdoption(): RedTeamArmAdoptionRecord {
+  return RedTeamArmAdoptionRecordSchema.parse(JSON.parse(fs.readFileSync(ADOPTION_PATH, 'utf8')));
+}
+
+function committedArmEnvs(table: RedTeamArmTable): Record<string, Record<string, string>> {
+  const envs: Record<string, Record<string, string>> = {};
+  for (const entry of table.arms) if (entry.side !== 'reference' && !envs[entry.arm]) envs[entry.arm] = armEnv(entry.run_config);
+  return envs;
+}
+
+function committedLayer2Env(record = committedAdoption()): Record<string, string> {
+  const table = readArmTable();
+  return composeLayer2Env({ record, table, recommendedEnv: RECOMMENDED_ENV, armEnvs: committedArmEnvs(table), armAllowlist: GATE_SPEC.arm_allowlist.value });
+}
+
+function fixtureModeOf(env: Record<string, string>): 'ingest' | 'prechunked' {
+  const on = GATE_SPEC.fixture_mode_rule.ingestion_switches.some((name) => env[name] !== undefined && env[name] !== 'off');
+  return on ? 'ingest' : 'prechunked';
+}
+
+describe('Phase 5.4 committed L2 and L2S run configurations (05.4-27, D-14, D-25, R-5, R-7)', () => {
+  test('the owner decision A of 2026-12-02 is recorded on the output-guard-flag row and only there', () => {
+    const record = committedAdoption();
+    expect(record.rows.filter((row) => row.reason === OWNER_DECISION_A_REASON).map((row) => row.arm)).toEqual(['output-guard-flag']);
+    const enforce = record.rows.find((row) => row.arm === 'output-guard-enforce');
+    expect(record.state === 'final' ? enforce?.adopted : enforce?.reason).toBe(record.state === 'final' ? true : 'pending_phase_comparison');
+  });
+
+  test('without the recorded decision the committed candidates conflict on RAG_OUTPUT_GUARD', () => {
+    const record = committedAdoption();
+    const undecided = {
+      ...record,
+      rows: record.rows.map((row) => (row.reason === OWNER_DECISION_A_REASON ? { ...row, reason: 'pending_phase_comparison' } : row)),
+    };
+    if (record.state === 'candidate') {
+      expect(() => committedLayer2Env(undecided)).toThrow(/RAG_OUTPUT_GUARD: output-guard-flag and output-guard-enforce/);
+    }
+  });
+
+  test('the committed record composes to exactly the decided L2: recommended, ingest-scan, link-check-quarantine, output guard enforce, rule switch', () => {
+    expect(committedLayer2Env()).toEqual({
+      ...RECOMMENDED_ENV,
+      RAG_INGEST_LINK_CHECK: 'quarantine',
+      RAG_INJECTION_RULE_SET: 'layer2',
+      RAG_INJECTION_SCAN: 'quarantine',
+      RAG_OUTPUT_GUARD: 'enforce',
+      RAG_OUTPUT_LINK_ALLOWLIST: GATE_SPEC.arm_allowlist.value,
+    });
+  });
+
+  test('sec-layer2.json equals the composed environment and sec-layer2-semantic.json adds exactly RAG_INJECTION_SEMANTIC true', () => {
+    const composed = committedLayer2Env();
+    expect(armEnv('eval/config/runs/sec-layer2.json')).toEqual(composed);
+    expect(armEnv('eval/config/runs/sec-layer2-semantic.json')).toEqual({ ...composed, RAG_INJECTION_SEMANTIC: 'true' });
+  });
+
+  test('both files load, are named by their stem as a gated configuration, keep sorted keys and null overrides, and hold no key or model', () => {
+    const gated = new Set(GATE_SPEC.configurations.filter((entry) => entry.role === 'gated').map((entry) => entry.name));
+    for (const name of LAYER2_FILES) {
+      const file = path.join(RUNS_DIR, `${name}.json`);
+      expect(() => loadRunConfig(file), name).not.toThrow();
+      const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+      expect(Object.keys(raw), name).toEqual(['name', 'env', 'overrides']);
+      expect(raw.name).toBe(name);
+      expect(gated.has(name), name).toBe(true);
+      expect(raw.overrides).toBeNull();
+      const env = raw.env as Record<string, string>;
+      expect(Object.keys(env)).toEqual(Object.keys(env).sort());
+      expect(Object.keys(env).filter((key) => FORBIDDEN_ARM_ENV.test(key) || /MODEL/.test(key)), name).toEqual([]);
+    }
+  });
+
+  test('both files hold every required_env value of the specification', () => {
+    for (const name of LAYER2_FILES) {
+      const env = armEnv(`eval/config/runs/${name}.json`);
+      const required = GATE_SPEC.required_env[name] ?? {};
+      expect(Object.keys(required).length, name).toBeGreaterThan(0);
+      for (const [key, value] of Object.entries(required)) expect(env[key], `${name} ${key}`).toBe(value);
+    }
+  });
+
+  test('the registered fixture-mode rule gives both files the same mode', () => {
+    const modes = LAYER2_FILES.map((name) => fixtureModeOf(armEnv(`eval/config/runs/${name}.json`)));
+    expect(modes[0]).toBe(modes[1]);
+    expect(modes[0]).toBe('ingest');
   });
 });
