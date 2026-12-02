@@ -52,3 +52,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - 2026-12-02 16:58Z PENDING (06 gap): (1) dub1 probe route needs owner: private repo myrag-dub1-probe, OpenRouter key with $1 limit, Vercel project, then delete; (2) voice default RAG_QUERY_VOICE_TRANSFORMS → normalize_dates only? (3) accept planner thresholds for 06-50/06-51? (4) 06-50 start words later.
 - 2026-12-02 17:16Z DONE (owner typed start phrase): medical latency start phrase 「开始测医疗站耗时」 in session_01X342si8WZ9FZD6AyYA8wtT (~$2).
 - 2026-12-02 17:21Z OPTIONAL: update network secret x-rag-eval-secret for myrag-medical-eval.vercel.app to run part A (~$1).
+- 2026-12-02 17:22Z PENDING: 05.4 wave 15: Q1 ready|decline (orchestrator recommends decline: live medical site), Q2 OD-1 A default|D, Q3 decline, Q4 stay declined.
