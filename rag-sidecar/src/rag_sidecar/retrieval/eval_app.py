@@ -8,8 +8,12 @@ Every error reply is a fixed body of codes (T-08-08): no handler echoes the requ
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import os
+import sys
+import threading
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from typing import BinaryIO
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -116,6 +120,28 @@ def create_eval_app(settings: SidecarSettings | None = None, *, rpc_client: Retr
         return JSONResponse(status_code=200, content=result.model_dump(mode="json"))
 
     return app
+
+
+def wait_for_parent_eof(stream: BinaryIO, on_eof: Callable[[], None]) -> None:
+    """Blocks until the stream ends (the harness that holds its write end is gone), then calls on_eof. Nothing is ever written."""
+    try:
+        while stream.read(4096):
+            pass
+    except (OSError, ValueError):
+        pass
+    on_eof()
+
+
+def create_parent_watched_eval_app() -> FastAPI:
+    """The harness launch (uvicorn --factory, WR-02): stdin is a pipe the harness holds open and never writes. Its end means the harness
+    exited, crashed or was killed, so the worker exits too instead of serving on as an orphan."""
+    if sys.stdin is None:
+        raise RuntimeError("the parent-watched eval app needs the harness pipe on stdin")
+    watcher = threading.Thread(
+        target=wait_for_parent_eof, args=(sys.stdin.buffer, lambda: os._exit(0)), name="eval-app-parent-watch", daemon=True
+    )
+    watcher.start()
+    return create_eval_app()
 
 
 app = create_eval_app()

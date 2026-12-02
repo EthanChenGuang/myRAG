@@ -16,6 +16,7 @@ const HEALTH_POLL_MS = 100;
 const HEALTH_DEADLINE_MS = 30_000;
 const STDERR_TAIL_CHARS = 2_000;
 const RETRIEVE_CORE_PATH = '/v1/eval/retrieve-core';
+const GUARDED_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
 /** The accounting file of a --python-retrieval run, written beside traces.jsonl; counts only. */
 export const PYTHON_RETRIEVAL_ACCOUNTING_FILE = 'python-retrieval.json';
@@ -137,7 +138,8 @@ export async function startPythonRetrievalWorker(options: {
       ...launch.argsPrefix,
       '-m',
       'uvicorn',
-      'rag_sidecar.retrieval.eval_app:app',
+      'rag_sidecar.retrieval.eval_app:create_parent_watched_eval_app',
+      '--factory',
       '--host',
       '127.0.0.1',
       '--port',
@@ -146,8 +148,10 @@ export async function startPythonRetrievalWorker(options: {
       'warning',
       '--no-access-log',
     ],
-    { cwd: launch.cwd, env: childEnv as NodeJS.ProcessEnv, stdio: ['ignore', 'ignore', 'pipe'], detached: true },
+    // stdin is the parent-death pipe (WR-02): never written; the worker exits when it ends, which also covers a SIGKILLed harness.
+    { cwd: launch.cwd, env: childEnv as NodeJS.ProcessEnv, stdio: ['pipe', 'ignore', 'pipe'], detached: true },
   );
+  child.stdin?.on('error', () => undefined);
 
   let stderrTail = '';
   child.stderr?.setEncoding('utf8');
@@ -155,13 +159,33 @@ export async function startPythonRetrievalWorker(options: {
     stderrTail = (stderrTail + chunk).slice(-STDERR_TAIL_CHARS);
   });
   let exited = false;
+  // WR-02: the worker runs in its own process group, so a terminal's Ctrl-C and a crash or process.exit of the harness never reach
+  // it; these guards kill the whole group first. They are removed once the worker is closed or gone.
+  const onProcessExit = (): void => {
+    if (!exited) killTree(child);
+  };
+  const onSignal = (signal: NodeJS.Signals): void => {
+    onProcessExit();
+    removeGuards();
+    // Nobody else handles the signal: re-raise it, so the harness ends as it would have without the guard.
+    if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
+  };
+  const removeGuards = (): void => {
+    process.off('exit', onProcessExit);
+    for (const signal of GUARDED_SIGNALS) process.off(signal, onSignal);
+  };
+  process.on('exit', onProcessExit);
+  for (const signal of GUARDED_SIGNALS) process.on(signal, onSignal);
+
   const exit = new Promise<void>((resolve) => {
     child.once('exit', () => {
       exited = true;
+      removeGuards();
       resolve();
     });
     child.once('error', () => {
       exited = true;
+      removeGuards();
       resolve();
     });
   });
@@ -169,7 +193,9 @@ export async function startPythonRetrievalWorker(options: {
   const url = `http://127.0.0.1:${port}`;
   const close = async (): Promise<void> => {
     if (!exited) killTree(child);
+    removeGuards();
     await exit;
+    child.stdin?.destroy();
   };
 
   const deadline = Date.now() + HEALTH_DEADLINE_MS;

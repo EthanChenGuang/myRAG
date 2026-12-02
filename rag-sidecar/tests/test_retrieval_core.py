@@ -147,6 +147,61 @@ def test_retrieval_core_eval_app_imports_and_builds_without_environment():
     assert result.stdout.strip() == "ok"
 
 
+def test_retrieval_core_parent_eof_calls_on_eof_once_the_stream_ends():
+    import io
+
+    from rag_sidecar.retrieval.eval_app import wait_for_parent_eof
+
+    ended: list[bool] = []
+    wait_for_parent_eof(io.BytesIO(b""), lambda: ended.append(True))
+    assert ended == [True]
+
+
+def test_retrieval_core_parent_watched_app_exits_when_the_harness_pipe_closes():
+    # WR-02: the harness holds stdin open and never writes; its end (exit, crash, SIGKILL) must end the worker.
+    script = (
+        "import time\n"
+        "from rag_sidecar.retrieval.eval_app import create_parent_watched_eval_app\n"
+        "create_parent_watched_eval_app()\n"
+        "print('ready', flush=True)\n"
+        "time.sleep(60)\n"
+        "print('outlived', flush=True)\n"
+    )
+    child = subprocess.Popen(
+        [sys.executable, "-I", "-c", script],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env={"PYTHONPATH": str(SRC)},
+    )
+    try:
+        assert child.stdout is not None and child.stdin is not None
+        assert child.stdout.readline().strip() == "ready"
+        assert child.poll() is None
+        child.stdin.close()
+        assert child.wait(timeout=15) == 0
+        assert child.stdout.read() == ""
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+
+
+def test_retrieval_core_parent_watched_app_refuses_to_start_without_stdin():
+    script = (
+        "import sys\n"
+        "sys.stdin = None\n"
+        "from rag_sidecar.retrieval.eval_app import create_parent_watched_eval_app\n"
+        "create_parent_watched_eval_app()\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", script], capture_output=True, text=True, env={"PYTHONPATH": str(SRC)}, check=False, timeout=60
+    )
+    assert result.returncode != 0
+    assert "harness pipe" in result.stderr
+
+
 def _drive(app, calls):
     async def run():
         transport = httpx.ASGITransport(app=app)
