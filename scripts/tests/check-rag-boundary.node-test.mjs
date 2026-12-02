@@ -1309,6 +1309,59 @@ test('python-retrieval-rpc: the two RPC clients pass, and Python files are scann
   );
 });
 
+test('python-retrieval-rpc (stage-2 WR-04): an HTTP client import under retrieval/ outside rpc_client.py is flagged', () => {
+  const lines = [
+    'import httpx',
+    'import os, httpx',
+    'from httpx import AsyncClient',
+    'import requests',
+    'from requests.adapters import HTTPAdapter',
+    'import urllib.request',
+    'from urllib.parse import urljoin',
+    'import urllib3',
+    'import aiohttp',
+    'from aiohttp import ClientSession',
+    'import http.client',
+    'from http import client',
+    'httpx = __import__("httpx")',
+    'client = importlib.import_module("aiohttp")',
+  ];
+  for (const line of lines) {
+    assert.deepEqual(onlyRule({ [`${PY_ROOT}/retrieval/core.py`]: `${line}\n` }, 'python-retrieval-rpc'), [`${PY_ROOT}/retrieval/core.py:python-retrieval-rpc`], line);
+  }
+  assert.deepEqual(onlyRule({ [`${PY_ROOT}/retrieval/eval_app.py`]: 'import httpx\n' }, 'python-retrieval-rpc'), [
+    `${PY_ROOT}/retrieval/eval_app.py:python-retrieval-rpc`,
+  ]);
+  assert.deepEqual(
+    onlyRule(
+      { [`${PY_ROOT}/retrieval/rpc_client.py`]: 'import httpx\nfrom urllib.parse import urljoin\n', [`${PY_ROOT}/ingest/other_client.py`]: 'import httpx\n' },
+      'python-retrieval-rpc',
+    ),
+    [],
+  );
+});
+
+test('python-retrieval-rpc (stage-2 WR-04): another Supabase client module, the storage or auth API, or a split path under retrieval/ is flagged', () => {
+  const core = `${PY_ROOT}/retrieval/core.py`;
+  const flagged = [
+    [core, 'from rag_sidecar.ingest.storage_client import StorageClient'],
+    [core, 'from rag_sidecar.ingest import ledger_client'],
+    [core, 'URL = f"{base}/storage/v1/object/rag-originals/x"'],
+    [core, 'URL = base + "/auth/v1/admin/users"'],
+    [`${PY_ROOT}/retrieval/rpc_client.py`, 'URL = urljoin(base, "storage/v1/object/x")'],
+    [core, 'URL = urljoin(base, "rest/v1/rpc/x")'],
+    [core, 'URL = base + "/rest/v1" + "/rpc/x"'],
+    [core, 'URL = "/rest/" "v1/rpc/hybrid_search_chunks"'],
+    [core, 'URL = base + "/storage" + "/v1/object/x"'],
+    [core, "URL = base + 'auth/' + 'v1/admin/users'"],
+  ];
+  for (const [rel, line] of flagged) {
+    assert.deepEqual(onlyRule({ [rel]: `${line}\n` }, 'python-retrieval-rpc'), [`${rel}:python-retrieval-rpc`], line);
+  }
+  const storage = 'url = f"{self._base_url}/storage/v1/object/{bucket}/{path}"\n';
+  assert.deepEqual(onlyRule({ [`${PY_ROOT}/ingest/storage_client.py`]: storage }, 'python-retrieval-rpc'), []);
+});
+
 test('per-rule scan trees: only python-retrieval-rpc declares its own roots and extensions, and .py is not a global extension', () => {
   assert.ok(!boundary.SCAN_EXTENSIONS.has('.py'));
   const own = RULES.filter((r) => r.roots !== undefined || r.extensions !== undefined);

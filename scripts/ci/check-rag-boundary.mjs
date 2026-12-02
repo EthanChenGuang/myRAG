@@ -523,7 +523,40 @@ const RETRIEVE_TOKEN_SECRET_EXEMPT_ALLOWLISTED = ['tests/', SELF_TEST_DIR];
 const RETRIEVE_TOKEN_MINT_EXEMPT_ALLOWLISTED = ['tests/', SELF_TEST_DIR];
 export const PYTHON_SIDECAR_ROOT = 'rag-sidecar/src/rag_sidecar';
 export const PYTHON_RPC_CLIENTS = [`${PYTHON_SIDECAR_ROOT}/ingest/ledger_client.py`, `${PYTHON_SIDECAR_ROOT}/retrieval/rpc_client.py`];
-const POSTGREST_PREFIX_RE = /\/rest\/v1\//g;
+// Stage-2 WR-04: rest/v1 with no surrounding slash (urljoin(base, "rest/v1/..."), base + "/rest/v1" + ...). Under retrieval/ also: only
+// rpc_client.py imports an HTTP client, no module imports another Supabase client module or names the storage or auth API, and outside
+// rpc_client.py no string literal is a bare rest, storage or auth path segment ("/rest/" "v1/..."). The pytest twin is
+// rag-sidecar/tests/test_retrieval_boundary.py. Limit: a textual scan; a path built from finer pieces ("/re" "st/v1", a join, chr() or
+// decoded bytes), an HTTP client reached through a module outside these names, or a client object passed in is not detected.
+const POSTGREST_PREFIX_RE = /rest\/v1/g;
+const PYTHON_RETRIEVAL_DIR = `${PYTHON_SIDECAR_ROOT}/retrieval/`;
+const PYTHON_RETRIEVAL_HTTP_MODULE = `${PYTHON_RETRIEVAL_DIR}rpc_client.py`;
+const PY_HTTP_CLIENTS = String.raw`(?:httpx|requests|urllib3?|aiohttp|http\.client)`;
+const PY_HTTP_CLIENT_IMPORT_RE = new RegExp(
+  [
+    String.raw`^[ \t]*import[ \t]+[^\n#]*\b${PY_HTTP_CLIENTS}\b`,
+    String.raw`^[ \t]*from[ \t]+${PY_HTTP_CLIENTS}\b[\w.]*[ \t]+import\b`,
+    String.raw`^[ \t]*from[ \t]+http[ \t]+import[ \t]+[^\n#]*\bclient\b`,
+    String.raw`\b(?:__import__|import_module)\s*\(\s*['"]${PY_HTTP_CLIENTS}\b`,
+  ].join('|'),
+  'gm',
+);
+const PY_SUPABASE_CLIENT_MODULE_RE = /\b(?:ledger_client|storage_client)\b/g;
+const PY_STORAGE_AUTH_PATH_RE = /(?:storage|auth)\/v1/g;
+const PY_PATH_SEGMENT_LITERAL_RE = /["'](?:\/(?:rest|storage|auth)\/?|(?:rest|storage|auth)\/)["']/g;
+
+function findPythonDatabaseReach(text, rel) {
+  const out = PYTHON_RPC_CLIENTS.includes(rel) ? [] : regexMatches(POSTGREST_PREFIX_RE, text);
+  if (!rel.startsWith(PYTHON_RETRIEVAL_DIR)) return out;
+  const tag = (message) => (m) => ({ index: m.index, message: `${message}: ${m.message}` });
+  if (rel !== PYTHON_RETRIEVAL_HTTP_MODULE) {
+    out.push(...regexMatches(PY_HTTP_CLIENT_IMPORT_RE, text).map(tag('HTTP client import outside rpc_client.py')));
+    out.push(...regexMatches(PY_PATH_SEGMENT_LITERAL_RE, text).map(tag('API path segment literal')));
+  }
+  out.push(...regexMatches(PY_SUPABASE_CLIENT_MODULE_RE, text).map(tag('another Supabase client module')));
+  out.push(...regexMatches(PY_STORAGE_AUTH_PATH_RE, text).map(tag('storage or auth API path')));
+  return out;
+}
 const notUnder = (prefixes) => (rel) => !prefixes.some((p) => pathMatches(rel, p));
 
 const isRetrieveTokenSpec = (rel, spec) => RETRIEVE_TOKEN_SPEC_RE.test(specBase(resolveSpec(rel, spec) ?? spec));
@@ -877,11 +910,11 @@ export const RULES = [
   },
   {
     id: 'python-retrieval-rpc',
-    description: `PostgREST path under ${PYTHON_SIDECAR_ROOT} outside its two RPC clients (D-18)`,
+    description: `PostgREST path under ${PYTHON_SIDECAR_ROOT} outside its two RPC clients, or another database channel under retrieval/ (D-18)`,
     roots: [PYTHON_SIDECAR_ROOT],
     extensions: new Set(['.py']),
-    appliesTo: (rel) => !PYTHON_RPC_CLIENTS.includes(rel),
-    find: (text) => regexMatches(POSTGREST_PREFIX_RE, text),
+    appliesTo: everywhere,
+    find: findPythonDatabaseReach,
   },
 ];
 

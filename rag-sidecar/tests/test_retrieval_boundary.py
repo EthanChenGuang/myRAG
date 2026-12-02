@@ -3,6 +3,14 @@
 The database is reached through the two RPC client modules only; under `retrieval/` only `token.py` uses `hmac`; the eval worker is
 referenced by no other module (so `main.py` cannot serve it); no module under `retrieval/` reads the environment, settings come
 through `SidecarSettings`.
+
+Stage-2 WR-04 adds structural checks under `retrieval/`: only `rpc_client.py` imports an HTTP client (httpx, requests, urllib,
+urllib3, aiohttp, http.client, also through __import__ or import_module), no module imports another Supabase client module
+(`ingest/ledger_client.py`, `ingest/storage_client.py`), no module names the storage or auth API (`storage/v1`, `auth/v1`), and
+outside `rpc_client.py` no string literal is a bare `rest`, `storage` or `auth` path segment ("/rest/", "storage/", "/auth").
+The PostgREST check matches `rest/v1` with no surrounding slash. Limit: the scan reads text, so a path built from finer pieces
+("/re" "st/v1", "/".join(["rest", "v1"]), chr() or decoded bytes), an HTTP client reached through a module outside these names,
+or a client object passed in from elsewhere is not detected; review catches those.
 """
 
 from __future__ import annotations
@@ -23,7 +31,19 @@ HMAC_MODULES = frozenset({"retrieval/token.py"})
 EVAL_APP_MODULE = "retrieval/eval_app.py"
 RETRIEVAL_DIR = "retrieval/"
 
-POSTGREST_PREFIX = "/rest/v1/"
+POSTGREST_PREFIX = "rest/v1"
+HTTP_CLIENT_MODULES = frozenset({"retrieval/rpc_client.py"})
+_HTTP_CLIENTS = r"(?:httpx|requests|urllib3?|aiohttp|http\.client)"
+HTTP_CLIENT_IMPORT_RE = re.compile(
+    rf"^[ \t]*import[ \t]+[^\n#]*\b{_HTTP_CLIENTS}\b"
+    rf"|^[ \t]*from[ \t]+{_HTTP_CLIENTS}\b[\w.]*[ \t]+import\b"
+    r"|^[ \t]*from[ \t]+http[ \t]+import[ \t]+[^\n#]*\bclient\b"
+    rf"|\b(?:__import__|import_module)\s*\(\s*['\"]{_HTTP_CLIENTS}\b",
+    re.MULTILINE,
+)
+SUPABASE_CLIENT_MODULE_RE = re.compile(r"\b(?:ledger_client|storage_client)\b")
+STORAGE_AUTH_PATH_RE = re.compile(r"(?:storage|auth)/v1")
+PATH_SEGMENT_LITERAL_RE = re.compile(r"""["'](?:/(?:rest|storage|auth)/?|(?:rest|storage|auth)/)["']""")
 HMAC_RE = re.compile(r"\bhmac\b|\bcompare_digest\b")
 EVAL_APP_RE = re.compile(r"eval_app\b")
 ENV_READ_RE = re.compile(
@@ -43,6 +63,14 @@ def scan_retrieval_boundary(root: Path) -> list[str]:
 
         if POSTGREST_PREFIX in text and rel not in RPC_CLIENTS:
             violations.append(f"{rel}: {POSTGREST_PREFIX} only allowed in {', '.join(sorted(RPC_CLIENTS))}")
+        if in_retrieval and rel not in HTTP_CLIENT_MODULES and HTTP_CLIENT_IMPORT_RE.search(text):
+            violations.append(f"{rel}: HTTP client import under {RETRIEVAL_DIR} only allowed in {', '.join(sorted(HTTP_CLIENT_MODULES))}")
+        if in_retrieval and SUPABASE_CLIENT_MODULE_RE.search(text):
+            violations.append(f"{rel}: another Supabase client module under {RETRIEVAL_DIR}; the database is reached through rpc_client.py")
+        if in_retrieval and STORAGE_AUTH_PATH_RE.search(text):
+            violations.append(f"{rel}: storage or auth API path under {RETRIEVAL_DIR}")
+        if in_retrieval and rel not in HTTP_CLIENT_MODULES and PATH_SEGMENT_LITERAL_RE.search(text):
+            violations.append(f"{rel}: API path segment literal under {RETRIEVAL_DIR} (a split rest, storage or auth path)")
         if in_retrieval and rel not in HMAC_MODULES and HMAC_RE.search(text):
             violations.append(f"{rel}: hmac under {RETRIEVAL_DIR} only allowed in {', '.join(sorted(HMAC_MODULES))}")
         if rel != EVAL_APP_MODULE and EVAL_APP_RE.search(text):
@@ -113,6 +141,115 @@ def test_environment_read_under_retrieval_is_reported(line: str):
 def test_allow_lists_are_the_declared_modules():
     assert RPC_CLIENTS == frozenset({"ingest/ledger_client.py", "retrieval/rpc_client.py"})
     assert HMAC_MODULES == frozenset({"retrieval/token.py"})
+    assert HTTP_CLIENT_MODULES == frozenset({"retrieval/rpc_client.py"})
     assert (SIDECAR_SRC / EVAL_APP_MODULE).is_file()
     for rel in sorted(RPC_CLIENTS):
         assert POSTGREST_PREFIX in (SIDECAR_SRC / rel).read_text(encoding="utf-8"), rel
+
+
+# --- Stage-2 WR-04: structural checks beside the literal ones -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "import httpx",
+        "import os, httpx",
+        "from httpx import AsyncClient",
+        "import requests",
+        "from requests.adapters import HTTPAdapter",
+        "import urllib.request",
+        "from urllib.parse import urljoin",
+        "import urllib3",
+        "import aiohttp",
+        "from aiohttp import ClientSession",
+        "import http.client",
+        "from http import client",
+        'httpx = __import__("httpx")',
+        'client = importlib.import_module("aiohttp")',
+    ],
+)
+def test_an_http_client_import_under_retrieval_outside_rpc_client_is_reported(line: str):
+    with copied_tree() as root:
+        plant(root, "retrieval/core.py", line)
+        violations = scan_retrieval_boundary(root)
+    assert len(violations) == 1, violations
+    assert violations[0].startswith("retrieval/core.py:") and "HTTP client" in violations[0]
+
+
+def test_the_eval_worker_gets_no_http_client_exemption():
+    with copied_tree() as root:
+        plant(root, "retrieval/eval_app.py", "import httpx")
+        violations = scan_retrieval_boundary(root)
+    assert len(violations) == 1 and violations[0].startswith("retrieval/eval_app.py:") and "HTTP client" in violations[0]
+
+
+def test_rpc_client_may_import_httpx_and_urllib_and_other_packages_are_not_this_rule():
+    with copied_tree() as root:
+        plant(root, "retrieval/rpc_client.py", "import httpx\nfrom urllib.parse import urljoin")
+        plant(root, "ingest/other_client.py", "import httpx")
+        assert scan_retrieval_boundary(root) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["from rag_sidecar.ingest.storage_client import StorageClient", "from rag_sidecar.ingest import ledger_client"],
+)
+def test_another_supabase_client_module_under_retrieval_is_reported(line: str):
+    with copied_tree() as root:
+        plant(root, "retrieval/core.py", line)
+        violations = scan_retrieval_boundary(root)
+    assert len(violations) == 1 and violations[0].startswith("retrieval/core.py:") and "Supabase client" in violations[0]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        'URL = f"{base}/storage/v1/object/rag-originals/x"',
+        'URL = base + "/auth/v1/admin/users"',
+        'URL = urljoin(base, "storage/v1/object/x")',
+    ],
+)
+@pytest.mark.parametrize("rel", ["retrieval/core.py", "retrieval/rpc_client.py"])
+def test_storage_and_auth_api_paths_under_retrieval_are_reported(rel: str, line: str):
+    with copied_tree() as root:
+        plant(root, rel, line)
+        violations = scan_retrieval_boundary(root)
+    assert len(violations) == 1, violations
+    assert violations[0].startswith(f"{rel}:") and "storage or auth API" in violations[0]
+
+
+def test_the_ingest_storage_client_keeps_its_storage_path():
+    assert "storage/v1" in (SIDECAR_SRC / "ingest" / "storage_client.py").read_text(encoding="utf-8")
+    assert scan_retrieval_boundary(SIDECAR_SRC) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        'URL = urljoin(base, "rest/v1/rpc/x")',
+        'URL = base + "/rest/v1" + "/rpc/x"',
+    ],
+)
+def test_a_postgrest_path_without_surrounding_slashes_is_reported(line: str):
+    with copied_tree() as root:
+        plant(root, "retrieval/core.py", line)
+        violations = scan_retrieval_boundary(root)
+    assert len(violations) == 1, violations
+    assert violations[0].startswith("retrieval/core.py:") and POSTGREST_PREFIX in violations[0]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        'URL = "/rest/" "v1/rpc/hybrid_search_chunks"',
+        'URL = base + "/storage" + "/v1/object/x"',
+        "URL = base + 'auth/' + 'v1/admin/users'",
+    ],
+)
+def test_a_split_api_path_segment_under_retrieval_is_reported(line: str):
+    with copied_tree() as root:
+        plant(root, "retrieval/core.py", line)
+        violations = scan_retrieval_boundary(root)
+    assert len(violations) == 1, violations
+    assert violations[0].startswith("retrieval/core.py:") and "path segment" in violations[0]
