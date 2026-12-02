@@ -2,7 +2,7 @@
 
 - spec version: 1
 - spec sha256: `46b19a9a91be44ef013f31024e5f9944a3e89be298686c3dd41b06ccd3dce559`
-- generated: 2026-12-02T11:12:31.513Z
+- generated: 2026-12-02T19:58:13.112Z
 - arms: 17
 
 ## all-off (prechunked, live)
@@ -668,7 +668,7 @@ None.
 ## lakera (prechunked, live)
 
 - status: not_measured
-- reason: owner_decision_pending
+- reason: owner_declined
 - note: none
 - run id: none
 - run configuration: sec-arm-lakera
@@ -682,7 +682,7 @@ None.
 ## prompt-guard (prechunked, live)
 
 - status: not_measured
-- reason: owner_decision_pending
+- reason: owner_declined
 - note: none
 - run id: none
 - run configuration: sec-arm-prompt-guard

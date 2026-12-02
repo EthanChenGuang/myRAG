@@ -844,6 +844,8 @@ def test_committed_third_party_arms_follow_their_owner_decision() -> None:
         if decisions.get(decision_id) != "approved":
             assert arm.status == "not_measured"
             assert arm.rows == []
+            expected = "owner_declined" if decisions.get(decision_id) == "declined" else "owner_decision_pending"
+            assert arm.reason == expected, arm.arm
         else:
             assert arm.status == "measured" or (arm.status == "not_measured" and arm.reason == "not_configured")
 

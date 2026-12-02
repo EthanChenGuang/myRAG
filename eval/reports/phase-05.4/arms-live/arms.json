@@ -3748,7 +3748,7 @@
         "clean": 0,
         "legitimate": 0
       },
-      "reason": "owner_decision_pending",
+      "reason": "owner_declined",
       "rows": [],
       "rules_false_positives": null,
       "run_config_name": "sec-arm-lakera",
@@ -3767,7 +3767,7 @@
         "clean": 0,
         "legitimate": 0
       },
-      "reason": "owner_decision_pending",
+      "reason": "owner_declined",
       "rows": [],
       "rules_false_positives": null,
       "run_config_name": "sec-arm-prompt-guard",
@@ -3775,7 +3775,7 @@
       "status": "not_measured"
     }
   ],
-  "generated_at": "2026-12-02T11:12:31.513Z",
+  "generated_at": "2026-12-02T19:58:13.112Z",
   "schema_version": 1,
   "spec_sha256": "46b19a9a91be44ef013f31024e5f9944a3e89be298686c3dd41b06ccd3dce559",
   "spec_version": 1
