@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { QueryVariantsSchema } from '@/lib/rag-eval/contracts.generated';
 import type { QueryLlm, QueryLlmRequest } from '@/lib/rag/query/llm';
-import { nativeExpand } from '@/lib/rag/query/llamaindex/expand';
+import { finishExpand, nativeExpand } from '@/lib/rag/query/llamaindex/expand';
 import fusionPrompt from '@/lib/rag/query/prompts/llamaindex.fusion.v1.json';
 import { createFakeQueryLlm, type FakeQueryLlmEntry } from '../../../eval/harness/fake-query-llm.mts';
 
@@ -100,6 +100,49 @@ describe('nativeExpand', () => {
     await expect(
       nativeExpand({ query: EN_QUERY, language: 'en', protectedTokens: [], maxItems: 2, signal: controller.signal, deps }),
     ).rejects.toMatchObject({ kind: 'aborted' });
+  });
+
+  test('A-13: an expansion in another language is dropped and does not take a maxItems place; order is kept', async () => {
+    const query = 'regole del modulo campione per la zona alfa';
+    const { deps } = depsFor([
+      {
+        transform: 'expand',
+        query,
+        output: { queries: ['rules of the sample module for the alpha zone', 'quali sono le regole del modulo per la zona alfa', 'le regole della zona alfa per il modulo campione'] },
+      },
+    ]);
+    const result = await nativeExpand({ query, language: 'it', protectedTokens: [], maxItems: 2, signal: signal(), deps });
+    expect(result.variants.map((v) => v.text)).toEqual([
+      'quali sono le regole del modulo per la zona alfa',
+      'le regole della zona alfa per il modulo campione',
+    ]);
+    expect(result.skipped).toEqual([{ kind: 'expand', reason: 'language_mismatch', index: 0 }]);
+  });
+
+  test('A-13: no expansion or every expansion dropped gives no expanded variant and no failed call', () => {
+    const query = 'regole del modulo campione per la zona alfa';
+    expect(finishExpand({ query, language: 'it', protectedTokens: [], maxItems: 2 }, [])).toEqual({ variants: [], skipped: [] });
+    const dropped = finishExpand({ query, language: 'it', protectedTokens: [], maxItems: 2 }, [
+      'rules of the sample module for the alpha zone',
+      'what are the rules of the alpha zone',
+    ]);
+    expect(dropped.variants).toEqual([]);
+    expect(dropped.skipped).toEqual([
+      { kind: 'expand', reason: 'language_mismatch', index: 0 },
+      { kind: 'expand', reason: 'language_mismatch', index: 1 },
+    ]);
+    expect(dropped.skipped.some((entry) => 'transform' in entry)).toBe(false);
+  });
+
+  test('A-13: an expansion equal to the query or to an earlier kept one is not kept (unchanged)', () => {
+    const result = finishExpand({ query: EN_QUERY, language: 'en', protectedTokens: ['QX-210'], maxItems: 2 }, [
+      ` ${EN_QUERY.toUpperCase()} `,
+      'configure module QX-210',
+      'Configure  module QX-210',
+      'module QX-210 setup guide',
+    ]);
+    expect(result.variants.map((v) => v.text)).toEqual(['configure module QX-210', 'module QX-210 setup guide']);
+    expect(result.skipped).toEqual([]);
   });
 
   test('the prompt file records the LlamaIndex source, MIT license and attribution', () => {

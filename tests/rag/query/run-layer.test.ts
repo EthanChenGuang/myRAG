@@ -11,6 +11,19 @@ import { createTraceCollector } from '@/lib/rag/trace/collector';
 import type { HistoryTurn, Profile, StageOverrides } from '@/lib/rag/types';
 import { uninstallDeps } from '../helpers/pipeline-fakes';
 
+const thresholdOverride: { value: number | null } = { value: null };
+
+vi.mock('@/lib/rag/query/query-params', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/rag/query/query-params')>();
+  return {
+    ...actual,
+    effectiveQueryParams: (...args: Parameters<typeof actual.effectiveQueryParams>) => {
+      const params = actual.effectiveQueryParams(...args);
+      return thresholdOverride.value === null ? params : { ...params, language_confidence_threshold: thresholdOverride.value };
+    },
+  };
+});
+
 const scope = mintScope('single', null, null);
 const NOW = Date.parse('2026-06-15T12:00:00Z');
 
@@ -231,6 +244,75 @@ describe('runQueryLayer: router, parallel group and native transforms', () => {
     const { stage } = await run(SHORT_EN, { profile: 'eval', stageOverrides: { queryLayer: { transforms: { hyde: true } } } });
     expect(fake.calls.map((call) => call.transform).sort()).toEqual(['expand', 'hyde']);
     expect(stage('hyde')?.status).toBe('ok');
+  });
+
+  it('A-13: language and duplicate drops are stage counts on decompose, never query_plan.skipped entries', async () => {
+    install([
+      {
+        transform: 'decompose',
+        query: COMPARISON_ZH,
+        output: { questions: ['A 是什么？', 'What is the first item?', 'What is the second item?', 'A 是什么？', 'B 是什么？'] },
+      },
+    ]);
+    const { out, stage } = await run(COMPARISON_ZH);
+    expect(stage('decompose')?.status).toBe('ok');
+    expect(stage('decompose')?.counts).toEqual({ language_dropped: 2, duplicate_dropped: 1 });
+    expect(out.plan?.sub_questions).toEqual(['A 是什么？', 'B 是什么？']);
+    expect((out.plan?.skipped ?? []).filter((entry) => entry.transform === 'decompose' || entry.transform === 'expand')).toEqual([]);
+    expect(QueryPlanSchema.safeParse(out.plan).success).toBe(true);
+    expect(out.variants.map((variant) => [variant.kind, variant.subQuestionIndex])).toEqual([
+      ['original', undefined],
+      ['sub_question', 0],
+      ['sub_question', 1],
+    ]);
+  });
+
+  it('A-13: a lone rewritten question is counted as single_not_compound and searches the original only', async () => {
+    install([{ transform: 'decompose', query: COMPARISON_ZH, output: { questions: ['A 和 B 分别是什么？'] } }]);
+    const { out, stage } = await run(COMPARISON_ZH);
+    expect(stage('decompose')?.status).toBe('ok');
+    expect(stage('decompose')?.detail).toBe('not_compound');
+    expect(stage('decompose')?.counts).toEqual({ single_not_compound: 1 });
+    expect((out.plan?.skipped ?? []).filter((entry) => entry.transform === 'decompose' || entry.transform === 'expand')).toEqual([]);
+    expect(out.variants.map((variant) => variant.kind)).toEqual(['original']);
+  });
+
+  it('A-13: an expansion in another language is counted as language_dropped on the expand stage', async () => {
+    install([{ transform: 'expand', query: SHORT_EN, output: { queries: ['la configurazione dei log del gateway', 'gateway log files', 'gateway error logs'] } }]);
+    const { out, stage } = await run(SHORT_EN);
+    expect(stage('expand')?.status).toBe('ok');
+    expect(stage('expand')?.counts).toEqual({ language_dropped: 1 });
+    expect((out.plan?.skipped ?? []).filter((entry) => entry.transform === 'decompose' || entry.transform === 'expand')).toEqual([]);
+    expect(out.variants.map((variant) => [variant.kind, variant.text])).toEqual([
+      ['original', SHORT_EN],
+      ['expanded', 'gateway log files'],
+      ['expanded', 'gateway error logs'],
+    ]);
+  });
+
+  it('A-13: a result with no drop records no counts key on the stage', async () => {
+    install([{ transform: 'decompose', query: COMPARISON_ZH, output: { questions: ['A 是什么？', 'B 是什么？'] } }]);
+    const { stage } = await run(COMPARISON_ZH);
+    const record = stage('decompose');
+    expect(record?.status).toBe('ok');
+    expect(record && 'counts' in record).toBe(false);
+    expect(Object.keys(record ?? {}).sort()).toEqual(['candidates_in', 'candidates_out', 'endedAt', 'latency_ms', 'name', 'rules', 'startedAt', 'status']);
+  });
+
+  it('A-13: the language threshold comes from effectiveQueryParams', async () => {
+    const questions = ['A 是什么？', 'What is the first item?', 'B 是什么？'];
+    install([{ transform: 'decompose', query: COMPARISON_ZH, output: { questions } }]);
+    thresholdOverride.value = 0.9;
+    try {
+      const { out, stage } = await run(COMPARISON_ZH);
+      expect(out.plan?.sub_questions).toEqual(questions);
+      expect(stage('decompose')?.counts).toBeUndefined();
+    } finally {
+      thresholdOverride.value = null;
+    }
+    install([{ transform: 'decompose', query: COMPARISON_ZH, output: { questions } }]);
+    const { out } = await run(COMPARISON_ZH);
+    expect(out.plan?.sub_questions).toEqual(['A 是什么？', 'B 是什么？']);
   });
 
   it('small talk short-circuits under the layer with no transform call', async () => {

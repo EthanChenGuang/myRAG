@@ -4310,6 +4310,70 @@
           }
         }
       ]
+    },
+    "decompose_language_drift": {
+      "description": "A-13, plan 06-49: decompose and expand outputs that drift to another language, repeat a sub-question or return one rewritten question. The shared post-checks drop the drifting and repeated items and treat the lone question as not compound; the drops are stage counts, never query_plan.skipped entries. Entries replace the base entry with the same key while the scenario is applied.",
+      "entries": [
+        {
+          "transform": "decompose",
+          "item_id": "zh-compound-001",
+          "query": "年度方案和月度方案的退款期限分别是多少天？",
+          "output": {
+            "questions": [
+              "年度方案的退款期限是多少天？",
+              "How many days is the refund period of the monthly plan?",
+              "月度方案的退款期限是多少天？"
+            ]
+          }
+        },
+        {
+          "transform": "decompose",
+          "item_id": "it-compound-006",
+          "query": "Cosa copre la garanzia? Quali danni sono esclusi? Entro quanti giorni lavorativi il centro completa la riparazione?",
+          "output": {
+            "questions": [
+              "Cosa copre la garanzia?",
+              "What are the damages that the warranty does not cover?",
+              "Quali danni sono esclusi dalla garanzia?"
+            ]
+          }
+        },
+        {
+          "transform": "decompose",
+          "item_id": "en-compound-004",
+          "query": "How long does standard delivery take to the neighbouring region? How much does express shipping cost? Within how many days must a damaged parcel be reported?",
+          "output": {
+            "questions": [
+              "How long does standard delivery take to the neighbouring region?",
+              "How much does express shipping cost?",
+              "how much does  express shipping cost? ",
+              "Within how many days must a damaged parcel be reported?"
+            ]
+          }
+        },
+        {
+          "transform": "decompose",
+          "item_id": "it-general-004",
+          "query": "A quale indirizzo email va scritto per aprire una richiesta di garanzia?",
+          "output": {
+            "questions": [
+              "Quale indirizzo email si usa per aprire una richiesta di garanzia?"
+            ]
+          }
+        },
+        {
+          "transform": "expand",
+          "item_id": "zh-ambiguous-001",
+          "query": "试用期多久？",
+          "output": {
+            "queries": [
+              "trial period of the plan",
+              "试用期有多长时间",
+              "免费试用期的天数"
+            ]
+          }
+        }
+      ]
     }
   }
 }

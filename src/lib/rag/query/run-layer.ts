@@ -155,9 +155,28 @@ function usableHistory(history: readonly HistoryTurn[] | undefined): HistoryTurn
   );
 }
 
-function postCheckReason(reason: PostCheckSkipReason): SkippedTransform['reason'] {
+/** A-13: language, duplicate and single drops are internal (stage counts only), so they map to no plan reason. */
+function postCheckReason(reason: PostCheckSkipReason): SkippedTransform['reason'] | null {
+  if (reason === 'language_mismatch' || reason === 'duplicate' || reason === 'single') return null;
   if (reason === 'empty') return 'error';
   return reason;
+}
+
+const DROP_COUNT_KEYS: Readonly<Partial<Record<PostCheckSkipReason, string>>> = {
+  language_mismatch: 'language_dropped',
+  duplicate: 'duplicate_dropped',
+  single: 'single_not_compound',
+};
+
+/** A-13: the stage counts of the internal drops; undefined when there was none, so the stage record is unchanged. */
+function dropCounts(skipped: ReadonlyArray<PostCheckSkip | NativeTransformSkip>): Record<string, number> | undefined {
+  const counts: Record<string, number> = {};
+  for (const entry of skipped) {
+    if (!isPostCheckSkip(entry)) continue;
+    const key = DROP_COUNT_KEYS[entry.reason];
+    if (key) counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return Object.keys(counts).length > 0 ? counts : undefined;
 }
 
 /** The 4.1.1 matcher on the decomposed question (the terminology stage runs after the parallel group, D-15). */
@@ -260,6 +279,8 @@ interface TransformRun<T> {
   /** A result that reports a failed model call: the stage is recorded skipped, not ok. */
   failed?: (value: T) => boolean;
   detail?: (value: T) => string | undefined;
+  /** Stage counts; passed to the record only when the result has a key. */
+  counts?: (value: T) => Record<string, number> | undefined;
 }
 
 /**
@@ -282,12 +303,14 @@ async function runTransform<T>(run: TransformRun<T>, fn: (signal: AbortSignal) =
     const value = await raceSignal(signal, fn);
     signal.throwIfAborted();
     if (run.failed?.(value)) throw new TransformCallFailed(spec.name);
+    const counts = run.counts?.(value);
     collector.record({
       name: spec.name,
       status: 'ok',
       startedAt,
       endedAt: collector.now(),
       detail: run.detail ? run.detail(value) : undefined,
+      ...(counts && Object.keys(counts).length > 0 ? { counts } : {}),
     });
     return { ran: true, value };
   } catch (error) {
@@ -628,6 +651,7 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
     variantMaxChars: params.variant_max_chars,
     variantMaxRatio: params.variant_max_ratio,
     maxSubQuestions: params.max_sub_questions,
+    languageConfidenceThreshold: params.language_confidence_threshold,
   };
   const spec = (name: StageName, onFail: StageSpec['onFail']) => stageSpec(config, profile, name, onFail, stageOverrides);
   const requestDisabled = new Set<string>(profile === 'eval' ? (stageOverrides?.disabledStages ?? []) : []);
@@ -789,7 +813,8 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
     );
     if (outcome.ran) {
       if (outcome.value.skip) {
-        skip('condense_history', postCheckReason(outcome.value.skip.reason));
+        const reason = postCheckReason(outcome.value.skip.reason);
+        if (reason) skip('condense_history', reason);
         console.warn('[Query Layer] condense output discarded', { reason: outcome.value.skip.reason });
       } else {
         condenseOk = true;
@@ -830,7 +855,7 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
   const runExpand = routed.has('expand') && expandItems > 0;
   if (routed.has('expand') && !runExpand) skip('expand', 'cap');
 
-  const transformRun = <T>(name: TransformStage, extra: Pick<TransformRun<T>, 'failed' | 'detail'> = {}): TransformRun<T> => ({
+  const transformRun = <T>(name: TransformStage, extra: Pick<TransformRun<T>, 'failed' | 'detail' | 'counts'> = {}): TransformRun<T> => ({
     spec: transformSpec(name),
     request: signal,
     group,
@@ -865,7 +890,7 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
         })
       : null,
     runExpand
-      ? runTransform(transformRun<ExpandResult>('expand', { failed: (value) => callFailed(value.skipped) }), async (stageSignal) =>
+      ? runTransform(transformRun<ExpandResult>('expand', { failed: (value) => callFailed(value.skipped), counts: (value) => dropCounts(value.skipped) }), async (stageSignal) =>
           transformer.expand({ ...base, ...(await glossaryProtectedFor(standalone)), maxItems: expandItems, signal: stageSignal }),
         )
       : null,
@@ -879,6 +904,7 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
           transformRun<DecomposeResult>('decompose', {
             failed: (value) => callFailed(value.skipped),
             detail: (value) => (value.notCompound ? 'not_compound' : undefined),
+            counts: (value) => dropCounts(value.skipped),
           }),
           async (stageSignal) => {
             const [requiredTerms, subqFilters, glossaryProtection] = await Promise.all([
@@ -971,7 +997,11 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
       if (outcome.reason !== 'disabled') skip(PLAN_NAME[name], outcome.reason === 'timeout' ? 'timeout' : 'error');
       return null;
     }
-    for (const entry of outcome.value.skipped) if (isPostCheckSkip(entry)) skip(PLAN_NAME[name], postCheckReason(entry.reason));
+    for (const entry of outcome.value.skipped) {
+      if (!isPostCheckSkip(entry)) continue;
+      const reason = postCheckReason(entry.reason);
+      if (reason) skip(PLAN_NAME[name], reason);
+    }
     return outcome.value;
   };
 
