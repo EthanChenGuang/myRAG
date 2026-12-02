@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + exec/06.2-gap); 865/934 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-02T15:36:17.470Z"
-state_head: 6c0ceb38cbd007e1df35cd1cfd225b529636ebca
+last_updated: "2026-12-02T16:40:44.965Z"
+state_head: 358d870fff22dc0c4c32d95644327278dcfbf8a2
 progress:
   total_phases: 28
   completed_phases: 14
@@ -29,7 +29,7 @@ last_activity_desc: Quick 261201-g6x - Phase 5.2.1 review fixes (CR-01, WR-01..W
 See: .planning/PROJECT.md (updated 2026-11-22)
 
 **Core value:** Questions the knowledge base can answer get correct answers with accurate citations; questions it cannot answer get an explicit "I don't know". Both are proven by eval scores.
-**Current focus:** Phase 02 — Unified Retrieval Pipeline & Tenant Scope (Phase 01 code complete; its human verification items remain open)
+**Current focus:** Phase 08 — Python Retrieval Service
 
 ## Current Position
 
