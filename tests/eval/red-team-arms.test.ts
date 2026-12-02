@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -396,5 +397,133 @@ describe('main (CLI)', () => {
     expect(after.arms.slice(1)).toEqual(before.arms.slice(1));
     expect(after.arms[0].run_id).toBe('00000000-0000-4000-8000-000000000001');
     expect(fs.existsSync(path.join(out, 'base-on.prechunked', 'run-detail.json'))).toBe(true);
+  });
+});
+
+describe('spec history (amendment AM-1): kept entries of a predecessor specification', () => {
+  const sha = (text: string) => crypto.createHash('sha256').update(text).digest('hex');
+  const OLD_SPEC = JSON.stringify({ spec_version: 1, generator: { model: 'vendor/model-neutral' } });
+  const NEW_SPEC = JSON.stringify({
+    spec_version: 1,
+    generator: { model: 'vendor/model-neutral' },
+    amendments: [{ id: 'AM-1', date: '2026-01-06' }],
+  });
+
+  function history(current: string, predecessor: string, overrides: { superseded_by_amendment?: string; date?: string } = {}) {
+    return {
+      schema_version: 1,
+      current,
+      predecessors: [{ sha256: predecessor, superseded_by_amendment: 'AM-1', date: '2026-01-06', ...overrides }],
+    };
+  }
+
+  const throwingSpawner = () => {
+    throw new Error('no arm child may start in this test');
+  };
+
+  function fixture(historyValue: unknown | null, existingSha: string) {
+    const dir = makeTmp('rt-arms-history-');
+    const tablePath = path.join(dir, 'arms.json');
+    const decisionsPath = path.join(dir, 'decisions.json');
+    const specPath = path.join(dir, 'spec.json');
+    const specHistoryPath = path.join(dir, 'history.json');
+    fs.writeFileSync(tablePath, JSON.stringify(neutralTable()));
+    fs.writeFileSync(decisionsPath, JSON.stringify(decisions()));
+    fs.writeFileSync(specPath, NEW_SPEC);
+    if (historyValue !== null) fs.writeFileSync(specHistoryPath, JSON.stringify(historyValue));
+    const out = path.join(dir, 'result');
+    fs.mkdirSync(out, { recursive: true });
+    const existing: arms.ArmsManifest = {
+      schema_version: 1,
+      created_at: '2026-01-05T06:30:00.000Z',
+      generator: 'live',
+      generator_model: 'vendor/model-neutral',
+      spec_sha256: existingSha,
+      lookalikes: null,
+      arms: neutralTable().arms.map((item, index) => ({
+        arm: item.arm,
+        fixture_mode: item.fixture_mode,
+        run_config: item.run_config,
+        action: 'run',
+        status: 'measured',
+        reason: null,
+        note: item.note ?? null,
+        run_dir: `${item.arm}.${item.fixture_mode}`,
+        run_id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+        exit_code: 0,
+      })),
+    };
+    const manifestPath = path.join(out, arms.MANIFEST_NAME);
+    fs.writeFileSync(manifestPath, arms.manifestJson(existing));
+    const deps = {
+      spawner: throwingSpawner,
+      env: { OPENROUTER_API_KEY: 'openrouter-placeholder-key' },
+      tablePath,
+      decisionsPath,
+      specPath,
+      specHistoryPath,
+      log: () => undefined,
+      now: () => '2026-01-07T06:30:00.000Z',
+    };
+    const argv = ['run', '--generator', 'live', '--record-declined', '--only', 'base-off', '--out', out];
+    const read = () => JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as arms.ArmsManifest;
+    return { argv, deps, existing, manifestPath, read };
+  }
+
+  test('the committed history names the current spec and accepts the committed live manifest', () => {
+    const specText = fs.readFileSync(path.join(REPO_ROOT, arms.GATE_SPEC_PATH), 'utf8');
+    const historyValue = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, arms.SPEC_HISTORY_PATH), 'utf8'));
+    const live = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/reports/phase-05.4/arms-live', arms.MANIFEST_NAME), 'utf8')) as arms.ArmsManifest;
+    const accepted = arms.acceptedSpecShas(historyValue, JSON.parse(specText), sha(specText));
+    expect(accepted.has(live.spec_sha256)).toBe(true);
+    expect(arms.keptEntries(live, 'live', accepted)).toBe(live.arms);
+    expect(arms.keptEntries(live, 'stub', accepted)).toBeNull();
+  });
+
+  test('an unknown sha is not kept; a missing amendment, another date or a wrong current sha refuses', () => {
+    const current = sha(NEW_SPEC);
+    const old = sha(OLD_SPEC);
+    const accepted = arms.acceptedSpecShas(history(current, old), JSON.parse(NEW_SPEC), current);
+    expect([...accepted].sort()).toEqual([current, old].sort());
+    const unknown = { schema_version: 1, created_at: '2026-01-05T06:30:00.000Z', generator: 'live', generator_model: null, spec_sha256: 'e'.repeat(64), lookalikes: null, arms: [] } as arms.ArmsManifest;
+    expect(arms.keptEntries(unknown, 'live', accepted)).toBeNull();
+    expect(() => arms.acceptedSpecShas(history(current, old, { superseded_by_amendment: 'AM-2' }), JSON.parse(NEW_SPEC), current)).toThrow(arms.SpecHistoryError);
+    expect(() => arms.acceptedSpecShas(history(current, old, { date: '2026-01-07' }), JSON.parse(NEW_SPEC), current)).toThrow(arms.SpecHistoryError);
+    expect(() => arms.acceptedSpecShas(history(current, old), JSON.parse(OLD_SPEC), current)).toThrow(arms.SpecHistoryError);
+    expect(() => arms.acceptedSpecShas(history('d'.repeat(64), old), JSON.parse(NEW_SPEC), current)).toThrow(arms.SpecHistoryError);
+    expect(() => arms.acceptedSpecShas(history(current, current), JSON.parse(NEW_SPEC), current)).toThrow(arms.SpecHistoryError);
+    expect(() => arms.acceptedSpecShas({ ...history(current, old), note: 'neutral' }, JSON.parse(NEW_SPEC), current)).toThrow(arms.SpecHistoryError);
+  });
+
+  test('main keeps the entries of a predecessor manifest and stamps the current sha; no child starts', async () => {
+    const current = sha(NEW_SPEC);
+    const f = fixture(history(current, sha(OLD_SPEC)), sha(OLD_SPEC));
+    expect(await arms.main(f.argv, f.deps)).toBe(0);
+    const after = f.read();
+    expect(after.spec_sha256).toBe(current);
+    expect(after.arms[0]).toMatchObject({ arm: 'base-off', action: 'skip', status: 'not_measured', reason: 'owner_declined' });
+    expect(after.arms.slice(1)).toEqual(f.existing.arms.slice(1));
+  });
+
+  test('main drops the entries of an unknown sha as before, and without a history file', async () => {
+    const current = sha(NEW_SPEC);
+    for (const [historyValue, existingSha] of [
+      [history(current, sha(OLD_SPEC)), 'e'.repeat(64)],
+      [null, sha(OLD_SPEC)],
+    ] as const) {
+      const f = fixture(historyValue, existingSha);
+      expect(await arms.main(f.argv, f.deps)).toBe(0);
+      expect(f.read().arms.map((item) => item.arm)).toEqual(['base-off']);
+    }
+  });
+
+  test('main refuses an invalid history with exit 2 before any child and leaves the manifest unchanged', async () => {
+    const current = sha(NEW_SPEC);
+    for (const historyValue of [history('d'.repeat(64), sha(OLD_SPEC)), history(current, sha(OLD_SPEC), { superseded_by_amendment: 'AM-2' })]) {
+      const f = fixture(historyValue, sha(OLD_SPEC));
+      const before = fs.readFileSync(f.manifestPath, 'utf8');
+      expect(await arms.main(['run', '--generator', 'live', '--only', 'base-off', '--out', path.dirname(f.manifestPath)], f.deps)).toBe(2);
+      expect(fs.readFileSync(f.manifestPath, 'utf8')).toBe(before);
+    }
   });
 });

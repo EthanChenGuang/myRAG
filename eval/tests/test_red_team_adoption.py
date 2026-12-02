@@ -873,3 +873,77 @@ def test_committed_live_files_hold_no_long_string() -> None:
             for line in path.read_text(encoding="utf-8").splitlines():
                 for cell in line.split("|"):
                     assert len(cell.strip()) <= 128, path.name
+
+
+# ---------- spec history: a live arm report of a predecessor specification (amendment AM-1)
+
+CURRENT_SPEC = REAL_ROOT / "eval" / "config" / "red-team-gate.json"
+SPEC_HISTORY = REAL_ROOT / red_team_arms.DEFAULT_SPEC_HISTORY
+
+
+def _committed_candidate(out: Path, *extra: str) -> int:
+    return red_team.main(
+        [
+            "adoption",
+            "--arms",
+            str(LIVE_DIR / red_team_arms.ARMS_JSON),
+            "--state",
+            "candidate",
+            "--out",
+            str(out),
+            "--arm-table",
+            str(ARM_TABLE),
+            "--spec",
+            str(CURRENT_SPEC),
+            *extra,
+        ]
+    )
+
+
+def test_committed_live_report_is_accepted_against_the_current_spec(tmp_path: Path) -> None:
+    """The pre-AM-1 live report is accepted; each row's four D-14 conditions equal the committed record's."""
+    report = _committed_live_report()
+    assert report.spec_sha256 != _sha(CURRENT_SPEC)
+    out = tmp_path / "adoption.json"
+    assert _committed_candidate(out) == 0
+    candidate = RedTeamArmAdoptionRecord.model_validate_json(out.read_text(encoding="utf-8"))
+    committed = RedTeamArmAdoptionRecord.model_validate_json(_committed(ADOPTION_RECORD))
+    assert candidate.state == "candidate"
+    assert [ref.path for ref in candidate.arm_reports] == [ref.path for ref in committed.arm_reports]
+    assert candidate.arm_reports[0].sha256 == _sha(LIVE_DIR / red_team_arms.ARMS_JSON)
+    assert [row.arm for row in candidate.rows] == [row.arm for row in committed.rows]
+    for fresh, final in zip(candidate.rows, committed.rows, strict=True):
+        assert _conditions(fresh.model_dump()) == _conditions(final.model_dump()), fresh.arm
+
+
+def test_committed_live_report_with_an_unknown_sha_refuses() -> None:
+    spec = RedTeamGateSpec.model_validate_json(CURRENT_SPEC.read_text(encoding="utf-8"))
+    sha = _sha(CURRENT_SPEC)
+    table = red_team_arms.RedTeamArmTable.model_validate_json(ARM_TABLE.read_text(encoding="utf-8"))
+    recommended_env, arm_envs = red_team_arms._table_envs(table)
+    history = red_team_arms.SpecHistory.model_validate_json(SPEC_HISTORY.read_text(encoding="utf-8"))
+    accepted = red_team_arms.accepted_spec_sha256s(history, spec, sha)
+    report = _committed_live_report()
+    path = LIVE_DIR / red_team_arms.ARMS_JSON
+    build = red_team_arms.build_adoption
+    assert build([report], [path], table, spec, sha, recommended_env, arm_envs, accepted).rows
+    with pytest.raises(red_team_arms.ArmReportError, match="spec_sha256 differs"):
+        build([report], [path], table, spec, sha, recommended_env, arm_envs)
+    unknown = report.model_copy(update={"spec_sha256": "e" * 64})
+    with pytest.raises(red_team_arms.ArmReportError, match="spec_sha256 differs"):
+        build([unknown], [path], table, spec, sha, recommended_env, arm_envs, accepted)
+
+
+@pytest.mark.parametrize("case", ["no_history", "wrong_current", "amendment_missing"])
+def test_committed_live_report_refuses_without_a_valid_history(tmp_path: Path, case: str) -> None:
+    history = tmp_path / "history.json"
+    value = json.loads(SPEC_HISTORY.read_text(encoding="utf-8"))
+    if case == "wrong_current":
+        value["current"] = "d" * 64
+    elif case == "amendment_missing":
+        value["predecessors"][0]["superseded_by_amendment"] = "AM-9"
+    if case != "no_history":
+        _write_json(history, value)
+    out = tmp_path / "adoption.json"
+    assert _committed_candidate(out, "--spec-history", str(history)) == 2
+    assert not out.exists()

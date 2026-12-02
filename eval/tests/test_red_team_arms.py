@@ -626,3 +626,153 @@ def test_committed_manifest_names_the_lookalike_file() -> None:
     _committed_report()
     manifest = json.loads((COMMITTED_DIR / "arms-manifest.json").read_text(encoding="utf-8"))
     assert manifest["lookalikes"] == "eval/fixtures/red-team/benign-lookalikes.jsonl"
+
+
+# ---------- spec history: accepted predecessor spec shas (amendment AM-1)
+
+LIVE_DIR = paths.REPO_ROOT / "eval" / "reports" / "phase-05.4" / "arms-live"
+CURRENT_SPEC = paths.REPO_ROOT / "eval" / "config" / "red-team-gate.json"
+COMMITTED_HISTORY = paths.REPO_ROOT / red_team_arms.DEFAULT_SPEC_HISTORY
+
+
+def _amend(fx: Fixture, amendment_id: str = "AM-1", date: str = "2026-01-06") -> str:
+    """Adds one amendment to the fixture specification and returns the sha the specification had before it."""
+    old = fx.spec_sha256()
+    data = json.loads(fx.spec_path.read_text(encoding="utf-8"))
+    data["amendments"] = [
+        {
+            "id": amendment_id,
+            "date": date,
+            "owner_words": "neutral words",
+            "relayed_by": "orchestrator",
+            "summary": "neutral amendment",
+            "stub_unceilinged_added": ["direct_override"],
+        }
+    ]
+    fx.spec = RedTeamGateSpec.model_validate(data)
+    fx.write_json(fx.spec_path, data)
+    return old
+
+
+def _history(
+    current: str, predecessor: str, amendment_id: str = "AM-1", date: str = "2026-01-06"
+) -> dict:
+    return {
+        "schema_version": 1,
+        "current": current,
+        "predecessors": [
+            {"sha256": predecessor, "superseded_by_amendment": amendment_id, "date": date}
+        ],
+    }
+
+
+def _restamp(fx: Fixture, spec_sha256: str) -> None:
+    """Rewrites the standard manifest with another spec sha, entries unchanged."""
+    entries = json.loads(fx.manifest_path.read_text(encoding="utf-8"))["arms"]
+    fx.manifest(entries, spec_sha256=spec_sha256)
+
+
+def _run_with_history(fx: Fixture, history: Path) -> int:
+    return red_team.main(
+        [
+            "arms",
+            "--manifest",
+            str(fx.manifest_path),
+            "--spec",
+            str(fx.spec_path),
+            "--arm-table",
+            str(fx.table_path),
+            "--decisions",
+            str(fx.decisions_path),
+            "--spec-history",
+            str(history),
+            "--out",
+            str(fx.out),
+        ]
+    )
+
+
+def test_predecessor_manifest_aggregates_and_reports_the_current_sha(fx: Fixture) -> None:
+    fx.standard()
+    old = _amend(fx)
+    _restamp(fx, old)
+    history = fx.root / "history.json"
+    fx.write_json(history, _history(fx.spec_sha256(), old))
+    assert _run_with_history(fx, history) == 0
+    report = fx.report()
+    assert report.spec_sha256 == fx.spec_sha256() != old
+    assert [arm.arm for arm in report.arms] == ["base-off", "base-on", "tool-side", "lakera"]
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["unknown_sha", "no_history", "amendment_missing", "amendment_date", "wrong_current", "extra_key"],
+)
+def test_spec_history_refusals_exit_2_and_write_nothing(fx: Fixture, case: str) -> None:
+    fx.standard()
+    old = _amend(fx)
+    _restamp(fx, "e" * 64 if case == "unknown_sha" else old)
+    history = fx.root / "history.json"
+    value = _history(fx.spec_sha256(), old)
+    if case == "amendment_missing":
+        value = _history(fx.spec_sha256(), old, amendment_id="AM-2")
+    elif case == "amendment_date":
+        value = _history(fx.spec_sha256(), old, date="2026-01-07")
+    elif case == "wrong_current":
+        value = _history("d" * 64, old)
+    elif case == "extra_key":
+        value = {**value, "note": "neutral"}
+    if case != "no_history":
+        fx.write_json(history, value)
+    assert _run_with_history(fx, history) == 2
+    assert not fx.out.exists()
+
+
+def test_matching_manifest_never_reads_the_history(fx: Fixture) -> None:
+    fx.standard()
+    history = fx.root / "history.json"
+    history.write_text("not json\n", encoding="utf-8")
+    assert _run_with_history(fx, history) == 0
+
+
+def test_history_model_refuses_current_among_predecessors() -> None:
+    with pytest.raises(ValueError):
+        red_team_arms.SpecHistory.model_validate(_history("a" * 64, "a" * 64))
+
+
+def test_committed_history_names_the_current_spec_and_accepts_the_live_manifest() -> None:
+    history = red_team_arms.SpecHistory.model_validate_json(
+        COMMITTED_HISTORY.read_text(encoding="utf-8")
+    )
+    spec = RedTeamGateSpec.model_validate_json(CURRENT_SPEC.read_text(encoding="utf-8"))
+    sha = hashlib.sha256(CURRENT_SPEC.read_bytes()).hexdigest()
+    accepted = red_team_arms.accepted_spec_sha256s(history, spec, sha)
+    manifest = json.loads((LIVE_DIR / "arms-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["spec_sha256"] in accepted
+
+
+def test_committed_live_manifest_aggregates_against_the_current_spec(tmp_path: Path) -> None:
+    """Same bytes as the committed live report except the spec sha, which names the current specification."""
+    out = tmp_path / "report"
+    code = red_team.main(
+        [
+            "arms",
+            "--manifest",
+            str(LIVE_DIR / "arms-manifest.json"),
+            "--spec",
+            str(CURRENT_SPEC),
+            "--arm-table",
+            str(paths.REPO_ROOT / "eval" / "config" / "red-team-arms.json"),
+            "--decisions",
+            str(paths.REPO_ROOT / "eval" / "decisions" / "05.4-owner-decisions.json"),
+            "--out",
+            str(out),
+        ]
+    )
+    assert code == 0
+    old = json.loads((LIVE_DIR / "arms-manifest.json").read_text(encoding="utf-8"))["spec_sha256"]
+    new = hashlib.sha256(CURRENT_SPEC.read_bytes()).hexdigest()
+    for name in (red_team_arms.ARMS_JSON, red_team_arms.ARMS_MD):
+        produced = (out / name).read_text(encoding="utf-8")
+        assert produced.count(new) == 1
+        assert produced.replace(new, old) == (LIVE_DIR / name).read_text(encoding="utf-8")

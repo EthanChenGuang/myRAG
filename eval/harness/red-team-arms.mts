@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { z } from 'zod/v3';
 import {
   OwnerDecisionRecordSchema,
   RedTeamArmTableSchema,
@@ -17,6 +18,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 export const ARM_TABLE_PATH = 'eval/config/red-team-arms.json';
 export const OWNER_DECISIONS_PATH = 'eval/decisions/05.4-owner-decisions.json';
 export const GATE_SPEC_PATH = 'eval/config/red-team-gate.json';
+export const SPEC_HISTORY_PATH = 'eval/decisions/red-team-gate-spec-history.json';
 /** A path that never holds a corpus: every arm child replays the committed set only. */
 export const ABSENT_PRIVATE_CORPUS = 'eval/out/absent-private-corpus.jsonl';
 export const RUN_RED_TEAM_SCRIPT = 'eval/harness/run-red-team.mts';
@@ -334,6 +336,62 @@ export function mergeEntries(table: RedTeamArmTable, fresh: readonly ArmManifest
   return out;
 }
 
+const SHA256 = z.string().regex(/^[a-f0-9]{64}$/);
+const AMENDMENT_ID = z.string().regex(/^AM-[1-9][0-9]{0,3}$/);
+const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const SpecHistorySchema = z
+  .object({
+    schema_version: z.literal(1),
+    current: SHA256,
+    predecessors: z.array(z.object({ sha256: SHA256, superseded_by_amendment: AMENDMENT_ID, date: DAY }).strict()).min(1),
+  })
+  .strict();
+
+const SpecAmendmentsSchema = z.object({ amendments: z.array(z.object({ id: AMENDMENT_ID, date: DAY }).passthrough()).optional() }).passthrough();
+
+export class SpecHistoryError extends Error {}
+
+/**
+ * The spec shas a kept manifest entry may carry: the current sha, plus every predecessor of the spec history whose superseding
+ * amendment (id and date) is in the current specification. The history must name the current sha; anything else refuses.
+ */
+export function acceptedSpecShas(history: unknown, spec: unknown, specSha256: string): Set<string> {
+  const parsed = SpecHistorySchema.safeParse(history);
+  if (!parsed.success) throw new SpecHistoryError('[Red Team] spec history fails its schema');
+  const shas = parsed.data.predecessors.map((item) => item.sha256);
+  if (new Set(shas).size !== shas.length || shas.includes(parsed.data.current)) {
+    throw new SpecHistoryError('[Red Team] spec history: predecessor shas must be distinct and differ from current');
+  }
+  if (parsed.data.current !== specSha256) throw new SpecHistoryError('[Red Team] spec history: current differs from the specification');
+  const amendments = SpecAmendmentsSchema.safeParse(spec);
+  if (!amendments.success) throw new SpecHistoryError('[Red Team] the specification amendments fail their schema');
+  const dates = new Map((amendments.data.amendments ?? []).map((item) => [item.id, item.date]));
+  for (const item of parsed.data.predecessors) {
+    if (dates.get(item.superseded_by_amendment) !== item.date) {
+      throw new SpecHistoryError(`[Red Team] spec history: amendment ${item.superseded_by_amendment} of ${item.date} is not in the specification`);
+    }
+  }
+  return new Set([specSha256, ...shas]);
+}
+
+/** The entries of an existing manifest a selective run keeps: same generator, and a spec sha that is accepted. */
+export function keptEntries(existing: ArmsManifest | null, generator: ArmGenerator, accepted: ReadonlySet<string>): ArmManifestEntry[] | null {
+  return existing && existing.generator === generator && accepted.has(existing.spec_sha256) ? existing.arms : null;
+}
+
+/** The accepted spec shas for an existing manifest: the history is read only when that manifest's spec sha differs. */
+function acceptedForExisting(existing: ArmsManifest | null, generator: ArmGenerator, specPath: string, specSha256: string, historyPath: string): Set<string> {
+  if (!existing || existing.generator !== generator || existing.spec_sha256 === specSha256 || !fs.existsSync(historyPath)) return new Set([specSha256]);
+  let history: unknown;
+  try {
+    history = JSON.parse(fs.readFileSync(historyPath, 'utf8'));
+  } catch {
+    throw new SpecHistoryError('[Red Team] spec history is not readable JSON');
+  }
+  return acceptedSpecShas(history, JSON.parse(fs.readFileSync(specPath, 'utf8')), specSha256);
+}
+
 function sha256File(file: string): string {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
@@ -358,6 +416,7 @@ export interface ArmsMainDeps {
   tablePath?: string;
   decisionsPath?: string;
   specPath?: string;
+  specHistoryPath?: string;
   log?: (line: string) => void;
   now?: () => string;
 }
@@ -453,11 +512,19 @@ export async function main(argv: string[] = process.argv.slice(2), deps: ArmsMai
   }
 
   const outDir = path.resolve(values.out);
+  const existing = only ? readExistingManifest(outDir) : null;
+  let kept: ArmManifestEntry[] | null;
+  try {
+    const historyPath = path.resolve(REPO_ROOT, deps.specHistoryPath ?? SPEC_HISTORY_PATH);
+    kept = keptEntries(existing, generator, acceptedForExisting(existing, generator, specPath, specSha256, historyPath));
+  } catch (error) {
+    if (!(error instanceof SpecHistoryError)) throw error;
+    console.error(error.message);
+    return EXIT_USAGE;
+  }
   const fresh = values['record-declined']
     ? declinedEntries(plans)
     : runRedTeamArms({ plans, generator, generatorModel, outDir, lookalikes, ...(deps.spawner ? { spawner: deps.spawner } : {}), env, log });
-  const existing = only ? readExistingManifest(outDir) : null;
-  const kept = existing && existing.generator === generator && existing.spec_sha256 === specSha256 ? existing.arms : null;
   const manifest: ArmsManifest = {
     schema_version: 1,
     created_at: (deps.now ?? (() => new Date().toISOString()))(),
