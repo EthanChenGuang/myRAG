@@ -96,6 +96,15 @@ describe('resolveQueryLanguage (D-17)', () => {
     expect(await resolve('gateway logs', { uiLanguage: 'zh-CN' })).toMatchObject({ language: 'zh', source: 'ui_language' });
   });
 
+  it('A-20: a Han-script question with a digit and no space is read by the detector, not the fallback chain', async () => {
+    expect(await resolve('第3步的示例模块怎么配置', { primary: 'it' })).toMatchObject({ language: 'zh', source: 'detector' });
+  });
+
+  it('A-20: the same question with a UI-language hint gives the same result; the hint is not consulted', async () => {
+    const plain = await resolve('第3步的示例模块怎么配置', { primary: 'it' });
+    expect(await resolve('第3步的示例模块怎么配置', { primary: 'it', uiLanguage: 'en' })).toEqual(plain);
+  });
+
   it('every confident detection agrees with the gate language detector', async () => {
     const texts = [
       'how do I reset the sample gateway to its defaults',
@@ -180,6 +189,17 @@ describe('runQueryLayer language resolution (D-17)', () => {
     const out = await runLayer(query, { uiLanguage: 'zh' });
     expect(out.plan?.gate.lang).toBe(detectGateLanguage(query));
     expect(out.plan?.language_detection?.source).toBe('detector');
+  });
+
+  it('A-20: a Han-script question with a digit and no space gets its own language at the gate and on the plan, no expand', async () => {
+    install([]);
+    const out = await runLayer('第3步的示例模块怎么配置');
+    expect(spies.resolve).toHaveBeenCalledTimes(1);
+    expect(out.plan?.gate.lang).toBe('zh');
+    expect(out.plan?.language).toBe('zh');
+    expect(out.plan?.language_detection?.source).toBe('detector');
+    expect(out.plan?.gate.transforms).not.toContain('expand');
+    expect(QueryPlanSchema.safeParse(out.plan).success).toBe(true);
   });
 
   it('a condense output reporting an enabled language sets the answer language and translation targets, not the gate', async () => {
