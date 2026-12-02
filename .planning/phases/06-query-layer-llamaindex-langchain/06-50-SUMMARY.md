@@ -3,48 +3,77 @@ phase: 06-query-layer-llamaindex-langchain
 plan: 50
 subsystem: testing
 tags: [eval, live-query-llm, pre-registration, decompose, gap-closure]
-status: task3_in_progress
+status: complete
 requires:
   - phase: 06-query-layer-llamaindex-langchain
     provides: "06-47 --live-query-llm; 06-48 stats tool; 06-49 guards; 06-54 prompt rule block; 06-57 reference language with review fixes and Amendment 3; 06-58 resolver fix and recounted lines"
 provides:
   - "eval/config/runs/q06-live-decompose.json: the registered run configuration"
   - "eval/decisions/06-decompose-remeasure-prereg.md: gates G1-G4, validity, stop, expand and outcome rules, frozen inputs and paid-step terms, on the remote before any run"
-affects: [06-50 Task 2 (owner start words), 06-50 Task 3 (paid runs), A-15 flip test]
+  - "eval/reports/phase-06-live/decompose-remeasure-a.json, decompose-remeasure-b.json: numbers-only stats of the two live runs"
+  - "eval/decisions/06-decompose-remeasure.md: decompose stays_out (G2 fails in both runs), expand no_verdict"
+affects: [A-15 flip test, Phase 7]
 key-files:
   created:
     - eval/config/runs/q06-live-decompose.json
     - eval/decisions/06-decompose-remeasure-prereg.md
+    - eval/reports/phase-06-live/decompose-remeasure-a.json
+    - eval/reports/phase-06-live/decompose-remeasure-b.json
+    - eval/decisions/06-decompose-remeasure.md
   modified: []
 key-decisions:
-  - "Only Task 1 ($0) executed, by the orchestrator's dispatch; Task 2 (blocking-human owner checkpoint) and Task 3 (paid live runs) not started; no model host was called"
-  - "G3 registered on same_reference_dropped_share (A-19) with the zero-kept term retained (A-21 (1)); thresholds 0.05 and 20 unchanged"
-  - "Registration quotes the recorded 06-57 and 06-58 lines; the counts in effect are 06-58's (prompt language 8 items, 3 routed; routing 109 and 4; G3 population zh 38, it 27)"
+  - "decompose: stays_out by the registered outcome rule: G2 fails in run A (compound split_share 0.258065) and run B (0.225806); G1, G3 and G4 pass in both runs"
+  - "expand: no_verdict: 8 expand calls over the two runs, fewer than 30"
+  - "Two runs made (A and B), both valid; no run repeated; no default, site setting, model or baseline changed"
 requirements-completed: []
 estimate:
   tokens: 50000
   tasks: 3
 actuals:
-  tokens: 4633
-  tasks: 1
-  commits: 1
+  tokens: 3290
+  tasks: 3
+  commits: 4
 plan_head_before: 9038077a7b8c006ba3a185266a82654db07591e2
-plan_head_after: 454e4c4bb2c4d5c0ccf8a3e4436613652790eba6
+plan_head_after: 54ace669b
 registration_commit: 454e4c4bb2c4d5c0ccf8a3e4436613652790eba6
-duration: 45min
+runs_commit: 97d962d1d0daeb16b1effdfda08be441014f8266
+duration: 45min (Task 1) + 8min (Task 3)
 completed: 2026-12-02
 ---
 
-# Phase 06 Plan 50: Decompose re-measurement, registration only (paused at the owner checkpoint) Summary
+# Phase 06 Plan 50: Decompose re-measurement with the real query model Summary
 
-**The run config `q06-live-decompose` and the pre-registration of the decompose re-measurement (gates G1-G4 as jq expressions, G3 on `same_reference_dropped_share` with the zero-kept term retained, validity/stop/outcome rules, frozen hashes, paid-step terms) are committed and pushed in 454e4c4bb; no live run was made, and the plan waits for the owner's start words at Task 2.**
+**Two valid registered live runs with `openai/gpt-4.1-nano` (113 calls each, 0 errors): G1, G3 and G4 pass in both, G2 fails in both (compound split_share 0.258065 and 0.225806 against at least 0.80), so decompose stays out and expand has no verdict; nothing was flipped.**
 
 ## Status
 
-- Task 1 (pre-registration and run config, $0): done, verified, pushed.
-- Task 2 (owner start words, `checkpoint:human-action`, `gate="blocking-human"`): not started. The owner's start words have not been given. No start line is recorded here.
-- Task 3 (two paid runs, stats, decision record): not started. `eval/out/06-50-a`, `eval/out/06-50-b` and `eval/reports/phase-06-live/decompose-remeasure-*.json` do not exist.
-- STATE.md and ROADMAP.md were not advanced: the plan is not complete, and the orchestrator session owns the plan state.
+decompose: stays_out
+expand: no_verdict
+
+- Task 1 (pre-registration and run config, $0): done, verified, pushed (454e4c4bb).
+- Task 2 (owner start words): received; line below (97d962d1d).
+- Task 3 (two paid runs, stats, decision record): done (54ace669b). Runs made: 2 (A and B), each once; none repeated; no third out directory.
+- STATE.md and ROADMAP.md were not advanced by this executor: the orchestrator session owns the plan state, and Task 3's commit scope names only the record, the stats files and this SUMMARY.
+
+## Task 3 results
+
+| Run | Status | Calls | Input + output tokens | estimated_usd | Decompose ok / error | Expand ok |
+|---|---|---|---|---|---|---|
+| A | valid | 113 | 49622 + 1647 = 51269 | not_provided | 109 / 0 | 4 |
+| B | valid | 113 | 49622 + 1725 = 51347 | not_provided | 109 / 0 | 4 |
+
+Stop rule after run A: 113 calls and 51269 tokens, within 400 and 400000; run B started.
+
+| Gate | Run A | Run B |
+|---|---|---|
+| G1 | pass (n 48, split 0.041667, at_cap 0.020833) | pass (n 48, split 0.0625, at_cap 0.020833) |
+| G2 | fail (n 31, split 0.258065) | fail (n 31, split 0.225806) |
+| G3 | pass (kept mismatch 0; zh 38, share 0; it 27, share 0) | pass (kept mismatch 0; zh 38, share 0; it 27, share 0) |
+| G4 | pass (1 item) | pass (1 item) |
+
+Latency per call (report only): decompose p50/p95 859/1479 ms (A), 915/2116 ms (B); expand 1469/1980 ms (A), 1290/1629 ms (B).
+
+Every value, the per-language descriptive table and the 06-46 comparison are in `eval/decisions/06-decompose-remeasure.md`.
 
 ## Owner start (Task 2)
 
@@ -74,6 +103,8 @@ No check tripped, so A-23 (the 06-58 ordering deviation and the `loadPinnedEvalE
 ## Task Commits
 
 1. **Task 1: Pre-registration and run config, pushed before any run** - `454e4c4bb` (docs), pushed to `origin/exec/06-gap-46`; `git branch -r --contains 454e4c4bb` prints `origin/exec/06-gap-46`.
+2. **Task 2: Owner start words** - `97d962d1d` (docs; the line `06-50 start: received; source=owner_in_executing_session`).
+3. **Task 3: The two runs, the stats and the decision record** - `54ace669b` (docs).
 
 Registration commit: 454e4c4bb2c4d5c0ccf8a3e4436613652790eba6
 
@@ -96,13 +127,18 @@ Registration commit: 454e4c4bb2c4d5c0ccf8a3e4436613652790eba6
 - `eval/config/rag-eval-env.json` `0468cc522afc198fd466748ee0d190bb14e19c04b7894cd0bfbae9140c1e4502`
 - tree ids at 9038077a7: `src/lib/rag/query` `166893cd…1c30`, `src/lib/rag/lang` `421f4f64…0875`, `eval/harness` `5e13bd3e…7efa`, `eval/fixtures` `97f3c57e…72f1`
 
-## Resume (Task 2)
+## Verification (Task 3)
 
-Precondition: `git diff --exit-code 454e4c4bb -- src/lib/rag/query src/lib/rag/lang eval/harness eval/fixtures config/rag/language-packs.json eval/config/runs/q06-live-decompose.json` exits 0 (blocker `registration_moved` otherwise). The owner reads the paid-step terms of section 10 of the registration and the two undecided terms of section 5, then either types the start phrase in the executing session or declines (`reason=prompt_language_not_accepted` or `reason=review_corrections_not_accepted` for an objection to either undecided term). The start line is written into this SUMMARY only then.
+- Precondition re-checked before run A: `git diff --exit-code 454e4c4bb` over the frozen paths exited 0.
+- The plan's Task 3 `<automated>` chain, run after commit 54ace669b: exit 0 (registration an ancestor, frozen inputs and the registration file unchanged, one `decompose:` and one `expand:` line, both stats files hold short tokens only, no baseline, budget, parameter or config default changed, no file of `eval/out/06-50-*` tracked, two run directories).
+- Each gate expression was checked byte-equal to the registration text before evaluation with `jq -e`.
+- Stats tool sha256 at the stats commands: `7f5af7bf80e89a871c172f591c9be76935a3866f11f4c95e1e8559f3d715f5b9` (registered).
 
 ## Deviations from Plan
 
-None in Task 1. Scope was limited to Task 1 by the orchestrator's dispatch; Tasks 2 and 3 are not deviations but not yet reached.
+- Execution mechanics, not a change of command: each registered run command was started as a detached shell job of this session with its output redirected to a scratch log, and the session waited for its exit before reading its usage file; meanwhile only read-only reads of repository files were made, no other run and no other network call. Reason: the tool's foreground limit of 10 minutes could have killed a run and voided it. The command text, the cap and the flags are the registered ones; `TIKTOKEN_CACHE_DIR` (a local cache path) was set beside `NODE_USE_ENV_PROXY=1`.
+- STATE.md, ROADMAP.md and REQUIREMENTS.md were not updated: the dispatch limits Task 3's commits to the record, the stats files and this SUMMARY, and the orchestrator owns the plan state.
+- `estimated_usd` reads `not_provided` in both usage files; no cost is estimated here.
 
 ## Known Stubs
 
@@ -113,3 +149,8 @@ None.
 - FOUND: eval/config/runs/q06-live-decompose.json
 - FOUND: eval/decisions/06-decompose-remeasure-prereg.md
 - FOUND: 454e4c4bb (ancestor of HEAD; on origin/exec/06-gap-46)
+- FOUND: eval/reports/phase-06-live/decompose-remeasure-a.json
+- FOUND: eval/reports/phase-06-live/decompose-remeasure-b.json
+- FOUND: eval/decisions/06-decompose-remeasure.md
+- FOUND: 97d962d1d, 54ace669b (ancestors of HEAD)
+- NOT TRACKED: eval/out/06-50-a, eval/out/06-50-b (ignored; `git ls-files` prints nothing)
