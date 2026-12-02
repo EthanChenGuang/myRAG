@@ -1325,3 +1325,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 ~14:10Z OWNER: speed up 4-way embedder comparison. Dispatched 08.1 embedder-screen executor (plans 21+23; merge rev4 + FT line → exec/08.1-embed-screen; $0 steps now; MEMORY paid steps on owner words in that session).
 - 2026-12-02 owner: 06-46 approved, deferred until 08.1 + Phase 8 settle (queued). Phase 8 'Python Retrieval Service' planning: stage 1 hybrid seam (owner did not object yet).
 - 2026-12-02 ~14:30Z OWNER (verbatim): 「06-46现在就做吧，反正也比较空。」 → 06-46 executor dispatched (estimate first; no prod change). Embed screen prep done (exec/08.1-embed-screen bafb593c); owner asked R1–R6 + start phrases.
+- 2026-12-02 14:47Z embed-screen (session_01X342sm9gLP7wZRXtrC6tE8): 21 task 1 done; formal export 32,524 chunks; formal H1 @50: default 0.883, M10 0.908 (better), M2 0.898, M1 0.887 (no diff); headroom confirmed (re-measured); spend $1.82 of $4.90 cap (projected $4.84); ¶35 in force b5d35921; branch @ 8cc3a963.
+- 2026-12-02 14:40Z 06-46 (session_01X342siy6HaActZgfMDvEqg): prep done on exec/06-46, asked owner start words.
