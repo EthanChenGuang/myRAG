@@ -350,7 +350,7 @@ describe('A-13 language guard, duplicate drop and single-question rule', () => {
       skip: { kind: 'expand', reason: 'language_mismatch' },
     });
     expect(
-      checkVariant({ kind: 'expand', text: 'What are the rules of the AB12 zone?', input: 'AB12 的规则', protectedTokens: ['AB13'], language: 'zh' }, LIMITS),
+      checkVariant({ kind: 'expand', text: 'What are the rules of the AB12 zone?', input: 'AB12 和 AB13 的规则有哪些不同之处', protectedTokens: ['AB13'], language: 'zh' }, LIMITS),
     ).toEqual({ ok: false, skip: { kind: 'expand', reason: 'protected_token_lost' } });
     expect(checkVariant({ kind: 'expand', text: IT_A, input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS)).toEqual({ ok: true, text: IT_A });
     expect(checkVariant({ kind: 'expand', text: 'What are the rules of the alpha zone?', input: IT_INPUT, protectedTokens: [] }, LIMITS).ok).toBe(true);

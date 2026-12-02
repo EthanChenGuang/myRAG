@@ -130,12 +130,15 @@ function proposedSpecs(output: unknown): ProposedSpec[] | null {
 }
 
 /** A completeness failure falls back to today's D-15 result, recorded as a decompose skip with reason error. */
-function postCheck(input: FinishDecomposeInput, questions: readonly string[], limits: PostCheckLimits): CompletenessCheck {
+function postCheck(input: FinishDecomposeInput, specs: readonly ProposedSpec[], limits: PostCheckLimits): CompletenessCheck {
   const sub = {
-    questions,
+    questions: specs.map((spec) => spec.text),
     input: input.query,
     protectedTokens: input.protectedTokens,
     ...(input.glossaryProtected ? { glossaryProtected: input.glossaryProtected } : {}),
+    // A-13: the language guard, the duplicate drop and the single rule; a question with a proposed filter is never "single".
+    language: input.language,
+    carriesFilter: specs.map((spec) => spec.carriesFilter),
   };
   if (!input.requiredTerms) return checkSubQuestions(sub, limits);
   try {
@@ -162,7 +165,7 @@ export function finishDecompose(input: FinishDecomposeInput, output: unknown): D
   if (input.subqFilters && specs.some((spec) => spec.text.trim() === '')) return failed;
 
   const limits = input.limits ?? DEFAULT_POST_CHECK_LIMITS;
-  const checked = postCheck(input, specs.map((spec) => spec.text), limits);
+  const checked = postCheck(input, specs, limits);
   const variants: SubQuestionVariant[] = checked.subQuestions.map((text, subQuestionIndex) => ({
     text: text.trim(),
     language: input.language,

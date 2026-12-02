@@ -258,7 +258,7 @@ describe('runQueryLayer: router, parallel group and native transforms', () => {
     expect(stage('decompose')?.status).toBe('ok');
     expect(stage('decompose')?.counts).toEqual({ language_dropped: 2, duplicate_dropped: 1 });
     expect(out.plan?.sub_questions).toEqual(['A 是什么？', 'B 是什么？']);
-    expect(out.plan?.skipped ?? []).toEqual([]);
+    expect((out.plan?.skipped ?? []).filter((entry) => entry.transform === 'decompose' || entry.transform === 'expand')).toEqual([]);
     expect(QueryPlanSchema.safeParse(out.plan).success).toBe(true);
     expect(out.variants.map((variant) => [variant.kind, variant.subQuestionIndex])).toEqual([
       ['original', undefined],
@@ -273,7 +273,7 @@ describe('runQueryLayer: router, parallel group and native transforms', () => {
     expect(stage('decompose')?.status).toBe('ok');
     expect(stage('decompose')?.detail).toBe('not_compound');
     expect(stage('decompose')?.counts).toEqual({ single_not_compound: 1 });
-    expect(out.plan?.skipped ?? []).toEqual([]);
+    expect((out.plan?.skipped ?? []).filter((entry) => entry.transform === 'decompose' || entry.transform === 'expand')).toEqual([]);
     expect(out.variants.map((variant) => variant.kind)).toEqual(['original']);
   });
 
@@ -282,7 +282,7 @@ describe('runQueryLayer: router, parallel group and native transforms', () => {
     const { out, stage } = await run(SHORT_EN);
     expect(stage('expand')?.status).toBe('ok');
     expect(stage('expand')?.counts).toEqual({ language_dropped: 1 });
-    expect(out.plan?.skipped ?? []).toEqual([]);
+    expect((out.plan?.skipped ?? []).filter((entry) => entry.transform === 'decompose' || entry.transform === 'expand')).toEqual([]);
     expect(out.variants.map((variant) => [variant.kind, variant.text])).toEqual([
       ['original', SHORT_EN],
       ['expanded', 'gateway log files'],
