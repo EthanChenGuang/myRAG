@@ -1321,3 +1321,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 13:56Z FT-TRAIN done: pod j7w75cnihhm20h terminated 13:54:41Z (404), model uploaded + verified (51 parts). FT-TRAIN billed ≈$2.09/10. Owner: RunPod billing reading, delete key, remove api.runpod.io network secret.
 - 2026-12-02 14:00Z FT-TRAIN spend $2.08 (owner console reading in FT session). Closing checks pass. Executor writing 08.1-15 SUMMARY. Owner: delete RunPod Key 1 + api.runpod.io network secret.
 - 2026-12-02 ~14:05Z OWNER: "done" — RunPod Key 1 deleted and api.runpod.io network secret removed.
+- 2026-12-02 14:01Z 08.1-15 CLOSED: SUMMARY pushed, exec/08.1-15-v2 final 10127f20. Executor archived.
