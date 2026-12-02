@@ -329,13 +329,36 @@ function buildVectorFile(): VectorFile {
   return {
     description:
       'PYR-02 shared retrieve-token vectors. Written only by tests/rag/tenant/retrieve-token.test.ts with UPDATE_PARITY_VECTORS=1; ' +
-      'times are epoch seconds; the secrets are test-only placeholders.',
+      'times are epoch seconds; the secrets are test-only placeholders; {{lone-surrogate:xxxx}} in a string stands for that single UTF-16 code unit.',
     cases,
   };
 }
 
+/** jq and other strict JSON readers refuse a lone surrogate escape, so the file spells one as this ASCII marker; both runners decode it. */
+const LONE_SURROGATE_MARKER = /\{\{lone-surrogate:([0-9a-f]{4})\}\}/g;
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+function writeVectorFile(data: VectorFile): void {
+  const text = JSON.stringify(
+    data,
+    (_key, value: unknown) =>
+      typeof value === 'string'
+        ? value.replace(LONE_SURROGATE, (unit) => `{{lone-surrogate:${unit.charCodeAt(0).toString(16).padStart(4, '0')}}}`)
+        : value,
+    2,
+  );
+  fs.writeFileSync(VECTOR_FILE, `${text}\n`);
+}
+
 function readVectorFile(): VectorFile {
-  return JSON.parse(fs.readFileSync(VECTOR_FILE, 'utf8')) as VectorFile;
+  return JSON.parse(fs.readFileSync(VECTOR_FILE, 'utf8'), (_key, value: unknown) =>
+    typeof value === 'string' ? value.replace(LONE_SURROGATE_MARKER, (_m, hex: string) => String.fromCharCode(parseInt(hex, 16))) : value,
+  ) as VectorFile;
+}
+
+/** At collection time a missing file yields no per-case test; the reproduction test above still fails on it. */
+function collectedCases(): VectorCase[] {
+  return fs.existsSync(VECTOR_FILE) ? readVectorFile().cases : [];
 }
 
 afterEach(() => {
@@ -347,7 +370,7 @@ describe('retrieve token vectors (shared with the Python verifier)', () => {
     const built = buildVectorFile();
     if (RECORD) {
       fs.mkdirSync(path.dirname(VECTOR_FILE), { recursive: true });
-      fs.writeFileSync(VECTOR_FILE, `${JSON.stringify(built, null, 2)}\n`);
+      writeVectorFile(built);
     }
     expect(readVectorFile()).toEqual(built);
   });
@@ -374,7 +397,7 @@ describe('retrieve token vectors (shared with the Python verifier)', () => {
     );
   });
 
-  it.each(readVectorFile().cases.map((c) => [c.name, c] as const))('%s: verifyRetrieveToken answers the recorded decision', (_name, testCase) => {
+  it.each(collectedCases().map((c) => [c.name, c] as const))('%s: verifyRetrieveToken answers the recorded decision', (_name, testCase) => {
     expect(run(testCase.input)).toEqual(testCase.expected);
     if (testCase.expected.ok) expect(RetrieveTenantTokenSchema.safeParse(testCase.expected.claims).success).toBe(true);
     else expect(testCase.expected.status).toBe(testCase.expected.reason === 'secret_not_configured' ? 503 : 401);
