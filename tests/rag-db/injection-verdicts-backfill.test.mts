@@ -8,6 +8,7 @@ import { createEmptyFixtureDatabase } from '../../eval/harness/pglite-supabase.m
 import { SemanticBackfillReportSchema } from '@/lib/rag-eval/contracts.generated';
 import type { SemanticProviderCall, SemanticProviderCallInput } from '@/lib/rag/security/semantic-detector';
 import type { SemanticDetectorPrice, VerdictBackfillDeps } from '@/lib/rag/security/verdict-backfill';
+import type { VerdictCliDeps } from '@/lib/rag/security/verdicts-cli';
 import type { VerdictStore } from '@/lib/rag/security/verdict-store';
 import type { TenantScope } from '@/lib/rag/tenant/scope';
 
@@ -410,7 +411,8 @@ describe('injection verdict backfill on the fixture database', () => {
     assert.deepEqual(await verdictDigests(tenantKey(second)), secondRows, "the other tenant's rows are unchanged");
   });
 
-  test('single-tenant: dry run without a call, a budgeted run, a rerun that judges nothing; foreign rows do not count', async () => {
+  /** Runs body against a fresh single-tenant fixture database behind the same edge, then restores the multi-tenant one. */
+  const withSingleTenant = async (body: (single: PGlite) => Promise<void>): Promise<void> => {
     const single = (await createEmptyFixtureDatabase({ deploymentMode: 'single-tenant' })).db;
     const { env } = await import('@/lib/env');
     const previous = { next: env.NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE, server: env.MYRAG_DEPLOYMENT_MODE };
@@ -422,6 +424,20 @@ describe('injection verdict backfill on the fixture database', () => {
     const realDb = db;
     db = single;
     try {
+      await body(single);
+    } finally {
+      db = realDb;
+      harness.edge.useDatabase(realDb);
+      process.env.NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE = 'multi-tenant';
+      process.env.MYRAG_DEPLOYMENT_MODE = 'multi-tenant';
+      env.NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE = previous.next;
+      env.MYRAG_DEPLOYMENT_MODE = previous.server;
+      await single.close();
+    }
+  };
+
+  test('single-tenant: dry run without a call, a budgeted run, a rerun that judges nothing; foreign rows do not count', async () => {
+    await withSingleTenant(async (single) => {
       useSwitch(true);
       const scope = scopeModule.mintScope('single', null, null);
       const { digests, distinct } = await seed(scope);
@@ -454,14 +470,73 @@ describe('injection verdict backfill on the fixture database', () => {
       assert.ok(again.ok);
       assert.equal(again.report.judged, 0);
       assert.equal(provider.calls(), calls);
-    } finally {
-      db = realDb;
-      harness.edge.useDatabase(realDb);
-      process.env.NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE = 'multi-tenant';
-      process.env.MYRAG_DEPLOYMENT_MODE = 'multi-tenant';
-      env.NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE = previous.next;
-      env.MYRAG_DEPLOYMENT_MODE = previous.server;
-      await single.close();
+    });
+  });
+
+  /** The command's dependencies over the real core and the real tenant resolver, with the injected price. */
+  const cliDeps = (): VerdictCliDeps => ({
+    backfillDeps: () => backfillDeps(),
+    resolveScope: async (key, signal) => {
+      const { backfillScope } = await import('@/lib/rag/tenant/backfill-scope');
+      return backfillScope(key, { admin: deps.verdictWriterDeps().adminClient(), signal });
+    },
+    gate: backfill.verdictBackfillGate,
+    plan: backfill.planVerdictBackfill,
+    run: backfill.runVerdictBackfill,
+  });
+
+  const runCli = async (argv: string[]): Promise<{ code: number; lines: string[] }> => {
+    const { main } = await import('@/lib/rag/security/verdicts-cli');
+    const lines: string[] = [];
+    const io = { out: (line: string) => lines.push(line), err: (line: string) => lines.push(line) };
+    const code = await main(argv, io, new AbortController().signal, cliDeps());
+    return { code, lines };
+  };
+
+  /** The command over one tenant: default switch exit 64 reading nothing, dry run exit 2 without a call, budgeted run exit 0. */
+  const cliCase = async (scope: TenantScope, seedTenant: () => Promise<{ distinct: string[] }>): Promise<void> => {
+    const key = tenantKey(scope);
+    useSwitch(false);
+    const rowsBefore = await verdictCount();
+    const from = harness.edge.calls.length;
+    const refused = await runCli(['--tenant', key, '--budget', '10']);
+    assert.equal(refused.code, 64);
+    assert.ok(refused.lines.some((line) => line.includes('check_off')));
+    assert.deepEqual(edgeCallsSince(from, 'rag_rescan_candidates'), []);
+    assert.deepEqual(edgeCallsSince(from, 'rag_injection_verdicts'), []);
+    assert.equal(await verdictCount(), rowsBefore);
+    assert.equal(provider.calls(), 0);
+
+    const { distinct } = await seedTenant();
+    const dry = await runCli(['--tenant', key, '--dry-run', '--budget', '10']);
+    assert.equal(dry.code, 2);
+    assert.equal(provider.calls(), 0);
+    assert.deepEqual(await verdictDigests(key), []);
+
+    const run = await runCli(['--tenant', key, '--budget', '10']);
+    assert.equal(run.code, 0, run.lines.join('\n'));
+    assert.equal(provider.calls(), distinct.length);
+    assert.deepEqual(await verdictDigests(key), [...distinct].sort());
+
+    const hash = createHash('sha256').update(key).digest('hex');
+    for (const line of [...refused.lines, ...dry.lines, ...run.lines]) {
+      assert.ok(line.startsWith('[RAG Security]'), 'every line carries the subsystem tag');
+      assert.ok(!line.includes(key) && !line.includes(hash), 'only the tenant-key hash prefix is printed');
+      for (const [heading] of SECTIONS) assert.ok(!line.includes(heading), 'no chunk text is printed');
     }
+    assert.ok(run.lines.some((line) => line.includes(hash.slice(0, 12))));
+  };
+
+  test('the command in multi-tenant mode: default switch exit 64, dry run exit 2, budgeted run exit 0', async () => {
+    useSwitch(false);
+    const scope = await newTenant();
+    await cliCase(scope, () => seed(scope));
+  });
+
+  test('the command in single-tenant mode: default switch exit 64, dry run exit 2, budgeted run exit 0', async () => {
+    await withSingleTenant(async () => {
+      const scope = scopeModule.mintScope('single', null, null);
+      await cliCase(scope, () => seed(scope));
+    });
   });
 });
