@@ -261,6 +261,80 @@ def test_a_lost_lease_cancels_the_job_and_reports_lease_lost():
     assert result == {"job_id": _job_id(1), "result": "processed", "status": "lease_lost"}
 
 
+def _flaky_fail(ledger: FakeLedger, failures: int) -> list[int]:
+    from rag_sidecar.ingest.ledger_client import Transient
+
+    real = ledger.fail
+    calls: list[int] = []
+
+    async def fail(job_id, worker, *, error_class, retryable):
+        calls.append(1)
+        if len(calls) <= failures:
+            raise Transient("canceling statement due to lock timeout")
+        return await real(job_id, worker, error_class=error_class, retryable=retryable)
+
+    ledger.fail = fail  # type: ignore[method-assign]
+    return calls
+
+
+async def _no_sleep(_seconds: float) -> None:
+    return None
+
+
+def test_a_transient_lock_timeout_on_fail_is_retried_and_the_failure_recorded(monkeypatch):
+    monkeypatch.setattr(ray_runner, "_SLEEP", _no_sleep)
+    ledger = FakeLedger()
+    ledger.seed(_job(1))
+    calls = _flaky_fail(ledger, failures=2)
+
+    async def process(job, deps):
+        raise RuntimeError("embed slice timed out")
+
+    result = asyncio.run(ray_runner.run_job(_job_id(1), _context(ledger, FakeApp(), process=process)))
+
+    assert len(calls) == 3
+    assert result["result"] == "processed"
+    assert ledger.jobs[_job_id(1)].error_class == "worker_error"
+    assert result["status"] == ledger.jobs[_job_id(1)].status
+
+
+def test_a_persistent_transient_on_fail_leaves_the_job_for_lease_expiry_without_raising(monkeypatch):
+    monkeypatch.setattr(ray_runner, "_SLEEP", _no_sleep)
+    ledger = FakeLedger()
+    ledger.seed(_job(1))
+    calls = _flaky_fail(ledger, failures=99)
+    app = FakeApp()
+    app.script("parse_external", [AppScript(response={"worker_id": "ray:test", "status": "failed", "error_class": "callback_transient"})])
+
+    result = asyncio.run(ray_runner.run_job(_job_id(1), _context(ledger, app)))
+
+    from rag_sidecar.ingest.ledger_client import FAIL_ATTEMPTS
+
+    assert len(calls) == FAIL_ATTEMPTS
+    assert result == {"job_id": _job_id(1), "result": "processed", "status": "fail_unrecorded"}
+    assert ledger.jobs[_job_id(1)].locked_by == "ray:test"
+
+
+def test_one_job_whose_failure_cannot_be_recorded_does_not_stop_the_pass(monkeypatch):
+    monkeypatch.setattr(ray_runner, "_SLEEP", _no_sleep)
+    ledger = FakeLedger()
+    for index in (1, 2):
+        ledger.seed(_job(index))
+    _flaky_fail(ledger, failures=99)
+
+    async def process(job, deps):
+        if job.id == _job_id(1):
+            raise RuntimeError("embed slice timed out")
+        return await ray_runner.process_job(job, deps)
+
+    async def both():
+        context = _context(ledger, _fixed_app(), process=process)
+        return [await ray_runner.run_job(_job_id(index), context) for index in (1, 2)]
+
+    rows = asyncio.run(both())
+    assert [row["status"] for row in rows] == ["fail_unrecorded", "ready"]
+
+
 # --- the driver: rounds until every job of the batch is terminal ------------------------------------------------------
 
 
