@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { detectScriptLanguage } from '@/lib/rag/lang/detect';
+import { detectScriptLanguage } from '@/lib/rag/lang/script-evidence';
 import { getLanguageRegistry } from '@/lib/rag/lang/registry';
 import { scanProtected } from '@/lib/rag/query/protected';
 import { isOtherLanguage, normalizeForCompare, rewriteReferenceLanguage } from '@/lib/rag/query/rewrite-language';

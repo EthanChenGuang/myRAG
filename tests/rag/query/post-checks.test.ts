@@ -246,7 +246,7 @@ describe('A-13 language guard, duplicate drop and single-question rule', () => {
 
   it('checkVariant judges an expansion against the reference; translate and HyDE are not judged', () => {
     const mixed = '请问 Zone Arden 的 Unit Heron、Zone Brevik 的 Unit Ibex 分别每隔多少天更换一次信号灯电池？';
-    const chinese = '请问 Zone Arden 的 Unit Heron 和 Zone Brevik 的 Unit Ibex 的信号灯电池多久更换一次？';
+    const chinese = '请问 Zone Arden 的 Unit Heron 每隔多少天更换一次信号灯电池？';
     const english = 'How often is the beacon battery of Unit Heron in Zone Arden replaced?';
     const language = rewriteReferenceLanguage(mixed, [], 'en');
     expect(checkVariant({ kind: 'expand', text: english, input: mixed, protectedTokens: [], language }, LIMITS)).toEqual({
