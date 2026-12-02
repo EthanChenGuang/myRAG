@@ -1,14 +1,15 @@
+import { assertExternalAccess } from '../backend/external';
 import { denseScanArgs } from '../backend/pgvector';
 import { resolveRetrievalBackend } from '../backend/factory';
 import { sourceRecheckDecision } from '../backend/source-recheck';
 import type { BackendSearchRequest, RankedHit, RetrievalFilters } from '../backend/types';
 import type { DedupeCounts } from '../fusion/dedupe';
 import type { FusedHit } from '../fusion/rrf';
-import { stageSpec } from '../pipeline';
+import { StageError, stageSpec } from '../pipeline';
 import { effectiveVersionScope } from '../query/filters';
 import { scopeAccessFilter } from '../tenant/access';
 import { scopeKey } from '../tenant/scope';
-import { sanitizeStageCounts } from '../trace/collector';
+import { sanitizeStageCounts, type TraceCollector } from '../trace/collector';
 import type { QueryVariant, StageRunStatus } from '../types';
 import { requestChunkingOverride } from './overrides';
 import { variantSearchRequest } from './port';
@@ -378,6 +379,20 @@ function toRankedHit(hit: RetrievalCoreHit): RankedHit {
   };
 }
 
+/**
+ * D-05: the check the pgvector backend runs before any SQL (the request's filter must be the one its scope resolves to), run on every
+ * variant request before anything reaches the worker. A mismatch fails the search stage as runStage records a failed search in TS.
+ */
+async function assertRequestAccess(requests: readonly BackendSearchRequest[], collector: TraceCollector): Promise<void> {
+  const startedAt = collector.now();
+  try {
+    for (const request of requests) await assertExternalAccess(request, 'hybrid_search_chunks');
+  } catch (error) {
+    collector.record({ name: 'search', status: 'error', reason: 'failed', startedAt, endedAt: collector.now(), candidatesIn: null });
+    throw new StageError('search', 'failed', error);
+  }
+}
+
 export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: RetrievalCoreDelegate): Promise<SearchStagesOutput> {
   assertStage1Supported(ctx);
   const { input, scope, config, profile, params, embedding, signal, collector, stageOverrides } = ctx;
@@ -390,23 +405,21 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
   const lexicalEnabled = config.v2.lexicalSearch && verdict.icuAvailable;
   const versionsIgnored = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel).ignored;
 
-  const wireVariants = variants.map((variant, index) =>
-    wireVariant(
-      index,
-      variantSearchRequest({
-        scope,
-        variant,
-        embedding: ctx.variantEmbeddings?.[index] ?? embedding,
-        filters,
-        pool: params.candidate_pool_size,
-        lexicalEnabled,
-        signal,
-        chunkingProfileOverride: chunkingOverride,
-        access,
-      }),
-      1,
-    ),
+  const searchRequests = variants.map((variant, index) =>
+    variantSearchRequest({
+      scope,
+      variant,
+      embedding: ctx.variantEmbeddings?.[index] ?? embedding,
+      filters,
+      pool: params.candidate_pool_size,
+      lexicalEnabled,
+      signal,
+      chunkingProfileOverride: chunkingOverride,
+      access,
+    }),
   );
+  await assertRequestAccess(searchRequests, collector);
+  const wireVariants = searchRequests.map((request, index) => wireVariant(index, request, 1));
   const scan = denseScanArgs(access, config, verdict.pgvectorVersion);
   const weights = params.leg_weights ?? { dense: 1, lexical: 1, exact_id: 1 };
   const timeout = (name: (typeof CORE_STAGE_NAMES)[number]) =>

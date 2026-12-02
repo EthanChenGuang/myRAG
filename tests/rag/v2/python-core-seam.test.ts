@@ -6,9 +6,11 @@ import { loadRagConfig, resetRagConfigForTests, type RagConfig } from '@/lib/rag
 import { resetActiveChunkingProfilesForTests } from '@/lib/rag/chunking/active';
 import { getRagDeps, resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
 import { runRetrieval } from '@/lib/rag';
-import { mintScope } from '@/lib/rag/tenant/scope';
+import { mintScope, withAccess, type TenantScope } from '@/lib/rag/tenant/scope';
+import { mintAccessScope, scopeAccessFilter, type ScopeAccessFilter } from '@/lib/rag/tenant/access';
+import { StageError } from '@/lib/rag/pipeline';
 import type { Profile } from '@/lib/rag/types';
-import type { RpcClient } from '@/lib/rag/backend/supabase-rpc';
+import { RetrievalBackendError, type RpcClient } from '@/lib/rag/backend/supabase-rpc';
 import {
   assertStage1Supported,
   PYTHON_CORE_UNSUPPORTED_CODES,
@@ -634,5 +636,75 @@ describe('Python core replies: fail closed, no fallback, negative control (plan 
     expect(straightRun.candidates.map((row) => row.chunk_id)).toEqual([CHUNK, OTHER_CHUNK]);
     expect(crossedRun.candidates.map((row) => row.chunk_id)).toEqual([OTHER_CHUNK, CHUNK]);
     expect(crossedRun.candidates).not.toEqual(straightRun.candidates);
+  });
+});
+
+/** A stage record without its clock readings, so a TS and a Python record of the same stage compare equal. */
+function untimed(stages: readonly StageRecord[]) {
+  return stages.map(({ startedAt: _startedAt, endedAt: _endedAt, latency_ms: _latency, ...rest }) => rest);
+}
+
+async function settle(run: Promise<unknown>): Promise<unknown> {
+  return run.then(
+    () => null,
+    (error: unknown) => error,
+  );
+}
+
+function expectAccessMismatch(error: unknown): void {
+  expect(error).toBeInstanceOf(StageError);
+  const stageError = error as StageError;
+  expect(stageError.stage).toBe('search');
+  expect(stageError.reason).toBe('failed');
+  expect(stageError.original).toBeInstanceOf(RetrievalBackendError);
+  expect((stageError.original as RetrievalBackendError).rpc).toBe('hybrid_search_chunks');
+  expect((stageError.original as RetrievalBackendError).code).toBe('access_filter_mismatch');
+}
+
+const KEY_GROUP = 'g:00000000-0000-4000-8000-0000000000f1';
+const KEY_USER = 'u:00000000-0000-4000-8000-0000000000c3';
+
+// WR-01 (D-05): TS refuses, before any SQL, a request whose access filter is not the one its scope resolves to; the Python seam must
+// refuse it the same way before anything reaches the worker.
+describe('the D-05 access re-check runs before the Python core (WR-01)', () => {
+  const keysScope = () => withAccess(mintScope('single', null, null), mintAccessScope('keys', ['all', KEY_GROUP]));
+  const MISMATCHES: Array<[string, () => TenantScope | null, ScopeAccessFilter]> = [
+    ['admin_all on a scope without access', () => null, { mode: 'admin_all' }],
+    ['keys on a scope without access', () => null, { mode: 'keys', keys: ['all'], setHash: 'f'.repeat(64) }],
+    ['off on a keys scope', keysScope, { mode: 'off' }],
+    ['admin_all on a keys scope', keysScope, { mode: 'admin_all' }],
+    [
+      'the same keys with another set hash',
+      keysScope,
+      { mode: 'keys', keys: ['all', KEY_GROUP], setHash: '0'.repeat(64) },
+    ],
+    ['a wider key set on a keys scope', keysScope, { mode: 'keys', keys: ['all', KEY_GROUP, KEY_USER], setHash: 'a'.repeat(64) }],
+  ];
+
+  it.each(MISMATCHES)('%s: TS and the seam both fail the search stage with access_filter_mismatch; nothing is sent', async (_name, scopeOf, access) => {
+    const base = await capturedInput();
+    const scoped = scopeOf();
+    const withScope = scoped ? { ...base, scope: scoped } : base;
+    const hybridBefore = hybridCalls();
+    const delegateBefore = delegateCalls.length;
+
+    const ts = { ...withScope, access, collector: freshCollector() };
+    expectAccessMismatch(await settle(runSearchStages(ts)));
+    expect(hybridCalls()).toBe(hybridBefore);
+
+    const py = { ...withScope, access, collector: freshCollector() };
+    expectAccessMismatch(await settle(runPythonRetrievalCore(py, fakeDelegate)));
+    expect(delegateCalls).toHaveLength(delegateBefore);
+    expect(hybridCalls()).toBe(hybridBefore);
+    expect(untimed(py.collector.stages())).toEqual(untimed(ts.collector.stages()));
+    expect(py.collector.stages().map((stage) => stage.name)).not.toContain('python_runtime');
+  });
+
+  it("the scope's own filter passes the check and reaches the delegate", async () => {
+    const base = await capturedInput();
+    const scope = keysScope();
+    const before = delegateCalls.length;
+    await runPythonRetrievalCore({ ...base, scope, access: scopeAccessFilter(scope), collector: freshCollector() }, fakeDelegate);
+    expect(delegateCalls).toHaveLength(before + 1);
   });
 });
