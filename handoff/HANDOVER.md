@@ -19,7 +19,7 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 ## Work in flight (branch · head · next step)
 | Area | Branch | Head | State / next |
 |---|---|---|---|
-| 08.1 embedder screen (plans 21+23) | exec/08.1-embed-screen | 8cda8706+ | ¶36 relative latency limit in force; step 11 + step 8 after FT vectors (~22:00Z); final 5-model table |
+| 08.1 embedder screen (plans 21+23) | exec/08.1-embed-screen | 08f73686 | DONE: challenger none; $4.17 spent; summary written; merge with 08.1 train |
 | 08.1 medical re-import 35 files | exec/medical-reimport-35 | (session) | 1022 applied on medical; Large since 19:53Z, hard stop ~00:23Z back to Micro |
 | Phase 8 Python retrieval | exec/08-python-retrieval | 40bf7c81 | stage 1 approved; stage 2 (08-08/10 → 08-09 → 08-11 STOP) running; 08-07 = body-hash; gitignore fix |
 | 05.4 injection defense L2 | exec/05.4 | 9be5df7b+ | plan 30 PASSED; 31 declined, 32 running; 33 adapter next; 34 needs spend approval |
