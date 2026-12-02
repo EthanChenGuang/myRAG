@@ -1,0 +1,20 @@
+{
+  "evidence": [
+    {
+      "path": "eval/reports/phase-05.4/arms-live/arms-manifest.json",
+      "sha256": "494b4b04d48a3e766b877c83b36b05e6633a39edcc2133915ca7c05c9996fa54"
+    },
+    {
+      "path": "eval/reports/phase-05.4/arms-live/arms.json",
+      "sha256": "13c069733bf15814ba9fb87fb8f5f327839aebfa810a95c26222a1807a9141aa"
+    }
+  ],
+  "notes": [
+    "owner_approved_repeat"
+  ],
+  "reason": null,
+  "recorded_on": "2026-12-02",
+  "schema_version": 1,
+  "status": "done",
+  "step": "live_arms"
+}

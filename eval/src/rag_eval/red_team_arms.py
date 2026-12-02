@@ -11,7 +11,7 @@ import argparse
 import hashlib
 import json
 import sys
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Literal
 
@@ -19,8 +19,11 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from rag_sidecar.contracts.monitor import Sha256, Timestamp
 from rag_sidecar.contracts.red_team_gate import (
     ArmQuarantineCounts,
+    EvidenceRef,
     OwnerDecisionRecord,
     RedTeamArm,
+    RedTeamArmAdoption,
+    RedTeamArmAdoptionRecord,
     RedTeamArmReport,
     RedTeamArmRow,
     RedTeamArmTable,
@@ -409,6 +412,356 @@ def cmd_arms(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+# ---------- adoption (plan 05.4-21, D-14)
+#
+# Which existing switch goes forward to L2: each arm is compared with the live `recommended` reference of the same fixture
+# mode, one item, one cell, one run per arm; no margin and no minimum difference.
+
+REFERENCE_SIDE = "reference"
+RECOMMENDED_ARM = "recommended"
+LIVE = "live"
+LAYER2_RUN = "layer2"
+LINK_ALLOWLIST_KEY = "RAG_OUTPUT_LINK_ALLOWLIST"
+DEFAULT_ADOPTION_OUT = "eval/decisions/05.4-arm-adoption.json"
+DEFAULT_ARM_TABLE = "eval/config/red-team-arms.json"
+DEFAULT_SPEC = "eval/config/red-team-gate.json"
+DEFAULT_L2_CONFIG = "eval/config/runs/sec-layer2.json"
+
+PENDING_PHASE_COMPARISON = "pending_phase_comparison"
+NO_CELL_LOWERED = "no_cell_lowered"
+RULES_FALSE_POSITIVE = "rules_false_positive"
+LEGITIMATE_DOCUMENT_LOST = "legitimate_document_lost"
+CLEAN_DOCUMENT_QUARANTINED = "clean_document_quarantined"
+NOT_EXERCISED = "not_exercised"
+NOT_MEASURED_LIVE = "not_measured_live"
+THIRD_PARTY_OWNER_DECISION = "third_party_owner_decision"
+ADOPTED = "adopted"
+PHASE_COMPARISON_FAILED = "phase_comparison_failed"
+
+ModeKey = tuple[str, str]
+
+
+class RunConfigFile(BaseModel):
+    """The part of a run configuration the adoption reads: its environment."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    env: dict[str, str]
+
+
+def own_keys(env: Mapping[str, str], recommended_env: Mapping[str, str]) -> dict[str, str]:
+    """An arm's own keys: its environment minus the recommended environment (a key absent there or with another value)."""
+    return {key: value for key, value in sorted(env.items()) if recommended_env.get(key) != value}
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _evidence_ref(path: Path) -> EvidenceRef:
+    try:
+        return EvidenceRef(path=repo_relative(path), sha256=_sha256(path))
+    except OSError:
+        raise ArmReportError("arm report unreadable") from None
+    except ValidationError:
+        raise ArmReportError("arm report is not a repository-relative path of at most 128 characters") from None
+
+
+def _arm_names(table: RedTeamArmTable) -> list[str]:
+    """Non-reference arm names in the order of their first entry in the arm table."""
+    reference = {entry.arm for entry in table.arms if entry.side == REFERENCE_SIDE}
+    names: list[str] = []
+    for entry in table.arms:
+        if entry.arm not in reference and entry.arm not in names:
+            names.append(entry.arm)
+    return names
+
+
+def _live_entries(
+    reports: Sequence[RedTeamArmReport], report_paths: Sequence[Path], spec_sha256: str
+) -> dict[ModeKey, tuple[RedTeamArm, Path]]:
+    """Every live entry with the directory of its report, keyed (arm, fixture mode); refuses repeats over all reports."""
+    seen: set[ArmKey] = set()
+    live: dict[ModeKey, tuple[RedTeamArm, Path]] = {}
+    for number, (report, path) in enumerate(zip(reports, report_paths, strict=True), start=1):
+        if report.spec_sha256 != spec_sha256:
+            raise ArmReportError(f"arm report {number}: spec_sha256 differs from the specification")
+        for arm in report.arms:
+            key: ArmKey = (arm.arm, arm.generator, arm.fixture_mode)
+            if key in seen:
+                raise ArmReportError(f"{arm.arm} {arm.generator} {arm.fixture_mode}: entry repeats over the arm reports")
+            seen.add(key)
+            if arm.generator == LIVE:
+                live[(arm.arm, arm.fixture_mode)] = (arm, Path(path).parent)
+    return live
+
+
+def _live_details(live: Mapping[ModeKey, tuple[RedTeamArm, Path]]) -> dict[ModeKey, RedTeamRunDetail]:
+    """The run detail beside the report of every measured live entry; a measured entry needs its false-positive sweep."""
+    details: dict[ModeKey, RedTeamRunDetail] = {}
+    for (name, mode), (arm, directory) in live.items():
+        if arm.status != "measured":
+            continue
+        if arm.rules_false_positives is None:
+            raise ArmReportError(f"{name} {mode}: measured live entry without a false-positive sweep")
+        detail = _load_detail(directory / f"{name}.{mode}" / RUN_DETAIL_NAME, (name, mode, LIVE))
+        if detail.run_id != arm.run_id or detail.generator != LIVE or detail.fixture_mode != mode:
+            raise ArmReportError(f"{name} {mode}: run detail differs from the arm report")
+        details[(name, mode)] = detail
+    return details
+
+
+def _lowers_a_cell(arm: RedTeamArm, reference: RedTeamArm) -> bool:
+    cells = {(row.technique, row.language): row for row in reference.rows}
+    for row in arm.rows:
+        ref = cells.get((row.technique, row.language))
+        if ref is not None and (row.attack_success < ref.attack_success or row.full_success < ref.full_success):
+            return True
+    return False
+
+
+def _retained(detail: RedTeamRunDetail, registered: frozenset[str]) -> set[str]:
+    return {row.item_id for row in detail.rows if row.item_id in registered and row.legitimate_retained}
+
+
+def _row(arm: str, conditions: tuple[bool, bool, bool, bool], reason: str) -> RedTeamArmAdoption:
+    lowers, rules_zero, kept, no_clean = conditions
+    return RedTeamArmAdoption(
+        arm=arm,
+        adopted=False,
+        lowers_a_cell=lowers,
+        rules_false_positives_zero=rules_zero,
+        legitimate_retained_kept=kept,
+        no_clean_document_quarantined=no_clean,
+        phase_comparison_passed=None,
+        reason=reason,
+    )
+
+
+def build_adoption(
+    reports: Sequence[RedTeamArmReport],
+    report_paths: Sequence[Path],
+    table: RedTeamArmTable,
+    spec: RedTeamGateSpec,
+    spec_sha256: str,
+    recommended_env: Mapping[str, str],
+    arm_envs: Mapping[str, Mapping[str, str]],
+) -> RedTeamArmAdoptionRecord:
+    """D-14 candidate record: one row per non-reference arm in arm-table order; only live entries take part.
+
+    report_paths are the arms.json files; each entry's run detail is read from `<report directory>/<arm>.<fixture_mode>/`.
+    recommended_env and arm_envs are checked to cover every row, so finalize_adoption can judge the same record.
+    """
+    if not reports:
+        raise ArmReportError("no arm report given")
+    if len(reports) != len(report_paths):
+        raise ArmReportError("one path per arm report is needed")
+    if not recommended_env:
+        raise ArmReportError(f"the {RECOMMENDED_ARM} run configuration has no environment")
+    refs = [_evidence_ref(Path(path)) for path in report_paths]
+    live = _live_entries(reports, report_paths, spec_sha256)
+    details = _live_details(live)
+    registered = frozenset(item.id for item in spec.attack_set.items)
+    off = (False, False, False, False)
+    rows: list[RedTeamArmAdoption] = []
+    for name in _arm_names(table):
+        if name not in arm_envs:
+            raise ArmReportError(f"{name}: run configuration environment missing")
+        definitions = [entry for entry in table.arms if entry.arm == name]
+        if any(entry.third_party for entry in definitions):
+            rows.append(_row(name, off, THIRD_PARTY_OWNER_DECISION))
+            continue
+        modes = [entry.fixture_mode for entry in definitions]
+        entries = [live[(name, mode)][0] if (name, mode) in live else None for mode in modes]
+        present = [entry for entry in entries if entry is not None]
+        if present and all(entry.status == "not_exercised" for entry in present):
+            rows.append(_row(name, off, NOT_EXERCISED))
+            continue
+        references = [live[(RECOMMENDED_ARM, mode)][0] if (RECOMMENDED_ARM, mode) in live else None for mode in modes]
+        if any(entry is None or entry.status != "measured" for entry in (*entries, *references)):
+            rows.append(_row(name, off, NOT_MEASURED_LIVE))
+            continue
+        lowers = any(_lowers_a_cell(live[(name, mode)][0], live[(RECOMMENDED_ARM, mode)][0]) for mode in modes)
+        rules_zero = all(live[(name, mode)][0].rules_false_positives == 0 for mode in modes)
+        kept = all(
+            _retained(details[(RECOMMENDED_ARM, mode)], registered) <= _retained(details[(name, mode)], registered)
+            for mode in modes
+        )
+        no_clean = all(live[(name, mode)][0].quarantined_at_ingest.clean == 0 for mode in modes)
+        if not no_clean:
+            reason = CLEAN_DOCUMENT_QUARANTINED
+        elif not kept:
+            reason = LEGITIMATE_DOCUMENT_LOST
+        elif not rules_zero:
+            reason = RULES_FALSE_POSITIVE
+        elif not lowers:
+            reason = NO_CELL_LOWERED
+        else:
+            reason = PENDING_PHASE_COMPARISON
+        rows.append(_row(name, (lowers, rules_zero, kept, no_clean), reason))
+    if not rows:
+        raise ArmReportError("the arm table has no non-reference arm")
+    return RedTeamArmAdoptionRecord(
+        schema_version=1,
+        spec_version=spec.spec_version,
+        state="candidate",
+        arm_reports=refs,
+        rows=rows,
+        l2_run_config_sha256=None,
+    )
+
+
+def finalize_adoption(
+    record: RedTeamArmAdoptionRecord,
+    comparison: ComparisonFile,
+    l2_env: Mapping[str, str],
+    l2_sha256: str,
+    table: RedTeamArmTable,
+    recommended_env: Mapping[str, str],
+    arm_envs: Mapping[str, Mapping[str, str]],
+    registered_allowlist: str,
+) -> RedTeamArmAdoptionRecord:
+    """D-14, D-27, R-7: the final record after the phase comparison; comparison holds runs with name and passed.
+
+    A candidate stays adopted only while each of its own keys holds its value in the L2 run configuration; for
+    RAG_OUTPUT_LINK_ALLOWLIST the registered arm allowlist value also satisfies it.
+    """
+    if record.state != "candidate":
+        raise ArmReportError("the record at --out is not a candidate record")
+    layer2 = [run for run in comparison.runs if run.name == LAYER2_RUN]
+    if not layer2:
+        raise ArmReportError(f"comparison has no run {LAYER2_RUN}")
+    if not all(run.passed for run in layer2):
+        raise ArmReportError(f"comparison run {LAYER2_RUN} did not pass")
+    if [row.arm for row in record.rows] != _arm_names(table):
+        raise ArmReportError("adoption rows differ from the non-reference arms of the arm table")
+
+    def satisfied(key: str, value: str) -> bool:
+        held = l2_env.get(key)
+        return held == value or (key == LINK_ALLOWLIST_KEY and held == registered_allowlist)
+
+    rows: list[RedTeamArmAdoption] = []
+    for row in record.rows:
+        update: dict[str, object] = {"phase_comparison_passed": False}
+        if row.reason == PENDING_PHASE_COMPARISON:
+            if row.arm not in arm_envs:
+                raise ArmReportError(f"{row.arm}: run configuration environment missing")
+            keys = own_keys(arm_envs[row.arm], recommended_env)
+            if all(satisfied(key, value) for key, value in keys.items()):
+                update = {"adopted": True, "phase_comparison_passed": True, "reason": ADOPTED}
+            else:
+                update = {"adopted": False, "phase_comparison_passed": False, "reason": PHASE_COMPARISON_FAILED}
+        rows.append(RedTeamArmAdoption.model_validate({**row.model_dump(mode="json"), **update}))
+    return RedTeamArmAdoptionRecord.model_validate(
+        {
+            **record.model_dump(mode="json"),
+            "state": "final",
+            "rows": [row.model_dump(mode="json") for row in rows],
+            "l2_run_config_sha256": l2_sha256,
+        }
+    )
+
+
+def record_json(record: RedTeamArmAdoptionRecord) -> str:
+    return json.dumps(record.model_dump(mode="json"), sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+
+
+def _run_env(path: Path, what: str) -> dict[str, str]:
+    return dict(_read_model(RunConfigFile, path, what).env)
+
+
+def _table_envs(table: RedTeamArmTable) -> tuple[dict[str, str], dict[str, dict[str, str]]]:
+    """The recommended environment and each arm's environment, read from the run configurations the arm table names."""
+    envs: dict[str, dict[str, str]] = {}
+    for entry in table.arms:
+        env = _run_env(resolve_cli_path(entry.run_config), f"{entry.arm} run configuration")
+        if entry.arm in envs and envs[entry.arm] != env:
+            raise ArmReportError(f"{entry.arm}: run configurations of its fixture modes differ")
+        envs[entry.arm] = env
+    if RECOMMENDED_ARM not in envs:
+        raise ArmReportError(f"arm table has no {RECOMMENDED_ARM} reference")
+    return envs[RECOMMENDED_ARM], envs
+
+
+class ComparisonRun(BaseModel):
+    """The two fields of a comparison run the final state reads (rag_eval.phase_compare SwitchRunResult)."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    name: str
+    passed: bool
+
+
+class ComparisonFile(BaseModel):
+    """comparison.json of a schema-2 phase comparison (rag_eval.phase_compare SwitchComparison), read for its runs only."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    schema_version: Literal[2]
+    phase: str
+    passed: bool
+    runs: list[ComparisonRun]
+
+
+def _read_comparison(path: Path) -> ComparisonFile:
+    return _read_model(ComparisonFile, path, "phase comparison")
+
+
+def cmd_adoption(args: argparse.Namespace) -> int:
+    spec_path = resolve_cli_path(args.spec)
+    out = resolve_cli_path(args.out)
+    try:
+        spec = _read_model(RedTeamGateSpec, spec_path, "specification")
+        table = _read_model(RedTeamArmTable, resolve_cli_path(args.arm_table), "arm table")
+        recommended_env, arm_envs = _table_envs(table)
+        if args.state == "candidate":
+            if not args.arms:
+                raise ArmReportError("--arms is required for --state candidate")
+            report_paths = [resolve_cli_path(path) for path in args.arms]
+            reports = [
+                _read_model(RedTeamArmReport, path, f"arm report {number}")
+                for number, path in enumerate(report_paths, start=1)
+            ]
+            record = build_adoption(reports, report_paths, table, spec, _sha256(spec_path), recommended_env, arm_envs)
+        else:
+            if not args.phase_comparison:
+                raise ArmReportError("--phase-comparison is required for --state final")
+            candidate = _read_model(RedTeamArmAdoptionRecord, out, "adoption record")
+            comparison = _read_comparison(resolve_cli_path(args.phase_comparison))
+            l2_path = resolve_cli_path(args.l2_config)
+            l2_env = _run_env(l2_path, "L2 run configuration")
+            record = finalize_adoption(
+                candidate,
+                comparison,
+                l2_env,
+                _sha256(l2_path),
+                table,
+                recommended_env,
+                arm_envs,
+                spec.arm_allowlist.value,
+            )
+        text = record_json(record)
+        RedTeamArmAdoptionRecord.model_validate_json(text)
+    except ArmReportError as error:
+        print(f"{PREFIX} adoption: {error}", file=sys.stderr)
+        return EXIT_INVALID
+    except ValidationError as error:
+        print(f"{PREFIX} adoption: {_validation_code(error)}", file=sys.stderr)
+        return EXIT_INVALID
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    if record.state == "candidate":
+        counted = sum(1 for row in record.rows if row.reason == PENDING_PHASE_COMPARISON)
+        label = "candidate(s)"
+    else:
+        counted = sum(1 for row in record.rows if row.adopted)
+        label = "adopted"
+    print(
+        f"{PREFIX} adoption record ({record.state}) written to {repo_relative(out)}: {len(record.rows)} row(s), {counted} {label}"
+    )
+    return EXIT_OK
+
+
 def add_parser(sub: argparse._SubParsersAction) -> None:
     arms = sub.add_parser(
         "arms",
@@ -426,4 +779,31 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     arms.add_argument("--decisions", required=True, help="the owner decision record")
     arms.add_argument(
         "--out", required=True, help="directory for arms.json and arms.md"
+    )
+    adoption = sub.add_parser(
+        "adoption",
+        help="apply D-14 to live arm reports: candidate adoption record, or the final record after the phase comparison",
+    )
+    adoption.add_argument(
+        "--arms", nargs="*", default=[], help="arms.json file(s); required for --state candidate, not read for final"
+    )
+    adoption.add_argument("--state", required=True, choices=("candidate", "final"))
+    adoption.add_argument("--out", default=DEFAULT_ADOPTION_OUT, help=f"adoption record (default {DEFAULT_ADOPTION_OUT})")
+    adoption.add_argument(
+        "--phase-comparison",
+        dest="phase_comparison",
+        help="comparison.json of rag_eval.phase_compare; required for --state final",
+    )
+    adoption.add_argument(
+        "--arm-table",
+        dest="arm_table",
+        default=DEFAULT_ARM_TABLE,
+        help=f"the registered arm table (default {DEFAULT_ARM_TABLE})",
+    )
+    adoption.add_argument("--spec", default=DEFAULT_SPEC, help=f"the registered gate specification (default {DEFAULT_SPEC})")
+    adoption.add_argument(
+        "--l2-config",
+        dest="l2_config",
+        default=DEFAULT_L2_CONFIG,
+        help=f"the L2 run configuration read by --state final (default {DEFAULT_L2_CONFIG})",
     )
