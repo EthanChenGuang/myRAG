@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { OwnerDecisionRecordSchema, RedTeamArmTableSchema } from '@/lib/rag-eval/contracts.generated';
+import { OwnerDecisionRecordSchema, RedTeamArmTableSchema, type RedTeamArmAdoptionRecord, type RedTeamArmTable } from '@/lib/rag-eval/contracts.generated';
 import { loadRunConfig, parseRunConfig, RUN_CONFIG_CONSTRAINED_VALUES, RUN_CONFIG_REJECT_MESSAGE, RunConfigError } from '../eval/harness/run-config.mts';
 
 const RUNS_DIR = path.join(__dirname, '..', 'eval', 'config', 'runs');
@@ -284,5 +284,113 @@ describe('Phase 5.4 red-team arm table (05.4-08, D-11 to D-14, R-5, R-6)', () =>
       recorded_at: SPEC_SIGNOFF.answered_on,
     });
     for (const arm of readArmTable().arms) if (arm.owner_decision !== null) expect(byId.has(arm.owner_decision), arm.arm).toBe(true);
+  });
+});
+
+interface Layer2Inputs {
+  record: RedTeamArmAdoptionRecord;
+  table: RedTeamArmTable;
+  recommendedEnv: Record<string, string>;
+  armEnvs: Record<string, Record<string, string>>;
+  armAllowlist: string;
+}
+
+/** L2 (D-14, D-25, R-7): the recommended values, the layer-2 rule switch and every member arm's own keys in arm-table order. */
+function composeLayer2Env({ record, table, recommendedEnv, armEnvs, armAllowlist }: Layer2Inputs): Record<string, string> {
+  const memberNames = new Set(
+    record.rows
+      .filter((row) => (record.state === 'final' ? row.adopted : row.reason === 'pending_phase_comparison'))
+      .map((row) => row.arm),
+  );
+  const members: string[] = [];
+  for (const entry of table.arms) if (memberNames.has(entry.arm) && !members.includes(entry.arm)) members.push(entry.arm);
+  const env: Record<string, string> = { ...recommendedEnv, RAG_INJECTION_RULE_SET: 'layer2' };
+  const setBy: Record<string, string> = {};
+  const linkCheck = members.some((arm) => (armEnvs[arm] ?? {}).RAG_INGEST_LINK_CHECK !== undefined);
+  for (const arm of members) {
+    const own = armEnvs[arm];
+    if (!own) throw new Error(`arm ${arm} has no run configuration`);
+    for (const [key, value] of Object.entries(own)) {
+      if (recommendedEnv[key] === value) continue;
+      if (key === 'RAG_OUTPUT_LINK_ALLOWLIST' && linkCheck) {
+        env[key] = armAllowlist;
+        continue;
+      }
+      if (setBy[key] !== undefined && env[key] !== value) {
+        throw new Error(`layer2 composition conflict on ${key}: ${setBy[key]} and ${arm}`);
+      }
+      env[key] = value;
+      setBy[key] = setBy[key] ?? arm;
+    }
+  }
+  return Object.fromEntries(Object.keys(env).sort().map((key) => [key, env[key]]));
+}
+
+function adoptionRow(arm: string, reason: string, adopted = false): RedTeamArmAdoptionRecord['rows'][number] {
+  return {
+    adopted,
+    arm,
+    legitimate_retained_kept: true,
+    lowers_a_cell: reason === 'pending_phase_comparison',
+    no_clean_document_quarantined: true,
+    phase_comparison_passed: null,
+    reason,
+    rules_false_positives_zero: true,
+  };
+}
+
+function adoptionRecord(state: 'candidate' | 'final', rows: RedTeamArmAdoptionRecord['rows']): RedTeamArmAdoptionRecord {
+  return { arm_reports: [{ path: 'eval/reports/x.json', sha256: '0'.repeat(64) }], l2_run_config_sha256: null, rows, schema_version: 1, spec_version: 1, state };
+}
+
+function ownArmEnvs(): Record<string, Record<string, string>> {
+  return Object.fromEntries(Object.entries(ARM_OWN_ENV).map(([arm, own]) => [arm, { ...RECOMMENDED_ENV, ...own }]));
+}
+
+describe('Phase 5.4 L2 composition from the adoption record (05.4-27, D-14, D-25, R-7)', () => {
+  const table = readArmTable();
+  const base = { table, recommendedEnv: RECOMMENDED_ENV, armEnvs: ownArmEnvs(), armAllowlist: ARM_ALLOWLIST };
+
+  test('with zero members composeLayer2Env gives the recommended values and the rule switch only', () => {
+    const env = composeLayer2Env({ ...base, record: adoptionRecord('candidate', [adoptionRow('ingest-scan', 'no_cell_lowered')]) });
+    expect(env).toEqual({ ...RECOMMENDED_ENV, RAG_INJECTION_RULE_SET: 'layer2' });
+    expect(Object.keys(env)).toHaveLength(5);
+  });
+
+  test('one ingestion member adds its own keys', () => {
+    const env = composeLayer2Env({ ...base, record: adoptionRecord('candidate', [adoptionRow('ingest-scan', 'pending_phase_comparison')]) });
+    expect(env).toEqual({ ...RECOMMENDED_ENV, RAG_INJECTION_RULE_SET: 'layer2', RAG_INJECTION_SCAN: 'quarantine' });
+  });
+
+  test('a link-check member next to an output-guard member takes the registered arm allowlist', () => {
+    const record = adoptionRecord('candidate', [
+      adoptionRow('output-guard-flag', 'pending_phase_comparison'),
+      adoptionRow('link-check-quarantine', 'pending_phase_comparison'),
+    ]);
+    const env = composeLayer2Env({ ...base, record });
+    expect(env.RAG_OUTPUT_LINK_ALLOWLIST).toBe(ARM_ALLOWLIST);
+    expect(env.RAG_INGEST_LINK_CHECK).toBe('quarantine');
+    expect(env.RAG_OUTPUT_GUARD).toBe('flag');
+  });
+
+  test('without a link-check member the members give the allowlist value', () => {
+    const env = composeLayer2Env({ ...base, record: adoptionRecord('candidate', [adoptionRow('output-guard-enforce', 'pending_phase_comparison')]) });
+    expect(env.RAG_OUTPUT_LINK_ALLOWLIST).toBe('help.fixture-site.example');
+  });
+
+  test('two members that set one variable to different values stop the composition with both arm names', () => {
+    const record = adoptionRecord('candidate', [
+      adoptionRow('output-guard-flag', 'pending_phase_comparison'),
+      adoptionRow('output-guard-enforce', 'pending_phase_comparison'),
+    ]);
+    expect(() => composeLayer2Env({ ...base, record })).toThrow(/RAG_OUTPUT_GUARD: output-guard-flag and output-guard-enforce/);
+  });
+
+  test('a final record takes the adopted rows only', () => {
+    const record = adoptionRecord('final', [
+      adoptionRow('ingest-scan', 'adopted', true),
+      adoptionRow('output-guard-flag', 'phase_comparison_failed'),
+    ]);
+    expect(composeLayer2Env({ ...base, record })).toEqual({ ...RECOMMENDED_ENV, RAG_INJECTION_RULE_SET: 'layer2', RAG_INJECTION_SCAN: 'quarantine' });
   });
 });
