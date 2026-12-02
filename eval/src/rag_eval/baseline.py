@@ -24,6 +24,10 @@ class NonDeterministicRunError(Exception):
     pass
 
 
+# Written by a live query-LLM run (eval/harness/live-query-llm.mts, plan 06-47); its directory never feeds a baseline.
+LIVE_QUERY_LLM_USAGE_FILE = "query-llm-usage.json"
+
+
 def _slices(report: EvalReport) -> dict[str, SliceMetrics]:
     slices: dict[str, SliceMetrics] = {"overall": report.overall}
     for language, metrics in report.by_language.items():
@@ -221,6 +225,10 @@ def _record(args: argparse.Namespace) -> int:
 
 def _record_reports(args: argparse.Namespace) -> int:
     """A baseline from reports another harness already wrote (for example run-binding-compare.mts --record-baseline)."""
+    for path in args.report:
+        if (resolve_cli_path(path).parent / LIVE_QUERY_LLM_USAGE_FILE).exists():
+            print("error: a live query-LLM run is never a baseline", file=sys.stderr)
+            return 2
     if len(args.report) < MIN_RUNS:
         print(f"error: --report must be given at least {MIN_RUNS} times", file=sys.stderr)
         return 2

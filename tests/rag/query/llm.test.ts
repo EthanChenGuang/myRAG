@@ -134,6 +134,59 @@ describe('createQueryLlm', () => {
   });
 });
 
+describe('createQueryLlm onUsage observer', () => {
+  test('receives the token counts and the request object once per successful call', async () => {
+    const model = new MockLanguageModelV3({ doGenerate: jsonResult({ standalone: 'synthetic standalone question', unchanged: false, language: null }) });
+    const onUsage = vi.fn();
+    const llm = createQueryLlm({ model: 'openai/gpt-4.1-nano', apiKey: () => FAKE_KEY, languageModel: () => model, onUsage });
+    const first = request();
+    const second = request();
+    await llm.generate(first);
+    await llm.generate(second);
+    expect(onUsage).toHaveBeenCalledTimes(2);
+    expect(onUsage.mock.calls[0][0]).toEqual({ transform: 'condense', model: 'openai/gpt-4.1-nano', inputTokens: 10, outputTokens: 5 });
+    expect(onUsage.mock.calls[0][1]).toBe(first);
+    expect(onUsage.mock.calls[1][1]).toBe(second);
+  });
+
+  test('an observer that throws does not fail the call', async () => {
+    const model = new MockLanguageModelV3({ doGenerate: jsonResult({ standalone: 'synthetic standalone question', unchanged: false, language: null }) });
+    const onUsage = vi.fn(() => {
+      throw new Error('observer failure');
+    });
+    const llm = createQueryLlm({ apiKey: () => FAKE_KEY, languageModel: () => model, onUsage });
+    await expect(llm.generate(request())).resolves.toEqual({ standalone: 'synthetic standalone question', unchanged: false, language: null });
+    expect(onUsage).toHaveBeenCalledTimes(1);
+  });
+
+  test('no observer call for a failed or aborted call', async () => {
+    const onUsage = vi.fn();
+    const failing = new MockLanguageModelV3({
+      doGenerate: async () => {
+        throw Object.assign(new Error('upstream 503'), { statusCode: 503 });
+      },
+    });
+    const llm = createQueryLlm({ apiKey: () => FAKE_KEY, languageModel: () => failing, onUsage });
+    await expect(llm.generate(request())).rejects.toMatchObject({ kind: 'error' });
+
+    const controller = new AbortController();
+    const hanging = new MockLanguageModelV3({
+      doGenerate: async (options) =>
+        new Promise((_resolve, reject) => {
+          options.abortSignal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+          setTimeout(() => controller.abort(), 5);
+        }),
+    });
+    const aborting = createQueryLlm({ apiKey: () => FAKE_KEY, languageModel: () => hanging, onUsage });
+    await expect(aborting.generate(request(controller.signal))).rejects.toMatchObject({ kind: 'aborted' });
+    const preAborted = new AbortController();
+    preAborted.abort();
+    await expect(aborting.generate(request(preAborted.signal))).rejects.toMatchObject({ kind: 'aborted' });
+    await expect(createQueryLlm({ apiKey: () => undefined, onUsage }).generate(request())).rejects.toMatchObject({ kind: 'unavailable' });
+    expect(onUsage).not.toHaveBeenCalled();
+  });
+});
+
 describe('RagDeps.queryLlm', () => {
   test('the default client is created lazily and the provider module loads on first use only', async () => {
     expect(providerFactory).not.toHaveBeenCalled();

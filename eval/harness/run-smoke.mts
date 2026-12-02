@@ -8,7 +8,9 @@ import { goldenInForceSha256, ingestModeGoldenPaths, mergeGoldenFiles, parseInge
 import { dropTableSplitItems } from './table-split.mts';
 import { dropTemplatedItems } from './templated-fixtures.mts';
 import { MEASUREMENT_PATH, resolveGatesMode } from './gate-mode.mts';
-import { runEval, type EvalRequestOptions } from './run-eval.mts';
+import { inProcessEnvPreview, liveQueryLlmConfigRefusal, runEval, type EvalRequestOptions } from './run-eval.mts';
+import { LIVE_QUERY_LLM_USAGE_FILE, liveQueryLlmCiActive, liveQueryLlmProxyNotice } from './live-query-llm.mts';
+import { ingestModeRetrievalEnv } from './ingest-mode.mts';
 import { CHUNKING_PROFILES_NEED_INGEST, loadRunConfig, RunConfigError } from './run-config.mts';
 import { loadEnvOverlay, OverlayError, writeOverlayReport, type EnvOverlay } from './env-overlay.mts';
 import { phase52TierExitCode, runPhase52Tier } from './phase52-tier.mts';
@@ -78,9 +80,47 @@ async function main(): Promise<number> {
       'env-overlay': { type: 'string' },
       phase52: { type: 'boolean', default: false },
       'rag-mode': { type: 'string' },
+      'live-query-llm': { type: 'boolean', default: false },
+      'live-query-llm-cap': { type: 'string' },
     },
     strict: true,
   });
+
+  // A-14: --live-query-llm answers the query-LLM calls of an in-process run through the app's createQueryLlm (paid calls), behind a
+  // required call cap. Every refusal comes before any file is read or written.
+  const liveQueryLlm = values['live-query-llm'] === true;
+  const liveCapFlag = values['live-query-llm-cap'];
+  let liveQueryLlmCap: number | undefined;
+  if (liveCapFlag !== undefined && !liveQueryLlm) {
+    console.error('[Eval Harness] --live-query-llm-cap needs --live-query-llm');
+    return 2;
+  }
+  if (liveQueryLlm) {
+    const conflicts: Array<[boolean, string]> = [
+      [values['base-url'] !== undefined, '--base-url (a live app has its own query LLM)'],
+      [values.baseline !== undefined, '--baseline (a live query-LLM run is never gated)'],
+      [values['cache-pairs'] === true, '--cache-pairs'],
+      [values.phase52 === true, '--phase52'],
+    ];
+    const conflict = conflicts.find(([present]) => present);
+    if (conflict) {
+      console.error(`[Eval Harness] --live-query-llm cannot be combined with ${conflict[1]}`);
+      return 2;
+    }
+    if (liveQueryLlmCiActive(process.env)) {
+      console.error('[Eval Harness] --live-query-llm is refused while CI is set: no workflow starts a paid query-LLM run');
+      return 2;
+    }
+    const capText = (liveCapFlag ?? '').trim();
+    liveQueryLlmCap = /^[0-9]+$/.test(capText) ? Number(capText) : Number.NaN;
+    if (liveCapFlag === undefined || !Number.isInteger(liveQueryLlmCap) || liveQueryLlmCap < 1 || liveQueryLlmCap > 5000) {
+      console.error('[Eval Harness] --live-query-llm needs --live-query-llm-cap <n>, an integer from 1 to 5000');
+      return 2;
+    }
+    console.log(`[Eval Harness] live query-LLM run, cap ${liveQueryLlmCap} calls: not gated and never a baseline`);
+    const notice = liveQueryLlmProxyNotice(process.env);
+    if (notice) console.log(notice);
+  }
 
   // 05.2-32 (D-42, D-54, D-62 a, b): --phase52 runs p52-all-off, p52-rules-on, p52-violating-partial, p52-violating-versions,
   // p52-violating-offtopic and p52-sec-output-guard, one child run each, and fails when any of their gates fails.
@@ -214,6 +254,15 @@ async function main(): Promise<number> {
       .map((name) => `${name}=${runConfig.env[name]}`);
     if (queryLayer.length > 0) console.log(`[Eval Harness] run-config ${runConfig.name} query-layer switches: ${queryLayer.join(', ')}`);
   }
+  if (liveQueryLlm) {
+    const refusal = liveQueryLlmConfigRefusal(
+      inProcessEnvPreview(fixtureMode === 'ingest' ? ingestModeRetrievalEnv() : undefined, runConfig?.env, envOverlay?.env),
+    );
+    if (refusal) {
+      console.error(refusal);
+      return 2;
+    }
+  }
 
   const requestOptions: EvalRequestOptions = {};
   if (maxResults !== undefined) requestOptions.max_results = maxResults;
@@ -248,6 +297,7 @@ async function main(): Promise<number> {
 
   if (values['allow-live-cache'] && !values['cache-pairs']) throw new Error('--allow-live-cache needs --cache-pairs');
   let gate = !values['no-gate'];
+  if (liveQueryLlm) gate = false;
   if (tableSplitDocType !== undefined || tableHeaderRepeat !== undefined) gate = false;
   if (embeddingProfileId) gate = false;
   // A queued build has its own corpus hash; it is compared with another routing mode by the parser gate, not with the inline baseline.
@@ -333,9 +383,23 @@ async function main(): Promise<number> {
     ...(answers ? { answers: true } : {}),
     ...(ragMode ? { ragMode } : {}),
     ...(envOverlay && Object.keys(envOverlay.env).length > 0 ? { envOverlay: envOverlay.env } : {}),
+    ...(liveQueryLlm && liveQueryLlmCap !== undefined ? { liveQueryLlm: { callCap: liveQueryLlmCap } } : {}),
     fixtureFloorGolden,
     evalNow,
   });
+
+  if (liveQueryLlm) {
+    const usagePath = result.liveQueryLlmUsagePath ?? path.join(outDir, LIVE_QUERY_LLM_USAGE_FILE);
+    if (fs.existsSync(usagePath)) console.log(`[Eval Harness] live query-LLM usage: ${JSON.stringify(JSON.parse(fs.readFileSync(usagePath, 'utf8')))}`);
+    if (result.liveQueryLlmStop === 'cap_reached') {
+      console.error(`[Eval Harness] live query-LLM run stopped: cap_reached (${liveQueryLlmCap} calls); not scored, no report.json`);
+      return 20;
+    }
+    if (result.liveQueryLlmStop === 'unreachable') {
+      console.error('[Eval Harness] live query-LLM run stopped: unreachable (the first calls all failed); not scored, no report.json');
+      return 21;
+    }
+  }
 
   if (result.cachePairsPath) {
     console.log(`[Eval Harness] wrote cache pairs to ${result.cachePairsPath}`);
