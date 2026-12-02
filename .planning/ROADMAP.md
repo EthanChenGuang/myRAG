@@ -805,7 +805,7 @@ Plans:
   6. Rewriting runs only when the router asks for it, with a small model and at most two variants; fixture items asking in English or Italian about Chinese documents retrieve the right chunks through translated-query fusion and are answered in the asker’s language.
   7. With the semantic cache on, cache hits have much lower p95 latency than misses, any document change in the tenant invalidates affected entries, and the cross-tenant canary suite includes the cache.
 **Live verification**: Run both frameworks with real LLM keys; measure p50/p95 latency of each transform and of the whole pre-retrieval stage for chat (starting budget about 2 s before first token) and voice (about 800 ms), and replace the starting budgets with the measured ones; compare LlamaIndex and LangChain on the real golden set.
-**Plans**: 57 plans in 21 waves (06-01..06-46 — see `phases/06-query-layer-llamaindex-langchain/06-PLAN-INDEX.md`; gap plans 06-47..06-56 added 2026-12-02 for the owner-approved 06-46 follow-up, 06-CONTEXT.md A-12 to A-15: live query-LLM harness option, decompose and expand guards and prompt rule with a pre-registered re-measurement, and the dub1-measured redesign of the chat and embed query timeouts and budgets; gap plan 06-57 added 2026-12-02 for the code review of those plans, findings CR-01 and WR-01, owner decision option c: one reference language for the decompose and expand prompt, guard and metric; owner checkpoints in 06-50, 06-52 and 06-55; these eleven are not in the plan index)
+**Plans**: 58 plans in 22 waves (06-01..06-46 — see `phases/06-query-layer-llamaindex-langchain/06-PLAN-INDEX.md`; gap plans 06-47..06-56 added 2026-12-02 for the owner-approved 06-46 follow-up, 06-CONTEXT.md A-12 to A-15: live query-LLM harness option, decompose and expand guards and prompt rule with a pre-registered re-measurement, and the dub1-measured redesign of the chat and embed query timeouts and budgets; gap plan 06-57 added 2026-12-02 for the code review of those plans, findings CR-01 and WR-01, owner decision option c: one reference language for the decompose and expand prompt, guard and metric; gap plan 06-58 added 2026-12-02 for owner decision A-20: the query-language resolver reads a Chinese question with a digit and no space as Chinese, before 06-50 registers and before 06-52 measures; 06-50's gate G3 amended for owner decision A-19 before it registers; owner checkpoints in 06-50, 06-52 and 06-55; these twelve are not in the plan index)
 **Ordering note (2026-11-24, Phase 5.1.1)**: Phase 6 plans that edit `src/app/api/chat/route.ts`, `src/app/api/embed/chat/route.ts`, `src/lib/rag/trace/finish.ts`, `src/lib/rag/pipeline.ts`, `src/lib/rag/index.ts`, `src/lib/rag/generation/messages.ts`, the five config files, `AGENTS.md` or the setup files depend on 05.1.1-22 (the Phase 5.1.1 close). The Phase 6 plans themselves are not yet rewritten for this edge; the executor adds it before running such a plan.
 **Defaults note (2026-11-24, Phase 4.1 D-21)**: Phase 6 was planned while legacy was the default. Once Phase 4.1 flips the defaults (04.1-09), route-fixture tests that assert legacy output must pin `env: { RAG_PIPELINE: 'legacy' }`, and comparisons "against Phase 4" use the post-flip baselines.
 
@@ -897,17 +897,20 @@ Plans:
 - [ ] 06-57-PLAN.md — W17 (gap, review CR-01 and WR-01, option c): one reference language for the decompose and expand prompt, guard and `kept_language_mismatch`; the stats tool's hash registered again before any dub1 number
 
 **Wave 18** *(blocked on Wave 17 completion)*
-- [ ] 06-50-PLAN.md — W18 (gap, A-13): pre-registered live re-measurement of decompose (autonomous: false, owner start words)
-- [ ] 06-52-PLAN.md — W18 (gap, A-12): dub1 measurement from a throwaway repository and Vercel project that no site project is connected to; proposal by the registered rule (autonomous: false, owner checkpoints)
+- [ ] 06-58-PLAN.md — W18 (gap, A-20): the query-language resolver splits a code token that holds letters of an unspaced registry script, so a Chinese question with a digit and no space resolves to Chinese; recount lines for 06-50, 06-52 and 06-55
 
 **Wave 19** *(blocked on Wave 18 completion)*
-- [ ] 06-55-PLAN.md — W19 (gap, A-12): proof that the dub1 probe is gone and the decision by the rule or the owner (autonomous: false, owner checkpoints)
+- [ ] 06-50-PLAN.md — W19 (gap, A-13, A-19): pre-registered live re-measurement of decompose, gate G3 on `same_reference_dropped_share` (autonomous: false, owner start words)
+- [ ] 06-52-PLAN.md — W19 (gap, A-12): dub1 measurement from a throwaway repository and Vercel project that no site project is connected to; proposal by the registered rule (autonomous: false, owner checkpoints)
 
 **Wave 20** *(blocked on Wave 19 completion)*
-- [ ] 06-53-PLAN.md — W20 (gap, A-12): apply the decision to the transform timeouts, the group cap, the query budget and the contract defaults
+- [ ] 06-55-PLAN.md — W20 (gap, A-12): proof that the dub1 probe is gone and the decision by the rule or the owner (autonomous: false, owner checkpoints)
 
 **Wave 21** *(blocked on Wave 20 completion)*
-- [ ] 06-56-PLAN.md — W21 (gap, A-12): latency-budgets numbers from the decision, voice pinned out of the query LLM, docs; A-15 follow-on named
+- [ ] 06-53-PLAN.md — W21 (gap, A-12): apply the decision to the transform timeouts, the group cap, the query budget and the contract defaults
+
+**Wave 22** *(blocked on Wave 21 completion)*
+- [ ] 06-56-PLAN.md — W22 (gap, A-12): latency-budgets numbers from the decision, voice pinned out of the query LLM, docs; A-15 follow-on named (after 06-58)
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - Hard rule 9: every switch default stays off, `openai/gpt-4.1-nano` stays the default model, both legacy smoke tiers and the voice baseline show zero paired differences, and the off-identity tests pass.
