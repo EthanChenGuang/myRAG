@@ -212,5 +212,16 @@ export function checkSubQuestionsWithCompleteness(
   if (repaired.completeness.action === 'discarded') {
     return { subQuestions: [], notCompound: false, skipped: checked.skipped, completeness: repaired.completeness };
   }
-  return { ...capAndUnion(repaired.subQuestions, checked.skipped, sub.protectedTokens, limits, sub.glossaryProtected), completeness: repaired.completeness };
+  // IN-02 of the 06-57 review: a sub-question the repair added is judged by the same language test as the model's own, so
+  // nothing the guard keeps is one the stats tool's kept_language_mismatch would count.
+  const language = sub.language;
+  const subQuestions =
+    language === undefined
+      ? repaired.subQuestions
+      : repaired.subQuestions.filter((question, at) => {
+          if (at < checked.kept.length || !isOtherLanguage(question, language, limits.languageConfidenceThreshold, sub.input)) return true;
+          checked.skipped.push({ kind: 'decompose', reason: 'language_mismatch' });
+          return false;
+        });
+  return { ...capAndUnion(subQuestions, checked.skipped, sub.protectedTokens, limits, sub.glossaryProtected), completeness: repaired.completeness };
 }

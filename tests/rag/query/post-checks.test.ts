@@ -377,6 +377,29 @@ describe('A-13 language guard, duplicate drop and single-question rule', () => {
     });
   });
 
+  it('06-57 review IN-02: a completeness repair in another language than the reference is dropped and counted; one in the reference is kept', () => {
+    const input = '甲区和乙区以及北侧的价格分别是多少？';
+    const kept = ['甲区的价格是多少？', '乙区的价格是多少？'];
+    const englishScope = 'the north side of the building and the yard';
+    const scope = (surface: string) => ({ cls: 'scope', surface, forms: [surface], verbatim: false });
+    const required = [scope('甲区'), scope('乙区'), scope(englishScope)] as unknown as Parameters<typeof checkSubQuestionsWithCompleteness>[2];
+    const clone = `${englishScope}的价格是多少？`;
+    expect(isOtherLanguage(clone, 'zh', LIMITS.languageConfidenceThreshold, input)).toBe(true);
+
+    const result = checkSubQuestionsWithCompleteness({ questions: kept, input, protectedTokens: [], language: 'zh' }, LIMITS, required);
+    expect(result.subQuestions).toEqual(kept);
+    expect(result.skipped).toEqual([{ kind: 'decompose', reason: 'language_mismatch' }]);
+    expect(result.completeness?.action).toBe('added');
+
+    const hanRequired = [scope('甲区'), scope('乙区'), scope('丙区')] as unknown as Parameters<typeof checkSubQuestionsWithCompleteness>[2];
+    const repaired = checkSubQuestionsWithCompleteness({ questions: kept, input, protectedTokens: [], language: 'zh' }, LIMITS, hanRequired);
+    expect(repaired.subQuestions).toEqual([...kept, '丙区的价格是多少？']);
+    expect(repaired.skipped).toEqual([]);
+
+    const unjudged = checkSubQuestionsWithCompleteness({ questions: kept, input, protectedTokens: [], language: undefined }, LIMITS, required);
+    expect(unjudged.subQuestions).toEqual([...kept, clone]);
+  });
+
   it('an empty list and a list whose only element equals the input stay not compound with no skip', () => {
     expect(checkSubQuestions({ questions: [], input: IT_INPUT, protectedTokens: [], language: 'it' }, LIMITS)).toEqual({
       subQuestions: [],
