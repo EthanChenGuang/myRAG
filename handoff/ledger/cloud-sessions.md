@@ -1320,3 +1320,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 13:48Z 08.1-15 FT RESULT: Recall@10 finetuned 0.6985 vs base bge-m3 0.5944 (+0.1041) vs production 0.5362; band 0.02 → better beyond band (frozen synthetic test split, 2199 q). Card ft-medical-r1 candidate. Model upload in progress, then terminate.
 - 2026-12-02 13:56Z FT-TRAIN done: pod j7w75cnihhm20h terminated 13:54:41Z (404), model uploaded + verified (51 parts). FT-TRAIN billed ≈$2.09/10. Owner: RunPod billing reading, delete key, remove api.runpod.io network secret.
 - 2026-12-02 14:00Z FT-TRAIN spend $2.08 (owner console reading in FT session). Closing checks pass. Executor writing 08.1-15 SUMMARY. Owner: delete RunPod Key 1 + api.runpod.io network secret.
+- 2026-12-02 ~14:05Z OWNER: "done" — RunPod Key 1 deleted and api.runpod.io network secret removed.
