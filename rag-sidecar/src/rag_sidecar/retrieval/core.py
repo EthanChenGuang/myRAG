@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+import uuid
 from typing import Any, cast
 
 from rag_sidecar.retrieval.args import build_hybrid_args
@@ -105,6 +106,9 @@ async def run_core(request: CoreRequest, client: RetrievalRpcClient) -> CoreResu
     capped = slice_cap(fused, request.params.rerank_input_cap) if deduped is SKIPPED else cast(DedupeResult, deduped)
 
     return CoreResult(
+        contract_version=1,
+        # The payload's id is echoed; a body of plans 08-01 to 08-06 carries none and gets a fresh one.
+        request_id=request.request_id if request.request_id is not None else uuid.uuid4().hex,
         fused_hits=[FusedHitOut(hit=row.hit, score=row.score, ranks=dict(row.ranks)) for row in capped.hits],
         dedupe_counts=capped.counts,
         dense_modes=[legs.dense_mode for legs in legs_by_variant],

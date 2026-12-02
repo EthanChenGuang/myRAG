@@ -27,6 +27,12 @@ import {
   type RetrievalCoreRequest,
 } from '@/lib/rag/v2/python-core';
 import { runSearchStages, type SearchStagesInput } from '@/lib/rag/v2/stages/search';
+import {
+  RetrieveRequestSchema,
+  RetrieveResultSchema,
+  RetrieveSearchPayloadSchema,
+  RetrieveTenantTokenSchema,
+} from '@/lib/rag-eval/contracts.generated';
 import { createTraceCollector } from '@/lib/rag/trace/collector';
 import type { StageRecord } from '@/lib/rag/types';
 import { resetV2StartupForTests, verifyV2Startup } from '@/lib/rag/v2/startup';
@@ -55,7 +61,12 @@ const scope = mintScope('single', null, null);
 const CHUNK = '00000000-0000-4000-8000-000000000001';
 const DOCUMENT = '00000000-0000-4000-8000-0000000000d1';
 
+// The request id the fixed reply carries; the fakes below echo the id of the request they answer, as the core does.
+const FIXED_REQUEST_ID = '0'.repeat(31) + '1';
+
 const FIXED_REPLY: RetrievalCoreReply = {
+  contract_version: 1,
+  request_id: FIXED_REQUEST_ID,
   fused_hits: [
     {
       hit: {
@@ -127,8 +138,19 @@ let delegateCalls: RetrievalCoreRequest[] = [];
 
 const fakeDelegate: RetrievalCoreDelegate = async (request) => {
   delegateCalls.push(request);
-  return FIXED_REPLY;
+  return { ...structuredClone(FIXED_REPLY), request_id: request.request_id };
 };
+
+/** A delegate that answers every request with this reply, its request id echoed. */
+function answering(reply: RetrievalCoreReply): RetrievalCoreDelegate {
+  return async (request) => ({ ...structuredClone(reply), request_id: request.request_id });
+}
+
+/** A core request without its request id (the trace id of the collector that sent it). */
+function withoutRequestId(request: RetrievalCoreRequest | undefined): RetrievalCoreRequest {
+  expect(request).toBeDefined();
+  return { ...request!, request_id: 'ignored' };
+}
 
 function install(): void {
   resetActiveChunkingProfilesForTests();
@@ -429,7 +451,7 @@ describe('an ignored version scope is served as TS serves it (versions_ignored)'
     expect(plainPy.status).not.toBe('error');
     expect(ignoredPy.status).not.toBe('error');
     expect(delegateCalls).toHaveLength(2);
-    expect(delegateCalls[1]).toEqual(delegateCalls[0]);
+    expect(withoutRequestId(delegateCalls[1])).toEqual(withoutRequestId(delegateCalls[0]));
     expect(delegateCalls[1]!.variants[0]!.version_scope).toBeNull();
     expect(searchRecord(ignoredPy.stages)).toEqual(searchRecord(ignoredTs.stages));
     expect(searchRecord(plainPy.stages)).toEqual(searchRecord(plainTs.stages));
@@ -442,7 +464,7 @@ describe('an ignored version scope is served as TS serves it (versions_ignored)'
       stages: FIXED_REPLY.stages.map((stage) => (stage.name === 'search' ? { ...stage, detail: 'core_detail' } : stage)),
     };
     const ctx = { ...base, input: { ...base.input, retrievalFilters: IGNORED }, collector: freshCollector() };
-    await runPythonRetrievalCore(ctx, async () => structuredClone(withDetail));
+    await runPythonRetrievalCore(ctx, answering(withDetail));
     expect(searchRecord(ctx.collector.stages()).detail).toBe('core_detail;versions_ignored');
   });
 
@@ -454,7 +476,9 @@ describe('an ignored version scope is served as TS serves it (versions_ignored)'
       stages: FIXED_REPLY.stages.map((stage) => (stage.name === 'search' ? { ...stage, status: 'error', reason: 'failed' } : stage)),
     };
     const ctx = { ...base, input: { ...base.input, retrievalFilters: IGNORED }, collector: freshCollector() };
-    await runPythonRetrievalCore(ctx, async () => structuredClone(failed)).catch(() => undefined);
+    const outcome = await settle(runPythonRetrievalCore(ctx, answering(failed)));
+    expect(outcome).not.toBeInstanceOf(PythonCoreReplyError);
+    expect(searchRecord(ctx.collector.stages()).status).toBe('error');
     expect(searchRecord(ctx.collector.stages()).detail).toBeUndefined();
   });
 
@@ -478,7 +502,7 @@ describe('an ignored version scope is served as TS serves it (versions_ignored)'
     await runPythonRetrievalCore(pyPlain, fakeDelegate);
     await runPythonRetrievalCore(pyScoped, fakeDelegate);
     expect(delegateCalls.slice(before)).toHaveLength(2);
-    expect(delegateCalls[before + 1]).toEqual(delegateCalls[before]);
+    expect(withoutRequestId(delegateCalls[before + 1])).toEqual(withoutRequestId(delegateCalls[before]));
     expect(searchRecord(pyScoped.collector.stages())).toEqual(searchRecord(tsScoped.collector.stages()));
     expect(searchRecord(tsScoped.collector.stages()).detail).toBeUndefined();
   });
@@ -599,7 +623,18 @@ describe('Python core replies: fail closed, no fallback, negative control (plan 
     expect(hybridCalls()).toBe(before);
   });
 
-  const MALFORMED: Array<[string, (reply: RetrievalCoreReply) => unknown]> = [
+  type Mutation = (_reply: RetrievalCoreReply) => unknown;
+  const firstHit = (reply: RetrievalCoreReply, hit: Record<string, unknown>) => ({
+    ...reply,
+    fused_hits: [{ ...reply.fused_hits[0]!, hit: { ...reply.fused_hits[0]!.hit, ...hit } }],
+  });
+  const firstStage = (reply: RetrievalCoreReply, stage: Record<string, unknown>) => ({
+    ...reply,
+    stages: reply.stages.map((record, index) => (index === 0 ? { ...record, ...stage } : record)),
+  });
+
+  // The four cases of plan 08-04, then what RetrieveResultSchema adds (IN-01), then the checks the schema cannot express.
+  const MALFORMED: Array<[string, Mutation]> = [
     ['without fused_hits', ({ fused_hits: _dropped, ...rest }) => rest],
     ['with a non-finite score', (reply) => ({ ...reply, fused_hits: [{ ...reply.fused_hits[0]!, score: Number.POSITIVE_INFINITY }] })],
     [
@@ -610,14 +645,65 @@ describe('Python core replies: fail closed, no fallback, negative control (plan 
       },
     ],
     ['with fewer than three stage records', (reply) => ({ ...reply, stages: reply.stages.slice(0, 2) })],
+    ['with an unknown top-level field', (reply) => ({ ...reply, tenant_key: 's:default' })],
+    [
+      'without contract_version',
+      (reply) => {
+        const copy: Record<string, unknown> = { ...reply };
+        delete copy.contract_version;
+        return copy;
+      },
+    ],
+    ['with contract_version 2', (reply) => ({ ...reply, contract_version: 2 })],
+    ['with an unknown stage status', (reply) => firstStage(reply, { status: 'OK' })],
+    ['with an unknown failure reason', (reply) => firstStage(reply, { status: 'error', reason: 'crashed' })],
+    ['with a non-integer candidates_out', (reply) => firstStage(reply, { candidates_out: 1.5 })],
+    ['with a negative stage clock', (reply) => firstStage(reply, { started_ms: -1 })],
+    ['with a string count', (reply) => firstStage(reply, { counts: { dense: '1' } })],
+    ['with a non-integer rank', (reply) => firstHit(reply, { rank: 1.5 })],
+    ['with an unknown hit field', (reply) => firstHit(reply, { tenant_key: 's:default' })],
+    ['with a string similarity', (reply) => firstHit(reply, { similarity: '0.9' })],
+    ['with a non-integer dedupe count', (reply) => ({ ...reply, dedupe_counts: { ...reply.dedupe_counts, deduped: 0.5 } })],
+    ['with an unknown dense mode', (reply) => ({ ...reply, dense_modes: ['hnsw'] })],
+    ['with a string rpc_calls', (reply) => ({ ...reply, rpc_calls: '1' })],
+    ['with another request id', (reply) => ({ ...reply, request_id: 'f'.repeat(32) })],
+    ['with the stage records out of order', (reply) => ({ ...reply, stages: [reply.stages[1]!, reply.stages[0]!, reply.stages[2]!] })],
+    ['with two dense modes for one variant', (reply) => ({ ...reply, dense_modes: ['exact', 'ann'] })],
   ];
 
   it.each(MALFORMED)('a reply %s rejects with PythonCoreReplyError and no fallback', async (_name, mutate) => {
     const base = await capturedInput();
     const before = hybridCalls();
-    const malformed = (async () => mutate(structuredClone(FIXED_REPLY))) as RetrievalCoreDelegate;
+    const malformed: RetrievalCoreDelegate = async (request) =>
+      mutate({ ...structuredClone(FIXED_REPLY), request_id: request.request_id }) as RetrievalCoreReply;
     await expect(runPythonRetrievalCore(base, malformed)).rejects.toBeInstanceOf(PythonCoreReplyError);
     expect(hybridCalls()).toBe(before);
+  });
+
+  it('every reply RetrieveResultSchema rejects is rejected by the seam, and the error names paths, not values', async () => {
+    const base = await capturedInput();
+    const marker = 'SECRET_VALUE_MARKER';
+    const reply = firstStage({ ...structuredClone(FIXED_REPLY) }, { status: marker });
+    expect(RetrieveResultSchema.safeParse(reply).success).toBe(false);
+    const error = await settle(runPythonRetrievalCore(base, async (request) => ({ ...reply, request_id: request.request_id }) as RetrievalCoreReply));
+    expect(error).toBeInstanceOf(PythonCoreReplyError);
+    expect((error as Error).message).toContain('reply.stages.0.status');
+    expect((error as Error).message).not.toContain(marker);
+  });
+
+  it('the seam sends the trace id as request_id, and the payload part parses with RetrieveSearchPayloadSchema', async () => {
+    const base = await capturedInput();
+    const collector = freshCollector();
+    const before = delegateCalls.length;
+    await runPythonRetrievalCore({ ...base, collector }, fakeDelegate);
+    const request = delegateCalls[before]!;
+    expect(request.request_id).toBe(collector.traceId);
+    const payload: Record<string, unknown> = { ...request };
+    delete payload.tenant_key;
+    delete payload.access;
+    const parsed = RetrieveSearchPayloadSchema.safeParse(JSON.parse(JSON.stringify(payload)));
+    expect(parsed.success).toBe(true);
+    expect(RetrieveSearchPayloadSchema.safeParse(JSON.parse(JSON.stringify(request))).success).toBe(false);
   });
 
   it('negative control: swapping the first two fused hits shows in fusedHits and in the trace candidates', async () => {
@@ -625,14 +711,14 @@ describe('Python core replies: fail closed, no fallback, negative control (plan 
     const reply = twoHitReply();
     const swapped: RetrievalCoreReply = { ...reply, fused_hits: [reply.fused_hits[1]!, reply.fused_hits[0]!] };
 
-    const straight = await runPythonRetrievalCore(base, async () => structuredClone(reply));
-    const crossed = await runPythonRetrievalCore(base, async () => structuredClone(swapped));
+    const straight = await runPythonRetrievalCore(base, answering(reply));
+    const crossed = await runPythonRetrievalCore(base, answering(swapped));
     expect(straight.fusedHits.map((row) => row.hit.chunkId)).toEqual([CHUNK, OTHER_CHUNK]);
     expect(crossed.fusedHits.map((row) => row.hit.chunkId)).toEqual([OTHER_CHUNK, CHUNK]);
 
-    setRagDepsForTests({ retrievalCore: async () => structuredClone(reply) });
+    setRagDepsForTests({ retrievalCore: answering(reply) });
     const straightRun = await retrieve('eval');
-    setRagDepsForTests({ retrievalCore: async () => structuredClone(swapped) });
+    setRagDepsForTests({ retrievalCore: answering(swapped) });
     const crossedRun = await retrieve('eval');
     expect(straightRun.status).not.toBe('error');
     expect(crossedRun.status).not.toBe('error');
@@ -824,5 +910,164 @@ describe('tenant and access fields of the seam, personal and org tenants, access
     const pyStages = untimed(pyCollector.stages().filter((stage) => stage.name !== 'python_runtime'));
     expect(pyStages).toEqual(untimed(tsCollector.stages()));
     expect(pyCollector.stages().find((stage) => stage.name === 'python_runtime')?.status).toBe('ok');
+  });
+});
+
+// PYR-02: the generated Zod schemas reject what the Pydantic models reject (rag-sidecar/tests/test_retrieve_contracts.py). A JSON
+// number cannot tell 1 from 1.0, so the integral-float cases there have no counterpart here.
+describe('the generated Retrieve schemas accept and reject as the Pydantic contracts do (plan 08-08)', () => {
+  const fixture = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'tests', 'fixtures', 'contracts', 'samples.json'), 'utf8')) as {
+    samples: Record<string, Record<string, unknown>>;
+    variants: Record<string, { model: string; value: Record<string, unknown> }>;
+  };
+  const sample = (name: string): Record<string, unknown> => structuredClone(fixture.samples[name]!);
+  type Path = ReadonlyArray<string | number>;
+  /** The value at a path of a JSON value. */
+  function at(value: unknown, path: Path): unknown {
+    return path.reduce<unknown>((node, key) => (node as Record<string | number, unknown>)[key], value);
+  }
+  /** A copy of a JSON value with the member at the path replaced. */
+  function withAt(value: Record<string, unknown>, path: Path, member: unknown): Record<string, unknown> {
+    const copy = structuredClone(value);
+    const parent = at(copy, path.slice(0, -1)) as Record<string | number, unknown>;
+    parent[path[path.length - 1]!] = member;
+    return copy;
+  }
+  const ONE = '11111111-1111-1111-1111-111111111111';
+  const FORBIDDEN = ['tenant_key', 'tenant', 'user_id', 'organization_id', 'access', 'access_keys', 'profile'];
+  const schemas = {
+    RetrieveRequest: RetrieveRequestSchema,
+    RetrieveSearchPayload: RetrieveSearchPayloadSchema,
+    RetrieveResult: RetrieveResultSchema,
+    RetrieveTenantToken: RetrieveTenantTokenSchema,
+  } as const;
+
+  it('every Retrieve sample and variant parses', () => {
+    const entries = [
+      ...Object.keys(schemas).map((name) => [name, fixture.samples[name]] as const),
+      ...Object.values(fixture.variants)
+        .filter((variant) => variant.model in schemas)
+        .map((variant) => [variant.model, variant.value] as const),
+    ];
+    expect(entries.length).toBeGreaterThanOrEqual(9);
+    for (const [name, value] of entries) {
+      expect(schemas[name as keyof typeof schemas].safeParse(value).success, name).toBe(true);
+    }
+  });
+
+  const TOKEN_REJECTS: Array<[string, Record<string, unknown>]> = [
+    ['v 2', { v: 2 }],
+    ['v true', { v: true }],
+    ['another audience', { aud: 'voice-rag' }],
+    ['float iat', { iat: 1_800_000_000.5 }],
+    ['boolean iat', { iat: true }],
+    ['string iat', { iat: '1800000000' }],
+    ['boolean exp', { exp: false }],
+    ['negative iat', { iat: -1 }],
+    ['exp above 2^53-1', { exp: 2 ** 53 }],
+    ['profile voice', { pf: 'voice' }],
+    ['profile eval', { pf: 'eval' }],
+    ['tenant without prefix', { tk: ONE }],
+    ['tenant s:other', { tk: 's:other' }],
+    ['tenant g:<uuid>', { tk: `g:${ONE}` }],
+    ['keys without a key', { am: 'keys', ak: [] }],
+    ['off with a key', { am: 'off', ak: ['all'] }],
+    ['admin_all with a key', { am: 'admin_all', ak: ['all'] }],
+    ['unknown access mode', { am: 'everything' }],
+    ['513 keys', { ak: Array.from({ length: 513 }, () => 'all') }],
+    ['malformed access key', { ak: ['group-1'] }],
+    ['bh too short', { bh: '0'.repeat(63) }],
+    ['bh uppercase', { bh: 'A'.repeat(64) }],
+    ['ash not hex', { ash: 'z'.repeat(64) }],
+    ['uid not a uuid', { uid: 'user-1' }],
+    ['jti too short', { jti: 'short' }],
+    ['unknown claim', { qh: '0'.repeat(64) }],
+  ];
+
+  it.each(TOKEN_REJECTS)('RetrieveTenantTokenSchema rejects %s', (_name, overrides) => {
+    expect(RetrieveTenantTokenSchema.safeParse({ ...sample('RetrieveTenantToken'), ...overrides }).success).toBe(false);
+  });
+
+  it.each(['v', 'aud', 'iat', 'exp', 'jti', 'tk', 'uid', 'oid', 'pf', 'am', 'ak', 'ash', 'bh'])('RetrieveTenantTokenSchema requires %s', (claim) => {
+    const token = sample('RetrieveTenantToken');
+    delete token[claim];
+    expect(RetrieveTenantTokenSchema.safeParse(token).success).toBe(false);
+  });
+
+  it('RetrieveTenantTokenSchema accepts off and admin_all with no key, keys with keys', () => {
+    for (const name of ['RetrieveTenantToken:nulls', 'RetrieveTenantToken:admin_all']) {
+      expect(RetrieveTenantTokenSchema.safeParse(fixture.variants[name]!.value).success, name).toBe(true);
+    }
+    expect(RetrieveTenantTokenSchema.safeParse({ ...sample('RetrieveTenantToken'), am: 'keys', ak: ['all'] }).success).toBe(true);
+  });
+
+  const REQUEST_REJECTS: Array<[string, Record<string, unknown>]> = [
+    ['an empty token', { token: '' }],
+    ['an empty payload', { payload: '' }],
+    ['a token of 16385 characters', { token: 'a'.repeat(16385) }],
+    ['a payload of 2000001 characters', { payload: 'a'.repeat(2_000_001) }],
+    ['contract version 2', { contract_version: 2 }],
+    ['contract version true', { contract_version: true }],
+    ['the payload as an object', { payload: {} }],
+    ...FORBIDDEN.map((field): [string, Record<string, unknown>] => [`a ${field} field`, { [field]: 's:default' }]),
+  ];
+
+  it.each(REQUEST_REJECTS)('RetrieveRequestSchema rejects %s', (_name, overrides) => {
+    expect(RetrieveRequestSchema.safeParse({ ...sample('RetrieveRequest'), ...overrides }).success).toBe(false);
+  });
+
+  it('RetrieveRequestSchema accepts a token of 16384 and a payload of 2000000 characters', () => {
+    expect(RetrieveRequestSchema.safeParse({ ...sample('RetrieveRequest'), token: 'a'.repeat(16384), payload: 'a'.repeat(2_000_000) }).success).toBe(true);
+  });
+
+  const payloadSample = sample('RetrieveSearchPayload');
+  const firstVariant = at(payloadSample, ['variants', 0]) as Record<string, unknown>;
+  const PAYLOAD_REJECTS: Array<[string, Path, unknown]> = [
+    ['zero variants', ['variants'], []],
+    ['17 variants', ['variants'], Array.from({ length: 17 }, () => firstVariant)],
+    ['a vector of 4097 components', ['variants', 0, 'dense_vector'], new Array(4097).fill(0)],
+    ['a boolean component', ['variants', 0, 'dense_vector'], [true]],
+    ['a float limit', ['variants', 0, 'dense_limit'], 75.5],
+    ['a boolean limit', ['variants', 0, 'dense_limit'], true],
+    ['a limit above 500', ['variants', 0, 'lexical_limit'], 501],
+    ['a negative limit', ['variants', 0, 'dense_limit'], -1],
+    ['a cap above 500', ['params', 'rerank_input_cap'], 501],
+    ['rrf_k zero', ['params', 'rrf_k'], 0],
+    ['a string dedupe flag', ['params', 'dedupe_by_parent'], 'false'],
+    ['an integer dedupe flag', ['params', 'dedupe_by_parent'], 0],
+    ['a timeout of 0', ['timeouts_ms', 'search'], 0],
+    ['a timeout above 60000', ['timeouts_ms', 'fuse'], 60001],
+    ['257 lexical tokens', ['variants', 0, 'lexical_tokens'], new Array(257).fill('t')],
+    ['current_only false', ['variants', 0, 'filters'], { current_only: false }],
+    ['current_only 1', ['variants', 0, 'filters'], { current_only: 1 }],
+    ['1025 document ids', ['variants', 0, 'filters'], { current_only: true, document_ids: new Array(1025).fill(ONE) }],
+    ['257 identifiers', ['variants', 0, 'identifiers_norm'], new Array(257).fill('id')],
+    ['an empty request id', ['request_id'], ''],
+    ['a request id with spaces', ['request_id'], 'not an id'],
+    ['an unknown filter', ['variants', 0, 'filters', 'tenant'], 's:default'],
+    ['an unknown scan member', ['scan', 'access'], 'keys'],
+    ['an unknown variant member', ['variants', 0, 'profile'], 'chat'],
+    ['an empty embedding profile id', ['variants', 0, 'embedding_profile_id'], ''],
+    ...FORBIDDEN.map((field): [string, Path, unknown] => [`a ${field} field`, [field], 's:default']),
+  ];
+
+  it.each(PAYLOAD_REJECTS)('RetrieveSearchPayloadSchema rejects %s', (_name, memberPath, member) => {
+    expect(RetrieveSearchPayloadSchema.safeParse(withAt(payloadSample, memberPath, member)).success).toBe(false);
+  });
+
+  it('RetrieveSearchPayloadSchema accepts no vector, no lexical tokens, 16 variants and 4096 components', () => {
+    const nulls = fixture.variants['RetrieveSearchPayload:nulls']!.value;
+    expect(at(nulls, ['variants', 0, 'dense_vector'])).toBeNull();
+    expect(at(nulls, ['variants', 0, 'lexical_tokens'])).toEqual([]);
+    expect(RetrieveSearchPayloadSchema.safeParse(nulls).success).toBe(true);
+    const many = Array.from({ length: 16 }, (_unused, index) => ({ ...firstVariant, index, dense_vector: new Array(4096).fill(0.5) }));
+    expect(RetrieveSearchPayloadSchema.safeParse(withAt(payloadSample, ['variants'], many)).success).toBe(true);
+  });
+
+  it('the sample request payload is a RetrieveSearchPayload and the sample token binds its hash', async () => {
+    const { createHash } = await import('node:crypto');
+    const payload = sample('RetrieveRequest').payload as string;
+    expect(RetrieveSearchPayloadSchema.safeParse(JSON.parse(payload)).success).toBe(true);
+    expect(sample('RetrieveTenantToken').bh).toBe(createHash('sha256').update(payload, 'utf8').digest('hex'));
   });
 });

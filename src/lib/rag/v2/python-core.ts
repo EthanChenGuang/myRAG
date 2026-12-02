@@ -2,15 +2,16 @@ import { assertExternalAccess } from '../backend/external';
 import { denseScanArgs } from '../backend/pgvector';
 import { resolveRetrievalBackend } from '../backend/factory';
 import { sourceRecheckDecision } from '../backend/source-recheck';
+import type { z } from 'zod/v3';
+import { RetrieveResultSchema, type RetrieveResult, type RetrieveSearchPayloadSchema } from '../../rag-eval/contracts.generated';
 import type { BackendSearchRequest, RankedHit, RetrievalFilters } from '../backend/types';
-import type { DedupeCounts } from '../fusion/dedupe';
 import type { FusedHit } from '../fusion/rrf';
 import { StageError, stageSpec } from '../pipeline';
 import { effectiveVersionScope } from '../query/filters';
 import { scopeAccessFilter } from '../tenant/access';
 import { scopeKey } from '../tenant/scope';
 import { sanitizeStageCounts, type TraceCollector } from '../trace/collector';
-import type { QueryVariant, StageRunStatus } from '../types';
+import type { QueryVariant } from '../types';
 import { requestChunkingOverride } from './overrides';
 import { variantSearchRequest } from './port';
 import { getV2StartupVerdict } from './startup';
@@ -22,90 +23,24 @@ import { hasTranslationWork } from './translation-legs';
 // embedding, tokenizing, refusal and context; there is no fallback to runSearchStages, so a Python arm never shows equality it did
 // not compute.
 
-type IterativeScan = 'off' | 'relaxed_order' | 'strict_order';
+/** The search payload the core receives (rag_sidecar.contracts.retrieve.RetrieveSearchPayload), as the seam builds it. */
+export type RetrievalCoreSearchPayload = z.input<typeof RetrieveSearchPayloadSchema>;
+export type RetrievalCoreVariant = RetrievalCoreSearchPayload['variants'][number];
+export type RetrievalCoreFilters = RetrievalCoreVariant['filters'];
 
-export interface RetrievalCoreFilters {
-  current_only: true;
-  date_range?: { from?: string; to?: string; include_undated?: boolean };
-  sources?: string[];
-  document_ids?: string[];
-  doc_types?: string[];
-  languages?: string[];
-  invoice?: { supplier?: string; amount_min?: number; amount_max?: number; currency?: string };
-  scopes?: string[];
-  scopes_include_untagged?: true;
-  effective_on?: string;
-}
-
-export interface RetrievalCoreVariant {
-  index: number;
-  embedding_profile_id: string;
-  dense_vector: number[] | null;
-  lexical_tokens: string[];
-  lexical_languages: string[] | null;
-  dense_limit: number;
-  lexical_limit: number;
-  dense_factor: number;
-  filters: RetrievalCoreFilters;
-  chunking_profile_override: Record<string, string> | null;
-  version_scope: 'current' | 'all' | { from?: string; to?: string } | null;
-  identifiers_norm: string[] | null;
-}
-
-/** POST /v1/eval/retrieve-core request body (rag_sidecar.retrieval.models.CoreRequest). */
-export interface RetrievalCoreRequest {
+/**
+ * POST /v1/eval/retrieve-core request body (rag_sidecar.retrieval.models.CoreRequest): the search payload plus the eval-only
+ * tenant_key and access, which the stage-4 service takes from the signed token instead.
+ */
+export type RetrievalCoreRequest = RetrievalCoreSearchPayload & {
   tenant_key: string;
   access: { mode: 'off' | 'admin_all' | 'keys'; keys: string[] };
-  scan: {
-    iterative_scan: IterativeScan;
-    exact_scan_cutoff: number;
-    forced?: { access_exact_cutoff: number; access_iterative_scan: IterativeScan };
-  };
-  params: { rrf_k: number; leg_weight_dense: number; leg_weight_lexical: number; rerank_input_cap: number; dedupe_by_parent: boolean };
-  timeouts_ms: { search: number; fuse: number; dedupe: number };
-  variants: RetrievalCoreVariant[];
-}
+};
 
-export interface RetrievalCoreHit {
-  rank: number;
-  chunk_id: string;
-  document_id: string;
-  parent_id: string | null;
-  content: string;
-  metadata: Record<string, unknown>;
-  chunk_index: number | null;
-  section_path: string[];
-  chunk_kind: string | null;
-  similarity: number | null;
-  lexical_score: number | null;
-  doc_type: string | null;
-  language: string | null;
-  document: { filename: string; created_at: string | null; metadata: Record<string, unknown>; content_preview: string };
-  dup_cluster_id?: string;
-  is_current?: boolean;
-  document_version?: number;
-}
-
-export interface RetrievalCoreStage {
-  name: 'search' | 'fuse' | 'dedupe';
-  status: StageRunStatus;
-  reason?: 'failed' | 'timeout' | 'aborted' | 'disabled';
-  started_ms: number;
-  ended_ms: number;
-  candidates_in: number | null;
-  candidates_out: number | null;
-  counts?: Record<string, number>;
-  detail?: string;
-}
-
-/** POST /v1/eval/retrieve-core reply (rag_sidecar.retrieval.models.CoreResult). */
-export interface RetrievalCoreReply {
-  fused_hits: Array<{ hit: RetrievalCoreHit; score: number; ranks: Record<string, number> }>;
-  dedupe_counts: DedupeCounts;
-  dense_modes: Array<'ann' | 'exact' | null>;
-  stages: RetrievalCoreStage[];
-  rpc_calls: number;
-}
+/** The core's reply (rag_sidecar.contracts.retrieve.RetrieveResult), validated by the generated RetrieveResultSchema. */
+export type RetrievalCoreReply = RetrieveResult;
+export type RetrievalCoreHit = RetrievalCoreReply['fused_hits'][number]['hit'];
+export type RetrievalCoreStage = RetrievalCoreReply['stages'][number];
 
 /** Eval harness only (RagDeps.retrievalCore); absent in production. */
 export type RetrievalCoreDelegate = (request: RetrievalCoreRequest, ctx: { signal: AbortSignal }) => Promise<RetrievalCoreReply>;
@@ -313,43 +248,47 @@ function wireVariant(index: number, request: BackendSearchRequest, denseFactor: 
   };
 }
 
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
-}
+const MAX_REPLY_ISSUES = 5;
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** Structural check, fail closed; the generated schema replaces it with plan 08-08. */
-function checkReply(reply: unknown): RetrievalCoreReply {
-  if (!isObject(reply)) throw new PythonCoreReplyError('not_an_object');
-  if (!Array.isArray(reply.fused_hits)) throw new PythonCoreReplyError('fused_hits');
-  for (const row of reply.fused_hits) {
-    if (!isObject(row) || !isObject(row.hit) || !isObject(row.ranks)) throw new PythonCoreReplyError('fused_hit');
-    const hit = row.hit;
-    if (typeof hit.chunk_id !== 'string' || typeof hit.document_id !== 'string') throw new PythonCoreReplyError('hit_ids');
-    if (!isFiniteNumber(row.score)) throw new PythonCoreReplyError('score');
-    if (!isFiniteNumber(hit.rank)) throw new PythonCoreReplyError('rank');
-    if (hit.similarity !== null && !isFiniteNumber(hit.similarity)) throw new PythonCoreReplyError('similarity');
-    if (hit.lexical_score !== null && !isFiniteNumber(hit.lexical_score)) throw new PythonCoreReplyError('lexical_score');
-    if (!isObject(hit.document) || !Array.isArray(hit.section_path) || !isObject(hit.metadata)) throw new PythonCoreReplyError('hit_shape');
-    if (Object.values(row.ranks).some((rank) => !isFiniteNumber(rank))) throw new PythonCoreReplyError('ranks');
-  }
-  const counts = reply.dedupe_counts;
-  if (!isObject(counts) || !['candidates_in', 'deduped', 'rerank_input', 'capped_from'].every((key) => isFiniteNumber(counts[key]))) {
-    throw new PythonCoreReplyError('dedupe_counts');
-  }
-  if (!Array.isArray(reply.dense_modes)) throw new PythonCoreReplyError('dense_modes');
-  if (!Array.isArray(reply.stages) || reply.stages.length !== CORE_STAGE_NAMES.length) throw new PythonCoreReplyError('stages');
-  reply.stages.forEach((stage, index) => {
-    if (!isObject(stage) || stage.name !== CORE_STAGE_NAMES[index]) throw new PythonCoreReplyError('stage_name');
-    if (typeof stage.status !== 'string' || !isFiniteNumber(stage.started_ms) || !isFiniteNumber(stage.ended_ms)) {
-      throw new PythonCoreReplyError('stage_record');
+/** The path of the first number a JSON reply cannot carry (an in-process delegate could hand one over; z.number() accepts Infinity). */
+function nonFinitePath(value: unknown, path: string): string | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? null : path;
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) {
+      const found = nonFinitePath(value[index], `${path}.${index}`);
+      if (found !== null) return found;
     }
-  });
-  if (!isFiniteNumber(reply.rpc_calls)) throw new PythonCoreReplyError('rpc_calls');
-  return reply as unknown as RetrievalCoreReply;
+    return null;
+  }
+  if (typeof value === 'object' && value !== null) {
+    for (const [key, member] of Object.entries(value)) {
+      const found = nonFinitePath(member, `${path}.${key}`);
+      if (found !== null) return found;
+    }
+  }
+  return null;
+}
+
+/**
+ * T-08-19, fail closed: the generated RetrieveResultSchema, then what the schema cannot say (the echoed request id, the three
+ * stage records in order, one dense mode per variant, the cap). Errors name issue paths and codes, never values.
+ */
+function checkReply(reply: unknown, request: RetrievalCoreRequest): RetrievalCoreReply {
+  const nonFinite = nonFinitePath(reply, 'reply');
+  if (nonFinite !== null) throw new PythonCoreReplyError(`${nonFinite}:not_finite`);
+  const parsed = RetrieveResultSchema.safeParse(reply);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.slice(0, MAX_REPLY_ISSUES).map((issue) => `${['reply', ...issue.path].join('.')}:${issue.code}`);
+    throw new PythonCoreReplyError(issues.join(';'));
+  }
+  const result = parsed.data;
+  if (result.request_id !== request.request_id) throw new PythonCoreReplyError('reply.request_id:mismatch');
+  if (result.stages.length !== CORE_STAGE_NAMES.length || result.stages.some((stage, index) => stage.name !== CORE_STAGE_NAMES[index])) {
+    throw new PythonCoreReplyError('reply.stages:order');
+  }
+  if (result.dense_modes.length !== request.variants.length) throw new PythonCoreReplyError('reply.dense_modes:length');
+  if (result.fused_hits.length > request.params.rerank_input_cap) throw new PythonCoreReplyError('reply.fused_hits:cap');
+  return result;
 }
 
 function toRankedHit(hit: RetrievalCoreHit): RankedHit {
@@ -425,6 +364,7 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
   const timeout = (name: (typeof CORE_STAGE_NAMES)[number]) =>
     stageSpec(config, profile, name, name === 'dedupe' ? 'skip' : 'throw', stageOverrides).timeoutMs;
   const request: RetrievalCoreRequest = {
+    request_id: collector.traceId,
     tenant_key: scopeKey(scope),
     access: access.mode === 'keys' ? { mode: 'keys', keys: [...access.keys] } : { mode: access.mode, keys: [] },
     scan: {
@@ -446,7 +386,7 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
   };
 
   const t0 = collector.now();
-  const reply = checkReply(await delegate(request, { signal }));
+  const reply = checkReply(await delegate(request, { signal }), request);
   const t1 = collector.now();
 
   let pythonStagesMs = 0;

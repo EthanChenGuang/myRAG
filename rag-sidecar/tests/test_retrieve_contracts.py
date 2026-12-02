@@ -461,3 +461,111 @@ def test_request_sample_binds_the_payload_hash():
     token = built["samples"]["RetrieveTenantToken"]
     assert token["bh"] == hashlib.sha256(request["payload"].encode("utf-8")).hexdigest()
     RetrieveSearchPayload.model_validate_json(request["payload"])
+
+
+# --- The stage-1 eval worker on the contract definitions (Task 2) ----------------------------------------------------------
+
+
+def _eval_body(**overrides: Any) -> dict[str, Any]:
+    body = _payload()
+    body.update(tenant_key="s:default", access={"mode": "off", "keys": []})
+    body.update(overrides)
+    return body
+
+
+def _stub_rows(_request) -> Any:
+    import httpx
+
+    row = {
+        "leg": "dense",
+        "rank": 1,
+        "chunk_id": ZERO,
+        "document_id": ONE,
+        "content": "fixture content",
+        "metadata": None,
+        "chunk_index": 0,
+        "similarity": 0.5,
+        "lexical_score": None,
+        "doc_type": None,
+        "language": "en",
+        "parent_id": None,
+        "section_path": None,
+        "chunk_kind": None,
+        "document_filename": "fixture.md",
+        "document_created_at": None,
+        "document_metadata": None,
+        "document_content_preview": None,
+        "dense_mode": "exact",
+    }
+    return httpx.Response(200, json=[row])
+
+
+def _serve(body: dict[str, Any]) -> Any:
+    import asyncio
+
+    import httpx
+    from pydantic import SecretStr
+
+    from rag_sidecar.retrieval.eval_app import create_eval_app
+    from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient
+    from rag_sidecar.settings import SidecarSettings
+
+    secret = "s" * 32
+    rpc = RetrievalRpcClient(
+        base_url="http://127.0.0.1:54321",
+        service_key="fixture",
+        client=httpx.AsyncClient(transport=httpx.MockTransport(_stub_rows)),
+    )
+    app = create_eval_app(SidecarSettings(secret=SecretStr(secret)), rpc_client=rpc)
+
+    async def run() -> httpx.Response:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
+            try:
+                return await http.post("/v1/eval/retrieve-core", json=body, headers={"x-sidecar-secret": secret})
+            finally:
+                await rpc._client.aclose()
+
+    return asyncio.run(run())
+
+
+def test_eval_models_are_the_contract_models():
+    from rag_sidecar.contracts import retrieve
+    from rag_sidecar.retrieval import models
+
+    assert models.CoreResult is retrieve.RetrieveResult
+    assert models.VariantSearch is retrieve.RetrieveVariantSearch
+    assert models.SearchFilters is retrieve.RetrieveSearchFilters
+    assert models.DenseScan is retrieve.RetrieveScanArgs
+    assert models.CoreParams is retrieve.RetrieveCoreParams
+    assert models.StageTimeouts is retrieve.RetrieveStageTimeouts
+    assert models.Hit is retrieve.RetrieveHit
+    assert models.FusedHitOut is retrieve.RetrieveFusedHit
+    assert models.DedupeCounts is retrieve.RetrieveDedupeCounts
+    assert models.StageRecord is retrieve.RetrieveStageRecord
+    assert issubclass(models.CoreRequest, retrieve.RetrieveSearchPayload)
+    assert set(models.CoreRequest.model_fields) == set(retrieve.RetrieveSearchPayload.model_fields) | {"tenant_key", "access"}
+
+
+def test_eval_worker_echoes_the_request_id_in_a_contract_result():
+    response = _serve(_eval_body())
+    assert response.status_code == 200
+    result = RetrieveResult.model_validate(response.json())
+    assert result.contract_version == 1 and result.request_id == "0" * 31 + "1"
+    assert [row.hit.chunk_id for row in result.fused_hits] == [ZERO]
+
+
+def test_eval_worker_accepts_a_stage_one_body_without_request_id():
+    body = _eval_body()
+    del body["request_id"]
+    response = _serve(body)
+    assert response.status_code == 200
+    result = RetrieveResult.model_validate(response.json())
+    assert len(result.request_id) == 32
+
+
+@pytest.mark.parametrize("field", ["profile", "user_id", "organization_id", "access_keys", "tenant"])
+def test_eval_worker_rejects_extra_identity_fields(field):
+    response = _serve(_eval_body(**{field: "x"}))
+    assert response.status_code == 422
+    assert response.json() == {"error": "invalid_request"}
