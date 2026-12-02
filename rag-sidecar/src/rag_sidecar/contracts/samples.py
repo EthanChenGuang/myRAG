@@ -4950,7 +4950,7 @@ def _phase8_retrieve_variants() -> dict[str, dict[str, Any]]:
     ):
         variants[f"{name}:nulls"] = {"model": name, "value": build(nulls=True).model_dump(mode="json")}
     admin = RetrieveTenantToken.model_validate(
-        {**_p8_tenant_token().model_dump(mode="json"), "tk": f"u:{_P8_ZERO}", "oid": None, "pf": "embed", "am": "admin_all", "ak": []}
+        {**_p8_tenant_token().model_dump(mode="json"), "tk": f"u:{_P8_ZERO}", "oid": None, "pf": "embed", "am": "admin_all", "ak": [], "ash": None}
     )
     variants["RetrieveTenantToken:admin_all"] = {"model": "RetrieveTenantToken", "value": admin.model_dump(mode="json")}
     return variants

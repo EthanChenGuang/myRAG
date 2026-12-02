@@ -104,6 +104,31 @@ def test_the_vector_file_pins_the_lifetime_rule() -> None:
     assert by_name["lifetime_61s_and_other_audience"]["expected"]["reason"] == "bad_audience"
 
 
+def test_the_vector_file_pins_the_claim_consistency_rule() -> None:
+    """Stage-2 WR-02: tk binds uid and oid, am binds ash, ids are lowercase; refused as malformed on both sides."""
+    by_name = {case["name"]: case for case in CASES}
+    refused = (
+        "claims_personal_tenant_of_another_user",
+        "claims_personal_with_organization",
+        "claims_personal_without_user",
+        "claims_single_with_user",
+        "claims_single_with_organization",
+        "claims_org_without_organization",
+        "claims_org_of_another_organization",
+        "claims_keys_without_set_hash",
+        "claims_admin_all_with_set_hash",
+        "claims_off_with_set_hash",
+        "claims_uppercase_personal_tenant",
+        "claims_uppercase_user_only",
+        "claims_uppercase_org_tenant",
+        "claims_uppercase_access_key",
+    )
+    for name in refused:
+        assert by_name[name]["expected"] == {"ok": False, "status": 401, "reason": "malformed"}, name
+    for name in ("claims_single_resigned_valid", "claims_org_with_other_user_valid", "claims_lowercase_hex_ids_valid"):
+        assert by_name[name]["expected"]["ok"] is True, name
+
+
 def test_the_constants_match_the_ts_module() -> None:
     assert RETRIEVE_TOKEN_AUDIENCE == "rag-retrieve"
     assert MIN_RETRIEVE_SECRET_LENGTH == 32

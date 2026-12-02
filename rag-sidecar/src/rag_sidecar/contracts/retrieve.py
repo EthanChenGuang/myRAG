@@ -19,7 +19,10 @@ from rag_sidecar.contracts.omit import omit_none_schema
 
 UUID_PATTERN = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 TENANT_KEY_PATTERN = rf"^(s:default|[uo]:{UUID_PATTERN})$"
-ACCESS_KEY_PATTERN = rf"^(all|[gu]:{UUID_PATTERN})$"
+# Stage-2 WR-02: the token carries ids as mintScope and mintAccessScope write them, lowercase only.
+TOKEN_UUID_PATTERN = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+TOKEN_TENANT_KEY_PATTERN = rf"^(s:default|[uo]:{TOKEN_UUID_PATTERN})$"
+ACCESS_KEY_PATTERN = rf"^(all|[gu]:{TOKEN_UUID_PATTERN})$"
 HEX64_PATTERN = r"^[a-f0-9]{64}$"
 # The trace id (32 lowercase hex characters) or a UUID.
 REQUEST_ID_PATTERN = rf"^([a-f0-9]{{32}}|{UUID_PATTERN})$"
@@ -94,6 +97,7 @@ Number = StrictInt | FiniteFloat
 RequestId = Annotated[str, Field(pattern=REQUEST_ID_PATTERN)]
 DateText = Annotated[str, Field(max_length=64)]
 Uuid = Annotated[str, Field(pattern=rf"^{UUID_PATTERN}$")]
+TokenUuid = Annotated[str, Field(pattern=rf"^{TOKEN_UUID_PATTERN}$")]
 Hex64 = Annotated[str, Field(pattern=HEX64_PATTERN)]
 TokenTime = Annotated[StrictInt, Field(ge=0, le=MAX_SAFE_INTEGER)]
 
@@ -285,20 +289,53 @@ class RetrieveResult(_Contract):
 
 # --- the signed tenant token --------------------------------------------------------------------------------------------
 
-# RetrieveTenantToken._access_rule as JSON Schema: scripts/gen-zod.mjs turns the if/then into a Zod refinement.
-_ACCESS_RULE: dict[str, Any] = {
-    "if": {"type": "object", "required": ["am", "ak"]},
+# RetrieveTenantToken._claims_rule as JSON Schema: scripts/gen-zod.mjs turns the if/then into a Zod refinement. The first anyOf binds the
+# access mode to its keys and set hash, the second the tenant key's kind to uid and oid. JSON Schema cannot say that the uuid after
+# "u:" or "o:" equals uid or oid; the model validator below and both verifiers (retrieve-token.ts, retrieval/token.py) hold that part.
+_CLAIMS_RULE: dict[str, Any] = {
+    "if": {"type": "object", "required": ["am", "ak", "ash", "tk", "uid", "oid"]},
     "then": {
-        "anyOf": [
+        "allOf": [
             {
-                "type": "object",
-                "properties": {"am": {"const": "keys"}, "ak": {"type": "array", "minItems": 1}},
-                "required": ["am", "ak"],
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "am": {"const": "keys"},
+                            "ak": {"type": "array", "minItems": 1},
+                            "ash": {"type": "string"},
+                        },
+                        "required": ["am", "ak", "ash"],
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "am": {"enum": ["off", "admin_all"]},
+                            "ak": {"type": "array", "maxItems": 0},
+                            "ash": {"type": "null"},
+                        },
+                        "required": ["am", "ak", "ash"],
+                    },
+                ]
             },
             {
-                "type": "object",
-                "properties": {"am": {"enum": ["off", "admin_all"]}, "ak": {"type": "array", "maxItems": 0}},
-                "required": ["am", "ak"],
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {"tk": {"const": "s:default"}, "uid": {"type": "null"}, "oid": {"type": "null"}},
+                        "required": ["tk", "uid", "oid"],
+                    },
+                    {
+                        "type": "object",
+                        "properties": {"tk": {"type": "string", "pattern": "^u:"}, "uid": {"type": "string"}, "oid": {"type": "null"}},
+                        "required": ["tk", "uid", "oid"],
+                    },
+                    {
+                        "type": "object",
+                        "properties": {"tk": {"type": "string", "pattern": "^o:"}, "oid": {"type": "string"}},
+                        "required": ["tk", "oid"],
+                    },
+                ]
             },
         ]
     },
@@ -308,16 +345,16 @@ _ACCESS_RULE: dict[str, Any] = {
 class RetrieveTenantToken(_Contract):
     """The claims Next.js signs (D-10, D-11). The tenant key, access mode, access keys and profile come from here only."""
 
-    model_config = ConfigDict(json_schema_extra=_ACCESS_RULE)
+    model_config = ConfigDict(json_schema_extra=_CLAIMS_RULE)
 
     v: ContractVersion
     aud: Literal["rag-retrieve"]
     iat: TokenTime
     exp: TokenTime
     jti: Annotated[str, Field(pattern=JTI_PATTERN)]
-    tk: Annotated[str, Field(pattern=TENANT_KEY_PATTERN)]
-    uid: Uuid | None
-    oid: Uuid | None
+    tk: Annotated[str, Field(pattern=TOKEN_TENANT_KEY_PATTERN)]
+    uid: TokenUuid | None
+    oid: TokenUuid | None
     pf: TokenProfile
     am: AccessMode
     ak: list[Annotated[str, Field(pattern=ACCESS_KEY_PATTERN)]] = Field(max_length=MAX_ACCESS_KEYS)
@@ -325,9 +362,18 @@ class RetrieveTenantToken(_Contract):
     bh: Hex64
 
     @model_validator(mode="after")
-    def _access_rule(self) -> RetrieveTenantToken:
-        if self.am == "keys" and len(self.ak) == 0:
-            raise ValueError("access mode keys needs at least one key")
-        if self.am != "keys" and len(self.ak) > 0:
-            raise ValueError(f"access mode {self.am} carries no keys")
+    def _claims_rule(self) -> RetrieveTenantToken:
+        """Only what mintRetrieveToken can sign from a TenantScope and scopeAccessFilter (stage-2 WR-02)."""
+        if self.am == "keys" and (len(self.ak) == 0 or self.ash is None):
+            raise ValueError("access mode keys needs at least one key and a set hash")
+        if self.am != "keys" and (len(self.ak) > 0 or self.ash is not None):
+            raise ValueError(f"access mode {self.am} carries no keys and no set hash")
+        if self.tk == "s:default":
+            if self.uid is not None or self.oid is not None:
+                raise ValueError("the single tenant carries no user and no organization")
+        elif self.tk.startswith("u:"):
+            if self.uid != self.tk[2:] or self.oid is not None:
+                raise ValueError("a personal tenant key names its user and no organization")
+        elif self.oid != self.tk[2:]:
+            raise ValueError("an organization tenant key names its organization")
         return self

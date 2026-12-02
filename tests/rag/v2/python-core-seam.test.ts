@@ -934,6 +934,8 @@ describe('the generated Retrieve schemas accept and reject as the Pydantic contr
     return copy;
   }
   const ONE = '11111111-1111-1111-1111-111111111111';
+  const ZERO = '00000000-0000-0000-0000-000000000000';
+  const HEX_ID = 'abcdef00-0000-0000-0000-0000000000ab';
   const FORBIDDEN = ['tenant_key', 'tenant', 'user_id', 'organization_id', 'access', 'access_keys', 'profile'];
   const schemas = {
     RetrieveRequest: RetrieveRequestSchema,
@@ -982,6 +984,20 @@ describe('the generated Retrieve schemas accept and reject as the Pydantic contr
     ['uid not a uuid', { uid: 'user-1' }],
     ['jti too short', { jti: 'short' }],
     ['unknown claim', { qh: '0'.repeat(64) }],
+    // Stage-2 WR-02: the claim combinations JSON Schema can state. The tk suffix equal to uid/oid cannot be stated there; the model
+    // validator and both verifiers hold it (tests/fixtures/python-parity/retrieve-token.json, claims_* cases).
+    ['personal tenant with an organization', { tk: `u:${ZERO}`, uid: ZERO, oid: ONE }],
+    ['personal tenant without a user', { tk: `u:${ZERO}`, uid: null, oid: null }],
+    ['single tenant with a user', { tk: 's:default', uid: ZERO, oid: null }],
+    ['single tenant with an organization', { tk: 's:default', uid: null, oid: ONE }],
+    ['organization tenant without an organization', { oid: null }],
+    ['keys without a set hash', { ash: null }],
+    ['admin_all with a set hash', { am: 'admin_all', ak: [] }],
+    ['off with a set hash', { am: 'off', ak: [] }],
+    ['uppercase tenant key', { tk: `o:${HEX_ID.toUpperCase()}`, oid: HEX_ID.toUpperCase() }],
+    ['uppercase user', { uid: HEX_ID.toUpperCase() }],
+    ['uppercase organization', { oid: HEX_ID.toUpperCase() }],
+    ['uppercase access key', { ak: ['all', `g:${HEX_ID.toUpperCase()}`] }],
   ];
 
   it.each(TOKEN_REJECTS)('RetrieveTenantTokenSchema rejects %s', (_name, overrides) => {
@@ -999,6 +1015,19 @@ describe('the generated Retrieve schemas accept and reject as the Pydantic contr
       expect(RetrieveTenantTokenSchema.safeParse(fixture.variants[name]!.value).success, name).toBe(true);
     }
     expect(RetrieveTenantTokenSchema.safeParse({ ...sample('RetrieveTenantToken'), am: 'keys', ak: ['all'] }).success).toBe(true);
+  });
+
+  it('RetrieveTenantTokenSchema accepts every tenant and access shape the minter produces', () => {
+    const accepted: Array<Record<string, unknown>> = [
+      { tk: 's:default', uid: null, oid: null, am: 'off', ak: [], ash: null },
+      { tk: `u:${ZERO}`, uid: ZERO, oid: null },
+      { uid: null },
+      { tk: `o:${HEX_ID}`, oid: HEX_ID, uid: HEX_ID, ak: ['all', `g:${HEX_ID}`, `u:${HEX_ID}`] },
+      { am: 'admin_all', ak: [], ash: null },
+    ];
+    for (const overrides of accepted) {
+      expect(RetrieveTenantTokenSchema.safeParse({ ...sample('RetrieveTenantToken'), ...overrides }).success, JSON.stringify(overrides)).toBe(true);
+    }
   });
 
   const REQUEST_REJECTS: Array<[string, Record<string, unknown>]> = [

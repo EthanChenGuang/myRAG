@@ -82,6 +82,16 @@ function seconds(now: number | undefined): number {
   return Math.floor((now ?? Date.now()) / 1000);
 }
 
+/**
+ * Stage-2 WR-02: the part of the claims rule JSON Schema cannot state, so the generated schema does not hold it. The uuid after "u:" is
+ * uid, the uuid after "o:" is oid. RetrieveTenantToken._claims_rule (Python) holds the same rule.
+ */
+function tenantKeyNamesItsIds(claims: RetrieveTenantToken): boolean {
+  if (claims.tk.startsWith('u:')) return claims.uid === claims.tk.slice(2);
+  if (claims.tk.startsWith('o:')) return claims.oid === claims.tk.slice(2);
+  return true;
+}
+
 /** Mints the token from a TenantScope only: the tenant key, the user, the organization and the access come from the scope. */
 export function mintRetrieveToken(input: MintRetrieveTokenInput): MintRetrieveTokenResult {
   const { scope, profile, payload, secret } = input;
@@ -115,6 +125,7 @@ export function mintRetrieveToken(input: MintRetrieveTokenInput): MintRetrieveTo
     const paths = checked.error.issues.map((issue) => issue.path.join('.') || '$').join(', ');
     throw new Error(`[RAG Tenant] retrieve token claims invalid: ${paths}`);
   }
+  if (!tenantKeyNamesItsIds(checked.data)) throw new Error('[RAG Tenant] retrieve token claims invalid: tk');
   return { ok: true, token, claims };
 }
 
@@ -168,7 +179,7 @@ export function verifyRetrieveToken(token: unknown, options: VerifyRetrieveToken
   if (raw.v !== 1) return refuse('bad_version');
   if (raw.aud !== RETRIEVE_TOKEN_AUDIENCE) return refuse('bad_audience');
   const checked = RetrieveTenantTokenSchema.safeParse(raw);
-  if (!checked.success) return refuse('malformed');
+  if (!checked.success || !tenantKeyNamesItsIds(checked.data)) return refuse('malformed');
   const claims = checked.data;
   // WR-01: the verifier holds the 60-second lifetime itself, so a token minted with a distant exp (or exp in milliseconds) is refused.
   if (claims.exp <= claims.iat || claims.exp - claims.iat > RETRIEVE_TOKEN_TTL_SECONDS) return refuse('malformed');

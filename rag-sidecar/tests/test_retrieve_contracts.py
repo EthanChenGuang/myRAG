@@ -21,6 +21,8 @@ FORBIDDEN_FIELDS = ("tenant_key", "tenant", "user_id", "organization_id", "acces
 ZERO = "00000000-0000-0000-0000-000000000000"
 ONE = "11111111-1111-1111-1111-111111111111"
 HEX64 = "0" * 63 + "1"
+# A UUID with hex letters, so a case can tell lower from upper case (stage-2 WR-02).
+HEX_ID = "abcdef00-0000-0000-0000-0000000000ab"
 
 
 def _variant(**overrides: Any) -> dict[str, Any]:
@@ -154,7 +156,47 @@ def test_token_accepts_the_planned_claims():
     token = RetrieveTenantToken.model_validate(_token())
     assert token.tk == f"o:{ONE}" and token.am == "keys" and token.ak == ["all", f"g:{ONE}"]
     assert RetrieveTenantToken.model_validate(_token(tk="s:default", uid=None, oid=None, am="off", ak=[], ash=None)).uid is None
-    assert RetrieveTenantToken.model_validate(_token(tk=f"u:{ZERO}", oid=None, pf="embed", am="admin_all", ak=[])).pf == "embed"
+    assert RetrieveTenantToken.model_validate(_token(tk=f"u:{ZERO}", oid=None, pf="embed", am="admin_all", ak=[], ash=None)).pf == "embed"
+
+
+@pytest.mark.parametrize(
+    ("name", "overrides"),
+    [
+        ("single tenant, no user, no organization", {"tk": "s:default", "uid": None, "oid": None, "am": "off", "ak": [], "ash": None}),
+        ("personal tenant of its own user", {"tk": f"u:{ZERO}", "uid": ZERO, "oid": None}),
+        ("organization tenant without a user", {"uid": None}),
+        ("organization tenant with any user", {"uid": ONE}),
+        ("lowercase hex ids", {"tk": f"o:{HEX_ID}", "oid": HEX_ID, "uid": HEX_ID, "ak": ["all", f"g:{HEX_ID}", f"u:{HEX_ID}"]}),
+        ("admin_all without a set hash", {"am": "admin_all", "ak": [], "ash": None}),
+    ],
+)
+def test_token_accepts_what_the_minter_produces(name, overrides):
+    RetrieveTenantToken.model_validate(_token(**overrides))
+
+
+@pytest.mark.parametrize(
+    ("name", "overrides"),
+    [
+        ("personal tenant of another user", {"tk": f"u:{ZERO}", "uid": ONE, "oid": None}),
+        ("personal tenant with an organization", {"tk": f"u:{ZERO}", "uid": ZERO, "oid": ONE}),
+        ("personal tenant without a user", {"tk": f"u:{ZERO}", "uid": None, "oid": None}),
+        ("single tenant with a user", {"tk": "s:default", "uid": ZERO, "oid": None}),
+        ("single tenant with an organization", {"tk": "s:default", "uid": None, "oid": ONE}),
+        ("organization tenant without an organization", {"oid": None}),
+        ("organization tenant of another organization", {"oid": ZERO}),
+        ("keys without a set hash", {"ash": None}),
+        ("admin_all with a set hash", {"am": "admin_all", "ak": []}),
+        ("off with a set hash", {"am": "off", "ak": []}),
+        ("uppercase tenant key", {"tk": f"o:{HEX_ID.upper()}", "oid": HEX_ID.upper()}),
+        ("uppercase organization only", {"tk": f"o:{HEX_ID}", "oid": HEX_ID.upper()}),
+        ("uppercase user", {"uid": HEX_ID.upper()}),
+        ("uppercase access key", {"ak": ["all", f"g:{HEX_ID.upper()}"]}),
+    ],
+)
+def test_token_rejects_claims_the_minter_cannot_produce(name, overrides):
+    """Stage-2 WR-02: tk binds uid/oid, am binds ash, UUIDs are lowercase (mintScope and mintAccessScope lower-case them)."""
+    with pytest.raises(ValidationError):
+        RetrieveTenantToken.model_validate(_token(**overrides))
 
 
 @pytest.mark.parametrize(
@@ -421,6 +463,8 @@ def test_token_schema_carries_the_access_rule():
     schema = RetrieveTenantToken.model_json_schema(mode="validation")
     assert sorted(schema["required"]) == sorted(["v", "aud", "iat", "exp", "jti", "tk", "uid", "oid", "pf", "am", "ak", "ash", "bh"])
     assert "if" in schema and "then" in schema
+    rules = schema["then"]["allOf"]
+    assert len(rules) == 2 and all("anyOf" in rule for rule in rules)
     assert schema["properties"]["iat"]["type"] == "integer"
 
 

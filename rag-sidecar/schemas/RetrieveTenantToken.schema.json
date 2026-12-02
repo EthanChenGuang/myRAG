@@ -4,14 +4,18 @@
   "if": {
     "required": [
       "am",
-      "ak"
+      "ak",
+      "ash",
+      "tk",
+      "uid",
+      "oid"
     ],
     "type": "object"
   },
   "properties": {
     "ak": {
       "items": {
-        "pattern": "^(all|[gu]:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+        "pattern": "^(all|[gu]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
         "type": "string"
       },
       "maxItems": 512,
@@ -69,7 +73,7 @@
     "oid": {
       "anyOf": [
         {
-          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
           "type": "string"
         },
         {
@@ -87,14 +91,14 @@
       "type": "string"
     },
     "tk": {
-      "pattern": "^(s:default|[uo]:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+      "pattern": "^(s:default|[uo]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
       "title": "Tk",
       "type": "string"
     },
     "uid": {
       "anyOf": [
         {
-          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
           "type": "string"
         },
         {
@@ -125,41 +129,112 @@
     "bh"
   ],
   "then": {
-    "anyOf": [
+    "allOf": [
       {
-        "properties": {
-          "ak": {
-            "minItems": 1,
-            "type": "array"
+        "anyOf": [
+          {
+            "properties": {
+              "ak": {
+                "minItems": 1,
+                "type": "array"
+              },
+              "am": {
+                "const": "keys"
+              },
+              "ash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "am",
+              "ak",
+              "ash"
+            ],
+            "type": "object"
           },
-          "am": {
-            "const": "keys"
+          {
+            "properties": {
+              "ak": {
+                "maxItems": 0,
+                "type": "array"
+              },
+              "am": {
+                "enum": [
+                  "off",
+                  "admin_all"
+                ]
+              },
+              "ash": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "am",
+              "ak",
+              "ash"
+            ],
+            "type": "object"
           }
-        },
-        "required": [
-          "am",
-          "ak"
-        ],
-        "type": "object"
+        ]
       },
       {
-        "properties": {
-          "ak": {
-            "maxItems": 0,
-            "type": "array"
+        "anyOf": [
+          {
+            "properties": {
+              "oid": {
+                "type": "null"
+              },
+              "tk": {
+                "const": "s:default"
+              },
+              "uid": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "tk",
+              "uid",
+              "oid"
+            ],
+            "type": "object"
           },
-          "am": {
-            "enum": [
-              "off",
-              "admin_all"
-            ]
+          {
+            "properties": {
+              "oid": {
+                "type": "null"
+              },
+              "tk": {
+                "pattern": "^u:",
+                "type": "string"
+              },
+              "uid": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tk",
+              "uid",
+              "oid"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "oid": {
+                "type": "string"
+              },
+              "tk": {
+                "pattern": "^o:",
+                "type": "string"
+              }
+            },
+            "required": [
+              "tk",
+              "oid"
+            ],
+            "type": "object"
           }
-        },
-        "required": [
-          "am",
-          "ak"
-        ],
-        "type": "object"
+        ]
       }
     ]
   },

@@ -31,6 +31,10 @@ const NOW = 1_800_000_000;
 const USER = '00000000-0000-0000-0000-000000000001';
 const ORG = '11111111-1111-1111-1111-111111111111';
 const GROUP = '00000000-0000-0000-0000-000000000010';
+const OTHER_USER = '00000000-0000-0000-0000-000000000002';
+/** A UUID with hex letters, so a case can tell lower from upper case. */
+const HEX_ID = 'abcdef00-0000-0000-0000-0000000000ab';
+const HEX_ID_UPPER = HEX_ID.toUpperCase();
 const PAYLOAD = '{"request_id":"0123456789abcdef0123456789abcdef","variants":[]}';
 const PAYLOAD_ZH = '{"q":"年假有几天？","note":"tab\\tand \\u00e9 and \\"quote\\""}';
 const NON_BMP = '\u{1F600}';
@@ -313,6 +317,25 @@ function caseDefs(): CaseDef[] {
   add('lifetime_61s_and_issued_in_future', 'malformed', at(resign(base, (c) => ((c.iat = NOW + 31), (c.exp = NOW + 92)))));
   add('lifetime_61s_and_payload_mismatch', 'malformed', at(resign(base, (c) => (c.exp = NOW + 61)), { payload: `${PAYLOAD} ` }));
   add('lifetime_61s_and_other_audience', 'bad_audience', at(resign(base, (c) => ((c.aud = 'voice-rag'), (c.exp = NOW + 61)))));
+
+  // Claim consistency (stage-2 WR-02): what mintScope and scopeAccessFilter can produce, and nothing else.
+  add('claims_personal_tenant_of_another_user', 'malformed', at(resign(base, (c) => (c.uid = OTHER_USER))));
+  add('claims_personal_with_organization', 'malformed', at(resign(base, (c) => (c.oid = ORG))));
+  add('claims_personal_without_user', 'malformed', at(resign(base, (c) => (c.uid = null))));
+  add('claims_single_with_user', 'malformed', at(resign(base, (c) => ((c.tk = 's:default'), (c.oid = null)))));
+  add('claims_single_with_organization', 'malformed', at(resign(base, (c) => ((c.tk = 's:default'), (c.uid = null), (c.oid = ORG)))));
+  add('claims_single_resigned_valid', 'ok', at(resign(base, (c) => ((c.tk = 's:default'), (c.uid = null), (c.oid = null)))));
+  add('claims_org_without_organization', 'malformed', at(resign(base, (c) => ((c.tk = `o:${ORG}`), (c.oid = null)))));
+  add('claims_org_of_another_organization', 'malformed', at(resign(base, (c) => ((c.tk = `o:${ORG}`), (c.oid = OTHER_USER)))));
+  add('claims_org_with_other_user_valid', 'ok', at(resign(base, (c) => ((c.tk = `o:${ORG}`), (c.oid = ORG), (c.uid = OTHER_USER)))));
+  add('claims_keys_without_set_hash', 'malformed', at(resign(base, (c) => (c.ash = null))));
+  add('claims_admin_all_with_set_hash', 'malformed', at(resign(base, (c) => ((c.am = 'admin_all'), (c.ak = [])))));
+  add('claims_off_with_set_hash', 'malformed', at(resign(base, (c) => ((c.am = 'off'), (c.ak = [])))));
+  add('claims_lowercase_hex_ids_valid', 'ok', at(resign(base, (c) => ((c.tk = `u:${HEX_ID}`), (c.uid = HEX_ID), (c.ak = ['all', `g:${HEX_ID}`])))));
+  add('claims_uppercase_personal_tenant', 'malformed', at(resign(base, (c) => ((c.tk = `u:${HEX_ID_UPPER}`), (c.uid = HEX_ID_UPPER)))));
+  add('claims_uppercase_user_only', 'malformed', at(resign(base, (c) => ((c.tk = `u:${HEX_ID}`), (c.uid = HEX_ID_UPPER)))));
+  add('claims_uppercase_org_tenant', 'malformed', at(resign(base, (c) => ((c.tk = `o:${HEX_ID_UPPER}`), (c.oid = HEX_ID_UPPER)))));
+  add('claims_uppercase_access_key', 'malformed', at(resign(base, (c) => (c.ak = ['all', `g:${HEX_ID_UPPER}`]))));
 
   // Payload binding, byte for byte, no normalisation.
   add('payload_other_string', 'payload_mismatch', at(base, { payload: '{"request_id":"ffffffffffffffffffffffffffffffff","variants":[]}' }));
