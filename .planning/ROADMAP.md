@@ -805,7 +805,7 @@ Plans:
   6. Rewriting runs only when the router asks for it, with a small model and at most two variants; fixture items asking in English or Italian about Chinese documents retrieve the right chunks through translated-query fusion and are answered in the asker’s language.
   7. With the semantic cache on, cache hits have much lower p95 latency than misses, any document change in the tenant invalidates affected entries, and the cross-tenant canary suite includes the cache.
 **Live verification**: Run both frameworks with real LLM keys; measure p50/p95 latency of each transform and of the whole pre-retrieval stage for chat (starting budget about 2 s before first token) and voice (about 800 ms), and replace the starting budgets with the measured ones; compare LlamaIndex and LangChain on the real golden set.
-**Plans**: 53 plans in 18 waves (06-01..06-46 — see `phases/06-query-layer-llamaindex-langchain/06-PLAN-INDEX.md`; gap plans 06-47..06-53 added 2026-12-02 for the owner-approved 06-46 follow-up, 06-CONTEXT.md A-12 to A-15: live query-LLM harness option, decompose and expand guards with a pre-registered re-measurement, and the dub1-measured redesign of the chat and embed query timeouts and budgets; owner checkpoints in 06-50 and 06-52; these seven are not in the plan index)
+**Plans**: 56 plans in 20 waves (06-01..06-46 — see `phases/06-query-layer-llamaindex-langchain/06-PLAN-INDEX.md`; gap plans 06-47..06-56 added 2026-12-02 for the owner-approved 06-46 follow-up, 06-CONTEXT.md A-12 to A-15: live query-LLM harness option, decompose and expand guards and prompt rule with a pre-registered re-measurement, and the dub1-measured redesign of the chat and embed query timeouts and budgets; owner checkpoints in 06-50, 06-52 and 06-55; these ten are not in the plan index)
 **Ordering note (2026-11-24, Phase 5.1.1)**: Phase 6 plans that edit `src/app/api/chat/route.ts`, `src/app/api/embed/chat/route.ts`, `src/lib/rag/trace/finish.ts`, `src/lib/rag/pipeline.ts`, `src/lib/rag/index.ts`, `src/lib/rag/generation/messages.ts`, the five config files, `AGENTS.md` or the setup files depend on 05.1.1-22 (the Phase 5.1.1 close). The Phase 6 plans themselves are not yet rewritten for this edge; the executor adds it before running such a plan.
 **Defaults note (2026-11-24, Phase 4.1 D-21)**: Phase 6 was planned while legacy was the default. Once Phase 4.1 flips the defaults (04.1-09), route-fixture tests that assert legacy output must pin `env: { RAG_PIPELINE: 'legacy' }`, and comparisons "against Phase 4" use the post-flip baselines.
 
@@ -858,11 +858,14 @@ Plans:
 - [ ] 06-46-PLAN.md — W13: live verification checkpoints (autonomous: false)
 - [ ] 06-47-PLAN.md — W14 (gap, A-14): `--live-query-llm` harness option with a fail-closed call cap and a numbers-only per-call record
 - [ ] 06-48-PLAN.md — W15 (gap, A-14): query-LLM stats tool and the documentation of the live run and `NODE_USE_ENV_PROXY=1`
-- [ ] 06-49-PLAN.md — W14 (gap, A-13): language guard, duplicate and single-question rules for decompose and expand, shared decompose rule block, both frameworks
+- [ ] 06-49-PLAN.md — W14 (gap, A-13): language guard, duplicate and single-question rules for decompose and expand, both frameworks, with a scripted overlay
 - [ ] 06-50-PLAN.md — W16 (gap, A-13): pre-registered live re-measurement of decompose (autonomous: false, owner start words)
 - [ ] 06-51-PLAN.md — W16 (gap, A-12): the timeout and budget rule as tested code, registered before any dub1 number
-- [ ] 06-52-PLAN.md — W17 (gap, A-12): dub1 measurement in a throwaway Vercel project and the decision by the registered rule (autonomous: false, owner checkpoints)
-- [ ] 06-53-PLAN.md — W18 (gap, A-12): apply the decision to timeouts, group cap, query budget and latency budgets; voice pinned out of the query LLM; A-15 follow-on named
+- [ ] 06-52-PLAN.md — W17 (gap, A-12): dub1 measurement from a throwaway repository and Vercel project that no site project is connected to; proposal by the registered rule (autonomous: false, owner checkpoints)
+- [ ] 06-53-PLAN.md — W19 (gap, A-12): apply the decision to the transform timeouts, the group cap, the query budget and the contract defaults
+- [ ] 06-54-PLAN.md — W15 (gap, A-13): shared decompose rule block and the LlamaIndex template at version 2, both frameworks
+- [ ] 06-55-PLAN.md — W18 (gap, A-12): proof that the dub1 probe is gone and the decision by the rule or the owner (autonomous: false, owner checkpoints)
+- [ ] 06-56-PLAN.md — W20 (gap, A-12): latency-budgets numbers from the decision, voice pinned out of the query LLM, docs; A-15 follow-on named
 **UI hint**: yes
 
 ### Phase 06.1: Embedding fine-tuning pipeline: synthetic queries, hard negatives, MNRL training, re-embed and switch (INSERTED)
