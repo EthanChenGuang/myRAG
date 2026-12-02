@@ -1370,3 +1370,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 21:30Z 06 planner: plan/06-gap-46b @ 8ef65909 (06-57 revised, 06-58 new, G3 A-19). Executor told to merge and run 06-57 + 06-58. Owner questions pending (5).
 - 2026-12-02 21:32Z 06-57 done (exec/06-gap-46 @ 160c258b); review WR-01/WR-02/IN-02 → orchestrator decided WR-01 (a) enabled-language check, WR-02 (b) gate.lang on condensed turns, IN-02 consistent clone handling; told executor + planner.
 - 2026-12-02 21:47Z 06-57 post-review fixes in (exec/06-gap-46 @ ecc3cfbb); orchestrator authorised Amendment 3 (stats tool agrees with guard by construction) before any measurement; planner told.
+- 2026-12-02 21:49Z created owner Q&A session session_01X342skJ556Dzour8845yfu (Docling parsing + chunking, read-only, opus).
