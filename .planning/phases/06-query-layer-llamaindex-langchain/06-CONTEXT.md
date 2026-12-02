@@ -370,3 +370,11 @@ Standing owner rules that bind these plans:
 - No release gate and no nightly run. No key is asked for, read or printed; the Supabase service role key is never read.
 - The medical database `fsgaeysipkukqoocgzbx` is never called an eval project. The four sites share one codebase; no fork and no per-site code.
 - Any new env var follows the config sync rules in AGENTS.md.
+
+## Owner decisions (2026-12-02, later the same day), gap-closure review and open questions
+
+Relayed by the orchestrator session; typed by the owner there on 2026-12-02. The second answer was also typed by the owner in the planning session.
+
+- **A-16 (review CR-01 and WR-01 of `06-GAP46-REVIEW.md`; owner: 「06 修复：CR-01 选 c」):** the decompose and expand language guard uses a script- and resolver-based reference language instead of the own-language exemption of 06-49, and `kept_language_mismatch` of the stats tool follows the same rule. Planned as 06-57, which lands before 06-50 Task 1 registers.
+- **A-17 (review WR-02; owner: 「同意每项 214 次」):** the dub1 measurement makes 214 calls per transform, 856 in all; the client cap of 900 is unchanged.
+- **A-18 (owner: 「默认」, the stated defaults for the three open questions of the first planning report):** the default of `RAG_QUERY_VOICE_TRANSFORMS` is unchanged and no plan changes it; the 06-50 thresholds and the 06-51 rule parameters are accepted as the planner wrote them; expand gets no verdict in 06-50 and stays out of any flip until a later plan adds synthetic items.
