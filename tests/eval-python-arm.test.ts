@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import type { InProcessEval } from '../eval/harness/run-eval.mts';
 import type { PythonRetrievalWorker } from '../eval/harness/python-retrieval.mts';
+import type { FakeEdgeCall } from '../eval/harness/fake-edge.mts';
 
 // Phase 8 stage 1 (PYR-01, D-31): one fixture item served once by TS v2 and once with the Python retrieval core behind the eval-only
 // seam; the two traces must be equal exactly (D-16), apart from the python_runtime stage marker.
@@ -88,6 +89,52 @@ function readTraces(tracesPath: string): Trace[] {
     .map((line) => JSON.parse(line) as Trace);
 }
 
+const RPC_PREFIX = '/rest/v1/rpc/';
+
+function itemRequest(prepared: InProcessEval, item: GoldenLine, options: unknown): NextRequest {
+  return new NextRequest(`http://localhost${ROUTE_PATH}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-rag-eval-secret': prepared.secret },
+    body: JSON.stringify({
+      schema_version: 1,
+      query: item.question,
+      conversation: item.conversation ?? [],
+      rag_mode: 'strict',
+      web_search: false,
+      options,
+      item_id: item.id,
+    }),
+  });
+}
+
+function canonical(value: unknown): string {
+  return JSON.stringify(value);
+}
+
+/**
+ * The first difference between two call sequences: the call index and, for an rpc call, the argument key whose value or position
+ * differs; null when both sequences send the same calls in the same order with deep-equal argument bodies in the same key order.
+ */
+function firstCallDifference(expected: FakeEdgeCall[], actual: FakeEdgeCall[]): string | null {
+  const length = Math.max(expected.length, actual.length);
+  for (let index = 0; index < length; index += 1) {
+    const a = expected[index];
+    const b = actual[index];
+    if (!a || !b) return `call ${index}: ${a ? a.path : 'none'} (TS) vs ${b ? b.path : 'none'} (Python)`;
+    if (a.method !== b.method || a.path !== b.path) return `call ${index}: ${a.method} ${a.path} (TS) vs ${b.method} ${b.path} (Python)`;
+    if (!a.path.startsWith(RPC_PREFIX)) continue;
+    const aKeys = Object.keys(a.args ?? {});
+    const bKeys = Object.keys(b.args ?? {});
+    const keyLength = Math.max(aKeys.length, bKeys.length);
+    for (let k = 0; k < keyLength; k += 1) {
+      if (aKeys[k] !== bKeys[k]) return `call ${index} ${a.path}: argument key ${k} is ${aKeys[k] ?? 'none'} (TS) vs ${bKeys[k] ?? 'none'} (Python)`;
+      const key = aKeys[k]!;
+      if (canonical(a.args![key]) !== canonical(b.args![key])) return `call ${index} ${a.path}: argument ${key} differs`;
+    }
+  }
+  return null;
+}
+
 function without<T>(record: Record<string, T> | undefined, key: string): Record<string, T> {
   const { [key]: _dropped, ...rest } = record ?? {};
   return rest;
@@ -97,6 +144,7 @@ describe('Python retrieval core arm (stage 1 tracer)', () => {
   let prepared: InProcessEval | undefined;
   let worker: PythonRetrievalWorker | undefined;
   let installPythonRetrieval: typeof import('../eval/harness/python-retrieval.mts').installPythonRetrieval;
+  let itemRequestOptions: typeof import('../eval/harness/run-eval.mts').itemRequestOptions;
 
   beforeAll(async () => {
     vi.resetModules();
@@ -104,10 +152,12 @@ describe('Python retrieval core arm (stage 1 tracer)', () => {
     const python = await import('../eval/harness/python-retrieval.mts');
     const { fixtureProcessEnv } = await import('../eval/harness/fake-edge.mts');
     installPythonRetrieval = python.installPythonRetrieval;
+    itemRequestOptions = harness.itemRequestOptions;
     prepared = await harness.prepareInProcessEval({
       corpusDir: CORPUS_DIR,
       deploymentMode: 'single-tenant',
       envOverrides: { RAG_PIPELINE: 'v2' },
+      recordRpcArgs: true,
     });
     worker = await python.startPythonRetrievalWorker({
       edgeUrl: prepared.edge.url,
@@ -150,6 +200,59 @@ describe('Python retrieval core arm (stage 1 tracer)', () => {
     expect(tsTrace.stage_status).not.toHaveProperty(PYTHON_RUNTIME);
     expect(worker!.calls()).toBe(1);
     expect(session.edge.errors).toHaveLength(0);
+  });
+
+  test.each(ARM_ITEM_IDS)('D-06: for %s both arms send the same calls in the same order with the same argument bodies', async (itemId) => {
+    const session = prepared!;
+    const item = goldenLines.get(itemId)!.item;
+    const send = () => session.POST(itemRequest(session, item, itemRequestOptions({}, item as never)));
+    const slice = async (): Promise<{ calls: FakeEdgeCall[]; trace: Trace }> => {
+      const start = session.edge.calls.length;
+      const response = await send();
+      expect(response.status).toBe(200);
+      const trace = (await response.json()) as Trace;
+      return { calls: session.edge.calls.slice(start), trace };
+    };
+
+    // A warm-up request fills the per-process caches, so both measured requests read the same rows.
+    await slice();
+    const ts = await slice();
+    const callsBefore = worker!.calls();
+    const restore = await installPythonRetrieval(worker!);
+    let py: { calls: FakeEdgeCall[]; trace: Trace };
+    try {
+      py = await slice();
+    } finally {
+      restore();
+    }
+
+    expect(worker!.calls() - callsBefore).toBe(1);
+    expect(py.trace.stage_status[PYTHON_RUNTIME]).toBe('ok');
+    expect(ts.trace.stage_status).not.toHaveProperty(PYTHON_RUNTIME);
+    const rpcCalls = ts.calls.filter((call) => call.path.startsWith(RPC_PREFIX));
+    expect(rpcCalls.some((call) => call.path === `${RPC_PREFIX}hybrid_search_chunks`)).toBe(true);
+    for (const call of rpcCalls) expect(call.args).toBeTypeOf('object');
+    expect(firstCallDifference(ts.calls, py.calls)).toBeNull();
+    expect(py.trace.candidates).toEqual(ts.trace.candidates);
+    expect(session.edge.errors).toHaveLength(0);
+  });
+});
+
+describe('the same-calls comparison names the first difference', () => {
+  const call = (path: string, args?: Record<string, unknown>): FakeEdgeCall => ({ method: 'POST', path, ...(args ? { args } : {}) });
+  const hybrid = `${RPC_PREFIX}hybrid_search_chunks`;
+
+  test('equal sequences compare equal; vectors compare as parsed numbers', () => {
+    const args = { p_tenant_key: 's:default', p_query_embedding: [0.1, -0.25, 3e-7] };
+    expect(firstCallDifference([call('/v1/embeddings'), call(hybrid, args)], [call('/v1/embeddings'), call(hybrid, JSON.parse(JSON.stringify(args)))])).toBeNull();
+  });
+
+  test('a differing path, value, key order or length is reported with its call index and argument key', () => {
+    const base = { p_tenant_key: 's:default', p_match_count: 20 };
+    expect(firstCallDifference([call(hybrid, base)], [call(`${RPC_PREFIX}other`, base)])).toMatch(/^call 0: POST/);
+    expect(firstCallDifference([call(hybrid, base)], [call(hybrid, { ...base, p_match_count: 21 })])).toBe(`call 0 ${hybrid}: argument p_match_count differs`);
+    expect(firstCallDifference([call(hybrid, base)], [call(hybrid, { p_match_count: 20, p_tenant_key: 's:default' })])).toMatch(/argument key 0 is p_tenant_key \(TS\) vs p_match_count/);
+    expect(firstCallDifference([call('/v1/embeddings'), call(hybrid, base)], [call('/v1/embeddings')])).toMatch(/^call 1:/);
   });
 });
 

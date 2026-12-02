@@ -446,6 +446,37 @@ describe('fake edge (PostgREST shim plus /v1/embeddings)', () => {
     for (const rows of concurrent) assert.deepEqual(rows, sequential);
   });
 
+  test('by default a recorded rpc call carries method and path only (no args key)', async () => {
+    const e = await getEdge();
+    const before = e.calls.length;
+    const res = await post(e, '/rest/v1/rpc/match_document_chunks', rpcArgs(TRACER_QUESTION));
+    assert.equal(res.status, 200);
+    const recorded = e.calls.slice(before).filter((c) => c.path === '/rest/v1/rpc/match_document_chunks');
+    assert.equal(recorded.length, 1);
+    assert.deepEqual(recorded[0], { method: 'POST', path: '/rest/v1/rpc/match_document_chunks' });
+    assert.equal('args' in recorded[0], false);
+  });
+
+  test('recordRpcArgs keeps the parsed rpc body in memory with its key order (plan 08-04)', async () => {
+    await getEdge();
+    const recording = await startFakeEdge({ db: fixture!.db, recordRpcArgs: true });
+    try {
+      const body = { similarity_threshold: 0.1, query_embedding: embedText(TRACER_QUESTION), match_count: 25 };
+      const res = await post(recording, '/rest/v1/rpc/match_document_chunks', body);
+      assert.equal(res.status, 200);
+      const recorded = recording.calls.filter((c) => c.path === '/rest/v1/rpc/match_document_chunks');
+      assert.equal(recorded.length, 1);
+      const args = recorded[0].args;
+      assert.ok(args, 'args recorded');
+      assert.deepEqual(Object.keys(args), ['similarity_threshold', 'query_embedding', 'match_count']);
+      assert.deepEqual(args, JSON.parse(JSON.stringify(body)));
+      const other = recording.calls.filter((c) => !c.path.startsWith('/rest/v1/rpc/'));
+      for (const call of other) assert.equal('args' in call, false);
+    } finally {
+      await recording.close();
+    }
+  });
+
   test('fixtureProcessEnv overwrites vendor keys with placeholders and ignores the caller environment', () => {
     const keys = ['OPENAI_API_KEY', 'OPENROUTER_API_KEY', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'] as const;
     const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
