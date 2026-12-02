@@ -128,3 +128,40 @@ formal H1 M1: recall@50=0.887 recall@100=0.897 vs default no difference shown
 formal H1 M4: not run (owner decision)
 formal headroom: shown (default pool recall at 50 = 0.883)
 headroom confirmation: confirmed (re-measured)
+
+MEMORY step 3 estimate: $0.00 (read; agency+supabase; items=2; certain; read-only; run=listing-reads)
+MEMORY step 3 owner start: 2026-12-02
+
+The two reads of step 3 were the public listing (row T1, file sha256 cd02b785ef2c204a45a51970c9e2d4bf26e48e90d57c5f78b87367b009c6ae64) and the eval tenant's document table (1073 rows, 982 ready and current); the bucket read of earlier hosted rerank lists was not needed, because H2 is not run, and was not made.
+
+MEMORY step 3 actual: $0.00
+
+The owner declined the open reranker check in the word above ("H2 不做"): no row was chosen, nothing was downloaded, sent or rented for it, and steps 4, 5 and 6 were not made.
+
+H2 hosted lists: not available
+H2 local weights: none
+H2 hosted calls: none
+H2 rented host: none
+H2 M13: not run (owner decision)
+H2 M14: not run (owner decision)
+H2 M15: not run (owner decision)
+open reranker close to hosted: no
+
+MEMORY step 7 estimate: $0.40 (model call; e3; items=32524; certain; no site change; run=h3)
+
+Basis of the step 7 estimate: a local cl100k count of the simulated text of every chunk of the formal export (the document's attribute line from the listing, the stored section path and the chunk text; 15361073 tokens) times the research table unit price of the default model (0.02 US dollars per million tokens, read 2026-11-28), plus 30 percent; the counter refuses any call above 0.40 or above what is left of the 4.90 cap. The requests go through the router of row E4 to row E3, as the owner's word rules.
+
+MEMORY step 7 owner start: 2026-12-02
+MEMORY step 7 actual: $0.31
+
+The actual is the router's reported usage (15361073 tokens for 32524 texts) times the unit price. The simulated texts were built mechanically from the listing and the document table, one attribute line per document (product name, active substances, ATC code, forms, holder, document kind; 982 documents, none without listing rows) above the stored section path; no golden item was read to build them.
+
+Both simulations were read on the formal export, the export in force, against its default fused pool (recall at 10 of 0.766 on the 266 answerable items), with the paired bootstrap of G08 (10000 resamples, seed 20261128). With the simulated header in the lexical and the embedded text, recall at 10 is 0.878, a difference of +0.113 [+0.073, +0.154]. With the mechanical dictionary of G12-1 (450 entries, 2504 product-name variants of the 251 ATC codes of the current documents; 175 names dropped as mapping to more than one active substance) expanding the lexical query under the caps of 8 matches, 24 added tokens and one hop, 111 answerable questions were expanded and recall at 10 is 0.764, a difference of -0.002 [-0.019, +0.015].
+
+header simulation: shown better
+dictionary simulation: no difference shown
+dictionary simulation, no-answer items with a top-10 expansion-only hit: 23 of 54
+
+The no-answer count reads the lexical leg's top 10 (a chunk in the expanded lexical top 10 that the unexpanded one lacks), because the 54 no-answer questions of the selection population have no stored query vector and this check makes no call. Scratch packages, in a scratch virtual environment and not in the repository: Python 3.11.18, numpy 2.4.6, tiktoken 0.14.0, torch 2.5.1+cpu, sentence-transformers 3.3.1, transformers 4.46.3, huggingface-hub 0.36.2 (the last three unused, as H2 was not run).
+
+in-memory checks recorded

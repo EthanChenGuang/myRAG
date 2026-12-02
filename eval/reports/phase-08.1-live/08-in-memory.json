@@ -89,5 +89,54 @@
  },
  "h1_formal_not_run": {
   "M4": "owner decision"
+ },
+ "h2": {
+  "run": false,
+  "reason": "owner decision",
+  "rows": {
+   "M13": "not run (owner decision)",
+   "M14": "not run (owner decision)",
+   "M15": "not run (owner decision)"
+  },
+  "hosted_lists": "not available",
+  "local_weights": "none",
+  "hosted_calls": "none",
+  "rented_host": "none"
+ },
+ "h3": {
+  "recall_at_10": 0.878,
+  "baseline_recall_at_10": 0.766,
+  "diff": 0.113,
+  "ci95_low": 0.073,
+  "ci95_high": 0.154,
+  "reading": "shown better",
+  "texts": 32524,
+  "export": "formal",
+  "metric": "recall_at_10",
+  "seed": 20261128,
+  "resamples": 10000
+ },
+ "h4": {
+  "recall_at_10": 0.764,
+  "baseline_recall_at_10": 0.766,
+  "diff": -0.002,
+  "ci95_low": -0.019,
+  "ci95_high": 0.015,
+  "reading": "no difference shown",
+  "answerable_items_expanded": 111,
+  "no_answer_items": 54,
+  "no_answer_items_expanded": 23,
+  "no_answer_expansion_only_top10": 23,
+  "entries": 450,
+  "caps": {
+   "matches": 8,
+   "added_tokens": 24,
+   "hops": 1
+  },
+  "export": "formal",
+  "metric": "recall_at_10",
+  "seed": 20261128,
+  "resamples": 10000,
+  "no_answer_count_on": "lexical leg top 10"
  }
 }
