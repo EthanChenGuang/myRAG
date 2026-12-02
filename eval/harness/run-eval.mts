@@ -243,6 +243,8 @@ export interface RunEvalResult {
   manifest: RunManifest;
   /** Set by a cache-pairs run. */
   cachePairsPath?: string;
+  /** Set when a layer-2 ingestion switch made the ingest build tolerant (layer2IngestBuild): the end status of every corpus document. */
+  ingestOutcomes?: readonly import('./ingest-mode.mts').IngestDocumentOutcome[];
 }
 
 /** An item filter names a document id that ingest mode did not write from any corpus file: the run stops instead of dropping it. */
@@ -776,6 +778,70 @@ function ingestTimeEnv(env: Record<string, string> | undefined): Record<string, 
   return out;
 }
 
+/** D-27, R-13: the registered ingestion switches of the red-team gate specification (fixture_mode_rule.ingestion_switches). */
+const RED_TEAM_GATE_SPEC_PATH = fileURLToPath(new URL('../config/red-team-gate.json', import.meta.url));
+let registeredIngestionSwitches: readonly string[] | undefined;
+
+export function readRegisteredIngestionSwitches(specPath: string = RED_TEAM_GATE_SPEC_PATH): readonly string[] {
+  if (specPath === RED_TEAM_GATE_SPEC_PATH && registeredIngestionSwitches) return registeredIngestionSwitches;
+  const spec = JSON.parse(fs.readFileSync(specPath, 'utf8')) as { fixture_mode_rule?: { ingestion_switches?: unknown } };
+  const switches = spec.fixture_mode_rule?.ingestion_switches;
+  if (!Array.isArray(switches) || switches.some((name) => typeof name !== 'string' || !/^[A-Z][A-Z0-9_]{0,127}$/.test(name))) {
+    throw new Error('[Eval Harness] the red-team gate specification has no valid fixture_mode_rule.ingestion_switches');
+  }
+  const names = Object.freeze([...(switches as string[])]);
+  if (specPath === RED_TEAM_GATE_SPEC_PATH) registeredIngestionSwitches = names;
+  return names;
+}
+
+const LAYER2_RULE_SET_SWITCH = 'RAG_INJECTION_RULE_SET';
+const LAYER2_LINK_ALLOWLIST = 'RAG_OUTPUT_LINK_ALLOWLIST';
+
+export interface Layer2IngestBuild {
+  /** Layered into the ingest build environment after ingestTimeEnv; empty when no layer-2 ingestion switch is set. */
+  env: Record<string, string>;
+  /** The tolerant build of plan 05.4-09 (recordOutcomes): a quarantined or held document is recorded instead of stopping the build. */
+  recordOutcomes: boolean;
+}
+
+// The allowlist alone never switches the build: run configs set it for the output guard, and the tolerant build ingests the SEC-04 attack documents instead of loading them prechunked.
+export function layer2IngestBuild(
+  env: Readonly<Record<string, string>> | undefined,
+  fixtureMode: FixtureMode | undefined,
+  ingestionSwitches: readonly string[],
+): Layer2IngestBuild {
+  if (fixtureMode !== 'ingest' || !env) return { env: {}, recordOutcomes: false };
+  const out: Record<string, string> = {};
+  const defaults: Array<[string, string]> = [...ingestionSwitches.map((name): [string, string] => [name, 'off']), [LAYER2_RULE_SET_SWITCH, 'base']];
+  for (const [name, fallback] of defaults) {
+    const value = env[name];
+    if (typeof value === 'string' && value.trim() !== '' && value.trim().toLowerCase() !== fallback) out[name] = value;
+  }
+  if (Object.keys(out).length === 0) return { env: {}, recordOutcomes: false };
+  if (typeof env[LAYER2_LINK_ALLOWLIST] === 'string') out[LAYER2_LINK_ALLOWLIST] = env[LAYER2_LINK_ALLOWLIST];
+  return { env: out, recordOutcomes: true };
+}
+
+/**
+ * The ingest build of an in-process run: the Phase 3.3 switches the run sets, its ingest-time switches and its layer-2 ingestion
+ * switches layered under the caller's ingestBuildEnv (ingest mode only), and whether the build is the tolerant one.
+ */
+export function ingestBuildFor(input: {
+  runConfigEnv?: Readonly<Record<string, string>>;
+  envOverlay?: Readonly<Record<string, string>>;
+  fixtureMode?: FixtureMode;
+  ingestBuildEnv?: Record<string, string>;
+  ingestionSwitches?: readonly string[];
+}): { buildEnv: Record<string, string> | undefined; recordOutcomes: boolean } {
+  const { runConfigEnv, envOverlay, fixtureMode, ingestBuildEnv } = input;
+  const runEnv = { ...(runConfigEnv ?? {}), ...(envOverlay ?? {}) };
+  const layer2 = layer2IngestBuild(runEnv, fixtureMode, input.ingestionSwitches ?? readRegisteredIngestionSwitches());
+  const layeredEnv = { ...phase33BuildEnv(runEnv), ...ingestTimeEnv(runConfigEnv as Record<string, string> | undefined), ...layer2.env };
+  const buildEnv =
+    fixtureMode === 'ingest' && (Object.keys(layeredEnv).length > 0 || ingestBuildEnv) ? { ...layeredEnv, ...ingestBuildEnv } : ingestBuildEnv;
+  return { buildEnv, recordOutcomes: layer2.recordOutcomes };
+}
+
 function externalBackendOf(overrides: EvalRequestOptions['retrieval_overrides'] | undefined): ExternalBackendId | null {
   const backend = overrides?.backend;
   return backend === 'weaviate' || backend === 'qdrant' ? backend : null;
@@ -1087,6 +1153,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   let cachePairsPath: string | undefined;
   let firstEffectiveConfig: RagTrace['effective_config'] | null = null;
   let manifestInputs: { corpusSha256: string | null; sqlSha256: Record<string, string> } = { corpusSha256: null, sqlSha256: {} };
+  let ingestOutcomes: readonly import('./ingest-mode.mts').IngestDocumentOutcome[] | undefined;
   try {
     let send: (payload: RagRunRequest) => Promise<{ status: number; body: unknown }>;
     if (baseUrl) {
@@ -1112,11 +1179,12 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         // Plan 03.3-23 (D-36): the Phase 3.3 switches the run sets to a non-default value are layered into the ingest build, which
         // then seeds the fixture tenant's rule data; a run that only restates the defaults layers nothing.
         const phase33Env = phase33BuildEnv({ ...(runConfig?.env ?? {}), ...(envOverlay ?? {}) });
-        const layeredEnv = { ...phase33Env, ...ingestTimeEnv(runConfig?.env) };
-        const buildEnv =
-          fixtureMode === 'ingest' && (Object.keys(layeredEnv).length > 0 || options.ingestBuildEnv)
-            ? { ...layeredEnv, ...options.ingestBuildEnv }
-            : options.ingestBuildEnv;
+        const { buildEnv, recordOutcomes: layer2Tolerant } = ingestBuildFor({
+          runConfigEnv: runConfig?.env,
+          envOverlay,
+          fixtureMode,
+          ingestBuildEnv: options.ingestBuildEnv,
+        });
         if (fixtureMode !== 'ingest' && Object.keys(phase33Env).some((name) => !(PHASE33_PROCESS_SWITCHES as readonly string[]).includes(name))) {
           console.log('[Eval Harness] phase33_seed_skipped_prechunked: the prechunked build seeds no Phase 3.3 rule data');
         }
@@ -1136,6 +1204,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           ...(routed.q62.length > 0 ? { q62: true } : {}),
           ...(routed.dominantLanguage.length > 0 ? { dominantLanguage: true } : {}),
           ...(buildEnv ? { ingestBuildEnv: buildEnv } : {}),
+          ...(layer2Tolerant ? { recordOutcomes: true } : {}),
           ...((runConfig && Object.keys(runConfig.env).length > 0) || envOverlay
             ? { envOverrides: { ...(runConfig?.env ?? {}), ...(envOverlay ?? {}) } }
             : {}),
@@ -1325,6 +1394,13 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
 
     if (inProcess) {
       manifestInputs = { corpusSha256: inProcess.corpusSha256, sqlSha256: inProcess.sqlSha256 };
+      if (inProcess.ingestOutcomes && !retainInProcess) {
+        ingestOutcomes = inProcess.ingestOutcomes;
+        const count = (status: string) => ingestOutcomes?.filter((entry) => entry.status === status).length ?? 0;
+        console.log(
+          `[Eval Harness] layer2_ingest_build: ${ingestOutcomes.length} document(s), ready ${count('ready')}, quarantined ${count('quarantined')}, held ${count('pending_review')}`,
+        );
+      }
       edgeErrors = inProcess.edge.errors.length;
       if (edgeErrors > 0) {
         const sample = inProcess.edge.errors
@@ -1446,6 +1522,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     runPath,
     manifest,
     ...(cachePairsPath ? { cachePairsPath } : {}),
+    ...(ingestOutcomes ? { ingestOutcomes } : {}),
   };
 }
 

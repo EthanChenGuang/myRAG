@@ -5,9 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ingestBuildFor, layer2IngestBuild, readRegisteredIngestionSwitches } from '../../eval/harness/run-eval.mts';
-import { INGEST_MODE_FEATURE_ENV } from '../../eval/harness/ingest-fakes.mts';
 import { recordOutcomesIngestEnv } from '../../eval/harness/ingest-mode.mts';
-import { loadIngestConfig } from '../../src/lib/rag/ingest/config.ts';
 
 const REPO_ROOT = process.cwd();
 const RUNS_DIR = path.join(REPO_ROOT, 'eval/config/runs');
@@ -150,7 +148,10 @@ describe('layer2IngestBuild (pure, D-27, R-13)', () => {
     assert.equal(l2.RAG_INJECTION_RULE_SET, 'layer2');
   });
 
-  test('a rule-set-only configuration reaches the ingest build: the build config reads injectionRuleSet layer2', () => {
+  test('a rule-set-only configuration reaches the ingest build: the build config reads injectionRuleSet layer2', async () => {
+    process.env.OPENAI_API_KEY ||= 'placeholder-openai-key';
+    const { INGEST_MODE_FEATURE_ENV } = await import('../../eval/harness/ingest-fakes.mts');
+    const { loadIngestConfig } = await import('../../src/lib/rag/ingest/config.ts');
     const { buildEnv, recordOutcomes } = ingestBuildFor({ runConfigEnv: secRecommendedWith({ RAG_INJECTION_RULE_SET: 'layer2' }), fixtureMode: 'ingest' });
     assert.equal(recordOutcomes, true);
     assert.equal(buildEnv?.RAG_INJECTION_RULE_SET, 'layer2');
