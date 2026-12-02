@@ -1,7 +1,10 @@
 import { z } from 'zod/v3';
 import type { Lang } from '../rewrite-gate';
 import llamaindexCondense from './llamaindex.condense.v1.json';
+import sharedGlossary from './shared.glossary.v1.json';
+import sharedSubqFilters from './shared.subq-filters.v2.json';
 import sharedSuffix from './shared.suffix.v1.json';
+import sharedTerminology from './shared.terminology.v1.json';
 import sharedTranslate from './shared.translate.v1.json';
 
 export const HISTORY_OPEN = '<conversation>';
@@ -11,6 +14,9 @@ export const HISTORY_MAX_TURNS = 6;
 export const HISTORY_TURN_MAX_CHARS = 1000;
 
 const SUFFIX_ID = 'shared.suffix';
+const SUBQ_FILTERS_ID = 'shared.subq-filters';
+const GLOSSARY_ID = 'shared.glossary';
+const TERMINOLOGY_ID = 'shared.terminology';
 const HISTORY_PLACEHOLDER = 'history';
 const PLACEHOLDER = /\{\{([a-z_][a-z0-9_]*)\}\}/gu;
 const DELIMITER = /<\s*\/?\s*conversation\b[^>]*>/giu;
@@ -34,6 +40,8 @@ export type RenderOptions = {
   maxItems: number;
   protectedTokens: readonly string[];
   history?: readonly HistoryTurn[];
+  /** QRY-01, QRY-03: dictionary matches for the terminology addendum; absent or empty leaves the prompt unchanged. */
+  terminology?: readonly TerminologyGlossaryEntry[];
 };
 
 /** Static imports keyed by id so the bundler keeps every prompt file. */
@@ -41,6 +49,9 @@ export const PROMPT_REGISTRY: Readonly<Record<string, unknown>> = Object.freeze(
   [SUFFIX_ID]: sharedSuffix,
   'llamaindex.condense': llamaindexCondense,
   'shared.translate': sharedTranslate,
+  [SUBQ_FILTERS_ID]: sharedSubqFilters,
+  [GLOSSARY_ID]: sharedGlossary,
+  [TERMINOLOGY_ID]: sharedTerminology,
 });
 
 function templatePlaceholders(template: string): Set<string> {
@@ -119,7 +130,9 @@ export function renderPrompt(prompt: PromptFile, vars: Readonly<Record<string, s
   }
   const body = fill(prompt.template, values);
   const suffix = renderSuffix(options);
-  return body.length > 0 ? `${body}\n\n${suffix}` : suffix;
+  const terminology = options.terminology ? renderTerminologyAddendum(options.terminology) : '';
+  const tail = terminology === '' ? suffix : `${terminology}\n\n${suffix}`;
+  return body.length > 0 ? `${body}\n\n${tail}` : tail;
 }
 
 /**
@@ -138,4 +151,126 @@ export function renderTemplate(prompt: PromptFile, vars: Readonly<Record<string,
     if (values[name] === undefined) throw new Error(`[Query Prompts] "${prompt.id}" is missing a value for "${name}"`);
   }
   return fill(prompt.template, values);
+}
+
+/** The tenant data the sub-question filter addendum lists (D-07): slugs and codes only, never labels or aliases. */
+export type SubqFilterPromptVocabulary = {
+  fields: readonly string[];
+  scopes: ReadonlyArray<{ dimension: string; slug: string }>;
+  docTypes: readonly string[];
+  languages: readonly string[];
+  /** subq_filter_vocab_cap: at most this many values per dimension and list. */
+  cap: number;
+};
+
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+const DIMENSION = /^[a-z][a-z0-9_]{0,63}$/u;
+const CODE = /^[a-z][a-z0-9_-]{0,63}$/u;
+
+function capped(values: readonly string[], pattern: RegExp, cap: number): string[] {
+  const out: string[] = [];
+  for (const value of values) {
+    if (out.length >= cap) break;
+    if (value.length <= 64 && pattern.test(value) && !out.includes(value)) out.push(value);
+  }
+  return out;
+}
+
+/**
+ * D-07, P-18: the versioned addendum (shared.subq-filters.v2) appended to the decomposer prompt in both frameworks while
+ * RAG_QUERY_SUBQ_FILTERS is effective. It lists the allowed field names and the request tenant's own scope slugs, doc types
+ * and enabled languages as JSON, at most `cap` per dimension; a value that is not a plain slug or code is left out, so admin
+ * text never reaches the prompt as anything but a slug.
+ */
+export function renderSubqFilterAddendum(vocabulary: SubqFilterPromptVocabulary): string {
+  const cap = Math.max(1, Math.floor(vocabulary.cap));
+  const byDimension: Record<string, string[]> = {};
+  for (const { dimension, slug } of vocabulary.scopes) {
+    if (!DIMENSION.test(dimension)) continue;
+    const values = (byDimension[dimension] ??= []);
+    if (values.length < cap && slug.length <= 64 && SLUG.test(slug) && !values.includes(slug)) values.push(slug);
+  }
+  for (const dimension of Object.keys(byDimension)) if (byDimension[dimension]!.length === 0) delete byDimension[dimension];
+  return renderTemplate(loadPrompt(SUBQ_FILTERS_ID), {
+    fields: vocabulary.fields.join(', '),
+    scopes: JSON.stringify(byDimension),
+    doc_types: JSON.stringify(capped(vocabulary.docTypes, CODE, cap)),
+    languages: JSON.stringify(capped(vocabulary.languages, CODE, cap)),
+  });
+}
+
+/** One required pair as the glossary addendum lists it (D-14): the source surfaces and the translation they must become. */
+export type GlossaryPromptPair = { sources: readonly string[]; target: string };
+
+const GLOSSARY_TAG = /<\s*\/?\s*(?:glossary|query)\b[^>]*>/giu;
+
+function escapeGlossaryTags(text: string): string {
+  return text.replace(GLOSSARY_TAG, (match) => match.replace(/</gu, '&lt;').replace(/>/gu, '&gt;'));
+}
+
+/**
+ * D-14, T-06.2-38: the versioned addendum (shared.glossary.v1) appended to the translate prompt when the query holds glossary
+ * source terms. Each pair is one JSON line inside the glossary block, with glossary and query tags escaped, so an admin-written
+ * term reaches the prompt only as data. Empty string for no pairs.
+ */
+export function renderGlossaryAddendum(pairs: readonly GlossaryPromptPair[]): string {
+  if (pairs.length === 0) return '';
+  const lines = pairs.map((pair) => escapeGlossaryTags(JSON.stringify({ source: [...pair.sources], translation: pair.target })));
+  return renderTemplate(loadPrompt(GLOSSARY_ID), { pairs: lines.join('\n') });
+}
+
+/** One dictionary match as the terminology addendum lists it (QRY-01, QRY-03): the matched term (normalized), its canonical form and kind. */
+export type TerminologyGlossaryEntry = { surface: string; canonical: string; kind: string };
+
+export const TERMINOLOGY_GLOSSARY_MAX_ENTRIES = 8;
+export const TERMINOLOGY_GLOSSARY_FIELD_MAX_CHARS = 64;
+/** The entry lines of the block together, line breaks included. */
+export const TERMINOLOGY_GLOSSARY_MAX_CHARS = 1200;
+
+const TERMINOLOGY_KIND = /^[a-z][a-z_]{0,31}$/u;
+const CONTROL_OR_BREAK = /[\p{Cc}\p{Zl}\p{Zp}\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]+/gu;
+
+function glossaryField(text: string): string {
+  return truncate(text.replace(CONTROL_OR_BREAK, ' ').replace(/\s+/gu, ' ').trim(), TERMINOLOGY_GLOSSARY_FIELD_MAX_CHARS).trim();
+}
+
+function glossaryLine(entry: TerminologyGlossaryEntry): string {
+  // Angle brackets as JSON escapes: no entry text can open or close a block tag, and the line stays valid JSON.
+  return JSON.stringify({ term: entry.surface, canonical: entry.canonical, kind: entry.kind }).replace(/</gu, '\\u003c').replace(/>/gu, '\\u003e');
+}
+
+/**
+ * QRY-01, QRY-03: the entries the terminology addendum lists, in match order. Control characters and line breaks become spaces,
+ * each field is cut at TERMINOLOGY_GLOSSARY_FIELD_MAX_CHARS, a kind that is not a plain code reads "term", duplicates and empty
+ * fields are left out, and the list stops at TERMINOLOGY_GLOSSARY_MAX_ENTRIES entries or TERMINOLOGY_GLOSSARY_MAX_CHARS of lines.
+ * The dictionary is admin-edited data, so nothing from it reaches a prompt unbounded.
+ */
+export function terminologyGlossaryEntries(entries: readonly TerminologyGlossaryEntry[]): TerminologyGlossaryEntry[] {
+  const out: TerminologyGlossaryEntry[] = [];
+  const seen = new Set<string>();
+  let chars = 0;
+  for (const raw of entries) {
+    if (out.length >= TERMINOLOGY_GLOSSARY_MAX_ENTRIES) break;
+    const entry = { surface: glossaryField(raw.surface), canonical: glossaryField(raw.canonical), kind: TERMINOLOGY_KIND.test(raw.kind) ? raw.kind : 'term' };
+    if (entry.surface === '' || entry.canonical === '') continue;
+    const line = glossaryLine(entry);
+    if (seen.has(line)) continue;
+    const next = chars + (out.length > 0 ? 1 : 0) + line.length;
+    if (next > TERMINOLOGY_GLOSSARY_MAX_CHARS) break;
+    seen.add(line);
+    chars = next;
+    out.push(entry);
+  }
+  return out;
+}
+
+/**
+ * QRY-01, QRY-03: the versioned addendum (shared.terminology.v1) that renderPrompt puts between a condense or HyDE template and
+ * the shared suffix when the text matched dictionary entries. One JSON line per entry inside the terminology block, bounded by
+ * terminologyGlossaryEntries. Empty string when no entry is left, so the prompt is then byte-identical to one without the option.
+ */
+export function renderTerminologyAddendum(entries: readonly TerminologyGlossaryEntry[]): string {
+  const kept = terminologyGlossaryEntries(entries);
+  if (kept.length === 0) return '';
+  return renderTemplate(loadPrompt(TERMINOLOGY_ID), { entries: kept.map(glossaryLine).join('\n') });
 }

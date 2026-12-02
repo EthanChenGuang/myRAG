@@ -1,7 +1,10 @@
 export { runRetrieval, runStage, deriveStatus, StageError } from './pipeline';
 export type { StageSpec, StageOutcome } from './pipeline';
-export { parseRetrievalFilters } from './query/filters';
+export { parseRetrievalFilters, requestsCurrentVersions } from './query/filters';
 export { resolveScopesFilter, ScopeFilterError } from './query/scopes';
+export { AttributeFilterError, checkExplicitAttributeFilter } from './retrieval/attributes';
+export { deleteTenantRuleData } from './ingest/rules/tenant-delete';
+export type { TenantRuleDataDeleteResult } from './ingest/rules/tenant-delete';
 export type { RetrievalFilterInput } from './backend/types';
 export { LEXICAL_VERSION } from './lexical/chunk-text';
 export { RERANK_TEXT_VERSION } from './rerank/types';
@@ -14,7 +17,7 @@ export { queryTurnInputs, ragTurnMetadataFromPlan } from './query/turn-metadata'
 export type { QueryTurnInputs, RagTurnMetadata } from './query/turn-metadata';
 export { loadRagConfig, effectiveLexicalVersion, CORE_STAGES, OPTIONAL_STAGES, PROFILE_STAGE_DEFAULTS } from './config';
 export type { RagConfig, StageName } from './config';
-export { currentAttributeFilterMode, currentLexicalVersion } from './deps';
+export { currentAttributeFilterMode, currentContextTokenBudget, currentLexicalVersion, currentModelRouting, currentModelRoutingConfig } from './deps';
 export { createTraceCollector } from './trace/collector';
 export type { TraceCollector, StageEntry } from './trace/collector';
 export { isTraceId } from './trace/collector';
@@ -30,17 +33,18 @@ export type { EvalScopeInput, EvalScopeOutcome } from './tenant/eval';
 export type { TenantScope } from './tenant/scope';
 export {
   ACCESS_ADMIN_HASH,
+  accessGroupsEnabled,
   accessScopeTiming,
   accessTableFilter,
   bodyNamesAccessGroups,
+  embedAccessGroup,
   resolveAccessScope,
   uploadAccessKeys,
 } from './tenant/access';
 export { scopeAccessFilter } from './tenant/access';
-export { accessGroupsEnabled } from './tenant/access';
 export { getAccessStartupVerdict, syncAccessEnforcementNow, verifyAccessGroupsStartup } from './tenant/access-startup';
 export type { AccessStartupStatus, AccessStartupVerdict } from './tenant/access-startup';
-export { createCitationRecheck, recordSecurityEvent, visibleChunkIds, visibleDocumentIds } from './access/visibility';
+export { createCitationRecheck, recordSecurityEvent, scheduleSecurityEvent, visibleChunkIds, visibleDocumentIds } from './access/visibility';
 export type { SecurityEventInput, VisibilityOptions, VisibilityResult } from './access/visibility';
 export { ACCESS_GROUPS_REASONS, AccessGroupsError, accessReasonOf } from './access/errors';
 export type { AccessGroupsReason, AccessServiceDeps } from './access/errors';
@@ -91,6 +95,14 @@ export type {
   SetDocumentsAccessResult,
   UploadAccessOutcome,
 } from './access/documents';
+export {
+  UPLOAD_ACCESS_FIELD,
+  UPLOAD_ACCESS_MAX_GROUPS,
+  accessKeysForGroupKeys,
+  checkUploadAccess,
+  parseUploadAccessField,
+} from './access/upload';
+export type { CheckUploadAccessInput, GroupKeysResult, ParsedUploadAccessField, UploadAccessCheck, UploadAccessField } from './access/upload';
 export { accessStatus, runAccessDrift, syncAccessStatus } from './access/status';
 export type { AccessDriftRow, AccessEmbedGroupStatus, AccessStatus, AccessStatusDeps } from './access/status';
 export {
@@ -123,6 +135,8 @@ export type {
   SharingRuleOutcome,
   SharingRuleRow,
 } from './access/connector';
+export { UNKNOWN_ACCESS_SET, accessSetsFor } from './access/sets';
+export { cachedSourceDocumentIds } from './cache/sources';
 export type {
   AccessIdentity,
   AccessScopeRefusalReason,
@@ -290,8 +304,39 @@ export type {
 } from './types';
 export type { VoiceResult, VoiceResults, VoiceSourceImage } from './context/voice';
 export { untaggedVoiceContext } from './context/voice';
+export {
+  assertQuestionLast,
+  finalizePromptBudget,
+  groupHistoryTurns,
+  planPromptBudget,
+  PromptOrderError,
+  type BudgetMessage,
+  type FinalizeResult,
+  type PromptBudgetPlan,
+} from './context/prompt-budget';
+export { modelContextLength, modelFamily } from './context/model-window';
+export {
+  currentDocumentTokenTarget,
+  OPENROUTER_COMPRESSION_OFF,
+  PROMPT_BUDGET_EXCEEDED,
+  promptTooLongText,
+} from './context/prompt-budget-route';
+export { defaultQueryContext } from './query/temporal-query-detector';
 export { deriveVoiceKeywords } from './voice/keyword-fallback';
 export { createEnhancedRAGPrompt } from './generation/prompt';
+export { answerStructureFor, answerStructureStage, decomposedAnswerEffective, decomposedAnswerFor } from './generation/decomposed-turn';
+export { isOutOfScopeResult, scopeGateNoticeFor, type ScopeNotice } from './generation/scope-notice';
+export {
+  initialModelRoute,
+  resolveRequestedModel,
+  routeModel,
+  type ModelRouteDecision,
+  type ModelRouteTrace,
+  type RequestedModelResolution,
+} from './generation/model-router';
+export { effectiveQueryParams } from './query/query-params';
+export type { DecomposedAnswerInput } from './generation/decomposed-answer';
+export type { AnswerStructure } from './generation/answer-structure';
 export {
   answerLanguageInstruction,
   answerLanguageOptions,
@@ -300,6 +345,7 @@ export {
   type AnswerLanguageOptions,
 } from './generation/answer-language';
 export {
+  emptyReplyText,
   kbUnavailableLanguage,
   kbUnavailableText,
   knowledgeBaseUnavailableLanguage,
@@ -310,6 +356,8 @@ export {
   noInformationText,
   noKnowledgeBaseResponse,
   noKnowledgeBaseResponseLanguage,
+  refusalTextTurn,
+  type RefusalLanguageInput,
 } from './generation/messages';
 export { readAnswerConfig, type AnswerConfig } from './generation/answer-config';
 export {
@@ -342,8 +390,11 @@ export { resolveAnswerLanguage, previousTurnLanguage, type AnswerLanguageSource 
 // Phase 5.2.1 D-76, D-87: the voice calculation route and the voice-rag calculation offer and prompt budget.
 export { evaluateCalc } from './calc/evaluate';
 export { runCalcChecks } from './calc/check-step';
+export { calcBlocksFromRetrieval, calcFallbackLanguages, calcReviewIds, calcToolSources } from './calc/blocks';
+export { operandsInSources } from './calc/check';
 export {
   loadVoiceCalcSources,
+  loadVoiceCalcBlocks,
   voiceCalcSources,
   labelTaggedVoiceContext,
   labelledUntaggedVoiceContext,
@@ -351,8 +402,9 @@ export {
   CALC_REQUEST_JSON_SCHEMA,
   type VoiceCalcSource,
 } from './calc/voice-sources';
-export { planPromptBudget } from './context/prompt-budget';
-export { promptBudgetConfig } from './context/prompt-budget-config';
+export { factorFor, promptBudgetConfig } from './context/prompt-budget-config';
+export { prepareRefine, narrowToFirstBatch, runRefine, splitIntoBatches, swapDocuments } from './context/refine';
+export type { PreparedRefine, RefineOutcome, RefineRequest } from './context/refine';
 export { fixedText } from './lang/texts';
 export { identifierSuggestionMessage } from './generation/messages';
 export { IDENTIFIER_NOT_FOUND } from './v2/result';
@@ -368,6 +420,7 @@ export { createCitationSession } from './generation/citations/session';
 export type {
   CitationCapabilities,
   CitationFinishMetadata,
+  CitationAccessCheck,
   CitationSession,
   CitationSessionInput,
   ClaudeStartInput,
@@ -390,6 +443,7 @@ export { modelBlocksTools, turnCanUseTools } from './generation/tool-capability'
 export { mayOfferCalc, shouldOfferCalcTool } from './calc/signal';
 export { createCalcTraceHolder } from './calc/trace-holder';
 export type { CalcTraceHolder } from './calc/trace-holder';
+export { observeCalc, type CalcObserved } from './calc/observe';
 export { CLAUDE_FIRST_TOKEN_TIMEOUT_MS, errorStatusOf, fallbackReasonFor, firstTokenGate } from './generation/citations/fallback';
 export type { FallbackReason, FirstTokenGateResult } from './generation/citations/fallback';
 export type {
@@ -635,6 +689,8 @@ export { contentIdentifierNorms } from './retrieval/identifiers';
 export { removeDocumentObjects } from './ingest/remove-document-objects';
 export type { DocumentObjectRow } from './ingest/remove-document-objects';
 export type { SoftDeleteResult, SoftDeleteFailure } from './ingest/soft-delete';
+export { isPurgeTombstoned, purgeDocumentAsAdmin, purgeLineage, PURGE_ADMIN_REASON_CODES, rescrubRecentPurges, retryPendingPurgeObjects, reverifyPurgeAsAdmin, listPurgeRecords, verifyPurge } from './ingest/purge';
+export type { PurgeActor, PurgeAdminReasonCode, PurgeCheck, PurgeCheckResult, PurgeDocumentAsAdminInput, PurgeFailure, PurgeLineageResult, PurgeReason, PurgeReasonCode, RescrubResult, RetryPendingResult, VerifyPurgeInput, VerifyPurgeResult, PurgeRecord, ListPurgeRecordsResult, ReverifyPurgeResult } from './ingest/purge';
 export { escapeTags, REFERENCE_NOTICE, TOOL_RESULT_NOTICE, TOOL_RESULT_SENTENCE } from './context/wrap';
 export { readSecurityConfig } from './security/config';
 export {
@@ -727,6 +783,17 @@ export type { ReviewSearchHit, ReviewSearchRequest, ReviewSearchResult } from '.
 export { hashSystemPromptTemplate } from './cache/keys';
 export { cacheSourcesFromResult, scheduleCacheStore, storeCacheAnswerNow, type CacheStoreOutcome } from './cache/store-after';
 export { sourceDocumentFields, type SourceDocumentFields } from './context/source-fields';
+export { createSourcePageLookup, sourcePagesByDocument, type SourcePageField } from './context/source-page';
+export { parseSourcePage, sourceLinksEnabled, sourceLinksLimits, type SourceLinksLimits } from './source-links/config';
+export {
+  originalKindOf,
+  resolveOpenableOriginals,
+  signOriginal,
+  type OpenableOriginal,
+  type OriginalKind,
+  type ResolveOpenableOriginalsInput,
+  type SourceLinksDb,
+} from './source-links/resolve';
 export type { CacheStoreFacts, CacheStoreSource, ScheduleCacheStoreInput } from './cache/store-after';
 export { cacheHitMetadata, streamCachedAnswer } from './cache/hit-stream';
 export { clearTenantSemanticCache, SEMANTIC_CACHE_ADMIN_TIMEOUT_MS } from './cache/admin';
@@ -814,7 +881,9 @@ export {
 } from './config-gate/gate-core';
 export type { BuildChangeRecordInput, ChangeRecordClient, ChangeRecordRow, DecideSaveOptions, RagGateInput, SaveDecision } from './config-gate/gate-core';
 export { monitorSettings } from './monitor/config';
-export type { MonitorSettings } from './monitor/config';
+export type { MonitorSettings, MonitorEnvInput } from './monitor/config';
+export { storeSourceMonitorAlert } from './monitor/source-alert';
+export type { SourceAlertKind } from './monitor/source-alert';
 export { runDaily } from './monitor/daily';
 export type { RunDailyOptions, RunDailyResult } from './monitor/daily';
 export { deliverAlerts, deliverStoredAlerts, signWebhookBody, WEBHOOK_SIGNATURE_HEADER, WEBHOOK_TIMESTAMP_HEADER } from './monitor/deliver';
@@ -822,6 +891,19 @@ export type { DeliveryReport, StoredDeliverySummary } from './monitor/deliver';
 export { setAlertStatus } from './monitor/alerts-store';
 export { alertForAdmin, alertFromRow, listAlerts, MAX_ALERTS_PAGE, monitorSummary } from './monitor/alerts-read';
 export type { AlertStatusFilter, ListAlertsResult, MonitorSummary } from './monitor/alerts-read';
+export { evaluateLanguageDrop, LANGUAGE_DROP_RULE_ID, languageQualityForAdmin, MAX_LANGUAGE_QUALITY_DAYS } from './monitor/language-drop';
+export type { LanguageQualityReport } from './monitor/language-drop';
+export {
+  compareRolloutLanguages,
+  listRollouts,
+  promoteRollout,
+  RolloutRefusedError,
+  rolloutRpc,
+  rolloutServiceDeps,
+  rolloutsEnabled,
+  RolloutUnavailableError,
+} from './rollout/promote';
+export type { ActiveRolloutListEntry, EndedRollout, RolloutLanguageRow, RolloutPromoteResult } from './rollout/promote';
 export {
   addPilotUser,
   decodePilotCursor,
@@ -863,6 +945,7 @@ export type { ImportCounts, PreparedQuestions, QuestionFileFormat } from './moni
 export { guardAppEnvWrite, RAG_GATE_INVALID_REASON_MESSAGE, RAG_GATE_REQUIRED_MESSAGE } from './config-gate/guard';
 export type { AppGuardRoute, GuardAppEnvWriteInput, GuardAppEnvWriteResult } from './config-gate/guard';
 export { DRAIN_DEFAULT_BUDGET_MS, drainSlice, drainUntilEmpty } from './sync/drain';
+export { toStageRetrievalOverrides } from './v2/overrides';
 export type { DrainSliceOptions, DrainUntilEmptyOptions } from './sync/drain';
 export { RECONCILE_DEFAULT_BUDGET_MS, reconcileSlice } from './sync/reconcile';
 export type { ReconcileSliceOptions, ReconcileSliceResult } from './sync/reconcile';
@@ -903,3 +986,30 @@ export type {
   ProfileStateCounts,
 } from './backend/index-compat';
 export type { VectorStore, VectorSyncTarget } from './sync/stores/types';
+// Phase 5.2.1 plan 21: the prompt budget on the chat route (its runtime exports are listed with plan 22's above)
+export type { PromptBudgetTrace } from '@/lib/rag-eval/contracts.generated';
+export { getCentroidSnapshot, invalidateCentroidCache, refreshCentroidSnapshot, SCOPE_CENTROID_CACHE_TTL_MS } from './scope/centroids';
+export type { CentroidSnapshot, ScopeCentroid, ScopeGroupKind } from './scope/centroids';
+export { rebuildScopeCentroids, ScopeRebuildError } from './scope/build';
+export { scopeGateCalibrationView } from './scope/calibration';
+export type { ScopeRebuildCounts, ScopeRebuildOptions, ScopeRebuildResult } from './scope/build';
+export {
+  addScopeExample,
+  deleteScopeExample,
+  listScopeExamples,
+  scopeGateStatus,
+  startScopeRebuild,
+  SCOPE_EXAMPLE_LIMIT,
+  SCOPE_EXAMPLE_MAX_CHARS,
+} from './scope/admin';
+export type {
+  AddScopeExampleCode,
+  AddScopeExampleResult,
+  DeleteScopeExampleResult,
+  ListScopeExamplesResult,
+  ScopeExample,
+  ScopeGateStatus,
+  ScopeGateStatusResult,
+  StartScopeRebuildResult,
+} from './scope/admin';
+export { captionLegacyImage } from './ingest/legacy-image-caption';

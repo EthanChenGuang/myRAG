@@ -1,10 +1,13 @@
 name: nightly
 
 on:
-  schedule:
-    - cron: '0 3 * * *'
-    - cron: '23 4 * * 1'
   workflow_dispatch:
+    inputs:
+      tier:
+        description: 'daily: the nightly jobs; weekly: weekly-sample and weekly-report; all: both'
+        type: choice
+        options: [all, daily, weekly]
+        default: all
 
 permissions:
   contents: read
@@ -20,11 +23,12 @@ env:
 
 jobs:
   judge:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      HAS_JUDGE_KEYS: ${{ secrets.OPENROUTER_API_KEY != '' && secrets.OPENAI_API_KEY != '' }}
+      HAS_JUDGE_KEYS: ${{ secrets.OPENROUTER_API_KEY != '' && (secrets.OPENAI_API_KEY != '' || vars.RAG_EVAL_OPENAI_VIA != 'openai') }}
+      RAG_EVAL_OPENAI_VIA: ${{ vars.RAG_EVAL_OPENAI_VIA || (secrets.OPENAI_API_KEY == '' && 'openrouter' || 'openai') }}
     steps:
       - name: Skip notice when judge keys are absent
         if: env.HAS_JUDGE_KEYS != 'true'
@@ -94,7 +98,7 @@ jobs:
             eval/out/nightly/absolute.json
           if-no-files-found: warn
   injection-sec:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -145,11 +149,12 @@ jobs:
           path: eval/out/nightly-sec
           if-no-files-found: warn
   answer-rules:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      HAS_JUDGE_KEYS: ${{ secrets.OPENROUTER_API_KEY != '' && secrets.OPENAI_API_KEY != '' }}
+      HAS_JUDGE_KEYS: ${{ secrets.OPENROUTER_API_KEY != '' && (secrets.OPENAI_API_KEY != '' || vars.RAG_EVAL_OPENAI_VIA != 'openai') }}
+      RAG_EVAL_OPENAI_VIA: ${{ vars.RAG_EVAL_OPENAI_VIA || (secrets.OPENAI_API_KEY == '' && 'openrouter' || 'openai') }}
     steps:
       - name: Skip notice when judge keys are absent
         if: env.HAS_JUDGE_KEYS != 'true'
@@ -203,8 +208,63 @@ jobs:
           name: eval-nightly-p52
           path: eval/out/nightly-p52
           if-no-files-found: warn
+  calc-live:
+    if: inputs.tier != 'weekly'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HAS_GENERATOR_KEY: ${{ secrets.OPENROUTER_API_KEY != '' }}
+    steps:
+      - name: Skip notice when the generator key is absent
+        if: env.HAS_GENERATOR_KEY != 'true'
+        run: echo "::notice::generator key not configured, skipping the live calculation runs"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: env.HAS_GENERATOR_KEY == 'true'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.HAS_GENERATOR_KEY == 'true'
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        if: env.HAS_GENERATOR_KEY == 'true'
+        with:
+          version: '0.11.32'
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: '**/uv.lock'
+      - name: Install Node dependencies
+        if: env.HAS_GENERATOR_KEY == 'true'
+        run: npm ci --ignore-scripts
+      - name: Sync eval project
+        if: env.HAS_GENERATOR_KEY == 'true'
+        run: uv sync --directory eval --locked --all-extras
+      - name: Sync rag-sidecar project
+        if: env.HAS_GENERATOR_KEY == 'true'
+        run: uv sync --directory rag-sidecar --locked
+      - name: Fill the tiktoken encoding cache (tests never download it)
+        if: env.HAS_GENERATOR_KEY == 'true'
+        run: python3 scripts/ci/fill-tiktoken-cache.py
+      - name: Live calculation error rate without the tool, RAG_CALC_CHECK on (numeric correctness per language, not gated)
+        if: env.HAS_GENERATOR_KEY == 'true'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: npx tsx eval/harness/run-nightly.mts --calc-live eval/config/runs/calc-live-tool-off.json --generator live --out eval/out/nightly-calc-tool-off
+      - name: Live calculation error rate with the tool and RAG_CALC_CHECK on (numeric correctness per language, not gated)
+        if: env.HAS_GENERATOR_KEY == 'true'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: npx tsx eval/harness/run-nightly.mts --calc-live eval/config/runs/calc-live-tool-on.json --generator live --out eval/out/nightly-calc-tool-on
+      - name: Upload live calculation output
+        if: always() && env.HAS_GENERATOR_KEY == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eval-nightly-calc
+          path: |
+            eval/out/nightly-calc-tool-off
+            eval/out/nightly-calc-tool-on
+          if-no-files-found: warn
   online-judge:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -236,11 +296,12 @@ jobs:
           RAG_ADMIN_BEARER: ${{ secrets.RAG_ADMIN_BEARER }}
         run: uv run --directory eval python -m rag_eval.online_judge --base-url "$RAG_APP_URL"
   tenant-nightly:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ${{ vars.PRIVATE_EVAL_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 120
     env:
       HAS_ADMIN_BEARER: ${{ secrets.RAG_ADMIN_BEARER != '' }}
+      RAG_EVAL_OPENAI_VIA: ${{ vars.RAG_EVAL_OPENAI_VIA || (secrets.OPENAI_API_KEY == '' && 'openrouter' || 'openai') }}
     steps:
       - name: Detect private eval data and the admin token on this runner
         run: |
@@ -284,7 +345,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: uv run --directory eval python -m rag_eval.tenant_nightly --drain --base-url "$RAG_APP_URL"
   monitor:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -309,11 +370,16 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           RAG_MONITOR: ${{ vars.RAG_MONITOR }}
+          RAG_RETRIEVAL_LOG: ${{ vars.RAG_RETRIEVAL_LOG }}
           RAG_MONITOR_WEBHOOK_URL: ${{ secrets.RAG_MONITOR_WEBHOOK_URL }}
           RAG_MONITOR_WEBHOOK_SECRET: ${{ secrets.RAG_MONITOR_WEBHOOK_SECRET }}
+          LANGFUSE_ENABLED: ${{ vars.LANGFUSE_ENABLED }}
+          LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
         run: npm run rag:monitor
   real-docling:
-    if: github.event.schedule != '23 4 * * 1'
+    if: inputs.tier != 'weekly'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -377,8 +443,96 @@ jobs:
           name: real-docling-report
           path: ${{ runner.temp }}/real-docling-report.json
           if-no-files-found: warn
+  bge-m3-identity:
+    if: inputs.tier != 'weekly'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HAS_DEEPINFRA_KEY: ${{ secrets.DEEPINFRA_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Build the bge-m3 image (weights baked at the pinned revision)
+        id: bge_m3
+        run: |
+          if docker build --target bge-m3 -t rag-sidecar:bge-m3 rag-sidecar; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::bge-m3 image not buildable, skipping"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Record the real sidecar vectors on the fixture texts
+        if: steps.bge_m3.outputs.ready == 'true'
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/bge-m3" && chmod 777 "$RUNNER_TEMP/bge-m3"
+          docker run --rm --network none -v "$PWD:/work:ro" -v "$RUNNER_TEMP/bge-m3:/out" rag-sidecar:bge-m3 \
+            python /work/eval/fixtures/embeddings/record_bge_m3.py --mode sidecar --out /out/bge-m3-sidecar-nightly.json
+      - name: Compare the real sidecar vectors with the recorded hosted vectors (report only)
+        if: steps.bge_m3.outputs.ready == 'true'
+        run: |
+          status=0
+          python3 eval/fixtures/embeddings/record_bge_m3.py --compare eval/fixtures/embeddings/bge-m3-hosted.json "$RUNNER_TEMP/bge-m3/bge-m3-sidecar-nightly.json" > "$RUNNER_TEMP/bge-m3/compare-sidecar.txt" || status=$?
+          cat "$RUNNER_TEMP/bge-m3/compare-sidecar.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then echo "::warning::BGE-M3 sidecar vectors differ from the recorded hosted vectors beyond the D-26 tolerance (exit $status)"; fi
+      - name: Hosted check skipped
+        if: env.HAS_DEEPINFRA_KEY != 'true'
+        run: echo "::notice::DEEPINFRA_API_KEY secret not configured, skipping the live hosted BGE-M3 check"
+      - name: Record live hosted vectors and compare with the recordings (report only)
+        if: env.HAS_DEEPINFRA_KEY == 'true'
+        env:
+          DEEPINFRA_API_KEY: ${{ secrets.DEEPINFRA_API_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bge-m3"
+          status=0
+          python3 eval/fixtures/embeddings/record_bge_m3.py --mode hosted --out "$RUNNER_TEMP/bge-m3/bge-m3-hosted-nightly.json" || status=$?
+          if [ "$status" -ne 0 ]; then echo "::warning::live hosted BGE-M3 recording failed (exit $status)"; exit 0; fi
+          python3 eval/fixtures/embeddings/record_bge_m3.py --compare eval/fixtures/embeddings/bge-m3-hosted.json "$RUNNER_TEMP/bge-m3/bge-m3-hosted-nightly.json" > "$RUNNER_TEMP/bge-m3/compare-hosted.txt" || status=$?
+          cat "$RUNNER_TEMP/bge-m3/compare-hosted.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then echo "::warning::live hosted BGE-M3 vectors differ from the recorded hosted vectors beyond the D-26 tolerance (exit $status)"; fi
+      - name: Upload the BGE-M3 identity report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bge-m3-identity-report
+          path: ${{ runner.temp }}/bge-m3/compare-*.txt
+          if-no-files-found: warn
+  weekly-sample:
+    if: inputs.tier != 'daily'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_MONITOR_SECRETS: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
+    steps:
+      - name: Skip notice when the Supabase service-role secrets are absent
+        if: env.HAS_MONITOR_SECRETS != 'true'
+        run: echo "::notice::supabase service-role secrets not configured, skipping the weekly sample"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: env.HAS_MONITOR_SECRETS == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.HAS_MONITOR_SECRETS == 'true'
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install Node dependencies
+        if: env.HAS_MONITOR_SECRETS == 'true'
+        run: npm ci --ignore-scripts
+      - name: Weekly representative sample and cluster refit (report-only, never fails the run)
+        if: env.HAS_MONITOR_SECRETS == 'true'
+        continue-on-error: true
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RAG_REPRESENTATIVE_SAMPLE: ${{ vars.RAG_REPRESENTATIVE_SAMPLE }}
+          RAG_RETRIEVAL_LOG: ${{ vars.RAG_RETRIEVAL_LOG }}
+          RAG_DOMAIN_EXPERT_REVIEW: ${{ vars.RAG_DOMAIN_EXPERT_REVIEW }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: npm run rag:monitor -- sample
   weekly-report:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '23 4 * * 1'
+    needs: [weekly-sample]
+    if: always() && inputs.tier != 'daily'
     runs-on: ${{ vars.PRIVATE_EVAL_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 60
     permissions:

@@ -30,7 +30,7 @@ import { queueConfigFromProcessEnv, type QueueConfig } from '../queue-config';
 import { loadRoutingConfig } from '../routing/config';
 import { inventory, type BackfillBatchRef } from './inventory';
 import { buildReport, embeddingLowerBoundUsd, formatReport, sampleJobFromRow, type ProjectionProfile, type ProjectionSnapshot, type SampleJob } from './report';
-import { deferredJobs, endReport, enqueueRun, monitor, releaseStagedOriginals, type BackfillEndReport, type BatchProgress, type RunEntry } from './run';
+import { deferredJobs, endReport, enqueueRun, monitor, openJobs, releaseStagedOriginals, type BackfillEndReport, type BatchBudgetState, type BatchProgress, type RunEntry } from './run';
 import { startRunner as defaultStartRunner, type RunnerHandle, type RunnerIo, type RunnerName } from './runners';
 import { selectSample } from './sample';
 import { listSource, type BackfillSourceDeps, type BackfillStorageBucket, type SourceItem, type SourceKind } from './sources';
@@ -48,6 +48,8 @@ export interface BackfillRequest {
   dryRun: boolean;
   resumeBatchId: string | null;
   runner: RunnerName;
+  /** --access-groups (D-16): the label of every document of a new batch, already resolved to keys. Absent: untouched. */
+  accessKeys?: readonly string[];
 }
 
 export interface OrchestrateDeps {
@@ -282,6 +284,16 @@ export function formatEndReport(end: BackfillEndReport): string[] {
   return lines;
 }
 
+/** The refusal printed when the running batch stopped at its budget: the batch stays running, its open jobs are not dispatched. */
+export function budgetStopLines(batchId: string, budget: BatchBudgetState, open: number): string[] {
+  return [
+    `[Backfill] stopped: the batch's actual cost ${money(budget.actualUsd)} USD reached the budget of ${
+      budget.budgetUsd === null ? 'none' : `${money(budget.budgetUsd)} USD`
+    }; ${open} jobs were not dispatched`,
+    `[Backfill] batch ${batchId} stays running and dispatches no further job; the end report below is not final`,
+  ];
+}
+
 /** End report, batch totals (ingest jobs only, the sample apart), staged originals released, status completed. */
 export async function finishBatch(batch: BackfillBatchRef, deps: Pick<OrchestrateDeps, 'rpc' | 'signal' | 'io'>): Promise<BackfillEndReport> {
   const rpc = rpcOf(deps);
@@ -302,7 +314,7 @@ interface RunContext {
 }
 
 /** Monitors the batch until no job is open, with the runner started for it; a Ray runner that exits with an error stops the wait. */
-async function runAndMonitor(ctx: RunContext): Promise<BatchProgress> {
+async function runAndMonitor(ctx: RunContext, options: { budgetStop?: boolean } = {}): Promise<BatchProgress> {
   const { deps, batch } = ctx;
   const start = deps.startRunner ?? ((runner: RunnerName, batchId: string) => defaultStartRunner(runner, batchId, { io: deps.io }));
   const handle = start(ctx.runner, batch.id);
@@ -323,6 +335,7 @@ async function runAndMonitor(ctx: RunContext): Promise<BatchProgress> {
       signal: controller.signal,
       intervalMs: deps.monitorIntervalMs ?? DEFAULT_MONITOR_INTERVAL_MS,
       ...(deps.monitorTimeoutMs !== undefined ? { timeoutMs: deps.monitorTimeoutMs } : {}),
+      ...(options.budgetStop ? { budgetStop: true } : {}),
       onProgress: (progress) => {
         const line = progressLine(progress);
         if (line !== last) deps.io.out(line);
@@ -781,12 +794,24 @@ export async function runBackfill(request: BackfillRequest, deps: OrchestrateDep
   }
 
   // D-33 step 4 and D-34: enqueue at priority 10 (re-entrant; terminal jobs are never enqueued again), then monitor until done.
-  const enqueued = await enqueueRun(batch, entries, { rpc, signal, kind: 'ingest', snapshot: () => config });
+  const enqueued = await enqueueRun(batch, entries, {
+    rpc,
+    signal,
+    kind: 'ingest',
+    snapshot: () => config,
+    ...(request.accessKeys ? { accessKeys: request.accessKeys } : {}),
+  });
   const refused = Object.entries(enqueued.refused)
     .map(([reason, n]) => `${reason} ${n}`)
     .join(', ');
   io.out(`[Backfill] run: ${enqueued.enqueued} jobs enqueued, ${enqueued.existing} already in the batch${refused ? `, refused: ${refused}` : ''}`);
-  const progress = await runAndMonitor(ctx);
+  const progress = await runAndMonitor(ctx, { budgetStop: row.budgetUsd !== null });
+  if (progress.budgetStop) {
+    for (const line of budgetStopLines(row.id, progress.budgetStop, openJobs(progress))) io.err(line);
+    const end = await endReport(batch, { rpc, signal });
+    for (const line of formatEndReport(end)) io.out(line);
+    return { exitCode: EXIT.overBudget, batchId: row.id, report: null, end, embeddings: null };
+  }
 
   // D-35: jobs parked at embed_deferred get their vectors through the Batch API here, then are published. A job that cannot be published
   // yet keeps the batch running, so --resume picks up its open batches.

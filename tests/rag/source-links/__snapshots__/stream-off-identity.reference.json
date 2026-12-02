@@ -1,0 +1,131 @@
+{
+  "query_documents": [
+    {
+      "id": "doc-a",
+      "name": "Doc alpha.pdf",
+      "filename": "Doc alpha.pdf",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "similarity": 0.93,
+      "content_preview": "Lumen dial notes...",
+      "uploadedAt": "2026-01-01T00:00:00.000Z",
+      "explicitly_referenced": false,
+      "type": "document",
+      "documentId": "doc-a",
+      "provider": "Document Database",
+      "title": "Doc alpha.pdf"
+    },
+    {
+      "id": "doc-b",
+      "name": "Doc beta.md",
+      "filename": "Doc beta.md",
+      "created_at": "2026-02-01T00:00:00.000Z",
+      "similarity": 0.91,
+      "content_preview": "Quill panel notes...",
+      "uploadedAt": "2026-02-01T00:00:00.000Z",
+      "explicitly_referenced": false,
+      "type": "document",
+      "documentId": "doc-b",
+      "provider": "Document Database",
+      "title": "Doc beta.md"
+    }
+  ],
+  "metadata_part": [
+    {
+      "type": "document",
+      "id": "doc-a",
+      "name": "Doc alpha.pdf",
+      "filename": "Doc alpha.pdf",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "content_preview": "Lumen dial notes...",
+      "similarity": 0.93,
+      "uploadedAt": "2026-01-01T00:00:00.000Z",
+      "explicitly_referenced": false
+    },
+    {
+      "type": "document",
+      "id": "doc-b",
+      "name": "Doc beta.md",
+      "filename": "Doc beta.md",
+      "created_at": "2026-02-01T00:00:00.000Z",
+      "content_preview": "Quill panel notes...",
+      "similarity": 0.91,
+      "uploadedAt": "2026-02-01T00:00:00.000Z",
+      "explicitly_referenced": false
+    }
+  ],
+  "image_query_documents": [
+    {
+      "id": "doc-a",
+      "name": "Doc alpha.pdf",
+      "filename": "Doc alpha.pdf",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "similarity": 0.93,
+      "content_preview": "Lumen dial notes...",
+      "uploadedAt": "2026-01-01T00:00:00.000Z",
+      "explicitly_referenced": false,
+      "type": "document",
+      "documentId": "doc-a",
+      "provider": "Document Database",
+      "title": "Doc alpha.pdf",
+      "image_url": "https://example.com/fixtures/lumen-figure.png"
+    },
+    {
+      "id": "doc-b",
+      "name": "Doc beta.md",
+      "filename": "Doc beta.md",
+      "created_at": "2026-02-01T00:00:00.000Z",
+      "similarity": 0.91,
+      "content_preview": "Quill panel notes...",
+      "uploadedAt": "2026-02-01T00:00:00.000Z",
+      "explicitly_referenced": false,
+      "type": "document",
+      "documentId": "doc-b",
+      "provider": "Document Database",
+      "title": "Doc beta.md"
+    }
+  ],
+  "image_metadata_part": [
+    {
+      "type": "document",
+      "id": "doc-a",
+      "name": "Doc alpha.pdf",
+      "filename": "Doc alpha.pdf",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "content_preview": "Lumen dial notes...",
+      "similarity": 0.93,
+      "uploadedAt": "2026-01-01T00:00:00.000Z",
+      "explicitly_referenced": false,
+      "image_url": "https://example.com/fixtures/lumen-figure.png"
+    },
+    {
+      "type": "document",
+      "id": "doc-b",
+      "name": "Doc beta.md",
+      "filename": "Doc beta.md",
+      "created_at": "2026-02-01T00:00:00.000Z",
+      "content_preview": "Quill panel notes...",
+      "similarity": 0.91,
+      "uploadedAt": "2026-02-01T00:00:00.000Z",
+      "explicitly_referenced": false
+    }
+  ],
+  "image_stream_metadata": [
+    {
+      "type": "document",
+      "id": "doc-a",
+      "name": "Doc alpha.pdf",
+      "filename": "Doc alpha.pdf",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "similarity": 0.93,
+      "image_url": "https://example.com/fixtures/lumen-figure.png"
+    },
+    {
+      "type": "document",
+      "id": "doc-b",
+      "name": "Doc beta.md",
+      "filename": "Doc beta.md",
+      "created_at": "2026-02-01T00:00:00.000Z",
+      "similarity": 0.91
+    }
+  ]
+}

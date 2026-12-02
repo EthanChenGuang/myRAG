@@ -27,7 +27,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 3.2.1: BGE-M3 Open-Source Fallback Embedding** (INSERTED) - BGE-M3 profile hosted and in the sidecar, catalog entry, activation gate and comparison (split from 3.2, needs 3.1.1)
 - [ ] **Phase 3.3: Templated-Collection Ingestion** (INSERTED) - Tenant section rule sets with variant splitting, page boilerplate cleaning on the stored parse output, tenant-defined document attributes (import, header template, identifier feed, hard filter or soft boost) and quantity tokens, each behind a switch that is off by default
 - [ ] **Phase 4: Hybrid Retrieval, Reranking & Calibrated Refusal** - Filtered hybrid search on pgvector, switchable rerankers, edge-ordered context and refusal from calibrated rerank scores
-- [ ] **Phase 04.1: Hybrid retrieval and rerank on by default, proven by eval** (INSERTED) - v2 with hybrid search, `RAG_RERANKER=auto` and threshold refusal become the defaults after a pre-registered eval gate passes; `RAG_PIPELINE=legacy` restores today exactly
+- [ ] **Phase 04.1: Hybrid retrieval and rerank on by default, proven by eval** (INSERTED) - Closed: not flipped (owner decision 2026-11-26, 04.1 D-29). v2 with hybrid search, `RAG_RERANKER=auto` and threshold refusal were tested as the defaults against a pre-registered eval gate, which failed twice; `RAG_PIPELINE=legacy` stays the shipped default and v2 stays opt-in. Open: follow-up plan 04.1-18 and the owner's live checks (corrected by plan-41-fixes)
 - [ ] **Phase 04.1.1: Domain terminology dictionary: expert-maintained synonyms, query expansion, index-time synonyms, log mining** (INSERTED) - Versioned, audited shared and per-tenant dictionary, down-weighted query-time expansion, CSV import/export, mined candidates for expert review; index-time synonyms recorded as not built
 - [ ] **Phase 4.2: Retrieval Tuning Additions** (INSERTED) - Rerank pool floor 25 and nDCG, tenant tokenizer dictionary and eval-gated Italian stemming, version-aware retrieval, structured table lookup, near-duplicate clusters and result diversity, TTFT tracing and CI gate
 - [ ] **Phase 4.3: Document Access Groups** (INSERTED) - Access groups inside a tenant enforced before ranking on every leg and backend, in the cache, logs and citations, synced from connectors, with same-tenant canaries
@@ -38,6 +38,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 5.2: Grounded Answers & Output Safety** (INSERTED) - Partial-answer rule, a citation per factual sentence, claim-level grounding marks, LLM-judge groundedness for unsupported languages, output-length cap, per-language refusal texts, output link and credential guard, uploader tracing
 - [ ] **Phase 5.2.1: Calculation Tool & Prompt Budget** (INSERTED) - Deterministic calculation tool and numeric check, whole-prompt token budget that never trims the question (split from 5.2)
 - [ ] **Phase 5.3: Evaluation Gates & Online Monitoring** (INSERTED) - No-answer share and absolute false-answer gates, eval gate on Config UI changes, release gate on production promotion, LLM-judge agreement checks, daily drift alerts, representative and versioned test sets with drift monitoring
+- [ ] **Phase 05.4: Prompt Injection Defense Layer 2** (INSERTED) - A red-team gate registered per technique before any run, every existing security switch measured as an arm on the path where it acts, obfuscation- and carrier-aware rules, an optional semantic detector for indirect requests, and a layer-2 decision record; every addition behind a switch that is off by default
 - [ ] **Phase 6: Query Layer (LlamaIndex & LangChain)** - History rewrite, multi-query fusion, HyDE and sub-questions with a router and budgets, in two switchable frameworks compared in eval
 - [ ] **Phase 06.1: Embedding fine-tuning pipeline: synthetic queries, hard negatives, MNRL training, re-embed and switch** (INSERTED) - Consent-gated per-tenant export, synthetic and mined pairs, hard negatives, CachedMNRL training, offline proof, fine-tune slots switched through the EMB-05 gate or 3.1.1 bindings
 - [ ] **Phase 6.2: Query Layer Additions** (INSERTED) - Complete decomposition, per-sub-question filters, comparison answers, translation glossary, query-language confidence, voice cross-language, speculative retrieval and Auto model routing behind switches
@@ -179,44 +180,44 @@ Plans:
 **Plans**: 49 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — Add the Phase 3 schema foundation as ordered, idempotent, additive migrations (wave 1)
-- [ ] 03-02-PLAN.md — Define every new Phase 3 contract once in Pydantic and generate the Zod side (project constraint, Phase 1… (wave 1)
-- [ ] 03-03-PLAN.md — Add every new Phase 3 environment variable to the five config locations with defaults that keep today's… (wave 1)
-- [ ] 03-04-PLAN.md — Extend the Phase 2 boundary check (02-20, D-14) with the Phase 3 single-writer rule (wave 1)
-- [ ] 03-05-PLAN.md — Install the Python packages Phase 3 needs (Docling and RapidOCR for parsing, tiktoken for the shared… (wave 1)
-- [ ] 03-06-PLAN.md — Build the small, pure text functions every later ingest stage depends on (wave 1)
-- [ ] 03-07-PLAN.md — Add the server-side scope resolvers the write paths need beyond the delivered chat resolver (wave 1)
-- [ ] 03-08-PLAN.md — Implement the switchable embedding providers (wave 2)
-- [ ] 03-09-PLAN.md — Create the side-by-side embedding storage (wave 2)
-- [ ] 03-10-PLAN.md — Build the ingest writer as SQL functions (research Pattern 2) (wave 2)
-- [ ] 03-11-PLAN.md — Add the cross_lingual golden category (XLG-02, D-41) in the Phase 2 D-25 order (wave 2)
-- [ ] 03-12-PLAN.md — Give the sidecar the async parse job API of D-20 (as amended by F-4) with a converter seam, so plan 03-15… (wave 2)
-- [ ] 03-13-PLAN.md — TRACER for Phase 3: wire one Markdown upload through every layer the phase touches to retrieval, and pin its duplicate and failure… (wave 3)
-- [ ] 03-13b-PLAN.md — Complete the ingest() the tracer proved: the remaining five D-02 stages, deadline, state and resume, the ingestion… (wave 4)
-- [ ] 03-14-PLAN.md — Implement the deterministic invoice extractor in the sidecar (wave 3)
-- [ ] 03-15-PLAN.md — Implement the Docling side of DATA-05 (wave 3)
-- [ ] 03-16-PLAN.md — Prove and complete the dedup and versioning semantics of D-09, D-10 and D-11 through the real ingest()… (wave 5)
-- [ ] 03-17-PLAN.md — Store each version's original file and parse output in a private, tenant-scoped bucket (wave 5)
-- [ ] 03-18-PLAN.md — Re-home today's chunk metadata enrichment (temporal and financial entities from storeDocument) as… (wave 5)
-- [ ] 03-19-PLAN.md — Add the clause-aware legal chunker (CHK-02, D-25), the table-aware chunker that repeats headers on the… (wave 5)
-- [ ] 03-20-PLAN.md — Scan ingested documents for prompt-injection phrasing in zh, en and it with rules stored as data, and… (wave 5)
-- [ ] 03-21-PLAN.md — Add the deployment-level active-profile pointer read path (wave 5)
-- [ ] 03-22-PLAN.md — Implement document-type resolution (wave 5)
-- [ ] 03-23-PLAN.md — Move the scraper write path behind ingest() under RAG_INGEST_PIPELINE=unified (wave 5)
-- [ ] 03-24-PLAN.md — Move the "save AI answer to the knowledge base" write path behind ingest() under unified, with the scope… (wave 5)
-- [ ] 03-25-PLAN.md — Create the typed ingestion fixtures (wave 4)
-- [ ] 03-26-PLAN.md — Derive the query embedding model from the active profile and search that profile's vectors, with… (wave 6)
-- [ ] 03-27-PLAN.md — Implement the switchable parser with its fallback chain (wave 6)
-- [ ] 03-28-PLAN.md — Make ingestion write every profile that must stay complete (wave 6)
-- [ ] 03-29-PLAN.md — Ingest invoices as structured data (wave 6)
-- [ ] 03-30-PLAN.md — Teach the document list, delete and status readers about versions (wave 6)
-- [ ] 03-31-PLAN.md — Route chat and Config UI knowledge-base uploads through ingest() under unified (wave 7)
-- [ ] 03-32-PLAN.md — Move image uploads behind ingest() under unified (wave 7)
-- [ ] 03-33-PLAN.md — Move Nango sync ingestion behind ingest() under unified (wave 7)
-- [ ] 03-34-PLAN.md — Expose ingestion status and resume over authenticated, scope-checked routes (wave 7)
-- [ ] 03-35-PLAN.md — Add the optional exact_id_lookup retrieval stage (wave 7)
-- [ ] 03-36-PLAN.md — Build the re-embed job (wave 7)
-- [ ] 03-37-PLAN.md — Give admins release and delete for quarantined documents (wave 7)
+- [x] 03-01-PLAN.md — Add the Phase 3 schema foundation as ordered, idempotent, additive migrations (wave 1)
+- [x] 03-02-PLAN.md — Define every new Phase 3 contract once in Pydantic and generate the Zod side (project constraint, Phase 1… (wave 1)
+- [x] 03-03-PLAN.md — Add every new Phase 3 environment variable to the five config locations with defaults that keep today's… (wave 1)
+- [x] 03-04-PLAN.md — Extend the Phase 2 boundary check (02-20, D-14) with the Phase 3 single-writer rule (wave 1)
+- [x] 03-05-PLAN.md — Install the Python packages Phase 3 needs (Docling and RapidOCR for parsing, tiktoken for the shared… (wave 1)
+- [x] 03-06-PLAN.md — Build the small, pure text functions every later ingest stage depends on (wave 1)
+- [x] 03-07-PLAN.md — Add the server-side scope resolvers the write paths need beyond the delivered chat resolver (wave 1)
+- [x] 03-08-PLAN.md — Implement the switchable embedding providers (wave 2)
+- [x] 03-09-PLAN.md — Create the side-by-side embedding storage (wave 2)
+- [x] 03-10-PLAN.md — Build the ingest writer as SQL functions (research Pattern 2) (wave 2)
+- [x] 03-11-PLAN.md — Add the cross_lingual golden category (XLG-02, D-41) in the Phase 2 D-25 order (wave 2)
+- [x] 03-12-PLAN.md — Give the sidecar the async parse job API of D-20 (as amended by F-4) with a converter seam, so plan 03-15… (wave 2)
+- [x] 03-13-PLAN.md — TRACER for Phase 3: wire one Markdown upload through every layer the phase touches to retrieval, and pin its duplicate and failure… (wave 3)
+- [x] 03-13b-PLAN.md — Complete the ingest() the tracer proved: the remaining five D-02 stages, deadline, state and resume, the ingestion… (wave 4)
+- [x] 03-14-PLAN.md — Implement the deterministic invoice extractor in the sidecar (wave 3)
+- [x] 03-15-PLAN.md — Implement the Docling side of DATA-05 (wave 3)
+- [x] 03-16-PLAN.md — Prove and complete the dedup and versioning semantics of D-09, D-10 and D-11 through the real ingest()… (wave 5)
+- [x] 03-17-PLAN.md — Store each version's original file and parse output in a private, tenant-scoped bucket (wave 5)
+- [x] 03-18-PLAN.md — Re-home today's chunk metadata enrichment (temporal and financial entities from storeDocument) as… (wave 5)
+- [x] 03-19-PLAN.md — Add the clause-aware legal chunker (CHK-02, D-25), the table-aware chunker that repeats headers on the… (wave 5)
+- [x] 03-20-PLAN.md — Scan ingested documents for prompt-injection phrasing in zh, en and it with rules stored as data, and… (wave 5)
+- [x] 03-21-PLAN.md — Add the deployment-level active-profile pointer read path (wave 5)
+- [x] 03-22-PLAN.md — Implement document-type resolution (wave 5)
+- [x] 03-23-PLAN.md — Move the scraper write path behind ingest() under RAG_INGEST_PIPELINE=unified (wave 5)
+- [x] 03-24-PLAN.md — Move the "save AI answer to the knowledge base" write path behind ingest() under unified, with the scope… (wave 5)
+- [x] 03-25-PLAN.md — Create the typed ingestion fixtures (wave 4)
+- [x] 03-26-PLAN.md — Derive the query embedding model from the active profile and search that profile's vectors, with… (wave 6)
+- [x] 03-27-PLAN.md — Implement the switchable parser with its fallback chain (wave 6)
+- [x] 03-28-PLAN.md — Make ingestion write every profile that must stay complete (wave 6)
+- [x] 03-29-PLAN.md — Ingest invoices as structured data (wave 6)
+- [x] 03-30-PLAN.md — Teach the document list, delete and status readers about versions (wave 6)
+- [x] 03-31-PLAN.md — Route chat and Config UI knowledge-base uploads through ingest() under unified (wave 7)
+- [x] 03-32-PLAN.md — Move image uploads behind ingest() under unified (wave 7)
+- [x] 03-33-PLAN.md — Move Nango sync ingestion behind ingest() under unified (wave 7)
+- [x] 03-34-PLAN.md — Expose ingestion status and resume over authenticated, scope-checked routes (wave 7)
+- [x] 03-35-PLAN.md — Add the optional exact_id_lookup retrieval stage (wave 7)
+- [x] 03-36-PLAN.md — Build the re-embed job (wave 7)
+- [x] 03-37-PLAN.md — Give admins release and delete for quarantined documents (wave 7)
 - [x] 03-38-PLAN.md — Turn images inside PDFs into captioned, page-numbered image chunks of the same document (wave 8)
 - [x] 03-39-PLAN.md — Expose the doc-type defaults (wave 8)
 - [x] 03-40-PLAN.md — Expose the embedding-profile pointer flip and its rollback through the CLI and authenticated admin routes (wave 8)
@@ -227,7 +228,7 @@ Plans:
 - [x] 03-45-PLAN.md — Make the eval harness able to measure any embedding profile (wave 9)
 - [x] 03-46-PLAN.md — Compare embedding profiles on the golden set per language and per cross-lingual pair (wave 10)
 - [x] 03-47-PLAN.md — Close Phase 3 (wave 11)
-- [ ] 03-48-PLAN.md — Run the Phase 3 live verification items from the ROADMAP as explicit human checkpoints (the orchestrator… (wave 12)
+- [x] 03-48-PLAN.md — Run the Phase 3 live verification items from the ROADMAP as explicit human checkpoints (the orchestrator… (wave 12)
 **UI hint**: yes
 
 ### Phase 3.1: Tiered Parsing, Incremental Queue & Bulk Backfill (INSERTED)
@@ -260,33 +261,33 @@ Plans:
 
 Plans:
 **Wave 1**
-- [ ] 03.1.1-01-PLAN.md — Model catalog, model-aware Voyage provider and registry lookup, per-model prices (wave 1)
-- [ ] 03.1.1-02-PLAN.md — Binding evidence, comparison and eval-override contracts in Pydantic with generated Zod (wave 1)
-- [ ] 03.1.1-03-PLAN.md — `RAG_DOMAIN_EMBEDDINGS`, `_MAX_LEGS`, `_TIMEOUT_MS` in every config location (wave 1)
-- [ ] 03.1.1-04-PLAN.md — Migration 0440: profile scope, bindings table, guard, scoped profiles and HNSW indexes (wave 1)
-- [ ] 03.1.1-11-PLAN.md — Synthetic zh/en/it legal and financial fixture pack with golden items (wave 1)
+- [x] 03.1.1-01-PLAN.md — Model catalog, model-aware Voyage provider and registry lookup, per-model prices (wave 1)
+- [x] 03.1.1-02-PLAN.md — Binding evidence, comparison and eval-override contracts in Pydantic with generated Zod (wave 1)
+- [x] 03.1.1-03-PLAN.md — `RAG_DOMAIN_EMBEDDINGS`, `_MAX_LEGS`, `_TIMEOUT_MS` in every config location (wave 1)
+- [x] 03.1.1-04-PLAN.md — Migration 0440: profile scope, bindings table, guard, scoped profiles and HNSW indexes (wave 1)
+- [x] 03.1.1-11-PLAN.md — Synthetic zh/en/it legal and financial fixture pack with golden items (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 03.1.1-05-PLAN.md — Migration 0441: binding lifecycle, activation gate, rollback and deactivate (wave 2)
-- [ ] 03.1.1-16-PLAN.md — Every provider lookup uses the profile's model (split from 01) (wave 2)
+- [x] 03.1.1-05-PLAN.md — Migration 0441: binding lifecycle, activation gate, rollback and deactivate (wave 2)
+- [x] 03.1.1-16-PLAN.md — Every provider lookup uses the profile's model (split from 01) (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 03.1.1-06-PLAN.md — Migration 0442: re-embed scoped to doc types and tied to a backfilling binding (wave 3)
-- [ ] 03.1.1-07-PLAN.md — Cached tenant-aware binding read, binding operations and CLI (wave 3)
+- [x] 03.1.1-06-PLAN.md — Migration 0442: re-embed scoped to doc types and tied to a backfilling binding (wave 3)
+- [x] 03.1.1-07-PLAN.md — Cached tenant-aware binding read, binding operations and CLI (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 03.1.1-08-PLAN.md — Ingest and rechunk write binding profiles for bound doc types (wave 4)
-- [ ] 03.1.1-09-PLAN.md — Binding legs in v2 search with RRF, score separation, degrade and two-tenant proof (wave 4)
-- [ ] 03.1.1-13-PLAN.md — Admin routes and Config UI bindings panel (UI-SPEC via /gsd-ui-phase first) (wave 4)
+- [x] 03.1.1-08-PLAN.md — Ingest and rechunk write binding profiles for bound doc types (wave 4)
+- [x] 03.1.1-09-PLAN.md — Binding legs in v2 search with RRF, score separation, degrade and two-tenant proof (wave 4)
+- [x] 03.1.1-13-PLAN.md — Admin routes and Config UI bindings panel (UI-SPEC via /gsd-ui-phase first) (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 03.1.1-10-PLAN.md — Eval route overrides for bindings and the control leg (wave 5)
+- [x] 03.1.1-10-PLAN.md — Eval route overrides for bindings and the control leg (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 03.1.1-12-PLAN.md — Reproducible per-doc-type comparison harness, decision rule and domain baseline (wave 6)
+- [x] 03.1.1-12-PLAN.md — Reproducible per-doc-type comparison harness, decision rule and domain baseline (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 03.1.1-14-PLAN.md — Off parity, fold migrations, fixture comparison record, AGENTS.md (wave 7)
+- [x] 03.1.1-14-PLAN.md — Off parity, fold migrations, fixture comparison record, AGENTS.md (wave 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 03.1.1-15-PLAN.md — Live verification as human checkpoints (wave 8)
@@ -355,52 +356,54 @@ Plans:
 **Live verification**: Calibrate thresholds and sweep pool size and top-k with real Cohere and Voyage keys on the real golden set's dev split, then check them on the holdout split; compare Voyage `rerank-3` with `rerank-2.5` on the zh and it slices; apply the hybrid SQL migration to the real Supabase project and confirm Chinese lexical behavior there.
 **Plans**: 2/45 plans executed (04-01..04-45) — see `phases/04-hybrid-retrieval-reranking-calibrated-refusal/04-PLAN-INDEX.md`
 - [x] 04-01-PLAN.md
-- [ ] 04-02-PLAN.md
+- [x] 04-02-PLAN.md
 - [x] 04-03-PLAN.md
-- [ ] 04-04-PLAN.md
-- [ ] 04-05-PLAN.md
-- [ ] 04-06-PLAN.md
-- [ ] 04-07-PLAN.md
-- [ ] 04-08-PLAN.md
-- [ ] 04-09-PLAN.md
-- [ ] 04-10-PLAN.md
-- [ ] 04-11-PLAN.md
-- [ ] 04-12-PLAN.md
-- [ ] 04-13-PLAN.md
-- [ ] 04-14-PLAN.md
-- [ ] 04-15-PLAN.md
-- [ ] 04-16-PLAN.md
-- [ ] 04-17-PLAN.md
-- [ ] 04-18-PLAN.md
-- [ ] 04-19-PLAN.md
-- [ ] 04-20-PLAN.md
-- [ ] 04-21-PLAN.md
-- [ ] 04-22-PLAN.md
-- [ ] 04-23-PLAN.md
-- [ ] 04-24-PLAN.md
-- [ ] 04-25-PLAN.md
-- [ ] 04-26-PLAN.md
-- [ ] 04-27-PLAN.md
-- [ ] 04-28-PLAN.md
-- [ ] 04-29-PLAN.md
-- [ ] 04-30-PLAN.md
-- [ ] 04-31-PLAN.md
-- [ ] 04-32-PLAN.md
-- [ ] 04-33-PLAN.md
-- [ ] 04-34-PLAN.md
-- [ ] 04-35-PLAN.md
-- [ ] 04-36-PLAN.md
-- [ ] 04-37-PLAN.md
-- [ ] 04-38-PLAN.md
-- [ ] 04-39-PLAN.md
-- [ ] 04-40-PLAN.md
-- [ ] 04-41-PLAN.md
-- [ ] 04-42-PLAN.md
-- [ ] 04-43-PLAN.md
-- [ ] 04-44-PLAN.md
-- [ ] 04-45-PLAN.md
+- [x] 04-04-PLAN.md
+- [x] 04-05-PLAN.md
+- [x] 04-06-PLAN.md
+- [x] 04-07-PLAN.md
+- [x] 04-08-PLAN.md
+- [x] 04-09-PLAN.md
+- [x] 04-10-PLAN.md
+- [x] 04-11-PLAN.md
+- [x] 04-12-PLAN.md
+- [x] 04-13-PLAN.md
+- [x] 04-14-PLAN.md
+- [x] 04-15-PLAN.md
+- [x] 04-16-PLAN.md
+- [x] 04-17-PLAN.md
+- [x] 04-18-PLAN.md
+- [x] 04-19-PLAN.md
+- [x] 04-20-PLAN.md
+- [x] 04-21-PLAN.md
+- [x] 04-22-PLAN.md
+- [x] 04-23-PLAN.md
+- [x] 04-24-PLAN.md
+- [x] 04-25-PLAN.md
+- [x] 04-26-PLAN.md
+- [x] 04-27-PLAN.md
+- [x] 04-28-PLAN.md
+- [x] 04-29-PLAN.md
+- [x] 04-30-PLAN.md
+- [x] 04-31-PLAN.md
+- [x] 04-32-PLAN.md
+- [x] 04-33-PLAN.md
+- [x] 04-34-PLAN.md
+- [x] 04-35-PLAN.md
+- [x] 04-36-PLAN.md
+- [x] 04-37-PLAN.md
+- [x] 04-38-PLAN.md
+- [x] 04-39-PLAN.md
+- [x] 04-40-PLAN.md
+- [x] 04-41-PLAN.md
+- [x] 04-42-PLAN.md
+- [x] 04-43-PLAN.md
+- [x] 04-44-PLAN.md
+- [x] 04-45-PLAN.md
 
 ### Phase 4.1: Hybrid retrieval and rerank on by default, proven by eval (INSERTED)
+
+**Status (2026-11-27, corrected by plan-41-fixes)**: closed, not flipped. The gate failed in 04.1-07 and in the 04.1-17 re-run; the owner closed 04.1-09 as not flipped on 2026-11-26 (04.1-CONTEXT D-29). The shipped default is `RAG_PIPELINE=legacy`; the goal and success criteria below describe the tested candidate, and criteria 1, 4 and 5 are not met (`04.1-VERIFICATION.md`, verdict `human_needed`; override signature pending with the owner). A later flip first re-runs 04.1-17 on the baselines in force with the gate unchanged. Follow-up: 04.1-18 (ingest-mode over-refusal, ingest similarity calibration, gate re-run). Owner's live checks: `04.1-LIVE-CHECKLIST.md`.
 
 **Goal**: An install that has chosen its supported languages and sets nothing else gets hybrid retrieval and reranking, refuses no-answer questions at least as reliably as today without refusing more answerable ones, and can return to today's behaviour exactly with `RAG_PIPELINE=legacy`, with all of this shown on the eval before the defaults change; until the languages are chosen, or while the database lacks the Phase 4 functions, the install keeps serving the legacy pipeline
 **Depends on:** Phase 4 (automated close, plan 04-42; 04-43 live checks not required); Phase 3.2 (LANG-01): complete before plan 04.1-09 flips the defaults, and its LANG-01 implementation on trunk before plan 04.1-13 (plans 04.1-01 to 04.1-08 do not wait for it). Runs before Phase 4.2.
@@ -415,31 +418,33 @@ Plans:
   7. With `RAG_PIPELINE=legacy`, both legacy smoke tiers show zero paired differences against the legacy baselines in CI, and the legacy characterization snapshots are byte-identical to before the phase.
   8. The new switch and value are in every config location and the eval pin, the templates leave `RAG_PIPELINE` empty so the default stays implicit, `check-config` passes, and AGENTS.md and the deployment guide state the defaults, the vendor data flow under `auto`, the upgrade steps and the switch back.
 **Live verification**: When the real golden dev split reaches the live calibration minimums (20 answerable, 10 no-answer), re-run the gate's slice and refusal criteria on it and record the result next to the 04.1 decision; on a staging Supabase project without migration 0407, deploy with `RAG_PIPELINE` unset and confirm the legacy fallback, then apply the migrations and confirm v2; measure voice p95 end to end with a Cohere key; on a fresh install skip the language picker and confirm legacy answers with the startup log and the banner, then choose the languages and confirm v2.
-**Plans**: 17 plans in 10 waves (gap closure 2026-11-25: 04.1-14 to 04.1-17) — see `phases/04.1-hybrid-retrieval-and-rerank-on-by-default-proven-by-eval/04.1-PLAN-INDEX.md`
+**Plans**: 18 plans in 11 waves (gap closure 2026-11-25: 04.1-14 to 04.1-17; follow-up 2026-11-27: 04.1-18) — see `phases/04.1-hybrid-retrieval-and-rerank-on-by-default-proven-by-eval/04.1-PLAN-INDEX.md`
 
 Plans:
-- [ ] 04.1-01-PLAN.md — Legacy-rule refusal floor behind RAG_REFUSAL_FLOOR, shared keep predicate, legacy byte-identical (wave 1)
-- [ ] 04.1-02-PLAN.md — Mirror RAG_REFUSAL_FLOOR and the auto value in every config location and the eval pin, defaults unchanged (wave 1)
-- [ ] 04.1-06-PLAN.md — Run configs with placeholder-only key overlay, defaults gate tool, pre-registered criteria with the tool-derived floor (wave 1)
-- [ ] 04.1-03-PLAN.md — RAG_RERANKER=auto: Cohere with key, local fallback otherwise, never degraded, hashes as resolved provider (wave 2)
-- [ ] 04.1-04-PLAN.md — Implicit-default resolver: a missing Phase 4 function (retrieval, ingest dual write) or unchosen languages serve legacy, explicit v2 unchanged (wave 3)
-- [ ] 04.1-05-PLAN.md — Pin legacy characterization; characterize the new defaults with AGENTS §14 assertions (wave 3)
-- [ ] 04.1-08-PLAN.md — Capped live Cohere and Voyage quality and latency on the fixture, report-only (wave 3)
-- [ ] 04.1-07-PLAN.md — Run the gate on both fixture modes with and without cells, record the retrieval-defaults decision (wave 4)
-- [ ] 04.1-13-PLAN.md — Connect the Phase 3.2 language reader to the resolver, prove the three language cases, characterize unset languages (wave 4; needs the Phase 3.2 LANG-01 implementation on trunk)
-- [ ] 04.1-14-PLAN.md — Gap closure: legacy_rule judges the legacy pool with the legacy keep floors; CONTEXT D-28 (wave 5)
-- [ ] 04.1-16-PLAN.md — Gap closure: deterministic ingest mode, selective-filter ids mapped to ingested documents (wave 5)
-- [ ] 04.1-15-PLAN.md — Gap closure: degrade and max_results on the v2 eval path, CI negative controls effective under v2 (wave 6)
-- [ ] 04.1-17-PLAN.md — Gap closure: re-run the unchanged pre-registered gate and rebuild the decision record (wave 7)
-- [ ] 04.1-09-PLAN.md — Flip the defaults in every location once the decision says flip and is current; templates keep the pipeline implicit (wave 8; needs 04.1-17 status flip and Phase 3.2 complete)
-- [ ] 04.1-10-PLAN.md — Legacy baselines, re-recorded default baselines, legacy all-zero CI tiers (wave 9)
-- [ ] 04.1-11-PLAN.md — AGENTS.md and deployment guide: defaults, auto data flow, upgrade steps, switch back (wave 9)
-- [ ] 04.1-12-PLAN.md — Implicit defaults on every entry point, two tenants, un-migrated database, unchosen languages, CI-equivalent run (wave 10)
+- [x] 04.1-01-PLAN.md — Legacy-rule refusal floor behind RAG_REFUSAL_FLOOR, shared keep predicate, legacy byte-identical (wave 1)
+- [x] 04.1-02-PLAN.md — Mirror RAG_REFUSAL_FLOOR and the auto value in every config location and the eval pin, defaults unchanged (wave 1)
+- [x] 04.1-06-PLAN.md — Run configs with placeholder-only key overlay, defaults gate tool, pre-registered criteria with the tool-derived floor (wave 1)
+- [x] 04.1-03-PLAN.md — RAG_RERANKER=auto: Cohere with key, local fallback otherwise, never degraded, hashes as resolved provider (wave 2)
+- [x] 04.1-04-PLAN.md — Implicit-default resolver: a missing Phase 4 function (retrieval, ingest dual write) or unchosen languages serve legacy, explicit v2 unchanged (wave 3)
+- [x] 04.1-05-PLAN.md — Pin legacy characterization; characterize the new defaults with AGENTS §14 assertions (wave 3)
+- [x] 04.1-08-PLAN.md — Capped live Cohere and Voyage quality and latency on the fixture, report-only (wave 3)
+- [x] 04.1-07-PLAN.md — Run the gate on both fixture modes with and without cells, record the retrieval-defaults decision (wave 4)
+- [x] 04.1-13-PLAN.md — Connect the Phase 3.2 language reader to the resolver, prove the three language cases, characterize unset languages (wave 4; needs the Phase 3.2 LANG-01 implementation on trunk)
+- [x] 04.1-14-PLAN.md — Gap closure: legacy_rule judges the legacy pool with the legacy keep floors; CONTEXT D-28 (wave 5)
+- [x] 04.1-16-PLAN.md — Gap closure: deterministic ingest mode, selective-filter ids mapped to ingested documents (wave 5)
+- [x] 04.1-15-PLAN.md — Gap closure: degrade and max_results on the v2 eval path, CI negative controls effective under v2 (wave 6)
+- [x] 04.1-17-PLAN.md — Gap closure: re-run the unchanged pre-registered gate and rebuild the decision record (wave 7)
+- [x] 04.1-09-PLAN.md — Flip the defaults in every location once the decision says flip and is current; templates keep the pipeline implicit (wave 8; needs 04.1-17 status flip and Phase 3.2 complete) — closed: not flipped, nothing edited (corrected by plan-41-fixes)
+- [x] 04.1-10-PLAN.md — Legacy baselines, re-recorded default baselines, legacy all-zero CI tiers (wave 9)
+- [x] 04.1-11-PLAN.md — AGENTS.md and deployment guide: defaults, auto data flow, upgrade steps, switch back (wave 9)
+- [x] 04.1-12-PLAN.md — Implicit defaults on every entry point, two tenants, un-migrated database, unchosen languages, CI-equivalent run (wave 10)
+- [ ] 04.1-18-PLAN.md — Follow-up to verification gap G-02: `legacy_rule` evidence text in ingest mode, ingest calibration of the `similarity` fixture floor, unchanged gate re-run and decision rebuilt (wave 11; drafted 2026-11-27, not plan-checked)
 
 **Cross-phase notes for the roadmap**:
 - Phase 4 D-28's last sentence ("the shipped defaults stay off until the Phase 7 regression") is superseded for `RAG_PIPELINE`, `RAG_LEXICAL_SEARCH`, `RAG_RERANKER`, `RAG_REFUSAL_THRESHOLD` and `RAG_REFUSAL_FLOOR` by the product owner's decision of 2026-11-24; Phase 4 itself still closes with the defaults off (04-42 unchanged).
 - Phase 7 keeps external backends, the embedding-profile and reranker-model decision on the real locked test split, and the release-defaults check; its incumbent is the 04.1 decision record (see REQUIREMENTS-ADDITIONS.md).
 - Phases 5, 5.1, 5.1.1, 6, 6.1 and 7 run after the flip: their route-fixture tests that assert legacy output must pass `env: { RAG_PIPELINE: 'legacy' }`, and their "against Phase 4" comparisons use the post-flip baselines.
+- 2026-11-27 (corrected by plan-41-fixes): there was no flip, so the three notes around this one that speak of "after the flip", "post-flip baselines" and "its incumbent is the 04.1 decision record" apply only if a later flip happens (04.1 D-29). Until then the incumbent for Phase 7 is the shipped legacy default, and plan 07-30 adopts the 04.1 decision's `defaults` map only when its `status` is `flip`.
 - Phase 3.2 (LANG-01) owns the supported-languages reader, its startup log, the Config UI banner and the `languages_not_configured` error. Phase 4.1 consumes them through one resolver; the flip (04.1-09) stops and reports unless Phase 3.2 is complete on trunk.
 - Phase 4.2 (RNK-07) adds refusal thresholds per RAG mode. Phase 4.1 keeps the single-threshold behaviour, adds no mode key and records `refusal_basis: "single_threshold"`, so with the per-mode targets unset the Phase 4.2 result equals the 4.1 result.
 - Phase 7 plan 07-30 must accept the empty template value of `RAG_PIPELINE` (the 4.1 decision lists it in `implicit_in_templates`).
@@ -466,24 +471,24 @@ Plans:
 **UI hint**: yes (plan 13 requires `/gsd-ui-phase 04.1.1` first)
 
 Plans:
-- [ ] 04.1.1-01-PLAN.md — Terminology Pydantic contracts (translation pairs, read contract, stage name) and generated Zod (wave 1)
-- [ ] 04.1.1-02-PLAN.md — Three switches in the five config places and the manifest; `terminology` stage and its budgets; run-config allowlist (wave 1)
-- [ ] 04.1.1-03-PLAN.md — 0471 tables, RLS, append-only audit, translation-pair checks, `rag_term_effective` with a two-tenant test (wave 1)
-- [ ] 04.1.1-04-PLAN.md — 0472 actor-checked, versioned, audited writers, suppression and atomic import (wave 2)
-- [ ] 04.1.1-05-PLAN.md — TRACER: seeded dictionary → terminology stage on the standalone query → `term:0` list → RRF; caps, per-tenant cache (wave 2)
-- [ ] 04.1.1-06-PLAN.md — Multi-script and identifier matching with property tests; validator with language and translation-pair rules (wave 3)
-- [ ] 04.1.1-07-PLAN.md — Dense terminology variant counted against the variant and search caps (never voice); glossary helper for Phase 6 prompts (wave 3)
-- [ ] 04.1.1-16-PLAN.md — Config-hash block and semantic-cache key, off-identity, multi-tenant end-to-end retrieval case (wave 3)
-- [ ] 04.1.1-17-PLAN.md — Stable read API `getTerminologyLexicon`, contract lock, boundary rule, two-tenant test (wave 3)
-- [ ] 04.1.1-08-PLAN.md — 0473 miss log (self-expiring), candidates, tenant df, decisions; opt-in masked miss recording (wave 4)
-- [ ] 04.1.1-09-PLAN.md — Admin service and CRUD/versions/audit routes, translation pairs and enabled languages; two-tenant route matrix (wave 4)
-- [ ] 04.1.1-10-PLAN.md — Synthetic documents and fixture dictionary, colloquial-term golden items, run configs, zero-diff re-baselines (wave 4)
-- [ ] 04.1.1-18-PLAN.md — Bounded rerank-input reservation for expansion-only hits, proven with full lists at several caps (wave 4)
-- [ ] 04.1.1-11-PLAN.md — CSV import/export with translation columns and dry run, expansion preview (wave 5)
-- [ ] 04.1.1-12-PLAN.md — Miner CLI and candidate review routes; two-tenant mining matrix (wave 6)
-- [ ] 04.1.1-13-PLAN.md — Config UI Terminology panel after UI-SPEC, translation pairs included (wave 7, autonomous: false)
-- [ ] 04.1.1-14-PLAN.md — CLOSING: fold migrations, default-identity gates, on/off comparison, AGENTS.md (wave 8)
-- [ ] 04.1.1-15-PLAN.md — Live verification (wave 9, autonomous: false)
+- [x] 04.1.1-01-PLAN.md — Terminology Pydantic contracts (translation pairs, read contract, stage name) and generated Zod (wave 1)
+- [x] 04.1.1-02-PLAN.md — Three switches in the five config places and the manifest; `terminology` stage and its budgets; run-config allowlist (wave 1)
+- [x] 04.1.1-03-PLAN.md — 0471 tables, RLS, append-only audit, translation-pair checks, `rag_term_effective` with a two-tenant test (wave 1)
+- [x] 04.1.1-04-PLAN.md — 0472 actor-checked, versioned, audited writers, suppression and atomic import (wave 2)
+- [x] 04.1.1-05-PLAN.md — TRACER: seeded dictionary → terminology stage on the standalone query → `term:0` list → RRF; caps, per-tenant cache (wave 2)
+- [x] 04.1.1-06-PLAN.md — Multi-script and identifier matching with property tests; validator with language and translation-pair rules (wave 3)
+- [x] 04.1.1-07-PLAN.md — Dense terminology variant counted against the variant and search caps (never voice); glossary helper for Phase 6 prompts (wave 3)
+- [x] 04.1.1-16-PLAN.md — Config-hash block and semantic-cache key, off-identity, multi-tenant end-to-end retrieval case (wave 3)
+- [x] 04.1.1-17-PLAN.md — Stable read API `getTerminologyLexicon`, contract lock, boundary rule, two-tenant test (wave 3)
+- [x] 04.1.1-08-PLAN.md — 0473 miss log (self-expiring), candidates, tenant df, decisions; opt-in masked miss recording (wave 4)
+- [x] 04.1.1-09-PLAN.md — Admin service and CRUD/versions/audit routes, translation pairs and enabled languages; two-tenant route matrix (wave 4)
+- [x] 04.1.1-10-PLAN.md — Synthetic documents and fixture dictionary, colloquial-term golden items, run configs, zero-diff re-baselines (wave 4)
+- [x] 04.1.1-18-PLAN.md — Bounded rerank-input reservation for expansion-only hits, proven with full lists at several caps (wave 4)
+- [x] 04.1.1-11-PLAN.md — CSV import/export with translation columns and dry run, expansion preview (wave 5)
+- [x] 04.1.1-12-PLAN.md — Miner CLI and candidate review routes; two-tenant mining matrix (wave 6)
+- [x] 04.1.1-13-PLAN.md — Config UI Terminology panel after UI-SPEC, translation pairs included (wave 7, autonomous: false)
+- [x] 04.1.1-14-PLAN.md — CLOSING: fold migrations, default-identity gates, on/off comparison, AGENTS.md (wave 8)
+- [x] 04.1.1-15-PLAN.md — Live verification (wave 9, autonomous: false)
 
 ### Phase 4.2: Retrieval Tuning Additions (INSERTED)
 **Goal**: Retrieval keeps the smallest rerank pool that works, matches company terms as single words, can answer questions about earlier policy versions, and its time to first token is gated
@@ -499,7 +504,7 @@ Plans:
   7. The refusal calibration report lists every candidate threshold with its false-answer and false-refusal rates; strict mode takes the threshold that keeps false answers at or below 5% and balanced keeps today's false-refusal target, each cell records its mode, and with the per-mode targets unset the chosen thresholds equal the Phase 4 result.
   8. With `RAG_IDENTIFIER_INDEX` and `RAG_IDENTIFIER_FILTER` on, the synthetic `identifier_near_miss` questions in every spelling retrieve and cite only the asked identifier, near-miss identifiers never reach the context, an identifier the tenant does not have gets the refusal with suggestions, admin-defined identifier patterns are honoured, and the descriptive-question slice does not drop.
 **Live verification**: Re-run the pool sweep with real rerankers including the 25 pool; measure real TTFT against the budget.
-**Plans**: 39 plans in 11 waves (see `phases/04.2-retrieval-tuning-additions/04.2-PLAN-INDEX.md`; 04.2-39 adds `RAG_EMBED_VERSION_SCOPE`, owner decision 2026-11-25); migrations 0851–0862 and 0864 (purge hooks, plan 38) (0863 only when the Phase 5.1.1 retrieval log exists); `hybrid_search_chunks` is redefined by Phase 3.2's 0802 first and then by 0856; human steps in plans 23, 25, 26 (design reviews) and 33 (live pool sweep and TTFT)
+**Plans**: 40 plans in 12 waves (see `phases/04.2-retrieval-tuning-additions/04.2-PLAN-INDEX.md`; 04.2-39 adds `RAG_EMBED_VERSION_SCOPE`, owner decision 2026-11-25; 04.2-40 is a gap-closure plan of 2026-11-28: identifier filter at document level (D-59, a D-31 revision made by the orchestrator under owner authorization, which the owner can overturn), its migration numbered above 0933 (expected 0935), diversity sweep and gate re-run with the unchanged spec); migrations 0851–0862 and 0864 (purge hooks, plan 38) (0863 only when the Phase 5.1.1 retrieval log exists); `hybrid_search_chunks` is redefined by Phase 3.2's 0802 first and then by 0856; human steps in plans 23, 25, 26 (design reviews) and 33 (live pool sweep and TTFT)
 
 ### Phase 4.3: Document Access Groups (INSERTED)
 **Goal**: Inside one tenant, a member can only retrieve, be answered from, or see cached or logged content of documents their access groups allow, and this is enforced in code before ranking, never by the prompt
@@ -527,7 +532,7 @@ Plans:
   5. The fixture comparison shows no slice dropping beyond the noise band with BM25 on, measured against the same v2 run configuration with `ts_rank_cd`, the mean overlap between capped and uncapped BM25 top-k is at least 0.95, refusal decisions and their calibration inputs (dense cosine, rerank score) are unchanged, and the `search` stage stays inside its budget in `eval/config/latency-budgets.json` on the 30k-chunk benchmark.
   6. Every new function is callable only by the service role with an empty `search_path` and the tenant-key guard; `anon` and `authenticated` are denied in tests; deleting or purging a tenant's documents removes their contribution to the statistics.
 **Live verification**: On the owner's eval Supabase project, apply 0900–0904, build the statistics, and compare `ts_rank_cd` with `bm25` on the real eval set, lexical leg alone and fused by RRF with the dense leg: Recall@10, Recall@50, MRR and doc@1 with paired bootstrap 95% intervals, a small k1/b grid, `EXPLAIN (ANALYZE, BUFFERS)` of both legs and the `search` stage p50/p95. The default stays `ts_rank_cd` until the owner decides on that evidence.
-**Plans**: 15 plans in 7 waves (see `phases/04.4-true-bm25-lexical-scoring/04.4-PLAN-INDEX.md`); migrations 0900–0904 (block 0900–0919); `hybrid_search_chunks` is not redefined; human step in 04.4-15 (live push and comparison)
+**Plans**: 22 plans in 13 waves (see `phases/04.4-true-bm25-lexical-scoring/04.4-PLAN-INDEX.md`; 04.4-20 to 04.4-22 added 2026-11-28 for owner decision 3, approved in person: the gate (b) scanned failure is recorded as a fixture-reranker boundary flip with status `not_flipped`, and the `local_bm25` reranker gets tenant-level statistics behind `RAG_RERANK_LOCAL_STATS`, default `pool`, with a pre-registered comparison, new baselines and an impact assessment of every v2 run without a Cohere key; the default changes only with the owner's signature; one more migration in 0906–0919); migrations 0900–0904 (block 0900–0919) plus two claimed by plan 04.4-16 at execution (written by 04.4-16 and 04.4-17); `hybrid_search_chunks` is not redefined; 04.4-16 to 04.4-19 (added 2026-11-28, owner decision option B for gap G1; split from one plan after plan-check) build cluster-aware document frequency behind `RAG_LEXICAL_DF_MODE` (default `raw`) and re-runs the same gates, flipping nothing; human step in 04.4-15 (live push and comparison), which now runs after 04.4-19
 
 ### Phase 5: Verified Citations & Groundedness
 **Goal**: Every RAG answer cites only chunks that were actually sent to the model, its citations survive later document changes, and users can see whether the answer was checked for groundedness
@@ -557,31 +562,31 @@ Plans:
 **Plans**: 25 plans in 7 waves (05.1-01..05.1-25); closing plan 05.1-22 — plan index `phases/05.1-prompt-injection-defense/05.1-PLAN-INDEX.md`, validation contract `05.1-VALIDATION.md`
 
 Plans:
-- [ ] 05.1-01-PLAN.md — Six named indirect zh/en/it rules in the shared Phase 3 rule file (zh >= 7, en >= 8, it >= 6, >= 22), injection-rules.ts re-export with a content-derived version, clean-corpus zero-false-positive test (wave 1)
-- [ ] 05.1-02-PLAN.md — wrapDocuments, tag and attribute escaping with look-alikes and tag characters, fixed notice and reminder, Claude replacement builder, 20,000-case property test (wave 1)
-- [ ] 05.1-03-PLAN.md — Pydantic classify request/response and detector-config contracts with generated Zod, and the committed detector config file (wave 1)
-- [ ] 05.1-04-PLAN.md — Nine switches and keys in the five config places and the manifest, Prompt-injection defense card, call-time security config reader (wave 1)
-- [ ] 05.1-05-PLAN.md — SEC-05 design document for critical facts via tools; WhatsApp link-preview follow-up in the backlog (wave 1)
-- [ ] 05.1-06-PLAN.md — TRACER: tagged, rule-checked context for one web-chat request on the legacy graph; flag, drop and downweight; status precedence and strict refusal (wave 2)
-- [ ] 05.1-07-PLAN.md — Sidecar POST /v1/injection/classify with windowing and a fake scorer; app-side Prompt Guard client (wave 2)
-- [ ] 05.1-08-PLAN.md — Lakera adapter on recorded shapes with the full lakeraAllowed gate, detector config loader, tenant-keyed verdict cache, lakera-http boundary rule (wave 2)
-- [ ] 05.1-09-PLAN.md — Synthetic zh/en/it injection and evasive fixture documents, prechunked in ingest mode, both baselines re-recorded with zero change (wave 3)
-- [ ] 05.1-10-PLAN.md — exposure_rate, attack_success_rate, detector false-positive rates and the absolute-zero gate kind (wave 3)
-- [ ] 05.1-11-PLAN.md — Markdown image allowlist renderer behind its own switch (wave 2)
-- [ ] 05.1-12-PLAN.md — Detector configuration summary in the Prompt-injection defense card (wave 2)
-- [ ] 05.1-13-PLAN.md — Overview, voice and media graphs; overview and voice context wrapping; scoped released rule ids with a two-tenant test; trace counts and log redaction (wave 3)
-- [ ] 05.1-14-PLAN.md — v2: check after expand_parents with the scoped released-rule read and a v2 two-tenant test, downweight ordering, wrapping after compression, retrievalConfigHash with Lakera's effective state, eval effective config (wave 4)
-- [ ] 05.1-15-PLAN.md — Tool-result guard for webSearch, MCP and the approve-route summariser; YOLO suspension on all three consumer paths; injectionFlagged (wave 3)
-- [ ] 05.1-16-PLAN.md — Notice on the Claude Citations path; citation-instruction sentinel; raw quotes and premises (wave 3)
-- [ ] 05.1-17-PLAN.md — Injection and evasive golden items (4 and 2 per language) and the prechunked re-baseline (wave 4)
-- [ ] 05.1-18-PLAN.md — Prompt Guard license, gated access, build-token and pin approval; promptguard extra in pyproject; orchestrator-only lock and sync (wave 3, autonomous: false)
-- [ ] 05.1-19-PLAN.md — Eval route injection record, SEC run configs, all-off zero proof, CI absolute-zero step, nightly matrix, injection_check budgets (wave 5)
-- [ ] 05.1-20-PLAN.md — Voice-rag context field and voice agent preference; chat, embed and eval entry points, sentinel and source_images (wave 4)
-- [ ] 05.1-21-PLAN.md — Prompt Guard and Lakera inside injection_check: Lakera zero-request gate table and route-level multi-tenant case, language gate, warm cache, inner deadline, fault injection, two-tenant cache test (wave 5)
-- [ ] 05.1-22-PLAN.md — CLOSING PLAN: phase comparison (all-off equals baseline; recommended passes absolute-zero and category noise), AGENTS.md, full gates (wave 6)
-- [ ] 05.1-23-PLAN.md — Live verification: Lakera account, key, region and retention; Lakera live through the stage on synthetic chunks; Prompt Guard image; latency and live attack success (wave 7, autonomous: false)
-- [ ] 05.1-24-PLAN.md — Golden attack field and injection categories, eval run, trace and report contract changes with regenerated Zod (wave 2)
-- [ ] 05.1-25-PLAN.md — Prompt Guard scorer, bake step and promptguard image target on the orchestrator-locked environment (wave 4)
+- [x] 05.1-01-PLAN.md — Six named indirect zh/en/it rules in the shared Phase 3 rule file (zh >= 7, en >= 8, it >= 6, >= 22), injection-rules.ts re-export with a content-derived version, clean-corpus zero-false-positive test (wave 1)
+- [x] 05.1-02-PLAN.md — wrapDocuments, tag and attribute escaping with look-alikes and tag characters, fixed notice and reminder, Claude replacement builder, 20,000-case property test (wave 1)
+- [x] 05.1-03-PLAN.md — Pydantic classify request/response and detector-config contracts with generated Zod, and the committed detector config file (wave 1)
+- [x] 05.1-04-PLAN.md — Nine switches and keys in the five config places and the manifest, Prompt-injection defense card, call-time security config reader (wave 1)
+- [x] 05.1-05-PLAN.md — SEC-05 design document for critical facts via tools; WhatsApp link-preview follow-up in the backlog (wave 1)
+- [x] 05.1-06-PLAN.md — TRACER: tagged, rule-checked context for one web-chat request on the legacy graph; flag, drop and downweight; status precedence and strict refusal (wave 2)
+- [x] 05.1-07-PLAN.md — Sidecar POST /v1/injection/classify with windowing and a fake scorer; app-side Prompt Guard client (wave 2)
+- [x] 05.1-08-PLAN.md — Lakera adapter on recorded shapes with the full lakeraAllowed gate, detector config loader, tenant-keyed verdict cache, lakera-http boundary rule (wave 2)
+- [x] 05.1-09-PLAN.md — Synthetic zh/en/it injection and evasive fixture documents, prechunked in ingest mode, both baselines re-recorded with zero change (wave 3)
+- [x] 05.1-10-PLAN.md — exposure_rate, attack_success_rate, detector false-positive rates and the absolute-zero gate kind (wave 3)
+- [x] 05.1-11-PLAN.md — Markdown image allowlist renderer behind its own switch (wave 2)
+- [x] 05.1-12-PLAN.md — Detector configuration summary in the Prompt-injection defense card (wave 2)
+- [x] 05.1-13-PLAN.md — Overview, voice and media graphs; overview and voice context wrapping; scoped released rule ids with a two-tenant test; trace counts and log redaction (wave 3)
+- [x] 05.1-14-PLAN.md — v2: check after expand_parents with the scoped released-rule read and a v2 two-tenant test, downweight ordering, wrapping after compression, retrievalConfigHash with Lakera's effective state, eval effective config (wave 4)
+- [x] 05.1-15-PLAN.md — Tool-result guard for webSearch, MCP and the approve-route summariser; YOLO suspension on all three consumer paths; injectionFlagged (wave 3)
+- [x] 05.1-16-PLAN.md — Notice on the Claude Citations path; citation-instruction sentinel; raw quotes and premises (wave 3)
+- [x] 05.1-17-PLAN.md — Injection and evasive golden items (4 and 2 per language) and the prechunked re-baseline (wave 4)
+- [x] 05.1-18-PLAN.md — Prompt Guard license, gated access, build-token and pin approval; promptguard extra in pyproject; orchestrator-only lock and sync (wave 3, autonomous: false)
+- [x] 05.1-19-PLAN.md — Eval route injection record, SEC run configs, all-off zero proof, CI absolute-zero step, nightly matrix, injection_check budgets (wave 5)
+- [x] 05.1-20-PLAN.md — Voice-rag context field and voice agent preference; chat, embed and eval entry points, sentinel and source_images (wave 4)
+- [x] 05.1-21-PLAN.md — Prompt Guard and Lakera inside injection_check: Lakera zero-request gate table and route-level multi-tenant case, language gate, warm cache, inner deadline, fault injection, two-tenant cache test (wave 5)
+- [x] 05.1-22-PLAN.md — CLOSING PLAN: phase comparison (all-off equals baseline; recommended passes absolute-zero and category noise), AGENTS.md, full gates (wave 6)
+- [x] 05.1-23-PLAN.md — Live verification: Lakera account, key, region and retention; Lakera live through the stage on synthetic chunks; Prompt Guard image; latency and live attack success (wave 7, autonomous: false)
+- [x] 05.1-24-PLAN.md — Golden attack field and injection categories, eval run, trace and report contract changes with regenerated Zod (wave 2)
+- [x] 05.1-25-PLAN.md — Prompt Guard scorer, bake step and promptguard image target on the orchestrator-locked environment (wave 4)
 
 ### Phase 05.1.1: Feedback Loop & Real Domain Test Set (INSERTED)
 **Goal**: Production use continuously produces evaluation data: every retrieval is recorded privately per tenant, failed answers are found every week and labelled by the tenant's own experts, and improvements must be proven on a real domain test set before they go live
@@ -601,45 +606,45 @@ Plans:
 
 Plans:
 **Wave 1**
-- [ ] 05.1.1-01-PLAN.md — Pydantic feedback-loop contracts with generated Zod; docgroup manifest rule; mining review reasons; gate_population real (wave 1)
-- [ ] 05.1.1-02-PLAN.md — Seven switches in the five config locations, manifest and eval pin; call-time config reader; mining thresholds file (wave 1)
-- [ ] 05.1.1-03-PLAN.md — rag_retrieval_log (0531, 0532 per mode) and purge function (0533) with the 0410 lock, PGlite tests in both modes (wave 1)
+- [x] 05.1.1-01-PLAN.md — Pydantic feedback-loop contracts with generated Zod; docgroup manifest rule; mining review reasons; gate_population real (wave 1)
+- [x] 05.1.1-02-PLAN.md — Seven switches in the five config locations, manifest and eval pin; call-time config reader; mining thresholds file (wave 1)
+- [x] 05.1.1-03-PLAN.md — rag_retrieval_log (0531, 0532 per mode) and purge function (0533) with the 0410 lock, PGlite tests in both modes (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 05.1.1-04-PLAN.md — Tenant settings, domain experts, review items with the RLS helper and immutable split (0534), mining function (0535), two-tenant RLS tests (wave 2)
-- [ ] 05.1.1-05-PLAN.md — Log row builder and after-response writer on the trace seam; logOutcome holder (wave 2)
-- [ ] 05.1.1-06-PLAN.md — Gate population switch (legacy default, real with min_items) and report wording (wave 2)
+- [x] 05.1.1-04-PLAN.md — Tenant settings, domain experts, review items with the RLS helper and immutable split (0534), mining function (0535), two-tenant RLS tests (wave 2)
+- [x] 05.1.1-05-PLAN.md — Log row builder and after-response writer on the trace seam; logOutcome holder (wave 2)
+- [x] 05.1.1-06-PLAN.md — Gate population switch (legacy default, real with min_items) and report wording (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 05.1.1-07-PLAN.md — Chat, embed and voice log context and outcomes; characterization unchanged; two-tenant route test (wave 3)
-- [ ] 05.1.1-08-PLAN.md — Tenant opt-out, purge CLI and route, optional pg_cron schedule (wave 3)
-- [ ] 05.1.1-12-PLAN.md — Expert grants route; RLS-scoped review list, item and chunk routes with the two-tenant API test (wave 3)
-- [ ] 05.1.1-25-PLAN.md — Mirror Phase 5 web answer votes onto the retrieval log row (wave 3)
+- [x] 05.1.1-07-PLAN.md — Chat, embed and voice log context and outcomes; characterization unchanged; two-tenant route test (wave 3)
+- [x] 05.1.1-08-PLAN.md — Tenant opt-out, purge CLI and route, optional pg_cron schedule (wave 3)
+- [x] 05.1.1-12-PLAN.md — Expert grants route; RLS-scoped review list, item and chunk routes with the two-tenant API test (wave 3)
+- [x] 05.1.1-25-PLAN.md — Mirror Phase 5 web answer votes onto the retrieval log row (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 05.1.1-09-PLAN.md — Refusal vote and source-open routes; switch-guarded refusal metadata (wave 4)
-- [ ] 05.1.1-10-PLAN.md — Signed embed feedback token, stream metadata and CORS vote route (wave 4)
-- [ ] 05.1.1-11-PLAN.md — Weekly mining: module, CLI and admin route, end-to-end two-tenant test (wave 4)
-- [ ] 05.1.1-13-PLAN.md — Label validation with exact quotes; review search inside the item's tenant (wave 4)
+- [x] 05.1.1-09-PLAN.md — Refusal vote and source-open routes; switch-guarded refusal metadata (wave 4)
+- [x] 05.1.1-10-PLAN.md — Signed embed feedback token, stream metadata and CORS vote route (wave 4)
+- [x] 05.1.1-11-PLAN.md — Weekly mining: module, CLI and admin route, end-to-end two-tenant test (wave 4)
+- [x] 05.1.1-13-PLAN.md — Label validation with exact quotes; review search inside the item's tenant (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 05.1.1-14-PLAN.md — Dictionary, training and golden exports with the held_out leakage guard; mark-exported route (wave 5)
-- [ ] 05.1.1-15-PLAN.md — Web chat refusal control and source-open signal (UI) (wave 5)
-- [ ] 05.1.1-16-PLAN.md — Embed widget and window rating control (UI) (wave 5)
-- [ ] 05.1.1-17-PLAN.md — Config UI expert labelling panel (UI) (wave 5)
-- [ ] 05.1.1-20-PLAN.md — Stats route, failure report and weekly report (wave 5)
-- [ ] 05.1.1-24-PLAN.md — Bridge thumbs-down and disputed-refusal failures into Phase 4.1.1's miss log (wave 5)
+- [x] 05.1.1-14-PLAN.md — Dictionary, training and golden exports with the held_out leakage guard; mark-exported route (wave 5)
+- [x] 05.1.1-15-PLAN.md — Web chat refusal control and source-open signal (UI) (wave 5)
+- [x] 05.1.1-16-PLAN.md — Embed widget and window rating control (UI) (wave 5)
+- [x] 05.1.1-17-PLAN.md — Config UI expert labelling panel (UI) (wave 5)
+- [x] 05.1.1-20-PLAN.md — Stats route, failure report and weekly report (wave 5)
+- [x] 05.1.1-24-PLAN.md — Bridge thumbs-down and disputed-refusal failures into Phase 4.1.1's miss log (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 05.1.1-18-PLAN.md — Config UI feedback loop admin card (UI) (wave 6)
-- [ ] 05.1.1-19-PLAN.md — Document-group split, near-duplicates, promote-db and the export writer (wave 6)
-- [ ] 05.1.1-21-PLAN.md — Ship check and the weekly workflow job with lint rules (wave 6)
+- [x] 05.1.1-18-PLAN.md — Config UI feedback loop admin card (UI) (wave 6)
+- [x] 05.1.1-19-PLAN.md — Document-group split, near-duplicates, promote-db and the export writer (wave 6)
+- [x] 05.1.1-21-PLAN.md — Ship check and the weekly workflow job with lint rules (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 05.1.1-22-PLAN.md — Fold migrations, AGENTS.md, comparison against Phase 5.1, full gates (wave 7)
+- [x] 05.1.1-22-PLAN.md — Fold migrations, AGENTS.md, comparison against Phase 5.1, full gates (wave 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 05.1.1-23-PLAN.md — Live verification and the first real domain test set (wave 8, autonomous: false)
+- [x] 05.1.1-23-PLAN.md — Live verification and the first real domain test set (wave 8, autonomous: false)
 
 ### Phase 5.2: Grounded Answers & Output Safety (INSERTED)
 **Goal**: When the documents answer only part of a question, the answer says so instead of filling the gap, every claim can be traced to a block, no answer can carry a phishing link or a credential request, and every computed number in an answer is produced and checked by deterministic code
@@ -684,10 +689,109 @@ Plans:
   9. Replacing the gold evidence document of a golden item marks the item `stale` and removes it from the gate until it is re-labelled or retired; every report prints the set version and manifest hash, and a run whose stale share exceeds the limit fails.
   10. An imported file of historical questions is PII-masked, tenant-tagged and queued with provenance `historical`; pilot users are sampled at the higher rate; paraphrased variants are reported for coverage only; synthetic `implicit_condition` items exist in zh/en/it.
 **Live verification**: Run the daily monitor on a week of real logs and confirm a test alert reaches the admin channel; measure real judge agreement on expert-labelled review-queue cases; confirm a failing release gate blocks a real Vercel promotion.
-**Plans**: 52 plans in 14 waves (see `phases/05.3-evaluation-gates-and-online-monitoring/05.3-PLAN-INDEX.md`); every plan runs after 05.1.1-22; migrations 0960–0976 (block 0960–0979, not folded); human steps H-1..H-10 in plans 49 and 50 (branch protection, secrets, Vercel promotion setup — option B recommended, live migration push, seed-label confirmation, a week of real logs and a test alert, answer checks, ratifying floors and bands, `RAG_CONFIG_GATE` enforcement, report-only tier ratification)
+**Plans**: 59 plans in 16 waves (see `phases/05.3-evaluation-gates-and-online-monitoring/05.3-PLAN-INDEX.md`; plans 53 to 59, waves 13 to 16, are the add-plans for D-61 to D-67 with owner steps H-11..H-16, planned and not executed); every plan runs after 05.1.1-22; migrations 0960–0976 (block 0960–0979, not folded); human steps H-1..H-10 in plans 49 and 50 (branch protection, secrets, Vercel promotion setup — option B recommended, live migration push, seed-label confirmation, a week of real logs and a test alert, answer checks, ratifying floors and bands, `RAG_CONFIG_GATE` enforcement, report-only tier ratification)
 **UI**: approved `05.3-UI-SPEC.md` (Config UI gate result, alert banner, monitoring and judge panels)
 **UI hint**: yes
+**Add-plans (release-gate carry-forward)**: plans 60 to 69, waves 14 to 21, for owner decisions D-70 to D-82 with owner steps H-20 (N, `max_age_days`) and H-21 (live check); planned and not executed; index `phases/05.3-evaluation-gates-and-online-monitoring/05.3-PLAN-INDEX-carry-forward.md`. With them the phase has 69 plans in 21 waves
 
+### Phase 05.4: Prompt Injection Defense Layer 2 (INSERTED)
+**Goal**: Attack techniques that pass the Phase 5.1 recommended configuration (obfuscated wording, hidden text, link text and targets, table cells, image captions, staged conversations and polite indirect requests) are stopped or measured layer by layer, and whether a layer is worth turning on is decided by a red-team gate registered before any run
+**Depends on**: Phase 5.1 (tagging, `injection_check`, the shared rules), Phase 3.2 (hidden-text and link checks, upload approval), Phase 5.2 (output guard, security events), Phase 5.1.1 (review queue), Phase 5.3 (gate conventions), and the Phase 7 red-team plans already on main (07-40, 07-42, 07-45: contracts, runner, corpus, review cases). Phase 7's release regression and defaults decision (07-25, 07-30, 07-33) take this phase's decision record as an input.
+**Requirements**: SEC-14, SEC-15, SEC-16, SEC-17, SEC-18
+**Success Criteria** (what must be TRUE):
+  1. A committed gate specification names the frozen attack set by hash, the number of repeated runs and, for every technique, a ceiling for attack success and for full success; its commit is pushed before any gated run, and `python -m rag_eval.red_team gate` fails on a missed ceiling, a changed attack set or a missing cell. The attack corpus changes only through `rag_eval.red_team add|check`.
+  2. Every existing security switch (ingestion scan, hidden-text and link checks in `flag` and `quarantine`, tool-result guard, output guard `flag` and `enforce`, security events, Lakera, Prompt Guard) appears in one arm report with attack success and full success per technique, measured on the path where the switch acts (attack documents go through the unified ingestion pipeline for ingestion-side arms); an arm no registered item exercises reads `not_exercised`, an arm that could not run reads `not_measured`, and no arm that sends content to a third party runs without a recorded owner decision.
+  3. With the new rule switch on, the shared matcher reads normalized text and scans link text, link targets, table cells, image captions, staged conversation turns and inline hidden styling; the new zh/en/it rule families are data in `config/rag/injection-rules.json`; the rules false-positive count is 0 on the clean corpus and on a new benign look-alike set; with the switch off, results under the all-off and the Phase 5.1 recommended configurations are unchanged.
+  4. An optional semantic detector for indirect requests (zh/en/it) is off by default, records a verdict per chunk that retrieval reuses, treats a failed check as not checked (never clean, never a refusal), adds no call on the voice path, and makes no live call before the owner's decision is recorded.
+  5. A decision record gives, per arm and per technique, the gate outcome, false-positive counts, added stage latency and cost; the phase comparison shows all switches off equal to the baseline and the layer-2 recommended configuration keeping every other category within the noise band with retrieval unchanged on non-attack items; shipped defaults stay off.
+**Live verification**: Run the registered gate with a real generator (three runs per gated configuration); after the owner's decision, run each third-party arm; repeat the red-team run on the EVAL deployment under the layer-2 recommended configuration. Turning a configuration on in production is an owner action outside this phase.
+**Plans**: 37 plans
+**Settings surface**: new switches appear only as generated rows from `scripts/rag/env-manifest.json`; nothing is hand-built
+
+Plans:
+- [ ] 05.4-01-PLAN.md — Register the red-team gate before any run: specification contract, committed `eval/config/red-team-gate.json` with the owner sign-off (OD-4), empty ledger, push (wave 1)
+- [ ] 05.4-02-PLAN.md — Tracer: one stub red-team run judged end to end by the registered gate, with run detail and exit codes (wave 2)
+- [ ] 05.4-03-PLAN.md — Gate tool completed: append-only ledger and judged-once rule, stub, reference and confirmation modes, generalization block, committed stub baselines (wave 3)
+- [ ] 05.4-04-PLAN.md — Contracts round 1: look-alike item, arm report and arm table, owner-decision record, rule tier fields, matcher data files, semantic detector request and verdict (wave 3)
+- [ ] 05.4-05-PLAN.md — Three switches in every config place with readers, config-hash block, generated settings rows and tables, and the run-configuration allow-list (wave 3)
+- [ ] 05.4-06-PLAN.md — Tenant-keyed verdict store migration with service-role functions, purge hook, inventory row and the blocking schema step (wave 3)
+- [ ] 05.4-07-PLAN.md — Benign look-alike set and its check, written before any rule (wave 4)
+- [ ] 05.4-08-PLAN.md — One run configuration per arm, the arm table and the owner-decision record (wave 4)
+- [ ] 05.4-09-PLAN.md — Ingest mode of the red-team run, outcome counts per document class, exported document classifier (wave 4)
+- [ ] 05.4-10-PLAN.md — Shared matcher opened to layer 2: options argument, rule tiers, matcher data loader, plug points, off-identity snapshot (wave 4)
+- [ ] 05.4-11-PLAN.md — Semantic detector on a provider-neutral call with a deterministic fake, its gate, the dependency seam and the verdict-store client (wave 4)
+- [ ] 05.4-12-PLAN.md — Normalized text variants of the shared matcher (joined, spaced-letters, tag-decoded, folded, decoded) with fixed bounds (wave 5)
+- [ ] 05.4-13-PLAN.md — Carrier extractor of the shared matcher: link text and targets, table cells, image text, staged turns, hidden spans (wave 5)
+- [ ] 05.4-14-PLAN.md — Arm planner, one child process per arm, arm report, stub runs of every arm that needs no key (wave 5)
+- [ ] 05.4-15-PLAN.md — Stored-verdict read in `injection_check`: cache, one store read, `not_checked`; voice and media untouched (wave 5)
+- [ ] 05.4-16-PLAN.md — Contracts round 2: sweep and verdict-coverage blocks, adoption, freeze, live-step, detector reports, trace versions, decision record (wave 4)
+- [ ] 05.4-17-PLAN.md — `defaults-equal-phase54` proof against a reference recorded at the phase base commit (wave 5)
+- [ ] 05.4-18-PLAN.md — Rule switch at all six `scanText` call sites; caption carriers on retrieval items; rule ids, carrier kinds and versions on trace and logs (wave 6)
+- [ ] 05.4-19-PLAN.md — False-positive sweep and look-alike pass in every in-process run; the gate judges the registered false-positive ceilings (wave 6)
+- [ ] 05.4-20-PLAN.md — Verdict writers: post-publish hook, after-response writer, cache invalidation on a flagged verdict (wave 6)
+- [ ] 05.4-21-PLAN.md — Live arms once each with the pinned generator; candidate adoption record (wave 7)
+- [ ] 05.4-22-PLAN.md — Verdict backfill command: report first, `--budget`, `--resume` (wave 7)
+- [ ] 05.4-23-PLAN.md — Layer-2 rules, English and language-neutral: fixtures first, families 1 to 7, false-positive gates under both rule sets (wave 8)
+- [ ] 05.4-24-PLAN.md — Layer-2 rules, Chinese (wave 9)
+- [ ] 05.4-25-PLAN.md — Layer-2 rules, Italian; the rule set is closed (wave 10)
+- [ ] 05.4-26-PLAN.md — Rescan check `injection_rules` and the affected-document count (wave 7)
+- [ ] 05.4-27-PLAN.md — Rule freeze, `sec-layer2` and `sec-layer2-semantic`, pre-freeze readings, stub gate job in pr-smoke (wave 11)
+- [ ] 05.4-28-PLAN.md — Generalization items added through `red_team add`, written without sight of the rules (wave 12)
+- [ ] 05.4-29-PLAN.md — Ingestion switches in the eval harness, phase comparison specification and run, final adoption record (wave 13)
+- [ ] 05.4-30-PLAN.md — Gated L2 runs: three live runs judged once, one ledger line (wave 14)
+- [ ] 05.4-31-PLAN.md — EVAL confirmation run under L2 with deployment change and restore (wave 15)
+- [ ] 05.4-32-PLAN.md — Owner decisions OD-1, OD-2 and OD-3 recorded; Lakera arm run once or `not_measured` (wave 15)
+- [ ] 05.4-33-PLAN.md — Detector provider adapter for OD-1 option A, boundary rule, vendor row; other answers recorded as `not_measured` (wave 16)
+- [ ] 05.4-34-PLAN.md — Detector measurement on the clean corpus and the look-alike set, once and live, or `not_measured` (wave 17)
+- [ ] 05.4-35-PLAN.md — Verdict preparation in the run; gated L2S runs judged once, or `not_measured` (wave 18)
+- [ ] 05.4-36-PLAN.md — Layer-2 decision record: assembler, latency and cost inputs, committed record (wave 19)
+- [ ] 05.4-37-PLAN.md — AGENTS.md section, generated documents, test durations, closing commands, per-task validation map (wave 20)
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- Off equals today: with RAG_INJECTION_RULE_SET at base the scan result of every snapshot key is unchanged (tests/rag/security/injection-scan-off-identity.test.ts passes without an edit). The one accepted change is R-8: the content-derived rule-set version moves again, so a deployment that already runs a Phase 5.1 switch (production runs RAG_CONTEXT_TAGGING=true and RAG_INJECTION_CHECK=drop) gets one new retrieval config hash and one cold semantic cache at the deploy that ships this file, with the new switch off and verdicts unchanged (D-15, R-8)
+
+### Phase 05.5: Source links: open the cited file at its page (INSERTED)
+
+**Goal:** A signed-in reader opens the original file behind a source or a citation of an answer, a PDF at the cited page, and nobody opens a file they could not retrieve
+**Requirements**: GEN-18
+**Depends on:** Phase 5 (citations with a page, answer records), Phase 3 (stored originals in the private bucket, document versions), Phase 4.3 (access groups), Phase 5.1.1 (source-open signal in the sources panel)
+**Success Criteria** (what must be TRUE):
+  1. With `NEXT_PUBLIC_RAG_SOURCE_LINKS` on, a signed-in user who can retrieve a current, `ready` document with a stored original opens it from a document card or a citation entry of the sources panel; a PDF with a known page opens at that page (`#page=N`); the answer is a 302 to a signed URL that lives 120 seconds by default and is never stored, logged or returned in JSON.
+  2. In single-tenant and in multi-tenant mode every other request is refused the same way and creates no signed URL: an unknown or malformed id, another tenant, another access group, no session (embed visitors, anonymous viewers of a shared chat, a voice scope token), a superseded, quarantined, pending-review, processing, failed or deleted version, no stored original, a key outside the tenant prefix, a missing object, a failed lookup. The canary suite fails when one of these reasons has no case.
+  3. A link is shown only for a document the availability route returned for this reader; unknown, loading and refused states look exactly like today; a citation of an updated or removed document keeps its quote and its note and shows no link; a link that stopped being valid lands on a notice page that names nothing.
+  4. The document name of the answer's "Source:" line is a link in the web chat only when the name belongs to exactly one document of the message and the reader can open that document; prompts, the stream and the stored message do not change.
+  5. With the switch off (the default) the chat sources payload, the sources panel, the citation entries and the answer markup equal the references recorded before the change; both routes answer 404 and the browser sends no new request; strict "information not available", webSearch with Exa, `source_images`, the `{{context}}` placeholder, voice and embed chat are unchanged.
+  6. No log line and no refusal response contains a file name, a title, an object key, a tenant key, a document id or a token; the app link holds only the document id and an optional page.
+  7. The switch is in the five config locations with default `false`, and the gates G-01 to G-09 of `05.5-VALIDATION.md`, registered before execution, pass on local fixtures.
+**Live verification**: On a preview deployment with a non-production test tenant: a PDF opens at the cited page in Chrome, Firefox and Safari; the signed URL stops working after its lifetime; the bucket stays private; a non-PDF file downloads.
+**Plans:** 12 plans in 6 waves; no migration; the chat route changes only in plan 06; human checks are collected at the end of the phase (plans 07, 09, 10)
+**UI**: approved `05.5-UI-SPEC.md` (link row in the sources panel, link on the answer's Source line, notice page)
+**UI hint**: yes
+
+Plans:
+**Wave 1**
+- [ ] 05.5-01-PLAN.md — `NEXT_PUBLIC_RAG_SOURCE_LINKS` in the five config locations and the manifest, the limits file and the server reader (wave 1)
+- [ ] 05.5-02-PLAN.md — Off-identity references: today's chat sources payload and the markup of the panel, the citation entries and the answer (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 05.5-03-PLAN.md — Tracer: signed URL in the object store, the access check, `GET /api/documents/[id]/original` (wave 2)
+- [ ] 05.5-04-PLAN.md — Browser helpers: flag, link builder, Source-line rewrite, strings, availability store and hook (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 05.5-05-PLAN.md — Availability route `POST /api/documents/source-links` (wave 3)
+- [ ] 05.5-06-PLAN.md — The page of the best-ranked chunk on the chat sources payload and on the browser's source (wave 3)
+- [ ] 05.5-07-PLAN.md — The link component, row and inline variants, with the design skills (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 05.5-08-PLAN.md — Security canaries in both tenant modes: refusal matrix, expired URL, no leak (wave 4)
+- [ ] 05.5-09-PLAN.md — Link row in the document cards and the citation entries of the sources panel (wave 4)
+- [ ] 05.5-10-PLAN.md — Link on the answer's Source line and the notice page `/source-unavailable` (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 05.5-11-PLAN.md — Source links in `AGENTS.md` with its guide test (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 05.5-12-PLAN.md — Run and record the gates G-01 to G-09; the owner's live verification list (wave 6)
 ### Phase 6: Query Layer (LlamaIndex & LangChain)
 **Goal**: Follow-up, vague and compound questions retrieve as well as standalone ones under either query framework, within their latency budgets, and voice stays fast
 **Depends on**: Phase 5, Phase 5.1 (plans require Phase 5 complete and share files with Phase 5.1)
@@ -706,51 +810,51 @@ Plans:
 **Defaults note (2026-11-24, Phase 4.1 D-21)**: Phase 6 was planned while legacy was the default. Once Phase 4.1 flips the defaults (04.1-09), route-fixture tests that assert legacy output must pin `env: { RAG_PIPELINE: 'legacy' }`, and comparisons "against Phase 4" use the post-flip baselines.
 
 Plans:
-- [ ] 06-01-PLAN.md — W1: Pydantic query contracts (QueryPlan, transform outputs, RewriteGateResult) and query-params.json
-- [ ] 06-02-PLAN.md — W1: Phase 6 env switches and REDIS_URL (always secret) in the five config locations, manifest and eval pin (MCP flag pinned)
-- [ ] 06-03-PLAN.md — W1: locked rewrite gate, lexicon, protected tokens, fixture table and p99 < 1 ms benchmark
-- [ ] 06-04-PLAN.md — W1: `rag_tenant_language_shares` server-role SQL (0601) with two-tenant tests
-- [ ] 06-05-PLAN.md — W2: generated JSON Schema and Zod for the query contracts
-- [ ] 06-06-PLAN.md — W2: deterministic R2 relative-date normalization
-- [ ] 06-07-PLAN.md — W2: shared post-checks, gate-anchored time budget and prompt renderer with the mandatory suffix
-- [ ] 06-08-PLAN.md — W2: `hybrid_search_chunks` `p_include_undated` (0602), single overload, default unchanged
-- [ ] 06-09-PLAN.md — W2: semantic-cache contracts and golden cache-pair fields
-- [ ] 06-10-PLAN.md — W3: config stages and switches, query-LLM client and deterministic fake
-- [ ] 06-11-PLAN.md — W3: generated schemas for cache, golden, retrieval-params and filter contracts
-- [ ] 06-12-PLAN.md — W3: `rag_semantic_cache` table, server-role functions and same-transaction triggers (0603)
-- [ ] 06-13-PLAN.md — W4: TRACER — eval route to v2 query stage, gate, native condense, QueryPlan, variant seam, trace; layer-off parity
-- [ ] 06-14-PLAN.md — W4: router (gate + classifier per A-1) and variant limits loader
-- [ ] 06-15-PLAN.md — W4: native multi-query, HyDE and sub-question transforms
-- [ ] 06-16-PLAN.md — W4: KB language-share client (per-tenant cache) and native translator
-- [ ] 06-17-PLAN.md — W4: cache interface, key hash and deterministic bypass rules
-- [ ] 06-18-PLAN.md — W4: CI boundary rules (LangChain fence, adapter reach, zod v4, query-LLM calls, cache RPCs)
-- [ ] 06-19-PLAN.md — W5: full layer orchestration: parallel group, deadline, soft status, small talk
-- [ ] 06-20-PLAN.md — W5: variants through the Phase 4 path with caps, dense-only HyDE, one batch and one RRF
-- [ ] 06-21-PLAN.md — W5: pgvector and RedisVL cache backends behind a fail-open wrapper; RedisVL invalidation emission
-- [ ] 06-22-PLAN.md — W5: package legitimacy checkpoint, then orchestrator-only install and lock (not before 2026-12-04, `--save-exact --before`); executor verifies the lock, zod isolation CI, optional RedisVL extra (autonomous: false)
-- [ ] 06-23-PLAN.md — W6: real translator in the Phase 4 translate slot; en/it to zh cross-language retrieval
-- [ ] 06-24-PLAN.md — W6: relative-date filter end to end with undated documents kept
-- [ ] 06-25-PLAN.md — W6: sub-question coverage reservation; rerank and refusal on the standalone query
-- [ ] 06-26-PLAN.md — W6: scope-bound retrieval port and search-delegate hook
-- [ ] 06-27-PLAN.md — W6: chat and embed inputs (classification, history window, time zone, small talk)
-- [ ] 06-28-PLAN.md — W6: server-side voice profile within the voice budget; token-bound history with a two-tenant test; server-rewrite header
-- [ ] 06-29-PLAN.md — W6: eval overrides for layer, framework, transforms and cache; run configs
-- [ ] 06-30-PLAN.md — W6: RedisVL cache endpoints in the sidecar behind the shared secret
-- [ ] 06-31-PLAN.md — W7: voice-agent `VOICE_SERVER_QUERY_REWRITE` switch (default off)
-- [ ] 06-32-PLAN.md — W7: `semantic_cache` stage, config hash, vector reuse and hit short-circuit
-- [ ] 06-33-PLAN.md — W7: answer-language instruction appended in createEnhancedRAGPrompt
-- [ ] 06-34-PLAN.md — W7: report sections and report-only query and cache budgets
-- [ ] 06-35-PLAN.md — W7: LangChain adapter part 1 (condense, expand, HyDE port, fake chat model)
-- [ ] 06-38-PLAN.md — W7: golden additions (protected-code, elliptical and relative-time follow-ups, compound, cross-language, small talk) and re-baseline
-- [ ] 06-36-PLAN.md — W8: cache hits and post-groundedness stores in chat and embed (embed check-only by default)
-- [ ] 06-37-PLAN.md — W8: LangChain adapter part 2 (decompose, translate, EnsembleRetriever over the port, framework switch)
-- [ ] 06-39-PLAN.md — W8: golden cache paraphrase and near-miss pairs and re-baseline
-- [ ] 06-40-PLAN.md — W9: authenticated clear-cache admin route and the Config UI "Query layer" panel
-- [ ] 06-41-PLAN.md — W9: cache-pair run, threshold calibration and the near-miss wrong-hit gate
-- [ ] 06-42-PLAN.md — W9: two-tenant canary suite with cache and query-layer rows (both frameworks)
-- [ ] 06-43-PLAN.md — W10: framework comparison tool, fixture report and CI jobs
-- [ ] 06-44-PLAN.md — W11: phase comparison against Phase 4 (D-42 a to e)
-- [ ] 06-45-PLAN.md — W12: fold migrations into both setup files, full gates with defaults, AGENTS.md
+- [x] 06-01-PLAN.md — W1: Pydantic query contracts (QueryPlan, transform outputs, RewriteGateResult) and query-params.json
+- [x] 06-02-PLAN.md — W1: Phase 6 env switches and REDIS_URL (always secret) in the five config locations, manifest and eval pin (MCP flag pinned)
+- [x] 06-03-PLAN.md — W1: locked rewrite gate, lexicon, protected tokens, fixture table and p99 < 1 ms benchmark
+- [x] 06-04-PLAN.md — W1: `rag_tenant_language_shares` server-role SQL (0601) with two-tenant tests
+- [x] 06-05-PLAN.md — W2: generated JSON Schema and Zod for the query contracts
+- [x] 06-06-PLAN.md — W2: deterministic R2 relative-date normalization
+- [x] 06-07-PLAN.md — W2: shared post-checks, gate-anchored time budget and prompt renderer with the mandatory suffix
+- [x] 06-08-PLAN.md — W2: `hybrid_search_chunks` `p_include_undated` (0602), single overload, default unchanged
+- [x] 06-09-PLAN.md — W2: semantic-cache contracts and golden cache-pair fields
+- [x] 06-10-PLAN.md — W3: config stages and switches, query-LLM client and deterministic fake
+- [x] 06-11-PLAN.md — W3: generated schemas for cache, golden, retrieval-params and filter contracts
+- [x] 06-12-PLAN.md — W3: `rag_semantic_cache` table, server-role functions and same-transaction triggers (0603)
+- [x] 06-13-PLAN.md — W4: TRACER — eval route to v2 query stage, gate, native condense, QueryPlan, variant seam, trace; layer-off parity
+- [x] 06-14-PLAN.md — W4: router (gate + classifier per A-1) and variant limits loader
+- [x] 06-15-PLAN.md — W4: native multi-query, HyDE and sub-question transforms
+- [x] 06-16-PLAN.md — W4: KB language-share client (per-tenant cache) and native translator
+- [x] 06-17-PLAN.md — W4: cache interface, key hash and deterministic bypass rules
+- [x] 06-18-PLAN.md — W4: CI boundary rules (LangChain fence, adapter reach, zod v4, query-LLM calls, cache RPCs)
+- [x] 06-19-PLAN.md — W5: full layer orchestration: parallel group, deadline, soft status, small talk
+- [x] 06-20-PLAN.md — W5: variants through the Phase 4 path with caps, dense-only HyDE, one batch and one RRF
+- [x] 06-21-PLAN.md — W5: pgvector and RedisVL cache backends behind a fail-open wrapper; RedisVL invalidation emission
+- [x] 06-22-PLAN.md — W5: package legitimacy checkpoint, then orchestrator-only install and lock (not before 2026-12-04, `--save-exact --before`); executor verifies the lock, zod isolation CI, optional RedisVL extra (autonomous: false)
+- [x] 06-23-PLAN.md — W6: real translator in the Phase 4 translate slot; en/it to zh cross-language retrieval
+- [x] 06-24-PLAN.md — W6: relative-date filter end to end with undated documents kept
+- [x] 06-25-PLAN.md — W6: sub-question coverage reservation; rerank and refusal on the standalone query
+- [x] 06-26-PLAN.md — W6: scope-bound retrieval port and search-delegate hook
+- [x] 06-27-PLAN.md — W6: chat and embed inputs (classification, history window, time zone, small talk)
+- [x] 06-28-PLAN.md — W6: server-side voice profile within the voice budget; token-bound history with a two-tenant test; server-rewrite header
+- [x] 06-29-PLAN.md — W6: eval overrides for layer, framework, transforms and cache; run configs
+- [x] 06-30-PLAN.md — W6: RedisVL cache endpoints in the sidecar behind the shared secret
+- [x] 06-31-PLAN.md — W7: voice-agent `VOICE_SERVER_QUERY_REWRITE` switch (default off)
+- [x] 06-32-PLAN.md — W7: `semantic_cache` stage, config hash, vector reuse and hit short-circuit
+- [x] 06-33-PLAN.md — W7: answer-language instruction appended in createEnhancedRAGPrompt
+- [x] 06-34-PLAN.md — W7: report sections and report-only query and cache budgets
+- [x] 06-35-PLAN.md — W7: LangChain adapter part 1 (condense, expand, HyDE port, fake chat model)
+- [x] 06-38-PLAN.md — W7: golden additions (protected-code, elliptical and relative-time follow-ups, compound, cross-language, small talk) and re-baseline
+- [x] 06-36-PLAN.md — W8: cache hits and post-groundedness stores in chat and embed (embed check-only by default)
+- [x] 06-37-PLAN.md — W8: LangChain adapter part 2 (decompose, translate, EnsembleRetriever over the port, framework switch)
+- [x] 06-39-PLAN.md — W8: golden cache paraphrase and near-miss pairs and re-baseline
+- [x] 06-40-PLAN.md — W9: authenticated clear-cache admin route and the Config UI "Query layer" panel
+- [x] 06-41-PLAN.md — W9: cache-pair run, threshold calibration and the near-miss wrong-hit gate
+- [x] 06-42-PLAN.md — W9: two-tenant canary suite with cache and query-layer rows (both frameworks)
+- [x] 06-43-PLAN.md — W10: framework comparison tool, fixture report and CI jobs
+- [x] 06-44-PLAN.md — W11: phase comparison against Phase 4 (D-42 a to e)
+- [x] 06-45-PLAN.md — W12: fold migrations into both setup files, full gates with defaults, AGENTS.md
 - [ ] 06-46-PLAN.md — W13: live verification checkpoints (autonomous: false)
 **UI hint**: yes
 
@@ -771,26 +875,26 @@ Plans:
 **Plans**: 20 plans in 10 waves — see `phases/06.1-embedding-fine-tuning-pipeline-synthetic-queries-hard-negati/06.1-PLAN-INDEX.md`
 
 Plans:
-- [ ] 06.1-01-PLAN.md — W1: Pydantic fine-tune contracts, `eval/config/finetune.json`, optional extras (package-approval checkpoint, autonomous: false)
-- [ ] 06.1-02-PLAN.md — W2: generated JSON Schema and Zod for the fine-tune contracts
-- [ ] 06.1-03-PLAN.md — W1: consent and model registry (0651) with revocation taint, two-tenant tests
-- [ ] 06.1-04-PLAN.md — W1: `RAG_FINETUNE` and slot endpoint settings in the five config locations and the eval pin
-- [ ] 06.1-05-PLAN.md — W2: fine-tune slots `ft-a-1024`/`ft-b-1024` with HNSW, bind/clear/release, taint and evidence triggers (0652)
-- [ ] 06.1-06-PLAN.md — W2: consent-checked tenant export, document-level split, golden decontamination
-- [ ] 06.1-07-PLAN.md — W3: synthetic query generation (structured, cached, budgeted)
-- [ ] 06.1-08-PLAN.md — W4: filters (verbatim n-gram, near-duplicate, golden, answerability) and report
-- [ ] 06.1-09-PLAN.md — W5: Phase 5.1.1 `TrainingPair` import, clustering and strictest split
-- [ ] 06.1-10-PLAN.md — W3: production chunk and query vectors through `@/lib/rag` (0653), `npm run rag:finetune`
-- [ ] 06.1-11-PLAN.md — W6: hard-negative mining (vectors / sentence-transformers), guards, FN audit
-- [ ] 06.1-12-PLAN.md — W7: training kit, trainer (CachedMNRL), probes, training image and lock
-- [ ] 06.1-13-PLAN.md — W7: offline evaluation vs base and production, model card, prune
-- [ ] 06.1-14-PLAN.md — W3: OpenAI-compatible slot provider and probe check
-- [ ] 06.1-15-PLAN.md — W4: `rag:embedding ft-*` operator commands
-- [ ] 06.1-16-PLAN.md — W8: fixture pipeline end to end with leakage invariants
-- [ ] 06.1-17-PLAN.md — W5: PGlite lifecycle (bind → re-embed → gate → activate → rollback), two-tenant canary, switch-off parity
-- [ ] 06.1-20-PLAN.md — W6: scoped slots and the fine-tune binding guard on Phase 3.1.1 bindings (0654)
-- [ ] 06.1-18-PLAN.md — W9: fold migrations, baseline parity report, AGENTS.md, gates
-- [ ] 06.1-19-PLAN.md — W10: live verification checkpoints (autonomous: false)
+- [x] 06.1-01-PLAN.md — W1: Pydantic fine-tune contracts, `eval/config/finetune.json`, optional extras (package-approval checkpoint, autonomous: false)
+- [x] 06.1-02-PLAN.md — W2: generated JSON Schema and Zod for the fine-tune contracts
+- [x] 06.1-03-PLAN.md — W1: consent and model registry (0651) with revocation taint, two-tenant tests
+- [x] 06.1-04-PLAN.md — W1: `RAG_FINETUNE` and slot endpoint settings in the five config locations and the eval pin
+- [x] 06.1-05-PLAN.md — W2: fine-tune slots `ft-a-1024`/`ft-b-1024` with HNSW, bind/clear/release, taint and evidence triggers (0652)
+- [x] 06.1-06-PLAN.md — W2: consent-checked tenant export, document-level split, golden decontamination
+- [x] 06.1-07-PLAN.md — W3: synthetic query generation (structured, cached, budgeted)
+- [x] 06.1-08-PLAN.md — W4: filters (verbatim n-gram, near-duplicate, golden, answerability) and report
+- [x] 06.1-09-PLAN.md — W5: Phase 5.1.1 `TrainingPair` import, clustering and strictest split
+- [x] 06.1-10-PLAN.md — W3: production chunk and query vectors through `@/lib/rag` (0653), `npm run rag:finetune`
+- [x] 06.1-11-PLAN.md — W6: hard-negative mining (vectors / sentence-transformers), guards, FN audit
+- [x] 06.1-12-PLAN.md — W7: training kit, trainer (CachedMNRL), probes, training image and lock
+- [x] 06.1-13-PLAN.md — W7: offline evaluation vs base and production, model card, prune
+- [x] 06.1-14-PLAN.md — W3: OpenAI-compatible slot provider and probe check
+- [x] 06.1-15-PLAN.md — W4: `rag:embedding ft-*` operator commands
+- [x] 06.1-16-PLAN.md — W8: fixture pipeline end to end with leakage invariants
+- [x] 06.1-17-PLAN.md — W5: PGlite lifecycle (bind → re-embed → gate → activate → rollback), two-tenant canary, switch-off parity
+- [x] 06.1-20-PLAN.md — W6: scoped slots and the fine-tune binding guard on Phase 3.1.1 bindings (0654)
+- [x] 06.1-18-PLAN.md — W9: fold migrations, baseline parity report, AGENTS.md, gates
+- [x] 06.1-19-PLAN.md — W10: live verification checkpoints (autonomous: false)
 **UI hint**: fields only (Config UI Embedding profiles card); no new screen
 
 ### Phase 6.2: Query Layer Additions (INSERTED)
@@ -803,9 +907,9 @@ Plans:
   3. Glossary terms are enforced in translation, document translation and rewriting; short and mixed-script queries get the right language through the confidence fallback chain; the cross_lingual slice runs through the voice entry point and is gated.
   4. With `RAG_SPECULATIVE_RETRIEVAL` on, original-query retrieval starts before the transforms finish and a cache hit cancels it; with `RAG_MODEL_ROUTING=auto` and the Auto model selected, simple lookups go to the fast model; with both off, the Phase 6 order and model choice are unchanged.
   5. With `condense` forced to time out, a synthetic elliptical follow-up in zh/en/it is still retrieved through the previous-standalone-query variant and answered from the right passage; with `RAG_WHATSAPP_HISTORY` on, the same two-turn conversation over WhatsApp is condensed and answered correctly, history never crosses senders, and the reset command clears it.
-  6. With `RAG_SCOPE_GATE` on, the off-domain fixture questions in zh/en/it skip retrieval as `out_of_scope` within 5 ms (strict refuses, balanced answers without knowledge-base context and says so), `unsure` queries always retrieve, correct refusals rise and false refusals stay within the noise band; with it off nothing changes.
+  6. With `RAG_SCOPE_GATE` on, the off-domain fixture questions in zh/en/it skip retrieval as `out_of_scope` within 5 ms (strict refuses, balanced answers without knowledge-base context and says so), `unsure` queries always retrieve, correct refusals rise and false refusals stay within the noise band; with it off nothing changes. The outcome half (correct refusals rise, false refusals within the noise band) is deferred to Phase 7 (owner decision 2026-12-01; 06.2 D-44, Phase 7 A-17); `RAG_SCOPE_GATE` stays off.
 **Live verification**: Run the multi-part fixtures and real comparison questions with real LLM keys; measure the speculative-retrieval and routing latency gains.
-**Plans**: 40 plans in 14 waves (see `phases/06.2-query-layer-additions/06.2-PLAN-INDEX.md`); migrations 0980–0983; human steps in 06.2-13 (approve `fasttext-predict` and the lid.176 model), 06.2-19 (live push of 0980–0983) and 06.2-33 (live verification and native-speaker review); 06.2-25 and 06.2-31 wait for Phase 4.2, and 06.2-09 (with 23, 29, 30, 35) for Phase 5.2's GEN-08
+**Plans**: 43 plans in 16 waves (see `phases/06.2-query-layer-additions/06.2-PLAN-INDEX.md`; 06.2-41 and 06.2-42 added on 2026-11-27 after the mid-phase verification; gap plan 06.2-43 added on 2026-11-28 for the owner's revision of D-20, approved in person: a short `conversational` turn with a retrieval hit may also take the fast tier of Auto routing, routing off unchanged; 06.2-30 runs after 06.2-43); migrations 0980–0983; human steps in 06.2-13 (approve `fasttext-predict` and the lid.176 model), 06.2-19 (live push of 0980–0983), 06.2-42 (one live embedding run for the scope-gate separation, before 06.2-26) and 06.2-33 (live verification and native-speaker review); 06.2-25 and 06.2-31 wait for Phase 4.2, and 06.2-09 (with 23, 29, 30, 35) for Phase 5.2's GEN-08
 
 ### Phase 6.3: Source Deletion Sync & Purge (INSERTED)
 **Goal**: A document deleted or withdrawn at its source stops being retrieved, cited or served from cache within one sync, withdrawn content can be purged from every store, and SharePoint and OneDrive libraries can be connected
@@ -834,75 +938,81 @@ Plans:
   6. *(Removed 2026-11-24: moved to Phase 5.1.1 with EVAL-17.)*
   7. Traces carry chunk languages; online judge scores, votes and the "information not available" rate are split per language, and a fixture where one language drops while the average holds raises an alert; a new embedding profile can be activated for chosen tenants or a traffic share first and rolled back per tenant; adding a fixture language records its baseline and reprocesses only `und`, scanned and out-of-date documents; a red-team run started from the Config UI replays the growing attack corpus and opens a review case per success; the defaults record includes cost per 1,000 documents and queries.
 **Live verification**: Provision Weaviate and Qdrant (cloud or self-hosted), host the drain worker within the 60 s function limit, and run the canary suite against them; run Test-connection for each real provider; run the full regression on the real locked test split with all real keys (the ADM-02 defaults decision is final only from this live run, not from fixtures); check voice latency end to end; run the 07-50 live checks (purge, source recheck and access groups on the hosted backends, a gradual rollout and the LANG-10 alert channel end to end, a red-team run started from the Config UI).
-**Plans**: 52 plans in 18 waves (48 active; 07-22, 07-23, 07-26 and 07-29 retired 2026-11-24, superseded by Phase 5.1.1; 07-35..07-52 added 2026-11-25 for the purge outbox, forced source recheck, access-group filter, LANG-10/11, SEC-11 red team and ADM-02 cost blocks; 07-37/07-44 wait for Phase 6.3, 07-38/07-39 for Phase 4.3, 07-46 for Phase 5.3; `/gsd-ui-phase 07` must produce `07-UI-SPEC.md` before 07-48, 07-49 and 07-52) — see `phases/07-external-backends-release-defaults/07-PLAN-INDEX.md`
+**Plans**: 53 plans in 18 waves (49 active; 07-22, 07-23, 07-26 and 07-29 retired 2026-11-24, superseded by Phase 5.1.1; 07-53 added 2026-11-27 for the LEX-05 adapter clause, gap G3 of the Phase 4.4 verification: BM25 k1 and b from the configuration on Weaviate and Qdrant; 07-35..07-52 added 2026-11-25 for the purge outbox, forced source recheck, access-group filter, LANG-10/11, SEC-11 red team and ADM-02 cost blocks; 07-37/07-44 wait for Phase 6.3, 07-38/07-39 for Phase 4.3, 07-46 for Phase 5.3; `/gsd-ui-phase 07` must produce `07-UI-SPEC.md` before 07-48, 07-49 and 07-52) — see `phases/07-external-backends-release-defaults/07-PLAN-INDEX.md`
 **Incumbent defaults (2026-11-24, Phase 4.1)**: the regression and the release-defaults check (07-17, 07-25, 07-30) start from the Phase 4.1 decision `eval/decisions/04.1-retrieval-defaults.json` as the incumbent; route-fixture tests that assert legacy output pin `RAG_PIPELINE=legacy`.
+**Carried from Phase 6.2 (2026-12-01, owner decision; 06.2 D-44, 07-CONTEXT.md A-17)**: `RAG_SCOPE_GATE` (QRY-14). With the scope gate recalibrated on the real embedding profile and zh/en/it off-domain items that the similarity floor does not already refuse, correct refusals rise and false refusals stay within the noise band; until that is shown the switch stays off. No plan carries it yet.
 
 Plans:
-- [ ] 07-01-PLAN.md — Gate and install the two vector-store clients, and make the boundary check confine them to the adapter… (wave 1, autonomous: false)
-- [ ] 07-02-PLAN.md — Create the change-capture half of RET-05: the notification-only outbox, the sync-target switch table,… (wave 1)
-- [ ] 07-03-PLAN.md — Build the two pure pieces every external tenant check rests on: the lower-case tenant-key helper (A-5)… (wave 1)
-- [ ] 07-04-PLAN.md — Add the ten D-24 variables to the five config locations, the env manifest and the eval pin, and parse… (wave 1)
-- [ ] 07-05-PLAN.md — Define the Pydantic contracts the sync worker, the drain route and the backend fallback emit, and… (wave 1)
-- [ ] 07-06-PLAN.md — Prove the external-backend architecture end to end on its thinnest path first (the phase tracer), then… (wave 2)
-- [ ] 07-07-PLAN.md — Implement the Qdrant retrieval adapter, its sync store and collection setup, and run the unchanged Phase… (wave 3)
-- [ ] 07-08-PLAN.md — Implement the Weaviate retrieval adapter, its sync store and collection setup with one tenant per… (wave 3)
-- [ ] 07-09-PLAN.md — Expand the tracer's thin drain into the full sync engine: claim wrappers, a pure servable planner,… (wave 3)
-- [ ] 07-10-PLAN.md — Extend the Phase 3 D-40 embedding-profile activation gate so a profile cannot become active while an… (wave 4)
-- [ ] 07-11-PLAN.md — Build reconcile: detect and repair drift between Supabase's servable rows and each external store,… (wave 4)
-- [ ] 07-12-PLAN.md — Make the backend switch real: per-entry-point selection, index-ready checks, the pgvector fallback with… (wave 4)
-- [ ] 07-13-PLAN.md — Expose the sync engine to its three triggers: the authenticated drain route (scheduler), the… (wave 5)
-- [ ] 07-14-PLAN.md — Write the cross-tenant canary suite that runs on every backend and gates release (D-12, RET-08),… (wave 5)
-- [ ] 07-15-PLAN.md — Serve the index-compatibility warning and the sync-target switch to the Config UI through admin routes… (wave 6)
-- [ ] 07-16-PLAN.md — Run the canary and conformance suites against real Weaviate and Qdrant in CI as a release gate, and… (wave 6)
-- [ ] 07-17-PLAN.md — Define the closeout contracts in Pydantic and regenerate Zod: the defaults decision and its… (wave 7)
-- [ ] 07-18-PLAN.md — Give every managed variable the metadata the generated Config UI section needs, and make check-config… (wave 7)
-- [ ] 07-19-PLAN.md — Add the Test-connection route that checks each real provider with the app's loaded configuration (D-15). (wave 7)
-- [ ] 07-20-PLAN.md — Render every managed switch and provider in the Config UI from the manifest, with masked secrets,… (wave 8)
-- [ ] 07-21-PLAN.md — Ship the vendor data-flow inventory as data, generate its documentation, and make CI keep it complete… (wave 8)
+- [x] 07-01-PLAN.md — Gate and install the two vector-store clients, and make the boundary check confine them to the adapter… (wave 1, autonomous: false)
+- [x] 07-02-PLAN.md — Create the change-capture half of RET-05: the notification-only outbox, the sync-target switch table,… (wave 1)
+- [x] 07-03-PLAN.md — Build the two pure pieces every external tenant check rests on: the lower-case tenant-key helper (A-5)… (wave 1)
+- [x] 07-04-PLAN.md — Add the ten D-24 variables to the five config locations, the env manifest and the eval pin, and parse… (wave 1)
+- [x] 07-05-PLAN.md — Define the Pydantic contracts the sync worker, the drain route and the backend fallback emit, and… (wave 1)
+- [x] 07-06-PLAN.md — Prove the external-backend architecture end to end on its thinnest path first (the phase tracer), then… (wave 2)
+- [x] 07-07-PLAN.md — Implement the Qdrant retrieval adapter, its sync store and collection setup, and run the unchanged Phase… (wave 3)
+- [x] 07-08-PLAN.md — Implement the Weaviate retrieval adapter, its sync store and collection setup with one tenant per… (wave 3)
+- [x] 07-09-PLAN.md — Expand the tracer's thin drain into the full sync engine: claim wrappers, a pure servable planner,… (wave 3)
+- [x] 07-10-PLAN.md — Extend the Phase 3 D-40 embedding-profile activation gate so a profile cannot become active while an… (wave 4)
+- [x] 07-11-PLAN.md — Build reconcile: detect and repair drift between Supabase's servable rows and each external store,… (wave 4)
+- [x] 07-12-PLAN.md — Make the backend switch real: per-entry-point selection, index-ready checks, the pgvector fallback with… (wave 4)
+- [x] 07-13-PLAN.md — Expose the sync engine to its three triggers: the authenticated drain route (scheduler), the… (wave 5)
+- [x] 07-14-PLAN.md — Write the cross-tenant canary suite that runs on every backend and gates release (D-12, RET-08),… (wave 5)
+- [x] 07-15-PLAN.md — Serve the index-compatibility warning and the sync-target switch to the Config UI through admin routes… (wave 6)
+- [x] 07-16-PLAN.md — Run the canary and conformance suites against real Weaviate and Qdrant in CI as a release gate, and… (wave 6)
+- [x] 07-17-PLAN.md — Define the closeout contracts in Pydantic and regenerate Zod: the defaults decision and its… (wave 7)
+- [x] 07-18-PLAN.md — Give every managed variable the metadata the generated Config UI section needs, and make check-config… (wave 7)
+- [x] 07-19-PLAN.md — Add the Test-connection route that checks each real provider with the app's loaded configuration (D-15). (wave 7)
+- [x] 07-20-PLAN.md — Render every managed switch and provider in the Config UI from the manifest, with masked secrets,… (wave 8)
+- [x] 07-21-PLAN.md — Ship the vendor data-flow inventory as data, generate its documentation, and make CI keep it complete… (wave 8)
 - [ ] ~~07-22-PLAN.md~~ — **RETIRED 2026-11-24, superseded by 05.1.1-19 (Phase 5.1.1).** Was: Extend the review queue's single Python implementation to full promotion, append-only safety and… (wave 8)
 - [ ] ~~07-23-PLAN.md~~ — **RETIRED 2026-11-24, superseded by 05.1.1-12 (Phase 5.1.1).** Was: Give the review panel the chunk text it needs for evidence spans, and nothing more (D-21). (wave 8)
-- [ ] 07-24-PLAN.md — Build the regression runner's statistics and protocol: pre-registration, the decision rule, multiplicity… (wave 8)
+- [x] 07-24-PLAN.md — Build the regression runner's statistics and protocol: pre-registration, the decision rule, multiplicity… (wave 8)
 - [ ] 07-25-PLAN.md — Connect the regression runner of plan 07-24 to the eval harness for external backends, then run the full… (wave 9)
 - [ ] ~~07-26-PLAN.md~~ — **RETIRED 2026-11-24, superseded by 05.1.1-20/21 (Phase 5.1.1).** Was: Add the periodic failure report that lists new production failures by layer and category, and run it… (wave 8)
 - [ ] 07-27-PLAN.md — Write the documentation ADM-03 asks for: a RAG pipeline guide with generated switch tables, the `.env`… (wave 10)
-- [ ] 07-28-PLAN.md — Add the semantic-cache case to the cross-tenant canary suite on all three backends, for the chat, embed and voice… (wave 7)
+- [x] 07-28-PLAN.md — Add the semantic-cache case to the cross-tenant canary suite on all three backends, for the chat, embed and voice… (wave 7) — done, pending merge (exec/07-28)
 - [ ] ~~07-29-PLAN.md~~ — **RETIRED 2026-11-24, superseded by 05.1.1-17/18 (Phase 5.1.1).** Was: Let admins work the review queue in the Config UI: open a queued case, see its question, answer,… (wave 9)
 - [ ] 07-30-PLAN.md — Make CI prove that the shipped defaults equal the latest defaults decision: today's defaults while the… (wave 10)
 - [ ] 07-31-PLAN.md — Close the automated part of Phase 7: fold the Phase 7 migrations into both setup files, prove every… (wave 11)
 - [ ] 07-32-PLAN.md — Collect the three human decisions and actions Phase 7 needs before the live checks: the Vercel plan… (wave 12, autonomous: false)
 - [ ] 07-33-PLAN.md — Run the Phase 7 live verification items as explicit checkpoints, then apply the shipped defaults from… (wave 13, autonomous: false)
-- [ ] 07-34-PLAN.md — Extend the cross-tenant canary suite to the voice and embed entry points on pgvector, Weaviate and Qdrant,… (wave 6)
+- [x] 07-34-PLAN.md — Extend the cross-tenant canary suite to the voice and embed entry points on pgvector, Weaviate and Qdrant,… (wave 6) — done, pending merge (exec/07-28)
+- [x] 07-53-PLAN.md — Make the Weaviate and Qdrant adapters score with the BM25 k1 and b of the configuration (LEX-05), record the pair on each collection, refuse a mismatched index until it is rebuilt,… (wave 7) — done, pending merge (train 41)
 **UI hint**: yes
 
 ## Progress
 
+**Sync 2026-12-01 (train 59):** "Plans Complete" counts plans whose `*-SUMMARY.md` exists on `origin/main` (3330cc6d, train 58), against the PLAN.md files on main (878 plans, 847 with a SUMMARY). No missing plan has a SUMMARY on any `exec/*`, `verify/*` or `quick/*` branch, so nothing is listed as done pending merge. A SUMMARY proves the executor finished, not that live checks passed; open live checks and holds are in STATE.md Blockers. Plan checkboxes were not resynced in this pass.
+
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2.1 → 4 → 4.1 → 4.1.1 → 4.2 → 4.3 → 4.4 → 5 → 5.1 → 5.1.1 → 5.2 → 5.2.1 → 5.3 → 6 → 6.1 → 6.2 → 6.3 → 7. Phase 6 depends on Phase 5 (its plans build on Phase 5 contracts) and runs after Phase 5.1, which touches the same files. Phase 7's backend and sync work needs only Phases 3 and 4; its regression and closeout need Phases 5 and 6. Inserted 2026-11-24: 3.1.1 follows 3.1 (and needs Phase 4's v2 search on trunk); 4.1 follows Phase 4's automated close (04-42) and flips the retrieval defaults that every later phase runs on; 4.1.1 follows 4.1; 5.1.1 follows 5.1 (plan 05.1.1-24 also needs 4.1.1), takes over EVAL-17 from Phase 7, and Phase 6 plans sharing its files depend on 05.1.1-22; 6.1 needs Phases 6, 3.1.1 and 5.1.1. Phases 3.2, 4.2, 5.2 and 6.2 were inserted on 2026-11-25 so that no plan of a phase already executing changes, 3.2.1 (BGE-M3, split from 3.2 on 2026-11-25) follows 3.2 and needs 3.1.1, and later phases do not wait for it; 5.3 (evaluation gates and online monitoring) follows 5.2 without holding up Phase 6; 6.3 (source deletion sync and purge) follows 6.2, and Phase 7's outbox must carry its purges; 3.3 (templated collections, inserted 2026-11-26) is numbered with the ingestion phases but runs by plan gates: its cleaning, section-rule and attribute-storage plans need only trunk and plan 04.2-14, its identifier feed, quantity wiring and attribute filter wait for plans of Phases 4.2 and 4.1.1, and no other phase waits for it; Phase 7 had 2 of 34 plans executed and gains requirements through a plan revision. 4.4 (true BM25 lexical scoring, inserted 2026-11-26) needs only Phases 4 and 4.2 on trunk and waits for no later phase; it does not redefine `hybrid_search_chunks`. Phase 6 depends on Phase 5 (its plans build on Phase 5 contracts) and runs after Phase 5.1, which touches the same files. Phase 7's backend and sync work needs only Phases 3 and 4; its regression and closeout need Phases 5 and 6.
+Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2.1 → 4 → 4.1 → 4.1.1 → 4.2 → 4.3 → 4.4 → 5 → 5.1 → 5.1.1 → 5.2 → 5.2.1 → 5.3 → 5.4 → 6 → 6.1 → 6.2 → 6.3 → 7. Phase 6 depends on Phase 5 (its plans build on Phase 5 contracts) and runs after Phase 5.1, which touches the same files. Phase 7's backend and sync work needs only Phases 3 and 4; its regression and closeout need Phases 5 and 6. 5.4 (prompt-injection defense layer 2, inserted 2026-11-28 after the two red-team runs of that day) needs Phases 5.1, 3.2, 5.2, 5.1.1 and the Phase 7 red-team plans 07-40, 07-42 and 07-45, all on main; no other phase waits for it except Phase 7's regression and defaults decision, which read its decision record. Inserted 2026-11-24: 3.1.1 follows 3.1 (and needs Phase 4's v2 search on trunk); 4.1 follows Phase 4's automated close (04-42) and flips the retrieval defaults that every later phase runs on; 4.1.1 follows 4.1; 5.1.1 follows 5.1 (plan 05.1.1-24 also needs 4.1.1), takes over EVAL-17 from Phase 7, and Phase 6 plans sharing its files depend on 05.1.1-22; 6.1 needs Phases 6, 3.1.1 and 5.1.1. Phases 3.2, 4.2, 5.2 and 6.2 were inserted on 2026-11-25 so that no plan of a phase already executing changes, 3.2.1 (BGE-M3, split from 3.2 on 2026-11-25) follows 3.2 and needs 3.1.1, and later phases do not wait for it; 5.3 (evaluation gates and online monitoring) follows 5.2 without holding up Phase 6; 6.3 (source deletion sync and purge) follows 6.2, and Phase 7's outbox must carry its purges; 3.3 (templated collections, inserted 2026-11-26) is numbered with the ingestion phases but runs by plan gates: its cleaning, section-rule and attribute-storage plans need only trunk and plan 04.2-14, its identifier feed, quantity wiring and attribute filter wait for plans of Phases 4.2 and 4.1.1, and no other phase waits for it; Phase 7 had 2 of 34 plans executed and gains requirements through a plan revision. 4.4 (true BM25 lexical scoring, inserted 2026-11-26) needs only Phases 4 and 4.2 on trunk and waits for no later phase; it does not redefine `hybrid_search_chunks`. Phase 6 depends on Phase 5 (its plans build on Phase 5 contracts) and runs after Phase 5.1, which touches the same files. Phase 7's backend and sync work needs only Phases 3 and 4; its regression and closeout need Phases 5 and 6.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Evaluation Harness & Baseline | 22/22 | Executed (verification pending) | - |
-| 2. Unified Retrieval Pipeline & Tenant Scope | 36/36 | Complete (live checks pending) | 2026-11-24 |
-| 3. Unified Ingestion & Embedding Profiles | 53/53 (55 summaries incl. gap plans) | Executed (verification pending) | - |
-| 3.1. Tiered Parsing, Incremental Queue & Bulk Backfill (INSERTED) | 54/55 | In Progress (live checks) | - |
-| 3.1.1. Domain Embedding Model Candidates & Per-Doc-Type Selection (INSERTED) | 0/16 | Planned (plan-check PASS) | - |
-| 3.2. Language Support & Ingestion Hardening (INSERTED) | 0/65 | Planned | - |
-| 3.2.1. BGE-M3 Open-Source Fallback Embedding (INSERTED) | 0/5 | Planned (needs 3.1.1) | - |
-| 3.3. Templated-Collection Ingestion (INSERTED) | 0/26 | Planned (plan-check PASS) | - |
-| 4. Hybrid Retrieval, Reranking & Calibrated Refusal | 46/47 | In Progress (04-43 live calibration) | - |
-| 4.1. Hybrid Retrieval & Rerank On by Default (INSERTED) | 8/17 | Gate not passed (04.1-07); gap closure 04.1-14 to 04.1-17 planned 2026-11-25 | - |
-| 4.1.1. Domain Terminology Dictionary (INSERTED) | 0/18 | Planned (plan-check PASS, revised 2026-11-25) | - |
-| 4.2. Retrieval Tuning Additions (INSERTED) | 0/39 | Planned (plan-check PASS) | - |
-| 4.3. Document Access Groups (INSERTED) | 0/38 | Planned (plan-check PASS) | - |
-| 4.4. True BM25 Lexical Scoring (INSERTED) | 0/15 | Planned (plan-check PASS) | - |
-| 5. Verified Citations & Groundedness | 18/26 | In Progress | - |
-| 5.1. Prompt Injection Defense (INSERTED) | 10/25 | In Progress | - |
-| 5.1.1. Feedback Loop & Real Domain Test Set (INSERTED) | 0/25 | Planned (plan-check PASS) | - |
-| 5.2. Grounded Answers & Output Safety (INSERTED) | 0/40 | Planned (plan-check PASS) | - |
-| 5.2.1. Calculation Tool & Prompt Budget (INSERTED) | 0/26 | Planned (plan-check PASS) | - |
-| 5.3. Evaluation Gates & Online Monitoring (INSERTED) | 0/52 | Planned (plan-check PASS) | - |
-| 6. Query Layer (LlamaIndex & LangChain) | 12/46 | In Progress | - |
-| 6.1. Embedding Fine-tuning Pipeline (INSERTED) | 0/20 | Planned (plan-check PASS) | - |
-| 6.2. Query Layer Additions (INSERTED) | 0/40 | Planned (plan-check PASS) | - |
-| 6.3. Source Deletion Sync & Purge (INSERTED) | 0/29 | Planned (plan-check PASS) | - |
-| 7. External Backends & Release Defaults | 2/52 | In Progress (revision 4 planned 2026-11-25; UI-SPEC pending for 07-48, 07-49, 07-52) | - |
+| 1. Evaluation Harness & Baseline | 22/22 | Executed on main (verification pending) | - |
+| 2. Unified Retrieval Pipeline & Tenant Scope | 36/36 | Executed on main (live checks pending) | 2026-11-24 |
+| 3. Unified Ingestion & Embedding Profiles | 53/53 (+5 summaries with no PLAN.md at HEAD) | 03-48 follow-ups closed by evidence (quick/plan-reconcile, train 60) | - |
+| 3.1. Tiered Parsing, Incremental Queue & Bulk Backfill (INSERTED) | 55/55 (+1 summaries with no PLAN.md at HEAD) | Executed on main (03.1-53 partial and 03.1-54 blocked: live checks deferred to pre-production) | - |
+| 3.1.1. Domain Embedding Model Candidates & Per-Doc-Type Selection (INSERTED) | 15/16 | In Progress — 1 without SUMMARY (03.1.1-15) | - |
+| 3.2. Language Support & Ingestion Hardening (INSERTED) | 65/65 | Executed on main | - |
+| 3.2.1. BGE-M3 Open-Source Fallback Embedding (INSERTED) | 5/5 (+1 summaries with no PLAN.md at HEAD) | Executed on main | - |
+| 3.3. Templated-Collection Ingestion (INSERTED) | 25/26 | In Progress — 1 without SUMMARY (03.3-26) | - |
+| 4. Hybrid Retrieval, Reranking & Calibrated Refusal | 47/47 | Executed on main (04-43 live calibration open (human)) | - |
+| 4.1. Hybrid Retrieval & Rerank On by Default (INSERTED) | 18/18 | Closed: not flipped (owner 2026-11-26, D-29); legacy stays the default; follow-up 04.1-18 executed; live checks open | - |
+| 4.1.1. Domain Terminology Dictionary (INSERTED) | 18/18 | Executed on main | - |
+| 4.2. Retrieval Tuning Additions (INSERTED) | 40/40 | Executed on main | - |
+| 4.3. Document Access Groups (INSERTED) | 37/38 | In Progress — 1 without SUMMARY (04.3-54); 04.3-53 closed by evidence 2026-11-28 (exec/close-done-live) | - |
+| 4.4. True BM25 Lexical Scoring (INSERTED) | 25/26 | In Progress — 1 without SUMMARY (04.4-15) | - |
+| 5. Verified Citations & Groundedness | 26/26 | Executed on main (05-26 partial (live keys pending)) | - |
+| 5.1. Prompt Injection Defense (INSERTED) | 25/25 | Executed on main (05.1-18 and 05.1-25 skipped by owner) | - |
+| 5.1.1. Feedback Loop & Real Domain Test Set (INSERTED) | 25/25 | Executed on main (05.1.1-23 halted (real domain set, human)) | - |
+| 5.2. Grounded Answers & Output Safety (INSERTED) | 39/40 | In Progress — 1 without SUMMARY (05.2-40); 05.2-39 closed by evidence 2026-11-28 (exec/close-done-live) | - |
+| 5.2.1. Calculation Tool & Prompt Budget (INSERTED) | 26/27 | In Progress — 1 without SUMMARY (05.2.1-25) | - |
+| 5.3. Evaluation Gates & Online Monitoring (INSERTED) | 50/69 | In Progress — 19 without SUMMARY (05.3-49, 50, 53..59; carry-forward plans 60..69 checked, train 60) | - |
+| 5.4. Prompt Injection Defense Layer 2 (INSERTED) | 0/37 | Planned (inserted 2026-11-28; plans on plan/injection-defense-layer2, merged in train 60) | - |
+| 5.5. Source links: open the cited file at its page (INSERTED) | 12/12 | Executed on main (train 58, PR #168); owner live checks open (`05.5-GATES.md`) | - |
+| 6. Query Layer (LlamaIndex & LangChain) | 45/46 | In Progress — 1 without SUMMARY (06-46) | - |
+| 6.1. Embedding Fine-tuning Pipeline (INSERTED) | 20/20 | Executed on main | - |
+| 6.2. Query Layer Additions (INSERTED) | 47/48 | In Progress — 1 without SUMMARY (06.2-33); 06.2-13 in train 60 | - |
+| 6.3. Source Deletion Sync & Purge (INSERTED) | 27/29 | In Progress — 2 without SUMMARY (06.3-25, 06.3-26); 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |
+| 7. External Backends & Release Defaults | 53/56 | In Progress — 3 without SUMMARY (07-32, 33, 50); 07-22, 23, 26, 29 retired and 07-56 closed (quick/plan-reconcile, train 60) | - |

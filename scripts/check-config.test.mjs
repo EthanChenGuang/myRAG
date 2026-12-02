@@ -1162,10 +1162,14 @@ test('the D-11 true list is RAG-affecting and the extra names are listed', () =>
   assert.deepEqual([...(manifest.ragAffectingExtra ?? [])].sort(), D11_EXTRA);
 });
 
-test('LANGFUSE_*, the six Phase 5.3 switches and the log and feedback switches are not RAG-affecting (D-11)', () => {
+// W-1 (05.3-SECURITY, quick-53): RAG_CONFIG_GATE is RAG-affecting, so lowering it is a recorded change that needs a reason.
+const W1_GATE = 'RAG_CONFIG_GATE';
+
+test('LANGFUSE_*, the Phase 5.3 switches other than RAG_CONFIG_GATE and the log and feedback switches are not RAG-affecting (D-11, W-1)', () => {
   const manifest = realManifest();
+  assert.equal(manifest.vars.find((entry) => entry.name === W1_GATE)?.ragAffecting, true);
   const falseNames = [
-    ...PHASE53_SWITCHES,
+    ...PHASE53_SWITCHES.filter((name) => name !== W1_GATE),
     'RAG_RETRIEVAL_LOG',
     'RAG_ANSWER_FEEDBACK',
     'RAG_REFUSAL_FEEDBACK',
@@ -1190,7 +1194,7 @@ test('the committed generated list equals the true entries plus ragAffectingExtr
   const generated = JSON.parse(fs.readFileSync(path.join(REPO, GENERATED), 'utf8'));
   assert.deepEqual(generated.names, expected);
   assert.ok(generated.names.includes('RAG_BEHAVIOR_MODE'));
-  for (const name of PHASE53_SWITCHES) assert.equal(generated.names.includes(name), false, name);
+  for (const name of PHASE53_SWITCHES) assert.equal(generated.names.includes(name), name === W1_GATE, name);
 });
 
 test('fails with a manifest violation when a RAG_* entry omits ragAffecting', () => {
@@ -1650,6 +1654,55 @@ test('vendor inventory: every managed url and secret provider of the real reposi
   try {
     const { out } = run(root);
     assert.doesNotMatch(out, /has no vendor data-flow entry/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+// Plan 07-45: the two revision-4 switches (LANG-11 rollouts, OBS-03 language confidence).
+const REVISION4 = {
+  RAG_ROLLOUTS: { type: 'bool', default: 'false', options: undefined },
+  RAG_LANG_CONFIDENCE: { type: 'enum', default: 'mapped', options: ['mapped', 'calibrated'] },
+};
+
+test('revision 4: both switches are managed with D-14 metadata and today-preserving defaults', () => {
+  const vars = new Map(JSON.parse(fs.readFileSync(path.join(REPO, MANIFEST), 'utf8')).vars.map((v) => [v.name, v]));
+  for (const [name, want] of Object.entries(REVISION4)) {
+    const entry = vars.get(name);
+    assert.ok(entry, `${name} in the manifest`);
+    assert.equal(entry.status, 'managed', name);
+    assert.deepEqual(entry.knownGaps, [], name);
+    assert.equal(entry.group, 'data', name);
+    assert.ok(entry.label, name);
+    assert.equal(entry.type, want.type, name);
+    assert.equal(entry.default, want.default, name);
+    assert.deepEqual(entry.options, want.options, name);
+    assert.deepEqual(entry.requires, [], name);
+  }
+  const server = fs.readFileSync(path.join(REPO, 'scripts/config-server.js'), 'utf8');
+  for (const name of Object.keys(REVISION4)) {
+    assert.ok(server.split(name).length - 1 >= 3, `${name} in the three config-server templates`);
+    for (const relative of ['scripts/init-env.js', 'src/lib/env.ts']) {
+      assert.ok(fs.readFileSync(path.join(REPO, relative), 'utf8').includes(name), `${name} in ${relative}`);
+    }
+  }
+  const initEnv = fs.readFileSync(path.join(REPO, 'scripts/init-env.js'), 'utf8');
+  assert.match(initEnv, /^RAG_ROLLOUTS=false$/m);
+  assert.match(initEnv, /^RAG_LANG_CONFIDENCE=mapped$/m);
+});
+
+test('revision 4: dropping the options of RAG_LANG_CONFIDENCE reports exactly that entry', () => {
+  const root = copyRealTree();
+  try {
+    editManifest(root, (manifest) => {
+      delete manifest.vars.find((v) => v.name === 'RAG_LANG_CONFIDENCE').options;
+    });
+    const { code, out } = run(root);
+    assert.equal(code, 1, out);
+    const violations = out.split('\n').filter((line) => /^[A-Z_]+ \[/.test(line) || /^- \[/.test(line));
+    assert.ok(violations.length > 0, out);
+    for (const line of violations) assert.match(line, /^RAG_LANG_CONFIDENCE \[/, out);
+    assert.ok(violations.some((line) => line.startsWith('RAG_LANG_CONFIDENCE [manifest] enum metadata needs options')), out);
   } finally {
     cleanup(root);
   }

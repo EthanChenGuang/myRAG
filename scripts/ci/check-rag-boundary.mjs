@@ -161,6 +161,8 @@ const BACKFILL_RPC_RE = new RegExp(
 const TERMINOLOGY_DIR = 'src/lib/rag/terminology/';
 const TERMINOLOGY_RPC_RE = /\.rpc\s*\(\s*(['"`])rag_term_/g;
 const TERMINOLOGY_TABLE_RE = new RegExp(String.raw`\.from\s*(?:<[^>()]*>)?\s*\(\s*(['"\`])rag_term_`, 'g');
+// W-3: a rag_term_* name held in a string constant (const X = 'rag_term_...', an object value) and passed to .rpc(X) or .from(X) later.
+const TERMINOLOGY_NAME_RE = /(['"`])rag_term_[A-Za-z0-9_]*\1/g;
 
 const inSrc = (rel) => rel.startsWith('src/');
 // D-16: the deterministic lookup RPCs run only inside the pipeline, and the lookup module never builds SQL or reaches a model.
@@ -189,6 +191,33 @@ const ACCESS_ADMIN_RPC_RE = new RegExp(
   'g',
 );
 const ACCESS_REQUIRE_RE = new RegExp(String.raw`\{[^}]*\b(?:${ACCESS_SCOPE_BINDINGS.join('|')})\b[^}]*\}\s*=\s*(?:await\s+)?(?:require|import)\s*\(`, 'g');
+
+// D-15: content tables are read outside src/lib/rag/ only in reviewed files. Each entry says why the read is safe: it applies the caller's
+// access, it writes, it is an admin or operator tool, or it is service code that returns no content to a caller.
+export const CONTENT_TABLES = ['documents', 'document_chunks', 'document_parents'];
+export const CONTENT_TABLE_READERS = [
+  { path: 'src/app/api/documents/route.ts', reason: 'filters by access: overlaps on the caller keys, restricted flag, audience for access admins' },
+  { path: 'src/app/api/documents/[id]/route.ts', reason: 'filters by access: a hidden id reads like an unknown id' },
+  { path: 'src/app/api/images/route.ts', reason: 'filters by access: hidden image documents left out, hidden id is not found' },
+  { path: 'src/app/api/scrapers/status/route.ts', reason: 'filters by access: a hidden scraped page reads as not scraped' },
+  { path: 'src/lib/document-chunk-counts.ts', reason: 'counts only: current ready chunk counts for document ids the documents and scraper status routes already scoped by tenant and access (1017 fallback)' },
+  { path: 'src/app/api/rag/ingest/_lib/access.ts', reason: 'filters by access: label and uploader of one document for the ingest status routes' },
+  { path: 'src/lib/chat-share-access.ts', reason: 'filters by access: labels of cited documents for the share refusal and the shared-view check' },
+  { path: 'src/lib/answers/read.ts', reason: 'session client, so documents RLS applies; returns only current/unavailable per cited id, no content' },
+  { path: 'src/app/api/process-document/route.ts', reason: 'writer: legacy document and chunk inserts (LEGACY_WRITERS)' },
+  { path: 'src/app/api/ai-to-rag/route.ts', reason: 'writer: legacy document and chunk inserts (LEGACY_WRITERS)' },
+  { path: 'src/lib/supabase.ts', reason: 'writer: legacy storeDocument insert and its rollback delete (LEGACY_WRITERS)' },
+  { path: 'src/lib/nango/sync-manager.ts', reason: 'service code: connector sync bookkeeping and deletes by id; returns no content to a caller' },
+  { path: 'src/lib/nango/source-deletions.ts', reason: 'service code: source deletions by connector identity inside the owner tenant (moved from sync-manager.ts); returns no content to a caller' },
+  { path: 'scripts/rag/check-url-metadata.js', reason: 'operator tool: service-role diagnostics run by an operator' },
+];
+const CONTENT_TABLE_RE = new RegExp(String.raw`\.from\s*(?:<[^>()]*>)?\s*\(\s*(['"\`])(?:${CONTENT_TABLES.join('|')})\1`, 'g');
+const contentReadApplies = (rel) => inSrcOrScripts(rel) && outsideRag(rel) && !CONTENT_TABLE_READERS.some((entry) => entry.path === rel);
+
+// D-05, A-14: a caller outside the pipeline that runs retrieval must resolve the scope for access first.
+const RUN_RETRIEVAL_CALL_RE = /\brunRetrieval\s*\(/g;
+const RESOLVE_ACCESS_CALL_RE = /\bresolveAccessScope\s*\(/;
+const runRetrievalApplies = (rel) => inSrc(rel) && outsideRag(rel);
 
 export const TABLE_LOOKUP_MODULE = 'src/lib/rag/retrieval/table-lookup.ts';
 const TABLE_LOOKUP_RPC_RE = new RegExp(String.raw`\.rpc\s*\(\s*(['"\`])(?:${TABLE_LOOKUP_RPCS.join('|')})\1`, 'g');
@@ -402,6 +431,66 @@ const inLangchainDir = (rel) => rel.startsWith(LANGCHAIN_DIR);
 const outsideSelfTests = (rel) => !rel.startsWith(SELF_TEST_DIR);
 const everywhere = () => true;
 
+const PURGE_CLIENT = 'src/lib/rag/ingest/purge.ts';
+// rag_purge_retrieval_log is the retrieval-log retention job (src/lib/rag/feedback-loop/purge.ts), not a lineage purge.
+const PURGE_RPC_RE = /\.rpc\s*\(\s*(['"`])rag_purge_(?!retrieval_log\1)/g;
+const EVAL_HARNESS_DIR = 'eval/harness';
+// A relative spec is resolved against the importing file; any other spec names the directory as written.
+function reachesEvalHarness(rel, spec) {
+  const target = spec.startsWith('.') ? path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec)) : spec.replace(/^\/+/, '');
+  if (spec.startsWith('.')) return target === EVAL_HARNESS_DIR || target.startsWith(`${EVAL_HARNESS_DIR}/`);
+  return new RegExp(`(?:^|/)${EVAL_HARNESS_DIR}(?:/|$)`).test(target);
+}
+
+// D-30: scope-gate SQL (rag_scope_* functions and tables) and centroid loading stay inside src/lib/rag/. rag_scope_token is the voice
+// room-metadata key of the signed scope token (Phase 4.3), not a scope-gate object.
+const BOUNDARY_SCRIPT = 'scripts/ci/check-rag-boundary.mjs';
+export const SCOPE_GATE_LOADERS = ['getCentroidSnapshot', 'refreshCentroidSnapshot', 'rebuildScopeCentroids'];
+const SCOPE_GATE_NAME_RE = /(['"`])rag_scope_(?!token\1)[A-Za-z0-9_]*\1/g;
+const SCOPE_GATE_LOADER_RE = new RegExp(String.raw`\b(?:${SCOPE_GATE_LOADERS.join('|')})\b`, 'g');
+
+// D-30: model routing and WhatsApp history decide from the turn alone; neither reaches retrieval, a search backend or an embedder.
+export const MODEL_ROUTING_PREFIX = 'src/lib/rag/generation/model-rout';
+export const WHATSAPP_HISTORY_PREFIX = 'src/lib/whatsapp/history';
+export const RETRIEVAL_MODULES = [
+  'src/lib/rag/pipeline',
+  'src/lib/rag/backend/',
+  'src/lib/rag/retrieval/',
+  'src/lib/rag/v2/',
+  'src/lib/rag/embeddings/',
+  'src/lib/rag/rerank/',
+  'src/lib/rag/lexical/',
+  'src/lib/rag/fusion/',
+  'src/lib/rag/sync/',
+  'src/lib/document-processor',
+];
+export const RETRIEVAL_BINDINGS = ['runRetrieval', 'runStage', 'embedText', 'embedBatch', 'getQueryEmbedding', 'searchSimilarChunks'];
+const RETRIEVAL_CALL_RE = /\.embeddings\s*\.\s*create\s*\(|\.rpc\s*\(\s*(['"`])(?:match_|hybrid_|search_chunks|rag_bm25_)/g;
+
+function reachesRetrievalModule(rel, spec) {
+  const resolved = resolveSpec(rel, spec);
+  if (resolved === null) return false;
+  const base = specBase(resolved).replace(/\/index$/, '');
+  return RETRIEVAL_MODULES.some((m) => (m.endsWith('/') ? `${base}/`.startsWith(m) : base === m));
+}
+
+function findRetrievalReach(text, rel) {
+  const out = importMatches(text, (imp) => {
+    if (VECTOR_STORE_PACKAGES.some((p) => imp.spec === p || imp.spec.startsWith(`${p}/`))) return imp.spec;
+    if (VECTOR_OR_RERANK_PACKAGES.some((p) => imp.spec === p || imp.spec.startsWith(`${p}/`))) return imp.spec;
+    if (reachesRetrievalModule(rel, imp.spec)) return `retrieval module ${imp.spec}`;
+    if (imp.kind === 'from' && !imp.typeOnly) {
+      const named = clauseNames(imp.clause).filter((n) => RETRIEVAL_BINDINGS.includes(n));
+      if (named.length > 0) return `${named.join(', ')} from ${imp.spec}`;
+    }
+    return null;
+  });
+  const requireRe = new RegExp(String.raw`\{[^}]*\b(?:${RETRIEVAL_BINDINGS.join('|')})\b[^}]*\}\s*=\s*(?:await\s+)?(?:require|import)\s*\(`, 'g');
+  out.push(...regexMatches(requireRe, text));
+  out.push(...regexMatches(RETRIEVAL_CALL_RE, text));
+  return out;
+}
+
 export const RULES = [
   {
     id: 'embeddings-call',
@@ -420,6 +509,18 @@ export const RULES = [
     description: 'fine-tune vector export RPC (rag_finetune_export_vectors) called outside the pipeline',
     appliesTo: outsideRag,
     find: (text) => regexMatches(/\.rpc\s*\(\s*(['"`])rag_finetune_export_vectors\1/g, text),
+  },
+  {
+    id: 'source-recheck-rpc',
+    description: 'source recheck RPC (rag_source_recheck) called outside the pipeline',
+    appliesTo: outsideRag,
+    find: (text) => regexMatches(/\.rpc\s*\(\s*(['"`])rag_source_recheck\1/g, text),
+  },
+  {
+    id: 'purge-rpc',
+    description: 'purge RPC (rag_purge_*) called outside src/lib/rag/ingest/purge.ts (D-11)',
+    appliesTo: (rel) => rel !== PURGE_CLIENT,
+    find: (text) => regexMatches(PURGE_RPC_RE, text),
   },
   {
     id: 'voice-agent-rpc',
@@ -516,6 +617,18 @@ export const RULES = [
     find: (text) => regexMatches(ACCESS_ADMIN_RPC_RE, text),
   },
   {
+    id: 'content-table-read',
+    description: 'documents, document_chunks or document_parents read outside src/lib/rag/ in a file not on CONTENT_TABLE_READERS (D-15)',
+    appliesTo: contentReadApplies,
+    find: (text) => regexMatches(CONTENT_TABLE_RE, text),
+  },
+  {
+    id: 'run-retrieval-access',
+    description: 'runRetrieval called outside src/lib/rag/ in a file that never calls resolveAccessScope (D-05, A-14)',
+    appliesTo: runRetrievalApplies,
+    find: (text) => (RESOLVE_ACCESS_CALL_RE.test(text) ? [] : regexMatches(RUN_RETRIEVAL_CALL_RE, text)),
+  },
+  {
     id: 'chunk-writer',
     description: 'document_chunks written (insert, update, upsert) outside src/lib/rag/ingest/',
     appliesTo: writerRuleApplies('chunk-writer'),
@@ -576,9 +689,14 @@ export const RULES = [
   },
   {
     id: 'terminology-rpc',
-    description: 'rag_term_* RPC call or table access under src/ outside src/lib/rag/terminology/ (read through getTerminologyLexicon)',
+    description:
+      'rag_term_* RPC call, table access or rag_term_* name in a string constant under src/ outside src/lib/rag/terminology/ (read through getTerminologyLexicon)',
     appliesTo: outsideTerminologyDir,
-    find: (text) => [...regexMatches(TERMINOLOGY_RPC_RE, text), ...regexMatches(TERMINOLOGY_TABLE_RE, text)],
+    find: (text) => [
+      ...regexMatches(TERMINOLOGY_RPC_RE, text),
+      ...regexMatches(TERMINOLOGY_TABLE_RE, text),
+      ...regexMatches(TERMINOLOGY_NAME_RE, text),
+    ],
   },
   {
     id: 'table-lookup-rpc',
@@ -632,6 +750,30 @@ export const RULES = [
     description: 'query-LLM client imported outside src/lib/rag/query/ and deps.ts, or an ai generate/stream call in src/lib/rag/query/ outside llm.ts (D-13)',
     appliesTo: everywhere,
     find: findQueryLlmCall,
+  },
+  {
+    id: 'eval-harness-import',
+    description: 'src/ must not import eval/harness (the eval harness and its fakes stay out of the app bundle)',
+    appliesTo: inSrc,
+    find: (text, rel) => importMatches(text, ({ spec }) => (reachesEvalHarness(rel, spec) ? spec : null)),
+  },
+  {
+    id: 'scope-gate-reach',
+    description: 'scope-gate SQL name (rag_scope_*) or centroid loading outside src/lib/rag/ (go through the @/lib/rag scope-gate API, D-30)',
+    appliesTo: (rel) => outsideRag(rel) && rel !== BOUNDARY_SCRIPT,
+    find: (text) => [...regexMatches(SCOPE_GATE_NAME_RE, text), ...regexMatches(SCOPE_GATE_LOADER_RE, text)],
+  },
+  {
+    id: 'model-routing-retrieval',
+    description: 'model-routing code imports retrieval, a search backend or an embedder (routing decides from the query plan only, D-30)',
+    appliesTo: (rel) => rel.startsWith(MODEL_ROUTING_PREFIX),
+    find: findRetrievalReach,
+  },
+  {
+    id: 'whatsapp-history-retrieval',
+    description: 'WhatsApp history code calls embeddings or search directly (use buildHistoryWindow from @/lib/rag, D-30)',
+    appliesTo: (rel) => rel.startsWith(WHATSAPP_HISTORY_PREFIX),
+    find: findRetrievalReach,
   },
   {
     id: 'zod-v4',

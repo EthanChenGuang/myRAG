@@ -67,9 +67,14 @@ MiningReason = Literal[
     "zero_results",
     "low_score",
     "no_source_opened",
+    "claim_unsupported",
+    "calc_mismatch",
+    "calc_unverified",
 ]
 # Phase 5.2 D-55: reasons written by the answer checks and by rag_enqueue_review_item (0944); never produced by weekly mining alone.
 CheckReviewReason = Literal["claim_unsupported", "output_guard", "version_conflict"]
+# Phase 5.2.1 calculation check (0950): reasons the answer check writes on rag_answer_records and mining (0984) carries into review items.
+CalcReviewReason = Literal["calc_mismatch", "calc_unverified"]
 ReviewItemReason = Literal[
     "feedback_negative",
     "refusal_disputed",
@@ -81,6 +86,8 @@ ReviewItemReason = Literal[
     "representative",
     "re_review",
 ]
+# Every reason a review item can carry; the golden export line uses the same union (plan 05.2.1-27).
+ReviewItemAnyReason = ReviewItemReason | CheckReviewReason | CalcReviewReason
 ReviewItemSource = Literal["representative", "pilot", "drift_fill", "historical"]
 ReviewSource = ReviewItemSource
 ReviewItemStatus = Literal["open", "labelled", "skipped", "exported"]
@@ -166,6 +173,13 @@ class RetrievalLogEntry(_LanguageSnapshot):
     source_opened_count: int = Field(default=0, ge=0, le=20)
     topk_redundancy: float | None = Field(
         default=None, ge=0, le=1, exclude_if=lambda value: value is None, json_schema_extra=omit_none_schema
+    )
+    # RET-14 (Phase 6.3): the source recheck's checked and dropped candidate counts, set only when the recheck completed.
+    source_rechecked: int | None = Field(
+        default=None, ge=0, exclude_if=lambda value: value is None, json_schema_extra=omit_none_schema
+    )
+    stale_index_drop: int | None = Field(
+        default=None, ge=0, exclude_if=lambda value: value is None, json_schema_extra=omit_none_schema
     )
     created_at: Timestamp | None = None
 
@@ -291,7 +305,7 @@ class ReviewItem(_LanguageSnapshot):
     outcome: LogOutcome
     candidates: list[RetrievalLogCandidate] = Field(default_factory=list, max_length=MAX_LOG_CANDIDATES)
     retrieval_config_hash: str | None = Field(default=None, max_length=128)
-    reasons: list[ReviewItemReason | CheckReviewReason] = _unique(default_factory=list)
+    reasons: list[ReviewItemAnyReason] = _unique(default_factory=list)
     source: ReviewItemSource | None = None
     occurrences: int = Field(default=1, ge=1)
     tags: list[ReviewTag] = Field(default_factory=list)
@@ -315,6 +329,47 @@ class ReviewItem(_LanguageSnapshot):
 class ReviewItemListResponse(_Contract):
     items: list[ReviewItem] = Field(max_length=50)
     next_cursor: str | None = Field(default=None, max_length=256)
+
+
+class GoldenExportEvidence(_Contract):
+    """D-20 evidence span on a golden export line, with the chunk's current text under the item's tenant (null when not current)."""
+
+    chunk_id: ChunkId
+    document_id: UuidStr
+    document_name: str = Field(min_length=1, max_length=512)
+    section: str = Field(max_length=512)
+    quote: str = Field(min_length=2, max_length=2000)
+    chunk_text: str | None
+    quote_verified: bool
+
+
+class GoldenExportLine(_Contract):
+    """D-20 golden export line written by the app (`exportGolden`) and read by `rag_eval.review_queue promote-db`.
+
+    Never carries user, chat, trace or log ids, the expert's id or the candidate snapshot. `reasons` takes every reason a review
+    item can carry (`ReviewItemAnyReason`)."""
+
+    id: UuidStr
+    tenant_key: TenantKey
+    query_masked: str | None = Field(default=None, max_length=MAX_QUERY_CHARS)
+    query_language: LanguageCode | None = None
+    channel: Channel
+    outcome: LogOutcome
+    reasons: list[ReviewItemAnyReason] = _unique()
+    occurrences: int = Field(default=1, ge=1)
+    labelled_at: Timestamp | None = None
+    split: Split | None = None
+    split_group: str | None = Field(default=None, min_length=1, max_length=128)
+    mining_window: str | None = Field(default=None, max_length=64)
+    mined_at: Timestamp
+    label: ExpertLabel
+    evidence: list[GoldenExportEvidence] = Field(max_length=20)
+    source: ReviewItemSource | None
+
+    @field_validator("reasons")
+    @classmethod
+    def _distinct(cls, value: list[str]) -> list[str]:
+        return _no_repeats(value, "reasons")
 
 
 class DictionaryCandidate(_Contract):
@@ -409,6 +464,10 @@ class MiningReasonCounts(_Contract):
     zero_results: Count = 0
     low_score: Count = 0
     no_source_opened: Count = 0
+    # Answer-check reasons the newest rag_mine_failed_queries (0984) also mines from rag_answer_records.review_reasons.
+    claim_unsupported: Count = 0
+    calc_mismatch: Count = 0
+    calc_unverified: Count = 0
 
 
 class MiningTenantResult(_Contract):

@@ -1,0 +1,7 @@
+{"version":"1.0","timestamp":"2026-11-28T23:54:07.313Z","quick_id":"261128-woi","branch":"quick/voice-keyword-fallback-speed","status":"paused",
+"completed_tasks":[{"id":1,"name":"F2 one-statement keyword fallback + parity tests","status":"done","commit":"ff3ef6c0"},{"id":2,"name":"F3 migration 1016 trigram indexes + RPC","status":"done","commit":"ff3ef6c0"},{"id":3,"name":"stage_counts candidates_in/out","status":"done","commit":"ff3ef6c0"}],
+"remaining_tasks":[{"id":4,"name":"run remaining rag-db catalog tests (search-path-empty, schema-migrations, quarantine-retrieval, access-catalog-sentinel, purge-store-coverage)","status":"not_started"},{"id":5,"name":"STATE.md quick row, SUMMARY status complete, push, report to orchestrator","status":"not_started"}],
+"blockers":[],"async_jobs":[],
+"human_actions_pending":[{"action":"EVAL apply of migration 1016 (CONCURRENTLY index note in SUMMARY)","context":"owner desk step; never PROD","blocking":false}],
+"decisions":[{"decision":"keep pre-1016 table reads as fallback when the RPC is missing","rationale":"legacy installs keep identical results until the migration is applied"},{"decision":"RPC orders by chunk id","rationale":"deterministic; equals the old reads on tenants up to 100 documents"},{"decision":"demo words and English heuristics left as follow-ups","rationale":"removing them changes results; no domain-neutral replacement is pinned"}],
+"uncommitted_files":[],"next_action":"run the remaining rag-db batch in the background and read its subtest counts"}

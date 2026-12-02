@@ -336,3 +336,440 @@ describe('AGENTS.md reflects Phase 5.2 (grounded answers and output safety)', ()
     expect(section14).toContain('never cut');
   });
 });
+
+describe('AGENTS.md reflects Phase 5.2.1 (calculation tool and prompt budget)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section8 = AGENTS.slice(AGENTS.indexOf('## 8. Voice Integration'), AGENTS.indexOf('## 9. Cloud Connectors (Nango)'));
+  const start = section6.indexOf('### Calculation tool and prompt budget (Phase 5.2.1)');
+  const next = start === -1 ? -1 : section6.indexOf('\n### ', start + 1);
+  const subsection = start === -1 ? '' : section6.slice(start, next === -1 ? undefined : next);
+  const SWITCHES = ['RAG_CALC_TOOL', 'RAG_CALC_CHECK', 'RAG_PROMPT_BUDGET', 'RAG_CONTEXT_OVERFLOW'];
+
+  test('section 6 has the Phase 5.2.1 subsection', () => {
+    expect(start).toBeGreaterThan(-1);
+  });
+
+  test('the defaults line states the four switches with the defaults of src/lib/env.ts', () => {
+    const envSource = fs.readFileSync(path.resolve(__dirname, '../../src/lib/env.ts'), 'utf8');
+    const defaults = subsection.split('\n').find((line) => line.startsWith('- Every Phase 5.2.1 switch')) ?? '';
+    const stated = new Map([...defaults.matchAll(/`(RAG_[A-Z0-9_]+)=([^`]*)`/g)].map(([, name, value]) => [name, value]));
+    for (const name of SWITCHES) {
+      const match = envSource.match(new RegExp(`${name}: process\\.env\\.${name} \\|\\| '([^']*)'`));
+      expect(match, name).not.toBeNull();
+      expect(`${name}=${stated.get(name)}`).toBe(`${name}=${match?.[1]}`);
+    }
+  });
+
+  test.each([
+    'config/rag/calc-limits.json',
+    'config/rag/prompt-budget.json',
+    'eval/config/tokenizer-calibration.json',
+    'python -m rag_eval.calibrate tokenizer',
+    'exact decimal arithmetic',
+    'never rewrites',
+    'history is trimmed before documents',
+    'the question is always last',
+    '`prompt_budget_exceeded`',
+    'Migration 0950',
+    'not folded',
+    '`calc_mismatch`',
+    '`calc_unverified`',
+    'eval/config/phase521-comparison.json',
+  ])('the subsection mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('section 8 names the voice-calc route, VOICE_AGENT_CONTEXT_LENGTH and the joint deploy', () => {
+    expect(section8).toContain('`/api/internal/voice-calc`');
+    expect(section8).toContain('`VOICE_AGENT_CONTEXT_LENGTH`');
+    expect(section8).toMatch(/voice-calc[^\n]*deploy the app and the agent together/);
+  });
+});
+
+describe('AGENTS.md reflects the Phase 4.3 document access groups', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const subsection = section6.slice(section6.indexOf('### Document access groups (Phase 4.3)'), section6.indexOf('### Verified citations and groundedness (Phase 5)'));
+  const ENV = fs.readFileSync(path.resolve(__dirname, '../../src/lib/env.ts'), 'utf8');
+
+  test('section 6 has the Phase 4.3 subsection before Phase 5', () => {
+    expect(section6.indexOf('### Document access groups (Phase 4.3)')).toBeGreaterThan(-1);
+    expect(subsection.length).toBeGreaterThan(0);
+  });
+
+  test.each([
+    '`RAG_DOC_ACCESS_GROUPS=off`',
+    '`RAG_EMBED_ACCESS_GROUP=`',
+    'Migrations 0920 to 0939',
+    'are not folded into the setup files',
+    're-run the block in order, then 0410',
+    '`verifyAccessGroupsStartup`',
+    '`rag_access_set_enforced`',
+    '`rag_access_readiness`',
+    '`/api/rag/access-groups`',
+    '`scopeAccessFilter(scope)`',
+    '`document_chunks.access_groups`',
+    '`[RAG Access] body_group_claim_ignored`',
+    '`[RAG Access] embed_group_not_found`',
+    'public `chat-images` bucket',
+    'changes visibility only in single-tenant mode',
+    '`eval/config/runs/access-groups-on.json`',
+    '`tests/rag/access/routes-access-canary.test.ts`',
+    'never "information not available"',
+  ])('mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('the documented defaults match src/lib/env.ts', () => {
+    expect(ENV).toContain("RAG_DOC_ACCESS_GROUPS: process.env.RAG_DOC_ACCESS_GROUPS || 'off'");
+    expect(ENV).toContain("RAG_EMBED_ACCESS_GROUP: process.env.RAG_EMBED_ACCESS_GROUP || ''");
+  });
+
+  test('the documented names exist in the code', () => {
+    const read = (file: string) => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
+    expect(read('src/instrumentation.ts')).toContain('verifyAccessGroupsStartup');
+    expect(read('src/lib/rag/index.ts')).toContain('scopeAccessFilter');
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/app/api/rag/access-groups/route.ts'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, '../../supabase/migrations/0920_access_groups_tables.sql'))).toBe(true);
+  });
+});
+
+describe('AGENTS.md reflects Phase 6.3 (source deletion sync and purge)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const start = section6.indexOf('### Source deletion sync and purge (Phase 6.3)');
+  const next = section6.indexOf('\n### ', start + 1);
+  const subsection = start === -1 ? '' : section6.slice(start, next === -1 ? undefined : next);
+  const ENV = fs.readFileSync(path.resolve(__dirname, '../../src/lib/env.ts'), 'utf8');
+
+  test.each([
+    '`RAG_SOURCE_RECHECK=false`',
+    '`RAG_SOURCE_RECONCILE_MAX_AGE_DAYS=7`',
+    '`RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE=0.3`',
+    '`RAG_SOURCE_PURGE_DAILY_CAP=0` (0 is off: no cap)',
+    '`npm run rag:source-reconcile`',
+    '`POST /api/internal/rag/source-reconcile` (refused unless `RAG_SIDECAR_SECRET` is set',
+    'not Vercel cron',
+    'confirms within 24 hours',
+    '`POST /api/rag/admin/documents/[id]/purge`',
+    '`rag_purge_verify`',
+    '`rag_purge_store_inventory()`',
+    'always on for Weaviate and Qdrant',
+    'a source-sync purge leaves none',
+    'After re-running 0727, re-run 0746 and then 0747',
+    'after re-running 0963, re-run 1013',
+    '`rag_monitor_alerts`',
+    'set `RAG_SOURCE_PURGE_DAILY_CAP=200` (the shipped default stays 0)',
+    'tagged `source_purged`',
+  ])('mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('section 9 names the SharePoint and OneDrive switch and keys', () => {
+    const section9 = AGENTS.slice(AGENTS.indexOf('## 9. Cloud Connectors'), AGENTS.indexOf('## 10. MCP'));
+    for (const name of ['`NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED=false`', '`NANGO_SHAREPOINT_INTEGRATION_KEY`', '`NANGO_ONEDRIVE_INTEGRATION_KEY`']) {
+      expect(section9).toContain(name);
+    }
+  });
+
+  test('the 4.2 and 4.4 re-run rules go through 0932 before 0936 and end with 0938', () => {
+    expect(AGENTS).toContain('re-run 0932, 0936 and then 0938 (Phase 4.4) in that order: with 0938 applied, 0936 on its own stops with 55000.');
+    expect(AGENTS).toContain('Never re-run 0936 alone once 0938 is applied');
+    expect(AGENTS).not.toContain('after re-running 0932 or 0936, re-run what follows it in that order');
+  });
+
+  test('the documented defaults match src/lib/env.ts', () => {
+    expect(ENV).toContain("RAG_SOURCE_RECHECK: process.env.RAG_SOURCE_RECHECK || 'false'");
+    expect(ENV).toContain("RAG_SOURCE_PURGE_DAILY_CAP: process.env.RAG_SOURCE_PURGE_DAILY_CAP || '0'");
+    expect(ENV).toContain("RAG_SOURCE_RECONCILE_MAX_AGE_DAYS: process.env.RAG_SOURCE_RECONCILE_MAX_AGE_DAYS || '7'");
+  });
+});
+
+describe('AGENTS.md reflects the Phase 7 RAG pipeline guide', () => {
+  test.each([
+    'README_RAG_PIPELINE.md',
+    'RAG_RETRIEVAL_BACKEND',
+    '[Vector Sync]',
+    'npm run rag:vector-sync',
+    'npm run rag:reconcile',
+    'rag_eval.regression',
+    'rag_eval.failure_report',
+    'external vector stores always filter by tenant',
+  ])('mentions %s', (fragment) => {
+    expect(AGENTS).toContain(fragment);
+  });
+
+  test('links the pipeline guide from the RAG pipeline section and from section 17', () => {
+    const pipeline = AGENTS.slice(AGENTS.indexOf('### RAG pipeline'), AGENTS.indexOf('### Image RAG'));
+    const section17 = AGENTS.slice(AGENTS.indexOf('## 17. Supplementary Documentation'));
+    expect(pipeline).toContain('README_RAG_PIPELINE.md');
+    expect(section17).toContain('README_RAG_PIPELINE.md');
+  });
+});
+
+describe('AGENTS.md reflects the Phase 7 revision-4 workflows', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const pipeline = AGENTS.slice(AGENTS.indexOf('### RAG pipeline'), AGENTS.indexOf('### Image RAG'));
+  const phase44 = AGENTS.slice(AGENTS.indexOf('### True BM25 lexical scoring (Phase 4.4)'), AGENTS.indexOf('### Terminology dictionary (Phase 4.1.1)'));
+  const section16 = AGENTS.slice(AGENTS.indexOf('## 16. Handy Scripts'), AGENTS.indexOf('## 17. Supplementary Documentation'));
+
+  test.each([
+    '`RAG_ROLLOUTS=false`',
+    '`RAG_LANG_CONFIDENCE=mapped`',
+    '`npm run rag:rollout',
+    '`npm run rag:languages',
+    '`npm run rag:red-team',
+    '`rag_vector_sync_purge_status`',
+    'disabled targets are still purged',
+    '`stale_index_drop`',
+    '`access_groups`',
+    '`language_drop`',
+    '`/api/rag/admin/language-quality`',
+    '`config/rag/price-table.json`',
+  ])('§6 mentions %s', (fragment) => {
+    expect(pipeline).toContain(fragment);
+  });
+
+  test('each new switch states that off equals today', () => {
+    const rollouts = pipeline.split('\n').find((line) => line.includes('`RAG_ROLLOUTS=false`'));
+    const confidence = pipeline.split('\n').find((line) => line.includes('`RAG_LANG_CONFIDENCE=mapped`'));
+    expect(rollouts).toMatch(/off (equals|reproduces) today/i);
+    expect(confidence).toMatch(/default.*today/i);
+  });
+
+  test('the red-team corpus domain-neutrality rule is stated once', () => {
+    expect(section6.match(/red-team corpus[^\n]*domain example strings?/gi) ?? []).toHaveLength(1);
+  });
+
+  test('the Phase 4.4 bullets carry the external-backend BM25 parameters (LEX-05)', () => {
+    for (const fragment of ['Weaviate and Qdrant', '`RAG_LEXICAL_BM25_K1`', 'records its pair', 'rebuild-lexical', '--confirm', 'only reports']) {
+      expect(phase44, fragment).toContain(fragment);
+    }
+  });
+
+  test.each(['`npm run rag:rollout`', '`npm run rag:languages`', '`npm run rag:red-team`', 'calibrate-language-confidence.mts'])(
+    '§16 lists %s',
+    (command) => {
+      expect(section16).toContain(command);
+    },
+  );
+
+  test('§16 vector-sync row lists rebuild-lexical', () => {
+    expect(section16.split('\n').find((line) => line.startsWith('| `npm run rag:vector-sync`'))).toContain('rebuild-lexical');
+  });
+
+  test('the documented commands exist in package.json', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')) as { scripts: Record<string, string> };
+    for (const name of ['rag:rollout', 'rag:languages', 'rag:red-team', 'rag:vector-sync']) expect(pkg.scripts[name], name).toBeDefined();
+    expect(fs.existsSync(path.resolve(__dirname, '../../eval/harness/calibrate-language-confidence.mts'))).toBe(true);
+  });
+});
+
+describe('AGENTS.md reflects the Phase 7 setup fold (07-31)', () => {
+  test('the fold sentence names Phase 7 (0701–0707) as the part that closes the setup files', () => {
+    expect(AGENTS).toContain('Phase 6.1 (0651–0654) and Phase 7 (0701–0707), which closes the file');
+    expect(AGENTS).not.toContain('Phase 6.1 (0651–0654), which closes the file');
+  });
+
+  test('the fold sentence keeps the unfolded Phase 7 migrations as migrations', () => {
+    expect(AGENTS).toContain('Phase 7 migrations 0708, 0709, 0720–0728, 0740–0746 and 0748 stay migrations and are not folded');
+    expect(AGENTS).not.toContain('the later 07xx–10xx blocks are not folded yet');
+  });
+});
+
+describe('AGENTS.md and the pipeline guide carry the quick-deferred-batch rules', () => {
+  const README = fs.readFileSync(path.resolve(__dirname, '../../README_RAG_PIPELINE.md'), 'utf8');
+
+  test('the 4.4 re-run rules name 1014 after 0902 or 0905', () => {
+    expect(AGENTS).toContain('after re-running 0902 or 0905, re-run 1014');
+  });
+
+  test('the language-quality cells are documented as API only, with no UI', () => {
+    expect(AGENTS).toContain('`/api/rag/admin/language-quality` is offered as an API only');
+    expect(README).toContain('offered as an API only: no Config UI panel or app page calls it');
+  });
+});
+
+describe('AGENTS.md routes the fine-tune slot comparison through the lifecycle harness', () => {
+  test('section 6.1 says run-profile-compare has no slot arm and names the lifecycle harness', () => {
+    expect(AGENTS).toContain('`eval/harness/run-profile-compare.mts` has no slot arm');
+    expect(AGENTS).toContain('`tests/helpers/finetune-lifecycle.mts`');
+  });
+});
+
+describe('AGENTS.md and the pipeline guide name the vector sync access readiness check (07-54)', () => {
+  const README = fs.readFileSync(path.resolve(__dirname, '../../README_RAG_PIPELINE.md'), 'utf8');
+
+  test('both guides name the function, the startup reason and the 0742 repair', () => {
+    for (const guide of [AGENTS, README]) {
+      expect(guide).toContain('rag_vector_sync_access_readiness()');
+      expect(guide).toContain('vector_sync_access_not_ready');
+      expect(guide).toMatch(/re-run(ning)? (`supabase\/migrations\/)?0742/);
+    }
+  });
+});
+
+describe('AGENTS.md and the pipeline guide carry the scope gate re-run order', () => {
+  const README = fs.readFileSync(path.resolve(__dirname, '../../README_RAG_PIPELINE.md'), 'utf8');
+
+  test('after re-running 0983 re-run 0987, and after 0981 re-run 0986', () => {
+    expect(AGENTS).toContain('after re-running 0983, re-run 0987');
+    expect(AGENTS).toContain('After re-running 0981, re-run 0986');
+    expect(README).toContain('## Migration re-run order (scope gate)');
+    expect(README).toMatch(/\| 0983 \| 0987 \|/);
+    expect(README).toMatch(/\| 0981 \| 0986 \|/);
+  });
+});
+
+describe('AGENTS.md reflects the Phase 6.2 query layer additions (06.2-32)', () => {
+  const start = AGENTS.indexOf('### Query layer additions (Phase 6.2)');
+  const end = AGENTS.indexOf('\n### ', start + 1);
+  const block = start >= 0 ? AGENTS.slice(start, end) : '';
+
+  test('the block exists once', () => {
+    expect(AGENTS.split('### Query layer additions (Phase 6.2)').length - 1).toBe(1);
+  });
+
+  test.each([
+    '`RAG_QUERY_DECOMPOSE_COMPLETENESS=true`',
+    '`RAG_QUERY_SUBQ_FILTERS=false`',
+    '`RAG_DECOMPOSED_ANSWER=true`',
+    '`RAG_TRANSLATION_GLOSSARY=false`',
+    '`RAG_LANGID_SIDECAR=false`',
+    '`RAG_SPECULATIVE_RETRIEVAL=false`',
+    '`RAG_QUERY_HISTORY_FALLBACK=true`',
+    '`RAG_SCOPE_GATE=false`',
+    '`RAG_WHATSAPP_HISTORY=false`',
+    '`RAG_MODEL_ROUTING=off`',
+    '`RAG_ROUTING_FAST_MODEL=anthropic/claude-haiku-5.5`',
+    '`RAG_ROUTING_QUALITY_MODEL=anthropic/claude-sonnet-5.5`',
+    '`RAG_REFUSAL_FLOOR_TRANSLATED=false`',
+  ])('states %s with its default', (fragment) => {
+    expect(block).toContain(fragment);
+  });
+
+  test('names the inertness under the query layer, with WhatsApp history standing alone', () => {
+    expect(block).toContain('Every switch except `RAG_WHATSAPP_HISTORY` is inert while `RAG_QUERY_LAYER` is off');
+    expect(block).toContain('`RAG_WHATSAPP_HISTORY=true` stands alone');
+  });
+
+  test('names the seven unfolded migrations and points to the re-run order instead of copying it', () => {
+    for (const n of ['0980', '0981', '0982', '0983', '0985', '0986', '0987']) expect(block).toContain(n);
+    expect(block).toContain('Migrations 0980, 0981, 0982, 0983, 0985, 0986 and 0987 are not folded into the setup files');
+    expect(block).toContain('"Scope gate migration re-run order (Phase 6.2)"');
+    expect(block).not.toContain('re-run 0987');
+    expect(AGENTS.match(/^### Scope gate migration re-run order \(Phase 6\.2\)$/gm)?.length).toBe(1);
+  });
+
+  test('names the centroid command, the profile-flip rule, the calibration and the decision record', () => {
+    expect(block).toContain('`npm run rag:scope-centroids -- --tenant <key>`');
+    expect(block).toContain('after every embedding-profile flip');
+    expect(block).toContain('`python -m rag_eval.calibrate scope`');
+    expect(block).toContain('`eval/decisions/06.2-query-additions.json`');
+    expect(block).toContain('before Phase 7');
+  });
+
+  test('language ID is described as pending 06.2-13 without claiming a sidecar extra', () => {
+    expect(block).toContain('pending plan 06.2-13');
+    expect(block).toContain('never throws');
+    expect(block).toContain('falls back (previous turn, UI language) to the primary language');
+    expect(AGENTS).not.toMatch(/extra langid|target langid|fasttext|lid\.176/i);
+  });
+
+  test('the translated floor carries its effective rule, its only writer and the voice caveat', () => {
+    expect(block).toContain('effective only with `RAG_PIPELINE=v2`, `RAG_QUERY_LAYER=true` and translate on');
+    expect(block).toContain("off reproduces today's refusal floor");
+    expect(block).toContain('`python -m rag_eval.calibrate refusal --floor-basis translated`');
+    expect(block).toContain('the default stays off until Phase 7 and the ship check');
+    expect(block).toContain('`RAG_REFUSAL_FLOOR_TRANSLATED` is not recommended for voice deployments');
+    expect(block).toContain('`eval/decisions/06.2-voice-refusal.md`');
+  });
+
+  test('the commands and the record it names exist', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')) as { scripts: Record<string, string> };
+    expect(pkg.scripts['rag:scope-centroids']).toBeDefined();
+    for (const rel of ['eval/decisions/06.2-query-additions.json', 'eval/decisions/06.2-voice-refusal.md', 'src/lib/rag/lang/langid-client.ts']) {
+      expect(fs.existsSync(path.resolve(__dirname, '../..', rel)), rel).toBe(true);
+    }
+  });
+});
+
+describe('AGENTS.md reflects the Phase 4.4 local reranker idf switch (04.4-25)', () => {
+  const start = AGENTS.indexOf('### True BM25 lexical scoring (Phase 4.4)');
+  const end = AGENTS.indexOf('\n### ', start + 1);
+  const block = start >= 0 ? AGENTS.slice(start, end) : '';
+  const line = block.split('\n').find((entry) => entry.startsWith('- Local reranker idf:')) ?? '';
+
+  test('the switch sits in the Phase 4.4 block, after the local statistics line', () => {
+    expect(line).not.toBe('');
+    expect(block.indexOf('- Local reranker statistics:')).toBeGreaterThan(-1);
+    expect(block.indexOf('- Local reranker idf:')).toBeGreaterThan(block.indexOf('- Local reranker statistics:'));
+  });
+
+  test.each([
+    '`RAG_RERANK_LOCAL_IDF=classic` (default; `lucene`',
+    'effective only under `RAG_PIPELINE=v2` and only for the `local_bm25` reranker',
+    '`ln(1 + (N - df + 0.5) / (df + 0.5))`',
+    '`bm25-v4-lucene` (pool)',
+    '`bm25-v4-lucene-tenant` (tenant statistics served)',
+    'stale for it until `python -m rag_eval.calibrate refusal` recalibrates it',
+    'Not flipped: `eval/decisions/04.4-local-rerank-idf.md`',
+  ])('states %s', (fragment) => {
+    expect(line).toContain(fragment);
+  });
+});
+
+describe('AGENTS.md reflects Phase 5.5 (source links)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section14 = AGENTS.slice(AGENTS.indexOf('## 14. Behaviour to Preserve'), AGENTS.indexOf('## 15. Quality Checklist'));
+  const start = section6.indexOf('### Source links (Phase 5.5)');
+  const subsection = start === -1 ? '' : section6.slice(start, section6.indexOf('### Prompt-injection defense (Phase 5.1)'));
+
+  test('the Source links block stands after Phase 5 and before Phase 5.1', () => {
+    const phase5 = section6.indexOf('### Verified citations and groundedness (Phase 5)');
+    const phase51 = section6.indexOf('### Prompt-injection defense (Phase 5.1)');
+    expect(phase5).toBeGreaterThan(-1);
+    expect(start).toBeGreaterThan(phase5);
+    expect(phase51).toBeGreaterThan(start);
+  });
+
+  test.each([
+    '### Source links (Phase 5.5)',
+    '`NEXT_PUBLIC_RAG_SOURCE_LINKS=false`',
+    '`sourceLinksEnabled()`',
+    '`GET /api/documents/[id]/original`',
+    '`POST /api/documents/source-links`',
+    '`config/rag/source-links.json`',
+    '`signed_url_ttl_seconds`',
+    '`/source-unavailable`',
+    '`scopeAccessFilter`',
+    '`rag-originals`',
+    '`[Source Links]`',
+    'no stored original',
+    'tests/rag/source-links/open-canary.test.ts',
+    'only a signed-in user opens a file',
+    'embed visitors, anonymous viewers of a shared chat, the voice agent and WhatsApp',
+    'get no link',
+    'inlined at build time',
+    'only after a rebuild',
+  ])('section 6 mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('section 14 has the Source links additive line', () => {
+    const line = section14.split('\n').find((l) => l.startsWith('- Source links are additive')) ?? '';
+    expect(line).not.toBe('');
+    for (const fragment of ['strict "information not available"', 'webSearch with Exa', '`source_images`', '`{{context}}` placeholder', 'voice and embed chat']) {
+      expect(line).toContain(fragment);
+    }
+  });
+
+  test('the documented names match the code', () => {
+    const read = (file: string) => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
+    expect(read('src/lib/env.ts')).toContain("NEXT_PUBLIC_RAG_SOURCE_LINKS: process.env.NEXT_PUBLIC_RAG_SOURCE_LINKS || 'false'");
+    expect(JSON.parse(read('config/rag/source-links.json')).signed_url_ttl_seconds).toBe(120);
+    expect(read('src/lib/rag/source-links/config.ts')).toContain('signed_url_ttl_seconds: [30, 600]');
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/app/api/documents/[id]/original/route.ts'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/app/api/documents/source-links/route.ts'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/app/source-unavailable/page.tsx'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, '../../tests/rag/source-links/open-canary.test.ts'))).toBe(true);
+  });
+});

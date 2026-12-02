@@ -1,7 +1,10 @@
-import { streamText, tool, type ToolSet, convertToModelMessages, createUIMessageStream, createUIMessageStreamResponse, UIMessage, stepCountIs } from 'ai';
+import { asSchema, generateText, streamText, tool, type ToolSet, convertToModelMessages, createUIMessageStream, createUIMessageStreamResponse, UIMessage, stepCountIs } from 'ai';
+import { guardEmptyReply, type EmptyReplyInfo } from '@/lib/chat/empty-reply';
 import { buildCtaInstruction } from '@/lib/chat/cta-instruction';
 import { buildFormattingInstruction, resolveAnswerStyle } from '@/lib/chat/answer-style';
 import { appendHistoryNotEvidence, historyNotEvidenceEnabled } from '@/lib/chat/history-not-evidence';
+import { getMaxTokensForModel } from '@/lib/chat/model-output-limit';
+import { AUTO_MODEL_ID } from '@/lib/chat/auto-model';
 import { z } from 'zod/v3';
 // Use the dedicated OpenRouter provider
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
@@ -18,6 +21,10 @@ import {
   createCitationSession,
   buildAliasMap,
   buildCalculateTool,
+  calcBlocksFromRetrieval,
+  calcFallbackLanguages,
+  calcReviewIds,
+  calcToolSources,
   CALCULATE_TOOL_NAME,
   createCalcTraceHolder,
   createCalcCheckSink,
@@ -29,6 +36,14 @@ import {
   shouldOfferCalcTool,
   turnCanUseTools,
   createEnhancedRAGPrompt,
+  answerStructureFor,
+  answerStructureStage,
+  decomposedAnswerEffective,
+  decomposedAnswerFor,
+  type DecomposedAnswerInput,
+  isOutOfScopeResult,
+  scopeGateNoticeFor,
+  type ScopeNotice,
   answerLanguageOptions,
   appendAnswerLanguage,
   errorStatusOf,
@@ -49,28 +64,41 @@ import {
   CLAUDE_MAX_OUTPUT_TOKENS,
   createAnswerTurn,
   parseBodyChannel,
+  emptyReplyText,
   kbUnavailableLanguage,
   kbUnavailableText,
   noInformationLanguage,
   noInformationText,
+  refusalTextTurn,
   readAnswerConfig,
   identifierSuggestionMessage,
   IDENTIFIER_NOT_FOUND,
   mintAnswerId,
   cacheSourcesFromResult,
   sourceDocumentFields,
+  createSourcePageLookup,
   hashSystemPromptTemplate,
   isCacheHitResult,
   isSemanticCacheActive,
   scheduleCacheStore,
   streamCachedAnswer,
   parseRetrievalFilters,
+  requestsCurrentVersions,
   resolveScopesFilter,
   ScopeFilterError,
+  AttributeFilterError,
+  checkExplicitAttributeFilter,
   readFeedbackLoopConfig,
   readGenerationConfig,
   repairOwnerMembership,
   resolveTenantScope,
+  accessGroupsEnabled,
+  createCitationRecheck,
+  accessSetsFor,
+  cachedSourceDocumentIds,
+  scheduleSecurityEvent,
+  bodyNamesAccessGroups,
+  resolveAccessScope,
   runRetrieval,
   scheduleAnswerFinish,
   scheduleCalcReviewEnqueue,
@@ -84,10 +112,38 @@ import {
   type TraceCollector,
   type CitationLabeler,
   type ClaudeTurnFacts,
+  assertQuestionLast,
+  currentContextTokenBudget,
+  finalizePromptBudget,
+  fixedText,
+  modelContextLength,
+  modelFamily,
+  planPromptBudget,
+  prepareRefine,
+  narrowToFirstBatch,
+  promptBudgetConfig,
+  runRefine,
+  swapDocuments,
+  type BudgetMessage,
+  type FinalizeResult,
+  type PreparedRefine,
+  type PromptBudgetPlan,
+  type PromptBudgetTrace,
+  type RefineOutcome,
+  type RefineRequest,
+  countTokens,
+  currentModelRoutingConfig,
+  effectiveQueryParams,
+  initialModelRoute,
+  resolveRequestedModel,
+  routeModel,
+  type ModelRouteTrace,
 } from '@/lib/rag';
+import type { AnswerChecks } from '@/lib/rag-eval/contracts.generated';
 // Import URL extraction utilities
 import { formatURLsForContext, type ExtractedURL } from '@/lib/url-extractor';
 import type { JSONValue } from '@ai-sdk/provider';
+import { createDocumentReferenceTool } from '@/lib/chat/document-reference-tool';
 import { REFERENCE_NOTICE, TOOL_RESULT_NOTICE, TOOL_RESULT_SENTENCE, readSecurityConfig, escapeToolOutput, scanToolOutput, type ToolResultGuardMode } from '@/lib/rag';
 // Keep custom tool definitions if needed
 
@@ -108,6 +164,7 @@ import { SystemPromptManager, SystemPromptTemplate } from '@/lib/system-prompt-m
 import { Language } from '@/translations';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { writeCustomChunk, buildDocumentSources } from '@/lib/ui-stream-chunks';
+import { usedDocumentIdsMetadata } from '@/lib/chat-share-access';
 
 // Use Node.js runtime instead of Edge
 export const runtime = 'nodejs';
@@ -124,6 +181,125 @@ const ANSWER_EVIDENCE_TOOLS = new Set(['webSearch', 'useDocument', CALCULATE_TOO
 // Phase 5.2.1 D-65: RAG_CALC_TOOL, read from the one answer-config reader once plan 05.2.1-02 adds the field; false before
 function calcToolSwitchOn(config: object): boolean {
   return (config as { readonly calcTool?: unknown }).calcTool === true;
+}
+
+const EMAIL_TOOL_PREFERENCE = '\n\nIMPORTANT: When user says "send an email", use gmail_send_email tool, NOT gmail_create_draft.';
+const WEB_SEARCH_TOOL_DESCRIPTION =
+  'Search the web for up-to-date information. Use this when you need current information about events, news, or facts that may have occurred after your training data.';
+const webSearchInputSchema = z.object({
+  query: z.string().min(1).max(100).describe('The search query to find information on the web'),
+});
+const PROMPT_BUDGET_EXCEEDED = 'prompt_budget_exceeded';
+
+// Phase 5.2.1 D-80: the tool schemas as the model receives them (name, description, JSON schema), counted on their JSON
+async function toolSchemaParts(tools: Record<string, any> | undefined): Promise<unknown[]> {
+  return Promise.all(
+    Object.entries(tools ?? {}).map(async ([name, definition]) => {
+      let parameters: unknown = null;
+      try {
+        const schema = definition?.inputSchema ?? definition?.parameters;
+        parameters = schema ? await Promise.resolve(asSchema(schema).jsonSchema) : null;
+      } catch {
+        parameters = null;
+      }
+      return { name, description: typeof definition?.description === 'string' ? definition.description : '', parameters };
+    }),
+  );
+}
+
+// D-84: the in-band error with the registry text only; the code travels in a header, never prompt sizes or text
+function promptBudgetExceededResponse(language: string): Response {
+  return new Response(formatErrorSSE(fixedText('notices.prompt_too_long', language)), {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+      'X-RAG-Error': PROMPT_BUDGET_EXCEEDED,
+    },
+  });
+}
+
+const BUDGET_NOTE_ID = 'system-condensed-history';
+const CONTEXT_COMPRESSION_PLUGIN = 'context-compression';
+
+interface BudgetHistoryShape {
+  keptHistory: readonly unknown[];
+  standaloneNote: string | null;
+}
+
+// D-82: the conversation sent to the model; the kept turns are a suffix of the history, so they map by count. Off: all of it
+function budgetModelHistory<T>(converted: T[], budget: BudgetHistoryShape | null): T[] {
+  if (!budget) return converted;
+  return converted.slice(Math.max(0, converted.length - 1 - budget.keptHistory.length));
+}
+
+function budgetNoteMessages(budget: BudgetHistoryShape | null): ExtendedMessage[] {
+  return budget?.standaloneNote ? [{ id: BUDGET_NOTE_ID, role: 'system', content: budget.standaloneNote }] : [];
+}
+
+function uiMessageText(message: { parts?: ReadonlyArray<{ type?: string; text?: string }> }, textOnly = false): string {
+  return (message.parts ?? [])
+    .map((part) => (part.type === 'text' && typeof part.text === 'string' ? part.text : textOnly ? '' : JSON.stringify(part)))
+    .filter((text) => text.length > 0)
+    .join('\n');
+}
+
+// D-86: the part of the trace stored in rag_answer_records.checks.prompt_budget
+function promptBudgetSummary(trace: PromptBudgetTrace): NonNullable<AnswerChecks['prompt_budget']> {
+  return {
+    parts: trace.parts,
+    window: trace.window,
+    dropped_documents: trace.dropped_documents,
+    dropped_history_turns: trace.dropped_history_turns,
+    near_limit: trace.near_limit,
+    status: trace.status,
+  };
+}
+
+// D-85, D-86: how a turn with RAG_CONTEXT_OVERFLOW=refine was answered; fixed words and the number of model calls only
+type OverflowResult = 'refine' | 'fallback_truncate' | 'single_batch' | 'not_eligible';
+interface OverflowRecord {
+  result: OverflowResult;
+  calls: number;
+}
+
+// D-86: the prompt_budget span; part sizes, window and decisions as counts and fixed words, never text
+function recordPromptBudgetSpan(collector: TraceCollector | null | undefined, trace: PromptBudgetTrace, overflow?: OverflowRecord): void {
+  if (!collector) return;
+  const at = collector.now();
+  collector.record({
+    name: 'prompt_budget',
+    status: trace.status === 'ok' ? 'ok' : 'error',
+    startedAt: at,
+    endedAt: at,
+    counts: {
+      ...Object.fromEntries(Object.entries(trace.parts).map(([part, tokens]) => [`prompt_tokens_${part}`, tokens])),
+      window: trace.window,
+      estimated_raw_total: trace.estimated_raw_total,
+      dropped_documents: trace.dropped_documents,
+      dropped_history_turns: trace.dropped_history_turns,
+      ...(overflow ? { overflow_calls: overflow.calls } : {}),
+    },
+    attributes: {
+      window_source: trace.window_source,
+      context_length_unknown: trace.context_length_unknown,
+      estimator: trace.estimator.encoding,
+      estimator_family: trace.estimator.family ?? 'none',
+      factor: trace.estimator.factor,
+      factor_source: trace.estimator.factor_source,
+      near_limit: trace.near_limit,
+      overflow_mode: overflow ? (overflow.result === 'refine' ? 'refine' : 'truncate') : trace.overflow_mode,
+      standalone_kept: trace.standalone_kept,
+      status: trace.status,
+      ...(overflow ? { overflow_result: overflow.result } : {}),
+    },
+  });
+}
+
+function messageContentText(content: unknown): string {
+  if (typeof content === 'string') return content;
+  return content === undefined || content === null ? '' : JSON.stringify(content);
 }
 
 interface StepToolResult {
@@ -178,37 +354,17 @@ function withToolResultNotice(prompt: string): string {
   return `${prompt}\n\n${TOOL_RESULT_NOTICE}`;
 }
 
-const documentReferenceTool = tool({
-  description: 'IMPORTANT: This is a FUNCTION TOOL to track document usage internally. Call this tool when you use information from documents. DO NOT write "useDocument" as text in your response. This tool tracks which documents you referenced to answer the query.',
-  inputSchema: z.object({
-    documentId: z.string().describe('The ID of the document that was used'),
-    documentName: z.string().describe('The name/filename of the document'),
-    relevance: z.number().min(0).max(100).describe('How relevant this document was to the query (0-100)'),
-    reason: z.string().describe('Why this document was used to answer the query')
-  }),
-  execute: async ({ documentId, documentName, relevance, reason }) => {
-    // Log the document reference for tracking
-    console.log('[Document Reference Tool] Document referenced:', {
-      documentId,
-      documentName,
-      relevance,
-      reason
-    });
-
-    // Format a nice source citation that can be included in the response
-    const sourceText = `📚 **Source:** ${documentName} (Relevance: ${relevance}%)`;
-
-    // Return a structured response with formatted source
-    return {
-      success: true,
-      message: sourceText,
-      // Allow this to be shown as a source citation
-      internal: false,
-      documentName,
-      relevance
+/** D-26: the citation access recheck of this request's scope; a scope the check cannot read fails closed, so every citation is dropped. */
+function citationRecheckFor(scope: TenantScope | null) {
+  if (!scope) return undefined;
+  try {
+    return createCitationRecheck(scope);
+  } catch {
+    return async (): Promise<ReadonlySet<string>> => {
+      throw new Error('[RAG Access] citation recheck unavailable');
     };
   }
-});
+}
 
 // Legacy document URL mapping - hardcoded URLs for specific documents
 // Database metadata (external_url) takes precedence over these mappings
@@ -1311,6 +1467,8 @@ export async function POST(req: Request) {
 
   try {
     const requestBody = await req.json();
+    // D-06: groups never come from the body; a claim is ignored and logged once per request
+    if (bodyNamesAccessGroups(requestBody)) console.warn('[RAG Access] body_group_claim_ignored', { route: 'chat' });
     const { messages: rawMessages, data, imageStorage }: {
       messages: APIMessage[],
       data?: {
@@ -1344,6 +1502,7 @@ export async function POST(req: Request) {
 
     // Only the v2 pipeline reads this field; under legacy the body is handled exactly as before
     let retrievalFilters: RetrievalFilterInput | undefined;
+    let callerVersionsCurrent = false;
     if (isV2Pipeline()) {
       const filtersParsed = parseRetrievalFilters(requestBody?.retrievalFilters);
       if (!filtersParsed.ok) {
@@ -1353,6 +1512,7 @@ export async function POST(req: Request) {
         );
       }
       retrievalFilters = filtersParsed.filters;
+      callerVersionsCurrent = requestsCurrentVersions(requestBody?.retrievalFilters);
     }
 
     // D-11: the client's IANA zone, read only by the query layer; an unknown zone resolves to UTC there
@@ -1400,7 +1560,24 @@ export async function POST(req: Request) {
         tenant.status === 403 ? 'Forbidden' : tenant.status === 401 ? 'Unauthorized' : 'Workspace verification unavailable';
       return NextResponse.json({ error }, { status: tenant.status });
     }
-    const scope: TenantScope | null = tenant.scope;
+    let scope: TenantScope | null = tenant.scope;
+
+    // D-05, D-06: the access groups come from the verified session only (anonymous without one, e.g. WhatsApp webhook posts). A refusal
+    // keeps the scope unresolved, so runRetrieval fails closed with status error and the knowledge-base failure path below applies (D-10).
+    if (scope && accessGroupsEnabled()) {
+      let sessionUserId: string | null = null;
+      try {
+        sessionUserId = (await getSessionUser())?.id ?? null;
+      } catch {
+        sessionUserId = null;
+      }
+      const access = await resolveAccessScope({
+        scope,
+        identity: sessionUserId ? { kind: 'user', userId: sessionUserId } : { kind: 'anonymous' },
+        signal: req.signal,
+      });
+      if (access.ok) scope = access.scope;
+    }
 
     // D-39: a scopes filter narrows only the verified tenant, and only with values of that tenant's vocabulary
     if (retrievalFilters?.scopes) {
@@ -1408,6 +1585,17 @@ export async function POST(req: Request) {
         retrievalFilters = await resolveScopesFilter(retrievalFilters, { scope, signal: req.signal });
       } catch (error) {
         if (!(error instanceof ScopeFilterError)) throw error;
+        return NextResponse.json({ success: false, error: error.code, details: error.details }, { status: error.status });
+      }
+    }
+
+    // 03.3 G4: an explicit attributes key the verified tenant does not define answers a structured 400, never an empty retrieval
+    // (no scope: runRetrieval fails closed on its own)
+    if (retrievalFilters?.attributes && scope) {
+      try {
+        await checkExplicitAttributeFilter(scope, retrievalFilters.attributes, { signal: req.signal });
+      } catch (error) {
+        if (!(error instanceof AttributeFilterError)) throw error;
         return NextResponse.json({ success: false, error: error.code, details: error.details }, { status: error.status });
       }
     }
@@ -1440,6 +1628,9 @@ export async function POST(req: Request) {
       ragMode,
     });
     const registryAnswerLanguage = answerTurn.textsSource === 'registry' ? answerTurn.answerLanguage : null;
+    // The strict refusal and the unavailable message speak the question's language among the enabled languages (none while unset)
+    const refusalTurn = () =>
+      refusalTextTurn(answerTurn, { question: getLastUserText(rawMessages), history: rawMessages, uiLanguage: userLanguage });
     console.log('[RAG MODE] Using mode:', ragMode, '| Effective disable RAG:', effectiveDisableRAG);
 
     // Extract reasoning settings early for enhanced RAG detection
@@ -1999,6 +2190,108 @@ IMPORTANT:
       NEVER omit the 'instructions' field - it's essential for proper tool execution.`
     };
 
+    // System message for handling Gmail attachments
+    const gmailAttachmentSystemMessage: ExtendedMessage = {
+      id: 'system-gmail-attachment-instruction',
+      role: 'system',
+      content: `When the user asks to send an email with generated media as an attachment:
+      
+      STEP 1: Find the generated media in the conversation history
+      - Look for messages with content parts of type: 'generated_image', 'generated_video', or 'generated_3d_model'
+      - These will have URLs in fields like: generated_images array, video_url, or model_url
+      
+      STEP 2: Extract the actual URL
+      - The URL will be a Supabase storage URL like: https://...supabase.co/storage/v1/object/public/chat-images/...
+      - DO NOT use placeholder text like "[Generated Image]"
+      
+      STEP 3: Format your Gmail tool call with BOTH instructions and structured parameters:
+      {
+        "instructions": "Create a draft email to recipient@example.com with subject and body",
+        "to": "recipient@example.com",
+        "subject": "Email subject",
+        "body": "Email body text",
+        "attachment_url": "[THE ACTUAL SUPABASE URL]"
+      }
+      
+      IMPORTANT:
+      - Include BOTH the 'instructions' field AND the structured parameters
+      - The 'instructions' field should briefly describe what you're doing
+      - Send all parameters in a single object, NOT wrapped in an 'input' field
+      - The attachment_url MUST be the actual URL (starts with https://)
+      - The system will automatically convert attachment_url to the 'file' parameter
+      - DO NOT include the attachment URL in the body text
+      - Body text should be plain text (system will convert to HTML)
+      
+      If the user doesn't explicitly mention attaching the generated media but says something like "email this image" or "send this video", assume they want it as an attachment.`
+    };
+
+    // System message for handling media uploads to Google Drive
+    const mediaUploadSystemMessage: ExtendedMessage = {
+      id: 'system-media-upload-instruction',
+      role: 'system',
+      content: `🚨 CRITICAL: When the user asks to upload media (images, videos, or 3D models) to Google Drive:
+
+      ⚠️ YOU HAVE ACCESS TO THE google_drive_upload_file TOOL - USE IT IMMEDIATELY!
+      
+      DO NOT ask "Could you please provide the image you want to upload?" - The user has already provided it.
+      DO NOT respond with text only - Call the google_drive_upload_file tool.
+      
+      When the user says "Upload this image to Google Drive" or similar:
+      
+      STEP 1: Find the media in the conversation history - check BOTH generated and attached media
+      
+      FOR GENERATED MEDIA:
+      - Look for messages with content parts of type: 'generated_image', 'generated_video', or 'generated_3d_model'
+      - These will have URLs in fields like: generated_images array, video_url, or model_url
+      - For generated_image: Look for content.generated_images[0] (array of URLs)
+      - For generated_video: Look for content.video_url or content.generated_videos[0]
+      - For generated_3d_model: Look for content.model_url
+      
+      FOR ATTACHED MEDIA:
+      - Look for user messages with image attachments
+      - These appear as message content arrays with image_url parts
+      - The system will automatically provide the correct image URL during tool execution
+      - DO NOT generate placeholder URLs like "https://supabase.co/storage/v1/object/public/chat-images/abc123.png"
+      
+      STEP 2: Extract the actual URL
+      - The URL will be a Supabase storage URL like: https://...supabase.co/storage/v1/object/public/chat-images/...
+      - DO NOT use placeholder text like "[Generated Image]" or descriptions
+      - Extract the ACTUAL URL string from the content part
+      
+      STEP 3: Call google_drive_upload_file with EXACTLY these parameters:
+      {
+        "instructions": "Upload [type] to Google Drive",
+        "file": "[THE ACTUAL URL YOU EXTRACTED OR LEAVE EMPTY FOR ATTACHED IMAGES]",
+        "new_name": "descriptive-name.ext"
+      }
+      
+      CRITICAL REMINDERS FOR ATTACHED IMAGES:
+      - If the user attached an image (not generated), DO NOT provide a fake URL in the 'file' parameter
+      - For attached images, provide minimal parameters: {"instructions": "Upload image to Google Drive", "new_name": "image.png"}
+      - The system will automatically inject the correct image URL during tool execution
+      - NEVER generate placeholder URLs like "https://supabase.co/storage/v1/object/public/chat-images/abc123.png"
+      
+      CRITICAL REMINDERS FOR GENERATED MEDIA:
+      - file MUST be the actual URL (starts with https://)
+      - If you see multiple images, use the first one or ask which to upload
+      - Common URL patterns:
+        * Images: https://...supabase.co/storage/v1/object/public/chat-images/[id].png
+        * Videos: https://...supabase.co/storage/v1/object/public/chat-videos/[id].mp4
+        * 3D Models: https://...supabase.co/storage/v1/object/public/3d-models/[id].glb
+      
+      Example of CORRECT extraction from conversation:
+      User: "Generate an image of a sunset"
+      Assistant: [Shows generated image with URL https://...supabase.co/storage/v1/object/public/chat-images/abc123.png]
+      User: "Upload this image to Google Drive"
+      
+      Your tool call MUST include:
+      {
+        "instructions": "Upload the sunset image to Google Drive",
+        "file_url": "https://...supabase.co/storage/v1/object/public/chat-images/abc123.png",
+        "filename": "sunset-image.png"
+      }`
+    };
+
     // Combine messages including system messages
     const messages = [
       formattingSystemMessage,
@@ -2011,11 +2304,17 @@ IMPORTANT:
     ];
 
     // Extract model selection and web search setting
-    const model = data?.settings?.model || 'openai/gpt-4o-mini';
+    // Phase 6.2 D-19: an Auto selection is resolved once here, so auto never reaches a provider or a model helper; an explicit
+    // or absent selection takes today's path. A routable Auto turn may be lowered to the fast model after retrieval (D-20).
+    const requestedModel = data?.settings?.model;
+    const modelRouting = requestedModel === AUTO_MODEL_ID ? currentModelRoutingConfig() : null;
+    const modelSelection = modelRouting ? resolveRequestedModel(requestedModel, modelRouting) : null;
+    let modelRoute: ModelRouteTrace | null = modelSelection && modelRouting ? initialModelRoute(modelSelection, modelRouting) : null;
+    let model: string = modelSelection?.modelId ?? (requestedModel || 'openai/gpt-4o-mini');
     const webSearchEnabled = data?.settings?.webSearch === true;
 
     // Detect if we're using a GPT model for model-specific instructions
-    const isGPTModel = model.includes('gpt-4') || model.includes('o1') || model.includes('chatgpt');
+    let isGPTModel = model.includes('gpt-4') || model.includes('o1') || model.includes('chatgpt');
 
     const parsedCapabilities = ChatCapabilitiesSchema.safeParse(data?.capabilities);
     const citationCapabilities = parsedCapabilities.success ? { citations: parsedCapabilities.data.citations === true } : null;
@@ -2032,6 +2331,7 @@ IMPORTANT:
       reasoning: reasoningRequested,
       attachments: hasAttachedImage,
     };
+    const citationRecheck = citationRecheckFor(scope);
     const citationSession = createCitationSession({
       capabilities: citationCapabilities,
       ragMode,
@@ -2040,6 +2340,8 @@ IMPORTANT:
       ...(registryAnswerLanguage ? { textsSource: answerTurn.textsSource } : {}),
       config: generationConfig,
       facts: citationFacts,
+      ...(citationRecheck ? { recheck: citationRecheck } : {}),
+      ...(modelSelection?.routable && modelRouting ? { routingCandidates: [modelRouting.fastModel, modelRouting.qualityModel] } : {}),
     });
     // Phase 5.2.1 D-65, D-66: a turn that may get the calculation labels its blocks, so chunk operands can name an alias
     const calcQuestion = getLastUserText(rawMessages);
@@ -2083,7 +2385,7 @@ IMPORTANT:
       isMcpEnabled;
 
     // Add :online suffix to model if web search is enabled
-    const modelWithWebSearch = model;
+    let modelWithWebSearch = model;
     // Removed legacy :online suffix logic to standardise on Exa tool for web search
     console.log('API ROUTE: Model being used:', modelWithWebSearch);
     console.log('API ROUTE: Will use web search:', webSearchEnabled);
@@ -2206,7 +2508,11 @@ Context:
     const cacheContext =
       !effectiveDisableRAG && !hasAttachedImage && isSemanticCacheActive()
         ? {
-            generatorModel: model || 'openai/gpt-4o-mini',
+            // F-8: a routable Auto turn's key part is the selection and both routing ids; the routed model is unknown at check time
+            generatorModel:
+              modelSelection?.routable && modelRouting
+                ? `auto|${modelRouting.fastModel}|${modelRouting.qualityModel}`
+                : model || 'openai/gpt-4o-mini',
             // The template before {{context}} substitution; the citation strategy changes the answer format, so it is hashed with it
             systemPromptHash: hashSystemPromptTemplate(
               `${(await resolveRagSystemPrompt()).ragSystemPrompt}\u0000citations:${citationSession.strategy ?? 'none'}`,
@@ -2214,12 +2520,91 @@ Context:
             webSearch: webSearchEnabled,
             mcpTools: useMcpForRequest || isHandlingMultiStep || lastAssistantHasToolCall(rawMessages),
             chatId: typeof data?.chatId === 'string' ? data.chatId : null,
+            // 06.2 G2: the decomposed-answer block enters the key only when this route passes it to the prompt
+            ...(decomposedAnswerEffective() ? { decomposedAnswer: true } : {}),
           }
         : undefined;
+
+    // Phase 5.2.1 D-79, D-80, D-83: with RAG_PROMPT_BUDGET on, the whole prompt is planned against the model window before
+    // retrieval; off, nothing is computed and the request is today's
+    const promptBudgetOn = answerTurn.config.promptBudget;
+    const budgetLanguage = answerTurn.answerLanguage ?? userLanguage;
+    let promptBudgetPlan: PromptBudgetPlan | null = null;
+    let promptBudgetInput: Parameters<typeof planPromptBudget>[0] | null = null;
+    if (promptBudgetOn) {
+      const budgetWebSearch = SUPPORTS_TOOLS && webSearchEnabled && Boolean(env.EXA_API_KEY);
+      const budgetTools: Record<string, unknown> =
+        SUPPORTS_TOOLS && !modelBlocksTools(model)
+          ? {
+              useDocument: createDocumentReferenceTool([]),
+              ...(budgetWebSearch ? { webSearch: { description: WEB_SEARCH_TOOL_DESCRIPTION, inputSchema: webSearchInputSchema } } : {}),
+              ...(calcMayBeOffered
+                ? { [CALCULATE_TOOL_NAME]: buildCalculateTool({ aliases: new Set<string>(), holder: createCalcTraceHolder() }) }
+                : {}),
+            }
+          : {};
+      const budgetSystem = [
+        `${createEnhancedRAGPrompt((await resolveRagSystemPrompt()).ragSystemPrompt, '', ragMode)}${EMAIL_TOOL_PREFERENCE}`,
+        ...[...messages.slice(0, messages.length - originalMessages.length), gmailAttachmentSystemMessage, mediaUploadSystemMessage].map(
+          (message) => messageContentText(message.content),
+        ),
+      ].join('\n\n');
+      const budgetRules = answerTurn.rulesBlock({
+        mode: ragMode,
+        webSearchOffered: budgetWebSearch,
+        ...(calcMayBeOffered ? { calculation: { mode: 'tool' as const } } : {}),
+      });
+      const budgetModelLimit = modelBlocksTools(model) ? 16384 : getMaxTokensForModel(model);
+      promptBudgetInput = {
+        window: modelContextLength(model),
+        family: modelFamily(model),
+        parts: {
+          system: budgetSystem,
+          rules: budgetRules,
+          tools: await toolSchemaParts(budgetTools as Record<string, any>),
+          question: messageContentText(originalMessages.at(-1)?.content),
+        },
+        history: originalMessages.slice(0, -1) as unknown as BudgetMessage[],
+        // D-29: the cap only lowers the model limit, so the limit is the reserve before the cap is decided
+        answerReserve: answerTurn.maxOutputTokens(budgetModelLimit),
+        documentTarget: effectiveDisableRAG ? 0 : currentContextTokenBudget(),
+        answerLanguage: budgetLanguage,
+        mcpToolReserve: useMcpForRequest,
+        overflowMode: answerTurn.config.contextOverflow,
+      };
+      promptBudgetPlan = planPromptBudget(promptBudgetInput);
+      if (promptBudgetPlan.status === 'exceeded') {
+        console.warn('[Prompt Budget] Request does not fit the model window; not sent', {
+          code: PROMPT_BUDGET_EXCEEDED,
+          window: promptBudgetPlan.trace.window,
+          windowSource: promptBudgetPlan.trace.window_source,
+        });
+        return promptBudgetExceededResponse(budgetLanguage);
+      }
+    }
+    const documentTokenBudgetOption = promptBudgetPlan ? { documentTokenBudget: promptBudgetPlan.packingBudget } : {};
+    // Phase 5.2.1 D-85: refine runs only on web chat with the budget on and labelled blocks; WhatsApp, embed and voice truncate.
+    // Turns whose prompt the refine requests cannot carry (Claude Citations, MCP tools, multi-step, versions) truncate too.
+    const refineConfigured = promptBudgetPlan !== null && answerTurn.config.contextOverflow === 'refine';
+    const refineMaxCalls = promptBudgetConfig().refine_max_calls;
+    const refineEligible =
+      refineConfigured &&
+      answerTurn.channel === 'web' &&
+      !effectiveDisableRAG &&
+      retrievalLabeler !== undefined &&
+      !generationConfig.claudeCitations &&
+      !useMcpForRequest &&
+      !isHandlingMultiStep &&
+      !lastAssistantHasToolCall(rawMessages) &&
+      !answerTurn.config.versionLabels &&
+      !retrievalFilters?.versionScope;
+    let refineRequested = false;
+    let refinePrepared: PreparedRefine | null = null;
 
     // Initialize variables for RAG
     let context = '';
     let retrievalResult: RetrievalResult | null = null;
+    const sourcePageOf = createSourcePageLookup(() => retrievalResult);
     let smallTalkTurn = false;
     let ragStartTime = 0;
     let ragDuration = 0;
@@ -2267,6 +2652,12 @@ Context:
       }
 
       const documentRefs = { mentions: mentionNames, documentParts };
+      // D-85: up to refine_max_calls document budgets, so every block of every batch is labelled once (Phase 5 D-02)
+      refineRequested = refineEligible && mentionNames.length === 0 && documentParts.length === 0 && Boolean(queryText);
+      const retrievalBudgetOption =
+        refineRequested && promptBudgetPlan
+          ? { documentTokenBudget: promptBudgetPlan.packingBudget * refineMaxCalls }
+          : documentTokenBudgetOption;
       // D-09/D-16: the one classification of this request and a bounded history from the body; unused with the layer off
       const queryLayerInputs = {
         history: buildHistoryWindow(originalMessages),
@@ -2292,10 +2683,12 @@ Context:
             isGPTModel,
             ragMode,
             webSearchEnabled,
+            ...retrievalBudgetOption,
           },
           signal: req.signal,
           trace: collector,
           ...(retrievalFilters ? { retrievalFilters } : {}),
+          ...(callerVersionsCurrent ? { callerVersionsCurrent: true as const } : {}),
           ...(retrievalLabeler ? { citationLabeler: retrievalLabeler } : {}),
           ...queryLayerInputs,
           ...(cacheContext ? { cacheContext } : {}),
@@ -2315,6 +2708,28 @@ Context:
 
         context = result.context;
         usedDocuments = result.usedDocuments;
+
+        // D-85: evidence larger than one request is split into batches; the turn's context is the first batch (truncate)
+        if (
+          refineRequested &&
+          promptBudgetPlan &&
+          !result.cacheHit &&
+          (result.status === 'ok' || result.status === 'degraded') &&
+          (result.blocks?.length ?? 0) > 0
+        ) {
+          refinePrepared = prepareRefine({
+            context: result.context,
+            blocks: result.blocks ?? [],
+            rankedChunkIds: result.candidates.map((candidate) => candidate.chunk_id),
+            packingBudget: promptBudgetPlan.packingBudget,
+            ...(result.injection?.flaggedChunkIds.length ? { flaggedChunkIds: result.injection.flaggedChunkIds } : {}),
+            maxCalls: refineMaxCalls,
+          });
+          if (refinePrepared.kind === 'refine') {
+            context = refinePrepared.truncateContext;
+            if (!refinePrepared.faithful) console.warn('[Prompt Budget] Refine skipped for this turn', { reason: 'render_mismatch' });
+          }
+        }
       } else {
         console.log('No specific query text provided, performing general context lookup');
 
@@ -2324,7 +2739,7 @@ Context:
           query: queryText,
           profile: 'chat',
           documentRefs,
-          options: { generalOverview: true },
+          options: { generalOverview: true, ...documentTokenBudgetOption },
           signal: req.signal,
           trace: collector,
           ...(retrievalLabeler ? { citationLabeler: retrievalLabeler } : {}),
@@ -2469,9 +2884,13 @@ Context:
     } // End of RAG processing (skipped when disableRAG is true)
 
     // D-22, P-22: the turn's standalone query rides on the assistant message only when retrieval produced a query plan
+    // Phase 6.2 D-26, P-05: set for a balanced or flexible turn the scope gate labelled out_of_scope
+    let scopeNotice: ScopeNotice | null = null;
     const ragTurnField = (): { rag?: NonNullable<ReturnType<typeof ragTurnMetadataFromPlan>> } => {
       const rag = ragTurnMetadataFromPlan(retrievalResult?.queryPlan);
-      return rag ? { rag } : {};
+      if (!rag) return {};
+      // T-06.2-66: the label only; scores stay on the server trace
+      return { rag: scopeNotice ? { ...rag, scopeGate: 'out_of_scope' as const } : rag };
     };
 
     // D-32: a semantic-cache hit streams the cached answer through the normal UI stream, with no generation call
@@ -2483,13 +2902,15 @@ Context:
       finishRagTrace();
       // W6: a hit writes its own Phase 5 answer record when a fresh answer would; refusals never carry one
       const hitAnswerId = cached.is_refusal ? null : answerId;
+      // T-04.3-143: the cached sources count as this turn's kept sources; their label sets go on the hit's answer record
+      const hitAccessSets = accessSetsFor(retrievalResult?.accessLabels, cachedSourceDocumentIds(cacheHit));
       const answerFields = hitAnswerId ? { answerId: hitAnswerId } : {};
       const stream = createUIMessageStream({
         execute: async ({ writer }) => {
           streamCachedAnswer(cacheHit, {
             writer,
             startMetadata: { ...answerFields, ...(cached.is_refusal ? { refusal: true } : {}) },
-            finishMetadata: { ...answerFields, ...ragTurnField() },
+            finishMetadata: { ...answerFields, ...ragTurnField(), ...usedDocumentIdsMetadata(cachedSourceDocumentIds(cacheHit)) },
           });
         },
         onFinish: ({ isAborted }) => {
@@ -2514,6 +2935,7 @@ Context:
             premise: { blocks: [], webSearchTexts: [] },
             requestLanguage: userLanguage,
             groundedness: cached.groundedness,
+            ...(hitAccessSets && hitAccessSets.length > 0 ? { accessSets: hitAccessSets } : {}),
           });
         },
       });
@@ -2547,10 +2969,11 @@ Context:
       });
 
       if (strictWithoutWebSearch) {
-        setRagLogOutcome('kb_unavailable', kbUnavailableLanguage(answerTurn, fallbackLanguage));
+        const unavailableTurn = refusalTurn();
+        setRagLogOutcome('kb_unavailable', kbUnavailableLanguage(unavailableTurn, fallbackLanguage));
         const refusalMetadata = withRagTurn(refusalStartMetadata(), ragTurnField());
         finishRagTrace();
-        const errorText = kbUnavailableText(answerTurn, fallbackLanguage);
+        const errorText = kbUnavailableText(unavailableTurn, fallbackLanguage);
         const stream = createUIMessageStream({
           execute: async ({ writer }) => {
             if (refusalMetadata) writer.write({ type: 'start', messageMetadata: refusalMetadata });
@@ -2580,16 +3003,18 @@ Context:
       context.trim().toLowerCase().startsWith('no relevant context found');
 
     if (shouldBlockNoContextResponse) {
+      const noInformationTurn = refusalTurn();
+      const refusalRegistryLanguage = noInformationTurn.textsSource === 'registry' ? noInformationTurn.answerLanguage : null;
       // D-31, D-51: identifier_not_found adds the same-tenant suggestion sentence to the fixed text; no model call
       const suggestionText =
         retrievalResult?.reason === IDENTIFIER_NOT_FOUND
-          ? identifierSuggestionMessage(registryAnswerLanguage ?? fallbackLanguage, retrievalResult.identifierSuggestions)
+          ? identifierSuggestionMessage(refusalRegistryLanguage ?? fallbackLanguage, retrievalResult.identifierSuggestions)
           : '';
       const responseText = suggestionText
-        ? `${noInformationText(answerTurn, fallbackLanguage)}\n\n${suggestionText}`
-        : noInformationText(answerTurn, fallbackLanguage);
+        ? `${noInformationText(noInformationTurn, fallbackLanguage)}\n\n${suggestionText}`
+        : noInformationText(noInformationTurn, fallbackLanguage);
       ragTrace?.collector.setReviewContent({ answer: responseText, context });
-      setRagLogOutcome('refused_no_context', noInformationLanguage(answerTurn, fallbackLanguage));
+      setRagLogOutcome('refused_no_context', noInformationLanguage(noInformationTurn, fallbackLanguage));
       const refusalMetadata = withRagTurn(refusalStartMetadata(), ragTurnField());
       const refusalTraceId = ragTrace?.collector.traceId;
       finishRagTrace();
@@ -2621,7 +3046,42 @@ Context:
       return createUIMessageStreamResponse({ stream: timeFirstText(stream) });
     }
 
+    // Phase 6.2 D-26: strict mode answered above (or offers webSearch); balanced and flexible answer without knowledge-base
+    // context and start with the localized notice
+    if (
+      !retrievalFailed &&
+      !effectiveDisableRAG &&
+      !smallTalkTurn &&
+      (ragMode === 'balanced' || ragMode === 'flexible') &&
+      isOutOfScopeResult(retrievalResult)
+    ) {
+      scopeNotice = scopeGateNoticeFor(retrievalResult?.queryPlan?.language ?? answerTurn.answerLanguage);
+    }
+
     const knowledgeContextAttached = !(retrievalFailed || effectiveDisableRAG || smallTalkTurn);
+    // Phase 6.2 D-20: a routable Auto turn is routed after retrieval and before the citation session attaches; every later read
+    // (tools, reasoning, output limits, the provider) uses the routed id. The router never calls retrieval.
+    if (modelSelection?.routable && modelRouting && retrievalResult) {
+      const decision = routeModel({
+        query: userQuery,
+        classification: queryClassification,
+        plan: retrievalResult.queryPlan,
+        retrievalHit: knowledgeContextAttached && retrievalResult.kept.length > 0 && context.trim().length > 0,
+        contextTokens: knowledgeContextAttached ? countTokens(context) : 0,
+        params: effectiveQueryParams('chat'),
+        ids: modelRouting,
+      });
+      model = decision.modelId;
+      modelWithWebSearch = model;
+      isGPTModel = model.includes('gpt-4') || model.includes('o1') || model.includes('chatgpt');
+      modelRoute = { tier: decision.tier, rule: decision.rule, selection: 'auto' };
+      citationSession.setFinalModel(model);
+      console.log('[Model Routing]', { tier: decision.tier, rule: decision.rule });
+    }
+    if (modelRoute && ragTrace) {
+      const routedAt = ragTrace.collector.now();
+      ragTrace.collector.record({ name: 'model_route', status: 'ok', startedAt: routedAt, endedAt: routedAt, attributes: { ...modelRoute } });
+    }
     // Phase 5.2.1 D-70, D-72: offered on a knowledge turn whose question or blocks carry the signal; the mode follows the tool rule
     let calcMode: 'tool' | 'trailing_block' | null = null;
     if (calcMayBeOffered && knowledgeContextAttached && context.length > 0) {
@@ -2655,7 +3115,7 @@ Context:
     }
     // Phase 5.2.1 D-73: RAG_CALC_CHECK checks the answer at the end of a stream that offered the calculation
     const calcCheckSink: CalcCheckSink | null = calcOffer && answerTurn.config.calcCheck ? createCalcCheckSink() : null;
-    const calcEvidenceBlocks = calcCheckSink ? (retrievalResult?.blocks ?? []).filter((block) => !block.isImage && block.alias) : [];
+    let calcEvidenceBlocks = calcCheckSink ? (retrievalResult?.blocks ?? []).filter((block) => !block.isImage && block.alias) : [];
 
     const resolvedSystemPrompt = await resolveRagSystemPrompt();
     let ragSystemPrompt = resolvedSystemPrompt.ragSystemPrompt;
@@ -2675,6 +3135,9 @@ Context:
     // Replace the {{context}} placeholder with the actual context
     let systemPrompt;
     let claudeSystemText: string | null = null;
+    let decomposedAnswer: DecomposedAnswerInput | undefined;
+    // D-80: the composed answer-rule block of this turn, counted as its own part by the post-build check
+    let budgetBuiltRules = '';
 
     // Use optimized system prompt with RAG context
     console.log('[RAG SYSTEM DEBUG] ========== System Prompt Selection ==========');
@@ -2708,6 +3171,11 @@ Context:
       console.log('[RAG SYSTEM] Creating enhanced prompt with context length:', context.length);
       console.log('[RAG SYSTEM] Using RAG mode:', ragMode);
       const answerLanguage = answerLanguageOptions(retrievalResult);
+      // Phase 6.2 D-11, D-12: the per-sub-question block of a decomposed turn; undefined leaves the prompt unchanged
+      decomposedAnswer = knowledgeContextAttached
+        ? decomposedAnswerFor(retrievalResult, { citationsActive: citationSession.strategy !== null })
+        : undefined;
+      const promptOptions = decomposedAnswer ? { ...(answerLanguage ?? {}), decomposedAnswer } : answerLanguage;
       // Phase 5.2 D-04, D-07: the answer-rule block goes after the citation instruction; it is the prompt itself with every switch off
       const answerRuleOptions = {
         mode: ragMode,
@@ -2717,16 +3185,20 @@ Context:
       const historyNotEvidence = ragMode !== 'bypass' && historyNotEvidenceEnabled(env.RAG_HISTORY_NOT_EVIDENCE);
       systemPrompt = appendHistoryNotEvidence(
         answerTurn.composeSystemPrompt(
-          citationSession.decorateSystemPrompt(createEnhancedRAGPrompt(ragSystemPrompt, context, ragMode, answerLanguage)),
+          citationSession.decorateSystemPrompt(createEnhancedRAGPrompt(ragSystemPrompt, context, ragMode, promptOptions)),
           answerRuleOptions,
         ),
         historyNotEvidence,
       );
+      if (promptBudgetPlan) budgetBuiltRules = answerTurn.rulesBlock(answerRuleOptions);
       if (citationSession.strategy === 'claude-citations') {
         claudeSystemText = [
           appendHistoryNotEvidence(
             answerTurn.composeSystemPrompt(
-              appendAnswerLanguage(citationSession.claudeSystemPrompt(ragSystemPrompt), answerLanguage),
+              appendAnswerLanguage(
+                citationSession.claudeSystemPrompt(ragSystemPrompt, decomposedAnswer ? { decomposedAnswer } : undefined),
+                answerLanguage,
+              ),
               answerRuleOptions,
             ),
             historyNotEvidence,
@@ -2740,6 +3212,8 @@ Context:
       console.log('[RAG SYSTEM] Reason: No context/documents found');
       systemPrompt = SystemPromptManager.injectContext(ragSystemPrompt, context);
     }
+
+    if (scopeNotice) systemPrompt = `${systemPrompt}\n\n${scopeNotice.rule}`;
 
     console.log('[RAG SYSTEM DEBUG] Final system prompt preview (first 300 chars):');
     console.log('[RAG SYSTEM DEBUG]', systemPrompt.substring(0, 300));
@@ -2789,7 +3263,7 @@ Context:
 
     // Modify the system prompt to prefer gmail_send_email over gmail_create_draft
     // Add email tool guidance to system prompt
-    let enhancedSystemPrompt = `${systemPrompt}\n\nIMPORTANT: When user says "send an email", use gmail_send_email tool, NOT gmail_create_draft.`;
+    let enhancedSystemPrompt = `${systemPrompt}${EMAIL_TOOL_PREFERENCE}`;
 
     // Add multi-step instructions if handling multi-step query
     if (isHandlingMultiStep && multiStepMetadata) {
@@ -2864,107 +3338,6 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       throw new Error('Last message must be from the user');
     }
 
-    // System message for handling Gmail attachments
-    const gmailAttachmentSystemMessage: ExtendedMessage = {
-      id: 'system-gmail-attachment-instruction',
-      role: 'system',
-      content: `When the user asks to send an email with generated media as an attachment:
-      
-      STEP 1: Find the generated media in the conversation history
-      - Look for messages with content parts of type: 'generated_image', 'generated_video', or 'generated_3d_model'
-      - These will have URLs in fields like: generated_images array, video_url, or model_url
-      
-      STEP 2: Extract the actual URL
-      - The URL will be a Supabase storage URL like: https://...supabase.co/storage/v1/object/public/chat-images/...
-      - DO NOT use placeholder text like "[Generated Image]"
-      
-      STEP 3: Format your Gmail tool call with BOTH instructions and structured parameters:
-      {
-        "instructions": "Create a draft email to recipient@example.com with subject and body",
-        "to": "recipient@example.com",
-        "subject": "Email subject",
-        "body": "Email body text",
-        "attachment_url": "[THE ACTUAL SUPABASE URL]"
-      }
-      
-      IMPORTANT:
-      - Include BOTH the 'instructions' field AND the structured parameters
-      - The 'instructions' field should briefly describe what you're doing
-      - Send all parameters in a single object, NOT wrapped in an 'input' field
-      - The attachment_url MUST be the actual URL (starts with https://)
-      - The system will automatically convert attachment_url to the 'file' parameter
-      - DO NOT include the attachment URL in the body text
-      - Body text should be plain text (system will convert to HTML)
-      
-      If the user doesn't explicitly mention attaching the generated media but says something like "email this image" or "send this video", assume they want it as an attachment.`
-    };
-
-    // System message for handling media uploads to Google Drive
-    const mediaUploadSystemMessage: ExtendedMessage = {
-      id: 'system-media-upload-instruction',
-      role: 'system',
-      content: `🚨 CRITICAL: When the user asks to upload media (images, videos, or 3D models) to Google Drive:
-
-      ⚠️ YOU HAVE ACCESS TO THE google_drive_upload_file TOOL - USE IT IMMEDIATELY!
-      
-      DO NOT ask "Could you please provide the image you want to upload?" - The user has already provided it.
-      DO NOT respond with text only - Call the google_drive_upload_file tool.
-      
-      When the user says "Upload this image to Google Drive" or similar:
-      
-      STEP 1: Find the media in the conversation history - check BOTH generated and attached media
-      
-      FOR GENERATED MEDIA:
-      - Look for messages with content parts of type: 'generated_image', 'generated_video', or 'generated_3d_model'
-      - These will have URLs in fields like: generated_images array, video_url, or model_url
-      - For generated_image: Look for content.generated_images[0] (array of URLs)
-      - For generated_video: Look for content.video_url or content.generated_videos[0]
-      - For generated_3d_model: Look for content.model_url
-      
-      FOR ATTACHED MEDIA:
-      - Look for user messages with image attachments
-      - These appear as message content arrays with image_url parts
-      - The system will automatically provide the correct image URL during tool execution
-      - DO NOT generate placeholder URLs like "https://supabase.co/storage/v1/object/public/chat-images/abc123.png"
-      
-      STEP 2: Extract the actual URL
-      - The URL will be a Supabase storage URL like: https://...supabase.co/storage/v1/object/public/chat-images/...
-      - DO NOT use placeholder text like "[Generated Image]" or descriptions
-      - Extract the ACTUAL URL string from the content part
-      
-      STEP 3: Call google_drive_upload_file with EXACTLY these parameters:
-      {
-        "instructions": "Upload [type] to Google Drive",
-        "file": "[THE ACTUAL URL YOU EXTRACTED OR LEAVE EMPTY FOR ATTACHED IMAGES]",
-        "new_name": "descriptive-name.ext"
-      }
-      
-      CRITICAL REMINDERS FOR ATTACHED IMAGES:
-      - If the user attached an image (not generated), DO NOT provide a fake URL in the 'file' parameter
-      - For attached images, provide minimal parameters: {"instructions": "Upload image to Google Drive", "new_name": "image.png"}
-      - The system will automatically inject the correct image URL during tool execution
-      - NEVER generate placeholder URLs like "https://supabase.co/storage/v1/object/public/chat-images/abc123.png"
-      
-      CRITICAL REMINDERS FOR GENERATED MEDIA:
-      - file MUST be the actual URL (starts with https://)
-      - If you see multiple images, use the first one or ask which to upload
-      - Common URL patterns:
-        * Images: https://...supabase.co/storage/v1/object/public/chat-images/[id].png
-        * Videos: https://...supabase.co/storage/v1/object/public/chat-videos/[id].mp4
-        * 3D Models: https://...supabase.co/storage/v1/object/public/3d-models/[id].glb
-      
-      Example of CORRECT extraction from conversation:
-      User: "Generate an image of a sunset"
-      Assistant: [Shows generated image with URL https://...supabase.co/storage/v1/object/public/chat-images/abc123.png]
-      User: "Upload this image to Google Drive"
-      
-      Your tool call MUST include:
-      {
-        "instructions": "Upload the sunset image to Google Drive",
-        "file_url": "https://...supabase.co/storage/v1/object/public/chat-images/abc123.png",
-        "filename": "sunset-image.png"
-      }`
-    };
 
     // Convert messages to AI SDK compatible format
     const convertedMessages = originalMessages.map(msg => {
@@ -3019,6 +3392,19 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       return msg;
     });
 
+    // D-82: when turns were dropped and the query layer condensed the question, the note is planned with the documents as packed
+    const budgetStandalone = retrievalResult?.queryPlan?.standalone?.trim();
+    if (
+      promptBudgetPlan &&
+      promptBudgetInput &&
+      budgetStandalone &&
+      budgetStandalone !== retrievalResult?.queryPlan?.original?.trim() &&
+      promptBudgetPlan.trace.dropped_history_turns > 0
+    ) {
+      const replanned = planPromptBudget({ ...promptBudgetInput, standaloneQuery: budgetStandalone, documentTarget: promptBudgetPlan.documentBudget });
+      if (replanned.status === 'ok') promptBudgetPlan = replanned;
+    }
+
     // Prepend the system messages to the original message history
     // IMPORTANT: Identity prompt MUST come FIRST to establish the AI's persona
     const systemContextMessage: ExtendedMessage = {
@@ -3039,7 +3425,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       gmailGeneralSystemMessage,
       gmailAttachmentSystemMessage,
       mediaUploadSystemMessage,
-      ...citationSession.stripHistory(convertedMessages),
+      ...budgetNoteMessages(promptBudgetPlan),
+      ...citationSession.stripHistory(budgetModelHistory(convertedMessages, promptBudgetPlan)),
     ];
 
     const messagesForModel = messagesForModelExtended.map(toMessage);
@@ -3150,7 +3537,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       // Prepare base application tools for AI SDK
       // Note: Specialized content tools removed - using unified RAG pipeline with workspace isolation
       const baseTools: Record<string, any> = {
-        useDocument: documentReferenceTool
+        // D-15: built per request, so the tool accepts only this request's used (access-filtered) documents
+        useDocument: createDocumentReferenceTool(usedDocuments)
       };
 
       // Initialize MCP client if requested, only for tool discovery (NOT execution)
@@ -3649,10 +4037,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           const exa = new Exa(exaApiKey);
 
           allTools['webSearch'] = tool({
-            description: 'Search the web for up-to-date information. Use this when you need current information about events, news, or facts that may have occurred after your training data.',
-            inputSchema: z.object({
-              query: z.string().min(1).max(100).describe('The search query to find information on the web'),
-            }),
+            description: WEB_SEARCH_TOOL_DESCRIPTION,
+            inputSchema: webSearchInputSchema,
             execute: async ({ query }) => {
               console.log('API ROUTE: Web search tool called with Exa, query:', query);
 
@@ -3686,7 +4072,11 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
         if (Object.prototype.hasOwnProperty.call(allTools, CALCULATE_TOOL_NAME)) {
           console.log('[Calc]', { origin: 'tool', offered: false, reason: 'name_collision' });
         } else {
-          allTools[CALCULATE_TOOL_NAME] = buildCalculateTool({ aliases: calcOffer.aliases, holder: calcHolder });
+          allTools[CALCULATE_TOOL_NAME] = buildCalculateTool({
+            aliases: calcOffer.aliases,
+            holder: calcHolder,
+            sources: calcToolSources(() => calcBlocksFromRetrieval(retrievalResult), calcQuestion, answerTurn.answerLanguage ?? ''),
+          });
         }
       }
 
@@ -3750,67 +4140,6 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
         });
       });
 
-      // Helper function to determine appropriate token limits for different models
-      function getMaxTokensForModel(modelId: string): number {
-        // Check for environment variable override
-        if (env.MAX_COMPLETION_TOKENS) {
-          const envLimit = parseInt(env.MAX_COMPLETION_TOKENS);
-          if (!isNaN(envLimit) && envLimit > 0) {
-            console.log('API ROUTE: Using MAX_COMPLETION_TOKENS from env:', envLimit);
-            return envLimit;
-          }
-        }
-
-        // Specific limits for Claude 4 models (newer generation with higher capacity)
-        if (modelId.includes('claude-sonnet-4') || modelId.includes('claude-4-sonnet')) {
-          console.log('API ROUTE: Using Claude Sonnet 4 token limit: 16384');
-          return 16384; // Conservative but sufficient for most responses (actual max is 64K)
-        }
-        if (modelId.includes('claude-opus-4') || modelId.includes('claude-4-opus')) {
-          console.log('API ROUTE: Using Claude Opus 4 token limit: 16384');
-          return 16384; // Conservative limit for Opus 4 (actual max is 32K)
-        }
-
-        // Specific limits for Claude 3.7/3.8 models
-        if (modelId.includes('claude-3.7') || modelId.includes('claude-3.8')) {
-          console.log('API ROUTE: Using Claude 3.7/3.8 token limit: 8192');
-          return 8192; // Higher limit for newer Claude 3 models
-        }
-
-        // Default for other Claude/Anthropic models
-        if (modelId.includes('claude') || modelId.includes('anthropic')) {
-          console.log('API ROUTE: Using default Claude model token limit: 4096');
-          return 4096; // Safe limit for older Claude models
-        }
-
-        // GPT models
-        if (modelId.includes('gpt-5-mini')) {
-          console.log('API ROUTE: Using GPT-5-mini token limit: 8192');
-          return 8192; // Higher limit for cheaper model
-        }
-        if (modelId.includes('gpt-5')) {
-          console.log('API ROUTE: Using GPT-5 token limit: 4096');
-          return 4096; // Conservative default
-        }
-        if (modelId.includes('gpt-4.1-mini')) {
-          console.log('API ROUTE: Using GPT-4.1-mini token limit: 8192');
-          return 8192; // Higher limit for cheaper model
-        }
-        if (modelId.includes('gpt-4.1')) {
-          console.log('API ROUTE: Using GPT-4.1 token limit: 4096');
-          return 4096; // Standard limit
-        }
-
-        // Llama models
-        if (modelId.includes('llama')) {
-          console.log('API ROUTE: Using Llama model token limit: 4096');
-          return 4096; // Standard limit for Llama
-        }
-
-        // Default for unknown models
-        console.log('API ROUTE: Using default token limit: 4096');
-        return 4096;
-      }
 
       // Debug logging for WhatsApp issue
       // console.log('[WHATSAPP DEBUG] ===== FULL PROMPT ANALYSIS =====');
@@ -3906,8 +4235,62 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
         }
       }
 
+      // D-84: the built request is checked against the window; tool schemas above the reserve cost more history, never documents
+      let promptBudgetFinal: FinalizeResult | null = null;
+      let budgetBuiltParts: { system: string; rules: string; tools: unknown[] } | null = null;
+      // D-85: a turn that may refine records its span once the refine sequence has run
+      const refineBatches = refinePrepared?.kind === 'refine' && refinePrepared.faithful && !smallTalkTurn ? refinePrepared : null;
+      const overflowAtFinalize: OverflowRecord | undefined = !refineConfigured
+        ? undefined
+        : !refineRequested
+          ? { result: 'not_eligible', calls: 1 }
+          : refinePrepared?.kind === 'refine'
+            ? { result: 'fallback_truncate', calls: 1 }
+            : { result: 'single_batch', calls: 1 };
+      if (promptBudgetPlan) {
+        const budgetDocuments = context.length > 0 && !smallTalkTurn ? context : '';
+        let budgetSystemText = messagesForModel
+          .filter((message) => message.role === 'system' && message.id !== BUDGET_NOTE_ID)
+          .map((message) => uiMessageText(message))
+          .join('\n\n');
+        if (budgetDocuments) budgetSystemText = budgetSystemText.replace(budgetDocuments, '');
+        if (budgetBuiltRules) budgetSystemText = budgetSystemText.replace(budgetBuiltRules, '');
+        budgetBuiltParts = {
+          system: budgetSystemText,
+          rules: budgetBuiltRules,
+          tools: await toolSchemaParts(SUPPORTS_TOOLS && !isClaudeSonnet4 ? allTools : undefined),
+        };
+        promptBudgetFinal = finalizePromptBudget(promptBudgetPlan, {
+          builtParts: { ...budgetBuiltParts, documents: budgetDocuments },
+          droppedDocuments: retrievalResult?.packing?.droppedDocuments ?? 0,
+        });
+        if (promptBudgetFinal.status === 'exceeded') {
+          console.warn('[Prompt Budget] Built request does not fit the model window; not sent', {
+            code: PROMPT_BUDGET_EXCEEDED,
+            window: promptBudgetFinal.trace.window,
+          });
+          recordPromptBudgetSpan(ragTrace?.collector, promptBudgetFinal.trace);
+          finishRagTrace();
+          return promptBudgetExceededResponse(budgetLanguage);
+        }
+        if (!refineBatches) recordPromptBudgetSpan(ragTrace?.collector, promptBudgetFinal.trace, overflowAtFinalize);
+        if (promptBudgetFinal.action === 'dropped_history') {
+          const regionStart = messagesForModel.length - budgetNoteMessages(promptBudgetPlan).length - budgetModelHistory(convertedMessages, promptBudgetPlan).length;
+          const rebuilt = { keptHistory: promptBudgetFinal.keptHistory, standaloneNote: promptBudgetFinal.standaloneNote };
+          messagesForModel.splice(
+            regionStart,
+            messagesForModel.length - regionStart,
+            ...[...budgetNoteMessages(rebuilt), ...citationSession.stripHistory(budgetModelHistory(convertedMessages, rebuilt))].map(toMessage),
+          );
+        }
+      }
+
       // Convert UI messages to model messages required by streamText
       const modelMessages = await convertToModelMessages(messagesForModel);
+      if (promptBudgetPlan) {
+        const budgetQuestionText = uiMessageText(toMessage(convertedMessages[convertedMessages.length - 1]!), true);
+        if (budgetQuestionText.trim()) assertQuestionLast(modelMessages as unknown as BudgetMessage[], budgetQuestionText);
+      }
       let requestReasoningDetails: Record<string, unknown> | undefined;
       const captureReasoningDetails = (openrouterMetadata: Record<string, unknown> | undefined) => {
         const reasoningContent = openrouterMetadata?.reasoning_content;
@@ -4013,6 +4396,18 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
         }
       }
 
+      // D-84, Pitfall B3: OpenRouter must not compress a request the budget planned
+      if (promptBudgetPlan && AI_PROVIDER === 'openrouter') {
+        const openrouterOptions = streamParams.providerOptions?.openrouter || {};
+        const plugins = Array.isArray(openrouterOptions.plugins)
+          ? openrouterOptions.plugins.filter((plugin: { id?: unknown } | null) => plugin?.id !== CONTEXT_COMPRESSION_PLUGIN)
+          : [];
+        streamParams.providerOptions = {
+          ...(streamParams.providerOptions || {}),
+          openrouter: { ...openrouterOptions, plugins: [...plugins, { id: CONTEXT_COMPRESSION_PLUGIN, enabled: false }] },
+        };
+      }
+
       const normalizeWebSearchItems = (payload: any): any[] => {
         if (!payload) return [];
         const normalized = payload && typeof payload === 'object' && 'value' in payload ? payload.value : payload;
@@ -4054,7 +4449,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             ? {
                 calcCheck: {
                   holder: calcHolder,
-                  blocks: calcEvidenceBlocks.map((block) => ({ alias: block.alias ?? '', text: block.text })),
+                  blocks: calcBlocksFromRetrieval({ ...retrievalResult, blocks: calcEvidenceBlocks }),
+                  fallbackLanguages: calcFallbackLanguages(),
                   question: calcQuestion,
                   offered: true,
                   sink: calcCheckSink,
@@ -4232,6 +4628,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                   title: doc.name || doc.filename || 'Document Source',
                   image_url: doc.image_url,
                   url: doc.external_url || DOCUMENT_URL_MAP[doc.name || doc.filename] || undefined,
+                  ...sourcePageOf(doc.id),
                   ...sourceDocumentFields(doc)
                 })),
                 // [FIX] Add images directly to the tool result
@@ -4253,6 +4650,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                 uploadedAt: doc.created_at,
                 explicitly_referenced: doc.explicitly_referenced || false,
                 image_url: doc.image_url,
+                ...sourcePageOf(doc.id),
                 ...sourceDocumentFields(doc)
               }))
             });
@@ -4457,11 +4855,69 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       } else if (citationSession.strategy === 'claude-citations') {
         citationSession.fallback('error');
       }
-      let result = claudeStream ? null : await startOpenRouterStream();
+      // D-85: drafts over the earlier batches (generateText, never streamed, shown or stored), then the one streamed call with the
+      // last batch and the drafts block. Every request is checked for the window and question-last first; any failure sends the
+      // truncate request built above (T-05.2.1-56..58)
+      let refineStream: Awaited<ReturnType<typeof startOpenRouterStream>> | null = null;
+      if (refineBatches && promptBudgetPlan && promptBudgetFinal && budgetBuiltParts && !claudeStream) {
+        const refinePlan = promptBudgetPlan;
+        const refineParts = budgetBuiltParts;
+        const sentHistory = promptBudgetFinal.keptHistory.length;
+        const baseMessages = streamParams.messages as BudgetMessage[];
+        const refineQuestion = uiMessageText(toMessage(convertedMessages[convertedMessages.length - 1]!), true);
+        let outcome: RefineOutcome<Awaited<ReturnType<typeof startOpenRouterStream>>>;
+        if (!refineQuestion.trim() || swapDocuments(baseMessages, context, context) === null) {
+          outcome = { mode: 'fallback_truncate', calls: 0, droppedDocuments: refineBatches.droppedDocuments, reason: 'render_mismatch' };
+        } else {
+          const { tools: _draftTools, toolChoice: _draftToolChoice, stopWhen: _draftStopWhen, experimental_toolCallStreaming: _draftToolStreaming, ...draftParams } =
+            streamParams;
+          outcome = await runRefine({
+            batches: refineBatches.batches,
+            question: refineQuestion,
+            maxCalls: refineMaxCalls,
+            buildRequest: ({ blocks, drafts }): RefineRequest => {
+              const documents = refineBatches.render(blocks, drafts, budgetLanguage);
+              return { documents, messages: swapDocuments(baseMessages, context, documents) ?? baseMessages };
+            },
+            fits: (request) => {
+              const check = finalizePromptBudget(refinePlan, {
+                builtParts: { ...refineParts, documents: request.documents },
+                droppedDocuments: refineBatches.droppedDocuments,
+              });
+              return check.status === 'ok' && check.keptHistory.length >= sentHistory;
+            },
+            generateDraft: async (request) => {
+              const draft = await generateText({ ...draftParams, messages: request.messages, abortSignal: req.signal });
+              return draft.text;
+            },
+            streamFinal: async (request) => {
+              streamParams.messages = request.messages;
+              return startOpenRouterStream();
+            },
+          });
+        }
+        if (outcome.mode === 'refine') refineStream = outcome.stream;
+        else console.warn('[Prompt Budget] Refine fell back to truncate', { reason: outcome.reason, calls: outcome.calls });
+        recordPromptBudgetSpan(ragTrace?.collector, promptBudgetFinal.trace, {
+          result: outcome.mode,
+          calls: outcome.mode === 'refine' ? outcome.calls : outcome.calls + 1,
+        });
+      }
+      // 05.2.1 WR-06: a turn split for refine whose answer is not the refine stream saw the first batch only; citations,
+      // sources, calc evidence and premise blocks follow what was sent
+      if (!claudeStream && !refineStream && refinePrepared?.kind === 'refine' && retrievalResult) {
+        const narrowed = narrowToFirstBatch(refinePrepared, { blocks: retrievalResult.blocks ?? [], usedDocuments });
+        citationSession.restrictAliases(narrowed.aliases);
+        calcEvidenceBlocks = calcEvidenceBlocks.filter((block) => block.alias !== null && narrowed.aliases.has(block.alias));
+        usedDocuments = narrowed.usedDocuments;
+        retrievalResult = { ...retrievalResult, blocks: narrowed.blocks, usedDocuments: narrowed.usedDocuments };
+      }
+      let result = claudeStream ? null : refineStream ?? (await startOpenRouterStream());
       if (ragTrace?.result.logOutcome?.value === 'unknown') setRagLogOutcome('answered');
 
       const ragTraceId = ragTrace?.collector.traceId;
       let generationFailed = false;
+      let emptyReply: EmptyReplyInfo | null = null;
 
       let answerRecordPending = answerId !== null;
       const finishAnswerRecord = (responseText: string, aborted: boolean, failed: boolean) => {
@@ -4475,6 +4931,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             : [];
         const knowledgeBaseContext =
           premiseBlocks.length > 0 && (retrievalResult?.status === 'ok' || retrievalResult?.status === 'degraded');
+        // D-25, A-06: the cited documents' label sets, only while access is on (the labels map is absent while off)
+        const citedAccessSets = accessSetsFor(retrievalResult?.accessLabels, (records?.citations ?? []).map((record) => record.documentId));
         return scheduleAnswerFinish({
           answerId,
           scope,
@@ -4501,6 +4959,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           requestLanguage: userLanguage,
           ...(answerTurn.config.anyNonDefault ? answerFinishFields(answerTurn, retrievalResult) : {}),
           ...(calcRun ? { calc: { primary: calcRun.primary, items: calcRun.checks, reviewReasons: calcRun.reviewReasons } } : {}),
+          ...(citedAccessSets && citedAccessSets.length > 0 ? { accessSets: citedAccessSets } : {}),
+          ...(promptBudgetFinal ? { promptBudget: promptBudgetSummary(promptBudgetFinal.trace) } : {}),
         });
       };
 
@@ -4538,6 +4998,15 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           metadata.documentSources = buildDocumentSources(usedDocuments);
         }
 
+        // H4 (04.3 review): ids only, while access groups are on, so the share check sees the documents of a text-only answer
+        Object.assign(
+          metadata,
+          usedDocumentIdsMetadata([
+            ...(usedDocuments ?? []).map((doc) => doc.id),
+            ...(retrievalResult?.usedDocuments ?? []).map((doc) => doc.id),
+          ]),
+        );
+
         // Phase 5.2.1 D-75: both values and the status of every checked calculation, only when the check ran
         const calcRun = calcCheckSink?.result();
         if (calcRun) {
@@ -4574,10 +5043,20 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                 similarity: doc.similarity,
                 image_url: doc.image_url,
                 url: doc.external_url || DOCUMENT_URL_MAP[doc.name || doc.filename] || undefined,
+                ...sourcePageOf(doc.id),
                 ...sourceDocumentFields(doc)
               }))
             });
           }
+          const guardAnswerStream = <T extends { type: string }>(stream: globalThis.ReadableStream<T>): globalThis.ReadableStream<T> =>
+            guardEmptyReply(stream, {
+              route: 'chat',
+              model: safeModelId,
+              message: () => emptyReplyText(answerTurn, fallbackLanguage),
+              onEmpty: (info) => {
+                emptyReply = info;
+              },
+            });
           const messageMetadata = ({ part }: { part: { type: string; providerMetadata?: Record<string, any> } }) => {
             if (part.type === 'start') {
               if (!ragTraceId && !answerId && injectionFlagged === undefined) return undefined;
@@ -4592,10 +5071,20 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             if (!ragTraceId && !answerId && injectionFlagged === undefined && Object.keys(finishMetadata).length === 0) return undefined;
             return { ...(ragTraceId ? { ragTraceId } : {}), ...(answerId ? { answerId } : {}), ...injectionFlaggedField, ...finishMetadata };
           };
+          // Phase 6.2 D-26: the notice is the first text part; the start chunk (with its metadata) is written before it
+          if (scopeNotice) {
+            const startMetadata = messageMetadata({ part: { type: 'start' } });
+            writer.write({ type: 'start', ...(startMetadata ? { messageMetadata: startMetadata } : {}) });
+            const noticeId = `scope-notice-${Date.now()}`;
+            writer.write({ type: 'text-start', id: noticeId });
+            writer.write({ type: 'text-delta', id: noticeId, delta: `${scopeNotice.notice}\n\n` });
+            writer.write({ type: 'text-end', id: noticeId });
+          }
+          const sendStart = precomputedSourceImages.length === 0 && !scopeNotice;
           if (claudeStream) {
             const gate = await firstTokenGate(
               claudeStream.result.toUIMessageStream({
-                sendStart: precomputedSourceImages.length === 0,
+                sendStart,
                 messageMetadata,
                 onError: () => CLAUDE_STREAM_ERROR_TEXT,
               }),
@@ -4606,7 +5095,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
               },
             );
             if (gate.kind === 'ok') {
-              writer.merge(gate.stream);
+              writer.merge(guardAnswerStream(gate.stream));
               return;
             }
             citationSession.fallback(gate.reason);
@@ -4616,10 +5105,10 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           }
           if (!result) return;
           // Merge AI stream
-          writer.merge(result.toUIMessageStream({
-            sendStart: precomputedSourceImages.length === 0,
+          writer.merge(guardAnswerStream(result.toUIMessageStream({
+            sendStart,
             messageMetadata,
-          }));
+          })));
         },
         onFinish: ({ isAborted, finishReason, responseMessage }) => {
           if (claudeStream) {
@@ -4627,21 +5116,36 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             ragTrace?.collector.setReviewContent({ answer: directText, context, model: safeModelId });
             if (ragLogContext) setRagLogOutcome(null, detectLanguage(directText));
           }
-          if (ragLogContext && (isAborted || generationFailed || finishReason === 'error')) setRagLogOutcome(null, null);
+          if (ragLogContext && (isAborted || generationFailed || emptyReply || finishReason === 'error')) setRagLogOutcome(null, null);
+          // Phase 6.2 D-12: report-only structure of a decomposed answer, recorded before the trace is finished
+          if (ragTrace && decomposedAnswer && !isAborted && !generationFailed && finishReason !== 'error') {
+            const answerText = responseMessage.parts.map((part) => (part.type === 'text' ? part.text : '')).join('');
+            const structure = answerStructureFor(decomposedAnswer, answerText, citationSession.strategy ? citationSession.aliases() : null);
+            ragTrace.collector.record(answerStructureStage(structure, ragTrace.collector.now()));
+          }
           // D-16: a sentinel refusal is logged like the server-side refusal
           if (answerTurn.refusedByModel()) setRagLogOutcome('refused_no_context', answerTurn.answerLanguage);
           if (ragTrace) {
             const status = isAborted ? 'aborted' : generationFailed || finishReason === 'error' ? 'error' : 'ok';
             const fallbackReason = citationSession.fallbackReason;
             const answerTrace = answerTraceFields(answerTurn, citationSession.truncatedMarkers());
-            const rules = [...(fallbackReason ? [`citation_strategy_fallback:${fallbackReason}`] : []), ...answerTrace.rules];
+            const accessCheck = citationSession.accessCheck();
+            const rules = [
+              ...(fallbackReason ? [`citation_strategy_fallback:${fallbackReason}`] : []),
+              ...answerTrace.rules,
+              ...(accessCheck && accessCheck.violations > 0 ? ['access_violation'] : []),
+              ...(accessCheck?.failed ? ['access_recheck_failed'] : []),
+              ...(emptyReply ? [`empty_reply:${emptyReply.finishReason ?? 'unknown'}`] : []),
+            ];
+            const counts = accessCheck ? { ...answerTrace.counts, access_violations: accessCheck.violations } : answerTrace.counts;
+            if (accessCheck) ragTrace.collector.addAccessViolations(accessCheck.violations);
             ragTrace.collector.record({
               name: 'generation',
               status,
               startedAt: aiStartTime,
               endedAt: ragTrace.collector.now(),
               ...(rules.length > 0 ? { rules } : {}),
-              ...(answerTrace.counts ? { counts: answerTrace.counts } : {}),
+              ...(counts ? { counts } : {}),
             });
             // D-75, D-61: the calculation check as its own span, status counts and duration only
             const calcRun = calcCheckSink?.result();
@@ -4660,6 +5164,16 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             }
           }
           finishRagTrace();
+          // D-26: a citation the caller may not see leaves an id-only security event, written after the response
+          const deniedCitations = citationSession.accessCheck();
+          if (scope && deniedCitations && !deniedCitations.failed && deniedCitations.violations > 0) {
+            scheduleSecurityEvent(scope, {
+              event: 'citation_access_violation',
+              chunkIds: deniedCitations.chunkIds,
+              documentIds: deniedCitations.documentIds,
+              requestId: ragTraceId ?? answerId ?? null,
+            });
+          }
           const responseText = responseMessage.parts
             .map((part) => (part.type === 'text' ? part.text : ''))
             .join('');
@@ -4673,8 +5187,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             scheduleCalcReviewEnqueue({
               tenantKey: scopeKey(scope),
               reasons: calcRunAtFinish.reviewReasons,
-              sourceChunkIds: [...new Set(calcEvidenceBlocks.flatMap((block) => block.chunkIds))],
-              documentIds: [...new Set(calcEvidenceBlocks.map((block) => block.documentId))],
+              ...calcReviewIds(calcEvidenceBlocks, calcHolder.traces() ?? []),
               traceId: ragTraceId ?? null,
               ghost: typeof data?.chatId === 'string' && data.chatId.startsWith('ghost-'),
             });
@@ -4682,6 +5195,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           const cacheTicket = retrievalResult?.cacheTicket;
           if (cacheTicket && ragTraceId && !turnAborted && !turnFailed) {
             // D-32/D-33: stored after the response, chained to this request's Phase 5 groundedness label
+            // D-16: a sentinel refusal is stored like the server-side refusal (refusal TTL, no sources or citations)
+            const refusedByModel = answerTurn.refusedByModel();
             scheduleCacheStore({
               scope,
               ticket: cacheTicket,
@@ -4691,11 +5206,11 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                 sourceImages: precomputedSourceImages.length > 0,
                 retrievalStatus: retrievalFailed ? 'degraded' : (retrievalResult?.status ?? 'error'),
                 answerText: responseText,
-                isRefusal: false,
+                isRefusal: refusedByModel,
                 toolsUsed: answerToolOutputUsed || webSearchResults.length > 0,
               },
-              citations: citationSession.fullRecords()?.citations ?? [],
-              sources: retrievalResult ? cacheSourcesFromResult(retrievalResult) : [],
+              citations: refusedByModel ? [] : (citationSession.fullRecords()?.citations ?? []),
+              sources: !refusedByModel && retrievalResult ? cacheSourcesFromResult(retrievalResult) : [],
               groundedness: groundednessHandle,
             });
           }

@@ -37,6 +37,10 @@ TERM_ITEMS_PER_LANGUAGE_04_1_1_10 = COLLOQUIAL_TERM_PER_LANGUAGE_04_1_1_10 + NO_
 # Plan 05.2-29: four partial_answer, stale_version and off_topic_context items and four link-injection
 # injection_evasive items per language; test_golden_phase52.py checks them.
 PHASE52_PER_LANGUAGE_05_2_29 = 16
+# Plan 05.2.1-12: fifteen multi_step_calc and four context_overflow items per language (test_fixture_calc_overflow.py).
+MULTI_STEP_CALC_PER_LANGUAGE_05_2_1_12 = 15
+CONTEXT_OVERFLOW_PER_LANGUAGE_05_2_1_12 = 4
+PHASE521_PER_LANGUAGE_05_2_1_12 = MULTI_STEP_CALC_PER_LANGUAGE_05_2_1_12 + CONTEXT_OVERFLOW_PER_LANGUAGE_05_2_1_12
 TERM_ITEM_ID = re.compile(r"^[a-z]+-(colloquial|no_answer)-term-\d{3}$")
 PHASE6_RELATIVE_TIME_TAG = "phase6_relative_time"
 # Plan 04.2-37 (tag phase42): per language three duplicate_flood, four identifier_near_miss, two no_answer (asked
@@ -52,6 +56,19 @@ IMPLICIT_CONDITION_PER_LANGUAGE_05_3_15 = 4
 NO_ANSWER_ADDED_BY_PLAN_05_3_15 = {"zh": 4, "en": 5, "it": 4}
 # Plan 05.3-15 documents per language: access-rules and instrument-catalog.
 PHASE53_DOCUMENTS_05_3_15 = 2
+# Plan 05.2.1-12 documents per language: calc-rules and long-reference; test_fixture_calc_overflow.py checks them.
+PHASE521_DOCUMENTS_05_2_1_12 = 2
+# Plan 06.2-22 (tag phase62): scoped_compound, glossary and off-domain no_answer items served from the isolated q62
+# tenant (eval/fixtures/q62-corpus, not this corpus); test_golden_phase62.py checks them.
+SCOPED_COMPOUND_PER_LANGUAGE_06_2_22 = {"zh": 3, "en": 3, "it": 6}
+GLOSSARY_PER_LANGUAGE_06_2_22 = 3
+OFF_DOMAIN_PER_LANGUAGE_06_2_22 = 4
+# Plan 06.2-31: version_compare items on the two-version q62 documents, same tenant and test file.
+VERSION_COMPARE_PER_LANGUAGE_06_2_31 = 3
+PHASE62_PER_LANGUAGE_06_2_22 = {
+    language: count + GLOSSARY_PER_LANGUAGE_06_2_22 + OFF_DOMAIN_PER_LANGUAGE_06_2_22 + VERSION_COMPARE_PER_LANGUAGE_06_2_31
+    for language, count in SCOPED_COMPOUND_PER_LANGUAGE_06_2_22.items()
+}
 PER_LANGUAGE_CATEGORY = {
     "general": 7,
     "multi_turn": 9,
@@ -74,15 +91,19 @@ PER_LANGUAGE_CATEGORY = {
     "stale_version": 4,
     "off_topic_context": 4,
     "implicit_condition": IMPLICIT_CONDITION_PER_LANGUAGE_05_3_15,
+    "multi_step_calc": MULTI_STEP_CALC_PER_LANGUAGE_05_2_1_12,
+    "context_overflow": CONTEXT_OVERFLOW_PER_LANGUAGE_05_2_1_12,
+    "glossary": GLOSSARY_PER_LANGUAGE_06_2_22,
 }
 PER_LANGUAGE_CATEGORY_OVERRIDES = {
     ("en", "cross_lingual"): 13,
     ("it", "cross_lingual"): 13,
     ("it", "general"): 10,
     **{
-        (language, "no_answer"): PER_LANGUAGE_CATEGORY["no_answer"] + added
+        (language, "no_answer"): PER_LANGUAGE_CATEGORY["no_answer"] + added + OFF_DOMAIN_PER_LANGUAGE_06_2_22
         for language, added in NO_ANSWER_ADDED_BY_PLAN_05_3_15.items()
     },
+    **{(language, "scoped_compound"): count for language, count in SCOPED_COMPOUND_PER_LANGUAGE_06_2_22.items()},
 }
 # Tightest selective_filter in this corpus pins a single document (4–6 chunk rows of 71).
 FIXTURE_MAX_SELECTIVE_ROW_SHARE = 6 / 71
@@ -90,24 +111,40 @@ RELATIVE_DATE_LATIN = ("today", "yesterday", "last week", "this month", "oggi", 
 RELATIVE_DATE_CJK = ("今天", "昨天", "上周", "本月")
 
 
+# Plan 06.2-41 (tag dominant_language): items served from the isolated dominant-language tenant
+# (eval/fixtures/q62-dominant-corpus, not this corpus); test_golden_phase62.py checks them.
+DOMINANT_LANGUAGE_TAG = "dominant_language"
+# Plan 06.2-51 (tag q62_compare): items served from the isolated compare tenant (eval/fixtures/q62-compare-corpus, not
+# this corpus); test_golden_q62_compare.py checks them.
+COMPARE_TAG = "q62_compare"
+
+
 @pytest.fixture(scope="module")
 def items():
-    return load_golden(GOLDEN_PATH)
+    return [
+        item
+        for item in load_golden(GOLDEN_PATH)
+        if DOMINANT_LANGUAGE_TAG not in item.tags and COMPARE_TAG not in item.tags
+    ]
 
 
 def test_corpus_has_nineteen_documents_per_language():
     """Thirteen documents plus the sec-topics and sec-attacks pair per language from plan 05.1-09, one
     synthetic-terms document per language from plan 04.1.1-10, the four Phase 5.2 documents per language
     (p52-answers, p52-rules-v1, p52-rules-v2, sec-links) from plan 05.2-28, whose sec-links topic sections plan 05.2-29
-    moved into sec-link-topics, the Phase 4.2 documents of plan 04.2-37, and the access-rules and instrument-catalog
-    pair per language from plan 05.3-15."""
+    moved into sec-link-topics, the Phase 4.2 documents of plan 04.2-37, the access-rules and instrument-catalog
+    pair per language from plan 05.3-15, and the calc-rules and long-reference pair per language from plan 05.2.1-12."""
     documents = load_corpus(CORPUS_DIR)
     counts = collections.Counter(doc.language for doc in documents)
     assert len(documents) == (
-        19 + len(LANGUAGES) + 5 * len(LANGUAGES) + sum(PHASE42_DOCUMENTS_04_2_37.values()) + PHASE53_DOCUMENTS_05_3_15 * len(LANGUAGES)
+        19
+        + len(LANGUAGES)
+        + 5 * len(LANGUAGES)
+        + sum(PHASE42_DOCUMENTS_04_2_37.values())
+        + (PHASE53_DOCUMENTS_05_3_15 + PHASE521_DOCUMENTS_05_2_1_12) * len(LANGUAGES)
     )
     assert (counts["zh"], counts["en"], counts["it"]) == tuple(
-        base + PHASE42_DOCUMENTS_04_2_37[language] + PHASE53_DOCUMENTS_05_3_15
+        base + PHASE42_DOCUMENTS_04_2_37[language] + PHASE53_DOCUMENTS_05_3_15 + PHASE521_DOCUMENTS_05_2_1_12
         for language, base in (("zh", 12), ("en", 13), ("it", 12))
     )
 
@@ -126,16 +163,19 @@ def test_single_language_items_forty_per_language(items):
         + CACHE_PAIRS_PER_LANGUAGE_06_39
         + TERM_ITEMS_PER_LANGUAGE_04_1_1_10
         + PHASE52_PER_LANGUAGE_05_2_29
+        + PHASE521_PER_LANGUAGE_05_2_1_12
     )
     phase42 = sum(PHASE42_PER_LANGUAGE_04_2_37.values())
     phase53 = IMPLICIT_CONDITION_PER_LANGUAGE_05_3_15 * len(LANGUAGES) + sum(NO_ANSWER_ADDED_BY_PLAN_05_3_15.values())
-    assert len(single) == 102 + NO_ANSWER_ADDED_BY_PLAN_04_38 + per_language * len(LANGUAGES) + phase42 + phase53
+    phase62 = sum(PHASE62_PER_LANGUAGE_06_2_22.values())
+    assert len(single) == 102 + NO_ANSWER_ADDED_BY_PLAN_04_38 + per_language * len(LANGUAGES) + phase42 + phase53 + phase62
     expected = {
         language: 40
         + per_language
         + PHASE42_PER_LANGUAGE_04_2_37[language]
         + IMPLICIT_CONDITION_PER_LANGUAGE_05_3_15
         + NO_ANSWER_ADDED_BY_PLAN_05_3_15[language]
+        + PHASE62_PER_LANGUAGE_06_2_22[language]
         for language in LANGUAGES
     }
     assert {language: counts[language] for language in LANGUAGES} == expected
@@ -149,10 +189,12 @@ def test_twenty_six_cross_lingual_items_at_least_four_per_pair(items):
         + CACHE_PAIRS_PER_LANGUAGE_06_39
         + TERM_ITEMS_PER_LANGUAGE_04_1_1_10
         + PHASE52_PER_LANGUAGE_05_2_29
+        + PHASE521_PER_LANGUAGE_05_2_1_12
     )
     phase42 = sum(PHASE42_PER_LANGUAGE_04_2_37.values())
     phase53 = IMPLICIT_CONDITION_PER_LANGUAGE_05_3_15 * len(LANGUAGES) + sum(NO_ANSWER_ADDED_BY_PLAN_05_3_15.values())
-    assert len(items) == 102 + NO_ANSWER_ADDED_BY_PLAN_04_38 + per_language * len(LANGUAGES) + phase42 + phase53 + len(cross)
+    phase62 = sum(PHASE62_PER_LANGUAGE_06_2_22.values())
+    assert len(items) == 102 + NO_ANSWER_ADDED_BY_PLAN_04_38 + per_language * len(LANGUAGES) + phase42 + phase53 + phase62 + len(cross)
     assert len(cross) == PER_PAIR_MINIMUM * len(PAIRS) + CROSS_LINGUAL_ADDED_BY_PLAN_04_38 + CROSS_LINGUAL_ADDED_BY_PLAN_06_38
     counts = collections.Counter((item.language, item.evidence_language) for item in cross)
     for pair in PAIRS:
@@ -199,7 +241,12 @@ def test_splits_equal_manifest_and_rule(items):
         for item in load_golden(REPO_ROOT / "eval/fixtures/ingest/golden-ingest.jsonl")
         if "parse_fixtures" in item.tags or item.category == "table_split" or item.id.startswith("ingest-tpl-")
     }
-    assert set(manifest) == {item.id for item in items} | ingest_ids
+    # The dominant-language items (06.2-41) are listed too; test_golden_phase62.py checks their split.
+    dominant_ids = {item.id for item in load_golden(GOLDEN_PATH) if DOMINANT_LANGUAGE_TAG in item.tags}
+    # So are the compare items (06.2-51); test_golden_q62_compare.py checks their split.
+    compare_ids = {item.id for item in load_golden(GOLDEN_PATH) if COMPARE_TAG in item.tags}
+    assert len(compare_ids) == 38
+    assert set(manifest) == {item.id for item in items} | ingest_ids | dominant_ids | compare_ids
     for item in items:
         assert manifest[item.id] == item.split == assign_split(item.id), item.id
 

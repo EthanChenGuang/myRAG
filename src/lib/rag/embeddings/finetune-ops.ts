@@ -1,4 +1,4 @@
-import { env } from '@/lib/env';
+import path from 'node:path';
 import { ModelVersionCardSchema } from '@/lib/rag-eval/contracts.generated';
 import { ProfileUnavailableError, listEmbeddingProfiles, refreshAfterOperation } from './active-profile';
 import { callGate, callGateRows, type ProfileRefusal } from './profile-ops';
@@ -13,12 +13,7 @@ const PROBE_COUNT = 3;
 const PROBE_DIMS = 1024;
 const UNIT_TOLERANCE = 1e-3;
 
-export const FINETUNE_OFF_MESSAGE =
-  'RAG_FINETUNE is off: the fine-tune commands refuse (only ft-consent list and ft-models list run); set RAG_FINETUNE=on to use them.';
-
-export function isFinetuneEnabled(): boolean {
-  return env.RAG_FINETUNE === 'on';
-}
+export { FINETUNE_OFF_MESSAGE, isFinetuneEnabled } from './finetune-switch';
 
 export interface ConsentRow {
   tenantKey: string;
@@ -47,6 +42,8 @@ export interface TaintedSlot {
   versionId: string;
   active: boolean;
   rollbackTarget: boolean;
+  /** The slot profile's status after the revoke; migration 1018 moves a backfilling slot of a tainted version to available. */
+  status: string;
 }
 
 export type GrantResult = { ok: true; tenantKey: string; scope: string; taintedVersions: string[] } | FinetuneRefusal;
@@ -161,6 +158,7 @@ export async function revokeConsent(tenantKey: string, actor: string): Promise<R
       versionId: version.id,
       active: active?.id === version.boundSlot,
       rollbackTarget: active?.previousActiveId === version.boundSlot,
+      status: profiles.find((profile) => profile.id === version.boundSlot)?.status ?? 'unknown',
     }));
   const tainted = [...new Set([...outcome.taintedVersions, ...versions.map((version) => version.id)])].sort();
   const artifactUris = versions.map((version) => version.artifactUri).filter((uri): uri is string => uri !== null);
@@ -340,7 +338,10 @@ export function bindGuidance(slot: FinetuneSlotId, version: Pick<ModelVersionRow
   return lines;
 }
 
-/** The retention command for a revoked tenant (D-31); `root` adds --root. */
+/** The retention command for a revoked tenant (D-31); `root` adds --root, made absolute because `uv run --directory eval` changes the working directory. */
 export function pruneCommand(tenantKey: string, root: string | null): string[] {
-  return ['uv', 'run', '--directory', 'eval', 'python', '-m', 'rag_eval.finetune', 'prune', '--tenant', tenantKey, ...(root ? ['--root', root] : [])];
+  return [
+    'uv', 'run', '--directory', 'eval', 'python', '-m', 'rag_eval.finetune', 'prune', '--tenant', tenantKey,
+    ...(root ? ['--root', path.resolve(process.cwd(), root)] : []),
+  ];
 }

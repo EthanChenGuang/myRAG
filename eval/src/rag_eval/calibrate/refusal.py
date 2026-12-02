@@ -429,6 +429,102 @@ def _input_hash(fit: CellFit, rows: Sequence[CalibrationRow], config: RefusalCal
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
+def _run_translated_floor(
+    run_config: Path,
+    out_dir: Path,
+    *,
+    base_url: str | None,
+    runner: Runner | None,
+    golden: Path | None,
+    fixture_mode: str | None,
+    calibration_path: Path | None,
+    translated_floor_path: Path | None,
+    write_floor: bool,
+) -> CalibrationResult:
+    """06.2-47: fits context_threshold_translated only; no cell, no thresholds file, no holdout read, never the switch-off floor files."""
+    golden_path = Path(golden) if golden else DEFAULT_GOLDEN
+    source: Literal["fixture", "live"] = "live" if base_url else "fixture"
+    base = _read_json(run_config, "run-config")
+    try:
+        config = RefusalCalibrationConfig.model_validate(_read_json(Path(calibration_path or CALIBRATION_PATH), "calibration config"))
+        golden_items = load_golden(golden_path)
+    except (OSError, ValueError) as exc:
+        raise CalibrationError(str(exc)) from exc
+    inputs = out_dir / INPUTS_DIR
+    inputs.mkdir(parents=True, exist_ok=True)
+    forced_text = _stable_json(calibration_run_config(base))
+    forced_path = inputs / "base-run-config.json"
+    forced_path.write_text(forced_text, encoding="utf-8")
+    run = (runner or _dev_runner)(
+        run_config=forced_path,
+        golden=golden_path,
+        out=out_dir / HARNESS_DIR,
+        base_url=base_url,
+        fixture_mode=fixture_mode,
+        fixture_floor=False,
+    )
+    _assert_refusal_off(run.traces)
+    fit = fit_translated_floor(run.traces, golden_items, config, environment=source)
+    result = CalibrationResult(
+        source=source,
+        run_config_name=str(base.get("name") or ""),
+        golden_sha256=golden_sha256(golden_path),
+        run_config_sha256=hashlib.sha256(forced_text.encode("utf-8")).hexdigest(),
+        target_false_refusal=config.target_false_refusal,
+        floor_basis="translated",
+        translated_floor=fit,
+        notes=list(getattr(run, "notes", []) or []),
+    )
+    if write_floor and source == "fixture":
+        mode: FixtureMode = "ingest" if fixture_mode == "ingest" else "prechunked"
+        target = Path(translated_floor_path) if translated_floor_path else TRANSLATED_FLOOR_PATHS[mode]
+        write_floor_entry(
+            target,
+            mode,
+            FixtureFloorEntry(
+                status=fit.status,
+                score_calibration={TRANSLATED_FLOOR_KEY: fit.context_threshold_translated} if fit.context_threshold_translated is not None else {},
+                target_false_refusal=fit.target_false_refusal,
+                dev=fit.dev,
+                golden_sha256=result.golden_sha256,
+            ),
+        )
+        result.floor_written = True
+        result.floor_path = repo_relative(target)
+        result.floor_mode = mode
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / RESULT_NAME).write_text(_stable_json(result.model_dump(mode="json")), encoding="utf-8")
+    (out_dir / REPORT_NAME).write_text(render_translated_report(result), encoding="utf-8")
+    return result
+
+
+def render_translated_report(result: CalibrationResult) -> str:
+    fit = result.translated_floor
+    lines = [
+        "# Refusal calibration: translated floor basis (06.2-47)",
+        "",
+        f"- Source: {result.source}; run config `{result.run_config_name}`; golden sha256 `{result.golden_sha256}`",
+        "- Fitted on the dev split only (the harness ran the dev split; no holdout read, no threshold cell) over each dev "
+        "item's best `floor_similarity` (the value the app's floor read), for traces whose plan holds a translated variant, "
+        f"at the false-refusal target {_fmt(result.target_false_refusal)}. Eval only; the switch-off floor files are not written.",
+        "",
+        "| Status | context_threshold_translated | Dev answerable / no-answer | Dev false refusal (95% upper) | Dev correct refusal | Excluded (no translated variant) | Excluded (no floor_similarity) |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    if fit is None or fit.dev is None:
+        lines.append("| not fitted | - | - | - | - | - | - |")
+    else:
+        lines.append(
+            f"| {fit.status} | {_fmt(fit.context_threshold_translated, 4)} | {_counts(fit.dev)} | {_rate(fit.dev)} | {_correct(fit.dev)} "
+            f"| {fit.excluded_no_translated_variant} | {fit.excluded_no_floor_similarity} |"
+        )
+    if result.floor_written:
+        lines += ["", f"Written to `{result.floor_path}` (mode {result.floor_mode})."]
+    for note in result.notes:
+        lines += ["", f"Note: {note}"]
+    return "\n".join(lines) + "\n"
+
+
 def _no_read_status(fit: CellFit) -> Literal["insufficient_data", "uncalibrated"]:
     return "insufficient_data" if fit.status == "insufficient_data" else "uncalibrated"
 
@@ -625,7 +721,22 @@ class CrossComparison(BaseModel):
 
 
 FLOOR_PATH = REPO_ROOT / "eval" / "config" / "fixture-score-calibration.json"
+INGEST_FLOOR_PATH = REPO_ROOT / "eval" / "config" / "fixture-score-calibration.ingest.json"
+FLOOR_PATHS: dict[str, Path] = {"prechunked": FLOOR_PATH, "ingest": INGEST_FLOOR_PATH}
+# Phase 6 D-06 revision 1 (06.2-47): the floor for requests with a translated variant lives in sibling files, never in the two above.
+TRANSLATED_FLOOR_PATHS: dict[str, Path] = {
+    "prechunked": REPO_ROOT / "eval" / "config" / "fixture-score-calibration.translated.json",
+    "ingest": REPO_ROOT / "eval" / "config" / "fixture-score-calibration.ingest.translated.json",
+}
+TRANSLATED_FLOOR_KEY = "context_threshold_translated"
+TRANSLATED_VARIANT = "translated"
+FloorBasis = Literal["dense", "translated"]
 IMAGE_FLOOR = 0.25
+
+
+def _floor_path_for(mode: str) -> Path:
+    """The committed floor file of one fixture mode; the prechunked default follows FLOOR_PATH."""
+    return FLOOR_PATH if mode == "prechunked" else FLOOR_PATHS[mode]
 
 
 class SimilarityFloorFit(BaseModel):
@@ -638,17 +749,71 @@ class SimilarityFloorFit(BaseModel):
     excluded_no_similarity: int = 0
 
 
+FixtureMode = Literal["prechunked", "ingest"]
+
+
 class FixtureScoreCalibration(BaseModel):
+    """The single-entry file shape (schema 1): still read, and upgraded to the per-mode map on the next write."""
+
     model_config = ConfigDict(extra="forbid")
 
     schema_version: Literal[1] = 1
     source: Literal["fixture"] = "fixture"
-    fixture_mode: Literal["prechunked", "ingest"] = "prechunked"
+    fixture_mode: FixtureMode = "prechunked"
     status: Literal["calibrated", "uncalibrated", "insufficient_data"] = "uncalibrated"
     score_calibration: dict[str, float] = {}
     target_false_refusal: float = 0.05
     dev: RefusalMetricBlock | None = None
     golden_sha256: str = ""
+
+
+class FixtureFloorEntry(BaseModel):
+    """The fixture similarity floor of one fixture mode, with the hash of the golden file it was fitted on."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["calibrated", "uncalibrated", "insufficient_data"] = "uncalibrated"
+    score_calibration: dict[str, float] = {}
+    target_false_refusal: float = 0.05
+    dev: RefusalMetricBlock | None = None
+    golden_sha256: str = ""
+
+
+class FixtureScoreCalibrationFile(BaseModel):
+    """A fixture floor file (schema 2): eval/config/fixture-score-calibration.json holds the prechunked entry, .ingest.json the ingest one. Eval-only; production never reads it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal[2] = 2
+    source: Literal["fixture"] = "fixture"
+    modes: dict[FixtureMode, FixtureFloorEntry] = {}
+
+
+def read_floor_file(path: Path) -> FixtureScoreCalibrationFile:
+    """The floor file in the per-mode shape; a missing file is empty and a schema-1 file is read as the entry of the mode it names."""
+    if not path.is_file():
+        return FixtureScoreCalibrationFile()
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise CalibrationError(f"{path} is not a valid fixture floor file: {exc}") from exc
+    try:
+        if isinstance(raw, dict) and raw.get("schema_version") == 1:
+            old = FixtureScoreCalibration.model_validate(raw)
+            entry = FixtureFloorEntry.model_validate(old.model_dump(exclude={"schema_version", "source", "fixture_mode"}))
+            return FixtureScoreCalibrationFile(modes={old.fixture_mode: entry})
+        return FixtureScoreCalibrationFile.model_validate(raw)
+    except ValueError as exc:
+        raise CalibrationError(f"{path} is not a valid fixture floor file: {exc}") from exc
+
+
+def write_floor_entry(path: Path, mode: FixtureMode, entry: FixtureFloorEntry) -> None:
+    """Writes the entry of one mode and keeps every other mode's entry as it was."""
+    current = read_floor_file(path)
+    modes = {**current.modes, mode: entry}
+    record = FixtureScoreCalibrationFile(modes={key: modes[key] for key in sorted(modes)})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_stable_json(record.model_dump(mode="json")), encoding="utf-8")
 
 
 def _best_dense(trace: RagTrace, image_floor: float) -> float | None:
@@ -711,6 +876,84 @@ def fit_similarity_floor(
     )
 
 
+class TranslatedFloorFit(BaseModel):
+    """The floor for requests whose plan holds a translated variant, fitted on what the app's floor read (floor_similarity)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    status: Literal["calibrated", "uncalibrated", "insufficient_data"] = "uncalibrated"
+    context_threshold_translated: float | None = None
+    target_false_refusal: float = 0.05
+    dev: RefusalMetricBlock | None = None
+    excluded_no_translated_variant: int = 0
+    excluded_no_floor_similarity: int = 0
+
+
+def _has_translated_variant(trace: RagTrace) -> bool:
+    plan = trace.query_plan
+    return plan is not None and any(variant.kind == TRANSLATED_VARIANT for variant in plan.variants)
+
+
+def _best_floor_similarity(trace: RagTrace, image_floor: float) -> float | None:
+    """_best_dense on the value the floor read: floor_similarity only, never similarity."""
+    best: float | None = None
+    for candidate in trace.candidates:
+        sim = candidate.floor_similarity
+        if sim is None or not math.isfinite(sim):
+            continue
+        if candidate.has_image and sim > image_floor:
+            return math.inf
+        if best is None or sim > best:
+            best = sim
+    return best
+
+
+def fit_translated_floor(
+    traces: Sequence[RagTrace],
+    golden: Sequence[GoldenItem],
+    config: RefusalCalibrationConfig,
+    *,
+    environment: str,
+    image_floor: float = IMAGE_FLOOR,
+) -> TranslatedFloorFit:
+    """Dev split only, traces whose plan holds a translated variant, at the unchanged false-refusal target (06.2-47)."""
+    by_id = {item.id: item for item in golden}
+    answerable: list[float] = []
+    no_answer: list[float] = []
+    no_variant = 0
+    no_floor = 0
+    seen: set[str] = set()
+    for trace in traces:
+        item = by_id.get(trace.item_id) if trace.item_id else None
+        if item is None or item.id in seen:
+            continue
+        seen.add(item.id)
+        if item.split != DEV_SPLIT or assign_split(item.id) != DEV_SPLIT:
+            continue
+        if not _has_translated_variant(trace):
+            no_variant += 1
+            continue
+        best = _best_floor_similarity(trace, image_floor)
+        if best is None:
+            no_floor += 1
+            continue
+        (answerable if item.answerable else no_answer).append(best)
+    minimums = getattr(config.dev_minimums, environment)
+    target = config.target_false_refusal
+    counts = {"excluded_no_translated_variant": no_variant, "excluded_no_floor_similarity": no_floor}
+    if len(answerable) < minimums.answerable or len(no_answer) < minimums.no_answer:
+        return TranslatedFloorFit(status="insufficient_data", target_false_refusal=target, dev=_metric_block(answerable, no_answer, None), **counts)
+    fit = fit_threshold(answerable, no_answer, target)
+    threshold = fit.threshold if math.isfinite(fit.threshold) and 0 < fit.threshold < 1 else None
+    return TranslatedFloorFit(
+        status="calibrated" if threshold is not None else "uncalibrated",
+        context_threshold_translated=threshold,
+        target_false_refusal=target,
+        dev=_metric_block(answerable, no_answer, threshold),
+        **counts,
+    )
+
+
 class CalibrationResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -737,6 +980,9 @@ class CalibrationResult(BaseModel):
     similarity_floor: SimilarityFloorFit | None = None
     floor_written: bool = False
     floor_path: str | None = None
+    floor_mode: FixtureMode | None = None
+    floor_basis: FloorBasis = Field(default="dense", exclude_if=lambda value: value == "dense")
+    translated_floor: TranslatedFloorFit | None = Field(default=None, exclude_if=lambda value: value is None)
     notes: list[str] = []
 
 
@@ -1166,6 +1412,11 @@ def _default_runner(**kwargs: Any) -> HarnessRun:
     return run_harness(splits=("dev", "test"), **kwargs)
 
 
+def _dev_runner(**kwargs: Any) -> HarnessRun:
+    """The translated basis reads no holdout: the harness gets the dev split only."""
+    return run_harness(**kwargs)
+
+
 def _stable_json(payload: Any) -> str:
     return json.dumps(payload, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
 
@@ -1212,7 +1463,26 @@ def run_refusal_calibration(
     noise_path: Path | None = None,
     now: str | None = None,
     floor_path: Path | None = None,
+    write_floor: bool = False,
+    floor_basis: FloorBasis = "dense",
+    translated_floor_path: Path | None = None,
 ) -> CalibrationResult:
+    if write_floor and base_url:
+        raise CalibrationError("--write-floor writes the fixture floor only; a live run (--base-url) cannot write it")
+    if floor_basis == "translated":
+        if write:
+            raise CalibrationError("--floor-basis translated fits the translated floor only; it cannot be combined with --write-thresholds")
+        return _run_translated_floor(
+            Path(run_config),
+            Path(out),
+            base_url=base_url,
+            runner=runner,
+            golden=golden,
+            fixture_mode=fixture_mode,
+            calibration_path=calibration_path,
+            translated_floor_path=translated_floor_path,
+            write_floor=write_floor,
+        )
     out_dir = Path(out)
     golden_path = Path(golden) if golden else DEFAULT_GOLDEN
     thresholds_file = Path(thresholds_path) if thresholds_path else THRESHOLDS_PATH
@@ -1245,7 +1515,13 @@ def run_refusal_calibration(
     forced_path.write_text(forced_text, encoding="utf-8")
 
     run = (runner or _default_runner)(
-        run_config=forced_path, golden=golden_path, out=out_dir / HARNESS_DIR, base_url=base_url, fixture_mode=fixture_mode
+        run_config=forced_path,
+        golden=golden_path,
+        out=out_dir / HARNESS_DIR,
+        base_url=base_url,
+        fixture_mode=fixture_mode,
+        # The fit reads pre-refusal similarities and rerank scores; the floor this run may write is never applied while fitting it.
+        fixture_floor=False,
     )
     notes.extend(getattr(run, "notes", []) or [])
     _assert_refusal_off(run.traces)
@@ -1295,10 +1571,13 @@ def run_refusal_calibration(
         write_config_atomically(thresholds_file, merged)
         result.thresholds_written = True
         result.thresholds_path = repo_relative(thresholds_file)
-        if source == "fixture":
-            floor_file = Path(floor_path) if floor_path else FLOOR_PATH
-            floor_record = FixtureScoreCalibration(
-                fixture_mode="ingest" if fixture_mode == "ingest" else "prechunked",
+    if (write or write_floor) and source == "fixture":
+        mode: FixtureMode = "ingest" if fixture_mode == "ingest" else "prechunked"
+        floor_file = Path(floor_path) if floor_path else _floor_path_for(mode)
+        write_floor_entry(
+            floor_file,
+            mode,
+            FixtureFloorEntry(
                 status=floor_fit.status,
                 score_calibration={"context_threshold": floor_fit.context_threshold}
                 if floor_fit.context_threshold is not None
@@ -1306,11 +1585,11 @@ def run_refusal_calibration(
                 target_false_refusal=floor_fit.target_false_refusal,
                 dev=floor_fit.dev,
                 golden_sha256=result.golden_sha256,
-            )
-            floor_file.parent.mkdir(parents=True, exist_ok=True)
-            floor_file.write_text(_stable_json(floor_record.model_dump(mode="json")), encoding="utf-8")
-            result.floor_written = True
-            result.floor_path = repo_relative(floor_file)
+            ),
+        )
+        result.floor_written = True
+        result.floor_path = repo_relative(floor_file)
+        result.floor_mode = mode
 
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / RESULT_NAME).write_text(_stable_json(result.model_dump(mode="json")), encoding="utf-8")

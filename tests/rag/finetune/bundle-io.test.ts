@@ -142,6 +142,56 @@ describe('kept queries', () => {
   });
 });
 
+function rawQuery(id: string, split: 'train' | 'dev' | 'test', tenant = TENANT): Record<string, unknown> {
+  return {
+    query_id: id,
+    tenant_key: tenant,
+    document_id: '00000000-0000-4000-8000-0000000000d1',
+    chunk_id: `chunk-${id}`,
+    split,
+    chunk_language: 'en',
+    language: 'en',
+    style: 'question',
+    query: `neutral raw question ${id}`,
+    prompt_version: 'ft-generate-v1',
+    model: 'fake-generator',
+  };
+}
+
+describe('kept queries written by the Python filter (RawSyntheticQuery rows)', () => {
+  it('reads raw rows as (query_id, query) and legacy FinetunePair rows as (pair_id, anchor), in file order', () => {
+    const dir = bundle();
+    fs.writeFileSync(path.join(dir, 'queries.kept.jsonl'), `${JSON.stringify(rawQuery('rq1', 'train'))}\n${JSON.stringify(pair('p2', 'dev'))}\n`);
+    fs.writeFileSync(path.join(dir, 'queries.test.kept.jsonl'), `${JSON.stringify(rawQuery('rq3', 'test'))}\n`);
+    const queries = readKeptQueries(dir, readBundleManifest(dir));
+    expect(queries).toEqual([
+      { tenantKey: TENANT, pairId: 'rq1', text: 'neutral raw question rq1', idField: 'query_id' },
+      { tenantKey: TENANT, pairId: 'p2', text: 'neutral synthetic question p2', idField: 'pair_id' },
+      { tenantKey: TENANT, pairId: 'rq3', text: 'neutral raw question rq3', idField: 'query_id' },
+    ]);
+  });
+
+  it('refuses a row that is neither shape, a foreign tenant and a repeated id across shapes', () => {
+    const codeOf = (dir: string) => {
+      try {
+        readKeptQueries(dir, readBundleManifest(dir));
+        return null;
+      } catch (error) {
+        return error instanceof BundleError ? error.message : String(error);
+      }
+    };
+    const neither = bundle();
+    fs.writeFileSync(path.join(neither, 'queries.kept.jsonl'), `${JSON.stringify({ query_id: 'x1', tenant_key: TENANT })}\n`);
+    expect(codeOf(neither)).toMatch(/^rows_invalid: queries\.kept\.jsonl:1/);
+    const foreign = bundle();
+    fs.writeFileSync(path.join(foreign, 'queries.kept.jsonl'), `${JSON.stringify(rawQuery('rq1', 'train', 'u:00000000-0000-4000-8000-0000000000b1'))}\n`);
+    expect(codeOf(foreign)).toMatch(/^rows_foreign_tenant/);
+    const repeated = bundle();
+    fs.writeFileSync(path.join(repeated, 'queries.kept.jsonl'), `${JSON.stringify(rawQuery('same', 'train'))}\n${JSON.stringify(pair('same', 'dev'))}\n`);
+    expect(codeOf(repeated)).toMatch(/^rows_duplicate_id/);
+  });
+});
+
 describe('rag:finetune CLI switch', () => {
   it('refuses with RAG_FINETUNE unset', async () => {
     const lines: string[] = [];

@@ -11,14 +11,25 @@ import {
 } from 'ai';
 import { z } from 'zod/v3';
 import { CitationRecordSchema, type CitationRecord } from '@/lib/rag-eval/contracts.generated';
+import { isMatchableQuote } from '@/lib/citations/quote';
 import { DEFAULT_ANTHROPIC_BASE_URL } from '../config';
 import type { AliasMap } from './blocks';
+import { buildDecomposedAnswerBlock, type DecomposedAnswerInput } from '../decomposed-answer';
 import { claudeMarkerTransform, type ClaudeCitation } from './claude-transform';
 import { createMarkerParser } from './marker-parser';
 import { buildCitationRecords } from './record';
 import { aliasParserTransform } from './transforms';
 
 export const CLAUDE_MAX_OUTPUT_TOKENS = 16384;
+
+/**
+ * Phase 6.2 D-12: the GEN-13 block for the direct Claude call. The documents are attached in AliasMap order, so each
+ * part names its documents by that order instead of by alias; null when the builder gives no block.
+ */
+export function claudeDecomposedAnswerBlock(decomposedAnswer: DecomposedAnswerInput, aliasMap: AliasMap | null): string | null {
+  const documentOrder = (aliasMap?.ordered ?? []).map((block) => block.alias);
+  return buildDecomposedAnswerBlock({ ...decomposedAnswer, citationsActive: true, documentOrder });
+}
 
 /** Model id prefixes that run adaptive thinking (4.6 and later); budget thinking is never sent on this path (D-10). */
 const ADAPTIVE_THINKING_PREFIXES = [
@@ -120,7 +131,7 @@ const CitationListSchema = z.array(CitationRecordSchema);
 function withCitedQuotes(records: CitationRecord[], quotes: ReadonlyMap<string, string>): CitationRecord[] {
   return records.map((record) => {
     const quote = quotes.get(record.alias);
-    if (!quote) return record;
+    if (!isMatchableQuote(quote)) return record;
     return { ...record, quote, quoteHash: createHash('sha256').update(quote).digest('hex') };
   });
 }

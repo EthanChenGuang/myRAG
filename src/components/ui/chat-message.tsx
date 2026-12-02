@@ -72,6 +72,7 @@ import { SourceImagesGrid } from './source-images-grid'
 import type { SourceImageData } from '@/types/chat'
 import { CitationChip } from './citation-chip'
 import { citationSourcesFor, documentSourceFields } from '@/components/providers/sources-provider'
+import { withdrawnCitationNumbers } from '@/lib/citations/display'
 import { citeAliasFromHref, isCitationAware, renderCitationMarkers, type CitationMarkerTarget, type CitationRenderPhase } from '@/lib/chat/citation-markers'
 import { noticesOf, pickAnswerMetadata } from '@/lib/chat/answer-metadata'
 import { useShallow } from 'zustand/react/shallow'
@@ -96,6 +97,12 @@ import { separateFollowupLines, splitFollowups } from '@/lib/chat/followups'
 import { answerQualityStrings } from '@/translations/answer-quality'
 import { RelatedQuestions } from './related-questions'
 import { ThinkingIndicator } from './thinking-indicator'
+import { SourceFileLink } from './source-file-link'
+import { SOURCE_LINKS_ENABLED } from '@/lib/source-links/flag'
+import { linkSourceLines, sourceFileIdFromHref, type SourceLineTarget } from '@/lib/source-links/source-line'
+import { sourceLineTargets, type MessageSourceTarget } from '@/lib/source-links/message-targets'
+import { useSourceLinks } from '@/lib/source-links/use-source-links'
+import type { SourceLinkKind } from '@/lib/stores/source-links-store'
 
 const IMAGE_ALLOWLIST = process.env.NEXT_PUBLIC_RAG_IMAGE_ALLOWLIST === 'true';
 
@@ -1391,6 +1398,30 @@ function isToolResultPart(part: any): part is ToolResultPart {
   );
 }
 
+/** Phase 5.2.1: the server-executed calculation tool (D-67). Its parts are never shown (UI-SPEC 14.1, 14.5 decision 22). */
+const CALCULATE_TOOL_NAME = 'calculate';
+
+/**
+ * The message parts without calculate tool calls and their results, also a result that carries only the call id. Every other part
+ * is kept in order; the input array is returned unchanged when it holds no calculate part.
+ */
+export function visibleToolParts<T extends { type?: unknown }>(parts: readonly T[]): T[] {
+  const hidden = new Set<string>();
+  for (const part of parts) {
+    if ((isToolCallPart(part) || isToolResultPart(part)) && (part as { toolName?: unknown }).toolName === CALCULATE_TOOL_NAME) {
+      const id = (part as { toolCallId?: unknown }).toolCallId;
+      hidden.add(typeof id === 'string' ? id : '');
+    }
+  }
+  if (hidden.size === 0) return parts as T[];
+  return parts.filter((part) => {
+    if (!isToolCallPart(part) && !isToolResultPart(part)) return true;
+    if ((part as { toolName?: unknown }).toolName === CALCULATE_TOOL_NAME) return false;
+    const id = (part as { toolCallId?: unknown }).toolCallId;
+    return !(typeof id === 'string' && hidden.has(id) && (part as { toolName?: unknown }).toolName === undefined);
+  });
+}
+
 // Helper to summarize Gmail tool results and avoid raw Base64 output
 const summarizeGmailResult = (data: any): string => {
   try {
@@ -2615,7 +2646,8 @@ const TextPartRenderer = React.memo(({
   fontClasses,
   cleanToolCallMetadata,
   markerCitations,
-  markerPhase = 'final'
+  markerPhase = 'final',
+  sourceLinkTargets
 }: {
   part: ContentPart & { type: 'text' };
   index: number;
@@ -2630,12 +2662,11 @@ const TextPartRenderer = React.memo(({
   cleanToolCallMetadata: (text: string) => string;
   markerCitations?: readonly CitationMarkerTarget[];
   markerPhase?: CitationRenderPhase;
+  sourceLinkTargets?: readonly SourceLineTarget[];
 }) => {
   const rawTrim = part.text.trim();
   // Skip if original text is just JSON braces/brackets or whitespace
-  if (/^[\{\}\[\]\s]+$/.test(rawTrim)) {
-    return null;
-  }
+  const bracesOnly = /^[\{\}\[\]\s]+$/.test(rawTrim);
   const toolCleanedText = cleanToolCallMetadata(part.text);
   const cleanedText = markerCitations
     ? renderCitationMarkers(toolCleanedText, { citations: markerCitations, phase: markerPhase })
@@ -2685,7 +2716,11 @@ const TextPartRenderer = React.memo(({
     return formattedLines.join('\n').trim();
   }, [cleanedText, inlineSourcesEnabled]);
 
+  if (bracesOnly) return null;
   if (!cleanedText) return null;
+  const shownText = sourceLinkTargets && sourceLinkTargets.length > 0 && inlineSourcesEnabled && markerPhase === 'final'
+    ? linkSourceLines(displayText, sourceLinkTargets)
+    : displayText;
 
   return (
     <Markdown
@@ -2700,12 +2735,21 @@ const TextPartRenderer = React.memo(({
         "mt-2"
       )}
     >
-      {separateFollowupLines(typeof displayText === 'string' ? displayText : String(displayText))}
+      {separateFollowupLines(typeof shownText === 'string' ? shownText : String(shownText))}
     </Markdown>
   );
 });
 
 TextPartRenderer.displayName = 'TextPartRenderer';
+
+type LinkableSource = MessageSourceTarget & { kind: SourceLinkKind };
+const NO_SOURCE_TARGETS: MessageSourceTarget[] = [];
+
+function childrenText(children: React.ReactNode): string {
+  if (typeof children === 'string' || typeof children === 'number') return String(children);
+  if (Array.isArray(children)) return children.map(childrenText).join('');
+  return '';
+}
 
 ChatMessage = function ({
   message,
@@ -2755,7 +2799,20 @@ ChatMessage = function ({
   const answerNotices = useMemo(() => (noticesKey ? noticesOf({ notices: JSON.parse(noticesKey) }) : []), [noticesKey]);
   const answerId = answerMetadata?.answerId;
   const answerDocuments = useAnswerRecordsStore((s) => (answerId ? s.records[answerId]?.documents : undefined));
+  const withdrawnCitationKey = answerMetadata ? withdrawnCitationNumbers(answerMetadata.citations ?? [], answerDocuments ?? {}).join(',') : '';
   const citationMessageId = answerMetadata ? message.id : undefined;
+  const sourceTargets = SOURCE_LINKS_ENABLED && isAI ? sourceLineTargets(message.content, answerMetadata?.citations) : NO_SOURCE_TARGETS;
+  const openableSources = useSourceLinks(sourceTargets.map((target) => target.documentId));
+  const linkableSourceKey = SOURCE_LINKS_ENABLED && isAI
+    ? JSON.stringify(sourceTargets.flatMap((target) => {
+        const kind = openableSources[target.documentId]?.kind;
+        return kind ? [{ ...target, kind }] : [];
+      }))
+    : '';
+  const linkableSources = useMemo<LinkableSource[] | undefined>(() => {
+    const parsed = linkableSourceKey ? (JSON.parse(linkableSourceKey) as LinkableSource[]) : [];
+    return parsed.length > 0 ? parsed : undefined;
+  }, [linkableSourceKey]);
   const isGhostChat = useGhostModeStore((s) => s.isGhostMode);
   const metadataRecord = messageMetadata && typeof messageMetadata === 'object' ? (messageMetadata as Record<string, unknown>) : undefined;
   const messageTraceId = isAI && typeof metadataRecord?.ragTraceId === 'string' ? metadataRecord.ragTraceId : undefined;
@@ -4062,7 +4119,17 @@ ChatMessage = function ({
         const n = citationNumbers.get(citeAlias);
         return n === undefined
           ? <span>{children}</span>
-          : <CitationChip n={n} messageId={citationMessageId} buildSources={buildCitationSources} />;
+          : <CitationChip n={n} messageId={citationMessageId} buildSources={buildCitationSources} withdrawn={withdrawnCitationKey.split(',').includes(String(n))} />;
+      }
+      const sourceFileId = SOURCE_LINKS_ENABLED && isAI ? sourceFileIdFromHref(href) : null;
+      if (sourceFileId) {
+        const target = linkableSources?.find((source) => source.documentId === sourceFileId);
+        if (!target) return <>{children}</>;
+        return (
+          <SourceFileLink documentId={sourceFileId} page={target.page} kind={target.kind} title={childrenText(children)} variant="inline">
+            {children}
+          </SourceFileLink>
+        );
       }
       return (
         <a
@@ -4170,7 +4237,7 @@ ChatMessage = function ({
         </div>
       );
     }
-  }), [isCodeCopied, markerCitations, citationNumbers, citationMessageId, buildCitationSources, language]);
+  }), [isCodeCopied, markerCitations, citationNumbers, citationMessageId, buildCitationSources, language, withdrawnCitationKey, isAI, linkableSources]);
 
   // Set up layout stabilization on initial render
   useEffect(() => {
@@ -4206,7 +4273,7 @@ ChatMessage = function ({
   const processMessageContent = useMemo(() => {
     const resultsMap = new Map<string, ToolResultPart>();
     // Use parts from messageContentParts which contains the extracted tool call
-    const parts = messageContentParts.parts || [];
+    const parts = visibleToolParts(messageContentParts.parts || []);
 
     // Clean any text parts to remove JSON artifacts
     parts.forEach(part => {
@@ -4231,7 +4298,7 @@ ChatMessage = function ({
     let hasToolCalls = parts.some(part => isToolCallPart(part) || isToolResultPart(part));
 
     // CRITICAL FIX: Check for approval in messageContentParts and manually add tool call if needed
-    if (messageContentParts.requiresApproval && messageContentParts.toolCall) {
+    if (messageContentParts.requiresApproval && messageContentParts.toolCall && messageContentParts.toolCall.toolName !== CALCULATE_TOOL_NAME) {
       console.log('[processMessageContent] Found approval required flag and toolCall');
       console.log('[processMessageContent] Checking if tool call is in parts:', {
         partsCount: parts.length,
@@ -4725,6 +4792,7 @@ ChatMessage = function ({
                             cleanToolCallMetadata={cleanToolCallMetadata}
                             markerCitations={markerCitations}
                             markerPhase={isStreamingMessage || isStreaming ? 'streaming' : 'final'}
+                            sourceLinkTargets={linkableSources}
                           />
                         );
                       }

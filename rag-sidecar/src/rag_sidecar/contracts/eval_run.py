@@ -170,6 +170,8 @@ class TraceCandidate(_Contract):
     fused_score: float | None = None
     language: str | None = None
     legs: dict[str, int] = Field(default_factory=dict)
+    # Phase 6 D-06 revision 1: the value the refusal floor read; present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective.
+    floor_similarity: float | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
 
 
 class TraceKeptChunk(_Contract):
@@ -297,6 +299,13 @@ class TraceIdentifier(_Contract):
     suggestions: list[Annotated[str, Field(min_length=1, max_length=200)]] = Field(default_factory=list, max_length=3)
 
 
+class TraceAccess(_Contract):
+    """D-09, D-26: the access mode the run retrieved under and the citations the access recheck dropped; absent while access is off."""
+
+    mode: Literal["off", "admin_all", "keys"]
+    violations: int = Field(default=0, ge=0)
+
+
 class TraceAttributeFilter(_Contract):
     """Phase 3.3 D-29, D-30, F-25: attribute filter counts and flags; never an attribute key or value."""
 
@@ -339,6 +348,10 @@ class TraceCalcObserved(_Contract):
     origin: CalcOrigin | None = None
 
 
+# D-75: the review reasons the calculation check gives an eval answer (the chat path records them on the answer record).
+CalcReviewReason = Literal["calc_mismatch", "calc_unverified"]
+
+
 class TraceUsage(_Contract):
     input_tokens: int = Field(ge=0)
     output_tokens: int = Field(ge=0)
@@ -357,6 +370,8 @@ class RagTrace(_Contract):
     query_transforms: list[TraceQueryTransform] = Field(default_factory=list)
     query_plan: QueryPlan | None = None
     candidates: list[TraceCandidate]
+    # 04.4-25: voice entry only, the voice branch's reranked final list; read only by the local-rerank tooling, never by metrics.
+    voice_rank_candidates: list[TraceCandidate] | None = _optional_field()
     kept: list[TraceKeptChunk]
     used_documents: list[TraceUsedDocument]
     context: str
@@ -367,6 +382,9 @@ class RagTrace(_Contract):
     refusal: TraceRefusal | None = None
     retrieval_config_hash: str | None = None
     context_tokens: int | None = Field(default=None, ge=0)
+    stale_index_drop: int | None = Field(
+        default=None, ge=0, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
     stage_counts: dict[str, dict[str, float]] = Field(default_factory=dict)
     answer: str | None = None
     citations: list[CitationRecord]
@@ -414,6 +432,7 @@ class RagTrace(_Contract):
     # Phase 5.2.1 (D-77, D-86); absent on traces recorded before it.
     calc: list[CalcCheck] | None = _optional_field()
     calc_observed: TraceCalcObserved | None = _optional_field()
+    review_reasons: list[CalcReviewReason] | None = _optional_field()
     prompt_budget: PromptBudgetTrace | None = _optional_field()
     usage: TraceUsage | None = _optional_field()
     answer_error: AnswerErrorCode | None = _optional_field()
@@ -425,6 +444,8 @@ class RagTrace(_Contract):
     searches_counted: int | None = _optional_field(ge=0)
     # Phase 7 LANG-10; absent on traces recorded before it.
     languages: TraceLanguages | None = _optional_field()
+    # Phase 4.3 (D-25, A-06); absent on traces recorded before it.
+    access: TraceAccess | None = _optional_field()
 
     @model_validator(mode="after")
     def _phase52_rules(self) -> "RagTrace":
@@ -457,6 +478,18 @@ class RunConfigRecord(_Contract):
     chunking_profiles: list[ChunkingProfile] = Field(default_factory=list)
 
 
+class RunBackendSnapshot(_Contract):
+    """D-06, Pitfall 20: the retrieval backend a run measured and its index settings; key names and parameters only, never a key."""
+
+    backend: Literal["pgvector", "weaviate", "qdrant"]
+    backend_impl: Literal["real", "fake"]
+    collection: str | None = None
+    hnsw_m: int = Field(ge=1)
+    hnsw_ef_construction: int = Field(ge=1)
+    lexical_mode: str = Field(min_length=1)
+    quantization: Literal["none"] = "none"
+
+
 class RunManifest(_Contract):
     schema_version: Literal[1] = 1
     run_id: str
@@ -477,6 +510,7 @@ class RunManifest(_Contract):
     item_count: int = Field(ge=0)
     edge_errors: int = Field(ge=0)
     run_config: RunConfigRecord | None = None
+    backend_snapshot: RunBackendSnapshot | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
     rag_mode: Literal["strict", "balanced", "flexible"] = Field(
         default="strict", exclude_if=lambda value: value == "strict", json_schema_extra=omit_default_schema
     )

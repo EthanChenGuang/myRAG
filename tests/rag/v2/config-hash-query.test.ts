@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadRagConfig, resetRagConfigForTests } from '@/lib/rag/config';
-import { queryLayerHashComponent, queryPromptVersions } from '@/lib/rag/query/hash-part';
+import { queryLayerHashComponent, queryPromptVersions, SWITCH_GATED_PROMPT_IDS } from '@/lib/rag/query/hash-part';
 import { effectiveQueryParams } from '@/lib/rag/query/query-params';
 import type { RetrievalParams } from '@/lib/rag-eval/contracts.generated';
 import { computeRetrievalConfigHash, type RetrievalConfigHashInput, type RetrievalConfigHashQueryLayer } from '@/lib/rag/v2/config-hash';
@@ -98,10 +98,12 @@ describe('queryLayerHashComponent', () => {
     const dir = path.join(process.cwd(), 'src/lib/rag/query/prompts');
     const files = readdirSync(dir).filter((name) => name.endsWith('.json'));
     const expected = Object.fromEntries(
-      files.map((name) => {
-        const file = JSON.parse(readFileSync(path.join(dir, name), 'utf8')) as { id: string; version: number };
-        return [file.id, file.version];
-      }),
+      files
+        .map((name) => {
+          const file = JSON.parse(readFileSync(path.join(dir, name), 'utf8')) as { id: string; version: number };
+          return [file.id, file.version] as const;
+        })
+        .filter(([id]) => !SWITCH_GATED_PROMPT_IDS.has(id)),
     );
     expect(queryPromptVersions()).toEqual(expected);
   });
@@ -119,6 +121,23 @@ describe('queryLayerHashComponent', () => {
     expect(queryLayerHashComponent({ ...layer, transforms: { ...layer.transforms, hyde: !layer.transforms.hyde } }, params).transforms.hyde).toBe(
       !layer.transforms.hyde,
     );
+    resetRagConfigForTests();
+  });
+
+  it('shared.subq-filters joins the prompt versions only while RAG_QUERY_SUBQ_FILTERS is effective (train 38)', () => {
+    resetRagConfigForTests();
+    const layer = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true' }).queryLayer;
+    const params = effectiveQueryParams('chat');
+    const unset = queryLayerHashComponent(layer, params);
+    const off = queryLayerHashComponent(layer, params, { subqFilters: false });
+    const on = queryLayerHashComponent(layer, params, { subqFilters: true });
+    expect(SWITCH_GATED_PROMPT_IDS.has('shared.subq-filters')).toBe(true);
+    expect(off).toEqual(unset);
+    expect('shared.subq-filters' in off.prompts).toBe(false);
+    expect(on.prompts['shared.subq-filters']).toBeGreaterThan(0);
+    const input = (queryLayer: RetrievalConfigHashQueryLayer) => ({ ...literalHashInput(), queryLayer });
+    expect(computeRetrievalConfigHash(input(off))).toBe(computeRetrievalConfigHash(input(unset)));
+    expect(computeRetrievalConfigHash(input(on))).not.toBe(computeRetrievalConfigHash(input(off)));
     resetRagConfigForTests();
   });
 });
@@ -139,5 +158,40 @@ describe('cache inputs on the retrieval contract', () => {
     const result: Pick<RetrievalResult, 'cacheHit' | 'cacheTicket'> = {};
     expect(result.cacheHit).toBeUndefined();
     expect(result.cacheTicket).toBeUndefined();
+  });
+});
+
+describe('query-addition switches in the query-layer hash (06.2 G5)', () => {
+  const DEFAULTS = { completeness: true, historyFallback: true, langidSidecar: false, scopeGate: false } as const;
+  type Name = keyof typeof DEFAULTS;
+  const NAMES = Object.keys(DEFAULTS) as Name[];
+  const hashOf = (queryLayer: RetrievalConfigHashQueryLayer) => computeRetrievalConfigHash({ ...literalHashInput(), queryLayer });
+
+  function component(additions?: Partial<Record<Name, boolean>>): RetrievalConfigHashQueryLayer {
+    resetRagConfigForTests();
+    const layer = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true' }).queryLayer;
+    const gated = additions === undefined ? {} : ({ additions } as Parameters<typeof queryLayerHashComponent>[2]);
+    const out = queryLayerHashComponent(layer, effectiveQueryParams('chat'), gated);
+    resetRagConfigForTests();
+    return out;
+  }
+
+  it('every switch at its default leaves the component and the hash unchanged', () => {
+    const unset = component();
+    const defaults = component({ ...DEFAULTS });
+    expect(defaults).toEqual(unset);
+    expect('additions' in defaults).toBe(false);
+    expect(hashOf(defaults)).toBe(hashOf(unset));
+  });
+
+  it.each(NAMES)('%s at its non-default value changes the hash', (name) => {
+    const base = hashOf(component({ ...DEFAULTS }));
+    const flipped = hashOf(component({ ...DEFAULTS, [name]: !DEFAULTS[name] }));
+    expect(flipped).not.toBe(base);
+  });
+
+  it('each non-default switch gives its own hash', () => {
+    const hashes = NAMES.map((name) => hashOf(component({ ...DEFAULTS, [name]: !DEFAULTS[name] })));
+    expect(new Set(hashes).size).toBe(NAMES.length);
   });
 });

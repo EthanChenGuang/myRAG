@@ -178,6 +178,50 @@ describe('checkCalculation', () => {
     expect(check).toMatchObject({ status: 'not_verified', reason: 'stated_not_found', recomputed: '100' });
   });
 
+  describe('a sentence naming the result step label (05.2.1-23)', () => {
+    const SHARE = trace(
+      req(
+        [chunk('a', '60', 'S1', { unit: 'EUR' }), chunk('b', '70', 'S1', { unit: 'EUR' }), q('share', '10')],
+        [
+          step('base', 'add', ['a', 'b'], { label: 'sum of the items' }),
+          step('added', 'percentage', ['base', 'share'], { label: 'added share' }),
+          step('size', 'add', ['base', 'added'], { label: 'counted size' }),
+        ],
+      ),
+    );
+    const shareAsk = { question: 'What is the counted size with a 10 percent share?' };
+
+    test('a total equal to an operand (the cap applied to the sum) is corrected, not verified', () => {
+      const { check, noticeValue } = checkCalculation(input(PER_ITEM, 'capped items: 140.\ntotal: 50 EUR. [S1]'));
+      valid(check);
+      expect(check).toMatchObject({ status: 'corrected', stated: '50', recomputed: '140' });
+      expect(noticeValue).toBe('140 EUR');
+    });
+
+    test('a total equal to an intermediate (the share left out) is corrected, not stated_not_found', () => {
+      const { check } = checkCalculation(input(SHARE, 'sum of the items: 130.\nadded share: 13.\ncounted size: 130 EUR [S1].', shareAsk));
+      valid(check);
+      expect(check).toMatchObject({ status: 'corrected', stated: '130', recomputed: '143' });
+    });
+
+    test('the right total after the label stays verified', () => {
+      expect(checkCalculation(input(PER_ITEM, 'capped items: 140.\ntotal: 140 EUR. [S1]')).check).toMatchObject({ status: 'verified', stated: '140' });
+      expect(
+        checkCalculation(input(SHARE, 'sum of the items: 130.\nadded share: 13.\ncounted size: 143 EUR [S1].', shareAsk)).check,
+      ).toMatchObject({ status: 'verified', stated: '143' });
+    });
+
+    test('a citing sentence with a candidate still wins over the label', () => {
+      const raw = 'The total depends on the cap of 50 EUR. The items come to 140 EUR [S1].';
+      expect(checkCalculation(input(PER_ITEM, raw)).check).toMatchObject({ status: 'verified', stated: '140' });
+    });
+
+    test('an operand-only citing sentence without the label is still skipped', () => {
+      const raw = 'Each item counts at most 50 EUR [S1]. So the items come to 140 EUR.';
+      expect(checkCalculation(input(PER_ITEM, raw)).check).toMatchObject({ status: 'verified', stated: '140' });
+    });
+  });
+
   test('a stated number with a magnitude word compares at its own scale', () => {
     const t = trace(req([chunk('amount', '100', 'S2'), q('k', '20000')], [step('m', 'multiply', ['amount', 'k'])]));
     const ask = { question: 'What is it times 20000?' };
@@ -230,5 +274,41 @@ describe('stepsListed', () => {
 
   test('false for a rejected result', () => {
     expect(stepsListed('140', PER_ITEM, evaluateCalc({}, { aliases: new Set() }), 'en')).toBe(false);
+  });
+});
+
+describe('CR-01: a percent-written stated number', () => {
+  const SHARE_BLOCKS: Record<string, string> = { S9: 'We sold 10 of the 30 units. Rates were 5% and 3%.' };
+  const shareInput = (t: CalcTrace, raw: string): CheckInput =>
+    input(t, raw, { blockText: (alias) => SHARE_BLOCKS[alias] ?? null, blockLanguage: () => 'en' });
+  const SHARE = trace(req([chunk('sold', '10', 'S9'), chunk('total', '30', 'S9')], [step('share', 'divide', ['sold', 'total'])]));
+
+  test('a ratio stated as a percent at its own precision is verified', () => {
+    const { check, noticeValue } = checkCalculation(shareInput(SHARE, 'The share is 33.3% [S9].'));
+    valid(check);
+    expect(check.status).toBe('verified');
+    expect(noticeValue).toBeNull();
+  });
+
+  test('a wrong percent is corrected in percent, and the span value keeps the percent scale', () => {
+    const { check, noticeValue, spanValue } = checkCalculation(shareInput(SHARE, 'The share is 25.0% [S9].'));
+    valid(check);
+    expect(check.status).toBe('corrected');
+    expect(noticeValue).toBe('33.3%');
+    expect(spanValue).toBe('33.3');
+  });
+
+  test('a percent-unit result is compared without scaling', () => {
+    const t = trace(
+      req([chunk('a', '5', 'S9', { unit: '%' }), chunk('b', '3', 'S9', { unit: '%' })], [step('d', 'subtract', ['a', 'b'])]),
+    );
+    expect(checkCalculation(shareInput(t, 'The gap is 2% [S9].')).check.status).toBe('verified');
+    const wrong = checkCalculation(shareInput(t, 'The gap is 4% [S9].'));
+    expect(wrong.check.status).toBe('corrected');
+    expect(wrong.noticeValue).toBe('2%');
+  });
+
+  test('a plain ratio without a percent sign keeps today\'s comparison', () => {
+    expect(checkCalculation(shareInput(SHARE, 'The share is 0.33 [S9].')).check.status).toBe('verified');
   });
 });

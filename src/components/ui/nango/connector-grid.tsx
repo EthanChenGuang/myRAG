@@ -10,10 +10,12 @@ import {
   RefreshCw,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   CloudOff,
   Folder,
   FolderOpen,
   FileText,
+  PauseCircle,
 } from 'lucide-react';
 import { useNango } from '@/lib/hooks/use-nango';
 import { useConnectorConfig } from '@/lib/hooks/use-connector-config';
@@ -24,11 +26,55 @@ import { FilePicker } from './file-picker';
 import { NotionPagePicker } from './notion-page-picker';
 import { useLanguage } from '@/components/providers/language-provider';
 import type { TranslationKeys } from '@/translations';
+import { accessGroupText } from '@/components/ui/access-group-labels';
+import { isMultiTenant } from '@/lib/deployment-mode';
+import { isSharePointEnabled } from '@/lib/nango/sharepoint/config';
 
 interface SyncResult {
   provider: SupportedProvider;
   stats: SyncStats | null;
   timestamp: Date;
+}
+
+/** D-20, UI-SPEC 6.14: documents the sync left with the fallback audience, for the person who ran it; never in multi-tenant mode. */
+export function syncResultLines(stats: Pick<SyncStats, 'failClosed'> | null, mode: 'single' | 'multi', language: string): string[] {
+  if (mode !== 'single' || !stats) return [];
+  const count = stats.failClosed;
+  if (typeof count !== 'number' || !Number.isFinite(count) || count <= 0) return [];
+  return [accessGroupText('sync.failClosed', language, { count })];
+}
+
+export interface SyncCountPart {
+  key: 'processed' | 'deleted' | 'skipped' | 'withdrawn';
+  labelKey: TranslationKeys;
+  count: number;
+}
+
+const SYNC_COUNT_LABELS: Array<[SyncCountPart['key'], TranslationKeys]> = [
+  ['processed', 'connectorSyncProcessedLabel'],
+  ['deleted', 'connectorSyncDeletedLabel'],
+  ['skipped', 'connectorSyncSkippedLabel'],
+  ['withdrawn', 'connectorSyncWithdrawnLabel'],
+];
+
+/** The counts a sync result names, in display order; zero and missing counts are left out. */
+export function syncCountParts(stats: Partial<SyncStats> | null): SyncCountPart[] {
+  if (!stats) return [];
+  const parts: SyncCountPart[] = [];
+  for (const [key, labelKey] of SYNC_COUNT_LABELS) {
+    const count = stats[key];
+    if (typeof count === 'number' && Number.isFinite(count) && count > 0) parts.push({ key, labelKey, count });
+  }
+  return parts;
+}
+
+export function SyncFailClosedLine({ text }: { text: string }) {
+  return (
+    <p className="basis-full flex items-start gap-2 text-amber-700 dark:text-amber-300">
+      <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+      <span>{text}</span>
+    </p>
+  );
 }
 
 const ALL_PROVIDERS: SupportedProvider[] = [
@@ -37,8 +83,46 @@ const ALL_PROVIDERS: SupportedProvider[] = [
   'notion',
 ];
 
+/** D-24, D-26: SharePoint Online and OneDrive for Business join the grid only while their switch is on; no picker in the app. */
+export function connectorGridProviders(): SupportedProvider[] {
+  return isSharePointEnabled() ? [...ALL_PROVIDERS, 'sharepoint-online', 'one-drive'] : ALL_PROVIDERS;
+}
+
 interface NangoConnectionWithValidity extends NangoConnectionRecord {
   is_valid: boolean;
+  reconcile_state?: 'ok' | 'overdue' | 'paused';
+}
+
+/** D-26: read-only reconcile warning on a connected card; any value but paused or overdue shows nothing. */
+export function connectorReconcileKind(state: unknown): 'paused' | 'overdue' | null {
+  return state === 'paused' || state === 'overdue' ? state : null;
+}
+
+interface ConnectorReconcileProps {
+  state: unknown;
+  t: (key: TranslationKeys) => string;
+}
+
+export function ConnectorReconcilePill({ state, t }: ConnectorReconcileProps) {
+  const kind = connectorReconcileKind(state);
+  if (!kind) return null;
+  const Icon = kind === 'paused' ? PauseCircle : AlertTriangle;
+  return (
+    <span className="inline-flex items-center h-5 px-2 py-0 text-xs rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300">
+      <Icon className="w-3 h-3 mr-1" aria-hidden="true" />
+      {t(kind === 'paused' ? 'connectorReconcilePausedBadge' : 'connectorReconcileOverdueBadge')}
+    </span>
+  );
+}
+
+export function ConnectorReconcileNote({ state, t }: ConnectorReconcileProps) {
+  const kind = connectorReconcileKind(state);
+  if (!kind) return null;
+  return (
+    <p className="text-xs text-amber-700 dark:text-amber-300 mb-4">
+      {t(kind === 'paused' ? 'connectorReconcilePausedNote' : 'connectorReconcileOverdueNote')}
+    </p>
+  );
 }
 
 interface ConnectorGridProps {
@@ -61,7 +145,7 @@ export function ConnectorGrid({ onConnectionChange }: ConnectorGridProps) {
   const { connect, isConnecting, error, clearError } = useNango();
   const { config: connectorConfig, loading: configLoading } = useConnectorConfig();
 
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
   const formatTemplate = useCallback((template: string, values: Record<string, string | number>) => {
@@ -331,35 +415,23 @@ export function ConnectorGrid({ onConnectionChange }: ConnectorGridProps) {
         )}
 
         {/* Sync Results Banner */}
-        {lastSyncResult && lastSyncResult.stats && (
-          <div className="mb-4 p-3 rounded-lg bg-green-500/10 text-green-700 dark:text-green-400 text-sm flex items-center gap-2">
+        {lastSyncResult && lastSyncResult.stats && (() => {
+          const accessLines = syncResultLines(lastSyncResult.stats, isMultiTenant() ? 'multi' : 'single', language);
+          return (
+          <div className={cn('mb-4 p-3 rounded-lg bg-green-500/10 text-green-700 dark:text-green-400 text-sm flex items-center gap-2', accessLines.length > 0 && 'flex-wrap')}>
             <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
             <span className="flex flex-wrap gap-1">
               <strong>{PROVIDER_CONFIG[lastSyncResult.provider].displayName}</strong>
               <span>{t('connectorSyncCompletePrefix')}</span>
               {(() => {
-                const parts: ReactNode[] = [];
-                if (lastSyncResult.stats.processed > 0) {
-                  parts.push(
-                    <span key="processed" className="font-medium">
-                      {formatCountLabel('connectorSyncProcessedLabel', lastSyncResult.stats.processed)}
-                    </span>
-                  );
-                }
-                if (lastSyncResult.stats.deleted > 0) {
-                  parts.push(
-                    <span key="deleted" className="font-medium">
-                      {formatCountLabel('connectorSyncDeletedLabel', lastSyncResult.stats.deleted)}
-                    </span>
-                  );
-                }
-                if (lastSyncResult.stats.skipped > 0) {
-                  parts.push(
-                    <span key="skipped" className="text-green-600/70 dark:text-green-500/70">
-                      {formatCountLabel('connectorSyncSkippedLabel', lastSyncResult.stats.skipped)}
-                    </span>
-                  );
-                }
+                const parts: ReactNode[] = syncCountParts(lastSyncResult.stats).map((part) => (
+                  <span
+                    key={part.key}
+                    className={part.key === 'skipped' || part.key === 'withdrawn' ? 'text-green-600/70 dark:text-green-500/70' : 'font-medium'}
+                  >
+                    {formatCountLabel(part.labelKey, part.count)}
+                  </span>
+                ));
                 if (parts.length === 0) {
                   return <span>{t('connectorSyncNoChanges')}</span>;
                 }
@@ -375,11 +447,15 @@ export function ConnectorGrid({ onConnectionChange }: ConnectorGridProps) {
             >
               {t('dismiss')}
             </button>
+            {accessLines.map((line) => (
+              <SyncFailClosedLine key={line} text={line} />
+            ))}
           </div>
-        )}
+          );
+        })()}
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {ALL_PROVIDERS.map((provider) => {
+          {connectorGridProviders().map((provider) => {
             // Check if provider is enabled in config
             const providerConfig = connectorConfig?.providers.find(p => p.provider === provider);
             if (!demoMode && (!providerConfig?.enabled || !providerConfig?.show_on_dashboard)) {
@@ -423,6 +499,7 @@ export function ConnectorGrid({ onConnectionChange }: ConnectorGridProps) {
                           {t('connectorStatusConnected')}
                         </span>
                       )}
+                      {isConnected && <ConnectorReconcilePill state={connection.reconcile_state} t={t} />}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
                       {config.description}
@@ -569,6 +646,8 @@ export function ConnectorGrid({ onConnectionChange }: ConnectorGridProps) {
                     {t('connectorLastSyncedLabel')} {new Date(connection.last_sync_at).toLocaleDateString()}
                   </p>
                 )}
+
+                {isConnected && <ConnectorReconcileNote state={connection.reconcile_state} t={t} />}
 
                 <div className="flex gap-2 mt-auto">
                   {isConnected ? (

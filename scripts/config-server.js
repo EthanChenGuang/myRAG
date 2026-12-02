@@ -2,10 +2,12 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const dotenv = require('dotenv');
-const { exec, spawn } = require('child_process');
+const { exec, execFile, spawn } = require('child_process');
 const multer = require('multer');
 const security = require('./config-server-security');
 const ragGate = require('./config-server-rag-gate');
+const { formatEnvValue } = require('./config-env-quote');
+const redTeam = require('./config-server-red-team');
 const app = express();
 const PORT = 3333;
 // Loopback only. CONFIG_UI_HOST can override it, but any other value exposes an unauthenticated .env editor to the network.
@@ -496,8 +498,8 @@ ${fullValues.RESEND_API_KEY ? `RESEND_API_KEY=${fullValues.RESEND_API_KEY}` : 'R
 ${fullValues.NEXT_PUBLIC_APP_NAME !== undefined ? `NEXT_PUBLIC_APP_NAME=${fullValues.NEXT_PUBLIC_APP_NAME}` : 'NEXT_PUBLIC_APP_NAME=myRAG'}
 
 # Sidebar Button
-${fullValues.NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT !== undefined ? `NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT=${fullValues.NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT}` : 'NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT=myRAG'}
-${fullValues.NEXT_PUBLIC_SIDEBAR_BUTTON_URL !== undefined ? `NEXT_PUBLIC_SIDEBAR_BUTTON_URL=${fullValues.NEXT_PUBLIC_SIDEBAR_BUTTON_URL}` : 'NEXT_PUBLIC_SIDEBAR_BUTTON_URL=https://myrag.laoxiang.app/'}
+${fullValues.NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT !== undefined ? `NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT=${fullValues.NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT}` : 'NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT='}
+${fullValues.NEXT_PUBLIC_SIDEBAR_BUTTON_URL !== undefined ? `NEXT_PUBLIC_SIDEBAR_BUTTON_URL=${fullValues.NEXT_PUBLIC_SIDEBAR_BUTTON_URL}` : 'NEXT_PUBLIC_SIDEBAR_BUTTON_URL='}
 
 # Header Logo
 ${fullValues.NEXT_PUBLIC_HEADER_LOGO_TYPE !== undefined ? `NEXT_PUBLIC_HEADER_LOGO_TYPE=${fullValues.NEXT_PUBLIC_HEADER_LOGO_TYPE}` : 'NEXT_PUBLIC_HEADER_LOGO_TYPE=text'}
@@ -659,6 +661,7 @@ ${fullValues.COHERE_API_KEY !== undefined ? `COHERE_API_KEY=${fullValues.COHERE_
 ${fullValues.COHERE_BASE_URL !== undefined ? `COHERE_BASE_URL=${fullValues.COHERE_BASE_URL}` : 'COHERE_BASE_URL='}
 ${fullValues.RAG_REFUSAL_THRESHOLD !== undefined ? `RAG_REFUSAL_THRESHOLD=${fullValues.RAG_REFUSAL_THRESHOLD}` : 'RAG_REFUSAL_THRESHOLD=false'}
 ${fullValues.RAG_REFUSAL_FLOOR !== undefined ? `RAG_REFUSAL_FLOOR=${fullValues.RAG_REFUSAL_FLOOR}` : 'RAG_REFUSAL_FLOOR=similarity'}
+${fullValues.RAG_REFUSAL_FLOOR_TRANSLATED !== undefined ? `RAG_REFUSAL_FLOOR_TRANSLATED=${fullValues.RAG_REFUSAL_FLOOR_TRANSLATED}` : 'RAG_REFUSAL_FLOOR_TRANSLATED=false'}
 ${fullValues.RAG_CONTEXT_EDGE_ORDER !== undefined ? `RAG_CONTEXT_EDGE_ORDER=${fullValues.RAG_CONTEXT_EDGE_ORDER}` : 'RAG_CONTEXT_EDGE_ORDER=false'}
 ${fullValues.RAG_CONTEXT_COMPRESSION !== undefined ? `RAG_CONTEXT_COMPRESSION=${fullValues.RAG_CONTEXT_COMPRESSION}` : 'RAG_CONTEXT_COMPRESSION=false'}
 ${fullValues.RAG_CONTEXT_TOKEN_BUDGET !== undefined ? `RAG_CONTEXT_TOKEN_BUDGET=${fullValues.RAG_CONTEXT_TOKEN_BUDGET}` : 'RAG_CONTEXT_TOKEN_BUDGET=6000'}
@@ -672,6 +675,9 @@ ${fullValues.RAG_LEXICAL_STEM_IT !== undefined ? `RAG_LEXICAL_STEM_IT=${fullValu
 ${fullValues.RAG_LEXICAL_SCORING !== undefined ? `RAG_LEXICAL_SCORING=${fullValues.RAG_LEXICAL_SCORING}` : 'RAG_LEXICAL_SCORING=ts_rank_cd'}
 ${fullValues.RAG_LEXICAL_BM25_K1 !== undefined ? `RAG_LEXICAL_BM25_K1=${fullValues.RAG_LEXICAL_BM25_K1}` : 'RAG_LEXICAL_BM25_K1=1.2'}
 ${fullValues.RAG_LEXICAL_BM25_B !== undefined ? `RAG_LEXICAL_BM25_B=${fullValues.RAG_LEXICAL_BM25_B}` : 'RAG_LEXICAL_BM25_B=0.75'}
+${fullValues.RAG_LEXICAL_DF_MODE !== undefined ? `RAG_LEXICAL_DF_MODE=${fullValues.RAG_LEXICAL_DF_MODE}` : 'RAG_LEXICAL_DF_MODE=raw'}
+${fullValues.RAG_RERANK_LOCAL_STATS !== undefined ? `RAG_RERANK_LOCAL_STATS=${fullValues.RAG_RERANK_LOCAL_STATS}` : 'RAG_RERANK_LOCAL_STATS=pool'}
+${fullValues.RAG_RERANK_LOCAL_IDF !== undefined ? `RAG_RERANK_LOCAL_IDF=${fullValues.RAG_RERANK_LOCAL_IDF}` : 'RAG_RERANK_LOCAL_IDF=classic'}
 ${fullValues.RAG_VERSION_SCOPE !== undefined ? `RAG_VERSION_SCOPE=${fullValues.RAG_VERSION_SCOPE}` : 'RAG_VERSION_SCOPE=false'}
 ${fullValues.RAG_EMBED_VERSION_SCOPE !== undefined ? `RAG_EMBED_VERSION_SCOPE=${fullValues.RAG_EMBED_VERSION_SCOPE}` : 'RAG_EMBED_VERSION_SCOPE=false'}
 ${fullValues.RAG_TABLE_LOOKUP !== undefined ? `RAG_TABLE_LOOKUP=${fullValues.RAG_TABLE_LOOKUP}` : 'RAG_TABLE_LOOKUP=false'}
@@ -749,6 +755,7 @@ ${fullValues.LAKERA_GUARD_BASE_URL !== undefined ? `LAKERA_GUARD_BASE_URL=${full
 ${fullValues.RAG_INJECTION_LAKERA_MULTI_TENANT_ACK !== undefined ? `RAG_INJECTION_LAKERA_MULTI_TENANT_ACK=${fullValues.RAG_INJECTION_LAKERA_MULTI_TENANT_ACK}` : 'RAG_INJECTION_LAKERA_MULTI_TENANT_ACK=false'}
 ${fullValues.RAG_TOOL_RESULT_GUARD !== undefined ? `RAG_TOOL_RESULT_GUARD=${fullValues.RAG_TOOL_RESULT_GUARD}` : 'RAG_TOOL_RESULT_GUARD=off'}
 ${fullValues.NEXT_PUBLIC_RAG_IMAGE_ALLOWLIST !== undefined ? `NEXT_PUBLIC_RAG_IMAGE_ALLOWLIST=${fullValues.NEXT_PUBLIC_RAG_IMAGE_ALLOWLIST}` : 'NEXT_PUBLIC_RAG_IMAGE_ALLOWLIST=false'}
+${fullValues.NEXT_PUBLIC_RAG_SOURCE_LINKS !== undefined ? `NEXT_PUBLIC_RAG_SOURCE_LINKS=${fullValues.NEXT_PUBLIC_RAG_SOURCE_LINKS}` : 'NEXT_PUBLIC_RAG_SOURCE_LINKS=false'}
 
 # Answer rules and output safety
 ${fullValues.RAG_REGISTRY_TEXTS !== undefined ? `RAG_REGISTRY_TEXTS=${fullValues.RAG_REGISTRY_TEXTS}` : 'RAG_REGISTRY_TEXTS=false'}
@@ -810,24 +817,33 @@ ${fullValues.RAG_PARSE_POLL_BUDGET_MS !== undefined ? `RAG_PARSE_POLL_BUDGET_MS=
 ${fullValues.RAG_DOC_TYPE_LLM_DETECT !== undefined ? `RAG_DOC_TYPE_LLM_DETECT=${fullValues.RAG_DOC_TYPE_LLM_DETECT}` : 'RAG_DOC_TYPE_LLM_DETECT=false'}
 ${fullValues.RAG_INVOICE_LLM_EXTRACT !== undefined ? `RAG_INVOICE_LLM_EXTRACT=${fullValues.RAG_INVOICE_LLM_EXTRACT}` : 'RAG_INVOICE_LLM_EXTRACT=false'}
 ${fullValues.RAG_EXACT_ID_LOOKUP !== undefined ? `RAG_EXACT_ID_LOOKUP=${fullValues.RAG_EXACT_ID_LOOKUP}` : 'RAG_EXACT_ID_LOOKUP=false'}
+${fullValues.RAG_SOURCE_RECHECK !== undefined ? `RAG_SOURCE_RECHECK=${fullValues.RAG_SOURCE_RECHECK}` : 'RAG_SOURCE_RECHECK=false'}
+${fullValues.RAG_SOURCE_RECONCILE_INTERVAL_DAYS !== undefined ? `RAG_SOURCE_RECONCILE_INTERVAL_DAYS=${fullValues.RAG_SOURCE_RECONCILE_INTERVAL_DAYS}` : 'RAG_SOURCE_RECONCILE_INTERVAL_DAYS=7'}
+${fullValues.RAG_SOURCE_RECONCILE_MAX_AGE_DAYS !== undefined ? `RAG_SOURCE_RECONCILE_MAX_AGE_DAYS=${fullValues.RAG_SOURCE_RECONCILE_MAX_AGE_DAYS}` : 'RAG_SOURCE_RECONCILE_MAX_AGE_DAYS=7'}
+${fullValues.RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE !== undefined ? `RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE=${fullValues.RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE}` : 'RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE=0.3'}
+${fullValues.RAG_SOURCE_PURGE_DAILY_CAP !== undefined ? `RAG_SOURCE_PURGE_DAILY_CAP=${fullValues.RAG_SOURCE_PURGE_DAILY_CAP}` : 'RAG_SOURCE_PURGE_DAILY_CAP=0'}
+${fullValues.NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED !== undefined ? `NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED=${fullValues.NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED}` : 'NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED=false'}
+${fullValues.NANGO_SHAREPOINT_INTEGRATION_KEY !== undefined ? `NANGO_SHAREPOINT_INTEGRATION_KEY=${fullValues.NANGO_SHAREPOINT_INTEGRATION_KEY}` : 'NANGO_SHAREPOINT_INTEGRATION_KEY='}
+${fullValues.NANGO_ONEDRIVE_INTEGRATION_KEY !== undefined ? `NANGO_ONEDRIVE_INTEGRATION_KEY=${fullValues.NANGO_ONEDRIVE_INTEGRATION_KEY}` : 'NANGO_ONEDRIVE_INTEGRATION_KEY='}
 ${fullValues.RAG_PDF_IMAGE_CHUNKS !== undefined ? `RAG_PDF_IMAGE_CHUNKS=${fullValues.RAG_PDF_IMAGE_CHUNKS}` : 'RAG_PDF_IMAGE_CHUNKS=false'}
 ${fullValues.RAG_INJECTION_SCAN !== undefined ? `RAG_INJECTION_SCAN=${fullValues.RAG_INJECTION_SCAN}` : 'RAG_INJECTION_SCAN=off'}
 ${fullValues.RAG_EMBEDDING_PROFILES !== undefined ? `RAG_EMBEDDING_PROFILES=${fullValues.RAG_EMBEDDING_PROFILES}` : 'RAG_EMBEDDING_PROFILES=off'}
 ${fullValues.RAG_DOMAIN_EMBEDDINGS !== undefined ? `RAG_DOMAIN_EMBEDDINGS=${fullValues.RAG_DOMAIN_EMBEDDINGS}` : 'RAG_DOMAIN_EMBEDDINGS=off'}
 ${fullValues.RAG_DOMAIN_EMBEDDING_MAX_LEGS !== undefined ? `RAG_DOMAIN_EMBEDDING_MAX_LEGS=${fullValues.RAG_DOMAIN_EMBEDDING_MAX_LEGS}` : 'RAG_DOMAIN_EMBEDDING_MAX_LEGS=2'}
 ${fullValues.RAG_DOMAIN_EMBEDDING_TIMEOUT_MS !== undefined ? `RAG_DOMAIN_EMBEDDING_TIMEOUT_MS=${fullValues.RAG_DOMAIN_EMBEDDING_TIMEOUT_MS}` : 'RAG_DOMAIN_EMBEDDING_TIMEOUT_MS=800'}
+${fullValues.RAG_ROLLOUTS !== undefined ? `RAG_ROLLOUTS=${fullValues.RAG_ROLLOUTS}` : 'RAG_ROLLOUTS=false'}
 ${fullValues.RAG_QWEN_EMBED_FALLBACK !== undefined ? `RAG_QWEN_EMBED_FALLBACK=${fullValues.RAG_QWEN_EMBED_FALLBACK}` : 'RAG_QWEN_EMBED_FALLBACK=openrouter'}
 ${fullValues.RAG_QWEN_EMBED_PRIMARY !== undefined ? `RAG_QWEN_EMBED_PRIMARY=${fullValues.RAG_QWEN_EMBED_PRIMARY}` : 'RAG_QWEN_EMBED_PRIMARY=deepinfra'}
 ${fullValues.RAG_FINETUNE !== undefined ? `RAG_FINETUNE=${fullValues.RAG_FINETUNE}` : 'RAG_FINETUNE=off'}
 ${fullValues.RAG_FT_EMBED_API_KEY !== undefined ? `RAG_FT_EMBED_API_KEY=${fullValues.RAG_FT_EMBED_API_KEY}` : 'RAG_FT_EMBED_API_KEY='}
 ${fullValues.RAG_FT_SLOT_A_BASE_URL !== undefined ? `RAG_FT_SLOT_A_BASE_URL=${fullValues.RAG_FT_SLOT_A_BASE_URL}` : 'RAG_FT_SLOT_A_BASE_URL='}
 ${fullValues.RAG_FT_SLOT_A_MODEL !== undefined ? `RAG_FT_SLOT_A_MODEL=${fullValues.RAG_FT_SLOT_A_MODEL}` : 'RAG_FT_SLOT_A_MODEL='}
-${fullValues.RAG_FT_SLOT_A_QUERY_PROMPT !== undefined ? `RAG_FT_SLOT_A_QUERY_PROMPT=${fullValues.RAG_FT_SLOT_A_QUERY_PROMPT}` : 'RAG_FT_SLOT_A_QUERY_PROMPT='}
-${fullValues.RAG_FT_SLOT_A_DOCUMENT_PROMPT !== undefined ? `RAG_FT_SLOT_A_DOCUMENT_PROMPT=${fullValues.RAG_FT_SLOT_A_DOCUMENT_PROMPT}` : 'RAG_FT_SLOT_A_DOCUMENT_PROMPT='}
+${fullValues.RAG_FT_SLOT_A_QUERY_PROMPT !== undefined ? `RAG_FT_SLOT_A_QUERY_PROMPT=${formatEnvValue(fullValues.RAG_FT_SLOT_A_QUERY_PROMPT)}` : 'RAG_FT_SLOT_A_QUERY_PROMPT='}
+${fullValues.RAG_FT_SLOT_A_DOCUMENT_PROMPT !== undefined ? `RAG_FT_SLOT_A_DOCUMENT_PROMPT=${formatEnvValue(fullValues.RAG_FT_SLOT_A_DOCUMENT_PROMPT)}` : 'RAG_FT_SLOT_A_DOCUMENT_PROMPT='}
 ${fullValues.RAG_FT_SLOT_B_BASE_URL !== undefined ? `RAG_FT_SLOT_B_BASE_URL=${fullValues.RAG_FT_SLOT_B_BASE_URL}` : 'RAG_FT_SLOT_B_BASE_URL='}
 ${fullValues.RAG_FT_SLOT_B_MODEL !== undefined ? `RAG_FT_SLOT_B_MODEL=${fullValues.RAG_FT_SLOT_B_MODEL}` : 'RAG_FT_SLOT_B_MODEL='}
-${fullValues.RAG_FT_SLOT_B_QUERY_PROMPT !== undefined ? `RAG_FT_SLOT_B_QUERY_PROMPT=${fullValues.RAG_FT_SLOT_B_QUERY_PROMPT}` : 'RAG_FT_SLOT_B_QUERY_PROMPT='}
-${fullValues.RAG_FT_SLOT_B_DOCUMENT_PROMPT !== undefined ? `RAG_FT_SLOT_B_DOCUMENT_PROMPT=${fullValues.RAG_FT_SLOT_B_DOCUMENT_PROMPT}` : 'RAG_FT_SLOT_B_DOCUMENT_PROMPT='}
+${fullValues.RAG_FT_SLOT_B_QUERY_PROMPT !== undefined ? `RAG_FT_SLOT_B_QUERY_PROMPT=${formatEnvValue(fullValues.RAG_FT_SLOT_B_QUERY_PROMPT)}` : 'RAG_FT_SLOT_B_QUERY_PROMPT='}
+${fullValues.RAG_FT_SLOT_B_DOCUMENT_PROMPT !== undefined ? `RAG_FT_SLOT_B_DOCUMENT_PROMPT=${formatEnvValue(fullValues.RAG_FT_SLOT_B_DOCUMENT_PROMPT)}` : 'RAG_FT_SLOT_B_DOCUMENT_PROMPT='}
 ${fullValues.RAG_OPENAI_EMBEDDINGS_VIA !== undefined ? `RAG_OPENAI_EMBEDDINGS_VIA=${fullValues.RAG_OPENAI_EMBEDDINGS_VIA}` : 'RAG_OPENAI_EMBEDDINGS_VIA=openai'}
 ${fullValues.RAG_PARSE_ROUTING !== undefined ? `RAG_PARSE_ROUTING=${fullValues.RAG_PARSE_ROUTING}` : 'RAG_PARSE_ROUTING=fixed'}
 ${fullValues.RAG_PARSER_ALLOW_CLOUD !== undefined ? `RAG_PARSER_ALLOW_CLOUD=${fullValues.RAG_PARSER_ALLOW_CLOUD}` : 'RAG_PARSER_ALLOW_CLOUD=true'}
@@ -839,18 +855,23 @@ ${fullValues.RAG_PARSE_VLM_MODEL !== undefined ? `RAG_PARSE_VLM_MODEL=${fullValu
 ${fullValues.RAG_INGEST_ASYNC !== undefined ? `RAG_INGEST_ASYNC=${fullValues.RAG_INGEST_ASYNC}` : 'RAG_INGEST_ASYNC=off'}
 ${fullValues.RAG_INGEST_WORKER_CONCURRENCY !== undefined ? `RAG_INGEST_WORKER_CONCURRENCY=${fullValues.RAG_INGEST_WORKER_CONCURRENCY}` : 'RAG_INGEST_WORKER_CONCURRENCY=2'}
 ${fullValues.RAG_INGEST_JOB_RETENTION_DAYS !== undefined ? `RAG_INGEST_JOB_RETENTION_DAYS=${fullValues.RAG_INGEST_JOB_RETENTION_DAYS}` : 'RAG_INGEST_JOB_RETENTION_DAYS=90'}
+${fullValues.RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS !== undefined ? `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=${fullValues.RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS}` : 'RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=55'}
 ${fullValues.RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS !== undefined ? `RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS=${fullValues.RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS}` : 'RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS=3600'}
 ${fullValues.RAG_INGEST_MAINTENANCE !== undefined ? `RAG_INGEST_MAINTENANCE=${fullValues.RAG_INGEST_MAINTENANCE}` : 'RAG_INGEST_MAINTENANCE=on'}
 ${fullValues.RAG_PARSE_PROGRESSIVE !== undefined ? `RAG_PARSE_PROGRESSIVE=${fullValues.RAG_PARSE_PROGRESSIVE}` : 'RAG_PARSE_PROGRESSIVE=false'}
+${fullValues.RAG_INGEST_EMBED_CHECKPOINT !== undefined ? `RAG_INGEST_EMBED_CHECKPOINT=${fullValues.RAG_INGEST_EMBED_CHECKPOINT}` : 'RAG_INGEST_EMBED_CHECKPOINT=false'}
 ${fullValues.RAG_EMBED_BATCH_MODE !== undefined ? `RAG_EMBED_BATCH_MODE=${fullValues.RAG_EMBED_BATCH_MODE}` : 'RAG_EMBED_BATCH_MODE=sync'}
+${fullValues.RAG_CHUNKING_PUBLISH_WRITE !== undefined ? `RAG_CHUNKING_PUBLISH_WRITE=${fullValues.RAG_CHUNKING_PUBLISH_WRITE}` : 'RAG_CHUNKING_PUBLISH_WRITE=live'}
 ${fullValues.NEXT_PUBLIC_RAG_INGEST_REALTIME !== undefined ? `NEXT_PUBLIC_RAG_INGEST_REALTIME=${fullValues.NEXT_PUBLIC_RAG_INGEST_REALTIME}` : 'NEXT_PUBLIC_RAG_INGEST_REALTIME=false'}
 ${fullValues.RAG_SUPPORTED_LANGUAGES !== undefined ? `RAG_SUPPORTED_LANGUAGES=${fullValues.RAG_SUPPORTED_LANGUAGES}` : 'RAG_SUPPORTED_LANGUAGES='}
 ${fullValues.RAG_PRIMARY_LANGUAGE !== undefined ? `RAG_PRIMARY_LANGUAGE=${fullValues.RAG_PRIMARY_LANGUAGE}` : 'RAG_PRIMARY_LANGUAGE='}
 ${fullValues.RAG_LANGUAGE_AWARE_INGEST !== undefined ? `RAG_LANGUAGE_AWARE_INGEST=${fullValues.RAG_LANGUAGE_AWARE_INGEST}` : 'RAG_LANGUAGE_AWARE_INGEST=off'}
+${fullValues.RAG_LANG_CONFIDENCE !== undefined ? `RAG_LANG_CONFIDENCE=${fullValues.RAG_LANG_CONFIDENCE}` : 'RAG_LANG_CONFIDENCE=mapped'}
 ${fullValues.RAG_TABLE_HEADER_REPEAT !== undefined ? `RAG_TABLE_HEADER_REPEAT=${fullValues.RAG_TABLE_HEADER_REPEAT}` : 'RAG_TABLE_HEADER_REPEAT=always'}
 ${fullValues.RAG_TABLE_ROW_SERIALIZATION !== undefined ? `RAG_TABLE_ROW_SERIALIZATION=${fullValues.RAG_TABLE_ROW_SERIALIZATION}` : 'RAG_TABLE_ROW_SERIALIZATION=false'}
 ${fullValues.RAG_CAPTION_LANGUAGE !== undefined ? `RAG_CAPTION_LANGUAGE=${fullValues.RAG_CAPTION_LANGUAGE}` : 'RAG_CAPTION_LANGUAGE=en'}
 ${fullValues.RAG_BGE_M3_SERVING !== undefined ? `RAG_BGE_M3_SERVING=${fullValues.RAG_BGE_M3_SERVING}` : 'RAG_BGE_M3_SERVING=hosted'}
+${fullValues.RAG_BGE_M3_VIA !== undefined ? `RAG_BGE_M3_VIA=${fullValues.RAG_BGE_M3_VIA}` : 'RAG_BGE_M3_VIA=deepinfra'}
 ${fullValues.RAG_DOC_TRANSLATION !== undefined ? `RAG_DOC_TRANSLATION=${fullValues.RAG_DOC_TRANSLATION}` : 'RAG_DOC_TRANSLATION=off'}
 ${fullValues.RAG_DOC_TRANSLATION_MODEL !== undefined ? `RAG_DOC_TRANSLATION_MODEL=${fullValues.RAG_DOC_TRANSLATION_MODEL}` : 'RAG_DOC_TRANSLATION_MODEL='}
 ${fullValues.RAG_HIDDEN_TEXT_CHECK !== undefined ? `RAG_HIDDEN_TEXT_CHECK=${fullValues.RAG_HIDDEN_TEXT_CHECK}` : 'RAG_HIDDEN_TEXT_CHECK=off'}
@@ -1205,6 +1226,10 @@ app.post('/api/upload', documentUpload.array('files'), async (req, res) => {
     if (req.body.image_context) {
       formData.append('image_context', req.body.image_context);
     }
+    // D-16: the access choice is forwarded exactly as sent; the app validates it. Absent: nothing is added.
+    if (typeof req.body.access === 'string') {
+      formData.append('access', req.body.access);
+    }
     formData.append('upload_source', 'config_upload');
 
     // Forward authentication headers (Cookie, Authorization) so the backend knows the user
@@ -1416,6 +1441,16 @@ ragGate.registerRagGateRoutes(
     repoRoot: REPO_ROOT,
     spawn,
     prepareConfig: prepareRagGateConfig,
+    appBaseUrl: () => getMainAppBaseUrl(),
+  }),
+);
+
+// SEC-11: red-team runs started from the Config UI, behind the loopback and CSRF checks; the app confirms an admin first.
+redTeam.registerRedTeamRoutes(
+  app,
+  redTeam.createRedTeamRunner({
+    repoRoot: REPO_ROOT,
+    execFile,
     appBaseUrl: () => getMainAppBaseUrl(),
   }),
 );
@@ -1636,8 +1671,8 @@ RESEND_API_KEY=${getEnvValue('RESEND_API_KEY') || ''}
 # BRANDING
 # -----------------------------
 NEXT_PUBLIC_APP_NAME=${getEnvValue('NEXT_PUBLIC_APP_NAME') || 'myRAG'}
-NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT=${getEnvValue('NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT') || 'myRAG'}
-NEXT_PUBLIC_SIDEBAR_BUTTON_URL=${getEnvValue('NEXT_PUBLIC_SIDEBAR_BUTTON_URL') || 'https://myrag.laoxiang.app/'}
+NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT=${getEnvValue('NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT') || ''}
+NEXT_PUBLIC_SIDEBAR_BUTTON_URL=${getEnvValue('NEXT_PUBLIC_SIDEBAR_BUTTON_URL') || ''}
 NEXT_PUBLIC_HEADER_LOGO_TYPE=${getEnvValue('NEXT_PUBLIC_HEADER_LOGO_TYPE') || 'text'}
 NEXT_PUBLIC_HEADER_LOGO_TEXT=${getEnvValue('NEXT_PUBLIC_HEADER_LOGO_TEXT') || 'myRAG'}
 NEXT_PUBLIC_HEADER_LOGO_URL=${getEnvValue('NEXT_PUBLIC_HEADER_LOGO_URL') || ''}
@@ -1701,6 +1736,7 @@ COHERE_API_KEY=${getEnvValue('COHERE_API_KEY') || ''}
 COHERE_BASE_URL=${getEnvValue('COHERE_BASE_URL') || ''}
 RAG_REFUSAL_THRESHOLD=${getEnvValue('RAG_REFUSAL_THRESHOLD') || 'false'}
 RAG_REFUSAL_FLOOR=${getEnvValue('RAG_REFUSAL_FLOOR') || 'similarity'}
+RAG_REFUSAL_FLOOR_TRANSLATED=${getEnvValue('RAG_REFUSAL_FLOOR_TRANSLATED') || 'false'}
 RAG_CONTEXT_EDGE_ORDER=${getEnvValue('RAG_CONTEXT_EDGE_ORDER') || 'false'}
 RAG_CONTEXT_COMPRESSION=${getEnvValue('RAG_CONTEXT_COMPRESSION') || 'false'}
 RAG_CONTEXT_TOKEN_BUDGET=${getEnvValue('RAG_CONTEXT_TOKEN_BUDGET') || '6000'}
@@ -1714,6 +1750,9 @@ RAG_LEXICAL_STEM_IT=${getEnvValue('RAG_LEXICAL_STEM_IT') || 'false'}
 RAG_LEXICAL_SCORING=${getEnvValue('RAG_LEXICAL_SCORING') || 'ts_rank_cd'}
 RAG_LEXICAL_BM25_K1=${getEnvValue('RAG_LEXICAL_BM25_K1') || '1.2'}
 RAG_LEXICAL_BM25_B=${getEnvValue('RAG_LEXICAL_BM25_B') || '0.75'}
+RAG_LEXICAL_DF_MODE=${getEnvValue('RAG_LEXICAL_DF_MODE') || 'raw'}
+RAG_RERANK_LOCAL_STATS=${getEnvValue('RAG_RERANK_LOCAL_STATS') || 'pool'}
+RAG_RERANK_LOCAL_IDF=${getEnvValue('RAG_RERANK_LOCAL_IDF') || 'classic'}
 RAG_VERSION_SCOPE=${getEnvValue('RAG_VERSION_SCOPE') || 'false'}
 RAG_EMBED_VERSION_SCOPE=${getEnvValue('RAG_EMBED_VERSION_SCOPE') || 'false'}
 RAG_TABLE_LOOKUP=${getEnvValue('RAG_TABLE_LOOKUP') || 'false'}
@@ -1788,6 +1827,7 @@ LAKERA_GUARD_BASE_URL=${getEnvValue('LAKERA_GUARD_BASE_URL') || ''}
 RAG_INJECTION_LAKERA_MULTI_TENANT_ACK=${getEnvValue('RAG_INJECTION_LAKERA_MULTI_TENANT_ACK') || 'false'}
 RAG_TOOL_RESULT_GUARD=${getEnvValue('RAG_TOOL_RESULT_GUARD') || 'off'}
 NEXT_PUBLIC_RAG_IMAGE_ALLOWLIST=${getEnvValue('NEXT_PUBLIC_RAG_IMAGE_ALLOWLIST') || 'false'}
+NEXT_PUBLIC_RAG_SOURCE_LINKS=${getEnvValue('NEXT_PUBLIC_RAG_SOURCE_LINKS') || 'false'}
 # Answer rules and output safety
 RAG_REGISTRY_TEXTS=${getEnvValue('RAG_REGISTRY_TEXTS') || 'false'}
 RAG_PARTIAL_ANSWER_RULE=${getEnvValue('RAG_PARTIAL_ANSWER_RULE') || 'false'}
@@ -1845,24 +1885,33 @@ RAG_PARSE_POLL_BUDGET_MS=${getEnvValue('RAG_PARSE_POLL_BUDGET_MS') || '45000'}
 RAG_DOC_TYPE_LLM_DETECT=${getEnvValue('RAG_DOC_TYPE_LLM_DETECT') || 'false'}
 RAG_INVOICE_LLM_EXTRACT=${getEnvValue('RAG_INVOICE_LLM_EXTRACT') || 'false'}
 RAG_EXACT_ID_LOOKUP=${getEnvValue('RAG_EXACT_ID_LOOKUP') || 'false'}
+RAG_SOURCE_RECHECK=${getEnvValue('RAG_SOURCE_RECHECK') || 'false'}
+RAG_SOURCE_RECONCILE_INTERVAL_DAYS=${getEnvValue('RAG_SOURCE_RECONCILE_INTERVAL_DAYS') || '7'}
+RAG_SOURCE_RECONCILE_MAX_AGE_DAYS=${getEnvValue('RAG_SOURCE_RECONCILE_MAX_AGE_DAYS') || '7'}
+RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE=${getEnvValue('RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE') || '0.3'}
+RAG_SOURCE_PURGE_DAILY_CAP=${getEnvValue('RAG_SOURCE_PURGE_DAILY_CAP') || '0'}
+NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED=${getEnvValue('NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED') || 'false'}
+NANGO_SHAREPOINT_INTEGRATION_KEY=${getEnvValue('NANGO_SHAREPOINT_INTEGRATION_KEY') || ''}
+NANGO_ONEDRIVE_INTEGRATION_KEY=${getEnvValue('NANGO_ONEDRIVE_INTEGRATION_KEY') || ''}
 RAG_PDF_IMAGE_CHUNKS=${getEnvValue('RAG_PDF_IMAGE_CHUNKS') || 'false'}
 RAG_INJECTION_SCAN=${getEnvValue('RAG_INJECTION_SCAN') || 'off'}
 RAG_EMBEDDING_PROFILES=${getEnvValue('RAG_EMBEDDING_PROFILES') || 'off'}
 RAG_DOMAIN_EMBEDDINGS=${getEnvValue('RAG_DOMAIN_EMBEDDINGS') || 'off'}
 RAG_DOMAIN_EMBEDDING_MAX_LEGS=${getEnvValue('RAG_DOMAIN_EMBEDDING_MAX_LEGS') || '2'}
 RAG_DOMAIN_EMBEDDING_TIMEOUT_MS=${getEnvValue('RAG_DOMAIN_EMBEDDING_TIMEOUT_MS') || '800'}
+RAG_ROLLOUTS=${getEnvValue('RAG_ROLLOUTS') || 'false'}
 RAG_QWEN_EMBED_FALLBACK=${getEnvValue('RAG_QWEN_EMBED_FALLBACK') || 'openrouter'}
 RAG_QWEN_EMBED_PRIMARY=${getEnvValue('RAG_QWEN_EMBED_PRIMARY') || 'deepinfra'}
 RAG_FINETUNE=${getEnvValue('RAG_FINETUNE') || 'off'}
 RAG_FT_EMBED_API_KEY=${getEnvValue('RAG_FT_EMBED_API_KEY') || ''}
 RAG_FT_SLOT_A_BASE_URL=${getEnvValue('RAG_FT_SLOT_A_BASE_URL') || ''}
 RAG_FT_SLOT_A_MODEL=${getEnvValue('RAG_FT_SLOT_A_MODEL') || ''}
-RAG_FT_SLOT_A_QUERY_PROMPT=${getEnvValue('RAG_FT_SLOT_A_QUERY_PROMPT') || ''}
-RAG_FT_SLOT_A_DOCUMENT_PROMPT=${getEnvValue('RAG_FT_SLOT_A_DOCUMENT_PROMPT') || ''}
+RAG_FT_SLOT_A_QUERY_PROMPT=${formatEnvValue(getEnvValue('RAG_FT_SLOT_A_QUERY_PROMPT'))}
+RAG_FT_SLOT_A_DOCUMENT_PROMPT=${formatEnvValue(getEnvValue('RAG_FT_SLOT_A_DOCUMENT_PROMPT'))}
 RAG_FT_SLOT_B_BASE_URL=${getEnvValue('RAG_FT_SLOT_B_BASE_URL') || ''}
 RAG_FT_SLOT_B_MODEL=${getEnvValue('RAG_FT_SLOT_B_MODEL') || ''}
-RAG_FT_SLOT_B_QUERY_PROMPT=${getEnvValue('RAG_FT_SLOT_B_QUERY_PROMPT') || ''}
-RAG_FT_SLOT_B_DOCUMENT_PROMPT=${getEnvValue('RAG_FT_SLOT_B_DOCUMENT_PROMPT') || ''}
+RAG_FT_SLOT_B_QUERY_PROMPT=${formatEnvValue(getEnvValue('RAG_FT_SLOT_B_QUERY_PROMPT'))}
+RAG_FT_SLOT_B_DOCUMENT_PROMPT=${formatEnvValue(getEnvValue('RAG_FT_SLOT_B_DOCUMENT_PROMPT'))}
 RAG_OPENAI_EMBEDDINGS_VIA=${getEnvValue('RAG_OPENAI_EMBEDDINGS_VIA') || 'openai'}
 RAG_PARSE_ROUTING=${getEnvValue('RAG_PARSE_ROUTING') || 'fixed'}
 RAG_PARSER_ALLOW_CLOUD=${getEnvValue('RAG_PARSER_ALLOW_CLOUD') || 'true'}
@@ -1874,18 +1923,23 @@ RAG_PARSE_VLM_MODEL=${getEnvValue('RAG_PARSE_VLM_MODEL') || ''}
 RAG_INGEST_ASYNC=${getEnvValue('RAG_INGEST_ASYNC') || 'off'}
 RAG_INGEST_WORKER_CONCURRENCY=${getEnvValue('RAG_INGEST_WORKER_CONCURRENCY') || '2'}
 RAG_INGEST_JOB_RETENTION_DAYS=${getEnvValue('RAG_INGEST_JOB_RETENTION_DAYS') || '90'}
+RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=${getEnvValue('RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS') || '55'}
 RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS=${getEnvValue('RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS') || '3600'}
 RAG_INGEST_MAINTENANCE=${getEnvValue('RAG_INGEST_MAINTENANCE') || 'on'}
 RAG_PARSE_PROGRESSIVE=${getEnvValue('RAG_PARSE_PROGRESSIVE') || 'false'}
+RAG_INGEST_EMBED_CHECKPOINT=${getEnvValue('RAG_INGEST_EMBED_CHECKPOINT') || 'false'}
 RAG_EMBED_BATCH_MODE=${getEnvValue('RAG_EMBED_BATCH_MODE') || 'sync'}
+RAG_CHUNKING_PUBLISH_WRITE=${getEnvValue('RAG_CHUNKING_PUBLISH_WRITE') || 'live'}
 NEXT_PUBLIC_RAG_INGEST_REALTIME=${getEnvValue('NEXT_PUBLIC_RAG_INGEST_REALTIME') || 'false'}
 RAG_SUPPORTED_LANGUAGES=${getEnvValue('RAG_SUPPORTED_LANGUAGES') || ''}
 RAG_PRIMARY_LANGUAGE=${getEnvValue('RAG_PRIMARY_LANGUAGE') || ''}
 RAG_LANGUAGE_AWARE_INGEST=${getEnvValue('RAG_LANGUAGE_AWARE_INGEST') || 'off'}
+RAG_LANG_CONFIDENCE=${getEnvValue('RAG_LANG_CONFIDENCE') || 'mapped'}
 RAG_TABLE_HEADER_REPEAT=${getEnvValue('RAG_TABLE_HEADER_REPEAT') || 'always'}
 RAG_TABLE_ROW_SERIALIZATION=${getEnvValue('RAG_TABLE_ROW_SERIALIZATION') || 'false'}
 RAG_CAPTION_LANGUAGE=${getEnvValue('RAG_CAPTION_LANGUAGE') || 'en'}
 RAG_BGE_M3_SERVING=${getEnvValue('RAG_BGE_M3_SERVING') || 'hosted'}
+RAG_BGE_M3_VIA=${getEnvValue('RAG_BGE_M3_VIA') || 'deepinfra'}
 RAG_DOC_TRANSLATION=${getEnvValue('RAG_DOC_TRANSLATION') || 'off'}
 RAG_DOC_TRANSLATION_MODEL=${getEnvValue('RAG_DOC_TRANSLATION_MODEL') || ''}
 RAG_HIDDEN_TEXT_CHECK=${getEnvValue('RAG_HIDDEN_TEXT_CHECK') || 'off'}
@@ -2123,8 +2177,8 @@ RESEND_API_KEY=${getEnvValue('RESEND_API_KEY') || ''}
 NEXT_PUBLIC_APP_NAME=${getEnvValue('NEXT_PUBLIC_APP_NAME') || 'myRAG'}
 
 # Sidebar Button
-NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT=${getEnvValue('NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT') || 'myRAG'}
-NEXT_PUBLIC_SIDEBAR_BUTTON_URL=${getEnvValue('NEXT_PUBLIC_SIDEBAR_BUTTON_URL') || 'https://myrag.laoxiang.app/'}
+NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT=${getEnvValue('NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT') || ''}
+NEXT_PUBLIC_SIDEBAR_BUTTON_URL=${getEnvValue('NEXT_PUBLIC_SIDEBAR_BUTTON_URL') || ''}
 
 # Header Logo
 NEXT_PUBLIC_HEADER_LOGO_TYPE=${getEnvValue('NEXT_PUBLIC_HEADER_LOGO_TYPE') || 'text'}
@@ -2244,6 +2298,7 @@ COHERE_API_KEY=${getEnvValue('COHERE_API_KEY') || ''}
 COHERE_BASE_URL=${getEnvValue('COHERE_BASE_URL') || ''}
 RAG_REFUSAL_THRESHOLD=${getEnvValue('RAG_REFUSAL_THRESHOLD') || 'false'}
 RAG_REFUSAL_FLOOR=${getEnvValue('RAG_REFUSAL_FLOOR') || 'similarity'}
+RAG_REFUSAL_FLOOR_TRANSLATED=${getEnvValue('RAG_REFUSAL_FLOOR_TRANSLATED') || 'false'}
 RAG_CONTEXT_EDGE_ORDER=${getEnvValue('RAG_CONTEXT_EDGE_ORDER') || 'false'}
 RAG_CONTEXT_COMPRESSION=${getEnvValue('RAG_CONTEXT_COMPRESSION') || 'false'}
 RAG_CONTEXT_TOKEN_BUDGET=${getEnvValue('RAG_CONTEXT_TOKEN_BUDGET') || '6000'}
@@ -2257,6 +2312,9 @@ RAG_LEXICAL_STEM_IT=${getEnvValue('RAG_LEXICAL_STEM_IT') || 'false'}
 RAG_LEXICAL_SCORING=${getEnvValue('RAG_LEXICAL_SCORING') || 'ts_rank_cd'}
 RAG_LEXICAL_BM25_K1=${getEnvValue('RAG_LEXICAL_BM25_K1') || '1.2'}
 RAG_LEXICAL_BM25_B=${getEnvValue('RAG_LEXICAL_BM25_B') || '0.75'}
+RAG_LEXICAL_DF_MODE=${getEnvValue('RAG_LEXICAL_DF_MODE') || 'raw'}
+RAG_RERANK_LOCAL_STATS=${getEnvValue('RAG_RERANK_LOCAL_STATS') || 'pool'}
+RAG_RERANK_LOCAL_IDF=${getEnvValue('RAG_RERANK_LOCAL_IDF') || 'classic'}
 RAG_VERSION_SCOPE=${getEnvValue('RAG_VERSION_SCOPE') || 'false'}
 RAG_EMBED_VERSION_SCOPE=${getEnvValue('RAG_EMBED_VERSION_SCOPE') || 'false'}
 RAG_TABLE_LOOKUP=${getEnvValue('RAG_TABLE_LOOKUP') || 'false'}
@@ -2331,6 +2389,7 @@ LAKERA_GUARD_BASE_URL=${getEnvValue('LAKERA_GUARD_BASE_URL') || ''}
 RAG_INJECTION_LAKERA_MULTI_TENANT_ACK=${getEnvValue('RAG_INJECTION_LAKERA_MULTI_TENANT_ACK') || 'false'}
 RAG_TOOL_RESULT_GUARD=${getEnvValue('RAG_TOOL_RESULT_GUARD') || 'off'}
 NEXT_PUBLIC_RAG_IMAGE_ALLOWLIST=${getEnvValue('NEXT_PUBLIC_RAG_IMAGE_ALLOWLIST') || 'false'}
+NEXT_PUBLIC_RAG_SOURCE_LINKS=${getEnvValue('NEXT_PUBLIC_RAG_SOURCE_LINKS') || 'false'}
 # Answer rules and output safety
 RAG_REGISTRY_TEXTS=${getEnvValue('RAG_REGISTRY_TEXTS') || 'false'}
 RAG_PARTIAL_ANSWER_RULE=${getEnvValue('RAG_PARTIAL_ANSWER_RULE') || 'false'}
@@ -2388,24 +2447,33 @@ RAG_PARSE_POLL_BUDGET_MS=${getEnvValue('RAG_PARSE_POLL_BUDGET_MS') || '45000'}
 RAG_DOC_TYPE_LLM_DETECT=${getEnvValue('RAG_DOC_TYPE_LLM_DETECT') || 'false'}
 RAG_INVOICE_LLM_EXTRACT=${getEnvValue('RAG_INVOICE_LLM_EXTRACT') || 'false'}
 RAG_EXACT_ID_LOOKUP=${getEnvValue('RAG_EXACT_ID_LOOKUP') || 'false'}
+RAG_SOURCE_RECHECK=${getEnvValue('RAG_SOURCE_RECHECK') || 'false'}
+RAG_SOURCE_RECONCILE_INTERVAL_DAYS=${getEnvValue('RAG_SOURCE_RECONCILE_INTERVAL_DAYS') || '7'}
+RAG_SOURCE_RECONCILE_MAX_AGE_DAYS=${getEnvValue('RAG_SOURCE_RECONCILE_MAX_AGE_DAYS') || '7'}
+RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE=${getEnvValue('RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE') || '0.3'}
+RAG_SOURCE_PURGE_DAILY_CAP=${getEnvValue('RAG_SOURCE_PURGE_DAILY_CAP') || '0'}
+NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED=${getEnvValue('NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED') || 'false'}
+NANGO_SHAREPOINT_INTEGRATION_KEY=${getEnvValue('NANGO_SHAREPOINT_INTEGRATION_KEY') || ''}
+NANGO_ONEDRIVE_INTEGRATION_KEY=${getEnvValue('NANGO_ONEDRIVE_INTEGRATION_KEY') || ''}
 RAG_PDF_IMAGE_CHUNKS=${getEnvValue('RAG_PDF_IMAGE_CHUNKS') || 'false'}
 RAG_INJECTION_SCAN=${getEnvValue('RAG_INJECTION_SCAN') || 'off'}
 RAG_EMBEDDING_PROFILES=${getEnvValue('RAG_EMBEDDING_PROFILES') || 'off'}
 RAG_DOMAIN_EMBEDDINGS=${getEnvValue('RAG_DOMAIN_EMBEDDINGS') || 'off'}
 RAG_DOMAIN_EMBEDDING_MAX_LEGS=${getEnvValue('RAG_DOMAIN_EMBEDDING_MAX_LEGS') || '2'}
 RAG_DOMAIN_EMBEDDING_TIMEOUT_MS=${getEnvValue('RAG_DOMAIN_EMBEDDING_TIMEOUT_MS') || '800'}
+RAG_ROLLOUTS=${getEnvValue('RAG_ROLLOUTS') || 'false'}
 RAG_QWEN_EMBED_FALLBACK=${getEnvValue('RAG_QWEN_EMBED_FALLBACK') || 'openrouter'}
 RAG_QWEN_EMBED_PRIMARY=${getEnvValue('RAG_QWEN_EMBED_PRIMARY') || 'deepinfra'}
 RAG_FINETUNE=${getEnvValue('RAG_FINETUNE') || 'off'}
 RAG_FT_EMBED_API_KEY=${getEnvValue('RAG_FT_EMBED_API_KEY') || ''}
 RAG_FT_SLOT_A_BASE_URL=${getEnvValue('RAG_FT_SLOT_A_BASE_URL') || ''}
 RAG_FT_SLOT_A_MODEL=${getEnvValue('RAG_FT_SLOT_A_MODEL') || ''}
-RAG_FT_SLOT_A_QUERY_PROMPT=${getEnvValue('RAG_FT_SLOT_A_QUERY_PROMPT') || ''}
-RAG_FT_SLOT_A_DOCUMENT_PROMPT=${getEnvValue('RAG_FT_SLOT_A_DOCUMENT_PROMPT') || ''}
+RAG_FT_SLOT_A_QUERY_PROMPT=${formatEnvValue(getEnvValue('RAG_FT_SLOT_A_QUERY_PROMPT'))}
+RAG_FT_SLOT_A_DOCUMENT_PROMPT=${formatEnvValue(getEnvValue('RAG_FT_SLOT_A_DOCUMENT_PROMPT'))}
 RAG_FT_SLOT_B_BASE_URL=${getEnvValue('RAG_FT_SLOT_B_BASE_URL') || ''}
 RAG_FT_SLOT_B_MODEL=${getEnvValue('RAG_FT_SLOT_B_MODEL') || ''}
-RAG_FT_SLOT_B_QUERY_PROMPT=${getEnvValue('RAG_FT_SLOT_B_QUERY_PROMPT') || ''}
-RAG_FT_SLOT_B_DOCUMENT_PROMPT=${getEnvValue('RAG_FT_SLOT_B_DOCUMENT_PROMPT') || ''}
+RAG_FT_SLOT_B_QUERY_PROMPT=${formatEnvValue(getEnvValue('RAG_FT_SLOT_B_QUERY_PROMPT'))}
+RAG_FT_SLOT_B_DOCUMENT_PROMPT=${formatEnvValue(getEnvValue('RAG_FT_SLOT_B_DOCUMENT_PROMPT'))}
 RAG_OPENAI_EMBEDDINGS_VIA=${getEnvValue('RAG_OPENAI_EMBEDDINGS_VIA') || 'openai'}
 RAG_PARSE_ROUTING=${getEnvValue('RAG_PARSE_ROUTING') || 'fixed'}
 RAG_PARSER_ALLOW_CLOUD=${getEnvValue('RAG_PARSER_ALLOW_CLOUD') || 'true'}
@@ -2417,18 +2485,23 @@ RAG_PARSE_VLM_MODEL=${getEnvValue('RAG_PARSE_VLM_MODEL') || ''}
 RAG_INGEST_ASYNC=${getEnvValue('RAG_INGEST_ASYNC') || 'off'}
 RAG_INGEST_WORKER_CONCURRENCY=${getEnvValue('RAG_INGEST_WORKER_CONCURRENCY') || '2'}
 RAG_INGEST_JOB_RETENTION_DAYS=${getEnvValue('RAG_INGEST_JOB_RETENTION_DAYS') || '90'}
+RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=${getEnvValue('RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS') || '55'}
 RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS=${getEnvValue('RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS') || '3600'}
 RAG_INGEST_MAINTENANCE=${getEnvValue('RAG_INGEST_MAINTENANCE') || 'on'}
 RAG_PARSE_PROGRESSIVE=${getEnvValue('RAG_PARSE_PROGRESSIVE') || 'false'}
+RAG_INGEST_EMBED_CHECKPOINT=${getEnvValue('RAG_INGEST_EMBED_CHECKPOINT') || 'false'}
 RAG_EMBED_BATCH_MODE=${getEnvValue('RAG_EMBED_BATCH_MODE') || 'sync'}
+RAG_CHUNKING_PUBLISH_WRITE=${getEnvValue('RAG_CHUNKING_PUBLISH_WRITE') || 'live'}
 NEXT_PUBLIC_RAG_INGEST_REALTIME=${getEnvValue('NEXT_PUBLIC_RAG_INGEST_REALTIME') || 'false'}
 RAG_SUPPORTED_LANGUAGES=${getEnvValue('RAG_SUPPORTED_LANGUAGES') || ''}
 RAG_PRIMARY_LANGUAGE=${getEnvValue('RAG_PRIMARY_LANGUAGE') || ''}
 RAG_LANGUAGE_AWARE_INGEST=${getEnvValue('RAG_LANGUAGE_AWARE_INGEST') || 'off'}
+RAG_LANG_CONFIDENCE=${getEnvValue('RAG_LANG_CONFIDENCE') || 'mapped'}
 RAG_TABLE_HEADER_REPEAT=${getEnvValue('RAG_TABLE_HEADER_REPEAT') || 'always'}
 RAG_TABLE_ROW_SERIALIZATION=${getEnvValue('RAG_TABLE_ROW_SERIALIZATION') || 'false'}
 RAG_CAPTION_LANGUAGE=${getEnvValue('RAG_CAPTION_LANGUAGE') || 'en'}
 RAG_BGE_M3_SERVING=${getEnvValue('RAG_BGE_M3_SERVING') || 'hosted'}
+RAG_BGE_M3_VIA=${getEnvValue('RAG_BGE_M3_VIA') || 'deepinfra'}
 RAG_DOC_TRANSLATION=${getEnvValue('RAG_DOC_TRANSLATION') || 'off'}
 RAG_DOC_TRANSLATION_MODEL=${getEnvValue('RAG_DOC_TRANSLATION_MODEL') || ''}
 RAG_HIDDEN_TEXT_CHECK=${getEnvValue('RAG_HIDDEN_TEXT_CHECK') || 'off'}
@@ -3434,16 +3507,7 @@ function answerRulesModelFamily(modelId, families = readAnswerRulesFamilies()) {
 
 /** The default chat model of the configured provider: the entry marked isDefault, else the first. */
 function answerRulesDefaultModel(values) {
-  const provider = String(values.NEXT_PUBLIC_AI_PROVIDER || 'openrouter').trim().toLowerCase();
-  const raw = values[`NEXT_PUBLIC_${provider.toUpperCase()}_MODELS`] || ANSWER_RULES_DEFAULT_MODELS[provider] || '';
-  let list;
-  try {
-    list = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(list)) return null;
-  const models = list.filter((entry) => entry && typeof entry.id === 'string' && entry.id.trim() !== '');
+  const models = answerRulesListedModels(values);
   const chosen = models.find((entry) => entry.isDefault === true) || models[0];
   return chosen ? chosen.id : null;
 }
@@ -3519,6 +3583,70 @@ function answerRulesGuard(codes) {
   return { version: data.version, counts };
 }
 
+/** UI-SPEC 14.3: the calculation limits of config/rag/calc-limits.json (D-70), as counts only. */
+function answerRulesCalc() {
+  const data = readAnswerRulesFile(path.join('config', 'rag', 'calc-limits.json'), 'calc');
+  const positive = (value) => Number.isInteger(value) && value > 0;
+  if (!data || !positive(data.max_operands) || !positive(data.max_steps) || !positive(data.max_list_items)) {
+    throw new AnswerRulesSummaryError('answer_rules_calc_invalid', 'config/rag/calc-limits.json does not match the calculation limits contract');
+  }
+  return { limits: { operands: data.max_operands, steps: data.max_steps, items: data.max_list_items } };
+}
+
+/** The configured provider's model list: the .env.local value, else the default list; entries with an id only. */
+function answerRulesListedModels(values) {
+  const provider = String(values.NEXT_PUBLIC_AI_PROVIDER || 'openrouter').trim().toLowerCase();
+  const raw = values[`NEXT_PUBLIC_${provider.toUpperCase()}_MODELS`] || ANSWER_RULES_DEFAULT_MODELS[provider] || '';
+  let list;
+  try {
+    list = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  return Array.isArray(list) ? list.filter((entry) => entry && typeof entry.id === 'string' && entry.id.trim() !== '') : [];
+}
+
+const ANSWER_RULES_TOKENIZER_FAMILY = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+
+/** Mirrors modelFamily of src/lib/rag/context/model-window.ts: the provider prefix before the first slash, the calibration family. */
+function answerRulesTokenizerFamily(modelId) {
+  const id = String(modelId || '');
+  const slash = id.indexOf('/');
+  if (slash <= 0) return null;
+  const prefix = id.slice(0, slash);
+  return ANSWER_RULES_TOKENIZER_FAMILY.test(prefix) ? prefix : null;
+}
+
+/**
+ * UI-SPEC 14.3 (D-80, D-81): the count of listed models without a known context window, the default window, and the model
+ * families whose token estimate is measured or uses the default factor. Family names and counts only, never a factor value.
+ */
+function answerRulesBudget(values) {
+  const config = readAnswerRulesFile(path.join('config', 'rag', 'prompt-budget.json'), 'budget');
+  if (!config || !Number.isInteger(config.default_window) || config.default_window < 1) {
+    throw new AnswerRulesSummaryError('answer_rules_budget_invalid', 'config/rag/prompt-budget.json does not match the prompt budget contract');
+  }
+  const calibration = readAnswerRulesFile(path.join('eval', 'config', 'tokenizer-calibration.json'), 'calibration');
+  const cells = calibration && (calibration.families === undefined ? [] : calibration.families);
+  if (!Array.isArray(cells) || !cells.every((cell) => cell && typeof cell.family === 'string' && (cell.source === 'measured' || cell.source === 'default'))) {
+    throw new AnswerRulesSummaryError('answer_rules_calibration_invalid', 'eval/config/tokenizer-calibration.json does not match the calibration contract');
+  }
+  const models = answerRulesListedModels(values);
+  const unknownModels = models.filter((entry) => !(Number.isInteger(entry.contextLength) && entry.contextLength > 0)).length;
+  const measured = new Set(cells.filter((cell) => cell.source === 'measured').map((cell) => cell.family));
+  const defaulted = new Set(cells.filter((cell) => cell.source === 'default').map((cell) => cell.family));
+  for (const entry of models) {
+    const family = answerRulesTokenizerFamily(entry.id);
+    if (family !== null && !measured.has(family)) defaulted.add(family);
+  }
+  for (const family of measured) defaulted.delete(family);
+  return {
+    unknownModels,
+    defaultWindow: config.default_window,
+    families: { measured: [...measured].sort(), defaulted: [...defaulted].sort() },
+  };
+}
+
 /** UI-SPEC 8.1: the read-only blocks of the Answer rules card; named fields only, no threshold, metric, env value or rule id. */
 function summarizeAnswerRules() {
   const registry = readAnswerRulesFile(path.join('config', 'rag', 'language-packs.json'), 'languages');
@@ -3542,6 +3670,8 @@ function summarizeAnswerRules() {
     allowlist: answerRulesAllowlist(values.RAG_OUTPUT_LINK_ALLOWLIST),
     rulesVersion: guard.version,
     ruleCounts: guard.counts,
+    calc: answerRulesCalc(),
+    budget: answerRulesBudget(values),
   };
 }
 
@@ -3629,9 +3759,67 @@ app.get('/api/config/query-layer/status', (req, res) => {
   }
 });
 
-const languageSettings = require('./rag/language-settings-context');
+const languageSettings = require('../config/rag/language-settings-context.cjs');
+const languageChangePlan = require('../config/rag/language-change-plan.cjs');
 
 const MAX_LANGUAGE_ENTRIES = 64;
+const LANGUAGE_LIVE_BASELINE_DIR = path.join('eval', 'golden', 'private', 'baselines', 'languages');
+const LANGUAGE_SELECTION_TIMEOUT_MS = 60000;
+
+/** LANG-11: a baseline record (fixture or live) exists for the language and names it. */
+function languageBaselineRecorded(code, root = REPO_ROOT) {
+  const relative = languageChangePlan.baselineRelativePath(code);
+  if (!relative) return false;
+  for (const file of [path.join(root, relative), path.join(root, LANGUAGE_LIVE_BASELINE_DIR, `${code}.json`)]) {
+    try {
+      if (fs.existsSync(file) && JSON.parse(fs.readFileSync(file, 'utf8')).language === code) return true;
+    } catch {
+      // an unreadable record is not a baseline
+    }
+  }
+  return false;
+}
+
+/** LANG-11 change plan for a proposed set against the saved one; the same planner as `npm run rag:languages`. */
+function planLanguagesRequest(body, { root = REPO_ROOT, env, registry, rerankerOverrides } = {}) {
+  const values = env || languageSettings.readEnvFileValues(path.join(root, '.env.local'));
+  const context = languageSettings.buildValidationContext({ root, env: values, registry, rerankerOverrides });
+  const saved = languageSettings.normalizeLanguageSettings(values.RAG_SUPPORTED_LANGUAGES, values.RAG_PRIMARY_LANGUAGE, context.registry);
+  const input = body && typeof body === 'object' ? body : {};
+  const plan = languageChangePlan.planLanguageChange(
+    { current: saved.languages, proposed: input.languages, primary: input.primary },
+    { ...context, hasBaseline: (code) => languageBaselineRecorded(code, root) },
+  );
+  const notVerifiedReason = languageSettings.activeProfileCheck(context);
+  return { plan, verifiedAgainstActiveProfile: notVerifiedReason === null, notVerifiedReason };
+}
+
+/**
+ * The language_add group counts under the proposed set (`npm run rag:languages -- selection`, a dry run in the app's code). Codes
+ * reach the child only after the planner accepted them, as separate arguments. null when the database is not configured or the
+ * count fails: the panel then falls back to the impact dialog's own count.
+ */
+function countLanguageAddSelection(normalized) {
+  return new Promise((resolve) => {
+    const args = ['tsx', 'src/lib/rag/lang/cli.ts', 'selection', '--languages', normalized.languages.join(','), '--primary', normalized.primary];
+    execFile('npx', args, { cwd: REPO_ROOT, timeout: LANGUAGE_SELECTION_TIMEOUT_MS, env: process.env }, (error, stdout) => {
+      if (error) return resolve(null);
+      try {
+        const line = String(stdout).trim().split('\n').pop();
+        const parsed = JSON.parse(line);
+        const groups = parsed && parsed.groups;
+        const ok = groups && ['und', 'scanned', 'stale'].every((key) => Number.isInteger(groups[key]) && groups[key] >= 0) && Number.isInteger(parsed.total);
+        resolve(ok ? { groups: { und: groups.und, scanned: groups.scanned, stale: groups.stale }, total: parsed.total } : null);
+      } catch {
+        resolve(null);
+      }
+    });
+  });
+}
+
+function languageAddCounter() {
+  return typeof app.locals.languageAddCounts === 'function' ? app.locals.languageAddCounts : countLanguageAddSelection;
+}
 
 /** D-07 for the config-server entry point; the POST handler and the entry-point parity test call it. */
 function validateLanguagesRequest(body, { root = REPO_ROOT, env, registry, rerankerOverrides } = {}) {
@@ -3655,9 +3843,10 @@ function describeLanguageSettings(root = REPO_ROOT) {
     const explicit = languageSettings.isSet(values[name]);
     pipelines[name] = { value: explicit ? values[name].trim() : null, explicit };
   }
+  const notVerifiedReason = languageSettings.activeProfileCheck(context);
   const packs = languageSettings.completePacks(context.registry).map((pack) => {
     const reasons = languageSettings.packBlockingReasons(pack.code, context);
-    return {
+    const entry = {
       code: pack.code,
       nativeName: pack.native_name,
       englishName: pack.name,
@@ -3665,6 +3854,9 @@ function describeLanguageSettings(root = REPO_ROOT) {
       selectable: reasons.length === 0,
       reasons,
     };
+    // LANG-11: adding a language to a saved set needs its baseline first; the panel blocks the row before any dialog.
+    if (saved.configured && !saved.languages.includes(pack.code) && !languageBaselineRecorded(pack.code, root)) entry.baselineMissing = true;
+    return entry;
   });
   return {
     configured: saved.configured,
@@ -3676,7 +3868,8 @@ function describeLanguageSettings(root = REPO_ROOT) {
     pipelines,
     reranker: context.reranker ? { id: context.reranker.id } : null,
     embeddingProfile: context.embeddingProfile ? { id: context.embeddingProfile.id } : null,
-    verifiedAgainstActiveProfile: false,
+    verifiedAgainstActiveProfile: notVerifiedReason === null,
+    notVerifiedReason,
     packs,
   };
 }
@@ -3705,10 +3898,21 @@ app.post('/api/config/languages', async (req, res) => {
       details: [{ path: 'languages', message: 'languages must be a list of language codes and primary a code' }],
     });
   }
+  if (body.preview !== undefined && typeof body.preview !== 'boolean') {
+    return res.status(400).json({ success: false, error: 'Invalid request body', details: [{ path: 'preview', message: 'preview must be a boolean' }] });
+  }
   try {
-    const result = validateLanguagesRequest({ languages: body.languages, primary: body.primary });
-    if (!result.ok) {
-      return res.status(400).json({ success: false, error: 'Invalid language settings', details: result.errors });
+    const { plan, verifiedAgainstActiveProfile, notVerifiedReason } = planLanguagesRequest({ languages: body.languages, primary: body.primary });
+    if (!plan.ok) {
+      return res.status(400).json({ success: false, error: 'Invalid language settings', details: plan.refusals });
+    }
+    const result = { normalized: plan.normalized, warnings: plan.warnings, verifiedAgainstActiveProfile, notVerifiedReason };
+    // Only a change to a saved set carries the LANG-11 fields; the first choice and an unchanged save answer as in Phase 3.2.
+    const changed = !plan.firstChoice && (plan.added.length > 0 || plan.removed.length > 0);
+    const change = changed ? { added: plan.added, removed: plan.removed, notes: plan.notes, rebuild: plan.rebuild } : {};
+    if (body.preview === true) {
+      const selection = plan.rebuild ? await languageAddCounter()(plan.normalized) : null;
+      return res.json({ success: true, preview: true, languages: plan.normalized.languages, primary: plan.normalized.primary, added: plan.added, removed: plan.removed, notes: plan.notes, rebuild: plan.rebuild, firstChoice: plan.firstChoice, selection, warnings: plan.warnings });
     }
     const languagesEnvPath = path.join(REPO_ROOT, '.env.local');
     const beforeValues = fs.existsSync(languagesEnvPath) ? dotenv.parse(fs.readFileSync(languagesEnvPath, 'utf8')) : {};
@@ -3716,13 +3920,17 @@ app.post('/api/config/languages', async (req, res) => {
     const gate = await ragGate.guardEnvWrite({ before: beforeValues, after: afterValues, ragGate: body.ragGate, repoRoot: REPO_ROOT, makeClient: app.locals.ragGateMakeClient, route: 'languages' });
     if (!gate.ok) return res.status(gate.status).json(gate.body);
     languageSettings.writeLanguageVariables(languagesEnvPath, result.normalized);
-    console.log('[RAG Languages] saved', { languages: result.normalized.languages, primary: result.normalized.primary });
+    console.log('[RAG Languages] saved', { languages: result.normalized.languages, primary: result.normalized.primary, added: plan.added.length, removed: plan.removed.length });
+    const selection = plan.rebuild ? await languageAddCounter()(plan.normalized) : null;
     return res.json({
       success: true,
       languages: result.normalized.languages,
       primary: result.normalized.primary,
+      ...change,
+      ...(plan.rebuild ? { selection } : {}),
       warnings: result.warnings,
       verifiedAgainstActiveProfile: result.verifiedAgainstActiveProfile,
+      notVerifiedReason: result.notVerifiedReason,
       ...(gate.ragGate ? { ragGate: gate.ragGate } : {}),
     });
   } catch (error) {
@@ -4018,6 +4226,10 @@ app.post('/api/process-document', documentUpload.single('file'), async (req, res
     form.append('upload_source', 'config_upload');
     if (req.body.doc_type) {
       form.append('doc_type', req.body.doc_type);
+    }
+    // D-16: the access choice is forwarded exactly as sent; the app validates it. Absent: nothing is added.
+    if (typeof req.body.access === 'string') {
+      form.append('access', req.body.access);
     }
 
     const { client, options } = createMainAppRequest('/api/process-document', 'POST', {
@@ -5101,4 +5313,4 @@ if (require.main === module) {
   start();
 }
 
-module.exports = { app, server, start, HOST, PORT, validateLanguagesRequest, describeLanguageSettings, answerRulesModelFamily, buildRagPipelineManifest };
+module.exports = { app, server, start, HOST, PORT, validateLanguagesRequest, planLanguagesRequest, describeLanguageSettings, answerRulesModelFamily, answerRulesTokenizerFamily, buildRagPipelineManifest };

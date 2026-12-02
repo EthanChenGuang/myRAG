@@ -42,10 +42,22 @@ LanguageCode = Annotated[str, Field(pattern=LANGUAGE_CODE_PATTERN)]
 Count = Annotated[int, Field(ge=0)]
 Share = Annotated[float, Field(ge=0, le=1)]
 
+# The measure a language_drop alert's band applies to (LANG-10); unset on other kinds and on rows stored before it existed.
+MonitorBandMetric = Literal["refusal_rate", "not_helpful_rate", "kb_unavailable_rate", "low_confidence_rate", "judge_mean"]
 MonitorRuleKind = Literal[
-    "rate", "distribution", "latency", "judge_mean", "drift", "offline_online_gap", "language_drop"
+    "rate",
+    "distribution",
+    "latency",
+    "judge_mean",
+    "drift",
+    "offline_online_gap",
+    "language_drop",
+    "source_sync",
+    "stale_index_drop",
 ]
-# language_drop is reserved for Phase 7 plan 07-46 (LANG-10); this phase writes no entry for it.
+# language_drop is the LANG-10 per-language rule (Phase 7 plan 07-46); the app evaluates it in src/lib/rag/monitor/language-drop.ts.
+# source_sync alerts are raised by the Phase 6.3 reconcile and deletion sync (D-10), not by a configured rule;
+# stale_index_drop is the Phase 6.3 daily rule over the retrieval log's source recheck counts (RET-14).
 MonitorRuleId = Literal[
     "refusal_rate",
     "zero_result_rate",
@@ -61,6 +73,11 @@ MonitorRuleId = Literal[
     "test_set_not_representative",
     "offline_online_gap",
     "language_drop",
+    "source_reconcile_paused",
+    "source_reconcile_overdue",
+    "source_reconcile_failed",
+    "source_reconcile_incomplete",
+    "stale_index_drop_rate",
 ]
 AlertSeverity = Literal["warning", "alert"]
 AlertStatus = Literal["open", "acknowledged", "resolved"]
@@ -143,7 +160,7 @@ class MonitorRule(_Contract):
             need("metric")
         if self.kind == "rate":
             need("baseline_min_sample", "ratio", "min_abs_delta", "min_z")
-        elif self.kind in ("distribution", "drift"):
+        elif self.kind in ("distribution", "drift", "stale_index_drop"):
             need("warn", "alert")
             if self.alert is not None and self.warn is not None and self.alert <= self.warn:
                 raise ValueError(f"rule {self.id}: alert must be above warn")
@@ -264,6 +281,7 @@ class MonitorMeasure(_Contract):
 
 
 class MonitorBand(_Contract):
+    metric: MonitorBandMetric | None = None
     ratio: float | None = None
     min_abs_delta: float | None = None
     min_z: float | None = None
@@ -463,6 +481,15 @@ def default_monitor_alerts() -> MonitorAlertsConfig:
             budget_ratio=1.0,
         ),
         MonitorRule(id="online_judge_mean", kind="judge_mean", metric="online_judge_mean", min_sample=50, drop=0.10),
+        # RET-14: any stale candidate dropped by the source recheck is reported (warn: a rate above 0), alert at 5 percent.
+        MonitorRule(
+            id="stale_index_drop_rate",
+            kind="stale_index_drop",
+            metric="stale_index_drop",
+            min_sample=1,
+            warn=0.0,
+            alert=0.05,
+        ),
         MonitorRule(
             id="test_set_not_representative",
             kind="drift",
@@ -477,6 +504,22 @@ def default_monitor_alerts() -> MonitorAlertsConfig:
             metric="judge_gap",
             min_sample=50,
             alert=drift.gap_alert,
+        ),
+        MonitorRule(
+            id="language_drop",
+            kind="language_drop",
+            min_sample=50,
+            baseline_min_sample=200,
+            params={
+                "metrics": ["refusal_rate", "not_helpful_rate", "judge_mean"],
+                "window_days": 1,
+                "language_band_refusal_rate": 0.05,
+                "overall_band_refusal_rate": 0.02,
+                "language_band_not_helpful_rate": 0.10,
+                "overall_band_not_helpful_rate": 0.05,
+                "language_band_judge_mean": 0.10,
+                "overall_band_judge_mean": 0.05,
+            },
         ),
     ]
     return MonitorAlertsConfig(

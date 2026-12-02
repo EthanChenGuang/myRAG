@@ -83,19 +83,22 @@ def test_prune_old_bundle_loses_text_files_and_keeps_reports(tmp_path, capsys):
     assert SENTENCE not in out
 
 
-def test_prune_age_is_the_later_of_created_at_and_file_mtimes(tmp_path):
+def test_prune_age_counts_from_the_manifest_created_at_not_file_mtimes(tmp_path):
     run_dir = _bundle(tmp_path, "run-touched", age_days=40)
     recent = (NOW - timedelta(days=2)).timestamp()
-    os.utime(run_dir / "dev.jsonl", (recent, recent))
-    assert prune.run_prune(tmp_path, older_than_days=30, now=NOW).deleted == {}
-    assert (run_dir / "chunks.jsonl").is_file()
+    for path in run_dir.rglob("*"):
+        os.utime(path, (recent, recent))
+    assert prune.run_prune(tmp_path, older_than_days=30, now=NOW).deleted == {"run-touched": sorted(TEXT_FILES)}
+    assert not (run_dir / "chunks.jsonl").exists()
 
     other = _bundle(tmp_path / "second", "run-new-manifest", age_days=40)
     manifest = bundle.read_manifest(other)
     bundle.write_manifest(other, manifest.model_copy(update={"created_at": "2026-11-25T00:00:00Z"}))
     stamp = (NOW - timedelta(days=40)).timestamp()
-    os.utime(other / "manifest.json", (stamp, stamp))
+    for path in other.rglob("*"):
+        os.utime(path, (stamp, stamp))
     assert prune.run_prune(tmp_path / "second", older_than_days=30, now=NOW).deleted == {}
+    assert (other / "chunks.jsonl").is_file()
 
 
 def test_prune_tenant_removes_bundles_listing_it_regardless_of_age(tmp_path, capsys):
@@ -122,8 +125,8 @@ def test_prune_cli_defaults_and_refusals(tmp_path, capsys):
     assert "tenant_invalid" in capsys.readouterr().err
     assert prune.main(["--root", str(tmp_path), "--older-than-days", "0"], now=NOW) == 2
     assert "older_than_days_invalid" in capsys.readouterr().err
-    assert prune.main(["--root", str(tmp_path / "absent")], now=NOW) == 0
-    assert "nothing to prune" in capsys.readouterr().out
+    assert prune.main(["--root", str(tmp_path / "absent")], now=NOW) == 1
+    assert "root_not_found" in capsys.readouterr().err
 
 
 def test_prune_skips_directories_without_a_valid_manifest(tmp_path, capsys):
@@ -142,3 +145,32 @@ def test_prune_skips_directories_without_a_valid_manifest(tmp_path, capsys):
 
 def test_prune_command_is_dispatched():
     assert cli.COMMANDS["prune"] == "rag_eval.finetune.prune:main"
+
+
+def test_h5_relative_root_resolves_against_the_repo_root_not_the_working_directory(tmp_path, monkeypatch):
+    from rag_eval import paths
+
+    repo = tmp_path / "repo"
+    bundles = repo / "eval" / "out" / "finetune"
+    revoked = _bundle(bundles, "run-a", age_days=1)
+    (repo / "eval" / "eval").mkdir(parents=True)
+    monkeypatch.setattr(paths, "REPO_ROOT", repo)
+    monkeypatch.chdir(repo / "eval")
+    assert prune.main(["--root", "eval/out/finetune", "--tenant", TENANT_A], now=NOW) == 0
+    assert _remaining(revoked) == sorted(KEPT_FILES)
+
+
+def test_h5_tenant_prune_of_a_missing_root_fails(tmp_path, capsys):
+    result = prune.run_prune(tmp_path / "eval" / "eval" / "out", tenant=TENANT_A, now=NOW)
+    assert result.exit_code == 1
+    assert "root_not_found" in capsys.readouterr().err
+
+
+def test_m10_a_skipped_bundle_makes_the_prune_fail(tmp_path, capsys):
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    (broken / "manifest.json").write_text("{}")
+    (broken / "chunks.jsonl").write_text(SENTENCE)
+    result = prune.run_prune(tmp_path, tenant=TENANT_A, now=NOW)
+    assert result.exit_code == 1
+    assert result.skipped == ["broken"]

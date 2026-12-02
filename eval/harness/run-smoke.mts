@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { ingestModeGoldenPaths, mergeGoldenFiles, parseIngestRoutingFlags } from './ingest-mode.mts';
+import { resolveEvalNow } from './eval-clock.mts';
+import { goldenInForceSha256, ingestModeGoldenPaths, mergeGoldenFiles, parseIngestRoutingFlags } from './ingest-mode.mts';
 import { dropTableSplitItems } from './table-split.mts';
 import { dropTemplatedItems } from './templated-fixtures.mts';
 import { MEASUREMENT_PATH, resolveGatesMode } from './gate-mode.mts';
@@ -18,6 +19,8 @@ const DEFAULT_BASELINES: Record<FixtureMode, string> = {
   prechunked: path.join(REPO_ROOT, 'eval/baselines/fixture-baseline.json'),
   ingest: path.join(REPO_ROOT, 'eval/baselines/fixture-ingest-baseline.json'),
 };
+/** Phase 6.2 D-16: the voice entry baseline, recorded from eval/config/runs/q62-voice-no-translate.json (prechunked). */
+const DEFAULT_VOICE_BASELINE = path.join(REPO_ROOT, 'eval/baselines/fixture-voice-baseline.json');
 const DEFAULT_GOLDEN = 'eval/fixtures/golden.jsonl';
 // D-46: the golden-set manifest of each fixture mode's default golden files; a --golden override has none unless given.
 const DEFAULT_GOLDEN_MANIFESTS: Record<FixtureMode, string> = {
@@ -66,9 +69,12 @@ async function main(): Promise<number> {
       'allow-live-cache': { type: 'boolean', default: false },
       gates: { type: 'string' },
       'gates-mode': { type: 'string' },
+      'gates-report-only': { type: 'string' },
       'golden-manifest': { type: 'string' },
       answers: { type: 'boolean', default: false },
       'no-answers': { type: 'boolean', default: false },
+      'no-fixture-floor': { type: 'boolean', default: false },
+      'eval-now': { type: 'string' },
       'env-overlay': { type: 'string' },
       phase52: { type: 'boolean', default: false },
       'rag-mode': { type: 'string' },
@@ -106,6 +112,9 @@ async function main(): Promise<number> {
     console.error('[Eval Harness] --gates-mode must be enforce or report');
     return 2;
   }
+  // Gap 3 (quick-53): ceilings that stay report-only while every other absolute check gates; rag_eval.gate validates the names.
+  const gatesReportOnlyFlag = values['gates-report-only'];
+  const gatesReportOnly = gatesReportOnlyFlag !== undefined ? gatesReportOnlyFlag.split(',').map((name) => name.trim()) : undefined;
   const goldenManifestFlag = values['golden-manifest']?.trim();
   if (goldenManifestFlag !== undefined && goldenManifestFlag === '') {
     console.error('[Eval Harness] --golden-manifest must not be empty');
@@ -188,6 +197,9 @@ async function main(): Promise<number> {
   const runConfigFile = values['run-config']?.trim();
   if (runConfigFile !== undefined && runConfigFile === '') throw new RunConfigError('[Eval Harness] --run-config must not be empty');
   const runConfig = runConfigFile ? loadRunConfig(path.resolve(runConfigFile)) : undefined;
+  if (runConfig?.entryProfile === 'voice' && values.answers) {
+    throw new RunConfigError('[Eval Harness] a voice entry run config measures retrieval only; omit --answers');
+  }
   if (runConfig && baseUrl && Object.keys(runConfig.env).length > 0) {
     throw new RunConfigError('[Eval Harness] a run-config env overlay applies to in-process runs only; omit --base-url or drop its env');
   }
@@ -244,7 +256,13 @@ async function main(): Promise<number> {
     console.error('[Eval Harness] a --base-url run needs --baseline <live baseline> or --no-gate');
     return 2;
   }
-  const baselinePath = path.resolve(values.baseline ?? DEFAULT_BASELINES[fixtureMode]);
+  // Phase 6.2 D-16: a voice entry run is gated against the voice baseline (same noise band), never against the text-chat one.
+  const voiceEntry = runConfig?.entryProfile === 'voice';
+  if (voiceEntry && values.baseline === undefined && (fixtureMode !== 'prechunked' || baseUrl)) {
+    console.log('[Eval Harness] no committed voice baseline for this fixture mode; the relative gate is skipped (pass --baseline)');
+    gate = false;
+  }
+  const baselinePath = path.resolve(values.baseline ?? (voiceEntry ? DEFAULT_VOICE_BASELINE : DEFAULT_BASELINES[fixtureMode]));
 
   const outDir = path.resolve(values.out as string);
   if (envOverlay) {
@@ -258,6 +276,13 @@ async function main(): Promise<number> {
   const defaultGolden = fixtureMode === 'ingest' ? ingestModeGoldenPaths() : [DEFAULT_GOLDEN];
   const goldenFiles = values.golden !== undefined ? [path.resolve(values.golden)] : defaultGolden.map((file) => path.resolve(REPO_ROOT, file));
   const mergedGolden = mergeGoldenFiles(goldenFiles, path.join(outDir, 'golden.merged.jsonl'));
+  // The fixture floor of this mode must have been fitted on the golden set in force for it, also when --golden names a subset of it.
+  const fixtureFloorGolden = values['no-fixture-floor'] ? null : goldenInForceSha256(fixtureMode, REPO_ROOT);
+  if (fixtureFloorGolden === null) console.log('[Eval Harness] fixture floor: off for this run (--no-fixture-floor)');
+  // Date-relative items ("this week") resolve against a pinned instant, the fixture baselines' recording date unless --eval-now says
+  // otherwise ("off" keeps the wall clock). In-process runs only: a --base-url server keeps its own clock.
+  const evalNow = resolveEvalNow(values['eval-now']);
+  if (evalNow !== null) console.log(`[Eval Harness] eval clock: ${evalNow}${baseUrl ? ' (not applied: --base-url runs keep the server clock)' : ''}`);
   // table_split items run only against the isolated tenants of the inline ingest mode; other runs score without them.
   // templated_collection items likewise run only in the inline ingest mode, which loads the templated collection for them.
   const goldenPath =
@@ -308,6 +333,8 @@ async function main(): Promise<number> {
     ...(answers ? { answers: true } : {}),
     ...(ragMode ? { ragMode } : {}),
     ...(envOverlay && Object.keys(envOverlay.env).length > 0 ? { envOverlay: envOverlay.env } : {}),
+    fixtureFloorGolden,
+    evalNow,
   });
 
   if (result.cachePairsPath) {
@@ -334,14 +361,24 @@ async function main(): Promise<number> {
 
   if (!gate) return 0;
 
-  const gatesResolution = resolveGatesMode(gatesMode, {
-    fixtureMode,
-    live: Boolean(baseUrl),
-    customInputs: gatesFlag !== undefined || values.golden !== undefined,
-  });
+  const gatesResolution = resolveGatesMode(
+    gatesMode,
+    {
+      fixtureMode,
+      live: Boolean(baseUrl),
+      customInputs: gatesFlag !== undefined || values.golden !== undefined,
+      entryProfile: runConfig?.entryProfile,
+    },
+    MEASUREMENT_PATH,
+    gatesReportOnly,
+  );
+  if (gatesResolution.source === 'voice_entry') {
+    console.log('[Eval Harness] absolute gate mode report: a voice entry run measures retrieval only and no voice tier is measured; --gates-mode enforce|report overrides');
+  }
   if (gatesResolution.source === 'measured_tier') {
+    const reportOnly = gatesResolution.reportOnly.length > 0 ? ` with report-only ${gatesResolution.reportOnly.join(',')}` : '';
     console.log(
-      `[Eval Harness] absolute gate mode ${gatesResolution.mode}: the mode ${path.relative(REPO_ROOT, MEASUREMENT_PATH)} records for tier ${gatesResolution.tier} (pr-smoke runs it so); --gates-mode enforce|report overrides`,
+      `[Eval Harness] absolute gate mode ${gatesResolution.mode}${reportOnly}: the mode ${path.relative(REPO_ROOT, MEASUREMENT_PATH)} records for tier ${gatesResolution.tier} (pr-smoke runs it so); --gates-mode enforce|report overrides`,
     );
   }
 
@@ -358,6 +395,7 @@ async function main(): Promise<number> {
     '--gates',
     gatesFile,
     ...(gatesResolution.mode !== undefined ? ['--gates-mode', gatesResolution.mode] : []),
+    ...(gatesResolution.reportOnly.length > 0 ? ['--gates-report-only', gatesResolution.reportOnly.join(',')] : []),
   ]);
   console.log(`[Eval Harness] gate: ${path.join(outDir, 'gate.md')}`);
   return gateCode;

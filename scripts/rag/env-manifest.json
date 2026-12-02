@@ -377,6 +377,18 @@
       "ragAffecting": true
     },
     {
+      "name": "NEXT_PUBLIC_RAG_SOURCE_LINKS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "generation",
+      "label": "Source links",
+      "type": "bool",
+      "requires": [],
+      "default": "false",
+      "help": "Sources and citations in the web chat open the original file, a PDF at the cited page. Inlined at build time, so a change takes effect only after a rebuild."
+    },
+    {
       "name": "OPENAI_EMBEDDING_MODEL",
       "status": "legacy",
       "knownGaps": [],
@@ -453,6 +465,22 @@
       ],
       "requires": [],
       "default": "hosted"
+    },
+    {
+      "name": "RAG_BGE_M3_VIA",
+      "status": "managed",
+      "knownGaps": [],
+      "description": "Host for hosted BGE-M3 calls: deepinfra or openrouter (OpenRouter pinned to the DeepInfra upstream; verify vectors with rag:embedding verify-route)",
+      "ragAffecting": true,
+      "group": "data",
+      "label": "BGE-M3 hosted route",
+      "type": "enum",
+      "options": [
+        "deepinfra",
+        "openrouter"
+      ],
+      "requires": [],
+      "default": "deepinfra"
     },
     {
       "name": "RAG_CACHE_ENABLED",
@@ -779,6 +807,23 @@
       "default": "sync"
     },
     {
+      "name": "RAG_CHUNKING_PUBLISH_WRITE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "data",
+      "label": "Chunking profiles written at publish",
+      "type": "enum",
+      "options": [
+        "live",
+        "active"
+      ],
+      "requires": [
+        "RAG_PIPELINE=v2"
+      ],
+      "default": "live"
+    },
+    {
       "name": "RAG_EMBED_FEEDBACK",
       "status": "managed",
       "knownGaps": [],
@@ -1034,6 +1079,18 @@
       "help": "100 to 5000 ms. A leg that runs longer is skipped."
     },
     {
+      "name": "RAG_ROLLOUTS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "data",
+      "label": "Tenant or traffic-share rollouts",
+      "type": "bool",
+      "requires": [],
+      "default": "false",
+      "help": "false never reads the rollout tables; every tenant uses the globally active profiles."
+    },
+    {
       "name": "RAG_ENABLE_ADJACENT_CHUNKS",
       "status": "legacy",
       "knownGaps": [
@@ -1124,6 +1181,102 @@
       "requires": [],
       "default": "false",
       "help": "false keeps vector and keyword retrieval only."
+    },
+    {
+      "name": "RAG_SOURCE_RECHECK",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Source recheck before rerank",
+      "type": "bool",
+      "requires": [],
+      "default": "false",
+      "help": "false keeps today's retrieval. true checks, before reranking, that each candidate's document still exists and is current, and drops the rest. Always on when the retrieval backend is Weaviate or Qdrant."
+    },
+    {
+      "name": "RAG_SOURCE_RECONCILE_INTERVAL_DAYS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "data",
+      "label": "Full reconcile interval (days)",
+      "type": "number",
+      "requires": [],
+      "default": "7",
+      "help": "How often the scheduled job reconciles each connection. The job runs only when a scheduler or npm run rag:source-reconcile starts it."
+    },
+    {
+      "name": "RAG_SOURCE_RECONCILE_MAX_AGE_DAYS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "data",
+      "label": "Reconcile age limit (days)",
+      "type": "number",
+      "requires": [],
+      "default": "7",
+      "help": "A connection without a completed full reconcile for longer than this is marked Overdue."
+    },
+    {
+      "name": "RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "data",
+      "label": "Pause above this share of documents",
+      "type": "number",
+      "requires": [],
+      "default": "0.3",
+      "help": "0.3 means 30%. A full listing that would remove more than this share of a connection's documents pauses for confirmation. At 1 the pause never applies."
+    },
+    {
+      "name": "RAG_SOURCE_PURGE_DAILY_CAP",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "data",
+      "label": "Daily purge limit per connection",
+      "type": "number",
+      "requires": [],
+      "default": "0",
+      "help": "Files the source reports as deleted that one connection in Purge mode may purge per day (UTC). Above it, the rest wait in a paused run for confirmation. 0 turns the limit off."
+    },
+    {
+      "name": "NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "data",
+      "label": "Enable SharePoint and OneDrive",
+      "type": "bool",
+      "requires": [],
+      "default": "false",
+      "help": "Lets admins connect SharePoint Online sites and OneDrive for Business libraries. Off leaves every connector as it is."
+    },
+    {
+      "name": "NANGO_SHAREPOINT_INTEGRATION_KEY",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "data",
+      "label": "SharePoint integration key",
+      "type": "string",
+      "requires": [],
+      "default": "",
+      "help": "The integration id set for this provider in the Nango dashboard. Leave empty to use the default."
+    },
+    {
+      "name": "NANGO_ONEDRIVE_INTEGRATION_KEY",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "data",
+      "label": "OneDrive integration key",
+      "type": "string",
+      "requires": [],
+      "default": "",
+      "help": "The integration id set for this provider in the Nango dashboard. Leave empty to use the default."
     },
     {
       "name": "RAG_EXACT_SCAN_CUTOFF",
@@ -1405,6 +1558,17 @@
       "default": "90"
     },
     {
+      "name": "RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "sidecar",
+      "label": "Callback read timeout (seconds)",
+      "type": "number",
+      "requires": [],
+      "default": "55"
+    },
+    {
       "name": "RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS",
       "status": "managed",
       "knownGaps": [],
@@ -1540,6 +1704,22 @@
       "default": "off"
     },
     {
+      "name": "RAG_LANG_CONFIDENCE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "data",
+      "label": "Language confidence",
+      "type": "enum",
+      "options": [
+        "mapped",
+        "calibrated"
+      ],
+      "requires": [],
+      "default": "mapped",
+      "help": "mapped keeps the three-value query language confidence (1, 0.5, empty); calibrated uses calibrated scores."
+    },
+    {
       "name": "RAG_LEXICAL_SEARCH",
       "status": "managed",
       "knownGaps": [],
@@ -1633,6 +1813,61 @@
       ],
       "default": "0.75",
       "help": "Length normalisation, from 0 (none) to 1 (full). Used only with bm25."
+    },
+    {
+      "name": "RAG_LEXICAL_DF_MODE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "BM25 document frequency",
+      "type": "enum",
+      "options": [
+        "raw",
+        "cluster"
+      ],
+      "requires": [
+        "RAG_LEXICAL_SCORING=bm25",
+        "RAG_DUP_CLUSTERS=true"
+      ],
+      "default": "raw",
+      "help": "Counts a duplicate cluster once in BM25 document frequency. Needs BM25 scoring and duplicate clusters."
+    },
+    {
+      "name": "RAG_RERANK_LOCAL_STATS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Local reranker statistics",
+      "type": "enum",
+      "options": [
+        "pool",
+        "tenant"
+      ],
+      "requires": [
+        "RAG_PIPELINE=v2"
+      ],
+      "default": "pool",
+      "help": "Where the local BM25 reranker takes document frequency and length from: the rerank candidates (pool) or the tenant's lexical statistics (tenant)."
+    },
+    {
+      "name": "RAG_RERANK_LOCAL_IDF",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Local reranker idf",
+      "type": "enum",
+      "options": [
+        "classic",
+        "lucene"
+      ],
+      "requires": [
+        "RAG_PIPELINE=v2"
+      ],
+      "default": "classic",
+      "help": "The idf form of the local BM25 reranker: classic (today; a term in more than half the candidates counts below zero) or lucene (adds 1 inside the logarithm, so every shared term counts above zero)."
     },
     {
       "name": "RAG_MAX_OUTPUT_TOKENS",
@@ -2048,6 +2283,17 @@
       "default": "false"
     },
     {
+      "name": "RAG_INGEST_EMBED_CHECKPOINT",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "data",
+      "label": "Embedding checkpoint",
+      "type": "bool",
+      "requires": [],
+      "default": "false"
+    },
+    {
       "name": "RAG_PARSE_ROUTING",
       "status": "managed",
       "knownGaps": [],
@@ -2409,6 +2655,22 @@
       "requires": [],
       "default": "similarity",
       "help": "Fallback used when no calibrated refusal threshold applies to a request"
+    },
+    {
+      "name": "RAG_REFUSAL_FLOOR_TRANSLATED",
+      "status": "managed",
+      "knownGaps": [],
+      "description": "Lets the strict-mode refusal floor accept a match found by a translated variant of the question; inert unless RAG_PIPELINE=v2, RAG_QUERY_LAYER=true and translate is on for a profile",
+      "ragAffecting": true,
+      "group": "ranking",
+      "label": "Translated refusal floor",
+      "type": "bool",
+      "requires": [
+        "RAG_PIPELINE=v2",
+        "RAG_QUERY_LAYER=true"
+      ],
+      "default": "false",
+      "help": "Off by default. Under the query layer, the refusal floor may also accept a match found by the translated question (needs RAG_QUERY_TRANSLATE=true or translate in RAG_QUERY_VOICE_TRANSFORMS)."
     },
     {
       "name": "RAG_REFUSAL_THRESHOLD",
@@ -3151,7 +3413,7 @@
       "name": "RAG_CONFIG_GATE",
       "status": "managed",
       "knownGaps": [],
-      "ragAffecting": false,
+      "ragAffecting": true,
       "description": "Pre-save setting check in the Config UI: off | warn | enforce (off saves at once, as before).",
       "group": "evaluation",
       "label": "Setting check before save",

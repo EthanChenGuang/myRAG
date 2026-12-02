@@ -100,7 +100,12 @@ export interface LexicalScoringRequest {
   mode: 'bm25';
   k1: number;
   b: number;
+  /** D-49: set only while RAG_LEXICAL_DF_MODE=cluster is effective; absent means raw document frequencies. */
+  dfMode?: 'cluster';
 }
+
+/** D-49: how a cluster request's BM25 call was served; cluster_unavailable is raw BM25 (statistics not ready or refused). */
+export type LexicalDfOutcome = 'cluster' | 'cluster_unavailable';
 
 /** D-25: how a request with lexicalScoring was served; bm25 by the BM25 function, the others by the unchanged ts_rank_cd leg. */
 export type LexicalScoringOutcome = 'bm25' | 'stats_unavailable' | 'bm25_failed';
@@ -109,11 +114,17 @@ export interface BackendLegsMeta {
   denseMode: 'ann' | 'exact' | null;
   /** External backends (D-10): store ids that failed re-validation in this request. */
   tenantValidationDropped?: number;
+  /** RET-05, RET-14: the external re-validation is the source recheck; counts only, the trace's stale_index_drop is `dropped`. */
+  sourceRecheck?: { checked: number; dropped: number };
+  /** The ids behind sourceRecheck, for the factory's per-request union and the stale repair; never traced or logged. */
+  sourceRecheckIds?: { checked: readonly string[]; dropped: readonly string[] };
   /** D-13, A-09: the exact-scan cutoff and iterative scan a keys access filter sent; absent when the configured values were sent. */
   accessExactCutoff?: number;
   accessIterativeScan?: 'off' | 'relaxed_order' | 'strict_order';
   /** Present only for a request that carried lexicalScoring and had a lexical leg to serve. */
   lexicalScoring?: LexicalScoringOutcome;
+  /** Present only when a dfMode cluster request was served by the BM25 function. */
+  lexicalDfMode?: LexicalDfOutcome;
 }
 
 export interface BackendLegs {

@@ -22,7 +22,8 @@ import { numberFormatFor } from '../lang/registry-fields';
 import { splitAnswerSentences } from '../lang/sentences';
 import { evaluateCalc } from './evaluate';
 import { findNumbers, formatNumber, type NumberMatch } from './numbers';
-import { DISPLAY_PLACES, display, divide, equals, fromBigInt, parseDecimal, rational, roundTo, type Rational } from './rational';
+import { DISPLAY_PLACES, display, divide, equals, fromBigInt, multiply, parseDecimal, rational, roundTo, type Rational } from './rational';
+import { normalizeUnit } from './units';
 
 type Request = CalcTrace['request'];
 type CheckReason = NonNullable<CalcCheck['reason']>;
@@ -37,6 +38,8 @@ export interface CheckInput {
   blockLanguage: (alias: string) => string | null;
   question: string;
   answerLanguage: string;
+  /** WR-03: languages tried, after the answer language, for a block whose language is unknown (the enabled languages). */
+  fallbackLanguages?: readonly string[];
 }
 
 export interface CalcCheckOutcome {
@@ -55,6 +58,13 @@ export interface StatedNumberOptions {
   /** UTF-16 offset of the trace's anchor. */
   anchor: number;
   language: string;
+  /** The result step's label; a sentence naming it states the result even when its number equals an operand. */
+  resultLabel?: string | null;
+}
+
+/** The label the calculation gives its result step, or null. */
+export function resultLabelOf(request: CalcTrace['request']): string | null {
+  return request.steps.find((s) => s.id === request.result)?.label ?? null;
 }
 
 const ISO_DATE_SHAPE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
@@ -84,6 +94,26 @@ function shows(match: NumberMatch, target: Rational, exactOnly: boolean): boolea
   return equals(roundTo(divide(target, scale), places, 'half_even'), divide(match.value, scale));
 }
 
+const HUNDRED = fromBigInt(BigInt(100));
+const PERCENT_UNITS = new Set(['%', '\uFF05']);
+
+/** Whether the calculation works in percent units already (an operand declared with a percent sign). */
+function percentUnits(request: Request): boolean {
+  return request.operands.some((o) => {
+    const unit = (o as { unit?: string }).unit;
+    return typeof unit === 'string' && PERCENT_UNITS.has(normalizeUnit(unit).normalize('NFKC'));
+  });
+}
+
+/**
+ * CR-01: the value a stated number is compared with. A number written with a percent sign over a calculation that does
+ * not work in percent units states the ratio times 100, so the recomputed ratio is scaled by 100 before comparing.
+ */
+function comparedTarget(stated: NumberMatch, exact: Rational, request: Request): { target: Rational; percent: boolean } {
+  if (stated.percent && !percentUnits(request)) return { target: multiply(exact, HUNDRED), percent: true };
+  return { target: exact, percent: stated.percent };
+}
+
 function containsValue(matches: readonly NumberMatch[], value: Rational): boolean {
   return matches.some((m) => equals(m.value, value));
 }
@@ -102,26 +132,49 @@ function operandValues(operand: Request['operands'][number]): Rational[] {
   return [];
 }
 
+/** Where a calculation's operands are looked up: block text and language by alias, the question and its language. */
+export interface OperandSources {
+  blockText: (alias: string) => string | null;
+  blockLanguage: (alias: string) => string | null;
+  question: string;
+  answerLanguage: string;
+  fallbackLanguages?: readonly string[];
+}
+
+/**
+ * D-74 step 2, shared with the calculate tool (05.2.1 WR-02): every operand occurs in its source text. False for an operand
+ * whose block is unknown, whose value is not written in its block or the question, or for a malformed request.
+ */
+export function operandsInSources(request: Request, sources: OperandSources): boolean {
+  try {
+    return operandsLocated({ ...sources, trace: { origin: 'tool', request, result: null, anchor_offset: null }, rawText: '' });
+  } catch {
+    return false;
+  }
+}
+
 /** Every operand occurs in its source text (D-74 step 2). */
 function operandsLocated(input: CheckInput): boolean {
-  const cache = new Map<string, { text: string; numbers: NumberMatch[] }>();
-  const sourceFor = (key: string, text: string, language: string) => {
+  const cache = new Map<string, { text: string; readings: NumberMatch[][] }>();
+  const sourceFor = (key: string, text: string, languages: readonly string[]) => {
     let entry = cache.get(key);
     if (!entry) {
-      entry = { text, numbers: findNumbers(text, numberFormatFor(language)) };
+      entry = { text, readings: [...new Set(languages)].map((language) => findNumbers(text, numberFormatFor(language))) };
       cache.set(key, entry);
     }
     return entry;
   };
+  const unknownBlockLanguages = [input.answerLanguage, ...(input.fallbackLanguages ?? [])];
   for (const operand of input.trace.request.operands) {
-    let source: { text: string; numbers: NumberMatch[] };
+    let source: { text: string; readings: NumberMatch[][] };
     if (operand.source.kind === 'question') {
-      source = sourceFor('question', input.question, input.answerLanguage);
+      source = sourceFor('question', input.question, [input.answerLanguage]);
     } else if (operand.source.kind === 'chunk' && operand.source.alias !== undefined) {
       const alias = operand.source.alias;
       const text = input.blockText(alias);
       if (text === null) return false;
-      source = sourceFor(`block:${alias}`, text, input.blockLanguage(alias) ?? input.answerLanguage);
+      const known = input.blockLanguage(alias);
+      source = sourceFor(`block:${alias}`, text, known ? [known] : unknownBlockLanguages);
     } else {
       return false;
     }
@@ -129,7 +182,9 @@ function operandsLocated(input: CheckInput): boolean {
       if (!source.text.includes(operand.value)) return false;
       continue;
     }
-    for (const value of operandValues(operand)) if (!containsValue(source.numbers, value)) return false;
+    const values = operandValues(operand);
+    // One reading of the block must hold every value of the operand (a block is written in one convention).
+    if (!source.readings.some((numbers) => values.every((value) => containsValue(numbers, value)))) return false;
   }
   return true;
 }
@@ -138,20 +193,64 @@ function isExcluded(match: NumberMatch, excluded: readonly Rational[]): boolean 
   return excluded.some((v) => equals(v, match.value));
 }
 
-/** D-95: the stated number of a calculation in the answer text, or null. */
+const MIN_LABEL_LENGTH = 2;
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+type AnswerUnit = ReturnType<typeof splitAnswerSentences>[number];
+
+function labelPattern(resultLabel: string | null | undefined): RegExp | null {
+  const label = (resultLabel ?? '').trim();
+  return [...label].length < MIN_LABEL_LENGTH ? null : new RegExp(escapeRegExp(label), 'giu');
+}
+
+/**
+ * D-95 detail (05.2.1-23): in a sentence that names the result step's label, the numbers after the label's last
+ * occurrence state the result: the last candidate among them, else the first of them (a wrong total can equal an operand
+ * or an intermediate, such as a cap applied to the sum, which the candidate filter alone would skip). Null when the
+ * sentence does not name the label or no number follows it.
+ */
+function afterLabel(unit: AnswerUnit, all: readonly NumberMatch[], excluded: readonly Rational[], label: RegExp): NumberMatch | null {
+  let after = -1;
+  for (const match of unit.text.matchAll(label)) after = unit.start + (match.index ?? 0) + match[0].length;
+  if (after < 0) return null;
+  const following = all.filter((m) => m.start >= after && m.end <= unit.end);
+  if (following.length === 0) return null;
+  const candidates = following.filter((m) => !isExcluded(m, excluded));
+  return candidates.length > 0 ? candidates[candidates.length - 1] : following[0];
+}
+
+/**
+ * D-95: the stated number of a calculation in the answer text, or null. The last citing sentence decides (after the result
+ * step's label when it names it, else its last candidate); failing that, the last sentence naming the label; failing that,
+ * the candidate nearest to the anchor.
+ */
 export function locateStatedNumber(rawText: string, options: StatedNumberOptions): NumberMatch | null {
-  const numbers = findNumbers(rawText, numberFormatFor(options.language)).filter((m) => !isExcluded(m, options.excluded));
-  if (numbers.length === 0) return null;
+  const all = findNumbers(rawText, numberFormatFor(options.language));
+  if (all.length === 0) return null;
+  const numbers = all.filter((m) => !isExcluded(m, options.excluded));
+  const label = labelPattern(options.resultLabel);
   const units = splitAnswerSentences(rawText, options.language);
   for (let u = units.length - 1; u >= 0; u -= 1) {
     const unit = units[u];
     const cites = findCitationMarkers(unit.text).some((marker) => marker.aliases.some((a) => options.aliases.has(a)));
     if (!cites) continue;
+    const named = label ? afterLabel(unit, all, options.excluded, label) : null;
+    if (named) return named;
     for (let k = numbers.length - 1; k >= 0; k -= 1) {
       const m = numbers[k];
       if (m.start >= unit.start && m.end <= unit.end) return m;
     }
   }
+  if (label) {
+    for (let u = units.length - 1; u >= 0; u -= 1) {
+      const named = afterLabel(units[u], all, options.excluded, label);
+      if (named) return named;
+    }
+  }
+  if (numbers.length === 0) return null;
   let best: NumberMatch | null = null;
   let bestDistance = 0;
   for (const m of numbers) {
@@ -232,20 +331,24 @@ export function checkCalculation(input: CheckInput): CalcCheckOutcome {
     excluded: candidates,
     anchor: trace.anchor_offset ?? input.rawText.length,
     language: input.answerLanguage,
+    resultLabel: resultLabelOf(trace.request),
   });
   if (stated === null) return notVerified(withValue, 'stated_not_found');
   const statedText = display(stated.value).display;
   if (!DECIMAL_STRING.test(statedText)) return notVerified(withValue, 'stated_not_found');
 
   const located: CalcCheck = { ...withValue, stated: statedText, stated_span: { start: stated.start, end: stated.end } };
-  if (shows(stated, recomputed.exact, recomputed.roundPlaces !== null)) {
+  const compared = comparedTarget(stated, recomputed.exact, trace.request);
+  const scaled = !equals(compared.target, recomputed.exact);
+  if (shows(stated, compared.target, recomputed.roundPlaces !== null && !scaled)) {
     return { check: { ...located, status: 'verified' }, noticeValue: null };
   }
   const places =
-    recomputed.roundPlaces ?? (stated.power === 0 && stated.places <= DISPLAY_PLACES ? stated.places : fractionDigits(result.value));
+    (scaled ? null : recomputed.roundPlaces) ??
+    (stated.power === 0 && stated.places <= DISPLAY_PLACES ? stated.places : fractionDigits(display(compared.target).display));
   const format = numberFormatFor(input.answerLanguage);
-  const noticeValue = formatNumber(recomputed.exact, places, format, result.unit);
-  return { check: { ...located, status: 'corrected' }, noticeValue, spanValue: formatNumber(recomputed.exact, places, format) };
+  const noticeValue = formatNumber(compared.target, places, format, compared.percent ? '%' : result.unit);
+  return { check: { ...located, status: 'corrected' }, noticeValue, spanValue: formatNumber(compared.target, places, format) };
 }
 
 /**

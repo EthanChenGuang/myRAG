@@ -109,6 +109,7 @@ from rag_sidecar.contracts import (
     RunEmbedder,
     ReviewQueueItem,
     RunManifest,
+    TraceAccess,
     SidecarError,
     SidecarHealth,
     SidecarInfo,
@@ -145,6 +146,8 @@ from rag_sidecar.contracts.feedback_loop import (
     FeedbackLoopStats,
     FeedbackMiningConfig,
     GatePopulationConfig,
+    GoldenExportEvidence,
+    GoldenExportLine,
     LayerCounts,
     MiningReasonCounts,
     MiningRunResult,
@@ -1387,6 +1390,24 @@ def _citation_record() -> CitationRecord:
     )
 
 
+_EMPTY_QUOTE_HASH = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+
+def _withdrawn_citation_record() -> CitationRecord:
+    return CitationRecord(
+        n=2,
+        alias="S2",
+        chunkIds=["00000000-0000-4000-8000-0000000000c3"],
+        documentId="00000000-0000-4000-8000-0000000000d2",
+        documentName="sample-source.md",
+        quote="",
+        quoteHash=_EMPTY_QUOTE_HASH,
+        strategy="chunk-alias",
+        withdrawn=True,
+        withdrawnAt="2026-01-01T00:00:00Z",
+    )
+
+
 def _answer_record(*, pending: bool = False) -> AnswerRecord:
     groundedness = (
         AnswerGroundedness(status="pending")
@@ -1656,6 +1677,7 @@ def _models() -> dict[str, Any]:
         ),
         "RagTrace": _trace("Twenty days per year.").model_copy(update={"languages": _p7_trace_languages()}),
         "RunManifest": _run_manifest(),
+        "TraceAccess": TraceAccess(mode="keys", violations=1),
         "GoldenItem": _golden_item(),
         "GoldenSplitManifest": GoldenSplitManifest(
             rule="sha256-first8hex-mod100-lt70-dev",
@@ -2072,6 +2094,39 @@ def _fl_span() -> ExpertEvidenceSpan:
     )
 
 
+def _fl_golden_evidence() -> GoldenExportEvidence:
+    return GoldenExportEvidence(
+        chunk_id="chunk-0001",
+        document_id=_FL_DOC_A,
+        document_name="Synthetic widget guide",
+        section="Packaging",
+        quote="The blue widget ships in a red box.",
+        chunk_text="Packaging. The blue widget ships in a red box.",
+        quote_verified=True,
+    )
+
+
+def _fl_golden_line() -> GoldenExportLine:
+    return GoldenExportLine(
+        id=_FL_ITEM,
+        tenant_key="s:default",
+        query_masked="Which box does the blue widget ship in?",
+        query_language="en",
+        channel="chat",
+        outcome="answered",
+        reasons=["calc_mismatch", "feedback_negative"],
+        occurrences=2,
+        labelled_at="2026-11-21T10:00:00Z",
+        split="dev",
+        split_group="g-0001",
+        mining_window="2026-11-16/2026-11-23",
+        mined_at="2026-11-23T03:00:00Z",
+        label=_fl_label(),
+        evidence=[_fl_golden_evidence()],
+        source=None,
+    )
+
+
 def _fl_term() -> DictionaryTerm:
     return DictionaryTerm(observed_term="wdgt", canonical_term="widget", relation="abbreviation")
 
@@ -2195,6 +2250,8 @@ def _feedback_loop_models() -> dict[str, Any]:
         "ReviewItem": _fl_review_item(),
         "ReviewItemListResponse": ReviewItemListResponse(items=[_fl_review_item()], next_cursor="cursor-0001"),
         "ExpertLabel": _fl_label(),
+        "GoldenExportLine": _fl_golden_line(),
+        "GoldenExportEvidence": _fl_golden_evidence(),
         "ExpertEvidenceSpan": _fl_span(),
         "DictionaryTerm": DictionaryTerm(
             observed_term="widget azzurro", canonical_term="blue widget", relation="translation", canonical_language="en"
@@ -3305,6 +3362,7 @@ def _finetune_models() -> dict[str, Any]:
     )
     probe = ft.ProbeSet(
         texts=list(ft.PROBE_TEXTS),
+        roles=ft.PROBE_ROLES,
         query_prompt="query: ",
         document_prompt="passage: ",
         vectors=[unit, unit, unit],
@@ -3391,11 +3449,25 @@ def _finetune_models() -> dict[str, Any]:
                 ft.SyntheticQuery(chunk_ref=0, language="en", style="question", query="what colour is the widget"),
             ]
         ),
+        "RawSyntheticQuery": ft.RawSyntheticQuery(
+            query_id="q-chunk-0001-question-0",
+            tenant_key=tenant,
+            document_id="00000000-0000-4000-8000-0000000000d1",
+            chunk_id="chunk-0001",
+            split="train",
+            chunk_language="en",
+            language="en",
+            style="question",
+            query="what colour is the widget",
+            prompt_version="ft-generate-v1",
+            model="fake-generator",
+        ),
         "AnswerabilityVerdict": ft.AnswerabilityVerdict(answerable=True, confidence=0.9),
         "FilterReport": ft.FilterReport(
             kept=24,
             dropped={"verbatim_copy": 2, "near_duplicate": 1},
             by_language={"en": ft.LanguageFilterCounts(kept=24, dropped=3)},
+            dropped_by_language={"en": {"verbatim_copy": 2, "near_duplicate": 1}},
             round_trip="not_applied",
             judge_skipped=False,
         ),
@@ -4012,6 +4084,13 @@ def _p62_filter() -> SubQuestionFilter:
     )
 
 
+def _p62_versions_filter() -> SubQuestionFilter:
+    """06.2-25 (P-17): the RET-11 version scope on a sub-question; a range with one open bound."""
+    return SubQuestionFilter.model_validate(
+        {"date_range": None, "scopes": None, "doc_types": None, "languages": None, "versions": {"to": "2024-12-31"}}
+    )
+
+
 def _p62_query_plan() -> QueryPlan:
     return QueryPlan(
         original="How do part alpha and part beta compare?",
@@ -4080,7 +4159,7 @@ def _phase62_models() -> dict[str, Any]:
         "SubQuestionsWithFilters": SubQuestionsWithFilters(
             questions=[
                 SubQuestionSpec(text=_P62_SUB_QUESTIONS[0], filter=_p62_filter()),
-                SubQuestionSpec(text=_P62_SUB_QUESTIONS[1], filter=None),
+                SubQuestionSpec(text=_P62_SUB_QUESTIONS[1], filter=_p62_versions_filter()),
             ]
         ),
         "ScopeGateResult": ScopeGateResult(
@@ -4667,6 +4746,10 @@ def build_samples() -> dict[str, dict[str, Any]]:
     }
     samples = {name: model.model_dump(mode="json") for name, model in models.items()}
     variants: dict[str, dict[str, Any]] = {
+        "CitationRecord:withdrawn": {
+            "model": "CitationRecord",
+            "value": _withdrawn_citation_record().model_dump(mode="json"),
+        },
         "AnswerRecord:pending_unlinked": {
             "model": "AnswerRecord",
             "value": _answer_record(pending=True).model_dump(mode="json"),
@@ -4738,7 +4821,8 @@ def build_samples() -> dict[str, dict[str, Any]]:
                 update={
                     "retrieval_backend": TraceRetrievalBackend(
                         backend="weaviate", fallback_reason="backend_not_ready", tenant_validation_dropped=0
-                    )
+                    ),
+                    "stale_index_drop": 2,
                 }
             )
             .model_dump(mode="json"),

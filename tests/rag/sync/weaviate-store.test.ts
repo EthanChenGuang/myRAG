@@ -33,6 +33,7 @@ function point(id: string, tenantKey: string, documentId: string, extra: Partial
       lexical_text: 'neutral sample words',
       content_hash: `hash-${id.slice(-4)}`,
       lexical_version: 1,
+      access_groups: ['all'],
       ...extra,
     },
   };
@@ -72,7 +73,12 @@ describe('weaviate collection spec (D-06, D-13, A-4)', () => {
       expect(props.get(name)).toMatchObject({ dataType: 'text', tokenization: 'field', indexSearchable: false });
     }
     expect(props.get('doc_date')).toMatchObject({ dataType: 'date', indexRangeFilters: true });
-    expect(JSON.parse(config.description)).toEqual({ profile_id: PROFILE, dims: 3, lexical_mode: 'bm25_whitespace' });
+    expect(JSON.parse(config.description)).toEqual({
+      profile_id: PROFILE,
+      dims: 3,
+      lexical_mode: 'bm25_whitespace',
+      lexical_bm25: { k1: 1.2, b: 0.75 },
+    });
   });
 
   it('a second ensureCollection is a no-op and other dims are refused', async () => {
@@ -84,8 +90,13 @@ describe('weaviate collection spec (D-06, D-13, A-4)', () => {
 
   it('describeCollection reads exists, dims and lexical mode from the stored description', async () => {
     const { fake, store } = await seeded();
-    expect(await describeWeaviateCollection(fake, PROFILE)).toEqual({ exists: true, dims: 3, lexicalMode: 'bm25_whitespace' });
-    expect(await describeWeaviateCollection(fake, 'other-profile')).toEqual({ exists: false, dims: null, lexicalMode: null });
+    expect(await describeWeaviateCollection(fake, PROFILE)).toEqual({
+      exists: true,
+      dims: 3,
+      lexicalMode: 'bm25_whitespace',
+      lexicalParams: { k1: 1.2, b: 0.75 },
+    });
+    expect(await describeWeaviateCollection(fake, 'other-profile')).toEqual({ exists: false, dims: null, lexicalMode: null, lexicalParams: null });
     expect(await store.describeCollection(PROFILE)).toEqual({ profileId: PROFILE, dims: 3, tenants: 0 });
     expect(await store.describeCollection('other-profile')).toBeNull();
   });
@@ -107,7 +118,7 @@ describe('weaviate store writes (D-02, D-03, D-07)', () => {
     expect(first.id).toBe(id(1));
     expect(first.vectors).toEqual([1, 0, 0]);
     expect(Object.keys(first.properties).sort()).toEqual(
-      ['content_hash', 'doc_date', 'doc_type', 'document_id', 'language', 'lexical_text', 'lexical_version', 'tenant_key'].sort(),
+      ['access_groups', 'content_hash', 'doc_date', 'doc_type', 'document_id', 'language', 'lexical_text', 'lexical_version', 'tenant_key'].sort(),
     );
     expect(first.properties.doc_date).toBe('2025-03-01T00:00:00Z');
     const [second] = inserts[1].args as Array<{ properties: Record<string, unknown> }>;

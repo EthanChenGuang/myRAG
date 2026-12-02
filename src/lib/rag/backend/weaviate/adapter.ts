@@ -1,11 +1,12 @@
 import type { StoreHit, StoreLegs, StoreSearchRequest } from '../../sync/stores/types';
 import type { TenantScope } from '../../tenant/scope';
-import { createExternalBackend, type ExternalStoreReader } from '../external';
+import { assertExternalAccess, createExternalBackend, type ExternalStoreReader } from '../external';
 import type { SecurityLogSink } from '../revalidate';
 import { RetrievalBackendError, type RpcClient } from '../supabase-rpc';
 import { canonicalTenantKey, isCanonicalTenantKey, weaviateCollectionName, weaviateTenantName } from '../tenant-key';
 import type { BackendSearchRequest, RetrievalBackend, RetrievalFilters } from '../types';
-import { WEAVIATE_LEXICAL_PROPERTY } from './collection';
+import { createLexicalParamsCheck, type LexicalParamsSource } from '../lexical-params';
+import { WEAVIATE_LEXICAL_PROPERTY, describeWeaviateCollection } from './collection';
 import { mapWeaviateError } from './errors';
 import type { WeaviateClientLike, WeaviateFilterValue, WeaviateQueryResult, WeaviateTenantCollection } from './types';
 
@@ -105,6 +106,21 @@ export function buildWeaviateFilter(col: WeaviateTenantCollection, filters: Retr
   return and(parts);
 }
 
+/**
+ * SEC-12 (07-39): in mode keys the access_groups containsAny filter over the caller's keys joins the native filters on both legs,
+ * inside the tenant handle. Without it (modes off and admin_all) the filter is today's.
+ */
+export function withAccessGroups(
+  col: WeaviateTenantCollection,
+  where: WeaviateFilterValue | undefined,
+  access: StoreSearchRequest['access'],
+): WeaviateFilterValue | undefined {
+  if (access === undefined || access.mode !== 'keys') return where;
+  if (access.keys.length === 0) throw new RetrievalBackendError('weaviate.search', 'access_keys_missing');
+  const groups = col.filter.byProperty('access_groups').containsAny([...new Set(access.keys)]);
+  return where === undefined ? groups : and([groups, where]);
+}
+
 function abortReason(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException('The operation was aborted.', 'AbortError');
 }
@@ -157,7 +173,7 @@ export async function searchWeaviateLegs(source: WeaviateClientSource, req: Stor
   const client = await resolveClient(source);
   signal.throwIfAborted();
   const col = tenantCollection(client, req.scope, req.profileId);
-  const where = buildWeaviateFilter(col, req.filters);
+  const where = withAccessGroups(col, buildWeaviateFilter(col, req.filters), req.access);
   const tokens = req.lexicalTokens.filter((token) => typeof token === 'string' && token.trim().length > 0);
   const dense =
     req.denseVector && req.denseVector.length > 0 && req.denseLimit > 0
@@ -193,10 +209,30 @@ export async function searchWeaviateLegs(source: WeaviateClientSource, req: Stor
   }
 }
 
-export function createWeaviateReader(source: WeaviateClientSource): ExternalStoreReader {
+export interface WeaviateReaderOptions {
+  /** LEX-05: the configured BM25 pair; default externalLexicalParams of the loaded configuration. */
+  lexicalParams?: LexicalParamsSource;
+  log?: (line: string) => void;
+}
+
+/**
+ * The read path. k1 and b are bound to the collection's inverted index, so a collection whose recorded pair differs from the
+ * configured one is refused (LexicalParamsMismatchError, backend_not_ready) before any query until rebuild-lexical rebuilds it.
+ */
+export function createWeaviateReader(source: WeaviateClientSource, options: WeaviateReaderOptions = {}): ExternalStoreReader {
+  const checkLexicalParams = createLexicalParamsCheck({
+    target: 'weaviate',
+    describe: async (profileId) => (await describeWeaviateCollection(await resolveClient(source), profileId)).lexicalParams,
+    configured: options.lexicalParams,
+    log: options.log,
+  });
   return {
     target: 'weaviate',
-    searchLegs: (req) => searchWeaviateLegs(source, req),
+    async searchLegs(req) {
+      req.signal.throwIfAborted();
+      await checkLexicalParams(req.profileId);
+      return searchWeaviateLegs(source, req);
+    },
     async health() {
       try {
         const ready = await (await resolveClient(source)).isReady();
@@ -214,24 +250,26 @@ export interface WeaviateBackendDeps {
   revalidate: () => RpcClient | null;
   readiness?: (scope: TenantScope) => Promise<boolean>;
   securityLog?: SecurityLogSink;
+  lexicalParams?: LexicalParamsSource;
+  log?: (line: string) => void;
 }
 
 /** The Weaviate RetrievalBackend: tenant-only legs, then re-validation and hydration from Supabase (createExternalBackend). */
 export function createWeaviateBackend(deps: WeaviateBackendDeps): RetrievalBackend {
   const inner = createExternalBackend({
-    reader: createWeaviateReader(deps.readClient),
+    reader: createWeaviateReader(deps.readClient, { lexicalParams: deps.lexicalParams, log: deps.log }),
     adminClient: deps.revalidate,
     isReady: deps.readiness,
     securityLog: deps.securityLog,
   });
   return {
     id: 'weaviate',
-    search(req) {
-      try {
-        assertWeaviateRequestSupported(req);
-      } catch (error) {
-        return Promise.reject(error);
-      }
+    // SEC-12 (07-39): both legs carry the caller's access keys in mode keys; re-validation re-checks them.
+    capabilities: { accessFilter: true },
+    async search(req) {
+      assertWeaviateRequestSupported(req);
+      // req.access must equal scopeAccessFilter(req.scope): the caller's groups come only from the server-resolved scope.
+      await assertExternalAccess(req, 'weaviate.search');
       return inner.search(req);
     },
     health: () => inner.health(),

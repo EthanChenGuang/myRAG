@@ -67,6 +67,18 @@ def test_retrieval_total_sums_stages_without_generation():
     assert latency["generation"].p95_ms == 900
 
 
+def test_prompt_budget_and_calc_check_are_reported_but_never_in_the_retrieval_total():
+    """05.2.1-24 (D-61): the eval route times the planner and the calculation check; both are answer-side, report-only stages."""
+    traces = [
+        _with_latency(_trace("a", []), embed=10, search=20, generation=500, prompt_budget=0.4, calc_check=1.5),
+        _with_latency(_trace("b", []), embed=30, search=40, generation=900, prompt_budget=0.6, calc_check=2.5),
+    ]
+    latency = compute_latency(traces)
+    assert latency is not None
+    assert (latency["retrieval_total"].p50_ms, latency["retrieval_total"].p95_ms) == (30, 70)
+    assert latency["prompt_budget"].p95_ms == 0.6 and latency["calc_check"].p95_ms == 2.5
+
+
 def test_traces_without_stage_latencies_give_no_latency_block():
     assert compute_latency([_trace("a", [])]) is None
     assert compute_latency([]) is None
@@ -182,13 +194,18 @@ ACCESS_SCOPE_CHAT_STAGES = {"access_scope": 25}
 ACCESS_SCOPE_VOICE_STAGES = {"access_scope": 15}
 # 06.2-03 (D-26): report-only scope_gate budget for chat and embed; voice never runs the scope gate.
 SCOPE_GATE_CHAT_STAGES = {"scope_gate": 5}
+# 05.2.1-21 (D-61): the prompt_budget span (report-only), chat and embed 5 ms; voice-rag plans with its own reserves.
+PROMPT_BUDGET_STAGES = {"prompt_budget": 5}
+# 06.3-27 (D-19): the RET-14 recheck, report-only p95.
+SOURCE_RECHECK_CHAT_STAGES = {"source_recheck": 150}
+SOURCE_RECHECK_VOICE_STAGES = {"source_recheck": 80}
 
 
 def test_committed_budgets_carry_the_v2_stage_p95_targets():
     profiles = load_latency_budgets(BUDGETS_PATH).profiles
-    assert profiles["chat"].stages == {**V2_CHAT_STAGES, **QUERY_CHAT_STAGES, **TERMINOLOGY_CHAT_STAGES, **DIVERSIFY_STAGES, **TABLE_LOOKUP_CHAT_STAGES, **IDENTIFIER_CHAT_STAGES, **ACCESS_SCOPE_CHAT_STAGES, **SCOPE_GATE_CHAT_STAGES}
-    assert profiles["embed"].stages == {**V2_CHAT_STAGES, **QUERY_CHAT_STAGES, **TERMINOLOGY_CHAT_STAGES, **DIVERSIFY_STAGES, **TABLE_LOOKUP_CHAT_STAGES, **IDENTIFIER_CHAT_STAGES, **ACCESS_SCOPE_CHAT_STAGES, **SCOPE_GATE_CHAT_STAGES}
-    assert profiles["voice"].stages == {**V2_VOICE_STAGES, **QUERY_VOICE_STAGES, **TERMINOLOGY_VOICE_STAGES, **DIVERSIFY_STAGES, **TABLE_LOOKUP_VOICE_STAGES, **IDENTIFIER_VOICE_STAGES, **ACCESS_SCOPE_VOICE_STAGES}
+    assert profiles["chat"].stages == {**V2_CHAT_STAGES, **QUERY_CHAT_STAGES, **TERMINOLOGY_CHAT_STAGES, **DIVERSIFY_STAGES, **TABLE_LOOKUP_CHAT_STAGES, **IDENTIFIER_CHAT_STAGES, **ACCESS_SCOPE_CHAT_STAGES, **SCOPE_GATE_CHAT_STAGES, **PROMPT_BUDGET_STAGES, **SOURCE_RECHECK_CHAT_STAGES}
+    assert profiles["embed"].stages == {**V2_CHAT_STAGES, **QUERY_CHAT_STAGES, **TERMINOLOGY_CHAT_STAGES, **DIVERSIFY_STAGES, **TABLE_LOOKUP_CHAT_STAGES, **IDENTIFIER_CHAT_STAGES, **ACCESS_SCOPE_CHAT_STAGES, **SCOPE_GATE_CHAT_STAGES, **PROMPT_BUDGET_STAGES, **SOURCE_RECHECK_CHAT_STAGES}
+    assert profiles["voice"].stages == {**V2_VOICE_STAGES, **QUERY_VOICE_STAGES, **TERMINOLOGY_VOICE_STAGES, **DIVERSIFY_STAGES, **TABLE_LOOKUP_VOICE_STAGES, **IDENTIFIER_VOICE_STAGES, **ACCESS_SCOPE_VOICE_STAGES, **SOURCE_RECHECK_VOICE_STAGES}
     assert profiles["chat"].stages["rerank"] == 600 and profiles["voice"].stages["rerank"] == 250
 
 

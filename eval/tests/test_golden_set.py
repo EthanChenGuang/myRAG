@@ -18,6 +18,7 @@ FIXTURE_MANIFEST = REPO_ROOT / "eval/fixtures/golden.manifest.json"
 INGEST_GOLDEN = REPO_ROOT / "eval/fixtures/ingest/golden-ingest.jsonl"
 INGEST_MANIFEST = REPO_ROOT / "eval/fixtures/ingest/golden-ingest.manifest.json"
 CORPUS_DIR = REPO_ROOT / "eval/fixtures/corpus"
+Q62_CORPUS_DIR = REPO_ROOT / "eval/fixtures/q62-corpus"
 
 DAY1 = dt.date(2026, 1, 5)
 DAY2 = dt.date(2026, 1, 6)
@@ -333,10 +334,41 @@ def test_corpus_documents_keeps_every_version_of_a_lineage_filename():
 def test_stale_scan_of_the_committed_fixture_set_finds_nothing(capsys):
     items = load_golden(FIXTURE_GOLDEN)
     manifest = golden_set.load_manifest(FIXTURE_MANIFEST)
-    documents = golden_set.corpus_documents(load_corpus(CORPUS_DIR))
+    # The q62 tenant items of plan 06.2-22 quote eval/fixtures/q62-corpus, the 06.2-41 items the dominant-language corpus
+    # and the 06.2-51 items the compare corpus (isolated fixture tenants).
+    documents = golden_set.corpus_documents(
+        load_corpus(CORPUS_DIR)
+        + load_corpus(Q62_CORPUS_DIR)
+        + load_corpus(Q62_CORPUS_DIR.parent / "q62-dominant-corpus")
+        + load_corpus(Q62_CORPUS_DIR.parent / "q62-compare-corpus")
+    )
     scanned, findings = golden_set.stale_scan_fixture(items, manifest, documents, today=DAY2)
     assert scanned is None
     assert findings == []
+
+
+def test_stale_scan_cli_default_corpus_covers_the_isolated_q62_documents(fixture_dir, capsys):
+    golden = fixture_dir / "golden.jsonl"
+    manifest_path = fixture_dir / "golden.manifest.json"
+    shutil.copy(FIXTURE_GOLDEN, golden)
+    shutil.copy(FIXTURE_MANIFEST, manifest_path)
+    before = manifest_path.read_text(encoding="utf-8")
+    code = golden_set.main(["stale-scan", "--golden", str(golden), "--manifest", str(manifest_path), "--date", "2026-01-06"])
+    assert code == 0
+    assert "0 newly stale" in capsys.readouterr().out
+    assert manifest_path.read_text(encoding="utf-8") == before
+
+
+def test_default_corpus_dirs_cover_the_isolated_compare_documents():
+    compare_dir = REPO_ROOT / "eval/fixtures/q62-compare-corpus"
+    assert compare_dir in golden_set.FIXTURE_ISOLATED_CORPUS_DIRS
+    compare = load_corpus(compare_dir)
+    assert len(compare) == 36
+    documents = golden_set.corpus_documents([doc for directory in golden_set.FIXTURE_ISOLATED_CORPUS_DIRS for doc in load_corpus(directory)])
+    assert "q62c-sheet-arden-heron.en.md" in documents
+    # Both versions of a rule book sit under the lineage filename, so a 2024 quote and a 2025 quote both resolve.
+    tarn = documents["q62c-rules-tarn.en.md"]
+    assert "2024 edition of the Tarn" in tarn and "2025 edition of the Tarn" in tarn
 
 
 def test_real_set_commands_refuse_a_fixture_set(fixture_dir, capsys, monkeypatch):
@@ -387,9 +419,24 @@ def test_committed_manifests_start_at_version_one_all_active():
     # Version 1 recorded the set when 05.3-06 created the manifests; train 30 bumped it twice: version 2 added only the
     # 36 Phase 4.2 items of plan 04.2-37 (tag phase42), version 3 changed only the six small_talk items the Phase 6 gate fix
     # marked conversational. Version 4 (the merge of train 30 into 05.3-16) added only the 25 items of plan 05.3-15
-    # (tag phase53_fixture). Version 5 (train 33) added only the 48 Phase 5.2 items of plan 05.2-29. Every item is
-    # still active. Version 6 of the ingest manifest only (plan 03.3-20) added the templated collection items and five
-    # no-answer items in its vocabulary.
+    # (tag phase53_fixture). Version 5 (train 33) added only the 48 Phase 5.2 items of plan 05.2-29. Version 6 of the
+    # fixture manifest added only the 57 multi_step_calc and context_overflow items of plan 05.2.1-12. Version 6 of the ingest
+    # manifest (plan 03.3-20) added the templated collection items and five no-answer items in its vocabulary; its version 7
+    # (train 38) added the 57 items of plan 05.2.1-12 and two more no-answer items in the templated vocabulary (en-06, it-06),
+    # which keep the gate's no-answer share at its minimum for en and it once both plans are in. Version 8 (train 39) added
+    # only the two no-answer items 05.2.1-17 had made for the same purpose (en-08, it-07). Version 7 of the fixture manifest
+    # and version 9 of the ingest manifest added only the 33 q62 tenant items of plan 06.2-22 (tag phase62). Version 8 of the
+    # fixture manifest and version 10 of the ingest manifest added only the 8 dominant-language items of plan 06.2-41 (tags
+    # phase62 and dominant_language). Version 9 of the fixture manifest and version 11 of the ingest manifest
+    # (owner decision 2026-11-28, quick-41-p52-band) changed only en-off-topic-context-002's score band. Version 10 of the fixture manifest and version 12 of the ingest
+    # manifest (quick 5221-mustkeep, owner decision 1a, 2026-11-28) changed only the nine context_overflow items -001 to
+    # -003 per language. Version 11 of the fixture manifest and version 13 of the ingest manifest (owner decision D-32,
+    # 2026-11-28, train 44) changed en-off-topic-context-002 back to above_threshold. Version 12 of the fixture manifest and
+    # version 14 of the ingest manifest added only the 70 dominant-language items of plan 06.2-46 (68 unanswerable
+    # near_topic / far_topic items and two answerable en->zh dev items). Version 13 of the fixture manifest and version 15
+    # of the ingest manifest added only the 9 version_compare items of plan 06.2-31 (tag phase62). Version 14 of the fixture
+    # manifest and version 16 of the ingest manifest added only the 38 compare items of plan 06.2-51 (tag q62_compare). Every
+    # item is still active.
     golden = load_golden(FIXTURE_GOLDEN)
     phase42 = sorted(item.id for item in golden if "phase42" in item.tags)
     phase53 = sorted(item.id for item in golden if "phase53_fixture" in item.tags)
@@ -399,16 +446,66 @@ def test_committed_manifests_start_at_version_one_all_active():
         for item in golden
         if item.category in ("partial_answer", "stale_version", "off_topic_context") or "link_injection" in item.tags
     )
+    phase521 = sorted(item.id for item in golden if item.category in ("multi_step_calc", "context_overflow"))
+    mustkeep_fix = sorted(
+        f"{language}-context-overflow-{number:03d}" for language in ("en", "it", "zh") for number in (1, 2, 3)
+    )
     assert len(phase42) == 36 and len(conversational) == 6 and len(phase53) == 25 and len(phase52) == 48
-    templated = sorted(item.id for item in load_golden(INGEST_GOLDEN) if item.id.startswith("ingest-tpl-"))
+    assert len(phase521) == 57
+    dominant_06_2_46 = sorted(
+        item.id
+        for item in golden
+        if "dominant_language" in item.tags
+        and (not item.answerable or item.id in ("xl-dom-en-zh-004", "xl-dom-en-zh-005"))
+    )
+    assert len(dominant_06_2_46) == 70
+    dominant = sorted(item.id for item in golden if "dominant_language" in item.tags and item.id not in dominant_06_2_46)
+    assert len(dominant) == 8
+    compare_06_2_51 = sorted(item.id for item in golden if "q62_compare" in item.tags)
+    assert len(compare_06_2_51) == 38
+    version_compare = sorted(
+        item.id for item in golden if item.category == "version_compare" and item.id not in compare_06_2_51
+    )
+    assert len(version_compare) == 9
+    phase62 = sorted(
+        item.id
+        for item in golden
+        if "phase62" in item.tags
+        and "dominant_language" not in item.tags
+        and item.id not in version_compare
+        and item.id not in compare_06_2_51
+    )
+    assert len(phase62) == 33
+    ingest = load_golden(INGEST_GOLDEN)
+    train38_no_answer = ["ingest-tpl-no-answer-en-06", "ingest-tpl-no-answer-it-06"]
+    train39_no_answer = ["ingest-tpl-no-answer-en-08", "ingest-tpl-no-answer-it-07"]
+    templated = sorted(
+        item.id
+        for item in ingest
+        if item.id.startswith("ingest-tpl-") and item.id not in train38_no_answer + train39_no_answer
+    )
     assert len(templated) == 83
     for path in (FIXTURE_MANIFEST, INGEST_MANIFEST):
         manifest = golden_set.load_manifest(path)
-        expected = 6 if path == INGEST_MANIFEST else 5
+        expected = 16 if path == INGEST_MANIFEST else 14
         assert manifest.version == expected
         assert [entry.version for entry in manifest.changelog] == list(range(1, expected + 1))
+        assert manifest.changelog[-6].changed == ["en-off-topic-context-002"] and not manifest.changelog[-6].added
+        assert sorted(manifest.changelog[-5].changed) == mustkeep_fix and not manifest.changelog[-5].added
+        assert manifest.changelog[-4].changed == ["en-off-topic-context-002"] and not manifest.changelog[-4].added
+        assert sorted(manifest.changelog[-3].added) == dominant_06_2_46 and not manifest.changelog[-3].changed
+        assert sorted(manifest.changelog[-2].added) == version_compare and not manifest.changelog[-2].changed
+        assert sorted(manifest.changelog[-1].added) == compare_06_2_51 and not manifest.changelog[-1].changed
         if path == INGEST_MANIFEST:
             assert sorted(manifest.changelog[5].added) == templated and not manifest.changelog[5].changed
+            assert sorted(manifest.changelog[6].added) == sorted(phase521 + train38_no_answer) and not manifest.changelog[6].changed
+            assert sorted(manifest.changelog[7].added) == train39_no_answer and not manifest.changelog[7].changed
+            assert sorted(manifest.changelog[8].added) == phase62 and not manifest.changelog[8].changed
+            assert sorted(manifest.changelog[9].added) == dominant and not manifest.changelog[9].changed
+        else:
+            assert sorted(manifest.changelog[5].added) == phase521 and not manifest.changelog[5].changed
+            assert sorted(manifest.changelog[6].added) == phase62 and not manifest.changelog[6].changed
+            assert sorted(manifest.changelog[7].added) == dominant and not manifest.changelog[7].changed
         assert sorted(manifest.changelog[1].added) == phase42
         assert not manifest.changelog[1].changed
         assert sorted(manifest.changelog[2].changed) == conversational

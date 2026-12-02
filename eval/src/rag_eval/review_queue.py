@@ -8,26 +8,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import ValidationError
 from rag_sidecar.contracts.cache import TENANT_KEY_PATTERN
-from rag_sidecar.contracts.feedback_loop import (
-    Channel,
-    ChunkId,
-    ExpertLabel,
-    LanguageCode,
-    LogOutcome,
-    ReviewItemReason,
-    ReviewSource,
-    TenantKey,
-    UuidStr,
-)
-from rag_sidecar.contracts.golden import GoldenItem, GoldSpan, Split
+from rag_sidecar.contracts.feedback_loop import GoldenExportLine
+from rag_sidecar.contracts.golden import GoldenItem, GoldSpan
 from rag_sidecar.contracts.languages import LANGUAGE_CODES
 from rag_sidecar.contracts.review import ReviewQueueItem
 
 from rag_eval.draft import writer
 from rag_eval.draft.writer import PrivatePathError, assert_private_path
-from rag_eval.golden_io import load_golden, write_golden
+from rag_eval.golden_io import UnsafeWriteTarget, load_golden, write_golden, write_private_atomic
 from rag_eval.matching import normalize_text
 from rag_eval.near_dup import matches as near_duplicate_matches
 from rag_eval.paths import resolve_cli_path
@@ -255,10 +245,7 @@ def _queue_dir() -> Path:
 
 
 def _write_text(path: Path, payload: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_bytes(payload.encode("utf-8"))
-    os.replace(tmp, path)
+    write_private_atomic(path, payload.encode("utf-8"))
 
 
 def pull(
@@ -345,10 +332,14 @@ def pull(
         collected.extend(db_items)
 
     ordered = _merge(collected)
-    _write_text(
-        target,
-        "".join(json.dumps(item.model_dump(mode="json"), ensure_ascii=False, sort_keys=True) + "\n" for item in ordered),
-    )
+    try:
+        _write_text(
+            target,
+            "".join(json.dumps(item.model_dump(mode="json"), ensure_ascii=False, sort_keys=True) + "\n" for item in ordered),
+        )
+    except UnsafeWriteTarget as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_PRIVATE
     print(f"[Review Queue] pulled {total} observations and {db_count} flagged records, wrote {len(ordered)} items to {target}")
     return EXIT_OK
 
@@ -431,41 +422,6 @@ def promote(
 # --- promote-db (Phase 5.1.1 D-20, D-21, D-22, D-29) ---
 
 
-class _ExportEvidence(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    chunk_id: ChunkId
-    document_id: UuidStr
-    document_name: str = Field(min_length=1, max_length=512)
-    section: str = Field(max_length=512)
-    quote: str = Field(min_length=2, max_length=2000)
-    chunk_text: str | None
-    quote_verified: bool
-
-
-class _GoldenExportLine(BaseModel):
-    """Python twin of GoldenExportLineSchema in src/lib/rag/feedback-loop/exports.ts (plan 05.1.1-14)."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    id: UuidStr
-    tenant_key: TenantKey
-    query_masked: str | None = None
-    query_language: LanguageCode | None = None
-    channel: Channel
-    outcome: LogOutcome
-    reasons: list[ReviewItemReason] = Field(default_factory=list)
-    occurrences: int = Field(ge=1)
-    labelled_at: str | None = None
-    split: Split | None = None
-    split_group: str | None = Field(default=None, min_length=1, max_length=128)
-    mining_window: str | None = None
-    mined_at: str
-    label: ExpertLabel
-    evidence: list[_ExportEvidence] = Field(default_factory=list, max_length=20)
-    source: ReviewSource | None = None
-
-
 class _ExportError(Exception):
     pass
 
@@ -497,11 +453,11 @@ def fetch_export(base_url: str, token: str, kind: str, tenant: str) -> list[str]
     return [line for line in response.text.split("\n") if line.strip()]
 
 
-def _parse_golden_lines(lines: list[str], tenant: str) -> list[_GoldenExportLine]:
-    parsed: list[_GoldenExportLine] = []
+def _parse_golden_lines(lines: list[str], tenant: str) -> list[GoldenExportLine]:
+    parsed: list[GoldenExportLine] = []
     for number, line in enumerate(lines, start=1):
         try:
-            item = _GoldenExportLine.model_validate_json(line)
+            item = GoldenExportLine.model_validate_json(line)
         except ValidationError as exc:
             raise _ExportError(f"export line {number} fails the golden export contract ({exc.error_count()} error(s))") from None
         if item.tenant_key != tenant:
@@ -523,11 +479,11 @@ def _post_marks(base_url: str, token: str, tenant: str, entries: list[dict[str, 
             raise _ExportError(f"mark answered HTTP {response.status_code}")
 
 
-def _golden_id(line: _GoldenExportLine) -> str:
+def _golden_id(line: GoldenExportLine) -> str:
     return f"prod-{line.label.language}-{_item_ref(line.id)}"
 
 
-def _quote_problem(line: _GoldenExportLine) -> str | None:
+def _quote_problem(line: GoldenExportLine) -> str | None:
     for index, span in enumerate(line.evidence, start=1):
         quote = normalize_text(span.quote)
         if not span.quote_verified:
@@ -541,14 +497,14 @@ def _quote_problem(line: _GoldenExportLine) -> str | None:
     return None
 
 
-def _provenance(line: _GoldenExportLine) -> str:
+def _provenance(line: GoldenExportLine) -> str:
     """D-51: an imported question stays historical even when the expert reworded it; otherwise the Phase 5.1.1 rule applies."""
     if line.source == "historical":
         return "historical"
     return "human" if line.label.paraphrased_question else "production"
 
 
-def _build_item(line: _GoldenExportLine, question: str, tags: list[str]) -> GoldenItem:
+def _build_item(line: GoldenExportLine, question: str, tags: list[str]) -> GoldenItem:
     label = line.label
     return GoldenItem(
         id=_golden_id(line),
@@ -568,7 +524,7 @@ def _build_item(line: _GoldenExportLine, question: str, tags: list[str]) -> Gold
     )
 
 
-def _candidate(line: _GoldenExportLine, accepted: list[GoldenItem]) -> tuple[GoldenItem | None, str | None]:
+def _candidate(line: GoldenExportLine, accepted: list[GoldenItem]) -> tuple[GoldenItem | None, str | None]:
     """The golden item for one export line, or the reason it is refused (ids and codes only, never text)."""
     ref = _item_ref(line.id)
     if "golden" not in line.label.triage or not line.label.pii_checked:

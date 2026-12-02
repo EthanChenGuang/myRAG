@@ -74,7 +74,7 @@ def test_load_judge_config_matches_pinned_judge() -> None:
     assert config.base_url == "https://openrouter.ai/api/v1"
     assert config.temperature == 0.0
     assert config.embedding_model == "text-embedding-3-small"
-    assert config.max_concurrency == 4
+    assert config.max_concurrency == 12
     raw = json.loads(JUDGE_JSON.read_text(encoding="utf-8"))
     assert raw["judge_model"] == "openai/gpt-5-mini"
 

@@ -91,9 +91,17 @@ def pre_count():
     return PRE_ITEM_SETS["fixture-baseline"][0]
 
 
+# Later plans append their own categories (05.2.1-12: multi_step_calc, context_overflow); they are not this plan's items.
+LATER_PLAN_CATEGORIES = ("multi_step_calc", "context_overflow")
+# Plan 06.2-22 items (tag phase62, isolated q62 tenant); test_golden_phase62.py covers them.
+LATER_PLAN_TAG = "phase62"
+
+
 @pytest.fixture(scope="module")
 def new_items(golden, pre_count):
-    return golden[pre_count:]
+    return [
+        item for item in golden[pre_count:] if item.category not in LATER_PLAN_CATEGORIES and LATER_PLAN_TAG not in item.tags
+    ]
 
 
 @pytest.fixture(scope="module")
@@ -271,7 +279,12 @@ def test_rebaseline_pre_existing_items_equal_the_previous_baseline(name):
         before = {metric: stat["runs"] for metric, stat in metrics.items()}
         after = {metric: stat["runs"] for metric, stat in current["slices"][slice_name].items()}
         # overall, the language slices and injection_evasive also hold new items; their pre-existing items are checked above.
-        if slice_name == "overall" or slice_name.startswith("language:") or slice_name == "category:injection_evasive":
+        # Plan 06.2-41 adds a gated en->zh cross_lingual item (dominant-language tenant) to cross_lingual and pair:en->zh.
+        if slice_name == "overall" or slice_name.startswith("language:") or slice_name in (
+            "category:injection_evasive",
+            "category:cross_lingual",
+            "pair:en->zh",
+        ):
             continue
         assert after == before, (name, slice_name)
     assert all(stat["spread"] == 0.0 for stats in current["slices"].values() for stat in stats.values()), name

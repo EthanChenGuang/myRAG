@@ -356,6 +356,10 @@ export const en = {
   documentConnectorsUnavailableTitle: "Document Connectors Not Available",
   documentConnectorsUnavailableDescription: "Third-party document connectors are not configured. Contact your administrator to enable Google Drive, Notion, Dropbox, and other integrations.",
   connectorStatusConnected: "Connected",
+  connectorReconcileOverdueBadge: "Deletion check overdue",
+  connectorReconcileOverdueNote: "Files deleted at the source may still be used in answers until an administrator checks this connection.",
+  connectorReconcilePausedBadge: "Removal paused",
+  connectorReconcilePausedNote: "The last sync found many files missing at the source and removed nothing. An administrator needs to confirm before they are removed.",
   connectorSelectedFolderFallback: "Selected folder",
   connectorSelectFolderPrompt: "Select folder to sync",
   connectorSelectFilesPrompt: "Select files to sync",
@@ -367,6 +371,7 @@ export const en = {
   connectorSyncProcessedLabel: "{count} added/updated",
   connectorSyncDeletedLabel: "{count} removed",
   connectorSyncSkippedLabel: "{count} unchanged",
+  connectorSyncWithdrawnLabel: "{count} withdrawn, not synced again",
   connectorSyncNoChanges: "No files to sync",
   connectorSyncFailed: "Sync failed",
   connectorSyncFailedRetry: "Sync failed. Please try again.",
@@ -440,6 +445,7 @@ export const en = {
   executingTool: "Executing tool, please wait...",
   toolError: "An error occurred while running the tool.",
   voiceUnavailable: "Voice is temporarily unavailable. Please try again later.",
+  emptyReply: "I could not produce an answer this time. Please try again or rephrase your question.",
 
   // Chat message action tooltips
   copyTooltip: "Copy",

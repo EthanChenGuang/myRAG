@@ -92,12 +92,19 @@ const MONITOR_RATE_RULES = [
   'kb_unavailable_rate',
 ];
 /** Rule id to label key (UI-SPEC 12.4); the PSI rule is named by what it measures. Any other id is shown in code. */
+/** The measures a language_drop alert can name in band.metric (MonitorBandMetric in the monitor contract). */
+const MONITOR_DROP_METRICS = ['refusal_rate', 'not_helpful_rate', 'kb_unavailable_rate', 'low_confidence_rate', 'judge_mean'];
+
 const MONITOR_RULE_KEYS = {
   ...Object.fromEntries(MONITOR_RATE_RULES.map((rule) => [rule, 'rule.' + rule])),
   top_score_psi: 'rule.top_score_shift',
   latency_p95: 'rule.latency_p95',
   online_judge_mean: 'rule.online_judge_mean',
   test_set_not_representative: 'rule.test_set_not_representative',
+  stale_index_drop_rate: 'rule.stale_index_drop_rate',
+  language_drop: 'rule.language_drop',
+  offline_online_gap: 'rule.offline_online_gap',
+  ...Object.fromEntries(['paused', 'overdue', 'failed', 'incomplete'].map((kind) => ['source_reconcile_' + kind, 'rule.source_reconcile_' + kind])),
 };
 const MONITOR_BREAKDOWN_DIMENSIONS = [
   { field: 'by_mode', key: 'breakdown.mode' },
@@ -157,10 +164,24 @@ const MONITOR_LABELS = {
     "rule.latency_p95": "Latency (p95)",
     "rule.online_judge_mean": "Online judge score",
     "rule.test_set_not_representative": "Test set no longer representative",
+    "rule.stale_index_drop_rate": "Results dropped as deleted at the source",
+    "rule.language_drop": "Quality drop in one language",
+    "rule.offline_online_gap": "Judge score gap between the test set and real questions",
+    "rule.source_reconcile_paused": "Source sync paused for confirmation",
+    "rule.source_reconcile_overdue": "Source sync overdue",
+    "rule.source_reconcile_failed": "Source sync failed",
+    "rule.source_reconcile_incomplete": "Source listing incomplete",
     "alert.meta.language": "Language: {language}",
     "alert.meta.allLanguages": "Language: all",
     "alert.meta.day": "Day: {day}",
     "alert.meta.window": "Window: {days} days ending {day}",
+    "alert.meta.metric": "Measure: {metric}",
+    "alert.measureWithMetric": "{measure} ({metric})",
+    "metric.refusal_rate": "Refusal rate",
+    "metric.not_helpful_rate": "Not-helpful votes",
+    "metric.kb_unavailable_rate": "“Knowledge base unavailable” messages",
+    "metric.low_confidence_rate": "Low-confidence language detection",
+    "metric.judge_mean": "Online judge score",
     "measure.rate": "Measured: {rate} ({count} of {total}). Usual: {baseRate} ({baseCount} of {baseTotal}, the 30 days before).",
     "measure.distribution": "Shift (PSI): {value}. Limits: warning {warn}, alert {alert}.",
     "measure.latency": "p95: {value} ms. Usual: {base} ms. Budget: {budget} ms.",
@@ -287,7 +308,6 @@ const MONITOR_LABELS = {
     "cov.withN": "{value} (n = {n})",
     "cov.col.offlineRefusal": "Refusals (offline)",
     "cov.loaded": "Test set coverage loaded: {week}.",
-    "count.item": "{label}: {value}",
     "status.acknowledged.plain": "Acknowledged",
     "status.resolved.plain": "Resolved",
     "measure.latency.noBudget": "p95: {value} ms. Usual: {base} ms.",
@@ -348,10 +368,24 @@ const MONITOR_LABELS = {
     "rule.latency_p95": "延迟（p95）",
     "rule.online_judge_mean": "在线评判分数",
     "rule.test_set_not_representative": "测试集已不具代表性",
+    "rule.stale_index_drop_rate": "因来源已删除而丢弃的结果",
+    "rule.language_drop": "单一语言的质量下降",
+    "rule.offline_online_gap": "测试集与真实问题的评判分数差距",
+    "rule.source_reconcile_paused": "来源同步已暂停，等待确认",
+    "rule.source_reconcile_overdue": "来源同步已逾期",
+    "rule.source_reconcile_failed": "来源同步失败",
+    "rule.source_reconcile_incomplete": "来源列表不完整",
     "alert.meta.language": "语言：{language}",
     "alert.meta.allLanguages": "语言：全部",
     "alert.meta.day": "日期：{day}",
     "alert.meta.window": "窗口：截至 {day} 的 {days} 天",
+    "alert.meta.metric": "指标：{metric}",
+    "alert.measureWithMetric": "{measure}（{metric}）",
+    "metric.refusal_rate": "拒答率",
+    "metric.not_helpful_rate": "“没有帮助”投票率",
+    "metric.kb_unavailable_rate": "“知识库暂时不可用”消息",
+    "metric.low_confidence_rate": "语言识别置信度低",
+    "metric.judge_mean": "在线评判分数",
     "measure.rate": "实测：{rate}（{total} 个中的 {count} 个）。通常：{baseRate}（此前 30 天，{baseTotal} 个中的 {baseCount} 个）。",
     "measure.distribution": "偏移（PSI）：{value}。限值：提醒 {warn}，告警 {alert}。",
     "measure.latency": "p95：{value} 毫秒。通常：{base} 毫秒。预算：{budget} 毫秒。",
@@ -478,7 +512,6 @@ const MONITOR_LABELS = {
     "cov.withN": "{value}（n = {n}）",
     "cov.col.offlineRefusal": "拒答（离线）",
     "cov.loaded": "测试集覆盖已加载：{week}。",
-    "count.item": "{label}：{value}",
     "status.acknowledged.plain": "已确认",
     "status.resolved.plain": "已解决",
     "measure.latency.noBudget": "p95：{value} 毫秒。通常：{base} 毫秒。",
@@ -539,10 +572,24 @@ const MONITOR_LABELS = {
     "rule.latency_p95": "Latenza (p95)",
     "rule.online_judge_mean": "Punteggio del giudice online",
     "rule.test_set_not_representative": "Set di test non più rappresentativo",
+    "rule.stale_index_drop_rate": "Risultati scartati perché eliminati all’origine",
+    "rule.language_drop": "Calo di qualità in una sola lingua",
+    "rule.offline_online_gap": "Scarto del punteggio del giudice tra set di test e domande reali",
+    "rule.source_reconcile_paused": "Sincronizzazione della fonte in pausa per conferma",
+    "rule.source_reconcile_overdue": "Sincronizzazione della fonte in ritardo",
+    "rule.source_reconcile_failed": "Sincronizzazione della fonte non riuscita",
+    "rule.source_reconcile_incomplete": "Elenco della fonte incompleto",
     "alert.meta.language": "Lingua: {language}",
     "alert.meta.allLanguages": "Lingua: tutte",
     "alert.meta.day": "Giorno: {day}",
     "alert.meta.window": "Finestra: {days} giorni fino al {day}",
+    "alert.meta.metric": "Misura: {metric}",
+    "alert.measureWithMetric": "{measure} ({metric})",
+    "metric.refusal_rate": "Tasso di rifiuto",
+    "metric.not_helpful_rate": "Voti “non utile”",
+    "metric.kb_unavailable_rate": "Messaggi “knowledge base non disponibile”",
+    "metric.low_confidence_rate": "Rilevamento della lingua poco affidabile",
+    "metric.judge_mean": "Punteggio del giudice online",
     "measure.rate": "Misurato: {rate} ({count} su {total}). Abituale: {baseRate} ({baseCount} su {baseTotal}, nei 30 giorni precedenti).",
     "measure.distribution": "Spostamento (PSI): {value}. Limiti: attenzione {warn}, allarme {alert}.",
     "measure.latency": "p95: {value} ms. Abituale: {base} ms. Budget: {budget} ms.",
@@ -669,7 +716,6 @@ const MONITOR_LABELS = {
     "cov.withN": "{value} (n = {n})",
     "cov.col.offlineRefusal": "Rifiuti (offline)",
     "cov.loaded": "Copertura del set di test caricata: {week}.",
-    "count.item": "{label}: {value}",
     "status.acknowledged.plain": "Preso in carico",
     "status.resolved.plain": "Risolto",
     "measure.latency.noBudget": "p95: {value} ms. Abituale: {base} ms.",
@@ -729,10 +775,6 @@ function monitorDateTime(value, locale) {
   return { iso: value, text: new Intl.DateTimeFormat(MONITOR_GATES.gatesUiLocale(locale), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(parsed) };
 }
 
-function monitorCountItem(labelKey, value, locale) {
-  return monitorLabel('count.item', locale, { label: monitorLabel(labelKey, locale), value });
-}
-
 /** The label of a known rule, else null (the id is then shown in code). */
 function monitorRuleLabel(rule, locale) {
   const key = typeof rule === 'string' && monitorHas(MONITOR_RULE_KEYS, rule) ? MONITOR_RULE_KEYS[rule] : null;
@@ -742,6 +784,13 @@ function monitorRuleLabel(rule, locale) {
 function monitorRuleName(rule, locale) {
   const label = monitorRuleLabel(rule, locale);
   return label ? { text: label, code: false } : { text: String(rule === undefined || rule === null ? '' : rule), code: true };
+}
+
+/** The measure a language_drop alert names in band.metric (LANG-10), else null: rows stored before the field read as before. */
+function monitorDropMetricLabel(alert, locale) {
+  if (alert.kind !== 'language_drop') return null;
+  const metric = monitorPart(alert.band).metric;
+  return typeof metric === 'string' && MONITOR_DROP_METRICS.includes(metric) ? monitorLabel(`metric.${metric}`, locale) : null;
 }
 
 /** A value of a rule in its unit: a rate as a percentage, a latency in ms, anything else with two decimals. */
@@ -811,7 +860,8 @@ function monitorMeasurement(alert, locale) {
   const observed = monitorPart(alert.observed);
   const baseline = monitorPart(alert.baseline);
   const band = monitorPart(alert.band);
-  const kind = alert.kind;
+  // A language_drop alert is a count rate or a judge mean of one language (LANG-10); read it with the matching sentence.
+  const kind = alert.kind === 'language_drop' ? (monitorFinite(observed.count) ? 'rate' : 'judge_mean') : alert.kind;
   const rateOf = (part) => (monitorFinite(part.value) ? part.value : monitorFinite(part.count) && monitorFinite(part.n) && part.n > 0 ? part.count / part.n : null);
   if (kind === 'rate' && monitorFinite(observed.count) && monitorFinite(observed.n) && monitorFinite(baseline.count) && monitorFinite(baseline.n)) {
     const rate = rateOf(observed);
@@ -883,6 +933,8 @@ function monitorAlertView(alert, locale, ctx) {
   const severe = a.severity === 'alert';
   const language = monitorLanguageText(a.language, locale);
   const meta = [language.all ? monitorMessage('alert.meta.allLanguages', locale) : monitorMessage('alert.meta.language', locale, { language: language.name })];
+  const metric = monitorDropMetricLabel(a, locale);
+  if (metric) meta.push(monitorMessage('alert.meta.metric', locale, { metric }));
   if (c.multiTenant) {
     const name = typeof c.workspaceName === 'function' ? c.workspaceName(a.tenant_key) : null;
     meta.push(MONITOR_GATES.gatesUiMessage('workspace.line', locale, { name: name ? name : { mono: String(a.tenant_key || '') } }));
@@ -896,7 +948,8 @@ function monitorAlertView(alert, locale, ctx) {
     );
   }
   const status = monitorStatusView(a, locale);
-  const ariaVars = { measure: measure.text, language: language.all ? monitorLabel('alert.meta.allLanguages', locale) : language.name };
+  const ariaMeasure = metric ? monitorLabel('alert.measureWithMetric', locale, { measure: measure.text, metric }) : measure.text;
+  const ariaVars = { measure: ariaMeasure, language: language.all ? monitorLabel('alert.meta.allLanguages', locale) : language.name };
   return {
     id: typeof a.id === 'string' ? a.id : '',
     measure,
@@ -1199,6 +1252,13 @@ function monitorCoverageView(report, locale) {
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // Panel
 
+const MONITOR_PANEL_STATUS =
+  typeof ragPanelSetStatus === 'function'
+    ? ragPanelSetStatus
+    : typeof require !== 'undefined'
+      ? require('./panel-status.js').ragPanelSetStatus
+      : null;
+
 class MonitorPanel {
   constructor(root, deps) {
     const d = deps || {};
@@ -1268,8 +1328,12 @@ class MonitorPanel {
     return new Set();
   }
 
-  setStatus(message, isError) {
-    MONITOR_GATES.gatesUiStatus(this.hosts.status, message, isError);
+  setStatus(message, isError, options) {
+    const render = () => {
+      MONITOR_GATES.gatesUiStatus(this.hosts.status, message, isError);
+    };
+    if (MONITOR_PANEL_STATUS) MONITOR_PANEL_STATUS(this.hosts.status, render, isError, options);
+    else render();
   }
 
   request(path, init, timeoutMs) {
@@ -1956,7 +2020,7 @@ class MonitorPanel {
       li.parentNode.insertBefore(fresh, li);
       li.remove();
     }
-    this.setStatus(this.t('ack.done'));
+    this.setStatus(this.t('ack.done'), false, { toast: true });
     const resolveButton = fresh.querySelectorAll('button').find((b) => b.textContent === this.t('action.resolve'));
     if (resolveButton) resolveButton.focus();
     this.refreshBanner();
@@ -1990,7 +2054,7 @@ class MonitorPanel {
       const siblings = this.listEl.querySelectorAll('article');
       const nextArticle = siblings[siblings.indexOf(article) + 1] || siblings[siblings.indexOf(article) - 1] || null;
       if (li) li.remove();
-      this.setStatus(this.t('resolve.done'));
+      this.setStatus(this.t('resolve.done'), false, { toast: true });
       if (this.list.alerts.length === 0 && index >= 0) this.renderAlerts();
       const target = nextArticle ? nextArticle.querySelector('h4') : this.hosts.status;
       if (target && typeof target.focus === 'function') target.focus();
@@ -2001,7 +2065,7 @@ class MonitorPanel {
         li.parentNode.insertBefore(fresh, li);
         li.remove();
       }
-      this.setStatus(this.t('resolve.done'));
+      this.setStatus(this.t('resolve.done'), false, { toast: true });
       const heading = fresh.querySelector('h4');
       if (heading) heading.focus();
     }
@@ -2029,7 +2093,7 @@ class MonitorPanel {
     const { gatesUiNumber } = MONITOR_GATES;
     const count = (v) => gatesUiNumber(monitorFinite(v) ? v : 0, this.locale);
     await this.loadAlerts(false, { force: true, quiet: true });
-    this.setStatus(this.t('run.done', { days: count(body.days_aggregated), opened: count(body.alerts_opened), updated: count(body.alerts_updated) }));
+    this.setStatus(this.t('run.done', { days: count(body.days_aggregated), opened: count(body.alerts_opened), updated: count(body.alerts_updated) }), false, { toast: true });
     this.refreshBanner();
   }
 
@@ -2198,7 +2262,7 @@ class MonitorPanel {
   async copyIds(ids) {
     try {
       await this.clipboard.writeText(ids.join('\n'));
-      this.setStatus(this.t('copy.done'));
+      this.setStatus(this.t('copy.done'), false, { toast: true });
     } catch {
       this.setStatus(MONITOR_GATES.gatesUiMessage('error.generic', this.locale, { status: 'clipboard' }), true);
     }
@@ -2292,7 +2356,7 @@ class MonitorPanel {
     if (secrets && typeof secrets.delete === 'function') secrets.delete(MONITOR_WEBHOOK_NAME);
     if (typeof window !== 'undefined' && window.configManager && window.configManager.savedConfig) window.configManager.savedConfig[MONITOR_WEBHOOK_NAME] = '';
     this.renderWebhookState();
-    this.setStatus(this.t('webhook.removed'));
+    this.setStatus(this.t('webhook.removed'), false, { toast: true });
     if (this.hosts.status && typeof this.hosts.status.focus === 'function') this.hosts.status.focus();
   }
 
@@ -2350,6 +2414,8 @@ if (typeof window !== 'undefined') {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    monitorRuleLabel,
+    MONITOR_DROP_METRICS,
     MONITOR_LABELS,
     monitorLabel,
     monitorMessage,

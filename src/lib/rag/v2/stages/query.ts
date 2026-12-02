@@ -7,13 +7,16 @@ import { mergeLayerDateRange } from '../../query/layer-filters';
 import { queryLanguage } from '../../query/language';
 import { getTranslator, NONE_TRANSLATOR, NONE_TRANSLATOR_NAME } from '../../query/translate';
 import { buildQueryVariantSet, PHASE4_VARIANT_LIMITS, queryLayerVariantLimits, textKey, type TranslatedQuery, type VariantLimits } from '../../query/variants';
+import { evalReferenceNow } from '../../eval-clock';
 import { timeframeToDateRange } from '../../query/timeframe';
 import { defaultQueryContext, type TemporalQueryContext } from '../../query/temporal-query-detector';
 import { runRefsStage, runStage, stageSpec, type StageSpec } from '../../pipeline';
+import { scopeAccessFilter, type ScopeAccessFilter } from '../../tenant/access';
 import type { TenantScope } from '../../tenant/scope';
 import type { TraceCollector } from '../../trace/collector';
 import type { Profile, QueryVariant, QueryVariantKind, ReferencedState, RunRetrievalInput, StageOverrides } from '../../types';
 import type { QueryLayerOutcome, SemanticCacheSeam } from '../../query/run-layer';
+import type { SpeculativeSeam } from '../../query/speculative';
 import type { QueryLanguage } from '../../refusal/gate';
 import type { TerminologyMatch } from '@/lib/rag-eval/contracts.generated';
 import { expandMatches, substituteCanonicals, terminologyParams } from '../../terminology/expand';
@@ -22,7 +25,7 @@ import { terminologyMatcherFor } from '../../terminology/load';
 import { normalizeLexical } from '../../lexical/tokenize';
 import { getV2StartupVerdict } from '../startup';
 import type { TraceCollector as Collector } from '../../trace/collector';
-import { ATTRIBUTE_STATE_NONE, ATTRIBUTE_STATE_SKIPPED, type AttributeFilterHashStage, type TerminologyHashStage } from '../config-hash';
+import { ATTRIBUTE_STATE_NONE, ATTRIBUTE_STATE_SKIPPED, type AttributeFilterHashStage, type GlossaryHashStage, type TerminologyHashStage } from '../config-hash';
 import { effectiveQueryParams } from '../../query/query-params';
 import { AttributeFilterError, resolveAttributeFilter, type AttributeResolution } from '../../retrieval/attributes';
 import { attributeFilterConfig } from '../../retrieval/attribute-filter-config';
@@ -30,6 +33,8 @@ import { attributeFilterConfig } from '../../retrieval/attribute-filter-config';
 export interface QueryStagesInput {
   input: RunRetrievalInput;
   scope: TenantScope;
+  /** D-05: the access filter runRetrieval computed once; absent reads it from the scope (an unresolved scope throws while the switch is on). */
+  access?: ScopeAccessFilter;
   config: RagConfig;
   profile: Profile;
   signal: AbortSignal;
@@ -41,6 +46,12 @@ export interface QueryStagesInput {
   onTerminology?: (stage: TerminologyHashStage) => void;
   /** D-30: told how the attribute_resolve stage ended, before semantic_cache builds its key. */
   onAttributeFilter?: (stage: AttributeFilterHashStage) => void;
+  /** D-14: told the glossary state while RAG_TRANSLATION_GLOSSARY is effective, before semantic_cache builds its key. */
+  onGlossary?: (stage: GlossaryHashStage) => void;
+  /** Phase 6.2 D-21: lent to the query layer only while speculative retrieval can apply. */
+  speculative?: SpeculativeSeam;
+  /** QRY-01, QRY-03: told when a condense or HyDE prompt carried the terminology glossary. */
+  onTerminologyPrompt?: () => void;
 }
 
 export interface QueryStagesOutput {
@@ -143,6 +154,8 @@ function intersectIds(a: readonly string[] | null, b: readonly string[] | null):
 export async function runAttributeResolveStage(args: {
   standalone: string;
   scope: TenantScope;
+  /** The request's access filter; absent reads scopeAccessFilter(scope). */
+  access?: ScopeAccessFilter;
   explicit: Record<string, readonly string[]> | undefined;
   mode: 'hard' | 'soft';
   spec: StageSpec;
@@ -156,7 +169,10 @@ export async function runAttributeResolveStage(args: {
     async (stageSignal): Promise<AttributeStageOutcome> => {
       let resolution: AttributeResolution;
       try {
-        resolution = await resolveAttributeFilter(args.scope, args.standalone, explicitPresent ? args.explicit : null, { signal: stageSignal });
+        resolution = await resolveAttributeFilter(args.scope, args.standalone, explicitPresent ? args.explicit : null, {
+          signal: stageSignal,
+          access: args.access ?? scopeAccessFilter(args.scope),
+        });
       } catch (error) {
         if (error instanceof AttributeFilterError) return { kind: 'rejected' };
         if (stageSignal.aborted) throw error;
@@ -255,7 +271,7 @@ function terminologyVariant(standalone: string, outcome: TerminologyOutcome, lan
   return { text, language, kind: 'terminology', legs: 'dense' };
 }
 
-const PROTECTED_KINDS: ReadonlySet<QueryVariantKind> = new Set(['original', 'condensed', 'translated', 'sub_question']);
+const PROTECTED_KINDS: ReadonlySet<QueryVariantKind> = new Set(['original', 'condensed', 'history_fallback', 'translated', 'sub_question']);
 const MULTI_QUERY_KINDS: ReadonlySet<QueryVariantKind> = new Set(['expanded', 'hyde']);
 
 /** D-31 (3): the cuts are counts on the stage's own record; the record was written before the variant list was final. */
@@ -277,8 +293,8 @@ function queryLayerActive(config: RagConfig, profile: Profile, overrides: StageO
 
 const HANDLED_BY_QUERY_LAYER = 'handled_by_query_layer';
 
-function analyzeDetail(context: TemporalQueryContext): string | undefined {
-  const range = timeframeToDateRange(context.timeframe, new Date());
+function analyzeDetail(context: TemporalQueryContext, now: number): string | undefined {
+  const range = timeframeToDateRange(context.timeframe, new Date(now));
   if (!range) return undefined;
   return `derived_date_range=${range.from}..${range.to} applied=false`;
 }
@@ -292,14 +308,14 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
   const { input, scope, config, profile, signal, collector, stageOverrides } = ctx;
   const spec = (name: StageName, onFail: StageSpec['onFail']) => stageSpec(config, profile, name, onFail, stageOverrides);
 
-  const referenced = await runRefsStage(input, scope, spec('refs', 'skip'), collector);
+  const referenced = await runRefsStage(input, scope, spec('refs', 'skip'), collector, ctx.access ?? scopeAccessFilter(scope));
 
   const analysis = await runStage(
     spec('analyze', 'skip'),
     signal,
     () => legacyAnalyze(input.query),
     collector,
-    { detail: (value) => analyzeDetail(value) },
+    { detail: (value) => analyzeDetail(value, evalReferenceNow(input, getRagDeps().now)) },
   );
   const queryContext = analysis.skipped ? defaultQueryContext() : analysis.value;
   const language = queryLanguage(input.query);
@@ -328,6 +344,7 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
     attributeOutcome = await runAttributeResolveStage({
       standalone,
       scope,
+      access: ctx.access ?? scopeAccessFilter(scope),
       explicit: input.retrievalFilters?.attributes,
       mode: attributeMode,
       spec: attrSpec,
@@ -354,8 +371,27 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
       collector,
       stageOverrides,
       scope,
+      ...(ctx.access ? { access: ctx.access } : {}),
       ...(ctx.cache ? { cache: ctx.cache } : {}),
       afterTransforms: terminologyStage,
+      ...(ctx.onGlossary ? { onGlossary: ctx.onGlossary } : {}),
+      // D-21: the filters the search stage will send before the attribute stage has run; adoption checks they did not change.
+      ...(ctx.speculative
+        ? {
+            speculative: {
+              ...ctx.speculative,
+              filtersFor: (range) => {
+                const built = buildRetrievalFilters({
+                  explicit: input.retrievalFilters,
+                  referencedDocumentIds: referencedDocumentIds(referenced),
+                  ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now)) } : {}),
+                });
+                return range ? mergeLayerDateRange(built, range) : built;
+              },
+            },
+          }
+        : {}),
+      ...(ctx.onTerminologyPrompt ? { onTerminologyPrompt: ctx.onTerminologyPrompt } : {}),
     });
   }
 
@@ -388,7 +424,7 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
     const built = buildRetrievalFilters({
       explicit: input.retrievalFilters,
       referencedDocumentIds: referencedDocumentIds(referenced),
-      ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, getRagDeps().now()) } : {}),
+      ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now)) } : {}),
       ...(attributeDocumentIds !== undefined ? { attributeDocumentIds } : {}),
     });
     return queryLayer?.dateRange ? mergeLayerDateRange(built, queryLayer.dateRange) : built;

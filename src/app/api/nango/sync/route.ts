@@ -4,6 +4,12 @@ import { getSupabaseAdmin } from '@/lib/supabase';
 import { getNango, isNangoEnabled } from '@/lib/nango/client';
 import { syncDocumentsForConnection } from '@/lib/nango/sync-manager';
 import { type SupportedProvider, PROVIDER_CONFIG } from '@/lib/nango/types';
+import { isSharePointBlocked, isSharePointProvider, sharePointIntegrationKey } from '@/lib/nango/sharepoint/config';
+
+function integrationIdOf(provider: SupportedProvider): string {
+  if (isSharePointProvider(provider)) return sharePointIntegrationKey(provider);
+  return PROVIDER_CONFIG[provider]?.integrationId || provider;
+}
 
 export const runtime = 'nodejs';
 export const maxDuration = 300; // 5 minutes for large syncs
@@ -34,6 +40,10 @@ export async function POST(request: NextRequest) {
       syncAll?: boolean;
     };
 
+    if (isSharePointBlocked(provider)) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+
     const supabaseAdmin = getSupabaseAdmin();
     const nango = getNango();
 
@@ -51,10 +61,11 @@ export async function POST(request: NextRequest) {
 
       const results = [];
       for (const conn of connections || []) {
+        if (isSharePointBlocked(conn.provider)) continue;
         try {
           // Trigger Nango sync first (only if configured)
           const providerConfig = PROVIDER_CONFIG[conn.provider as SupportedProvider];
-          const integrationId = providerConfig?.integrationId || conn.provider;
+          const integrationId = integrationIdOf(conn.provider as SupportedProvider);
 
           if (providerConfig?.syncName) {
             try {
@@ -69,7 +80,8 @@ export async function POST(request: NextRequest) {
             conn.connection_id,
             conn.provider
           );
-          results.push({ provider: conn.provider, ...stats });
+          // UI-SPEC 6.14: how many documents this sync left with the fallback audience (owner and admins).
+          results.push({ provider: conn.provider, ...stats, failClosed: stats.failClosed ?? 0 });
         } catch (e) {
           results.push({
             provider: conn.provider,
@@ -103,9 +115,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (isSharePointBlocked(connRecord.provider)) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+
     // Trigger Nango sync first (only if configured)
     const providerConfig = PROVIDER_CONFIG[provider];
-    const integrationId = providerConfig?.integrationId || provider;
+    const integrationId = integrationIdOf(provider);
 
     if (providerConfig?.syncName) {
       try {
@@ -125,7 +141,8 @@ export async function POST(request: NextRequest) {
       .eq('user_id', user.id)
       .eq('connection_id', connectionId);
 
-    return NextResponse.json(stats);
+    // UI-SPEC 6.14: the count of documents this sync left with the fallback audience (owner and admins).
+    return NextResponse.json({ ...stats, failClosed: stats.failClosed ?? 0 });
 
   } catch (error) {
     console.error('[Nango] Sync error:', error);

@@ -35,11 +35,11 @@ export interface FakeEdge {
 const RPC_ARGUMENTS: Record<string, { vector: string; allowed: string[] }> = {
   match_document_chunks: {
     vector: 'query_embedding',
-    allowed: ['query_embedding', 'match_count', 'similarity_threshold'],
+    allowed: ['query_embedding', 'match_count', 'similarity_threshold', 'p_access_keys', 'p_access_all'],
   },
   match_documents_by_workspace: {
     vector: 'p_query_embedding',
-    allowed: ['p_query_embedding', 'p_match_count', 'p_min_similarity', 'p_org_id', 'p_user_id'],
+    allowed: ['p_query_embedding', 'p_match_count', 'p_min_similarity', 'p_org_id', 'p_user_id', 'p_access_keys', 'p_access_all'],
   },
 };
 
@@ -82,7 +82,8 @@ const SQLSTATE_STATUS: Record<string, number> = { '42501': 403, '23503': 409, '2
 // Input arguments of the public function with this name (PostgREST resolves named arguments against the same list); one row per overload.
 const RPC_SIGNATURE_SQL = `
 SELECT COALESCE(jsonb_agg(jsonb_build_object('name', a.name, 'type', format_type(a.type, NULL)) ORDER BY a.ord) FILTER (WHERE a.name IS NOT NULL), '[]'::jsonb) AS args,
-  (NOT p.proretset AND (SELECT t.typtype FROM pg_type t WHERE t.oid = p.prorettype) = 'c') AS single_composite
+  (NOT p.proretset AND (SELECT t.typtype FROM pg_type t WHERE t.oid = p.prorettype) = 'c') AS single_composite,
+  p.pronargdefaults AS defaults
 FROM pg_proc p
 JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
 LEFT JOIN LATERAL (
@@ -97,6 +98,8 @@ GROUP BY p.oid, p.proretset, p.prorettype`;
 
 interface RpcSignature {
   args: Map<string, string>;
+  /** Input arguments without a default: a call must name all of them to match this overload. */
+  required: Set<string>;
   /** Non-SETOF composite: PostgREST answers one JSON object (or null), not an array. */
   singleComposite: boolean;
 }
@@ -120,11 +123,27 @@ const TABLE_COLUMNS: Record<string, string[]> = {
     'version',
     'doc_type',
     'version_label',
+    'access_groups',
     // Phase 5.2 D-49, D-50: the version-label reads (fetchAssemblyRows, fetchVersionColumns) while RAG_VERSION_LABELS is on.
     'doc_date',
     'effective_from',
   ],
-  document_chunks: ['id', 'document_id', 'content', 'metadata', 'created_at', 'organization_id', 'chunk_index', 'is_current', 'status', 'tenant_key', 'version', 'doc_type'],
+  document_chunks: [
+    'id',
+    'document_id',
+    'content',
+    'metadata',
+    'created_at',
+    'organization_id',
+    'chunk_index',
+    'is_current',
+    'status',
+    'tenant_key',
+    'version',
+    'doc_type',
+    'access_groups',
+    'language',
+  ],
   organization_members: ['id', 'organization_id', 'user_id', 'role', 'created_at'],
   organizations: ['id', 'name', 'slug', 'owner_id', 'is_personal', 'subscription_tier', 'created_at'],
   // Read by effectiveTierBounds when a job is enqueued (D-13); the ingest mode's --force-tier writes it in the database directly.
@@ -134,9 +153,11 @@ const TABLE_COLUMNS: Record<string, string[]> = {
   rag_term_layers: ['layer_key', 'version', 'entries_sha256'],
   // Phase 5.2 D-52: the batched supersession read of fetchVersionPairs (RAG_VERSION_LABELS on, tenant key known).
   rag_supersession_candidates: ['document_id', 'candidate_document_id', 'status'],
+  // Phase 4.3 D-27: the share refusal reads the chat's answer-record citations (loadCitedDocuments).
+  rag_answer_records: ['citations'],
 };
 
-type FilterOperator = 'eq' | 'in' | 'is.null';
+type FilterOperator = 'eq' | 'in' | 'is.null' | 'ov';
 
 const TABLE_FILTERS: Record<string, Record<string, FilterOperator[]>> = {
   documents: {
@@ -146,17 +167,28 @@ const TABLE_FILTERS: Record<string, Record<string, FilterOperator[]>> = {
     is_current: ['eq'],
     status: ['eq'],
     tenant_key: ['eq'],
-    lineage_id: ['eq'],
+    lineage_id: ['eq', 'in'],
     version: ['eq'],
     doc_type: ['eq'],
+    access_groups: ['ov'],
   },
-  document_chunks: { id: ['eq', 'in'], document_id: ['eq', 'in'], is_current: ['eq'], status: ['eq'], tenant_key: ['eq'], version: ['eq'], doc_type: ['eq'] },
+  document_chunks: {
+    id: ['eq', 'in'],
+    document_id: ['eq', 'in'],
+    is_current: ['eq'],
+    status: ['eq'],
+    tenant_key: ['eq'],
+    version: ['eq'],
+    doc_type: ['eq'],
+    access_groups: ['ov'],
+  },
   organization_members: { id: ['eq'], organization_id: ['eq'], user_id: ['eq'] },
   organizations: { id: ['eq'] },
   rag_parse_tier_overrides: { doc_type: ['eq'] },
   admin_users: { id: ['eq'] },
   rag_term_layers: { layer_key: ['eq'] },
   rag_supersession_candidates: { tenant_key: ['eq'], document_id: ['in'], candidate_document_id: ['in'], status: ['in'] },
+  rag_answer_records: { chat_id: ['eq'] },
 };
 
 /** Value type of a filtered column; a column that is not listed holds a uuid. */
@@ -183,6 +215,8 @@ const IMAGE_URL_PARAM = 'metadata->>image_url';
 const IMAGE_URL_SQL = `("metadata"->>'image_url')`;
 const OR_TABLE = 'document_chunks';
 const MAX_IN_VALUES = 1000;
+/** Phase 4.3 access keys (the 0921 label shape): all, or a u:/g: prefix and a uuid. */
+const ACCESS_KEY_RE = /^(all|[gu]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 const MAX_OR_CONDITIONS = 50;
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const VECTOR_TEXT_RE = /^\[[-+0-9eE.,\s]*\]$/;
@@ -482,20 +516,38 @@ function createHandlers(
   calls: FakeEdgeCall[],
   extras: { documentFilenameFilter: boolean; serviceKeys: string[]; anonKey: string },
 ) {
-  const signatures = new Map<string, RpcSignature>();
+  const signatures = new Map<string, RpcSignature[]>();
 
-  async function signatureOf(fn: string): Promise<RpcSignature | null> {
+  async function overloadsOf(fn: string): Promise<RpcSignature[]> {
     const cached = signatures.get(fn);
     if (cached) return cached;
-    const result = await db.query<{ args: Array<{ name: string; type: string }>; single_composite: boolean }>(RPC_SIGNATURE_SQL, [fn]);
-    if (result.rows.length === 0) return null;
-    if (result.rows.length > 1) throw new Rejection(400, `overloaded rpc function is not supported: ${fn}`);
-    const signature: RpcSignature = {
-      args: new Map(result.rows[0].args.map((arg) => [arg.name, arg.type])),
-      singleComposite: result.rows[0].single_composite === true,
-    };
-    signatures.set(fn, signature);
-    return signature;
+    const result = await db.query<{ args: Array<{ name: string; type: string }>; single_composite: boolean; defaults: number }>(RPC_SIGNATURE_SQL, [fn]);
+    const overloads = result.rows.map((row) => ({
+      args: new Map(row.args.map((arg) => [arg.name, arg.type])),
+      required: new Set(row.args.slice(0, Math.max(row.args.length - Number(row.defaults ?? 0), 0)).map((arg) => arg.name)),
+      singleComposite: row.single_composite === true,
+    }));
+    signatures.set(fn, overloads);
+    return overloads;
+  }
+
+  /**
+   * PostgREST's choice among overloads by argument names: an overload matches when it has every named argument and every argument the
+   * call leaves out has a default. No match answers PGRST202 (404), more than one PGRST203 (300), as PostgREST does.
+   */
+  function chooseOverload(fn: string, overloads: RpcSignature[], names: string[]): RpcSignature {
+    const accepting = overloads.filter((signature) => names.every((name) => signature.args.has(name)));
+    const matching = accepting.filter((signature) => [...signature.required].every((name) => names.includes(name)));
+    if (matching.length > 1) {
+      const message = `Could not choose the best candidate function between: ${matching.map((signature) => `public.${fn}(${[...signature.args.keys()].join(', ')})`).join(', ')}`;
+      throw new Rejection(300, message, { code: 'PGRST203', message, details: null, hint: 'Try renaming the parameters or the function itself in the database so function overloading can be resolved' });
+    }
+    const chosen = matching[0] ?? (accepting.length === 1 ? accepting[0] : undefined);
+    if (!chosen) {
+      const message = `Could not find the function public.${fn}(${[...names].sort().join(', ')}) in the schema cache`;
+      throw new Rejection(404, message, { code: 'PGRST202', message, details: null, hint: null });
+    }
+    return chosen;
   }
 
   function bindArgument(name: string, type: string, value: unknown): unknown {
@@ -523,7 +575,9 @@ function createHandlers(
         ? null
         : String(model).includes('Qwen') || String(model).includes('qwen')
           ? 4096
-          : 1536;
+          : String(model).toLowerCase().includes('bge-m3')
+            ? 1024
+            : 1536;
     const size = voyageDims ?? qwenDims ?? 1536;
     calls.push({
       method: 'POST',
@@ -608,12 +662,13 @@ function createHandlers(
 
   async function genericRpc(fn: string, body: Record<string, unknown>, role?: RpcRole): Promise<unknown> {
     if (!GENERIC_RPC_NAME.test(fn)) throw new Rejection(404, `unsupported rpc function: ${fn}`);
-    const signature = await signatureOf(fn);
-    if (!signature) throw new Rejection(404, `unsupported rpc function: ${fn}`);
+    const overloads = await overloadsOf(fn);
+    if (overloads.length === 0) throw new Rejection(404, `unsupported rpc function: ${fn}`);
     const names = Object.keys(body);
     const registered = VECTOR_SYNC_RPC_ARGUMENTS[fn];
-    const unknown = names.filter((name) => !signature.args.has(name) || (registered !== undefined && !registered.includes(name)));
-    if (unknown.length > 0) throw new Rejection(400, `unsupported rpc argument(s) for ${fn}: ${unknown.join(', ')}`);
+    const unregistered = registered === undefined ? [] : names.filter((name) => !registered.includes(name));
+    if (unregistered.length > 0) throw new Rejection(400, `unsupported rpc argument(s) for ${fn}: ${unregistered.join(', ')}`);
+    const signature = chooseOverload(fn, overloads, names);
     const values = names.map((name) => bindArgument(name, signature.args.get(name) as string, body[name]));
     calls.push({ method: 'POST', path: `/rest/v1/rpc/${fn}` });
     const sql = `SELECT * FROM ${fn}(${names.map((name, i) => `${name} => $${i + 1}`).join(', ')})`;
@@ -680,6 +735,13 @@ function createHandlers(
           if (!list.every((item) => UUID_RE.test(item))) throw new Rejection(400, `${column} in-list must contain only uuids`);
           where.push(list.length === 0 ? 'FALSE' : `"${column}" IN (${list.map((item) => bind(item, '::uuid')).join(', ')})`);
         }
+      } else if (raw.startsWith('ov.{') && raw.endsWith('}') && operators.includes('ov')) {
+        // RESEARCH Pitfall 12: the access read is `.overlaps('access_groups', keys)`; only well-formed keys reach the database.
+        const inner = raw.slice(4, -1);
+        const keys = inner === '' ? [] : inner.split(',').map((item) => item.trim().replace(/^"(.*)"$/s, '$1'));
+        if (keys.length === 0 || keys.length > MAX_IN_VALUES) throw new Rejection(400, `${column} overlaps list must hold 1 to ${MAX_IN_VALUES} keys`);
+        if (!keys.every((key) => ACCESS_KEY_RE.test(key))) throw new Rejection(400, `${column} overlaps list must contain only access keys`);
+        where.push(`"${column}" && ${bind(`{${keys.join(',')}}`, '::text[]')}`);
       } else {
         throw new Rejection(400, `unsupported operator on ${column}: ${raw.split('.')[0]}`);
       }

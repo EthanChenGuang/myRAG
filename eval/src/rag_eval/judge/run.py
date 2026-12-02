@@ -1,9 +1,11 @@
 import argparse
+import asyncio
 import json
 import math
 import os
 import sys
-from collections.abc import Iterable, Sequence
+import threading
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -29,6 +31,7 @@ from rag_eval.judge.config import (
     generator_family,
     load_judge_config,
 )
+from rag_eval.judge.openai_route import ENV_NAME, OpenAiRouteError, judge_key_names, resolve_embedding_route
 from rag_eval.judge.telemetry import check_no_results_upload
 from rag_eval.paths import REPO_ROOT, resolve_cli_path
 from rag_eval.runner import _cross_check
@@ -163,6 +166,78 @@ def _aggregate(scores: list[JudgeItemScore]) -> dict[str, MetricValue]:
     return {key: _mean(values) for key, values in grouped.items()}
 
 
+Outcomes = dict[tuple[str, str], tuple[float | None, str | None]]
+
+
+class _LibraryRun:
+    """One library's scoring on its own event loop in its own thread; cancel() is safe from any thread."""
+
+    def __init__(self, name: str, factory: Callable[[], Awaitable[Outcomes]]) -> None:
+        self.name = name
+        self._factory = factory
+        self._lock = threading.Lock()
+        self._stop = False
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._task: asyncio.Task[Outcomes] | None = None
+        self.result: Outcomes | None = None
+        self.error: BaseException | None = None
+        self.thread = threading.Thread(target=self._run, name=f"judge-{name}", daemon=True)
+
+    async def _main(self) -> Outcomes:
+        with self._lock:
+            self._loop = asyncio.get_running_loop()
+            self._task = asyncio.current_task()
+            stopped = self._stop
+        if stopped:
+            raise asyncio.CancelledError
+        return await self._factory()
+
+    def _run(self) -> None:
+        try:
+            self.result = asyncio.run(self._main())
+        except BaseException as exc:  # noqa: BLE001  (re-raised by run_libraries on the calling thread)
+            self.error = exc
+
+    def cancel(self) -> None:
+        with self._lock:
+            self._stop = True
+            loop, task = self._loop, self._task
+        if loop is not None and task is not None:
+            try:
+                loop.call_soon_threadsafe(task.cancel)
+            except RuntimeError:
+                pass
+
+
+def run_libraries(jobs: Mapping[str, Callable[[], Awaitable[Outcomes]]]) -> dict[str, Outcomes]:
+    """Score every library at once, each on its own loop and thread (debug release-gate-timeout).
+
+    Outcomes are keyed by library, so the merged result equals the sequential one. When a library raises (a
+    JudgeFatalError included), the others are cancelled and the first error in jobs order is re-raised, the error the
+    sequential run would have raised.
+    """
+    runs = [_LibraryRun(name, factory) for name, factory in jobs.items()]
+    for run in runs:
+        run.thread.start()
+    pending = list(runs)
+    while pending:
+        for run in list(pending):
+            run.thread.join(timeout=0.05)
+            if run.thread.is_alive():
+                continue
+            pending.remove(run)
+            if run.error is not None:
+                for other in pending:
+                    other.cancel()
+    for run in runs:
+        if run.error is not None and not isinstance(run.error, asyncio.CancelledError):
+            raise run.error
+    for run in runs:
+        if run.error is not None:
+            raise run.error
+    return {run.name: run.result for run in runs if run.result is not None}
+
+
 def run_judge(
     traces: list[RagTrace],
     golden: list[GoldenItem],
@@ -174,8 +249,8 @@ def run_judge(
     run_id: str,
     run_config_hash: str,
 ) -> JudgeReport:
-    from rag_eval.judge.deepeval_judge import score_deepeval
-    from rag_eval.judge.ragas_judge import score_ragas
+    from rag_eval.judge.deepeval_judge import ascore_deepeval
+    from rag_eval.judge.ragas_judge import ascore_ragas
 
     generator_model = generator_model_of(traces)
     assert_judge_family_differs(config, generator_model)
@@ -193,10 +268,12 @@ def run_judge(
         if case is not None:
             cases.append(case)
 
-    outcomes = {
-        "deepeval": score_deepeval(cases, deepeval_llm, config.max_concurrency),
-        "ragas": score_ragas(cases, ragas_llm, ragas_embeddings, config.max_concurrency),
-    }
+    outcomes = run_libraries(
+        {
+            "deepeval": lambda: ascore_deepeval(cases, deepeval_llm, config.max_concurrency),
+            "ragas": lambda: ascore_ragas(cases, ragas_llm, ragas_embeddings, config.max_concurrency),
+        }
+    )
 
     scores: list[JudgeItemScore] = []
     for item in ordered:
@@ -376,13 +453,18 @@ def main(argv: list[str] | None = None) -> int:
     except JudgeFamilyError as exc:
         return _fail(str(exc), EXIT_FAMILY)
 
-    openrouter_key = os.environ.get("OPENROUTER_API_KEY") or None
-    openai_key = os.environ.get("OPENAI_API_KEY") or None
-    for name, value in (("OPENROUTER_API_KEY", openrouter_key), ("OPENAI_API_KEY", openai_key)):
-        if value is None:
+    try:
+        key_names = judge_key_names()
+    except OpenAiRouteError as exc:
+        return _fail(str(exc), EXIT_INPUT)
+    for name in key_names:
+        if not os.environ.get(name):
             print(f"{MISSING_KEY_NOTICE}: {name} is not set", file=sys.stderr)
             return EXIT_KEY
-    assert openrouter_key is not None and openai_key is not None
+    openrouter_key = os.environ["OPENROUTER_API_KEY"]
+    embedding_route = resolve_embedding_route(config.embedding_model)
+    if embedding_route.via == "openrouter":
+        print(f"judge embeddings: {embedding_route.model} via openrouter ({ENV_NAME})", file=sys.stderr)
 
     try:
         from rag_eval.judge.deepeval_judge import OpenRouterDeepEvalLLM
@@ -394,7 +476,7 @@ def main(argv: list[str] | None = None) -> int:
             return _fail(str(exc), EXIT_INPUT)
 
         deepeval_llm = OpenRouterDeepEvalLLM(config, openrouter_key)
-        ragas_llm, ragas_embeddings = build_ragas_live(config, openrouter_key, openai_key)
+        ragas_llm, ragas_embeddings = build_ragas_live(config, openrouter_key, embedding_route)
         report = run_judge(
             traces,
             golden,

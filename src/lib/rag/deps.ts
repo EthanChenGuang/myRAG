@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { env } from '@/lib/env';
 import { getSupabaseAdmin } from '@/lib/supabase';
-import { effectiveLexicalVersion, loadRagConfig, pipelineSourceOf, type RagEnvInput } from './config';
+import { effectiveLexicalVersion, loadRagConfig, pipelineSourceOf, type ModelRoutingConfig, type RagEnvInput } from './config';
 import type { RawPipelineEnv } from './lang/resolve';
 import { getLanguageSettings } from './lang/settings';
 import type { EmbeddingProfile } from './embeddings/active-profile';
@@ -102,6 +102,7 @@ function readRagEnvInput(): RagEnvInput {
     RAG_EXACT_ID_LOOKUP: process.env.RAG_EXACT_ID_LOOKUP ?? env.RAG_EXACT_ID_LOOKUP,
     RAG_DOC_ACCESS_GROUPS: process.env.RAG_DOC_ACCESS_GROUPS ?? env.RAG_DOC_ACCESS_GROUPS,
     RAG_EMBED_ACCESS_GROUP: process.env.RAG_EMBED_ACCESS_GROUP ?? env.RAG_EMBED_ACCESS_GROUP,
+    RAG_SOURCE_RECHECK: process.env.RAG_SOURCE_RECHECK ?? env.RAG_SOURCE_RECHECK,
     RAG_LEXICAL_SEARCH: process.env.RAG_LEXICAL_SEARCH ?? env.RAG_LEXICAL_SEARCH,
     RAG_RERANKER: process.env.RAG_RERANKER ?? env.RAG_RERANKER,
     RAG_RERANK_TIER_CHAT: process.env.RAG_RERANK_TIER_CHAT ?? env.RAG_RERANK_TIER_CHAT,
@@ -111,6 +112,7 @@ function readRagEnvInput(): RagEnvInput {
     COHERE_BASE_URL: process.env.COHERE_BASE_URL ?? env.COHERE_BASE_URL,
     RAG_REFUSAL_THRESHOLD: process.env.RAG_REFUSAL_THRESHOLD ?? env.RAG_REFUSAL_THRESHOLD,
     RAG_REFUSAL_FLOOR: process.env.RAG_REFUSAL_FLOOR,
+    RAG_REFUSAL_FLOOR_TRANSLATED: process.env.RAG_REFUSAL_FLOOR_TRANSLATED ?? env.RAG_REFUSAL_FLOOR_TRANSLATED,
     RAG_CONTEXT_EDGE_ORDER: process.env.RAG_CONTEXT_EDGE_ORDER ?? env.RAG_CONTEXT_EDGE_ORDER,
     RAG_CONTEXT_COMPRESSION: process.env.RAG_CONTEXT_COMPRESSION ?? env.RAG_CONTEXT_COMPRESSION,
     RAG_CONTEXT_TOKEN_BUDGET: process.env.RAG_CONTEXT_TOKEN_BUDGET ?? env.RAG_CONTEXT_TOKEN_BUDGET,
@@ -123,6 +125,9 @@ function readRagEnvInput(): RagEnvInput {
     RAG_LEXICAL_SCORING: process.env.RAG_LEXICAL_SCORING ?? env.RAG_LEXICAL_SCORING,
     RAG_LEXICAL_BM25_K1: process.env.RAG_LEXICAL_BM25_K1 ?? env.RAG_LEXICAL_BM25_K1,
     RAG_LEXICAL_BM25_B: process.env.RAG_LEXICAL_BM25_B ?? env.RAG_LEXICAL_BM25_B,
+    RAG_LEXICAL_DF_MODE: process.env.RAG_LEXICAL_DF_MODE ?? env.RAG_LEXICAL_DF_MODE,
+    RAG_RERANK_LOCAL_STATS: process.env.RAG_RERANK_LOCAL_STATS ?? env.RAG_RERANK_LOCAL_STATS,
+    RAG_RERANK_LOCAL_IDF: process.env.RAG_RERANK_LOCAL_IDF ?? env.RAG_RERANK_LOCAL_IDF,
     RAG_TERMINOLOGY: process.env.RAG_TERMINOLOGY,
     RAG_TERMINOLOGY_DENSE: process.env.RAG_TERMINOLOGY_DENSE,
     RAG_TERMINOLOGY_MINING: process.env.RAG_TERMINOLOGY_MINING,
@@ -143,22 +148,33 @@ function readRagEnvInput(): RagEnvInput {
     RAG_SCOPE_TAGS: process.env.RAG_SCOPE_TAGS ?? env.RAG_SCOPE_TAGS,
     RAG_DOC_TRANSLATION: process.env.RAG_DOC_TRANSLATION ?? env.RAG_DOC_TRANSLATION,
     RAG_BGE_M3_SERVING: process.env.RAG_BGE_M3_SERVING ?? env.RAG_BGE_M3_SERVING,
+    RAG_BGE_M3_VIA: process.env.RAG_BGE_M3_VIA ?? env.RAG_BGE_M3_VIA,
     RAG_OUTPUT_LINK_ALLOWLIST: process.env.RAG_OUTPUT_LINK_ALLOWLIST ?? env.RAG_OUTPUT_LINK_ALLOWLIST,
     RAG_EMBEDDING_PROFILES: process.env.RAG_EMBEDDING_PROFILES ?? env.RAG_EMBEDDING_PROFILES,
     RAG_DOMAIN_EMBEDDINGS: process.env.RAG_DOMAIN_EMBEDDINGS ?? env.RAG_DOMAIN_EMBEDDINGS,
     RAG_DOMAIN_EMBEDDING_MAX_LEGS: process.env.RAG_DOMAIN_EMBEDDING_MAX_LEGS ?? env.RAG_DOMAIN_EMBEDDING_MAX_LEGS,
     RAG_DOMAIN_EMBEDDING_TIMEOUT_MS: process.env.RAG_DOMAIN_EMBEDDING_TIMEOUT_MS ?? env.RAG_DOMAIN_EMBEDDING_TIMEOUT_MS,
+    RAG_ROLLOUTS: process.env.RAG_ROLLOUTS ?? env.RAG_ROLLOUTS,
+    RAG_LANG_CONFIDENCE: process.env.RAG_LANG_CONFIDENCE ?? env.RAG_LANG_CONFIDENCE,
     RAG_QUERY_LAYER: process.env.RAG_QUERY_LAYER ?? env.RAG_QUERY_LAYER,
     RAG_QUERY_FRAMEWORK: process.env.RAG_QUERY_FRAMEWORK ?? env.RAG_QUERY_FRAMEWORK,
     RAG_QUERY_LLM_MODEL: process.env.RAG_QUERY_LLM_MODEL ?? env.RAG_QUERY_LLM_MODEL,
     RAG_QUERY_CONDENSE: process.env.RAG_QUERY_CONDENSE ?? env.RAG_QUERY_CONDENSE,
     RAG_QUERY_EXPAND: process.env.RAG_QUERY_EXPAND ?? env.RAG_QUERY_EXPAND,
     RAG_QUERY_DECOMPOSE: process.env.RAG_QUERY_DECOMPOSE ?? env.RAG_QUERY_DECOMPOSE,
+    RAG_QUERY_DECOMPOSE_COMPLETENESS: process.env.RAG_QUERY_DECOMPOSE_COMPLETENESS ?? env.RAG_QUERY_DECOMPOSE_COMPLETENESS,
+    RAG_QUERY_SUBQ_FILTERS: process.env.RAG_QUERY_SUBQ_FILTERS ?? env.RAG_QUERY_SUBQ_FILTERS,
+    RAG_DECOMPOSED_ANSWER: process.env.RAG_DECOMPOSED_ANSWER ?? env.RAG_DECOMPOSED_ANSWER,
+    RAG_TRANSLATION_GLOSSARY: process.env.RAG_TRANSLATION_GLOSSARY ?? env.RAG_TRANSLATION_GLOSSARY,
+    RAG_SCOPE_GATE: process.env.RAG_SCOPE_GATE ?? env.RAG_SCOPE_GATE,
+    RAG_WHATSAPP_HISTORY: process.env.RAG_WHATSAPP_HISTORY ?? env.RAG_WHATSAPP_HISTORY,
     RAG_QUERY_TRANSLATE: process.env.RAG_QUERY_TRANSLATE ?? env.RAG_QUERY_TRANSLATE,
     RAG_QUERY_DATE_NORMALIZE: process.env.RAG_QUERY_DATE_NORMALIZE ?? env.RAG_QUERY_DATE_NORMALIZE,
     RAG_QUERY_HYDE: process.env.RAG_QUERY_HYDE ?? env.RAG_QUERY_HYDE,
     RAG_QUERY_TRANSLATE_DISABLED_PROFILES: process.env.RAG_QUERY_TRANSLATE_DISABLED_PROFILES ?? env.RAG_QUERY_TRANSLATE_DISABLED_PROFILES,
     RAG_QUERY_VOICE_TRANSFORMS: process.env.RAG_QUERY_VOICE_TRANSFORMS ?? env.RAG_QUERY_VOICE_TRANSFORMS,
+    RAG_QUERY_HISTORY_FALLBACK: process.env.RAG_QUERY_HISTORY_FALLBACK ?? env.RAG_QUERY_HISTORY_FALLBACK,
+    RAG_SPECULATIVE_RETRIEVAL: process.env.RAG_SPECULATIVE_RETRIEVAL ?? env.RAG_SPECULATIVE_RETRIEVAL,
     RAG_SEMANTIC_CACHE: process.env.RAG_SEMANTIC_CACHE ?? env.RAG_SEMANTIC_CACHE,
     RAG_SEMANTIC_CACHE_TTL: process.env.RAG_SEMANTIC_CACHE_TTL ?? env.RAG_SEMANTIC_CACHE_TTL,
     RAG_SEMANTIC_CACHE_REFUSAL_TTL: process.env.RAG_SEMANTIC_CACHE_REFUSAL_TTL ?? env.RAG_SEMANTIC_CACHE_REFUSAL_TTL,
@@ -167,6 +183,10 @@ function readRagEnvInput(): RagEnvInput {
     RAG_RETRIEVAL_BACKEND: process.env.RAG_RETRIEVAL_BACKEND ?? env.RAG_RETRIEVAL_BACKEND,
     RAG_RETRIEVAL_BACKEND_VOICE: process.env.RAG_RETRIEVAL_BACKEND_VOICE ?? env.RAG_RETRIEVAL_BACKEND_VOICE,
     RAG_VECTOR_SYNC_MAX_LAG_SECONDS: process.env.RAG_VECTOR_SYNC_MAX_LAG_SECONDS ?? env.RAG_VECTOR_SYNC_MAX_LAG_SECONDS,
+    RAG_LANGID_SIDECAR: process.env.RAG_LANGID_SIDECAR ?? env.RAG_LANGID_SIDECAR,
+    RAG_MODEL_ROUTING: process.env.RAG_MODEL_ROUTING ?? env.RAG_MODEL_ROUTING,
+    RAG_ROUTING_FAST_MODEL: process.env.RAG_ROUTING_FAST_MODEL ?? env.RAG_ROUTING_FAST_MODEL,
+    RAG_ROUTING_QUALITY_MODEL: process.env.RAG_ROUTING_QUALITY_MODEL ?? env.RAG_ROUTING_QUALITY_MODEL,
   };
 }
 
@@ -233,9 +253,32 @@ export function resetRagDepsForTests(): void {
   overrides = {};
   defaultQueryLlm = null;
 }
+/** Phase 5.2.1 D-83: RAG_CONTEXT_TOKEN_BUDGET as the pipeline reads it, the document target of the prompt budget. */
+export function currentContextTokenBudget(): number {
+  return loadRagConfig(getRagDeps().ragEnv()).v2.tokenBudget;
+}
+
 /** D-42: the effective lexical version of the configuration this process loads, the value the search stage uses. */
 export function currentLexicalVersion(): number {
   return effectiveLexicalVersion(loadRagConfig(getRagDeps().ragEnv()));
+}
+
+/** 06.2 G3: effective RAG_MODEL_ROUTING with the two raw routing ids (empty when not set); read by the chat model list. */
+export function currentModelRouting(): { mode: 'off' | 'auto'; fastModel: string; qualityModel: string } {
+  const fastModel = (process.env.RAG_ROUTING_FAST_MODEL ?? env.RAG_ROUTING_FAST_MODEL ?? '').trim();
+  const qualityModel = (process.env.RAG_ROUTING_QUALITY_MODEL ?? env.RAG_ROUTING_QUALITY_MODEL ?? '').trim();
+  const { mode } = loadRagConfig({
+    ...getRagDeps().ragEnv(),
+    RAG_MODEL_ROUTING: process.env.RAG_MODEL_ROUTING ?? env.RAG_MODEL_ROUTING,
+    RAG_ROUTING_FAST_MODEL: fastModel,
+    RAG_ROUTING_QUALITY_MODEL: qualityModel,
+  }).modelRouting;
+  return { mode, fastModel, qualityModel };
+}
+
+/** 06.2-29: the effective routing block (RAG_MODEL_ROUTING with the D-35 default ids) as the routes resolve a selection with it. */
+export function currentModelRoutingConfig(): ModelRoutingConfig {
+  return loadRagConfig(getRagDeps().ragEnv()).modelRouting;
 }
 
 /** D-29: the effective attribute filter mode ('off' unless RAG_ATTRIBUTE_FILTER, RAG_DOC_ATTRIBUTES and the v2 pipeline allow it). */

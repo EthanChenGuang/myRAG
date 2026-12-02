@@ -13,30 +13,30 @@ const values = (query: string) => extractExactIds(query).map((token) => `${token
 
 describe('extractExactIds (D-28)', () => {
   it('reads an invoice number from a Chinese, English and Italian question', () => {
-    expect(extractExactIds('发票 FT-2025-00417 的金额是多少')).toEqual([{ value: 'FT-2025-00417', kind: 'invoice' }]);
-    expect(extractExactIds('What is the total of invoice FT-2025-00417?')).toEqual([{ value: 'FT-2025-00417', kind: 'invoice' }]);
-    expect(extractExactIds("Qual è l'importo della fattura FT/2025/00417?")).toEqual([{ value: 'FT/2025/00417', kind: 'invoice' }]);
+    expect(extractExactIds('发票 FT-2025-00417 的金额是多少')).toEqual([{ value: 'FT-2025-00417', kind: 'cued_code' }]);
+    expect(extractExactIds('What is the total of invoice FT-2025-00417?')).toEqual([{ value: 'FT-2025-00417', kind: 'cued_code' }]);
+    expect(extractExactIds("Qual è l'importo della fattura FT/2025/00417?")).toEqual([{ value: 'FT/2025/00417', kind: 'cued_code' }]);
   });
 
   it('reads a valid Partita IVA and a valid EU VAT number, with their schemes', () => {
-    expect(extractExactIds('P.IVA 99999999990')).toEqual([{ value: '99999999990', kind: 'tax_id', scheme: 'it_iva' }]);
-    expect(extractExactIds('IT99999999990')).toEqual([{ value: 'IT99999999990', kind: 'tax_id', scheme: 'eu_vat' }]);
-    expect(extractExactIds('USCC 91000000MA0000000N')).toEqual([{ value: '91000000MA0000000N', kind: 'tax_id', scheme: 'cn_uscc' }]);
+    expect(extractExactIds('P.IVA 99999999990')).toEqual([{ value: '99999999990', kind: 'checksum_id', scheme: 'it_iva' }]);
+    expect(extractExactIds('IT99999999990')).toEqual([{ value: 'IT99999999990', kind: 'checksum_id', scheme: 'eu_vat' }]);
+    expect(extractExactIds('USCC 91000000MA0000000N')).toEqual([{ value: '91000000MA0000000N', kind: 'checksum_id', scheme: 'cn_uscc' }]);
   });
 
   it('reads a tax id written with spaces or dots as its normalised form', () => {
-    expect(values('Who is VAT 999 999 999 90?')).toEqual(['tax_id:99999999990']);
-    expect(values('IT 999.999.999.90')).toEqual(['tax_id:IT99999999990']);
+    expect(values('Who is VAT 999 999 999 90?')).toEqual(['checksum_id:99999999990']);
+    expect(values('IT 999.999.999.90')).toEqual(['checksum_id:IT99999999990']);
   });
 
   it('does not take a checksum-invalid 11-digit number for a tax id', () => {
     expect(extractExactIds('P.IVA 99999999991')).toEqual([]);
-    expect(extractExactIds('IT99999999991')).toEqual([{ value: 'IT99999999991', kind: 'model' }]);
+    expect(extractExactIds('IT99999999991')).toEqual([{ value: 'IT99999999991', kind: 'alnum_code' }]);
   });
 
   it('reads a model-number token', () => {
-    expect(extractExactIds('型号 LV-77-0192 的保修')).toEqual([{ value: 'LV-77-0192', kind: 'model' }]);
-    expect(extractExactIds('How long is the warranty of XR-500B?')).toEqual([{ value: 'XR-500B', kind: 'model' }]);
+    expect(extractExactIds('型号 LV-77-0192 的保修')).toEqual([{ value: 'LV-77-0192', kind: 'alnum_code' }]);
+    expect(extractExactIds('How long is the warranty of XR-500B?')).toEqual([{ value: 'XR-500B', kind: 'alnum_code' }]);
   });
 
   it('gives no tokens for plain questions, dates, years and amounts', () => {
@@ -54,16 +54,16 @@ describe('extractExactIds (D-28)', () => {
   });
 
   it('takes a digits-only invoice number only when the question speaks of an invoice', () => {
-    expect(values('invoice 20250417 total')).toEqual(['invoice:20250417']);
-    expect(values('fattura n. 03/2025')).toEqual(['invoice:03/2025']);
+    expect(values('invoice 20250417 total')).toEqual(['cued_code:20250417']);
+    expect(values('fattura n. 03/2025')).toEqual(['cued_code:03/2025']);
     expect(values('total of 20250417')).toEqual([]);
     expect(values('invoice dated 2025-03-15')).toEqual([]);
   });
 
   it('applies NFKC first and keeps each token once, in query order', () => {
     expect(values('发票 ＦＴ－２０２５－００４１７ 和 ft-2025-00417 以及 LV-77-0192')).toEqual([
-      'invoice:FT-2025-00417',
-      'invoice:LV-77-0192',
+      'cued_code:FT-2025-00417',
+      'cued_code:LV-77-0192',
     ]);
   });
 
@@ -188,7 +188,7 @@ describe('exactIdLookup', () => {
     const rpc = routedRpc({ exact: [exactRow('e1')] });
     const found = await exactIdLookup(scope, extractExactIds("x'; DROP TABLE documents; -- 发票 FT-2025-00417 IT99999999990"), {
       client: rpc.client,
-      signal: new AbortController().signal,
+      signal: new AbortController().signal, access: { mode: 'off' },
     });
     expect(found.map((row) => row.chunk_id)).toEqual(['e1']);
     const [call] = rpc.exactCalls();
@@ -207,16 +207,16 @@ describe('exactIdLookup', () => {
 
   it('looks an Italian VAT number up with and without its IT prefix, whichever way it was asked', async () => {
     const bare = routedRpc({});
-    await exactIdLookup(scope, extractExactIds('P.IVA 99999999990'), { client: bare.client, signal: new AbortController().signal });
+    await exactIdLookup(scope, extractExactIds('P.IVA 99999999990'), { client: bare.client, signal: new AbortController().signal, access: { mode: 'off' } });
     expect(bare.exactCalls()[0]?.args.p_tokens).toEqual(['99999999990', 'IT99999999990']);
     const other = routedRpc({});
-    await exactIdLookup(scope, extractExactIds('VAT BE0000000097'), { client: other.client, signal: new AbortController().signal });
+    await exactIdLookup(scope, extractExactIds('VAT BE0000000097'), { client: other.client, signal: new AbortController().signal, access: { mode: 'off' } });
     expect(other.exactCalls()[0]?.args.p_tokens).toEqual(['BE0000000097', 'be0000000097']);
   });
 
   it('sends whole and joined v2 forms for a model number but not code parts', async () => {
     const rpc = routedRpc({});
-    await exactIdLookup(scope, extractExactIds('XR-2000 保修多久'), { client: rpc.client, signal: new AbortController().signal });
+    await exactIdLookup(scope, extractExactIds('XR-2000 保修多久'), { client: rpc.client, signal: new AbortController().signal, access: { mode: 'off' } });
     expect(rpc.exactCalls()[0]?.args.p_tokens).toEqual(['XR-2000', 'xr-2000', 'xr2000']);
     expect(rpc.exactCalls()[0]?.args.p_tokens).not.toContain('xr');
     expect(rpc.exactCalls()[0]?.args.p_tokens).not.toContain('2000');
@@ -233,10 +233,10 @@ describe('exactIdLookup', () => {
 
   it('makes no call for no tokens and throws on a backend error', async () => {
     const quiet = routedRpc({});
-    expect(await exactIdLookup(scope, [], { client: quiet.client, signal: new AbortController().signal })).toEqual([]);
+    expect(await exactIdLookup(scope, [], { client: quiet.client, signal: new AbortController().signal, access: { mode: 'off' } })).toEqual([]);
     expect(quiet.calls).toEqual([]);
     const failing = routedRpc({ exactError: { message: 'boom', code: 'XX000' } });
-    await expect(exactIdLookup(scope, extractExactIds(INVOICE_QUESTION), { client: failing.client, signal: new AbortController().signal })).rejects.toThrow(
+    await expect(exactIdLookup(scope, extractExactIds(INVOICE_QUESTION), { client: failing.client, signal: new AbortController().signal, access: { mode: 'off' } })).rejects.toThrow(
       /rag_exact_id_documents/,
     );
   });
@@ -247,6 +247,7 @@ describe('exactIdLookup', () => {
       exactIdLookup({ kind: 'org', userId: null, organizationId: ORG_ID } as never, extractExactIds(INVOICE_QUESTION), {
         client: rpc.client,
         signal: new AbortController().signal,
+        access: { mode: 'off' },
       }),
     ).rejects.toThrow(/unminted/);
     expect(rpc.calls).toEqual([]);

@@ -1,6 +1,6 @@
 {
   "baseline_days": 30,
-  "config_hash": "abcc4b0c72b28ca28912d24a0f312b3c1e12ed93ce64a8220c41da8b247cfa74",
+  "config_hash": "eaf915f1233798868777543e1d823baa5aba209d9694595116707760ef7351e3",
   "drift": {
     "gap_alert": 0.15,
     "jsd_alert": 0.2,
@@ -131,6 +131,15 @@
       "min_sample": 50
     },
     {
+      "alert": 0.05,
+      "enabled": true,
+      "id": "stale_index_drop_rate",
+      "kind": "stale_index_drop",
+      "metric": "stale_index_drop",
+      "min_sample": 1,
+      "warn": 0.0
+    },
+    {
       "alert": 0.2,
       "enabled": true,
       "id": "test_set_not_representative",
@@ -146,6 +155,27 @@
       "kind": "offline_online_gap",
       "metric": "judge_gap",
       "min_sample": 50
+    },
+    {
+      "baseline_min_sample": 200,
+      "enabled": true,
+      "id": "language_drop",
+      "kind": "language_drop",
+      "min_sample": 50,
+      "params": {
+        "language_band_judge_mean": 0.1,
+        "language_band_not_helpful_rate": 0.1,
+        "language_band_refusal_rate": 0.05,
+        "metrics": [
+          "refusal_rate",
+          "not_helpful_rate",
+          "judge_mean"
+        ],
+        "overall_band_judge_mean": 0.05,
+        "overall_band_not_helpful_rate": 0.05,
+        "overall_band_refusal_rate": 0.02,
+        "window_days": 1
+      }
     }
   ],
   "sampling": {

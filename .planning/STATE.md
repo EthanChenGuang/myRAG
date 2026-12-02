@@ -2,24 +2,24 @@
 gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
-stopped_at: Merge trains 1-11 merged; main synced via PR; 05-22 and 05.1-06 executing; 03.1-53/54 deferred to pre-production; 04-43 partly live
-last_updated: "2026-11-26T23:24:29.092Z"
-state_head: b9418d118c6fac25b68cee52fc9392cb9c7af91a
+stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + exec/06.2-gap); 865/934 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
+last_updated: "2026-12-01T21:59:01.111Z"
+state_head: 60fbc76d1900e24e8dd24fbfc4909e6509c99714
 progress:
-  total_phases: 14
-  completed_phases: 1
-  total_plans: 342
-  completed_plans: 172
+  total_phases: 27
+  completed_phases: 14
+  total_plans: 934
+  completed_plans: 865
 package_legitimacy_03_1_04:
   approved_at: 2026-11-24
   lock_commit: 3e83978e482f67da5ce6d463f39251f3e21e8bf4
   pdfplumber: 0.11.11
   pdfminer_six: 20260107
   ray_data: 2.60.1
-last_activity: 2026-11-24
-current_phase: 05
-current_phase_name: Verified Citations & Groundedness (Phases 5, 5.1, 6, 7 in parallel)
-last_activity_desc: Trunk merge train paused at 56b0349d; PRs
+last_activity: 2026-12-01
+current_phase: "06.2"
+current_phase_name: Query Layer Additions (4.3, 5.2.1, 6.2, 6.3, 7 still open; see Current Position)
+last_activity_desc: Quick 261201-g6x - Phase 5.2.1 review fixes (CR-01, WR-01..WR-07)
 ---
 
 # Project State
@@ -33,14 +33,15 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 
 ## Current Position
 
-Trunk: `claude/ecstatic-hamilton-86gtwv` @ `01b43787` (2026-11-25). Merge trains 1–6 merged via PRs #23–#28, each with all 8 pr-smoke checks green.
+State sync 2026-12-01 (train 60). Source of truth: `*-SUMMARY.md` existence on `ci/merge-train-60` (train 59b plus the 11 train-60 branches) against the PLAN.md files there (925). Train 59 sync: 847/878 on main 3330cc6d (train 58). Phase counts are in ROADMAP.md Progress.
 
-- **Phase 3.1:** code complete through 03.1-52 plus gap fixes (verification gaps 1-5 closed; 0426 and 0427 live). Live checkpoints 03.1-53 and 03.1-54 DEFERRED to pre-production by the owner (2026-11-25): no free always-on host with ~4 GB for the sidecar exists (Oracle free tier not approved; Hugging Face Docker Spaces need PRO). Until then the app uses the synchronous ingest path (RAG_INGEST_ASYNC=off). Draft HF Space files kept on branch exec/sidecar-hf-deploy. Before go-live: pick the host (owner machine + Cloudflare Tunnel, or a paid host after asking), take a backup, then run 03.1-53/54.
-- **Phase 4:** code complete through 04-47 (gap closures 04-46 refusal criterion, 04-47 search_path hardening, migration 0425). 04-VERIFICATION gaps closed; 04-43 live calibration open (human).
-- **Phases 5, 5.1, 6, 7:** executing in parallel cloud sessions. On trunk: 05-01..09, 05-12..14, 05-19, 05.1-01..03, 05.1-05, 05.1-24, 06-01, 06-03..09, 06-11, 06-12, 07-02, 07-03. Finished, awaiting train 7: 05-15, 05-18, 05-20, 06-17. Running: 05-10 (option-a decided), 05-21.
-- **Blocked on humans:** 04-43 (Cohere and Voyage keys saved; latency and DB checks running; calibration needs a real golden set and a v2 test deployment). 03.1-53/54 deferred to pre-production. 05-05 done (precondition waived: 03.1-54 and 04-43 modify no files). 05.1-18 and 05.1-25 skipped (Prompt Guard 2 declined).
+- **SUMMARY on train 60 (856/925; main 847/878):** Phases 1, 2, 3.1, 3.2, 3.2.1, 4, 4.1, 4.1.1, 4.2, 5, 5.1, 5.1.1, 5.5 and 6.1 have a SUMMARY for every plan; the rest are partly done. A SUMMARY does not mean live checks passed (03.1-53 partial, 03.1-54 blocked, 05-26 partial, 05.1.1-23 halted, 05.1-18 and 05.1-25 skipped by owner, 04.1-09 closed-not-flipped, 04-43 live calibration open, 05.5 owner live checks open).
+- **Done, pending merge (not shipped):** none. No plan without a SUMMARY on main has one on an `exec/*`, `verify/*` or `quick/*` branch.
+- **No SUMMARY on train 60 (69):** 03.1.1-15, 03.3-26, 04.3-54, 04.4-15, 05.2-40, 05.2.1-25, 05.3-49, 50, 53..69 (60..69 are the checked carry-forward plans), 05.4-01..37 (planned, not started), 06-46, 06.2-33, 06.3-25, 26, 07-32, 33, 50. Train 60 closed 03-48 follow-ups, 06.2-13, 07-22, 23, 26, 29 and 07-56.
+- **Prod state (from `origin/ops/owner-actions` handoff, not verified here):** migrations applied through train 36 (and train 37 on 2026-11-27 ~20:10 UTC per the owner queue); `rag_access_group_settings.enforced = false`. Anything later: unknown.
 - **Phase 3.2 owner approvals (2026-11-25, given in advance):** 03.2-36 approved: python-docx 1.2.0, lxml 6.1.3 and defusedxml 0.7.1 as direct dependencies of the `hidden-text` extra, at the versions already in rag-sidecar/uv.lock. Any other version or package stops and asks again. 03.2-65 approved: the orchestrator applies migrations 0801–0810 to the live project itself through the Supabase tools when the plan is reached. 03.2-53: approved to proceed, but its items need real-world inputs (a LlamaCloud key, real scanned zh/it pages, a real terminal, and native-speaker reviewers). No script or model may mark golden items reviewed, so those items are recorded as not done until the owner supplies them.
 - **Owner rules (2026-11-25):** free options first, ask before paying; give a direct link whenever a key or dashboard setting is needed; merge trains go to main through PRs and merge automatically when the 8 checks pass; phases 3.1.1, 3.2, 4.1, 4.1.1, 4.2, 4.3, 5.1.1, 5.2, 5.3, 6.1 and 6.2 are held until the planning session releases them.
+- **Phase 05.5 Source links (2026-11-30):** 12/12 plans have a SUMMARY on `exec/05.5-12` @ `a819c077`. Gates G-01..G-09 pass on fixtures (`05.5-GATES.md`). Phase review: `05.5-REVIEW.md` 0 critical / 2 warning (host on refuse Location; 5-tenant batch cap), `05.5-SECURITY.md` SECURED, `05.5-UAT.md` partial (7/13 fixture pass, 6 owner-live blocked). Not merged/deployed. Next: train-builder merges to main; deploy with `NEXT_PUBLIC_RAG_SOURCE_LINKS=false`; owner live checks in `05.5-GATES.md`. Legacy PROD docs: no link until re-import (D-09).
 - **Live DB order for operators:** migrations through 0425 (pgvector must be in `public`; run 0425's header dry-run query first), then 0501–0502, 0601–0603 (re-run 0410 after 0603), 0701–0703.
 
 ## Performance Metrics
@@ -189,11 +190,62 @@ None yet.
 - [Phase 6]: `@langchain/core` zod 4 isolation from the app's zod 3; LangChain HyDE has no stock retriever and is a port.
 - [Phase 7]: Weaviate hybrid inside a tenant and Chinese tokenizer availability on Cloud; Qdrant per-prefetch filters; drain worker under the 60 s cap.
 
+**Sync 2026-11-27 blockers (sources in 261127-sync-SUMMARY.md):**
+
+- **Needs the owner (auto=false or HOLD):**
+  - No SUMMARY yet, `autonomous: false` (17; 06.3-24, 04.3-53 and 05.2-39 closed by evidence 2026-11-28 on exec/close-done-live; 06.2-19 closed 2026-11-28 on exec/06.2-19-t1, Task 1 test plus Task 2 PROD log 0eb347227): 03.1.1-15, 03.3-26, 04.3-54, 04.4-15, 05.2-40, 05.2.1-25, 05.3-49, 05.3-50, 06-46, 06.2-13, 06.2-33, 06.3-04, 06.3-15, 06.3-25, 07-32, 07-33, 07-50. Owner queue marks 06-46 and 06.3-04 as unblocked owner checkpoints. 04.2-33 (`autonomous: false`) is done on train 40 only, live traffic blocked (`handoffs/04.2-33-live-blocked.md` on exec/04.2-33).
+  - `autonomous: false` with a SUMMARY on main (27, live steps may remain; status of each unknown unless listed above): 03-05, 03-48, 03.1-04, 03.1-53, 03.1-54, 03.2-36, 03.2-53, 03.2-65, 03.2.1-02, 03.2.1-05, 04-43, 04.1.1-13, 04.1.1-15, 04.2-23, 04.2-25, 04.2-26, 05-05, 05-10, 05-26, 05.1-18, 05.1-23, 05.1.1-23, 05.2-15, 06-22, 06.1-01, 06.1-19, 07-01.
+  - HOLD (owner handoff, 2026-11-27): release gate step H-3 and the first promote-production run held until the release gate passes without OpenAI and OpenRouter has credit. No plan carries a HOLD marker in its PLAN.md; unknown beyond the handoff text.
+- **Eval database behind main:** the eval Supabase project stopped at train 34 (owner queue item 28: catch-up paused after train 34, trains 35-37 remain). Whether trains 35-39 have since been applied there: unknown. Config UI walkthroughs (04.1.1-13, 04.2-23, 04.2-26) wait for it.
+- **Before access groups are switched on (security, all three must land first):**
+  - `0984_review_items_access_sets.sql` (review-queue enqueue and mining carry access_sets): on ci/merge-train-38/39/40, not on main; prod: unknown (handoff records through train 36/37 only).
+  - `1010_attribute_resolver_access.sql` (attribute resolver takes the access filter; `rag_access_readiness()` ready after it): on train 39/40, not on main.
+  - `0986` (review writers `rag_review_items_enqueue` and `rag_review_items_enqueue_re_review` carry access_sets): only on `exec/quick-review-writers-access` (261127-rwa), and the number collides with `0986_tenant_doc_types_access.sql` on `exec/quick-doc-types-access`. The review-writers migration must be renumbered before merge; the new number is not chosen yet (unknown). Apply 0986 after 0967, 0974 and 0984, then re-run 0410.
+  - Until these land, review items from restricted documents can be read by every expert of the tenant when access is enforced. Enforcement is off on prod today.
+- **06.2 switches not read in `src/lib/rag/deps.ts`:** none of the twelve 06.2 switches reach `readRagEnvInput` (06.2-18 SUMMARY: "RAG_SCOPE_GATE is not yet passed from process.env into readRagEnvInput"; checked at train 39: no RAG_SCOPE_GATE or RAG_MODEL_ROUTING reference). Owned by 06.2-32 per the owner; note 06.2-32-PLAN.md lists no deps.ts in `files_modified`, so the plan needs that file added before it runs. Until then every 06.2 switch is off in production whatever the env says.
+
 ### Quick Tasks Completed
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261126-w4x | Add RAG_HISTORY_NOT_EVIDENCE switch for RAG turns | 2026-11-26 | b9418d11 | [261126-w4x-add-rag-history-not-evidence-switch-for-](./quick/261126-w4x-add-rag-history-not-evidence-switch-for-/) |
+| 261127-acc | Attribute resolver takes the access filter (1010); done, pending merge (train 39 only) | 2026-11-27 | unknown | [261127-acc-attribute-resolver-access](./quick/261127-acc-attribute-resolver-access/) |
+| 261127-ras | Review items carry access_sets (0984); done, pending merge (train 38 on) | 2026-11-27 | unknown | [261127-ras-review-items-access-sets](./quick/261127-ras-review-items-access-sets/) |
+| 261127-sbd | Sidebar button default; done, pending merge (train 39 only) | 2026-11-27 | unknown | [261127-sbd-sidebar-button-default](./quick/261127-sbd-sidebar-button-default/) |
+| 261127-sbh | Sidebar button hide; done, pending merge (train 39 only) | 2026-11-27 | unknown | [261127-sbh-sidebar-button-hide](./quick/261127-sbh-sidebar-button-hide/) |
+| 261127-tfs | RAG panel toast; done, pending merge (train 39 only) | 2026-11-27 | unknown | [261127-tfs-rag-panel-toast](./quick/261127-tfs-rag-panel-toast/) |
+| 261127-sync | Sync STATE.md and ROADMAP.md to SUMMARY locations (docs only) | 2026-11-27 | see `git log` on exec/quick-state-sync | [261127-sync-state-roadmap](./quick/261127-sync-state-roadmap/) |
+| 261128-hnm | Canary drain flake: Qdrant collection create race | 2026-11-28 | 68f34afd | [261128-hnm-canary-drain-flake-qdrant-collection-cre](./quick/261128-hnm-canary-drain-flake-qdrant-collection-cre/) |
+| 261128-r43 | Access sentinel: rag_language_add_candidates EXEMPT; retroactive (Train 43 (PR #144)) | 2026-11-28 | 22e72740 | [261128-r43-access-sentinel-language-add-candidates](./quick/261128-r43-access-sentinel-language-add-candidates/) |
+| 261128-r44a | Access sentinel: rag_lexical_rerank_stats EXEMPT; retroactive (Train 44 (PR #145)) | 2026-11-28 | e05203fa | [261128-r44a-access-sentinel-lexical-rerank-stats](./quick/261128-r44a-access-sentinel-lexical-rerank-stats/) |
+| 261128-r44b | Access sentinel: rag_purge_image_url_hashes EXEMPT; retroactive (Train 44 (PR #145)) | 2026-11-28 | 8aa0cdbb | [261128-r44b-access-sentinel-purge-image-url-hashes](./quick/261128-r44b-access-sentinel-purge-image-url-hashes/) |
+| 261128-r44c | TS2698 in lexical-stats-compact-guard test; retroactive (Train 44 (PR #145)) | 2026-11-28 | af42c250 | [261128-r44c-typecheck-lexical-stats-compact-guard](./quick/261128-r44c-typecheck-lexical-stats-compact-guard/) |
+| 261128-r44d | phase53-migrations harness leaves 1013 out; retroactive (Train 44 (PR #145)) | 2026-11-28 | 5035e896 | [261128-r44d-phase53-migrations-harness-1013](./quick/261128-r44d-phase53-migrations-harness-1013/) |
+| 261128-r44e | backend-canary drain failure names leftover outbox rows; retroactive (Train 44 (PR #145)) | 2026-11-28 | a081fff4 | [261128-r44e-canary-drain-failure-report](./quick/261128-r44e-canary-drain-failure-report/) |
+| 261128-r44f | D-57: Phase 5.3 reference and q62 report re-recorded; retroactive (Train 44 (PR #145)) | 2026-11-28 | 35ce5dcc, 19262a11 | [261128-r44f-d57-phase53-reference-q62-report](./quick/261128-r44f-d57-phase53-reference-q62-report/) |
+| 261128-r44g | D-32: XLG-01 pins its eval similarity floor to 0.1411; retroactive (Train 44 (PR #145)) | 2026-11-28 | 7af219b8 | [261128-r44g-d32-xlg01-pins-eval-floor](./quick/261128-r44g-d32-xlg01-pins-eval-floor/) |
+| 261128-t47a | Groundedness timeout test waits for the request before the fake timer fires (Train 47 (PR #147)) | 2026-11-28 | a39ac100 | [261128-t47a-groundedness-timeout-test-race](./quick/261128-t47a-groundedness-timeout-test-race/) |
+| 261128-t48a | Merge train 48 conflict resolutions (STATE, agents-guide test, 06.2 planning tails) | 2026-11-28 | train 48 | [261128-t48a-train48-merge-resolutions](./quick/261128-t48a-train48-merge-resolutions/) |
+| 261128-t48b | Re-record the Phase 5.3 defaults reference and the q62 scope separation report after the 06.2-46 golden additions (train 48, PR #150) | 2026-11-28 | train 48 | [261128-t48b-phase53-reference-rerecord](./quick/261128-t48b-phase53-reference-rerecord/) |
+| 261128-qph | Scope Next build file tracing (static config reads, no whole-project trace) | 2026-11-28 | 45d1fccd | [261128-qph-scope-next-build-file-tracing-static-con](./quick/261128-qph-scope-next-build-file-tracing-static-con/) |
+| 261128-t49a | Merge train 49 conflict resolutions (STATE, config-ui Reranker label i18n beside the local idf switch, 06.2 CONTEXT) | 2026-11-28 | train 49 | [261128-t49a-train49-merge-resolutions](./quick/261128-t49a-train49-merge-resolutions/) |
+| 261128-qka | zh and it copy for the Phase 4 retrieval switch box (Config UI), with the 04.4-24 IDF keys | 2026-11-28 | 9f21003e | [261128-qka-phase4-switch-i18n](./quick/261128-qka-phase4-switch-i18n/) |
+| 261128-sex | Release gate judge speed: DeepEval and Ragas concurrently, judge max_concurrency 4 -> 12 | 2026-11-28 | e09a1bfc | [261128-sex-release-gate-judge-speed](./quick/261128-sex-release-gate-judge-speed/) |
+| 261128-uxy | Release gate nightly_absolute in report mode (owner decision); judge_floors, pr_smoke stay enforced | 2026-11-28 | f22510a1 | [261128-uxy-nightly-absolute-release-gate-sub-gate-i](./quick/261128-uxy-nightly-absolute-release-gate-sub-gate-i/) |
+| 261128-wj6 | rag-release-gate runs only by manual dispatch (push trigger removed) | 2026-11-28 | f2de7b42 | [261128-wj6-release-gate-manual-only](./quick/261128-wj6-release-gate-manual-only/) |
+| 261128-wzt | nightly.yml manual-only (tier input, no schedule) | 2026-11-28 | 3222bb08 | [261128-wzt-nightly-yml-manual-only](./quick/261128-wzt-nightly-yml-manual-only/) |
+| 261129-h2b | judge-calibration workflow manual-only | 2026-11-29 | 8d3e2559 | [261129-h2b-judge-calibration-workflow-manual-only](./quick/261129-h2b-judge-calibration-workflow-manual-only/) |
+| 261128-ues | PROD add Italian: it baseline (fixture), plan/dry-run, owner-desk steps | 2026-11-28 | 679e30d1 | [261128-ues-prod-add-italian-language-baseline-plan-](./quick/261128-ues-prod-add-italian-language-baseline-plan-/) |
+| 261128-w5v | General-site test corpus research (public documents and questions) | 2026-11-28 | 01dc1466 | [261128-w5v-general-test-corpus-research-public-gene](./quick/261128-w5v-general-test-corpus-research-public-gene/) |
+| 261128-woi | Voice keyword fallback speed: one RPC (migration 1016, trigram indexes, access-filter fix), candidates_in/out in stage_counts | 2026-11-29 | 568c49d6 | [261128-woi-voice-keyword-fallback-speed](./quick/261128-woi-voice-keyword-fallback-speed/) |
+| 261129-lgr | Eval-only voice_rank_candidates on voice-entry traces (unblocks 04.4-25); voice payload and logs unchanged | 2026-11-29 | deb66237 | [261129-lgr-voice-trace-candidates](./quick/261129-lgr-voice-trace-candidates/) |
+| 261201-g6x | Phase 5.2.1 review fixes: CR-01, WR-01..WR-07 (T-54/T-55/T-SC deferred to owner) | 2026-12-01 | 0f209706 | [261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07](./quick/261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07/) |
+| 261201-prc | Plan reconcile (docs only): SUMMARYs for 03-48 follow-ups (superseded-by-evidence), 07-22/23/26/29 (retired), 07-56 (both live projects ready) | 2026-12-01 | see `git log` on quick/plan-reconcile | [quick/plan-reconcile](./phases/) |
+| 261201-hns | 04.4 verification gap closure: gates re-run on 533/681 (b FAIL, D-53a item only), record + AGENTS.md + security 20-26 + verification | 2026-12-01 | 0b2e8536 | [261201-hns-04-4-verification-gap-closure](./quick/261201-hns-04-4-verification-gap-closure/) |
+| 261201-q9k | embed-queries reads RawSyntheticQuery kept rows (08.1-15 FT-DATA step 5 blocker) | 2026-12-01 | a3575323 | [261201-q9k-finetune-kept-queries-raw-rows](./quick/261201-q9k-finetune-kept-queries-raw-rows/) |
+| 261201-rmo | finetune denoise command (08.1-15 P27 section 3) | 2026-12-01 | d7cdaacd | [261201-rmo-finetune-denoise-command-08-1-15-p27-sec](./quick/261201-rmo-finetune-denoise-command-08-1-15-p27-sec/) |
+| 261201-kq7 | Pin the eval clock so date-relative items reproduce the committed baselines (2026-11-28) | 2026-12-01 | 1144bcfc | [261201-kq7-eval-pin-clock](./quick/261201-kq7-eval-pin-clock/) |
+| 261201-uid | finetune mine --pairs-only (08.1-15 P28 section 2) | 2026-12-01 | 60fbc76d | [261201-uid-finetune-mine-pairs-only](./quick/261201-uid-finetune-mine-pairs-only/) |
 
 ### Roadmap Evolution
 
@@ -202,6 +254,7 @@ None yet.
 - Phase 4.1.1 inserted after Phase 4.1: Domain terminology dictionary in DB, expert-maintained; query expansion, index-time synonyms, zero-result log mining
 - Phase 5.1.1 inserted after Phase 5.1: Feedback loop + real domain test set (pulls EVAL-16/EVAL-17 forward): thumbs, failed-query mining into dictionary, training data and golden set
 - Phase 6.1 inserted after Phase 6: Embedding fine-tuning: synthetic queries, filtering, hard negatives, MNRL, document-level split, re-embed + profile switch
+- Phase 05.4 inserted after Phase 5: Prompt Injection Defense Layer 2: red-team gate registered per technique, existing switches as arms, carrier-aware rules, optional semantic detector (owner decision 2026-11-28) (URGENT)
 
 ## Deferred Items
 

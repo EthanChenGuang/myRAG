@@ -3,6 +3,7 @@ import { resolveRetrievalBackend } from '../../backend/factory';
 import { backendForRequest } from '../../backend/registry';
 import type {
   BackendLegs,
+  LexicalDfOutcome,
   LexicalScoringOutcome,
   LexicalScoringRequest,
   RankedHit,
@@ -17,7 +18,7 @@ import { getRagDeps, type RagDeps } from '../../deps';
 import { dedupeAndCap, type DedupeCounts, type DedupeResult } from '../../fusion/dedupe';
 import { anchorToStandalone } from '../../fusion/anchor';
 import { rrf, type FusedHit, type RankedList } from '../../fusion/rrf';
-import { getEmbeddingProfileById, LEGACY_PROFILE } from '../../embeddings/active-profile';
+import { getEmbeddingProfileById, LEGACY_PROFILE, type EmbeddingProfile } from '../../embeddings/active-profile';
 import {
   embedQueries,
   embedQueriesForEvalProfile,
@@ -34,14 +35,26 @@ import type { LexicalOptions } from '../../lexical/options';
 import type { LexicalStamp } from '../../lexical/resolve-options';
 import { scopeAccessFilter, type ScopeAccessFilter } from '../../tenant/access';
 import { scopeKey, type TenantScope } from '../../tenant/scope';
+import { runSourceRecheckStage, type SourceRecheckMarker } from '../../retrieval/source-recheck';
+import { isExternalBackendId, sourceRecheckDecision } from '../../backend/source-recheck';
+import { scheduleStaleRepair } from '../../backend/stale-repair';
 import type { TraceCollector } from '../../trace/collector';
 import type { Profile, QueryVariant, RetrievalBackendSelection, RunRetrievalInput, StageOverrides } from '../../types';
 import { getV2StartupVerdict } from '../startup';
 import { terminologyParams } from '../../terminology/expand';
 import { reserveTerminologyHits } from '../../terminology/reserve';
-import { evalChunkingOverride, evalTuningOverrides } from '../overrides';
+import { evalTuningOverrides, requestChunkingOverride } from '../overrides';
 import { effectiveTuningParams } from '../tuning-params';
-import { createRetrievalPort, listsFromLegs, variantSearchRequest, type RetrievalPortHandle } from '../port';
+import {
+  applyVariantFilters,
+  createRetrievalPort,
+  listsFromLegs,
+  variantSearchRequest,
+  type RetrievalPortHandle,
+  type VariantFilterRetry,
+} from '../port';
+
+export { applyVariantFilters, type VariantFilterRetry } from '../port';
 import { bindingFailureDetail, hasBindingWork, runBindingLegs, type BindingEmbed, type BindingLegsOutput, type BindingLegsPlan } from './binding-legs';
 import {
   hasTranslationWork,
@@ -55,6 +68,7 @@ import type { RetrievalParams } from '@/lib/rag-eval/contracts.generated';
 import type { SearchDelegate } from '../../query/port-types';
 import { effectiveVersionScope } from '../../query/filters';
 import type { AttributeSearchInput } from './query';
+import type { SpeculativeHandle, SpeculativeSearchOutcome } from '../../query/speculative';
 
 export interface SearchStagesInput {
   input: RunRetrievalInput;
@@ -72,6 +86,11 @@ export interface SearchStagesInput {
   filters?: RetrievalFilters;
   /** Query layer on: record each hit's dense similarity under the standalone variant (condensed, else original). */
   trackStandalone?: boolean;
+  /**
+   * Phase 6 D-06 revision 1: the query layer ran and RAG_REFUSAL_FLOOR_TRANSLATED is effective; record each hit's best dense
+   * similarity under a translated variant. Absent computes nothing.
+   */
+  trackTranslated?: boolean;
   /** Planned binding legs and their embeds, started before the global embed stage (D-18). */
   bindings?: { plan: BindingLegsPlan; embeds: readonly Promise<BindingEmbed>[] };
   /** A query framework fusing the variant lists through a scope-bound port (D-18); absent means native RRF. */
@@ -88,6 +107,60 @@ export interface SearchStagesInput {
   attributes?: AttributeSearchInput;
   /** D-05: the access filter runRetrieval computed once; absent reads it from the scope. Set on every backend request. */
   access?: ScopeAccessFilter;
+  /** Phase 6.2 D-08, P-10: the query layer's max_searches; set only while the layer runs, and then searchesCounted is reported. */
+  maxSearches?: number;
+  /** Phase 6.2 D-21: the original's speculative search; adopted for the original variant only when the request is equal. */
+  speculative?: SpeculativeHandle;
+  /** LANG-11: the candidate chunking profiles of the tenant's rollout arm (server side only); eval overrides win. */
+  rolloutChunkingOverride?: Record<string, string>;
+  /** LANG-11: `rollout=<id>:<arm>` for the search span; absent while no rollout applies. */
+  rolloutDetail?: string;
+}
+
+/**
+ * Phase 6.2 D-21, P-29: speculation applies only where the original's request can be rebuilt before the search stage: pgvector,
+ * the current versions, no identifier filter and the default lexical scoring. Elsewhere no speculation starts.
+ */
+export function speculativeSearchApplies(config: RagConfig, input: RunRetrievalInput): boolean {
+  const profile = input.profile;
+  if (profile !== 'chat' && profile !== 'embed' && profile !== 'eval') return false;
+  if (!config.queryAdditions.effective.speculativeRetrieval || config.v2.identifierFilter) return false;
+  if (lexicalScoringArg(config).lexicalScoring) return false;
+  if (effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel).scope !== 'current') return false;
+  return resolveRetrievalBackend(profile, config, input.stageOverrides?.retrievalOverrides).choice === 'pgvector';
+}
+
+/** D-21: the original variant's search request exactly as runRound builds it for the first round, sent before the stage runs. */
+export async function runSpeculativeSearch(args: {
+  input: RunRetrievalInput;
+  scope: TenantScope;
+  config: RagConfig;
+  params: RetrievalParams;
+  access: ScopeAccessFilter;
+  lexical?: QueryLexicalOptions;
+  variant: QueryVariant;
+  embedding: QueryEmbedding;
+  filters: RetrievalFilters;
+  signal: AbortSignal;
+  rolloutChunkingOverride?: Record<string, string>;
+}): Promise<SpeculativeSearchOutcome> {
+  const { input, config } = args;
+  const profile = input.profile;
+  const resolved = resolveRetrievalBackend(profile, config, input.stageOverrides?.retrievalOverrides);
+  const chunkingOverride = requestChunkingOverride(profile, input.stageOverrides?.retrievalOverrides, args.rolloutChunkingOverride);
+  const request = variantSearchRequest({
+    scope: args.scope,
+    variant: args.variant,
+    embedding: args.embedding,
+    filters: args.filters,
+    pool: args.params.candidate_pool_size,
+    lexicalEnabled: config.v2.lexicalSearch && getV2StartupVerdict().icuAvailable,
+    signal: args.signal,
+    chunkingProfileOverride: chunkingOverride,
+    ...(args.lexical?.options ? { lexicalOptions: args.lexical.options } : {}),
+    access: args.access,
+  });
+  return { legs: await resolved.backend.search(request), request };
 }
 
 /** The request's query-side lexical options and what they were built from. */
@@ -170,15 +243,25 @@ function evalEmbeddingProfileId(input: RunRetrievalInput): string | undefined {
   return input.profile === 'eval' ? input.options?.embeddingProfile : undefined;
 }
 
-/** Embeds texts for the request's dense legs: the eval embedding profile when set, else the active one. */
-export async function embedForRetrieval(input: RunRetrievalInput, texts: string[], signal: AbortSignal): Promise<QueryEmbedding[]> {
+/**
+ * Embeds texts for the request's dense legs: the eval embedding profile when set, else the candidate profile of the tenant's LANG-11
+ * rollout arm (resolved server side by the pipeline), else the active one.
+ */
+export async function embedForRetrieval(
+  input: RunRetrievalInput,
+  texts: string[],
+  signal: AbortSignal,
+  rolloutProfile?: EmbeddingProfile,
+): Promise<QueryEmbedding[]> {
   const profileId = evalEmbeddingProfileId(input);
   if (texts.length === 1) {
     const [text] = texts;
     if (profileId) return [await embedQueryForEvalProfile(text!, signal, await getEmbeddingProfileById(profileId))];
+    if (rolloutProfile) return [await embedQueryForEvalProfile(text!, signal, rolloutProfile)];
     return [await embedQuery(text!, signal)];
   }
   if (profileId) return embedQueriesForEvalProfile(texts, signal, await getEmbeddingProfileById(profileId));
+  if (rolloutProfile) return embedQueriesForEvalProfile(texts, signal, rolloutProfile);
   return embedQueries(texts, signal);
 }
 
@@ -191,10 +274,11 @@ export async function embedVariantTexts(
   texts: string[],
   signal: AbortSignal,
   precomputed?: ReadonlyMap<string, QueryEmbedding>,
+  rolloutProfile?: EmbeddingProfile,
 ): Promise<QueryEmbedding[]> {
-  if (!precomputed || precomputed.size === 0) return embedForRetrieval(input, texts, signal);
+  if (!precomputed || precomputed.size === 0) return embedForRetrieval(input, texts, signal, rolloutProfile);
   const missing = [...new Set(texts.filter((text) => !precomputed.has(text)))];
-  const fresh = missing.length > 0 ? await embedForRetrieval(input, missing, signal) : [];
+  const fresh = missing.length > 0 ? await embedForRetrieval(input, missing, signal, rolloutProfile) : [];
   const byText = new Map<string, QueryEmbedding>(precomputed);
   missing.forEach((text, index) => byText.set(text, fresh[index]!));
   return texts.map((text) => byText.get(text)!);
@@ -229,7 +313,14 @@ export interface SearchStagesOutput {
   tableRows?: ReadonlyMap<string, TableRowAttachment>;
   /** D-31: the identifier_resolve outcome; absent while RAG_IDENTIFIER_FILTER is off or the stage did not run. */
   identifiers?: SearchIdentifiers;
+  /** Phase 6.2 P-10: variant searches plus filter retries; present only when maxSearches was given. */
+  searchesCounted?: number;
+  /** Phase 6.2 D-08: one entry per filtered sub-question variant; absent when no variant carried a filter. */
+  filterRetries?: VariantFilterRetry[];
+  /** Set only when the source_recheck stage completed (D-46). */
+  sourceRecheck?: SourceRecheckMarker;
 }
+
 
 /** D-31, D-51: what the identifier_resolve stage found, for the rank (guard) and context (suggestion line) stages and the result. */
 export interface SearchIdentifiers {
@@ -237,7 +328,7 @@ export interface SearchIdentifiers {
   asked: string[];
   found: string[];
   missing: string[];
-  /** True when the legs were filtered to chunks carrying a found identifier. */
+  /** True when the legs were filtered to documents carrying a found identifier (D-59; the near-miss guard stays per chunk). */
   filtered: boolean;
   /** True when the filtered search found nothing and the unfiltered search ran instead. */
   fallback: boolean;
@@ -258,6 +349,8 @@ export const BACKEND_FIELD_UNSUPPORTED = 'backend_field_unsupported';
 /** D-45: the table_lookup stage detail when a narrowing filter makes it stand down. */
 export const TABLE_LOOKUP_NARROWED = 'narrowing_filters';
 export const TABLE_LIST_ID = 'table:0';
+/** Phase 6 D-08: the hard cap of searches when a caller gives variant filters without the layer's max_searches. */
+const MAX_SEARCHES_FALLBACK = 8;
 /** D-31: fixed codes of the identifier_resolve and search stage details. */
 export const IDENTIFIER_FILTER_FALLBACK = 'identifier_filter_fallback';
 export const IDENTIFIER_RESOLVE_FAILED = 'identifier_resolve_failed';
@@ -272,6 +365,7 @@ export function backendAttributes(selection: RetrievalBackendSelection): Record<
   return {
     backend: selection.backend,
     tenant_validation_dropped: selection.tenantValidationDropped,
+    ...(selection.sourceRecheck ? { stale_index_drop: selection.sourceRecheck.dropped } : {}),
     ...(selection.fallbackReason ? { fallback_reason: selection.fallbackReason } : {}),
   };
 }
@@ -279,23 +373,33 @@ export function backendAttributes(selection: RetrievalBackendSelection): Record<
 export const LEXICAL_SCORING_BM25 = 'lexical_scoring_bm25';
 export const LEXICAL_STATS_UNAVAILABLE = 'lexical_stats_unavailable';
 export const LEXICAL_BM25_FAILED = 'lexical_bm25_failed';
+export const LEXICAL_DF_CLUSTER = 'lexical_df_cluster';
+export const LEXICAL_DF_CLUSTER_UNAVAILABLE = 'lexical_df_cluster_unavailable';
 
 /** D-28: the request field every backend.search call of a request carries while bm25 is the effective mode; empty for ts_rank_cd. */
 export function lexicalScoringArg(config: RagConfig): { lexicalScoring?: LexicalScoringRequest } {
   const scoring = config.v2.lexicalScoring;
-  return scoring.mode === 'bm25' ? { lexicalScoring: { mode: 'bm25', k1: scoring.k1, b: scoring.b } } : {};
+  if (scoring.mode !== 'bm25') return {};
+  // D-49: dfMode only for an effective cluster mode, so a raw request is today's request.
+  return { lexicalScoring: { mode: 'bm25', k1: scoring.k1, b: scoring.b, ...(scoring.dfMode === 'cluster' ? { dfMode: 'cluster' as const } : {}) } };
 }
 
 /**
  * The backend as seen by every leg of one request under bm25: each search request gains lexicalScoring (k1 and b from server config
  * only) and the outcome each call reports is collected. searchTranslations and every other member are the backend's own (D-21).
  */
-function withLexicalScoring(backend: RetrievalBackend, scoring: LexicalScoringRequest, outcomes: LexicalScoringOutcome[]): RetrievalBackend {
+function withLexicalScoring(
+  backend: RetrievalBackend,
+  scoring: LexicalScoringRequest,
+  outcomes: LexicalScoringOutcome[],
+  dfOutcomes: LexicalDfOutcome[],
+): RetrievalBackend {
   const wrapped = Object.create(backend) as RetrievalBackend;
   Object.defineProperty(wrapped, 'search', {
     value: async (req: Parameters<RetrievalBackend['search']>[0]) => {
       const legs = await backend.search({ ...req, lexicalScoring: scoring });
       if (legs.meta?.lexicalScoring) outcomes.push(legs.meta.lexicalScoring);
+      if (legs.meta?.lexicalDfMode) dfOutcomes.push(legs.meta.lexicalDfMode);
       return legs;
     },
   });
@@ -307,6 +411,13 @@ function lexicalScoringCode(outcomes: readonly LexicalScoringOutcome[]): string 
   if (outcomes.includes('bm25_failed')) return LEXICAL_BM25_FAILED;
   if (outcomes.includes('stats_unavailable')) return LEXICAL_STATS_UNAVAILABLE;
   if (outcomes.includes('bm25')) return LEXICAL_SCORING_BM25;
+  return undefined;
+}
+
+/** D-49: one DF code per request, the worst of the BM25-served calls; none when no call asked for cluster or BM25 served none. */
+function lexicalDfCode(outcomes: readonly LexicalDfOutcome[]): string | undefined {
+  if (outcomes.includes('cluster_unavailable')) return LEXICAL_DF_CLUSTER_UNAVAILABLE;
+  if (outcomes.includes('cluster')) return LEXICAL_DF_CLUSTER;
   return undefined;
 }
 
@@ -395,6 +506,7 @@ async function lookupRankedList(
   rows: LookupRow[],
   legsByVariant: BackendLegs[],
   signal: AbortSignal,
+  access: ScopeAccessFilter,
 ): Promise<RankedList | null> {
   if (rows.length === 0) return null;
   const known = legHitsByChunkId(legsByVariant);
@@ -422,7 +534,7 @@ async function lookupRankedList(
         similarity: 1,
         metadata: row.metadata,
       })),
-      { adminClient, signal },
+      { adminClient, signal, access },
     );
     for (let index = 0; index < rows.length; index++) {
       const row = rows[index]!;
@@ -483,6 +595,28 @@ function withStandaloneSimilarity(
   return fused.map((row) => ({ ...row, standaloneSimilarity: similarity.get(row.hit.chunkId) ?? 0 }));
 }
 
+/**
+ * Phase 6 D-06 revision 1: each fused hit's largest dense similarity among the variants of kind translated, from those variants'
+ * own dense legs only; no other variant or list feeds it. Rows no translated dense leg found are returned unchanged.
+ */
+export function withTranslatedSimilarity(fused: FusedHit[], variants: readonly QueryVariant[], legsByVariant: BackendLegs[]): FusedHit[] {
+  const best = new Map<string, number>();
+  variants.forEach((variant, index) => {
+    if (variant.kind !== 'translated') return;
+    for (const hit of legsByVariant[index]?.dense ?? []) {
+      const similarity = hit.similarity;
+      if (typeof similarity !== 'number' || !Number.isFinite(similarity)) continue;
+      const known = best.get(hit.chunkId);
+      if (known === undefined || similarity > known) best.set(hit.chunkId, similarity);
+    }
+  });
+  if (best.size === 0) return fused;
+  return fused.map((row) => {
+    const translatedSimilarity = best.get(row.hit.chunkId);
+    return translatedSimilarity === undefined ? row : { ...row, translatedSimilarity };
+  });
+}
+
 export interface DelegatedFusion {
   handle: RetrievalPortHandle;
   order: string[];
@@ -525,7 +659,12 @@ function sliceCap(fused: FusedHit[], cap: number): DedupeResult {
 
 export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchStagesOutput> {
   const { input, scope, config, profile, params, embedding, signal, collector, stageOverrides } = ctx;
-  const variants = ctx.variants ?? [{ text: input.query, language: null, kind: 'original' as const }];
+  // P-35: a sub-question's version scope counts only where the request's own would (RAG_VERSION_SCOPE, never voice; embed needs its switch).
+  const variants = (ctx.variants ?? [{ text: input.query, language: null, kind: 'original' as const }]).map((variant: QueryVariant): QueryVariant => {
+    if (variant.versionScope === undefined || !effectiveVersionScope(config, profile, variant.versionScope, input.channel).ignored) return variant;
+    const { versionScope: _ignored, ...rest } = variant;
+    return rest;
+  });
   const spec = (name: StageName, onFail: StageSpec['onFail']) => stageSpec(config, profile, name, onFail, stageOverrides);
   const pool = params.candidate_pool_size;
   const filters = ctx.filters ?? buildFilters(input);
@@ -533,6 +672,15 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   const versions = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel);
   const historyScope = versions.scope === 'current' ? undefined : versions.scope;
   const versionScopeArg = historyScope ? { versionScope: historyScope } : {};
+  const variantHistoryScope = variants
+    .map((variant) => variant.versionScope)
+    .find((scope): scope is Exclude<VersionScope, 'current'> => scope !== undefined && scope !== 'current');
+  // Any leg reading superseded versions: the request's own scope, else the first sub-question's (route, trace code, context labels).
+  const anyHistoryScope = historyScope ?? variantHistoryScope;
+  const scopeForVariant = (variant: QueryVariant): { versionScope?: VersionScope } => {
+    const scope = variant.versionScope ?? historyScope;
+    return scope !== undefined && scope !== 'current' ? { versionScope: scope } : {};
+  };
   const access = ctx.access ?? scopeAccessFilter(scope);
   // D-18, D-34: the terminology variant's dense list weighs dense_weight × the dense leg weight in force, read at run time.
   const terminologyDenseWeight = ctx.terminologyDenseWeight ?? terminologyParams().dense_weight;
@@ -553,19 +701,20 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   const attributeActive = attributes !== null && (attributes.softIds.length > 0 || fallbackFilters !== null);
   const scoring = lexicalScoringArg(config).lexicalScoring;
   const scoringOutcomes: LexicalScoringOutcome[] = [];
-  const scoringCode = (): string | undefined => (scoring ? lexicalScoringCode(scoringOutcomes) : undefined);
+  const dfOutcomes: LexicalDfOutcome[] = [];
+  const scoringCode = (): string | undefined => (scoring ? joinDetail([lexicalScoringCode(scoringOutcomes), lexicalDfCode(dfOutcomes)]) : undefined);
   type SoftOutcome = { legs: BackendLegs | null; failed: boolean };
   // D-11, D-24: one backend per request; every variant, binding, translation, term and soft call goes through it.
   const resolved = resolveRetrievalBackend(profile, config, stageOverrides?.retrievalOverrides);
 
-  // D-31: with found identifiers every leg is first filtered to chunks carrying one; an empty filtered search reruns once without it.
+  // D-31: with found identifiers every leg is first filtered to documents carrying one (D-59); an empty filtered search reruns once without it.
   const runLegs = async (identifiersNorm: string[] | undefined, legCodes: readonly string[]) => {
     const identifierArg = identifiersNorm ? { identifiersNorm } : {};
     const route =
-      historyScope || identifiersNorm
-        ? backendForRequest({ ...(historyScope ? { versionScope: historyScope } : {}), ...identifierArg }, resolved.backend)
+      anyHistoryScope || identifiersNorm
+        ? backendForRequest({ ...(anyHistoryScope ? { versionScope: anyHistoryScope } : {}), ...identifierArg }, resolved.backend)
         : { backend: resolved.backend };
-    const backend = scoring ? withLexicalScoring(route.backend, scoring, scoringOutcomes) : route.backend;
+    const backend = scoring ? withLexicalScoring(route.backend, scoring, scoringOutcomes, dfOutcomes) : route.backend;
     const selection = (): RetrievalBackendSelection =>
       route.backend === resolved.backend
         ? resolved.selection()
@@ -573,15 +722,16 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     const externalChoice = resolved.choice !== 'pgvector';
     const versionCodes = [
       versions.ignored ? VERSIONS_IGNORED : undefined,
-      historyScope ? SUPERSEDED_DENSE_UNAVAILABLE : undefined,
+      anyHistoryScope ? SUPERSEDED_DENSE_UNAVAILABLE : undefined,
       route.reason === 'backend_field_unsupported' ? BACKEND_FIELD_UNSUPPORTED : undefined,
       ...legCodes,
+      ctx.rolloutDetail,
     ];
     const versionDegraded = route.reason === 'backend_field_unsupported';
     const lexicalEnabled = config.v2.lexicalSearch;
     const verdict = getV2StartupVerdict();
     const icuSkipLexical = lexicalEnabled && !verdict.icuAvailable;
-    const chunkingOverride = evalChunkingOverride(profile, stageOverrides?.retrievalOverrides);
+    const chunkingOverride = requestChunkingOverride(profile, stageOverrides?.retrievalOverrides, ctx.rolloutChunkingOverride);
     const bindings = ctx.bindings && hasBindingWork(ctx.bindings.plan) ? ctx.bindings : null;
     const searchSpec = spec('search', 'throw');
     const bindingTimeoutMs = Math.max(
@@ -681,6 +831,10 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
       }
     };
 
+    // D-08, P-10: retries left within max_searches after the variants; term:0 keeps its own accounting but its call takes a place.
+    const retryBudget = (): number =>
+      Math.max(0, (ctx.maxSearches ?? MAX_SEARCHES_FALLBACK) - variants.length - (termTokens.length > 0 ? 1 : 0));
+
     const runDelegatedSearch = async (stageSignal: AbortSignal, delegate: SearchDelegate, roundFilters: RetrievalFilters) => {
       const domainPending = runDomainLegs(stageSignal, roundFilters);
       const translationPending = runTranslations(stageSignal, roundFilters);
@@ -705,6 +859,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
         terminologyDenseWeight,
         ...lexicalOptionsArg,
         access,
+        filterRetryBudget: retryBudget(),
       });
       let order: unknown;
       try {
@@ -735,6 +890,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
         soft,
         delegated: { handle, order: order as string[] } as DelegatedFusion | null,
         lexicalDetail: await lexicalDetail(),
+        filterRetries: handle.filterRetries(),
       };
     };
 
@@ -746,30 +902,66 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
       const translationPending = runTranslations(stageSignal, roundFilters);
       const softPending = runSoftLeg(stageSignal, roundFilters);
       softPending.catch(() => undefined);
-      const [term, ...legsByVariant] = await Promise.all([
+      // D-21, P-29: only the first round's unfiltered original may take the speculative legs, and only on an equal request.
+      const speculativeIndex =
+        ctx.speculative && roundFilters === filters && !identifiersNorm && !anyHistoryScope && !scoring && route.backend === resolved.backend && !externalChoice
+          ? variants.findIndex((variant) => variant.kind === 'original')
+          : -1;
+      const searchVariant = (variant: QueryVariant, index: number, variantFilters: RetrievalFilters, own = true) => {
+        const request = variantSearchRequest({
+          scope,
+          variant,
+          embedding: ctx.variantEmbeddings?.[index] ?? embedding,
+          filters: variantFilters,
+          pool,
+          lexicalEnabled: lexicalEnabled && verdict.icuAvailable,
+          signal: stageSignal,
+          chunkingProfileOverride: chunkingOverride,
+          // P-35: the variant's own version scope; a retry searches the shared filters and the shared scope, never wider.
+          ...(own ? scopeForVariant(variant) : versionScopeArg),
+          ...identifierArg,
+          ...lexicalOptionsArg,
+          access,
+        });
+        if (ctx.speculative && own && index === speculativeIndex && variantFilters === roundFilters) {
+          return ctx.speculative.take(request).then((legs) => legs ?? backend.search(request));
+        }
+        return backend.search(request);
+      };
+      // D-08: a filtered sub-question searches its narrowed filter; every other variant the round's shared filters, unchanged.
+      const variantFilters = variants.map((variant) => applyVariantFilters(roundFilters, variant));
+      const [term, ...legsByVariant] = (await Promise.all([
         runTermLeg(stageSignal, roundFilters),
-        ...variants.map(async (variant, index) => {
-          const legs = await backend.search(
-            variantSearchRequest({
-              scope,
-              variant,
-              embedding: ctx.variantEmbeddings?.[index] ?? embedding,
-              filters: roundFilters,
-              pool,
-              lexicalEnabled: lexicalEnabled && verdict.icuAvailable,
-              signal: stageSignal,
-              chunkingProfileOverride: chunkingOverride,
-              ...versionScopeArg,
-              ...identifierArg,
-              ...lexicalOptionsArg,
-              access,
-            }),
-          );
-          denseTotal += legs.dense.length;
-          lexicalTotal += legs.lexical.length;
-          return legs;
-        }),
-      ]) as [RankedHit[] | null, ...BackendLegs[]];
+        ...variants.map((variant, index) => searchVariant(variant, index, variantFilters[index]!)),
+      ])) as [RankedHit[] | null, ...BackendLegs[]];
+      // D-08, P-10: an empty filtered search is retried once with the shared filters, in variant order, while the searches stay
+      // within max_searches; term:0 keeps its own accounting but its call leaves no room above the cap.
+      const filterRetries: VariantFilterRetry[] = [];
+      let budget = retryBudget();
+      const retries: Array<Promise<void>> = [];
+      variants.forEach((variant, index) => {
+        if (variantFilters[index] === roundFilters) return;
+        const entry: VariantFilterRetry = { subQuestionIndex: variant.subQuestionIndex ?? index, retried: false, retrySkippedCap: false };
+        filterRetries.push(entry);
+        const first = legsByVariant[index]!;
+        if (first.dense.length + first.lexical.length > 0) return;
+        if (budget <= 0) {
+          entry.retrySkippedCap = true;
+          return;
+        }
+        budget -= 1;
+        entry.retried = true;
+        retries.push(
+          searchVariant(variant, index, roundFilters, false).then((legs) => {
+            legsByVariant[index] = legs;
+          }),
+        );
+      });
+      await Promise.all(retries);
+      for (const legs of legsByVariant) {
+        denseTotal += legs.dense.length;
+        lexicalTotal += legs.lexical.length;
+      }
       const domain = await domainPending;
       const translation = await translationPending;
       const soft = await softPending;
@@ -783,6 +975,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
         soft,
         delegated: null as DelegatedFusion | null,
         lexicalDetail: await lexicalDetail(),
+        filterRetries,
       };
     };
 
@@ -853,6 +1046,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     let termHits: RankedHit[] | null = null;
     let softLegs: BackendLegs | null = null;
     let appliedFilters: RetrievalFilters = filters;
+    let filterRetries: VariantFilterRetry[] = [];
     if (icuSkipLexical) {
       const startedAt = collector.now();
       let searched: SearchResult;
@@ -877,6 +1071,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
       termHits = searched.term;
       softLegs = searched.soft?.legs ?? null;
       appliedFilters = searched.appliedFilters;
+      filterRetries = searched.filterRetries;
       collector.record({
         name: 'search',
         status: 'degraded',
@@ -927,6 +1122,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
       termHits = searched.term;
       softLegs = searched.soft?.legs ?? null;
       appliedFilters = searched.appliedFilters;
+      filterRetries = searched.filterRetries;
     }
     // Mapped to source chunks before fusion; a chunk the original legs also found keeps the original hit (D-30).
     // D-31: translation hits cannot be filtered in SQL; while filtered only chunks the filtered legs also found are kept.
@@ -949,6 +1145,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
           exactIdStage(input.query, scope, {
             client: requireAdminSearchClient(getRagDeps()),
             signal: stageSignal,
+            access,
             limit: pool,
             ...versionScopeArg,
             ...identifierArg,
@@ -961,7 +1158,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
         },
       );
       if (!exact.skipped && exact.value.rows.length > 0) {
-        exactList = await lookupRankedList('exact_id', params.leg_weights?.exact_id ?? 1, exact.value.rows, searchValue, signal);
+        exactList = await lookupRankedList('exact_id', params.leg_weights?.exact_id ?? 1, exact.value.rows, searchValue, signal, access);
       }
     }
 
@@ -986,6 +1183,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
               signal: stageSignal,
               ...versionScopeArg,
               ...identifierArg,
+              access,
             }),
           collector,
           {
@@ -996,7 +1194,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
         );
         if (!table.skipped && table.value.rows.length > 0) {
           const listed = tableListRows(table.value.rows);
-          tableList = await lookupRankedList(TABLE_LIST_ID, tuning.weight, listed.rows, searchValue, signal);
+          tableList = await lookupRankedList(TABLE_LIST_ID, tuning.weight, listed.rows, searchValue, signal, access);
           if (tableList) tableRows = listed.attachments;
         }
       }
@@ -1010,7 +1208,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
       (exactList?.hits.length ?? 0) +
       (tableList?.hits.length ?? 0) +
       (softLegs ? softLegs.dense.length + softLegs.lexical.length : 0);
-    return { searchValue, domainLists, translationLists, delegated, termHits, exactList, tableList, tableRows, softLegs, found };
+    return { searchValue, domainLists, translationLists, delegated, termHits, exactList, tableList, tableRows, softLegs, found, filterRetries, selection };
   };
 
   let legs = await runLegs(filterIdentifiers, []);
@@ -1019,7 +1217,8 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     fallback = true;
     legs = await runLegs(undefined, [IDENTIFIER_FILTER_FALLBACK]);
   }
-  const { searchValue, domainLists, translationLists, delegated, termHits, exactList, tableList, tableRows, softLegs } = legs;
+  const { searchValue, domainLists, translationLists, delegated, termHits, exactList, tableList, tableRows, softLegs, filterRetries } = legs;
+  const served = legs.selection();
 
   // D-16: weight = expansion_weight × the lexical leg weight in force, so the list stays a fraction of the lexical leg.
   const termList: RankedList | null =
@@ -1065,7 +1264,10 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
         if (!ctx.trackStandalone) return fusedHits;
         const anchorOrder = standaloneAnchorOrder(variants, searchValue, params);
         const anchored = anchorOrder ? anchorToStandalone(fusedHits, anchorOrder) : fusedHits;
-        return withStandaloneSimilarity(anchored, variants, searchValue, softLegs?.dense ?? []);
+        const standaloneRows = withStandaloneSimilarity(anchored, variants, searchValue, softLegs?.dense ?? []);
+        return ctx.trackTranslated && config.v2.refusalFloorTranslated
+          ? withTranslatedSimilarity(standaloneRows, variants, searchValue)
+          : standaloneRows;
       },
       collector,
       // A framework delegate's fusion is marked in the trace; the native fuse record is unchanged.
@@ -1097,12 +1299,38 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
 
   const capped = deduped.skipped ? reserve(sliceCap(fused, params.rerank_input_cap)) : deduped.value;
 
+  // RET-05: on Weaviate and Qdrant the backend's re-validation was the recheck (forced, one query); its drops start a bounded repair
+  // after the response. A pgvector-served request follows RAG_SOURCE_RECHECK.
+  const decision = sourceRecheckDecision(served.backend, config.sourceRecheck);
+  const externalRecheck = decision.run && decision.forced ? served.sourceRecheck : undefined;
+  if (isExternalBackendId(resolved.choice)) {
+    const stale = resolved.staleChunkIds();
+    if (stale.length > 0) scheduleStaleRepair({ target: resolved.choice, scope, chunkIds: stale });
+  }
+
+  // D-19, D-38: an index row that missed a delete never reaches rerank; a failed recheck keeps the candidates and degrades the result.
+  const recheck = decision.run && !externalRecheck
+    ? await runSourceRecheckStage({
+        spec: spec('source_recheck', 'skip'),
+        signal,
+        collector,
+        scope,
+        client: () => requireAdminSearchClient(getRagDeps()),
+        items: capped.hits,
+        chunkIdOf: (row) => row.hit.chunkId,
+      })
+    : null;
+
   return {
-    fusedHits: capped.hits,
+    fusedHits: recheck ? recheck.items : capped.hits,
     dedupeCounts: capped.counts,
-    versionScope: versions.scope,
+    ...(externalRecheck ? { sourceRecheck: externalRecheck } : recheck?.marker ? { sourceRecheck: recheck.marker } : {}),
+    versionScope: anyHistoryScope ?? versions.scope,
     ...(tableRows ? { tableRows } : {}),
     ...(identifiers ? { identifiers: { ...identifiers, filtered: filterIdentifiers !== undefined && !fallback, fallback } } : {}),
+    // P-10: plan variants (history fallback included) and filter retries; term:0 and translation legs keep their own caps.
+    ...(ctx.maxSearches !== undefined ? { searchesCounted: variants.length + filterRetries.filter((entry) => entry.retried).length } : {}),
+    ...(filterRetries.length > 0 ? { filterRetries } : {}),
   };
 }
 
@@ -1128,15 +1356,15 @@ async function runIdentifierResolve(ctx: SearchStagesInput): Promise<ResolvedIde
       const { expressions } = await loadTenantIdentifierPatterns(scope, { signal: stageSignal });
       try {
         const client = requireAdminSearchClient(getRagDeps());
-        const exact = await resolveQueryIdentifiers(scope, input.query, expressions, { client, signal: stageSignal });
-        const lookalikes = exact.missing.length > 0 ? await digitLookalikeMatches(scope, exact.missing, { client, signal: stageSignal }) : new Map<string, string>();
+        const exact = await resolveQueryIdentifiers(scope, input.query, expressions, { client, signal: stageSignal, access: ctx.access });
+        const lookalikes = exact.missing.length > 0 ? await digitLookalikeMatches(scope, exact.missing, { client, signal: stageSignal, access: ctx.access }) : new Map<string, string>();
         const resolved: QueryIdentifiers = {
           asked: exact.asked,
           found: [...new Set([...exact.found, ...lookalikes.values()])],
           missing: exact.missing.filter((norm) => !lookalikes.has(norm)),
         };
         const notFound = resolved.asked.length > 0 && resolved.found.length === 0;
-        const suggestions = notFound ? await identifierSuggestions(scope, resolved.missing, { client, signal: stageSignal }) : [];
+        const suggestions = notFound ? await identifierSuggestions(scope, resolved.missing, { client, signal: stageSignal, access: ctx.access }) : [];
         return { ok: true, resolved, patterns: expressions, suggestions };
       } catch (error) {
         if (stageSignal.aborted) throw error;

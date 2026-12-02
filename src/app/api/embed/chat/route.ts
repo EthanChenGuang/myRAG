@@ -1,15 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { guardEmptyReply } from '@/lib/chat/empty-reply';
 import { env } from '@/lib/env';
 import { checkRateLimit, getRateLimitIdentifier } from '@/lib/embed-rate-limit';
 import { createUIMessageStream, createUIMessageStreamResponse, streamText, type ModelMessage } from 'ai';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { z } from 'zod/v3';
 import { appendHistoryNotEvidence, historyNotEvidenceEnabled } from '@/lib/chat/history-not-evidence';
+import { AUTO_MODEL_ID } from '@/lib/chat/auto-model';
 import { classifyQuery } from '@/lib/query-classifier';
 import {
   buildHistoryWindow,
   cacheSourcesFromResult,
   createEnhancedRAGPrompt,
+  answerStructureFor,
+  answerStructureStage,
+  decomposedAnswerFor,
+  isOutOfScopeResult,
+  scopeGateNoticeFor,
   hashSystemPromptTemplate,
   isCacheHitResult,
   isSemanticCacheActive,
@@ -30,6 +37,7 @@ import {
   isSmallTalkResult,
   isV2Pipeline,
   createAnswerTurn,
+  emptyReplyText,
   kbUnavailableLanguage,
   kbUnavailableText,
   readAnswerConfig,
@@ -38,16 +46,53 @@ import {
   linkUsageInstructions,
   mintEmbedFeedbackToken,
   parseRetrievalFilters,
+  requestsCurrentVersions,
   resolveScopesFilter,
   ScopeFilterError,
+  AttributeFilterError,
+  checkExplicitAttributeFilter,
   readFeedbackLoopConfig,
   resolveEmbedScope,
+  bodyNamesAccessGroups,
+  embedAccessGroup,
+  resolveAccessScope,
   runRetrieval,
   scopeKey,
   type LogContext,
   type RetrievalFilterInput,
   type RetrievalResult,
   type TraceCollector,
+  createCitationLabeler,
+  createCalcCheckSink,
+  createCalcTraceHolder,
+  mayOfferCalc,
+  scheduleCalcReviewEnqueue,
+  shouldOfferCalcTool,
+  type CalcCheckSink,
+  answerReserveTokens,
+  assertQuestionLast,
+  currentDocumentTokenTarget,
+  decideOutputCap,
+  finalizePromptBudget,
+  modelContextLength,
+  modelFamily,
+  OPENROUTER_COMPRESSION_OFF,
+  planPromptBudget,
+  PROMPT_BUDGET_EXCEEDED,
+  promptTooLongText,
+  type BudgetMessage,
+  type PromptBudgetPlan,
+  countTokens,
+  currentModelRoutingConfig,
+  effectiveQueryParams,
+  initialModelRoute,
+  resolveRequestedModel,
+  routeModel,
+  type ModelRouteTrace,
+  type RequestedModelResolution,
+  calcBlocksFromRetrieval,
+  calcFallbackLanguages,
+  calcReviewIds,
 } from '@/lib/rag';
 
 // Use Node.js runtime instead of Edge
@@ -83,6 +128,7 @@ const embedChatSchema = z.object({
 const embedTimeZoneSchema = z.string().max(64).optional();
 
 const FALLBACK_EMBED_MODEL = 'openai/gpt-4o-mini';
+const EMBED_MAX_OUTPUT_TOKENS = 2000;
 
 function defaultEmbedModel(): string {
   return process.env.NEXT_PUBLIC_EMBED_MODEL || env.NEXT_PUBLIC_EMBED_MODEL || FALLBACK_EMBED_MODEL;
@@ -107,6 +153,18 @@ function allowedEmbedModels(): Set<string> {
 function resolveEmbedModel(requested: string | undefined): string {
   if (requested && allowedEmbedModels().has(requested)) return requested;
   return defaultEmbedModel();
+}
+
+/**
+ * Phase 6.2 D-19: an Auto selection resolved once, against the server's routing ids; an id outside the embed allowlist falls
+ * back to the default embed model and is not routed (T-06.2-79). Null for every other request, which keeps resolveEmbedModel.
+ */
+function resolveEmbedAutoModel(requested: string | undefined): RequestedModelResolution | null {
+  if (requested !== AUTO_MODEL_ID) return null;
+  const resolution = resolveRequestedModel(requested, currentModelRoutingConfig());
+  return allowedEmbedModels().has(resolution.modelId)
+    ? resolution
+    : { modelId: defaultEmbedModel(), selection: 'auto', routable: false };
 }
 
 // Helper function to create a proper AI message for errors (same as main chat API)
@@ -166,6 +224,46 @@ function knowledgeBaseUnavailableResponse(request: NextRequest, answerTurn: Answ
     },
   });
   return createUIMessageStreamResponse({ stream: timeFirstText(stream, collector ?? null), headers: CORS_HEADERS });
+}
+
+/** Phase 5.2.1 D-84: the structured prompt_budget_exceeded error, in-band in embed's existing error rendering; never a partial prompt. */
+function promptBudgetExceededResponse(request: NextRequest, answerTurn: AnswerTurn, collector?: TraceCollector | null) {
+  const errorText = promptTooLongText(answerTurn.answerLanguage, preferredLanguage(request));
+  console.warn('[Prompt Budget]', { code: PROMPT_BUDGET_EXCEEDED, channel: 'embed' });
+  const stream = createUIMessageStream({
+    execute: async ({ writer }) => {
+      writer.write({ type: 'error', errorText });
+    },
+  });
+  return createUIMessageStreamResponse({ stream: timeFirstText(stream, collector ?? null), headers: CORS_HEADERS });
+}
+
+/** D-86: the prompt-budget summary as a span on the request trace, token counts and flags only. */
+function recordPromptBudgetSpan(
+  collector: TraceCollector,
+  trace: PromptBudgetPlan['trace'],
+  action: string,
+  startedAt: number,
+): void {
+  collector.record({
+    name: 'prompt_budget',
+    status: trace.status === 'ok' ? 'ok' : 'error',
+    startedAt,
+    endedAt: collector.now(),
+    counts: {
+      ...trace.parts,
+      estimated_raw_total: trace.estimated_raw_total,
+      dropped_history_turns: trace.dropped_history_turns,
+      dropped_documents: trace.dropped_documents,
+    },
+    attributes: {
+      window: trace.window,
+      window_source: trace.window_source,
+      near_limit: trace.near_limit,
+      overflow_mode: trace.overflow_mode,
+      action,
+    },
+  });
 }
 
 /** D-25: observes the first answer text delta for the turn's collector; without one the stream is returned as is. */
@@ -299,11 +397,14 @@ export async function POST(request: NextRequest) {
 
     // The workspace check reads the raw body because schema parsing strips unknown keys
     const body = await request.json();
+    // D-06: groups never come from the body; a claim is ignored and logged once per request
+    if (bodyNamesAccessGroups(body)) console.warn('[RAG Access] body_group_claim_ignored', { route: 'embed' });
     console.log('EMBED API: Request body:', { messagesCount: body?.messages?.length, model: body?.model });
     const answerTurn = embedAnswerTurn(body, request);
 
     // Only the v2 pipeline reads this field; under legacy the body is handled exactly as before
     let retrievalFilters: RetrievalFilterInput | undefined;
+    let callerVersionsCurrent = false;
     if (isV2Pipeline()) {
       const filtersParsed = parseRetrievalFilters(body?.retrievalFilters);
       if (!filtersParsed.ok) {
@@ -313,6 +414,7 @@ export async function POST(request: NextRequest) {
         );
       }
       retrievalFilters = filtersParsed.filters;
+      callerVersionsCurrent = requestsCurrentVersions(body?.retrievalFilters);
     }
 
     const queryLayerOn = isQueryLayerEnabled();
@@ -344,6 +446,14 @@ export async function POST(request: NextRequest) {
       console.error('[Document Search] Embed knowledge base unavailable:', { status: embedScope.status, reason: embedScope.reason });
       return knowledgeBaseUnavailableResponse(request, answerTurn);
     }
+    // D-07: visitors get keys all unless RAG_EMBED_ACCESS_GROUP names an existing group of the embed tenant. A refusal keeps the scope
+    // unresolved, so retrieval fails closed with status error and the unavailable response below applies (D-10).
+    const embedAccess = await resolveAccessScope({
+      scope: embedScope.scope,
+      identity: { kind: 'embed', groupKey: embedAccessGroup() },
+      signal: request.signal,
+    });
+    const ragScope = embedAccess.ok ? embedAccess.scope : embedScope.scope;
 
     const streamHeaders = (): Record<string, string> => ({
       'Content-Type': 'text/plain; charset=utf-8',
@@ -379,13 +489,80 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // 03.3 G4: an explicit attributes key the embed tenant does not define answers a structured 400
+    if (retrievalFilters?.attributes) {
+      try {
+        await checkExplicitAttributeFilter(embedScope.scope, retrievalFilters.attributes, { signal: request.signal });
+      } catch (error) {
+        if (!(error instanceof AttributeFilterError)) throw error;
+        return NextResponse.json(
+          { success: false, error: error.code, details: error.details },
+          { status: error.status, headers: CORS_HEADERS }
+        );
+      }
+    }
+
     const parsed = embedChatSchema.parse(body);
     const messages = parsed.messages.filter(message => message.role !== 'system');
-    const model = resolveEmbedModel(parsed.model);
+    const modelSelection = resolveEmbedAutoModel(parsed.model);
+    const modelRouting = modelSelection ? currentModelRoutingConfig() : null;
+    let modelRoute: ModelRouteTrace | null = modelSelection && modelRouting ? initialModelRoute(modelSelection, modelRouting) : null;
+    let model = modelSelection?.modelId ?? resolveEmbedModel(parsed.model);
 
     const userMessages = messages.filter(m => m.role === 'user');
     const lastUserMessage = userMessages[userMessages.length - 1];
     const queryText = lastUserMessage?.content || '';
+
+    // Phase 5.2.1 D-65, D-66, D-72: embed offers no tools; a turn that may get the calculation labels its blocks for the trailing block
+    const calcMayBeOffered =
+      answerTurn.config.calcTool && queryText.trim().length > 0 && mayOfferCalc(queryText, answerTurn.answerLanguage);
+    const calcLabeler = calcMayBeOffered ? createCitationLabeler() : undefined;
+
+    // Phase 5.2.1 D-79, D-80, D-82: one plan before retrieval; embed always truncates (D-85: refine is chat only)
+    const budgetOn = answerTurn.config.promptBudget && queryText.trim().length > 0;
+    const budgetStartedAt = Date.now();
+    const budgetHistory: BudgetMessage[] = budgetOn
+      ? messages.slice(0, messages.lastIndexOf(lastUserMessage)).map((message) => ({ role: message.role, content: message.content }))
+      : [];
+    const budgetSystem = budgetOn ? createEnhancedRAGPrompt(embedTemplate(), '', 'strict') : '';
+    const planBudget = (answerReserve: number, documentTarget: number): PromptBudgetPlan =>
+      planPromptBudget({
+        window: modelContextLength(model),
+        family: modelFamily(model),
+        parts: {
+          system: budgetSystem,
+          rules: answerTurn.composeSystemPrompt('', {
+            mode: 'balanced',
+            webSearchOffered: false,
+            ...(calcMayBeOffered ? { calculation: { mode: 'trailing_block' as const } } : {}),
+          }),
+          tools: '',
+          question: queryText,
+        },
+        history: budgetHistory,
+        answerReserve,
+        documentTarget,
+        ...(answerTurn.answerLanguage ? { answerLanguage: answerTurn.answerLanguage } : {}),
+        overflowMode: 'truncate',
+      });
+    // D-31, D-80: the reserve the Phase 5.2 cap gives on a knowledge turn; it is checked again once the cap is decided
+    const plannedReserve =
+      budgetOn && answerTurn.config.maxOutputTokens.kind !== 'off'
+        ? answerReserveTokens({
+            decision: decideOutputCap({
+              config: answerTurn.config,
+              mode: 'balanced',
+              knowledgeContext: true,
+              userMaxTokens: false,
+              reasoning: false,
+              approvalContinuation: false,
+              channel: 'embed',
+            }),
+            modelLimit: EMBED_MAX_OUTPUT_TOKENS,
+          })
+        : EMBED_MAX_OUTPUT_TOKENS;
+    let budgetPlan: PromptBudgetPlan | null = budgetOn ? planBudget(plannedReserve, currentDocumentTokenTarget()) : null;
+    if (budgetPlan?.status === 'exceeded') return promptBudgetExceededResponse(request, answerTurn);
 
     let context = '';
     let smallTalkTurn = false;
@@ -395,10 +572,12 @@ export async function POST(request: NextRequest) {
     if (queryText.trim().length > 0) {
       const isGPTModel = model.includes('gpt-4') || model.includes('o1') || model.includes('chatgpt');
       // D-09/D-16: one classification and a bounded history from the body, only while the query layer is on
+      const history = queryLayerOn ? buildHistoryWindow(messages) : undefined;
+      const classification = queryLayerOn ? classifyQuery(queryText) : undefined;
       const queryLayerInputs = queryLayerOn
         ? {
-            history: buildHistoryWindow(messages),
-            classification: classifyQuery(queryText),
+            history,
+            classification,
             ...(clientTimeZone ? { timeZone: clientTimeZone } : {}),
             ...queryTurnInputs({ messages, uiLanguage: parsed.language }),
           }
@@ -406,7 +585,11 @@ export async function POST(request: NextRequest) {
       // CACHE-01: passed only while the semantic cache can run; the pipeline derives the embed entry profile
       const cacheContext = isSemanticCacheActive()
         ? {
-            generatorModel: model || 'openai/gpt-4o-mini',
+            // F-8: a routable Auto turn's key part is the selection and both routing ids; the routed model is unknown at check time
+            generatorModel:
+              modelSelection?.routable && modelRouting
+                ? `auto|${modelRouting.fastModel}|${modelRouting.qualityModel}`
+                : model || 'openai/gpt-4o-mini',
             systemPromptHash: hashSystemPromptTemplate(embedTemplate()),
             webSearch: false,
             mcpTools: false,
@@ -415,7 +598,7 @@ export async function POST(request: NextRequest) {
         : undefined;
       const collector = createTraceCollector({ profile: 'embed', tenantKey: scopeKey(embedScope.scope) });
       const result = await runRetrieval({
-        scope: embedScope.scope,
+        scope: ragScope,
         query: queryText,
         profile: 'embed',
         channel: 'embed',
@@ -425,10 +608,13 @@ export async function POST(request: NextRequest) {
           isGPTModel,
           ragMode: 'balanced',
           webSearchEnabled: false,
+          ...(budgetPlan ? { documentTokenBudget: budgetPlan.packingBudget } : {}),
         },
         signal: request.signal,
         trace: collector,
         ...(retrievalFilters ? { retrievalFilters } : {}),
+        ...(callerVersionsCurrent ? { callerVersionsCurrent: true as const } : {}),
+        ...(calcLabeler ? { citationLabeler: calcLabeler } : {}),
         ...queryLayerInputs,
         ...(cacheContext ? { cacheContext } : {}),
       });
@@ -494,11 +680,51 @@ export async function POST(request: NextRequest) {
       smallTalkTurn = isSmallTalkResult(result);
       context = smallTalkTurn ? '' : result.context;
       answerLanguage = smallTalkTurn ? undefined : answerLanguageOptions(result);
+      // Phase 6.2 D-20: a routable Auto turn is routed after retrieval and before generation; the router never calls retrieval
+      if (modelSelection?.routable && modelRouting) {
+        const decision = routeModel({
+          query: queryText,
+          classification,
+          plan: result.queryPlan,
+          retrievalHit: !smallTalkTurn && result.kept.length > 0 && context.trim().length > 0,
+          contextTokens: countTokens(context),
+          params: effectiveQueryParams('embed'),
+          ids: modelRouting,
+        });
+        const allowed = allowedEmbedModels().has(decision.modelId);
+        if (allowed) model = decision.modelId;
+        modelRoute = allowed
+          ? { tier: decision.tier, rule: decision.rule, selection: 'auto' }
+          : { tier: 'quality', rule: 'invalid_routing_id', selection: 'auto' };
+        console.log('[Model Routing]', { tier: modelRoute.tier, rule: modelRoute.rule });
+      }
+      if (modelRoute) {
+        const routedAt = collector.now();
+        collector.record({ name: 'model_route', status: 'ok', startedAt: routedAt, endedAt: routedAt, attributes: { ...modelRoute } });
+      }
     } else {
       console.log('[Document Search] Embed request has no query text, skipping retrieval');
     }
 
     const systemPrompt = embedTemplate();
+
+    // D-70, D-72: offered on a knowledge turn whose question or blocks carry the signal; always the trailing block on embed
+    let calcOffered = false;
+    if (calcMayBeOffered && !smallTalkTurn && context.length > 0 && retrievalResult) {
+      const decision = shouldOfferCalcTool({
+        question: queryText,
+        blockTexts: (retrievalResult.blocks ?? []).filter((block) => !block.isImage).map((block) => block.text),
+        language: answerTurn.answerLanguage,
+      });
+      if (decision.offer) {
+        calcOffered = true;
+        console.log('[Calc]', { offered: true, mode: 'trailing_block', channel: 'embed', reason: decision.reason });
+      }
+    }
+    const calcHolder = calcOffered ? createCalcTraceHolder() : null;
+    // D-73: RAG_CALC_CHECK checks the answer at the end of a stream that offered the calculation
+    const calcCheckSink: CalcCheckSink | null = calcOffered && answerTurn.config.calcCheck ? createCalcCheckSink() : null;
+    const calcEvidenceBlocks = calcCheckSink ? (retrievalResult?.blocks ?? []).filter((block) => !block.isImage && block.alias) : [];
 
     // Phase 5.2 D-30: decided once before the composer; embed sends no own limit, no reasoning and no tool approval
     if (answerTurn.config.maxOutputTokens.kind !== 'off') {
@@ -521,26 +747,83 @@ export async function POST(request: NextRequest) {
 
     // Use the same logic as main chat: if context exists, use enhanced prompt
     // This enforces strict RAG-only behavior preventing answers outside knowledge base
-    const finalSystemPrompt = smallTalkTurn
+    // D-86: the composed answer-rule block, measured on its own by the prompt budget
+    let builtRules = '';
+    const composeWithRules = (prompt: string): string => {
+      const composed = answerTurn.composeSystemPrompt(prompt, {
+        mode: 'balanced',
+        webSearchOffered: false,
+        ...(calcOffered ? { calculation: { mode: 'trailing_block' as const } } : {}),
+      });
+      if (composed.startsWith(prompt)) builtRules = composed.slice(prompt.length);
+      return composed;
+    };
+    // Phase 6.2 D-26, P-05: embed answers in balanced mode, so an out_of_scope turn starts with the localized notice
+    const scopeNotice =
+      !smallTalkTurn && isOutOfScopeResult(retrievalResult)
+        ? scopeGateNoticeFor(retrievalResult?.queryPlan?.language ?? answerTurn.answerLanguage)
+        : null;
+    // Phase 6.2 D-11, D-12: the per-sub-question block of a decomposed turn; embed renders no citations
+    const decomposedAnswer = !smallTalkTurn && context.length > 0 ? decomposedAnswerFor(retrievalResult, { citationsActive: false }) : undefined;
+    const promptBeforeScopeRule = smallTalkTurn
       ? createEnhancedRAGPrompt(systemPrompt, '', 'bypass')
       : context.length > 0
         ? appendHistoryNotEvidence(
             // Phase 5.2 D-07, D-92: the strict wrapper stays; the answer rules follow the balanced retrieval mode
-            answerTurn.composeSystemPrompt(createEnhancedRAGPrompt(systemPrompt, context, 'strict', answerLanguage), {
-              mode: 'balanced',
-              webSearchOffered: false,
-            }),
+            composeWithRules(
+              createEnhancedRAGPrompt(
+                systemPrompt,
+                context,
+                'strict',
+                decomposedAnswer ? { ...(answerLanguage ?? {}), decomposedAnswer } : answerLanguage,
+              ),
+            ),
             historyNotEvidenceEnabled(env.RAG_HISTORY_NOT_EVIDENCE),
           )
         : systemPrompt.replace('{{context}}', context);
+    const finalSystemPrompt = scopeNotice ? `${promptBeforeScopeRule}\n\n${scopeNotice.rule}` : promptBeforeScopeRule;
 
     console.log('[EMBED RAG] Final system prompt preview (first 300 chars):', finalSystemPrompt.substring(0, 300));
     console.log('[EMBED RAG] Using enhanced RAG prompt:', context.length > 0);
 
-    const messagesForModel: ModelMessage[] = [
+    let messagesForModel: ModelMessage[] = [
       { role: 'system', content: finalSystemPrompt },
       ...messages.map((message): ModelMessage => ({ role: message.role, content: message.content })),
     ];
+
+    if (budgetPlan) {
+      const collector = pendingTrace?.collector ?? null;
+      // D-80: a cap that did not apply after retrieval leaves the fixed limit, so the plan is made again with it
+      const reserve = answerTurn.maxOutputTokens(EMBED_MAX_OUTPUT_TOKENS);
+      if (reserve > plannedReserve) {
+        budgetPlan = planBudget(reserve, 0);
+        if (budgetPlan.status === 'exceeded') {
+          if (collector) recordPromptBudgetSpan(collector, budgetPlan.trace, 'exceeded', budgetStartedAt);
+          finishPendingTrace();
+          return promptBudgetExceededResponse(request, answerTurn, collector);
+        }
+      }
+      const buildMessages = (kept: readonly BudgetMessage[]): ModelMessage[] => [
+        { role: 'system', content: finalSystemPrompt },
+        ...kept.map((message): ModelMessage => ({ role: message.role as 'user' | 'assistant', content: message.content as string })),
+        { role: 'user', content: queryText },
+      ];
+      const documents = smallTalkTurn ? '' : context;
+      let builtSystem = documents ? finalSystemPrompt.replace(documents, () => '') : finalSystemPrompt;
+      if (builtRules) builtSystem = builtSystem.replace(builtRules, () => '');
+      const finalized = finalizePromptBudget(budgetPlan, {
+        builtParts: { system: builtSystem, rules: builtRules, documents },
+        droppedDocuments: retrievalResult?.packing?.droppedDocuments ?? 0,
+      });
+      if (collector) recordPromptBudgetSpan(collector, finalized.trace, finalized.action, budgetStartedAt);
+      if (finalized.status === 'exceeded') {
+        finishPendingTrace();
+        return promptBudgetExceededResponse(request, answerTurn, collector);
+      }
+      // D-82: kept turns oldest-first trimmed, the question last
+      messagesForModel = buildMessages(finalized.keptHistory);
+      assertQuestionLast(messagesForModel as BudgetMessage[], queryText);
+    }
 
     // Stream the response using OpenRouter (SAME AS MAIN CHAT API)
     console.log('EMBED API: Calling streamText with model:', model);
@@ -580,7 +863,23 @@ export async function POST(request: NextRequest) {
         trace: () => timingCollector,
       };
       // Empty with every Phase 5.2 switch off, so no transform is passed (as today)
-      const answerTransforms = answerTurn.transforms([], { guard: guardSources });
+      const answerTransforms = answerTurn.transforms([], {
+        guard: guardSources,
+        // D-72: embed renders no citations, so the block markers the calculation needs are removed from the visible text
+        ...(calcHolder ? { calcBlock: { onTrace: calcHolder.recordBlock, stripMarkers: true } } : {}),
+        ...(calcHolder && calcCheckSink
+          ? {
+              calcCheck: {
+                holder: calcHolder,
+                blocks: calcBlocksFromRetrieval({ ...retrievalResult, blocks: calcEvidenceBlocks }),
+                fallbackLanguages: calcFallbackLanguages(),
+                question: queryText,
+                offered: true,
+                sink: calcCheckSink,
+              },
+            }
+          : {}),
+      });
       await awaitPreGenerationDelay();
       timingCollector?.markGenerationStart();
       const result = await streamText({
@@ -588,13 +887,55 @@ export async function POST(request: NextRequest) {
         messages: messagesForModel,
         temperature: 0.1, // Use same temperature as main chat
         // D-30: min(2000, cap) when the cap applies; 2000 otherwise
-        maxOutputTokens: answerTurn.maxOutputTokens(2000),
+        maxOutputTokens: answerTurn.maxOutputTokens(EMBED_MAX_OUTPUT_TOKENS),
+        // D-84, RESEARCH Pitfall B3: no provider-side truncation while the budget is on
+        ...(budgetPlan ? { providerOptions: { openrouter: { plugins: [{ ...OPENROUTER_COMPRESSION_OFF }] } } } : {}),
         ...(answerTransforms.length > 0 ? { experimental_transform: answerTransforms } : {}),
         // Don't include tools for embed API to keep it simple
         onFinish: (event) => {
           pendingTrace?.collector.setReviewContent({ answer: event.text ?? '' });
+          // Phase 6.2 D-12: report-only structure of a decomposed answer
+          if (pendingTrace && decomposedAnswer && event.finishReason !== 'error') {
+            const structure = answerStructureFor(decomposedAnswer, event.text ?? '', null);
+            pendingTrace.collector.record(answerStructureStage(structure, pendingTrace.collector.now()));
+          }
+          const calcRun = calcCheckSink?.result() ?? null;
+          if (calcRun && pendingTrace) {
+            // D-75, D-61: the calculation check as its own span, status counts and duration only
+            const traceCollector = pendingTrace.collector;
+            const endedAt = traceCollector.now();
+            const counts: Record<string, number> = { calc_checks: calcRun.checks.length };
+            for (const check of calcRun.checks) counts[`calc_${check.status}`] = (counts[`calc_${check.status}`] ?? 0) + 1;
+            traceCollector.record({
+              name: 'calc_check',
+              status: calcRun.checks.some((check) => check.reason === 'check_error') ? 'error' : 'ok',
+              startedAt: endedAt - calcRun.durationMs,
+              endedAt,
+              counts,
+              attributes: { duration_ms: calcRun.durationMs },
+            });
+          }
+          if (calcRun && calcRun.reviewReasons.length > 0) {
+            // D-55: embed has no answer record, so its calculation reasons go to the review queue directly
+            scheduleCalcReviewEnqueue({
+              tenantKey: scopeKey(embedScope.scope),
+              reasons: calcRun.reviewReasons,
+              ...calcReviewIds(calcEvidenceBlocks, calcHolder?.traces() ?? []),
+              traceId: pendingTrace?.collector.traceId ?? null,
+              ghost: false,
+            });
+          }
           const logOutcome = logContext ? pendingTrace?.result.logOutcome : undefined;
-          if (logOutcome) logOutcome.answerLanguage = detectLanguage(event.text ?? '');
+          // D-16: a sentinel refusal is logged and cached like the server-side refusal, as in the chat route
+          const refusedByModel = answerTurn.refusedByModel();
+          if (logOutcome) {
+            if (refusedByModel) {
+              logOutcome.value = 'refused_no_context';
+              logOutcome.answerLanguage = answerTurn.answerLanguage;
+            } else {
+              logOutcome.answerLanguage = detectLanguage(event.text ?? '');
+            }
+          }
           finishPendingTrace();
           if (cacheStore && event.finishReason !== 'error') {
             // A-3: embed is check-only unless RAG_SEMANTIC_CACHE_EMBED_STORE is on; the store applies that rule after the response
@@ -607,9 +948,9 @@ export async function POST(request: NextRequest) {
                 sourceImages: cacheStore.result.sourceImages.length > 0,
                 retrievalStatus: cacheStore.result.status,
                 answerText: event.text ?? '',
-                isRefusal: false,
+                isRefusal: refusedByModel,
               },
-              sources: cacheSourcesFromResult(cacheStore.result),
+              sources: refusedByModel ? [] : cacheSourcesFromResult(cacheStore.result),
             });
           }
         },
@@ -625,24 +966,42 @@ export async function POST(request: NextRequest) {
       const feedbackToken = await embedFeedbackToken();
       // D-22, P-22: the standalone query rides on the finish part only when retrieval produced a query plan
       const ragTurn = ragTurnMetadataFromPlan(retrievalResult?.queryPlan);
+      // T-06.2-66: an out_of_scope turn carries the label only; scores stay on the server trace
+      const ragFinish = ragTurn && scopeNotice ? { ...ragTurn, scopeGate: 'out_of_scope' as const } : ragTurn;
       const streamOptions: Parameters<typeof result.toUIMessageStream>[0] =
-        feedbackToken || ragTurn
+        feedbackToken || ragFinish
           ? {
               messageMetadata: ({ part }) => {
                 if (part.type === 'start' && feedbackToken) return { feedbackToken };
-                if (part.type === 'finish' && ragTurn) return { rag: ragTurn };
+                if (part.type === 'finish' && ragFinish) return { rag: ragFinish };
                 return undefined;
               },
             }
           : {};
+      // Phase 6.2 D-26: the notice is the first text part, after the start chunk and before the model's answer
+      const guardModelStream = <T extends { type: string }>(stream: ReadableStream<T>): ReadableStream<T> =>
+        guardEmptyReply(stream, {
+          route: 'embed',
+          model: safeModelId,
+          message: () => emptyReplyText(answerTurn, preferredLanguage(request)),
+        });
+      const answerStream = scopeNotice
+        ? createUIMessageStream({
+            execute: ({ writer }) => {
+              writer.write({ type: 'start', ...(feedbackToken ? { messageMetadata: { feedbackToken } } : {}) });
+              const noticeId = `scope-notice-${Date.now()}`;
+              writer.write({ type: 'text-start', id: noticeId });
+              writer.write({ type: 'text-delta', id: noticeId, delta: `${scopeNotice.notice}\n\n` });
+              writer.write({ type: 'text-end', id: noticeId });
+              writer.merge(guardModelStream(result.toUIMessageStream({ ...streamOptions, sendStart: false })));
+            },
+          })
+        : guardModelStream(result.toUIMessageStream(streamOptions));
 
       // Return the AI SDK stream directly (SAME AS MAIN CHAT API)
       // Same composition as result.toUIMessageStreamResponse, with the first text delta observed
       return createUIMessageStreamResponse({
-        stream: timeFirstText(
-          result.toUIMessageStream(streamOptions),
-          timingCollector,
-        ),
+        stream: timeFirstText(answerStream, timingCollector),
         headers: streamHeaders(),
       });
 

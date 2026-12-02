@@ -18,6 +18,9 @@ import { createPgvectorSemanticCache } from '@/lib/rag/cache/pgvector';
 import { computeCacheKeyHash, hashSystemPromptTemplate } from '@/lib/rag/cache/keys';
 import type { CacheQuery, SemanticCache } from '@/lib/rag/cache/types';
 import type { CachedAnswer } from '@/lib/rag-eval/contracts.generated';
+import type { AnswerGroundedness } from '@/lib/rag/generation/groundedness';
+
+type CachedAnswerFields = Omit<CachedAnswer, 'groundedness' | 'is_refusal'> & { groundedness: AnswerGroundedness; is_refusal: boolean };
 import { mintScope, scopeKey, type TenantScope } from '@/lib/rag/tenant/scope';
 
 const CONFIG = { ttl: 3600, refusalTtl: 600, maxDistance: 0.05 };
@@ -25,8 +28,8 @@ const TEMPLATE_ONE = 'You answer from the knowledge base only.\n\n{{context}}';
 const TEMPLATE_TWO = 'You answer from the knowledge base only, in short sentences.\n\n{{context}}';
 const NEW_PROFILE = 'voyage-4-large-1024';
 
-function answer(text: string, sources: V2CacheSource[], overrides: Partial<CachedAnswer> = {}): CachedAnswer {
-  return {
+function answer(text: string, sources: V2CacheSource[], overrides: Partial<CachedAnswerFields> = {}): CachedAnswer {
+  const built: CachedAnswerFields = {
     answer_language: 'en',
     answer_text: text,
     created_at: '2026-11-25T00:00:00.000Z',
@@ -48,6 +51,7 @@ function answer(text: string, sources: V2CacheSource[], overrides: Partial<Cache
     source_versions: sources.map((source) => ({ document_id: source.documentId, version: source.version })),
     ...overrides,
   };
+  return built as CachedAnswer;
 }
 
 describe('two-tenant canary: the semantic cache never crosses tenants, entry profiles, prompts or document versions', () => {
@@ -226,16 +230,9 @@ describe('two-tenant canary: the semantic cache never crosses tenants, entry pro
     assert.equal((await cache.check(query('a')))?.answer.is_refusal, true, 'positive control: the refusal hits');
 
     const a = tenant('a');
-    await db().exec('SET ROLE authenticated');
-    await db().query("SELECT set_config('request.jwt.claim.sub', $1, false), set_config('request.jwt.claim.role', 'authenticated', false)", [a.userId]);
-    try {
-      await db().query(`INSERT INTO documents (filename, content, metadata, user_id) VALUES ('v2-cache-upload.md', 'placeholder upload', '{}'::jsonb, $1)`, [
-        a.userId,
-      ]);
-    } finally {
-      await db().exec('RESET ROLE');
-      await db().query("SELECT set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claim.role', '', false)");
-    }
+    await asServiceRole(`INSERT INTO documents (filename, content, metadata, user_id) VALUES ('v2-cache-upload.md', 'placeholder upload', '{}'::jsonb, $1)`, [
+      a.userId,
+    ]);
     assert.equal(await cache.check(query('a')), null);
     assert.equal(await rowsOf('a'), 0);
     assert.equal((await cache.check(query('b')))?.answer.answer_text, 'placeholder refusal B');

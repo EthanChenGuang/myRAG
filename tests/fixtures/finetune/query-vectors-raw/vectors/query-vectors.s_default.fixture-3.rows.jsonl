@@ -1,0 +1,4 @@
+{"dims":3,"model":"fixture-embed","pair_id":null,"profile_id":"fixture-3","query_id":"rq1","vector":[24,1,-0.5]}
+{"dims":3,"model":"fixture-embed","pair_id":null,"profile_id":"fixture-3","query_id":"rq2","vector":[24,0,-0.5]}
+{"dims":3,"model":"fixture-embed","pair_id":null,"profile_id":"fixture-3","query_id":"rq3","vector":[24,0,-0.5]}
+{"dims":3,"model":"fixture-embed","pair_id":"mp1","profile_id":"fixture-3","query_id":null,"vector":[25,0,-0.5]}

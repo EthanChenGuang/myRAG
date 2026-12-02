@@ -2,6 +2,7 @@ import type { RpcClient, RpcResponse } from '../backend/supabase-rpc';
 import type { BackendCapabilities } from '../backend/types';
 import { loadRagConfig, type RagEnvInput } from '../config';
 import { getRagDeps } from '../deps';
+import { parseVectorSyncAccessReadiness, VECTOR_SYNC_ACCESS_READINESS_RPC } from '../sync/access-readiness';
 
 export type AccessStartupStatus = 'not_checked' | 'off' | 'ready' | 'not_ready';
 
@@ -20,11 +21,15 @@ export interface AccessStartupDeps {
   /** The capabilities of the selected retrieval backend (D-14). */
   backendCapabilities: () => BackendCapabilities | undefined | Promise<BackendCapabilities | undefined>;
   now: () => number;
+  /** Whether a retrieval backend other than pgvector is effective (RAG_PIPELINE=v2 and a non-pgvector backend for chat, embed or voice). */
+  externalBackendEffective?: () => boolean;
   /** Per call; a call that takes longer counts as failed, so startup never hangs. */
   timeoutMs?: number;
 }
 
 const DEFAULT_TIMEOUT_MS = 5_000;
+/** H3: how often a ready process re-reads the shared database flag before letting a scope resolve. */
+const FLAG_RECHECK_MS = 30_000;
 const NOT_CHECKED: AccessStartupVerdict = Object.freeze({
   status: 'not_checked',
   flagValue: null,
@@ -36,6 +41,12 @@ const NOT_CHECKED: AccessStartupVerdict = Object.freeze({
 const loggedKeys = new Set<string>();
 let verdict: AccessStartupVerdict = NOT_CHECKED;
 let startupRun: Promise<AccessStartupVerdict> | null = null;
+let startupDeps: AccessStartupDeps | null = null;
+let flagCheckedAt: number | null = null;
+let flagRecheck: Promise<boolean> | null = null;
+/** 04.3 review (lane C, medium): the not_ready verdict came from a timeout, a failed call or a crash, so it is retried instead of kept. */
+let transientFailure = false;
+let retrying: Promise<AccessStartupVerdict> | null = null;
 
 function logOnce(key: string, level: 'error' | 'warn', message: string, data?: Record<string, unknown>): void {
   if (loggedKeys.has(key)) return;
@@ -55,8 +66,11 @@ async function call(admin: RpcClient, fn: string, args: Record<string, unknown>,
     }, timeoutMs);
   });
   try {
-    return await Promise.race([Promise.resolve(admin.rpc(fn, args).abortSignal(controller.signal)), timeout]);
+    const response = await Promise.race([Promise.resolve(admin.rpc(fn, args).abortSignal(controller.signal)), timeout]);
+    if (response.error && (response.error as { code?: unknown }).code === 'timeout') transientFailure = true;
+    return response;
   } catch {
+    transientFailure = true;
     return { data: null, error: { message: 'call_failed', code: 'call_failed' } };
   } finally {
     clearTimeout(timer);
@@ -89,6 +103,7 @@ function resolveDeps(deps?: Partial<AccessStartupDeps>): AccessStartupDeps {
     adminClient: deps?.adminClient ?? (() => base.adminClient() as unknown as RpcClient | null),
     backendCapabilities: deps?.backendCapabilities ?? defaultBackendCapabilities,
     now: deps?.now ?? base.now,
+    ...(deps?.externalBackendEffective ? { externalBackendEffective: deps.externalBackendEffective } : {}),
     ...(deps?.timeoutMs !== undefined ? { timeoutMs: deps.timeoutMs } : {}),
   };
 }
@@ -107,7 +122,46 @@ async function logDrift(admin: RpcClient, timeoutMs: number): Promise<void> {
   if (Object.keys(stores).length > 0) logOnce('drift', 'warn', 'drift', { stores });
 }
 
-async function runChecks(deps: AccessStartupDeps): Promise<AccessStartupVerdict> {
+function externalBackendFromConfig(deps: AccessStartupDeps): boolean {
+  const config = loadRagConfig(deps.ragEnv());
+  return config.pipeline === 'v2' && (config.backend.default !== 'pgvector' || config.backend.voice !== 'pgvector');
+}
+
+/**
+ * IW-2 (0748): an external backend whose sync lost the 0742 access_groups effect serves stale group filters, so it blocks retrieval;
+ * with pgvector the only effective backend it is a warning. A missing or failed check on an external backend fails closed; on pgvector it is ignored.
+ */
+async function checkVectorSyncAccess(admin: RpcClient, deps: AccessStartupDeps, timeoutMs: number, reasons: string[], objects: string[]): Promise<void> {
+  const external = (deps.externalBackendEffective ?? (() => externalBackendFromConfig(deps)))();
+  const answer = parseVectorSyncAccessReadiness(await call(admin, VECTOR_SYNC_ACCESS_READINESS_RPC, {}, timeoutMs));
+  if (answer === null || answer.state === 'unavailable') {
+    if (external) reasons.push('vector_sync_readiness_unavailable');
+    return;
+  }
+  if (answer.state === 'ready') return;
+  if (external) {
+    reasons.push('vector_sync_access_not_ready', ...answer.reasons);
+    objects.push(...answer.objects);
+    return;
+  }
+  logOnce(`vector_sync_access_not_ready:${answer.reasons.join(',')}`, 'warn', 'vector_sync_access_not_ready', {
+    reasons: answer.reasons,
+    objects: answer.objects,
+  });
+}
+
+/**
+ * H3: a process whose switch is off never lowers the shared flag at startup; another process may run with it on, and a false flag turns the
+ * 0926 policies off for every client. Only the explicit admin sync (syncAccessEnforcementNow) writes false. The flag is read for the verdict.
+ */
+async function readFlagSwitchOff(admin: RpcClient, timeoutMs: number): Promise<boolean | null> {
+  const read = await call(admin, 'rag_access_enforced', {}, timeoutMs);
+  const flagValue = read.error ? null : booleanOf(read.data);
+  if (flagValue === true) logOnce('flag_kept_on', 'warn', 'flag_kept_on: the switch is off here, the database flag stays on until an admin sync', { enforced: true });
+  return flagValue;
+}
+
+async function runChecks(deps: AccessStartupDeps, explicit: boolean): Promise<AccessStartupVerdict> {
   const on = loadRagConfig(deps.ragEnv()).accessGroups === 'on';
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const reasons: string[] = [];
@@ -125,6 +179,8 @@ async function runChecks(deps: AccessStartupDeps): Promise<AccessStartupVerdict>
     if (!on) logOnce('flag_write_failed', 'warn', 'flag_write_failed', { reason: 'admin_client_missing' });
     return finish(null);
   }
+
+  if (!on && !explicit) return finish(await readFlagSwitchOff(admin, timeoutMs));
 
   const write = await call(admin, 'rag_access_set_enforced', { p_enforced: on }, timeoutMs);
   const written = write.error ? null : booleanOf(write.data);
@@ -147,6 +203,8 @@ async function runChecks(deps: AccessStartupDeps): Promise<AccessStartupVerdict>
     objects.push(...codes((row as { objects?: unknown }).objects));
   }
 
+  await checkVectorSyncAccess(admin, deps, timeoutMs, reasons, objects);
+
   const capabilities = await deps.backendCapabilities();
   if (capabilities?.accessFilter !== true) reasons.push('backend_without_access_filter');
 
@@ -154,8 +212,12 @@ async function runChecks(deps: AccessStartupDeps): Promise<AccessStartupVerdict>
   return finish(flagValue);
 }
 
-function start(deps: AccessStartupDeps): Promise<AccessStartupVerdict> {
-  const run = runChecks(deps).catch(() => {
+function start(deps: AccessStartupDeps, explicit: boolean): Promise<AccessStartupVerdict> {
+  startupDeps = deps;
+  flagCheckedAt = null;
+  transientFailure = false;
+  const run = runChecks(deps, explicit).catch(() => {
+    transientFailure = true;
     const on = (() => {
       try {
         return loadRagConfig(deps.ragEnv()).accessGroups === 'on';
@@ -168,7 +230,13 @@ function start(deps: AccessStartupDeps): Promise<AccessStartupVerdict> {
       flagValue: null,
       reasons: Object.freeze(['startup_failed']),
       objects: Object.freeze([]),
-      checkedAt: Date.now(),
+      checkedAt: (() => {
+        try {
+          return deps.now();
+        } catch {
+          return Date.now();
+        }
+      })(),
     }) as AccessStartupVerdict;
     logOnce('startup_failed', on ? 'error' : 'warn', 'startup_failed');
     return verdict;
@@ -183,22 +251,70 @@ export function getAccessStartupVerdict(): AccessStartupVerdict {
 
 /** A-03: writes the database flag to match RAG_DOC_ACCESS_GROUPS and checks every part can filter; runs once per process, never throws. */
 export function verifyAccessGroupsStartup(deps?: Partial<AccessStartupDeps>): Promise<AccessStartupVerdict> {
-  return startupRun ?? start(resolveDeps(deps));
+  return startupRun ?? start(resolveDeps(deps), false);
 }
 
-/** Reruns the checks now (Config UI sync) and returns the new verdict. */
+/** Reruns the checks now (Config UI sync) and returns the new verdict; the only path that writes the flag false. */
 export function syncAccessEnforcementNow(deps?: Partial<AccessStartupDeps>): Promise<AccessStartupVerdict> {
-  return start(resolveDeps(deps));
+  return start(resolveDeps(deps), true);
+}
+
+/**
+ * H3: a ready verdict is re-checked against the shared flag at most every FLAG_RECHECK_MS. A flag found off (written by another process or by
+ * hand) re-runs the checks, which write it back on; a failed read keeps the verdict (the retrieval calls fail on their own then).
+ */
+async function flagStillOn(): Promise<boolean> {
+  const deps = startupDeps;
+  if (deps === null) return true;
+  const now = deps.now();
+  if (flagCheckedAt === null) flagCheckedAt = verdict.checkedAt ?? now;
+  if (now - flagCheckedAt < FLAG_RECHECK_MS) return true;
+  if (flagRecheck) return flagRecheck;
+  flagRecheck = (async () => {
+    try {
+      flagCheckedAt = now;
+      const admin = deps.adminClient();
+      if (!admin) return true;
+      const read = await call(admin, 'rag_access_enforced', {}, deps.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+      if (read.error || booleanOf(read.data) !== false) return true;
+      logOnce('flag_lowered_elsewhere', 'error', 'flag_lowered_elsewhere: the database flag was off while the switch is on; re-running the checks');
+      const rerun = await start(deps, false);
+      return rerun.status === 'ready';
+    } catch {
+      return true;
+    } finally {
+      flagRecheck = null;
+    }
+  })();
+  return flagRecheck;
 }
 
 /** D-10: resolveAccessScope waits for the pending or first check; only a ready verdict lets a scope resolve while the switch is on. */
 export async function accessReadyForResolve(): Promise<boolean> {
-  const result = await verifyAccessGroupsStartup();
-  return result.status === 'ready';
+  let result = await verifyAccessGroupsStartup();
+  if (result.status === 'not_ready') result = await retryTransient(result);
+  if (result.status !== 'ready') return false;
+  return flagStillOn();
+}
+
+/** A not_ready verdict from a timeout, a failed call or a crash is re-run at most every FLAG_RECHECK_MS; any other not_ready is kept. */
+async function retryTransient(current: AccessStartupVerdict): Promise<AccessStartupVerdict> {
+  const deps = startupDeps;
+  if (!transientFailure || deps === null || current.checkedAt === null) return current;
+  if (deps.now() - current.checkedAt < FLAG_RECHECK_MS) return current;
+  retrying ??= start(deps, false).finally(() => {
+    retrying = null;
+  });
+  return retrying;
 }
 
 export function resetAccessStartupForTests(): void {
   loggedKeys.clear();
   startupRun = null;
+  startupDeps = null;
+  flagCheckedAt = null;
+  flagRecheck = null;
+  transientFailure = false;
+  retrying = null;
   verdict = NOT_CHECKED;
 }

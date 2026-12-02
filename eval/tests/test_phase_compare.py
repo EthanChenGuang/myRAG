@@ -56,11 +56,16 @@ from rag_eval.phase_compare import (
     translation_rule,
     xlg03_verdict,
 )
+from rag_eval.phase_compare import with_min_gate_n
 from rag_eval.profile_compare import baseline_from_report
 from rag_eval.report import build_report
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-NOISE = NoiseConfig.model_validate_json((REPO_ROOT / "eval" / "config" / "noise.json").read_text(encoding="utf-8"))
+# These tests check the noise-band arithmetic on small synthetic slices; min_gate_n=1 gates every slice.
+# The min_gate_n rule itself (default 10, owner decision 2026-11-28) is tested in test_min_gate_n.py.
+NOISE = with_min_gate_n(
+    NoiseConfig.model_validate_json((REPO_ROOT / "eval" / "config" / "noise.json").read_text(encoding="utf-8")), 1
+)
 SPEC = REPO_ROOT / "eval" / "config" / "phase4-comparison.json"
 SWEEP = REPO_ROOT / "eval" / "reports" / "chunking-sweep.json"
 DECISION = REPO_ROOT / "eval" / "decisions" / "chunking" / "contract_legal.json"
@@ -1762,3 +1767,146 @@ def test_materialise_run_config_keeps_the_base_generator_model(tmp_path: Path):
     plain = tmp_path / "plain.json"
     plain.write_text(json.dumps({"name": "p", "env": {}, "overrides": None}))
     assert "generator_model" not in materialise_run_config(RunSpec(name="r", base=str(plain), fixture_mode="prechunked", env={}), [])
+
+
+# ---------- Phase 5.2.1 (05.2.1-24, D-62): the negative control, unchanged strict refusals, the summary block and the spec
+
+SPEC521 = REPO_ROOT / "eval" / "config" / "phase521-comparison.json"
+P521_GATED = (
+    "calc-tool-follow",
+    "calc-block-follow",
+    "calc-skip-rule-check-on",
+    "calc-missing-operand",
+    "budget-overflow-legacy",
+    "budget-overflow-v2",
+)
+
+
+def _gate_with(monkeypatch, *, reasons: tuple[str | None, ...], kind: str = "absolute_zero", mismatches: tuple[str, ...] = ()):
+    import rag_eval.phase_compare as module
+    from rag_sidecar.contracts.baseline import GateOffender
+
+    real = module.evaluate_gate
+
+    def fake(report, baseline, noise):
+        gate = real(report, baseline, noise)
+        offenders = [
+            GateOffender(
+                slice="language:en", metric="numeric_correctness_effective", baseline_mean=1.0, threshold=1.0, observed=0.0,
+                direction="higher", kind=kind, reason=reason,
+            )
+            for reason in reasons
+        ]
+        return gate.model_copy(update={"passed": not offenders and not mismatches, "offenders": offenders, "mismatches": list(mismatches)})
+
+    monkeypatch.setattr(module, "evaluate_gate", fake)
+
+
+def test_negative_control_passes_only_when_the_gate_fails_on_negative_control_failed(monkeypatch):
+    from rag_eval.phase_compare import negative_control_check
+
+    base = _output()
+    baseline = _baseline(base)
+    _gate_with(monkeypatch, reasons=("negative_control_failed", "negative_control_failed"))
+    result = negative_control_check(base, baseline, NOISE)
+    assert result.passed is True and result.measures["negative_control_failed"] == 2.0
+    assert all(line.startswith("failed as designed") for line in result.detail)
+
+
+@pytest.mark.parametrize(
+    "reasons, kind, mismatches",
+    [
+        ((), "absolute_zero", ()),
+        (("negative_control_passed",), "absolute_zero", ()),
+        (("negative_control_failed", None), "noise_band", ()),
+        (("negative_control_failed", "p521_generator_mismatch"), "absolute_zero", ()),
+        (("negative_control_failed",), "absolute_zero", ("golden_sha256 differs",)),
+    ],
+)
+def test_negative_control_fails_when_the_control_passes_or_fails_for_another_reason(monkeypatch, reasons, kind, mismatches):
+    from rag_eval.phase_compare import negative_control_check
+
+    base = _output()
+    _gate_with(monkeypatch, reasons=reasons, kind=kind, mismatches=mismatches)
+    result = negative_control_check(base, _baseline(base), NOISE)
+    assert result.passed is False and result.detail
+
+
+def test_refusals_unchanged_compares_the_refused_items_reasons_and_texts():
+    from rag_eval.phase_compare import refusals_unchanged_check
+
+    def answered(output: RunOutput, text: str | None) -> RunOutput:
+        traces = [t.model_copy(update={"answer": text}) if t.refused else t for t in output.traces]
+        return RunOutput(report=output.report, traces=traces, golden=output.golden)
+
+    reference = answered(_output(), "Information Not Available, full text")
+    same = refusals_unchanged_check(answered(_output(), "Information Not Available, full text"), reference, reference="all-off")
+    assert same.passed is True and same.measures["refused_items"] == 1.0
+    assert same.measures["refusal_text_chars"] == len("Information Not Available, full text")
+    cut = refusals_unchanged_check(answered(_output(), "Information Not"), reference, reference="all-off")
+    assert cut.passed is False and "refusal text differs" in cut.detail[0]
+    more = refusals_unchanged_check(answered(_output(refused=("en-no_answer-001", "zh-no_answer-001")), "x"), answered(_output(), "x"), reference="all-off")
+    assert more.passed is False and any("refused only in this run" in line for line in more.detail)
+    none = refusals_unchanged_check(_output(refused=()), _output(refused=()), reference="all-off")
+    assert none.passed is False and "refused no item" in none.detail[0]
+
+
+def test_refusals_unchanged_must_name_an_earlier_run_of_the_same_mode():
+    raw = json.loads(SPEC521.read_text(encoding="utf-8"))
+    broken = json.loads(json.dumps(raw))
+    broken["runs"][0]["checks"].append({"kind": "refusals_unchanged", "reference": "p521-on"})
+    with pytest.raises(ValueError):
+        SwitchComparisonSpec.model_validate(broken)
+
+
+def test_summary_block_is_opt_in_and_counts_paired_gated_and_noise(tmp_path: Path, monkeypatch):
+    baseline = _baseline(_output())
+    path = tmp_path / "prechunked.json"
+    path.write_text(baseline.model_dump_json(), encoding="utf-8")
+    raw = {
+        "schema_version": 2,
+        "phase": "05.2.1",
+        "noise": "eval/config/noise.json",
+        "baselines": {"prechunked": str(path)},
+        "runs": [
+            {"name": "all-off", "fixture_mode": "prechunked", "checks": ["gate", "paired_all_zero"]},
+            {"name": "control", "fixture_mode": "prechunked", "checks": ["negative_control"]},
+        ],
+    }
+    outputs = {"all-off": _output(), "control": _output()}
+    plain = run_switch_comparison(SwitchComparisonSpec.model_validate(raw), tmp_path / "plain", runner=_switch_runner(outputs, {}))
+    assert plain.all_off is None and "all_off" not in json.loads((tmp_path / "plain" / "comparison.json").read_text(encoding="utf-8"))
+    raw["summary"] = True
+    result = run_switch_comparison(SwitchComparisonSpec.model_validate(raw), tmp_path / "sum", runner=_switch_runner(outputs, {}))
+    stored = json.loads((tmp_path / "sum" / "comparison.json").read_text(encoding="utf-8"))
+    assert stored["all_off"] == {"paired_all_zero": True, "runs": ["all-off"]}
+    assert stored["gated"]["runs"] == ["all-off", "control"] and stored["gated"]["negative_controls"] == ["control"]
+    assert stored["gated"]["all_passed"] is False and result.passed is False
+    assert stored["noise_band"] == {"violations": 0, "runs": ["all-off", "control"]}
+    assert "## Summary" in (tmp_path / "sum" / "comparison.md").read_text(encoding="utf-8")
+    outputs["all-off"] = _output(misses=("en-general-001", "en-table-001", "en-clause-001"))
+    moved = run_switch_comparison(SwitchComparisonSpec.model_validate(raw), tmp_path / "moved", runner=_switch_runner(outputs, {}))
+    assert moved.noise_band is not None and moved.noise_band.violations > 0
+    assert moved.all_off is not None and moved.all_off.paired_all_zero is False
+
+
+def test_committed_phase521_spec_covers_d62():
+    spec = SwitchComparisonSpec.model_validate_json(SPEC521.read_text(encoding="utf-8"))
+    assert spec.phase == "05.2.1" and spec.summary is True
+    runs = {run.name: run for run in spec.runs}
+    off = {"RAG_CALC_TOOL": "false", "RAG_CALC_CHECK": "false", "RAG_PROMPT_BUDGET": "false", "RAG_CONTEXT_OVERFLOW": "truncate"}
+    for name in ("all-off", "all-off-ingest"):
+        assert runs[name].base == "eval/config/runs/p52-all-off.json" and runs[name].env == off
+        assert "paired_all_zero" in runs[name].checks
+    assert {runs["all-off"].fixture_mode, runs["all-off-ingest"].fixture_mode} == {"prechunked", "ingest"}
+    for name in ("v2-p521-off", "v2-p521-off-ingest"):
+        assert runs[name].env == off and runs[name].base == "eval/config/runs/v2-all-off.json"
+        assert [c.kind for c in runs[name].checks] == ["equal_runs"]
+    for name in P521_GATED:
+        assert runs[name].base == f"eval/config/runs/{name}.json" and "gate" in runs[name].checks
+    assert runs["calc-skip-rule-check-off"].checks == ["negative_control"]
+    on = runs["p521-on"]
+    assert on.env == {"RAG_CALC_TOOL": "true", "RAG_CALC_CHECK": "true", "RAG_PROMPT_BUDGET": "true"}
+    kinds = {c if isinstance(c, str) else c.kind for c in on.checks}
+    assert {"gate", "category_noise", "retrieval_unchanged", "refusals_unchanged", "characterization", "latency_budget"} <= kinds
+    assert "tests/rag/calc/strict-refusal-switches-on.test.ts" in spec.commands["characterization"]

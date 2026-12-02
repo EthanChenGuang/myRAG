@@ -5,7 +5,9 @@ dev_corpus.jsonl (the chunks the dev InformationRetrievalEvaluator searches: eve
 negatives of the dev pairs), training-config.json (the resolved TrainingRunConfig) and kit-manifest.json (tenant keys,
 base model with its prompts, example counts and the sha256 of every file). Test files and chunks of test-split documents
 never enter a kit: a train or dev row that is in the test split, or whose positive or a negative is a chunk of a test-split
-document, refuses the whole kit (bundle_contains_test).
+document, refuses the whole kit (bundle_contains_test). A train or dev row whose positive or a negative is a chunk of the
+positive document of a test-split mined pair (pairs.mined.jsonl) refuses it too (held_out_document_in_train), even when
+chunks.jsonl still lists that document as train.
 
 `verify_kit` is the check `train` runs first: a file with "test" in its name or any row with split test refuses with
 kit_contains_test (scanned before the hashes, so the reason is always named), then unlisted files, missing files, hashes
@@ -49,6 +51,7 @@ from rag_sidecar.contracts.finetune import (
 
 from rag_eval.finetune import bundle
 from rag_eval.finetune.config import load_finetune_config
+from rag_eval.finetune.mined import PAIRS_FILE as MINED_PAIRS_FILE
 from rag_eval.finetune.miner import DEV_FILE, TRAIN_NTUPLE_FILE, TRAIN_PAIRS_FILE
 from rag_eval.paths import REPO_ROOT
 
@@ -118,7 +121,7 @@ def _canonical(payload: object) -> bytes:
 
 
 def config_sha256(config: FinetuneConfig) -> str:
-    return hashlib.sha256(_canonical(config.model_dump(mode="json"))).hexdigest()
+    return hashlib.sha256(_canonical(config.model_dump(mode="json", exclude={"max_concurrency"}))).hexdigest()
 
 
 def git_head() -> str | None:
@@ -183,6 +186,35 @@ def _load_pairs(run_dir: Path, name: str, split: str, chunks: Mapping[tuple[str,
             if chunk.split == "test":
                 raise KitRefused("bundle_contains_test")
     return rows
+
+
+def _held_out_documents(run_dir: Path, recorded: Mapping[str, str], chunks: Mapping[tuple[str, str], ExportedChunk]) -> set:
+    path = run_dir / MINED_PAIRS_FILE
+    if MINED_PAIRS_FILE not in recorded and not path.is_file():
+        return set()
+    _check_bundle_file(run_dir, MINED_PAIRS_FILE, recorded)
+    try:
+        rows = bundle.read_jsonl(path, FinetunePair)
+    except ValueError:
+        raise KitRefused("rows_invalid") from None
+    held: set[tuple[str, str]] = set()
+    for pair in rows:
+        if pair.split != "test":
+            continue
+        chunk = chunks.get((pair.tenant_key, pair.positive_chunk_id))
+        if chunk is None:
+            raise KitRefused("rows_unknown_chunk")
+        held.add((chunk.tenant_key, chunk.document_id))
+    return held
+
+
+def _refuse_held_out_documents(pairs: Mapping[str, Sequence[FinetunePair]], held: set, chunks: Mapping) -> None:
+    for rows in pairs.values():
+        for pair in rows:
+            for chunk_id in (pair.positive_chunk_id, *(n.chunk_id for n in pair.negatives)):
+                chunk = chunks[(pair.tenant_key, chunk_id)]
+                if (chunk.tenant_key, chunk.document_id) in held:
+                    raise KitRefused("held_out_document_in_train")
 
 
 def _expanded(rows: Sequence[FinetunePair]) -> int:
@@ -263,6 +295,7 @@ def build_kit(
         raise KitRefused("tenant_mismatch")
     by_key = {(c.tenant_key, c.chunk_id): c for c in chunks}
     pairs = {name: _load_pairs(run_dir, name, split, by_key) for name, split in PAIR_FILES.items()}
+    _refuse_held_out_documents(pairs, _held_out_documents(run_dir, manifest.files, by_key), by_key)
     if not pairs[TRAIN_NTUPLE_FILE] and not pairs[TRAIN_PAIRS_FILE]:
         raise KitRefused("no_train_pairs", EXIT_USAGE)
     if not pairs[DEV_FILE]:

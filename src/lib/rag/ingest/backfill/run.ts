@@ -42,6 +42,11 @@ export interface EnqueueRunOptions extends RunDeps {
   snapshot?: () => QueueConfig;
   /** ingest for the run, dry_run for the sample of D-33 step 2. */
   kind?: 'ingest' | 'dry_run';
+  /**
+   * D-16 (--access-groups): the label every document of the batch gets. Absent: the label the batch's existing ingest jobs carry (a resumed
+   * batch keeps the label it was started with), else untouched.
+   */
+  accessKeys?: readonly string[];
 }
 
 export interface EnqueueRunResult {
@@ -53,8 +58,17 @@ export interface EnqueueRunResult {
   refused: Record<string, number>;
 }
 
+/** rag_batch_budget_state (0428): the batch budget against its actual cost; exhausted only for a running batch with a budget. */
+export interface BatchBudgetState {
+  budgetUsd: number | null;
+  actualUsd: number;
+  exhausted: boolean;
+}
+
 export interface BatchProgress {
   spentUsd: number;
+  /** Set when monitoring stopped because the running batch's actual cost reached its budget and nothing was leased any more. */
+  budgetStop?: BatchBudgetState;
   /** Jobs whose lease has not expired. */
   leased: number;
   /** Job counts by kind, then by status. */
@@ -67,6 +81,11 @@ export interface MonitorOptions extends RunDeps {
   timeoutMs?: number;
   onProgress?: (progress: BatchProgress) => void;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
+  /**
+   * The ingest run of a budgeted batch: once nothing is leased, stop when the batch's actual cost reached its budget, since the claim
+   * functions then dispatch no further job (0428). Off for the sample rounds.
+   */
+  budgetStop?: boolean;
 }
 
 export interface EndReportFailure {
@@ -109,6 +128,14 @@ interface BatchRow {
 }
 
 type JobRow = Record<string, unknown>;
+
+/** The access label stored in a job's settings snapshot, or null. */
+function jobAccessKeys(job: JobRow): string[] | null {
+  const settings = job.settings;
+  if (!settings || typeof settings !== 'object') return null;
+  const keys = (settings as Record<string, unknown>).access_keys;
+  return Array.isArray(keys) && keys.length > 0 && keys.every((key) => typeof key === 'string') ? (keys as string[]) : null;
+}
 
 function rpcOf(deps: RunDeps): RpcClient {
   const rpc = deps.rpc ?? getIngestDeps().db();
@@ -206,8 +233,10 @@ export async function enqueueRun(batch: BackfillBatchRef, entries: readonly RunE
   const kind = options.kind ?? 'ingest';
 
   const existingKeys = new Set<string>();
+  let batchAccessKeys: string[] | null = options.accessKeys && options.accessKeys.length > 0 ? [...options.accessKeys] : null;
   for await (const job of batchJobs(rpc, batch.id, signal)) {
     if (job.kind === kind && typeof job.source_key === 'string') existingKeys.add(job.source_key);
+    if (batchAccessKeys === null && options.accessKeys === undefined && job.kind === 'ingest') batchAccessKeys = jobAccessKeys(job);
   }
 
   const queueConfig = (options.snapshot ?? queueConfigFromProcessEnv)();
@@ -230,6 +259,7 @@ export async function enqueueRun(batch: BackfillBatchRef, entries: readonly RunE
         ingestConfig,
         languageSettings: ingestLanguageSettings(ingestConfig),
         hiddenTextCheck: ingestConfig.hiddenTextCheck,
+        ...(kind === 'ingest' && batchAccessKeys ? { accessKeys: batchAccessKeys } : {}),
       });
       settingsByType.set(docType, settings);
     }
@@ -341,6 +371,22 @@ function progressOf(data: unknown): BatchProgress {
   return { spentUsd: numberOf(raw?.spent_usd), leased: numberOf(raw?.leased), counts };
 }
 
+const MISSING_FUNCTION_CODES: ReadonlySet<string> = new Set(['PGRST202', '42883']);
+
+/** The budget state of the batch, or null on a database without migration 0428 (the caller then monitors as before). */
+export async function batchBudgetState(batchId: string, deps: RunDeps): Promise<BatchBudgetState | null> {
+  deps.signal.throwIfAborted();
+  const { data, error } = await rpcOf(deps).rpc('rag_batch_budget_state', { p_batch_id: batchId }).abortSignal(deps.signal);
+  if (error) {
+    if (error.code && MISSING_FUNCTION_CODES.has(error.code)) return null;
+    throw new Error('[Backfill] rag_batch_budget_state failed');
+  }
+  const raw = (Array.isArray(data) ? Object.values((data[0] ?? {}) as Record<string, unknown>)[0] : data) as JobRow | null;
+  if (!raw || typeof raw !== 'object') return null;
+  const budget = raw.budget_usd === null || raw.budget_usd === undefined ? null : numberOf(raw.budget_usd);
+  return { budgetUsd: budget, actualUsd: numberOf(raw.actual_usd), exhausted: raw.exhausted === true };
+}
+
 export async function batchProgress(batchId: string, deps: RunDeps): Promise<BatchProgress> {
   return progressOf(await call(rpcOf(deps), 'rag_batch_progress', { p_batch_id: batchId }, deps.signal));
 }
@@ -387,10 +433,20 @@ export async function monitor(batch: BackfillBatchRef, options: MonitorOptions):
   const interval = Math.max(10, options.intervalMs ?? DEFAULT_MONITOR_INTERVAL_MS);
   const sleep = options.sleep ?? defaultSleep;
   const started = Date.now();
+  let budgetCheck = options.budgetStop === true;
   for (;;) {
     const progress = await batchProgress(batch.id, { rpc, signal });
     options.onProgress?.(progress);
     if (openJobs(progress) === 0) return progress;
+    if (budgetCheck && progress.leased === 0) {
+      const budget = await batchBudgetState(batch.id, { rpc, signal });
+      if (budget === null) {
+        console.warn('[Backfill] budget state unavailable (migration 0428 not applied); the batch is not stopped at its budget');
+        budgetCheck = false;
+      } else if (budget.exhausted) {
+        return { ...progress, budgetStop: budget };
+      }
+    }
     if (options.timeoutMs !== undefined && Date.now() - started >= options.timeoutMs) return progress;
     await sleep(interval, signal);
   }

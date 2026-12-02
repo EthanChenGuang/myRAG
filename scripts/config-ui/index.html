@@ -61,6 +61,7 @@
     <script src="pickers/folder-picker.js"></script>
     <script src="pickers/file-picker.js"></script>
     <script src="pickers/notion-page-picker.js"></script>
+    <script src="pickers/sharepoint-scope-picker.js"></script>
     <script src="nango-client.js?v=20251209g"></script>
 
     <!-- Config UI Feature Modules -->
@@ -70,6 +71,7 @@
     <script src="document-processing/document-manager.js"></script>
     <script src="document-processing/status-monitor.js"></script>
     <script src="document-processing/process-documents.js"></script>
+    <script src="rag-panels/panel-status.js"></script>
     <script src="rag-panels/rag-fetch.js"></script>
     <script src="rag-panels/gates-ui.js"></script>
     <script src="rag-panels/judge-calibration.js"></script>
@@ -81,6 +83,7 @@
     <script src="rag-panels/languages.js"></script>
     <script src="rag-panels/ingest-impact.js"></script>
     <script src="rag-panels/upload-approvals.js"></script>
+    <script src="rag-panels/access-groups.js"></script>
     <script src="rag-panels/scope-tags.js"></script>
     <script src="rag-panels/versions-dates.js"></script>
     <script src="rag-panels/translation-targets.js"></script>
@@ -91,9 +94,12 @@
     <script src="rag-panels/embedding-profiles.js"></script>
     <script src="rag-panels/embedding-bindings.js"></script>
     <script src="rag-panels/ingestion.js"></script>
+    <script src="rag-panels/source-sync.js"></script>
+    <script src="rag-panels/purge.js"></script>
     <script src="rag-panels/chunking-validate.js"></script>
     <script src="rag-panels/chunking-profiles.js"></script>
     <script src="rag-panels/refusal-calibration.js"></script>
+    <script src="rag-panels/scope-gate.js"></script>
     <script src="rag-panels/identifier-patterns.js"></script>
     <script src="rag-panels/injection-defense.js"></script>
     <script src="rag-panels/answer-rules.js"></script>
@@ -102,6 +108,8 @@
     <script src="rag-panels/review-admin.js"></script>
     <script src="rag-panels/query-layer.js"></script>
     <script src="rag-panels/query-additions.js"></script>
+    <script src="rag-panels/red-team.js"></script>
+    <script src="rag-panels/rollouts.js"></script>
     <script src="rag-panels/retrieval-tuning-switches.js"></script>
 
     <style>
@@ -1480,6 +1488,13 @@
         /* Alerts set their own content colour; card body text must not override it */
         [data-theme="dark"] .card-body p:not(.alert p) {
             color: rgba(255, 255, 255, 0.75);
+        }
+
+        /* The card heading and card body colours above would turn a warning alert's text white on amber */
+        [data-theme="dark"] .card .alert-warning,
+        [data-theme="dark"] .card .alert-warning h3,
+        [data-theme="dark"] .card .alert-warning .link {
+            color: var(--fallback-wac, oklch(var(--wac) / 1));
         }
 
         /* Divider text in dark mode */
@@ -4535,7 +4550,7 @@
                                                     <span class="label-text">Logo Text</span>
                                                 </label>
                                                 <input type="text" id="NEXT_PUBLIC_HEADER_LOGO_TEXT"
-                                                    placeholder="myRAG" class="input input-bordered w-full">
+                                                    placeholder="Docs" class="input input-bordered w-full">
                                             </div>
 
                                             <div class="form-control hidden" id="headerLogoUrlGroup">
@@ -4564,7 +4579,8 @@
                                     <div class="card-body">
                                         <h3 class="text-lg font-semibold mb-4">Sidebar Button</h3>
                                         <p class="text-base-content/70 mb-4">Configure the text and URL for the button
-                                            that appears at the bottom of the sidebar.</p>
+                                            that appears at the bottom of the sidebar. The button shows only when both
+                                            are set; leave either empty to hide it.</p>
 
                                         <div class="space-y-4">
                                             <!-- Button Text -->
@@ -4573,9 +4589,9 @@
                                                     <span class="label-text">Button Text</span>
                                                 </label>
                                                 <input type="text" id="NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT"
-                                                    placeholder="myRAG" class="input input-bordered w-full">
+                                                    placeholder="Docs" class="input input-bordered w-full">
                                                 <div class="text-sm text-base-content/70 mt-2">
-                                                    This text will appear on the button at the bottom of the sidebar.
+                                                    This text will appear on the button at the bottom of the sidebar. Leave empty to hide the button.
                                                 </div>
                                             </div>
 
@@ -4585,10 +4601,10 @@
                                                     <span class="label-text">Button URL</span>
                                                 </label>
                                                 <input type="url" id="NEXT_PUBLIC_SIDEBAR_BUTTON_URL"
-                                                    placeholder="https://myrag.laoxiang.app/"
+                                                    placeholder="https://docs.example.com/"
                                                     class="input input-bordered w-full">
                                                 <div class="text-sm text-base-content/70 mt-2">
-                                                    The URL that the sidebar button will link to. Opens in a new tab.
+                                                    The URL that the sidebar button will link to, as a full https:// address. Opens in a new tab. Leave empty to hide the button.
                                                 </div>
                                             </div>
                                         </div>
@@ -6494,12 +6510,12 @@
                                         <h3 class="text-lg font-semibold mb-2">Retrieval pipeline</h3>
                                         <p class="text-base-content/70 mb-4">Retrieval switches that keep their own notes. The other settings of this layer are in RAG pipeline settings above.</p>
 
-                                        <div class="border border-base-300 rounded-lg p-4 mb-4 space-y-4">
-                                            <h4 class="font-semibold text-sm text-balance">Phase 4 retrieval switches (off = current behaviour)</h4>
+                                        <div id="rag-phase4-switches" class="border border-base-300 rounded-lg p-4 mb-4 space-y-4">
+                                            <h4 class="font-semibold text-sm text-balance" data-rag-i18n="heading">Phase 4 retrieval switches (off = current behaviour)</h4>
                                             <div class="form-control">
                                                 <label class="flex items-center gap-2 cursor-pointer">
                                                     <input type="checkbox" id="RAG_LEXICAL_SEARCH" name="RAG_LEXICAL_SEARCH" class="checkbox checkbox-primary">
-                                                    <span class="label-text">Lexical search leg (<span translate="no">RAG_LEXICAL_SEARCH</span>)</span>
+                                                    <span class="label-text"><span data-rag-i18n="RAG_LEXICAL_SEARCH.label">Lexical search leg</span> (<span translate="no">RAG_LEXICAL_SEARCH</span>)</span>
                                                 </label>
                                             </div>
                                             <div class="form-control">
@@ -6526,25 +6542,51 @@
                                                 </div>
                                             </div>
                                             <div class="form-control">
-                                                <label class="label" for="RAG_RERANKER"><span class="label-text">Reranker</span></label>
-                                                <select id="RAG_RERANKER" name="RAG_RERANKER" translate="no" class="select select-bordered w-full">
+                                                <label class="label" for="RAG_LEXICAL_DF_MODE"><span class="label-text"><span data-rag-i18n="RAG_LEXICAL_DF_MODE.label">BM25 document frequency</span> (<span translate="no">RAG_LEXICAL_DF_MODE</span>)</span></label>
+                                                <select id="RAG_LEXICAL_DF_MODE" name="RAG_LEXICAL_DF_MODE" autocomplete="off" translate="no" aria-describedby="rag-lexical-df-mode-help" class="select select-bordered w-full max-w-xs">
+                                                    <option value="raw" selected>raw</option>
+                                                    <option value="cluster">cluster</option>
+                                                </select>
+                                                <p class="label-text-alt text-base-content/70 max-w-prose mt-1" id="rag-lexical-df-mode-help" data-rag-i18n="RAG_LEXICAL_DF_MODE.help">Counts a duplicate cluster once in BM25 document frequency. Needs <code class="font-mono text-xs" translate="no">bm25</code> scoring and duplicate clusters (<code class="font-mono text-xs" translate="no">RAG_DUP_CLUSTERS</code>).</p>
+                                                <p class="label-text-alt text-base-content max-w-prose mt-1" id="rag-lexical-df-mode-needs-dup-clusters" role="status" data-rag-i18n="RAG_LEXICAL_DF_MODE.needsDupClusters" hidden>Duplicate clusters are off, so <code class="font-mono text-xs" translate="no">cluster</code> has no effect and BM25 counts every chunk. Turn on <code class="font-mono text-xs" translate="no">RAG_DUP_CLUSTERS</code> to use it.</p>
+                                            </div>
+                                            <div class="form-control">
+                                                <label class="label" for="RAG_RERANK_LOCAL_STATS"><span class="label-text"><span data-rag-i18n="RAG_RERANK_LOCAL_STATS.label">Local reranker statistics</span> (<span translate="no">RAG_RERANK_LOCAL_STATS</span>)</span></label>
+                                                <select id="RAG_RERANK_LOCAL_STATS" name="RAG_RERANK_LOCAL_STATS" autocomplete="off" translate="no" aria-describedby="rag-rerank-local-stats-help" class="select select-bordered w-full max-w-xs">
+                                                    <option value="pool" selected>pool</option>
+                                                    <option value="tenant">tenant</option>
+                                                </select>
+                                                <p class="label-text-alt text-base-content/70 max-w-prose mt-1" id="rag-rerank-local-stats-help" data-rag-i18n="RAG_RERANK_LOCAL_STATS.help">Where the local BM25 reranker takes document frequency and length from. <code class="font-mono text-xs" translate="no">pool</code> uses the rerank candidates. <code class="font-mono text-xs" translate="no">tenant</code> uses the tenant&#8217;s lexical statistics (build them with <code class="font-mono text-xs" translate="no">npm run rag:lexstats -- enable</code>); tenants without ready statistics keep pool statistics. Needs <code class="font-mono text-xs" translate="no">RAG_PIPELINE=v2</code>.</p>
+                                            </div>
+                                            <div class="form-control">
+                                                <label class="label" for="RAG_RERANK_LOCAL_IDF"><span class="label-text"><span data-rag-i18n="RAG_RERANK_LOCAL_IDF.label">Local reranker idf</span> (<span translate="no">RAG_RERANK_LOCAL_IDF</span>)</span></label>
+                                                <select id="RAG_RERANK_LOCAL_IDF" name="RAG_RERANK_LOCAL_IDF" autocomplete="off" translate="no" aria-describedby="rag-rerank-local-idf-help" class="select select-bordered w-full max-w-xs">
+                                                    <option value="classic" selected>classic</option>
+                                                    <option value="lucene">lucene</option>
+                                                </select>
+                                                <p class="label-text-alt text-base-content/70 max-w-prose mt-1" id="rag-rerank-local-idf-help" data-rag-i18n="RAG_RERANK_LOCAL_IDF.help">How the local BM25 reranker (<code class="font-mono text-xs" translate="no">local_bm25</code>) weighs a query term by how common it is. <code class="font-mono text-xs" translate="no">classic</code> is today&#8217;s formula: a term in more than half of the documents counts below zero, so when every match is that common the reranker leaves the order unchanged. <code class="font-mono text-xs" translate="no">lucene</code> adds 1 inside the logarithm, so every shared term counts above zero; rerank scores change. Other rerankers ignore it. Needs <code class="font-mono text-xs" translate="no">RAG_PIPELINE=v2</code>.</p>
+                                            </div>
+                                            <div class="form-control">
+                                                <label class="label" for="RAG_RERANKER"><span class="label-text" data-rag-i18n="RAG_RERANKER.label">Reranker</span></label>
+                                                <select id="RAG_RERANKER" name="RAG_RERANKER" translate="no" aria-describedby="rag-reranker-help" class="select select-bordered w-full">
                                                     <option value="none" selected>none</option>
                                                     <option value="auto">auto</option>
                                                     <option value="cohere">cohere</option>
                                                     <option value="voyage">voyage</option>
                                                     <option value="local_bm25">local_bm25</option>
                                                 </select>
+                                                <p class="label-text-alt text-base-content/70 max-w-prose mt-1" id="rag-reranker-help" data-rag-i18n="RAG_RERANKER.help">With <code class="font-mono text-xs" translate="no">auto</code> and <code class="font-mono text-xs" translate="no">COHERE_API_KEY</code> set, the query and candidate text are sent to <span translate="no">Cohere</span> for chat, embed and eval; without a key, reranking stays local.</p>
                                             </div>
                                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 <div class="form-control">
-                                                    <label class="label" for="RAG_RERANK_TIER_CHAT"><span class="label-text">Chat rerank tier</span></label>
+                                                    <label class="label" for="RAG_RERANK_TIER_CHAT"><span class="label-text" data-rag-i18n="RAG_RERANK_TIER_CHAT.label">Chat rerank tier</span></label>
                                                     <select id="RAG_RERANK_TIER_CHAT" name="RAG_RERANK_TIER_CHAT" translate="no" class="select select-bordered w-full">
                                                         <option value="quality" selected>quality</option>
                                                         <option value="fast">fast</option>
                                                     </select>
                                                 </div>
                                                 <div class="form-control">
-                                                    <label class="label" for="RAG_RERANK_TIER_VOICE"><span class="label-text">Voice rerank tier</span></label>
+                                                    <label class="label" for="RAG_RERANK_TIER_VOICE"><span class="label-text" data-rag-i18n="RAG_RERANK_TIER_VOICE.label">Voice rerank tier</span></label>
                                                     <select id="RAG_RERANK_TIER_VOICE" name="RAG_RERANK_TIER_VOICE" translate="no" class="select select-bordered w-full">
                                                         <option value="quality">quality</option>
                                                         <option value="fast" selected>fast</option>
@@ -6552,15 +6594,15 @@
                                                 </div>
                                             </div>
                                             <div class="form-control">
-                                                <label class="label" for="RAG_RERANK_VOYAGE_MODEL_BY_LANG"><span class="label-text">Voyage rerank model by language</span></label>
+                                                <label class="label" for="RAG_RERANK_VOYAGE_MODEL_BY_LANG"><span class="label-text" data-rag-i18n="RAG_RERANK_VOYAGE_MODEL_BY_LANG.label">Voyage rerank model by language</span></label>
                                                 <input type="text" id="RAG_RERANK_VOYAGE_MODEL_BY_LANG" name="RAG_RERANK_VOYAGE_MODEL_BY_LANG" placeholder="zh=rerank-2.5…"
                                                     autocomplete="off" spellcheck="false" translate="no" aria-describedby="rag-rerank-voyage-model-help"
                                                     class="input input-bordered w-full">
-                                                <label class="label"><span class="label-text-alt" id="rag-rerank-voyage-model-help">Per-language model override decided by eval, for example <span translate="no">zh=rerank-2.5</span></span></label>
+                                                <label class="label"><span class="label-text-alt" id="rag-rerank-voyage-model-help" data-rag-i18n="RAG_RERANK_VOYAGE_MODEL_BY_LANG.help">Per-language model override decided by eval, for example <code class="font-mono text-xs" translate="no">zh=rerank-2.5</code></span></label>
                                             </div>
                                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 <div class="form-control">
-                                                    <label class="label" for="COHERE_API_KEY"><span class="label-text">Cohere API key</span></label>
+                                                    <label class="label" for="COHERE_API_KEY"><span class="label-text" data-rag-i18n="COHERE_API_KEY.label">Cohere API key</span></label>
                                                     <div class="flex gap-2">
                                                         <input type="password" id="COHERE_API_KEY" name="COHERE_API_KEY" placeholder="Paste your Cohere API key…"
                                                             autocomplete="off" spellcheck="false" class="input input-bordered flex-1 w-full min-w-0">
@@ -6568,78 +6610,78 @@
                                                     </div>
                                                 </div>
                                                 <div class="form-control">
-                                                    <label class="label" for="COHERE_BASE_URL"><span class="label-text">Cohere base URL</span></label>
+                                                    <label class="label" for="COHERE_BASE_URL"><span class="label-text" data-rag-i18n="COHERE_BASE_URL.label">Cohere base URL</span></label>
                                                     <input type="url" id="COHERE_BASE_URL" name="COHERE_BASE_URL" placeholder="https://api.cohere.com"
                                                         autocomplete="off" spellcheck="false" translate="no" class="input input-bordered w-full">
                                                 </div>
                                             </div>
                                             <div class="form-control">
-                                                <label class="label" for="RAG_REFUSAL_FLOOR"><span class="label-text">Refusal floor</span></label>
+                                                <label class="label" for="RAG_REFUSAL_FLOOR"><span class="label-text" data-rag-i18n="RAG_REFUSAL_FLOOR.label">Refusal floor</span></label>
                                                 <select id="RAG_REFUSAL_FLOOR" name="RAG_REFUSAL_FLOOR" translate="no" aria-describedby="rag-refusal-floor-help" class="select select-bordered w-full">
                                                     <option value="similarity" selected>similarity</option>
                                                     <option value="legacy_rule">legacy_rule</option>
                                                 </select>
-                                                <label class="label"><span class="label-text-alt" id="rag-refusal-floor-help">Fallback used when no calibrated refusal threshold applies to a request</span></label>
+                                                <label class="label"><span class="label-text-alt" id="rag-refusal-floor-help" data-rag-i18n="RAG_REFUSAL_FLOOR.help">Fallback used when no calibrated refusal threshold applies to a request</span></label>
                                             </div>
                                             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                                                 <div class="flex flex-col gap-1">
                                                     <label class="flex items-center gap-2 cursor-pointer">
                                                         <input type="checkbox" id="RAG_REFUSAL_THRESHOLD" name="RAG_REFUSAL_THRESHOLD" class="checkbox checkbox-primary">
-                                                        <span class="label-text">Threshold refusal</span>
+                                                        <span class="label-text" data-rag-i18n="RAG_REFUSAL_THRESHOLD.label">Threshold refusal</span>
                                                     </label>
                                                 </div>
                                                 <label class="flex items-center gap-2 cursor-pointer">
                                                     <input type="checkbox" id="RAG_CONTEXT_EDGE_ORDER" name="RAG_CONTEXT_EDGE_ORDER" class="checkbox checkbox-primary">
-                                                    <span class="label-text">Context edge order</span>
+                                                    <span class="label-text" data-rag-i18n="RAG_CONTEXT_EDGE_ORDER.label">Context edge order</span>
                                                 </label>
                                                 <label class="flex items-center gap-2 cursor-pointer">
                                                     <input type="checkbox" id="RAG_CONTEXT_COMPRESSION" name="RAG_CONTEXT_COMPRESSION" class="checkbox checkbox-primary">
-                                                    <span class="label-text">Context compression</span>
+                                                    <span class="label-text" data-rag-i18n="RAG_CONTEXT_COMPRESSION.label">Context compression</span>
                                                 </label>
                                                 <label class="flex items-center gap-2 cursor-pointer">
                                                     <input type="checkbox" id="RAG_PARENT_CHILD" name="RAG_PARENT_CHILD" class="checkbox checkbox-primary">
-                                                    <span class="label-text">Parent-child expansion</span>
+                                                    <span class="label-text" data-rag-i18n="RAG_PARENT_CHILD.label">Parent-child expansion</span>
                                                 </label>
                                                 <label class="flex items-center gap-2 cursor-pointer">
                                                     <input type="checkbox" id="RAG_LEXICAL_TRANSLATION" name="RAG_LEXICAL_TRANSLATION" class="checkbox checkbox-primary">
-                                                    <span class="label-text">Lexical query translation</span>
+                                                    <span class="label-text" data-rag-i18n="RAG_LEXICAL_TRANSLATION.label">Lexical query translation</span>
                                                 </label>
                                                 <div class="flex flex-col gap-1">
                                                     <label class="flex items-center gap-2 cursor-pointer">
                                                         <input type="checkbox" id="RAG_TERMINOLOGY" name="RAG_TERMINOLOGY" class="checkbox checkbox-primary" aria-describedby="RAG_TERMINOLOGY-help">
-                                                        <span class="label-text">Terminology query expansion</span>
+                                                        <span class="label-text" data-rag-i18n="RAG_TERMINOLOGY.label">Terminology query expansion</span>
                                                     </label>
-                                                    <span id="RAG_TERMINOLOGY-help" class="label-text-alt text-base-content/70 pl-8">Expands queries with the terminology dictionary (v2 only)</span>
+                                                    <span id="RAG_TERMINOLOGY-help" data-rag-i18n="RAG_TERMINOLOGY.help" class="label-text-alt text-base-content/70 pl-8">Expands queries with the terminology dictionary (v2 only)</span>
                                                 </div>
                                                 <div class="flex flex-col gap-1">
                                                     <label class="flex items-center gap-2 cursor-pointer">
                                                         <input type="checkbox" id="RAG_TERMINOLOGY_DENSE" name="RAG_TERMINOLOGY_DENSE" class="checkbox checkbox-primary" aria-describedby="RAG_TERMINOLOGY_DENSE-help">
-                                                        <span class="label-text">Terminology dense variant</span>
+                                                        <span class="label-text" data-rag-i18n="RAG_TERMINOLOGY_DENSE.label">Terminology dense variant</span>
                                                     </label>
-                                                    <span id="RAG_TERMINOLOGY_DENSE-help" class="label-text-alt text-base-content/70 pl-8">Adds a dense query variant with canonical terms</span>
+                                                    <span id="RAG_TERMINOLOGY_DENSE-help" data-rag-i18n="RAG_TERMINOLOGY_DENSE.help" class="label-text-alt text-base-content/70 pl-8">Adds a dense query variant with canonical terms</span>
                                                 </div>
                                                 <div class="flex flex-col gap-1">
                                                     <label class="flex items-center gap-2 cursor-pointer">
                                                         <input type="checkbox" id="RAG_TERMINOLOGY_MINING" name="RAG_TERMINOLOGY_MINING" class="checkbox checkbox-primary" aria-describedby="RAG_TERMINOLOGY_MINING-help">
-                                                        <span class="label-text">Terminology mining</span>
+                                                        <span class="label-text" data-rag-i18n="RAG_TERMINOLOGY_MINING.label">Terminology mining</span>
                                                     </label>
-                                                    <span id="RAG_TERMINOLOGY_MINING-help" class="label-text-alt text-base-content/70 pl-8">Records masked missed queries for term mining</span>
+                                                    <span id="RAG_TERMINOLOGY_MINING-help" data-rag-i18n="RAG_TERMINOLOGY_MINING.help" class="label-text-alt text-base-content/70 pl-8">Records masked missed queries for term mining</span>
                                                 </div>
                                             </div>
                                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 <div class="form-control">
-                                                    <label class="label" for="RAG_CONTEXT_TOKEN_BUDGET"><span class="label-text">Context token budget</span></label>
+                                                    <label class="label" for="RAG_CONTEXT_TOKEN_BUDGET"><span class="label-text" data-rag-i18n="RAG_CONTEXT_TOKEN_BUDGET.label">Context token budget</span></label>
                                                     <input type="number" min="0" id="RAG_CONTEXT_TOKEN_BUDGET" name="RAG_CONTEXT_TOKEN_BUDGET" placeholder="6000"
                                                         inputmode="numeric" autocomplete="off" class="input input-bordered w-full">
                                                 </div>
                                                 <div class="form-control">
-                                                    <label class="label" for="RAG_EXACT_SCAN_CUTOFF"><span class="label-text">Exact-scan row cutoff</span></label>
+                                                    <label class="label" for="RAG_EXACT_SCAN_CUTOFF"><span class="label-text" data-rag-i18n="RAG_EXACT_SCAN_CUTOFF.label">Exact-scan row cutoff</span></label>
                                                     <input type="number" min="0" id="RAG_EXACT_SCAN_CUTOFF" name="RAG_EXACT_SCAN_CUTOFF" placeholder="0"
                                                         inputmode="numeric" autocomplete="off" class="input input-bordered w-full">
                                                 </div>
                                             </div>
                                             <div class="form-control">
-                                                <label class="label" for="RAG_HNSW_ITERATIVE_SCAN"><span class="label-text">HNSW iterative scan</span></label>
+                                                <label class="label" for="RAG_HNSW_ITERATIVE_SCAN"><span class="label-text" data-rag-i18n="RAG_HNSW_ITERATIVE_SCAN.label">HNSW iterative scan</span></label>
                                                 <select id="RAG_HNSW_ITERATIVE_SCAN" name="RAG_HNSW_ITERATIVE_SCAN" translate="no" class="select select-bordered w-full max-w-xs">
                                                     <option value="off" selected>off</option>
                                                     <option value="relaxed_order">relaxed_order</option>
@@ -6647,7 +6689,7 @@
                                                 </select>
                                             </div>
                                             <div class="form-control">
-                                                <label class="label" for="RAG_RETRIEVAL_PARAMS_OVERRIDE"><span class="label-text">Retrieval params override (emergency)</span></label>
+                                                <label class="label" for="RAG_RETRIEVAL_PARAMS_OVERRIDE"><span class="label-text" data-rag-i18n="RAG_RETRIEVAL_PARAMS_OVERRIDE.label">Retrieval params override (emergency)</span></label>
                                                 <input type="text" id="RAG_RETRIEVAL_PARAMS_OVERRIDE" name="RAG_RETRIEVAL_PARAMS_OVERRIDE" placeholder="pool=50,cap=60,topk=10…"
                                                     autocomplete="off" spellcheck="false" translate="no" class="input input-bordered w-full">
                                             </div>
@@ -6823,6 +6865,15 @@
                                                 </label>
                                                 <label class="label pl-8">
                                                     <span class="label-text-alt min-w-0" id="rag-decomposed-answer-help">Each part cites its own sources. A part the documents do not cover says so.</span>
+                                                </label>
+                                            </div>
+                                            <div class="form-control pl-8">
+                                                <label class="flex items-center gap-2 cursor-pointer">
+                                                    <input type="checkbox" id="RAG_REFUSAL_FLOOR_TRANSLATED" name="RAG_REFUSAL_FLOOR_TRANSLATED" autocomplete="off" class="checkbox checkbox-primary" aria-describedby="rag-refusal-floor-translated-help">
+                                                    <span class="label-text min-w-0">Let the refusal floor accept a match found by the translated question (<span translate="no">RAG_REFUSAL_FLOOR_TRANSLATED</span>)</span>
+                                                </label>
+                                                <label class="label pl-8">
+                                                    <span class="label-text-alt min-w-0" id="rag-refusal-floor-translated-help">In strict mode the refusal floor may also accept a passage found by the translated question, not only by the question as asked. Needs translation here or in Voice transforms. Off by default.</span>
                                                 </label>
                                             </div>
                                         </div>
@@ -7042,9 +7093,9 @@
                                                     <label class="label" for="RAG_FT_SLOT_A_QUERY_PROMPT">
                                                         <span class="label-text">Slot A query prompt</span>
                                                     </label>
-                                                    <input type="text" id="RAG_FT_SLOT_A_QUERY_PROMPT" name="RAG_FT_SLOT_A_QUERY_PROMPT" class="input input-bordered w-full" autocomplete="off" spellcheck="false" placeholder="Empty for no prefix…" aria-describedby="ft-slot-a-query-prompt-help">
+                                                    <textarea id="RAG_FT_SLOT_A_QUERY_PROMPT" name="RAG_FT_SLOT_A_QUERY_PROMPT" rows="2" class="textarea textarea-bordered textarea-sm w-full font-mono" autocomplete="off" spellcheck="false" translate="no" placeholder="Empty for no prefix, or e.g. query:…" aria-describedby="ft-slot-a-query-prompt-help"></textarea>
                                                     <label class="label">
-                                                        <span class="label-text-alt min-w-0" id="ft-slot-a-query-prompt-help">Prefix the app adds to each query before embedding it.</span>
+                                                        <span class="label-text-alt min-w-0" id="ft-slot-a-query-prompt-help">Prefix the app adds to each query before embedding it. Line breaks and trailing spaces are kept exactly.</span>
                                                     </label>
                                                 </div>
 
@@ -7052,9 +7103,9 @@
                                                     <label class="label" for="RAG_FT_SLOT_A_DOCUMENT_PROMPT">
                                                         <span class="label-text">Slot A document prompt</span>
                                                     </label>
-                                                    <input type="text" id="RAG_FT_SLOT_A_DOCUMENT_PROMPT" name="RAG_FT_SLOT_A_DOCUMENT_PROMPT" class="input input-bordered w-full" autocomplete="off" spellcheck="false" placeholder="Empty for no prefix…" aria-describedby="ft-slot-a-document-prompt-help">
+                                                    <textarea id="RAG_FT_SLOT_A_DOCUMENT_PROMPT" name="RAG_FT_SLOT_A_DOCUMENT_PROMPT" rows="2" class="textarea textarea-bordered textarea-sm w-full font-mono" autocomplete="off" spellcheck="false" translate="no" placeholder="Empty for no prefix, or e.g. passage:…" aria-describedby="ft-slot-a-document-prompt-help"></textarea>
                                                     <label class="label">
-                                                        <span class="label-text-alt min-w-0" id="ft-slot-a-document-prompt-help">Prefix the app adds to each passage before embedding it.</span>
+                                                        <span class="label-text-alt min-w-0" id="ft-slot-a-document-prompt-help">Prefix the app adds to each passage before embedding it. Line breaks and trailing spaces are kept exactly.</span>
                                                     </label>
                                                 </div>
                                             </fieldset>
@@ -7087,9 +7138,9 @@
                                                     <label class="label" for="RAG_FT_SLOT_B_QUERY_PROMPT">
                                                         <span class="label-text">Slot B query prompt</span>
                                                     </label>
-                                                    <input type="text" id="RAG_FT_SLOT_B_QUERY_PROMPT" name="RAG_FT_SLOT_B_QUERY_PROMPT" class="input input-bordered w-full" autocomplete="off" spellcheck="false" placeholder="Empty for no prefix…" aria-describedby="ft-slot-b-query-prompt-help">
+                                                    <textarea id="RAG_FT_SLOT_B_QUERY_PROMPT" name="RAG_FT_SLOT_B_QUERY_PROMPT" rows="2" class="textarea textarea-bordered textarea-sm w-full font-mono" autocomplete="off" spellcheck="false" translate="no" placeholder="Empty for no prefix, or e.g. query:…" aria-describedby="ft-slot-b-query-prompt-help"></textarea>
                                                     <label class="label">
-                                                        <span class="label-text-alt min-w-0" id="ft-slot-b-query-prompt-help">Prefix the app adds to each query before embedding it.</span>
+                                                        <span class="label-text-alt min-w-0" id="ft-slot-b-query-prompt-help">Prefix the app adds to each query before embedding it. Line breaks and trailing spaces are kept exactly.</span>
                                                     </label>
                                                 </div>
 
@@ -7097,9 +7148,9 @@
                                                     <label class="label" for="RAG_FT_SLOT_B_DOCUMENT_PROMPT">
                                                         <span class="label-text">Slot B document prompt</span>
                                                     </label>
-                                                    <input type="text" id="RAG_FT_SLOT_B_DOCUMENT_PROMPT" name="RAG_FT_SLOT_B_DOCUMENT_PROMPT" class="input input-bordered w-full" autocomplete="off" spellcheck="false" placeholder="Empty for no prefix…" aria-describedby="ft-slot-b-document-prompt-help">
+                                                    <textarea id="RAG_FT_SLOT_B_DOCUMENT_PROMPT" name="RAG_FT_SLOT_B_DOCUMENT_PROMPT" rows="2" class="textarea textarea-bordered textarea-sm w-full font-mono" autocomplete="off" spellcheck="false" translate="no" placeholder="Empty for no prefix, or e.g. passage:…" aria-describedby="ft-slot-b-document-prompt-help"></textarea>
                                                     <label class="label">
-                                                        <span class="label-text-alt min-w-0" id="ft-slot-b-document-prompt-help">Prefix the app adds to each passage before embedding it.</span>
+                                                        <span class="label-text-alt min-w-0" id="ft-slot-b-document-prompt-help">Prefix the app adds to each passage before embedding it. Line breaks and trailing spaces are kept exactly.</span>
                                                     </label>
                                                 </div>
                                             </fieldset>
@@ -7342,7 +7393,7 @@
                                                     <label class="label" for="RAG_UPLOADER_ALERT_THRESHOLD">
                                                         <span class="label-text min-w-0 break-words" data-rag-i18n="RAG_UPLOADER_ALERT_THRESHOLD">Alert level: events from one uploader</span>
                                                     </label>
-                                                    <input type="number" id="RAG_UPLOADER_ALERT_THRESHOLD" name="RAG_UPLOADER_ALERT_THRESHOLD" min="0" step="1" placeholder="0" inputmode="numeric" autocomplete="off" class="input input-bordered w-full tabular-nums" aria-describedby="RAG_UPLOADER_ALERT_THRESHOLD-help">
+                                                    <input type="number" id="RAG_UPLOADER_ALERT_THRESHOLD" name="RAG_UPLOADER_ALERT_THRESHOLD" min="0" step="1" placeholder="0" inputmode="numeric" autocomplete="off" class="input input-bordered w-full md:max-w-40 tabular-nums" aria-describedby="RAG_UPLOADER_ALERT_THRESHOLD-help">
                                                     <label class="label">
                                                         <span id="RAG_UPLOADER_ALERT_THRESHOLD-help" class="label-text-alt min-w-0 break-words text-base-content/70"><span data-rag-i18n="RAG_UPLOADER_ALERT_THRESHOLD.help">An alert opens above this number. 0 means no alerts.</span> <code translate="no">RAG_UPLOADER_ALERT_THRESHOLD</code></span>
                                                     </label>
@@ -7351,7 +7402,7 @@
                                                     <label class="label" for="RAG_UPLOADER_ALERT_WINDOW_HOURS">
                                                         <span class="label-text min-w-0 break-words" data-rag-i18n="RAG_UPLOADER_ALERT_WINDOW_HOURS">Window in hours</span>
                                                     </label>
-                                                    <input type="number" id="RAG_UPLOADER_ALERT_WINDOW_HOURS" name="RAG_UPLOADER_ALERT_WINDOW_HOURS" min="1" max="720" step="1" placeholder="24" inputmode="numeric" autocomplete="off" class="input input-bordered w-full tabular-nums" aria-describedby="RAG_UPLOADER_ALERT_WINDOW_HOURS-help">
+                                                    <input type="number" id="RAG_UPLOADER_ALERT_WINDOW_HOURS" name="RAG_UPLOADER_ALERT_WINDOW_HOURS" min="1" max="720" step="1" placeholder="24" inputmode="numeric" autocomplete="off" class="input input-bordered w-full md:max-w-40 tabular-nums" aria-describedby="RAG_UPLOADER_ALERT_WINDOW_HOURS-help">
                                                     <label class="label">
                                                         <span id="RAG_UPLOADER_ALERT_WINDOW_HOURS-help" class="label-text-alt min-w-0 break-words text-base-content/70"><code translate="no">RAG_UPLOADER_ALERT_WINDOW_HOURS</code></span>
                                                     </label>
@@ -9065,7 +9116,7 @@
                                 <div class="card bg-base-200 shadow-md mb-6">
                                     <div class="card-body">
                                         <div class="flex justify-between items-center mb-4">
-                                            <h3 class="text-lg font-semibold">📚 Document Management</h3>
+                                            <h3 id="documents-management-title" class="text-lg font-semibold rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1">📚 Document Management</h3>
                                             <div class="flex gap-2">
                                                 <input type="text" id="document-search"
                                                     placeholder="Search documents..."
@@ -9128,7 +9179,7 @@
                         <div class="card bg-base-100 shadow-lg">
                             <div class="card-body p-4 lg:p-6">
                                 <h2 class="card-title text-xl lg:text-2xl text-myrag-primary mb-2">🛡️ RAG Administration</h2>
-                                <p class="text-base-content/70 mb-6">Choose languages, manage document-type defaults, ingestion and its changes, held uploads, tags, versions and translation, the embedding and chunking profiles, identifier patterns, check settings before they apply, and follow monitoring alerts, using your existing admin session. Domain experts label failed questions in the Review queue with their own sign-in.</p>
+                                <p class="text-base-content/70 mb-6">Choose languages, manage document-type defaults, ingestion and its changes, held uploads, access groups, tags, versions and translation, source sync and purge records, the embedding and chunking profiles, identifier patterns, check settings before they apply, and follow monitoring alerts, using your existing admin session. Domain experts label failed questions in the Review queue with their own sign-in. Start red-team runs and roll new profiles out to a few workspaces first.</p>
 
                                 <div class="grid gap-6">
                                     <section id="rag-administration-languages" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-languages-title">
@@ -9316,6 +9367,14 @@
                                         </div>
 
                                         <div class="form-control mb-4">
+                                            <label class="label" for="RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS">
+                                                <span class="label-text">Callback read timeout (seconds)</span>
+                                            </label>
+                                            <input type="number" min="1" max="3600" step="1" placeholder="55" id="RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS" name="RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS" inputmode="numeric" autocomplete="off"
+                                                class="input input-bordered w-full">
+                                        </div>
+
+                                        <div class="form-control mb-4">
                                             <label class="label" for="RAG_INGEST_MAINTENANCE">
                                                 <span class="label-text">Maintenance loop</span>
                                             </label>
@@ -9344,12 +9403,32 @@
                                         </div>
 
                                         <div class="form-control mb-4">
+                                            <label class="label" for="RAG_INGEST_EMBED_CHECKPOINT">
+                                                <span class="label-text">Embedding checkpoint</span>
+                                            </label>
+                                            <select id="RAG_INGEST_EMBED_CHECKPOINT" name="RAG_INGEST_EMBED_CHECKPOINT" translate="no" class="select select-bordered w-full">
+                                                <option value="false">false</option>
+                                                <option value="true">true</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="form-control mb-4">
                                             <label class="label" for="RAG_EMBED_BATCH_MODE">
                                                 <span class="label-text">Embed batch mode</span>
                                             </label>
                                             <select id="RAG_EMBED_BATCH_MODE" name="RAG_EMBED_BATCH_MODE" translate="no" class="select select-bordered w-full">
                                                 <option value="sync">sync</option>
                                                 <option value="batch_api">batch_api</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="form-control mb-4">
+                                            <label class="label" for="RAG_CHUNKING_PUBLISH_WRITE">
+                                                <span class="label-text">Chunking profiles written at publish</span>
+                                            </label>
+                                            <select id="RAG_CHUNKING_PUBLISH_WRITE" name="RAG_CHUNKING_PUBLISH_WRITE" translate="no" class="select select-bordered w-full">
+                                                <option value="live">live</option>
+                                                <option value="active">active</option>
                                             </select>
                                         </div>
 
@@ -9650,6 +9729,19 @@
                                                             <code class="font-mono text-xs break-all" translate="no">RAG_BGE_M3_SERVING</code>
                                                         </div>
                                                     </div>
+                                                    <div class="form-control mb-4">
+                                                        <label class="label" for="RAG_BGE_M3_VIA">
+                                                            <span class="label-text" data-rag-i18n="via.title">Hosted API route</span>
+                                                        </label>
+                                                        <select id="RAG_BGE_M3_VIA" name="RAG_BGE_M3_VIA" autocomplete="off" aria-describedby="rag-bge-m3-via-help" class="select select-bordered select-sm w-full">
+                                                            <option value="deepinfra" data-rag-i18n="RAG_BGE_M3_VIA.opt.deepinfra">DeepInfra, as today</option>
+                                                            <option value="openrouter" data-rag-i18n="RAG_BGE_M3_VIA.opt.openrouter">OpenRouter, pinned to DeepInfra</option>
+                                                        </select>
+                                                        <div class="label flex-wrap gap-1">
+                                                            <span class="label-text-alt" id="rag-bge-m3-via-help"><span data-rag-i18n="via.help">With OpenRouter, document and query text is sent to OpenRouter (openrouter.ai) with the OpenRouter key, which passes it to DeepInfra; new vectors record host openrouter. Run npm run rag:embedding -- verify-route bge-m3 before using it with stored vectors.</span></span>
+                                                            <code class="font-mono text-xs break-all" translate="no">RAG_BGE_M3_VIA</code>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                             <!-- rag-phase032-settings:end -->
@@ -9809,6 +9901,17 @@
                                     </section>
                                     <!-- rag-upload-approvals:end -->
 
+                                    <!-- rag-access-groups:start -->
+                                    <section id="rag-administration-access" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-access-groups-title">
+                                        <div class="card-body">
+                                            <h3 id="rag-access-groups-title" class="text-lg font-semibold mb-2 text-balance rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1" data-access-groups-title>Access groups</h3>
+                                            <p class="text-sm text-base-content/70 mb-4 max-w-prose" data-access-groups-description>Limit documents to groups of members. A restricted document is found, quoted and cited only for members of its groups and for admins. Groups, Documents and Connector mapping follow the workspace chosen under Document Processing.</p>
+                                            <div data-access-groups-alert class="flex flex-col gap-2 mb-4 empty:mb-0"></div>
+                                            <div data-access-groups-content></div>
+                                            <div data-access-groups-status class="text-sm mt-4" role="status" aria-live="polite" tabindex="-1"></div>
+                                        </div>
+                                    </section>
+                                    <!-- rag-access-groups:end -->
                                     <!-- rag-security-events:start -->
                                     <section id="rag-administration-security-events" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-security-events-title">
                                         <div class="card-body">
@@ -9859,6 +9962,75 @@
                                         </div>
                                     </section>
                                     <!-- rag-translation-targets:end -->
+
+                                    <!-- rag-source-sync:start -->
+                                    <section id="rag-administration-source-sync" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-source-sync-title">
+                                        <div class="card-body">
+                                            <h3 id="rag-source-sync-title" class="text-lg font-semibold mb-2 text-balance rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1" data-source-sync-title>Source sync</h3>
+                                            <p class="text-sm text-base-content/70 max-w-prose mb-4" data-source-sync-description>Keeps the knowledge base in step with connected sources. A full reconcile lists every file at a source and removes documents whose file is gone. For each connection, choose what a deletion at the source does here.</p>
+                                            <div data-source-sync-alert class="flex flex-col gap-2 mb-4 empty:mb-0"></div>
+                                            <div data-source-sync-content></div>
+                                            <!-- rag-source-sync-settings:start -->
+                                            <div id="rag-source-sync-settings" data-source-sync-settings>
+                                                <div class="form-control mb-4 max-w-md">
+                                                    <label class="label" for="RAG_SOURCE_RECONCILE_INTERVAL_DAYS">
+                                                        <span class="label-text">Full reconcile interval (days)</span>
+                                                    </label>
+                                                    <input type="number" id="RAG_SOURCE_RECONCILE_INTERVAL_DAYS" name="RAG_SOURCE_RECONCILE_INTERVAL_DAYS" min="1" step="1" placeholder="7" inputmode="numeric" autocomplete="off" translate="no" aria-describedby="RAG_SOURCE_RECONCILE_INTERVAL_DAYS-help" class="input input-bordered w-full">
+                                                    <label class="label">
+                                                        <span id="RAG_SOURCE_RECONCILE_INTERVAL_DAYS-help" class="label-text-alt text-base-content/70">How often the scheduled job reconciles each connection. The job runs only when a scheduler or <code translate="no">npm run rag:source-reconcile</code> starts it.</span>
+                                                    </label>
+                                                </div>
+                                                <div class="form-control mb-4 max-w-md">
+                                                    <label class="label" for="RAG_SOURCE_RECONCILE_MAX_AGE_DAYS">
+                                                        <span class="label-text">Reconcile age limit (days)</span>
+                                                    </label>
+                                                    <input type="number" id="RAG_SOURCE_RECONCILE_MAX_AGE_DAYS" name="RAG_SOURCE_RECONCILE_MAX_AGE_DAYS" min="1" step="1" placeholder="7" inputmode="numeric" autocomplete="off" translate="no" aria-describedby="RAG_SOURCE_RECONCILE_MAX_AGE_DAYS-help" class="input input-bordered w-full">
+                                                    <label class="label">
+                                                        <span id="RAG_SOURCE_RECONCILE_MAX_AGE_DAYS-help" class="label-text-alt text-base-content/70">A connection without a completed full reconcile for longer than this is marked Overdue.</span>
+                                                    </label>
+                                                </div>
+                                                <div class="form-control mb-4 max-w-md">
+                                                    <label class="label" for="RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE">
+                                                        <span class="label-text">Pause above this share of documents</span>
+                                                    </label>
+                                                    <input type="number" id="RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE" name="RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE" min="0.05" max="1" step="0.05" placeholder="0.3" inputmode="decimal" autocomplete="off" translate="no" aria-describedby="RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE-help" class="input input-bordered w-full">
+                                                    <label class="label">
+                                                        <span id="RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE-help" class="label-text-alt text-base-content/70">0.3 means 30%. A full listing that would remove more than this share of a connection's documents pauses for confirmation. At 1 the pause never applies. Deletions the source reports file by file are not paused.</span>
+                                                    </label>
+                                                </div>
+                                                <div class="form-control mb-4 max-w-md">
+                                                    <label class="label" for="RAG_SOURCE_PURGE_DAILY_CAP">
+                                                        <span class="label-text">Daily purge limit per connection</span>
+                                                    </label>
+                                                    <input type="number" id="RAG_SOURCE_PURGE_DAILY_CAP" name="RAG_SOURCE_PURGE_DAILY_CAP" min="0" step="1" placeholder="0" inputmode="numeric" autocomplete="off" translate="no" aria-describedby="RAG_SOURCE_PURGE_DAILY_CAP-help" class="input input-bordered w-full">
+                                                    <label class="label">
+                                                        <span id="RAG_SOURCE_PURGE_DAILY_CAP-help" class="label-text-alt text-base-content/70">Files the source reports as deleted that one connection in Purge mode may purge per day (UTC). Above it, the rest wait in a paused run for confirmation. 0 turns the limit off.</span>
+                                                    </label>
+                                                </div>
+                                                <p class="text-xs text-base-content/70">Saved with Save All Changes at the top of the page.</p>
+                                                <div class="flex flex-wrap items-center gap-x-2">
+                                                    <span class="text-xs text-base-content/70">The source recheck at retrieval (<code translate="no">RAG_SOURCE_RECHECK</code>) is under RAG Modes.</span>
+                                                    <button type="button" class="btn btn-link btn-xs px-0" data-source-sync-open-rag-modes>Open RAG Modes</button>
+                                                </div>
+                                            </div>
+                                            <!-- rag-source-sync-settings:end -->
+                                            <div data-source-sync-status class="text-sm mt-4" role="status" aria-live="polite" tabindex="-1"></div>
+                                        </div>
+                                    </section>
+                                    <!-- rag-source-sync:end -->
+
+                                    <!-- rag-purge:start -->
+                                    <section id="rag-administration-purge" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-purge-title">
+                                        <div class="card-body">
+                                            <h3 id="rag-purge-title" class="text-lg font-semibold mb-2 text-balance rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1" data-purge-title>Purge records</h3>
+                                            <p class="text-sm text-base-content/70 max-w-prose mb-4" data-purge-description>Every purge, started by an admin or by a connection in Purge mode, with its reason and what the check found afterwards. Records hold ids only, never file names or text. To purge a document, use Purge in the Documents table under Document Processing.</p>
+                                            <div data-purge-alert class="flex flex-col gap-2 mb-4 empty:mb-0"></div>
+                                            <div data-purge-content></div>
+                                            <div data-purge-status class="text-sm mt-4" role="status" aria-live="polite" tabindex="-1"></div>
+                                        </div>
+                                    </section>
+                                    <!-- rag-purge:end -->
 
                                     <!-- rag-terminology:start -->
                                     <section id="rag-administration-terminology" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-terminology-title">
@@ -10015,6 +10187,26 @@
                                             <div data-question-sources-alert class="mb-4 empty:mb-0"></div>
                                             <div data-question-sources-content></div>
                                             <div data-question-sources-status class="text-sm mt-4" role="status" aria-live="polite"></div>
+                                        </div>
+                                    </section>
+
+                                    <section id="rag-administration-red-team" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-red-team-title">
+                                        <div class="card-body">
+                                            <h3 id="rag-red-team-title" class="text-lg font-semibold mb-2 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1" data-red-team-title>Red-team runs</h3>
+                                            <p class="text-sm text-base-content/70 mb-4 max-w-prose" data-red-team-description></p>
+                                            <div data-red-team-alert class="mb-4 empty:mb-0"></div>
+                                            <div data-red-team-content></div>
+                                            <div data-red-team-status class="text-sm mt-4" role="status" aria-live="polite"></div>
+                                        </div>
+                                    </section>
+
+                                    <section id="rag-administration-rollouts" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-rollouts-title">
+                                        <div class="card-body">
+                                            <h3 id="rag-rollouts-title" class="text-lg font-semibold mb-2 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1" data-rollouts-title>Rollouts</h3>
+                                            <p class="text-sm text-base-content/70 mb-4 max-w-prose" data-rollouts-description></p>
+                                            <div data-rollouts-alert class="mb-4 empty:mb-0"></div>
+                                            <div data-rollouts-content></div>
+                                            <div data-rollouts-status class="text-sm mt-4" role="status" aria-live="polite"></div>
                                         </div>
                                     </section>
                                 </div>
@@ -10325,6 +10517,44 @@
                                                             deployments</span>
                                                     </label>
                                                 </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- SharePoint and OneDrive -->
+                                    <div class="card bg-base-200 shadow-md">
+                                        <div class="card-body">
+                                            <h3 class="card-title text-lg mb-4">SharePoint and OneDrive</h3>
+                                            <div class="space-y-4">
+                                                <div class="flex items-center justify-between gap-4">
+                                                    <div class="min-w-0">
+                                                        <label for="NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED" class="font-semibold cursor-pointer">Enable SharePoint and OneDrive</label>
+                                                        <p id="NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED-help" class="text-sm text-base-content/70">Lets admins connect SharePoint Online sites and OneDrive for Business libraries. Off leaves every connector as it is.</p>
+                                                    </div>
+                                                    <input type="checkbox" id="NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED" name="NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED" aria-describedby="NEXT_PUBLIC_NANGO_SHAREPOINT_ENABLED-help" class="toggle toggle-primary">
+                                                </div>
+
+                                                <div class="form-control w-full">
+                                                    <label class="label" for="NANGO_SHAREPOINT_INTEGRATION_KEY">
+                                                        <span class="label-text font-semibold">SharePoint integration key</span>
+                                                    </label>
+                                                    <input type="text" id="NANGO_SHAREPOINT_INTEGRATION_KEY" name="NANGO_SHAREPOINT_INTEGRATION_KEY" placeholder="sharepoint-online" autocomplete="off" spellcheck="false" translate="no" aria-describedby="NANGO_SHAREPOINT_INTEGRATION_KEY-help" class="input input-bordered w-full">
+                                                    <label class="label">
+                                                        <span id="NANGO_SHAREPOINT_INTEGRATION_KEY-help" class="label-text-alt">The integration id set for this provider in the Nango dashboard. Leave empty to use the default.</span>
+                                                    </label>
+                                                </div>
+
+                                                <div class="form-control w-full">
+                                                    <label class="label" for="NANGO_ONEDRIVE_INTEGRATION_KEY">
+                                                        <span class="label-text font-semibold">OneDrive integration key</span>
+                                                    </label>
+                                                    <input type="text" id="NANGO_ONEDRIVE_INTEGRATION_KEY" name="NANGO_ONEDRIVE_INTEGRATION_KEY" placeholder="one-drive" autocomplete="off" spellcheck="false" translate="no" aria-describedby="NANGO_ONEDRIVE_INTEGRATION_KEY-help" class="input input-bordered w-full">
+                                                    <label class="label">
+                                                        <span id="NANGO_ONEDRIVE_INTEGRATION_KEY-help" class="label-text-alt">The integration id set for this provider in the Nango dashboard. Leave empty to use the default.</span>
+                                                    </label>
+                                                </div>
+
+                                                <p class="text-xs text-base-content/70">Saved with Save All Changes at the top of the page, not with Save Changes below.</p>
                                             </div>
                                         </div>
                                     </div>
@@ -10716,14 +10946,14 @@
 
     <!-- Toast notification -->
     <div id="toast" class="toast toast-top toast-end hidden" style="z-index: 1100;">
-        <div class="alert alert-info">
+        <div class="alert alert-info whitespace-normal break-words max-w-[min(28rem,calc(100vw-2rem))]">
             <span id="toastMessage"></span>
         </div>
     </div>
 
     <script>
         // Toast notification function - needs to be available globally
-        function showToast(message, type = 'info') {
+        function showToast(message, type = 'info', options = {}) {
             const toast = document.getElementById('toast');
             const toastMessage = document.getElementById('toastMessage');
 
@@ -10734,6 +10964,9 @@
 
             // Update message
             toastMessage.textContent = message;
+            // A panel's echo of its own status region: hidden so screen readers announce it once
+            if (options && options.ariaHidden) toast.setAttribute('aria-hidden', 'true');
+            else toast.removeAttribute('aria-hidden');
 
             // Update alert type
             const alert = toast.querySelector('.alert');
@@ -10747,8 +10980,9 @@
             // Show toast
             toast.classList.remove('hidden');
 
-            // Auto-hide after 3 seconds
-            setTimeout(() => {
+            // Auto-hide after 3 seconds; a newer toast restarts the timer
+            clearTimeout(showToast.hideTimer);
+            showToast.hideTimer = setTimeout(() => {
                 toast.classList.add('hidden');
             }, 3000);
         }
@@ -10869,12 +11103,19 @@
                 if (!scoring) return;
                 const lexical = document.getElementById('RAG_LEXICAL_SEARCH');
                 const bm25 = scoring.value === 'bm25';
-                for (const id of ['RAG_LEXICAL_BM25_K1', 'RAG_LEXICAL_BM25_B']) {
+                for (const id of ['RAG_LEXICAL_BM25_K1', 'RAG_LEXICAL_BM25_B', 'RAG_LEXICAL_DF_MODE']) {
                     const field = document.getElementById(id);
                     if (!field) continue;
                     field.disabled = !bm25;
                     if (bm25) field.removeAttribute('aria-disabled');
                     else field.setAttribute('aria-disabled', 'true');
+                }
+                const dfMode = document.getElementById('RAG_LEXICAL_DF_MODE');
+                const dfNote = document.getElementById('rag-lexical-df-mode-needs-dup-clusters');
+                if (dfMode && dfNote) {
+                    const dupClusters = document.getElementById('RAG_DUP_CLUSTERS');
+                    dfNote.hidden = !(bm25 && dfMode.value === 'cluster' && dupClusters && !dupClusters.checked);
+                    dfMode.setAttribute('aria-describedby', dfNote.hidden ? 'rag-lexical-df-mode-help' : 'rag-lexical-df-mode-help rag-lexical-df-mode-needs-dup-clusters');
                 }
                 const note = document.getElementById('rag-lexical-scoring-needs-lexical');
                 if (!note) return;
@@ -11255,6 +11496,7 @@
                     this.hasChanges = false;
                     this.savedConfig = { ...this.config };
                     if (typeof window.gatesUiMountBanner === 'function') window.gatesUiMountBanner(this.savedConfig);
+                    document.dispatchEvent(new CustomEvent('rag:config-saved', { detail: { config: { ...this.savedConfig } } }));
 
                     // Update indicators to show success
                     if (desktopIndicator) {
@@ -11419,6 +11661,10 @@
                 setTimeout(initSaveButtons, 500);
 
                 for (const id of ['RAG_LEXICAL_SCORING', 'RAG_LEXICAL_SEARCH']) {
+                    const field = document.getElementById(id);
+                    if (field) field.addEventListener('change', () => this.updateLexicalScoringControls());
+                }
+                for (const id of ['RAG_LEXICAL_DF_MODE', 'RAG_DUP_CLUSTERS']) {
                     const field = document.getElementById(id);
                     if (field) field.addEventListener('change', () => this.updateLexicalScoringControls());
                 }
@@ -14659,12 +14905,17 @@
             async refreshUploadPickerDefaults() {
                 if (typeof window.fetchUploadPickerDefault !== 'function') return;
                 const orgId = this.workspaces.isMultiTenant ? this.workspaces.currentSelection : null;
+                const accessOptions = window.AccessGroupsQueueControls
+                    ? window.AccessGroupsQueueControls.load(orgId).catch(() => null)
+                    : Promise.resolve(null);
                 const defaults = await window.fetchUploadPickerDefault(orgId);
+                this.uploadPicker.access = await accessOptions;
                 if (defaults.error) {
                     this.uploadPicker.enabled = false;
                     this.uploadPicker.tags = null;
                     this.uploadPicker.replaces = null;
                     this.uploadPicker.loaded = true;
+                    if (this.uploadPicker.access && this.uploadPicker.access.shown) this.updateQueueDisplay();
                     return;
                 }
                 this.uploadPicker.enabled = Boolean(defaults.enabled);
@@ -14917,9 +15168,9 @@
                 try {
                     let formData;
                     if (this.uploadPicker.enabled && typeof window.buildUploadForm === 'function') {
-                        formData = window.buildUploadForm(fileItem.file, fileItem.docType || this.uploadPicker.defaultType, true);
+                        formData = window.buildUploadForm(fileItem.file, fileItem.docType || this.uploadPicker.defaultType, true, fileItem, this.uploadPicker);
                     } else if (typeof window.buildUploadForm === 'function') {
-                        formData = window.buildUploadForm(fileItem.file, fileItem.docType, false);
+                        formData = window.buildUploadForm(fileItem.file, fileItem.docType, false, fileItem, this.uploadPicker);
                     } else {
                         formData = new FormData();
                         formData.append('file', fileItem.file);
@@ -15023,6 +15274,13 @@
                         if (queueControlError) {
                             if (errorMessage === 'unknown_scope_value') this.refreshUploadPickerDefaults();
                             errorMessage = queueControlError;
+                        }
+                        const accessControlError = window.AccessGroupsQueueControls
+                            ? window.AccessGroupsQueueControls.uploadErrorText(errorMessage, this.monitorUiLocale())
+                            : null;
+                        if (accessControlError) {
+                            this.refreshUploadPickerDefaults();
+                            errorMessage = accessControlError;
                         }
 
                         if (response.status === 401 && this.workspaces.isMultiTenant) {
@@ -15133,6 +15391,9 @@
                             organizationId: this.workspaces.isMultiTenant ? this.workspaces.currentSelection : null,
                         });
                     }
+                    if (window.AccessGroupsQueueControls) {
+                        window.AccessGroupsQueueControls.mount(queueItems, this.queue, this.uploadPicker);
+                    }
                 }
             }
 
@@ -15162,7 +15423,7 @@
                        </select>`
                     : '';
                 const picker = this.uploadPicker || {};
-                const extrasWanted = Boolean((picker.tags && picker.tags.enabled === true) || (picker.replaces && picker.replaces.enabled === true));
+                const extrasWanted = Boolean((picker.tags && picker.tags.enabled === true) || (picker.replaces && picker.replaces.enabled === true) || (picker.access && picker.access.shown === true));
                 const queueExtras = extrasWanted
                     ? `<div data-queue-extras="${this.escapeHtml(String(item.id))}" class="flex flex-wrap items-center gap-2 mt-2"></div>`
                     : '';

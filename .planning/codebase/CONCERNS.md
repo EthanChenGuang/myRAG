@@ -56,7 +56,7 @@ last_mapped_at: 2026-11-22
 **Module-level rate limiter resets per instance:**
 - Symptoms: Embed rate limits are not enforced across serverless instances or restarts.
 - Files: `src/lib/embed-rate-limit.ts` (in-memory `Map`, comment says "use Redis or similar"), `src/lib/mcp/production-router.ts` (`toolCache` Map), `src/lib/mcp-cache.ts`
-- Trigger: Traffic spread over multiple Vercel function instances, which `vercel.json` (`regions: iad1`) does not prevent.
+- Trigger: Traffic spread over multiple Vercel function instances, which `vercel.json` (`regions: dub1`) does not prevent.
 - Workaround: Use a Supabase-backed or Redis-backed counter.
 
 **Incomplete AI-service timeouts in the chat route:**

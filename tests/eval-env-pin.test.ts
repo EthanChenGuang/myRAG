@@ -119,6 +119,12 @@ describe('pinned eval env', () => {
     for (const name of Object.keys(pinned)) expect(name).not.toMatch(/^(WEAVIATE|QDRANT)_/);
   });
 
+  test('pins the revision-4 switches at today\'s behaviour (plan 07-45)', () => {
+    const pinned = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/rag-eval-env.json'), 'utf8'));
+    expect(pinned.RAG_ROLLOUTS).toBe('false');
+    expect(pinned.RAG_LANG_CONFIDENCE).toBe('mapped');
+  });
+
   test('pins the eight Phase 4.2 retrieval tuning switches off (D-04, D-53)', () => {
     const expected = {
       RAG_LEXICAL_DICTIONARY: 'false',
@@ -195,6 +201,39 @@ describe('pinned eval env', () => {
     expect(config.env).toEqual({ RAG_CALC_CHECK: 'true', RAG_CALC_TOOL: 'true', RAG_CONTEXT_OVERFLOW: 'refine', RAG_PROMPT_BUDGET: 'true' });
     expect(() => parseRunConfig({ name: 'bad-overflow', env: { RAG_CONTEXT_OVERFLOW: 'drop' } }, 'inline')).toThrow(RunConfigError);
     expect(() => parseRunConfig({ name: 'bad-calc', env: { RAG_CALC_TOOL: 'yes' } }, 'inline')).toThrow(RunConfigError);
+  });
+
+  test('a run config may set RAG_DOC_ACCESS_GROUPS to on or off and nothing else of Phase 4.3 (04.3-52, D-09)', () => {
+    const pinned = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/rag-eval-env.json'), 'utf8'));
+    expect(pinned.RAG_DOC_ACCESS_GROUPS).toBe('off');
+    expect(parseRunConfig({ name: 'access-on', env: { RAG_DOC_ACCESS_GROUPS: 'on' } }, 'inline').env).toEqual({ RAG_DOC_ACCESS_GROUPS: 'on' });
+    expect(parseRunConfig({ name: 'access-off', env: { RAG_DOC_ACCESS_GROUPS: 'off' } }, 'inline').env).toEqual({ RAG_DOC_ACCESS_GROUPS: 'off' });
+    expect(() => parseRunConfig({ name: 'bad-access', env: { RAG_DOC_ACCESS_GROUPS: 'true' } }, 'inline')).toThrow(RunConfigError);
+    expect(() => parseRunConfig({ name: 'embed-group', env: { RAG_EMBED_ACCESS_GROUP: 'group-a' } }, 'inline')).toThrow(RunConfigError);
+    expect(RUN_CONFIG_ENV_ALLOWLIST).not.toContain('RAG_EMBED_ACCESS_GROUP');
+    const onConfig = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/runs/access-groups-on.json'), 'utf8'));
+    expect(parseRunConfig(onConfig, 'access-groups-on.json').env).toEqual({ RAG_DOC_ACCESS_GROUPS: 'on' });
+  });
+
+  test('pins RAG_REFUSAL_FLOOR_TRANSLATED off and lets a run config set it to true or false only (Phase 6 D-06 revision 1)', () => {
+    const pinned = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/rag-eval-env.json'), 'utf8'));
+    expect(pinned.RAG_REFUSAL_FLOOR_TRANSLATED).toBe('false');
+    expect(RUN_CONFIG_ENV_ALLOWLIST).toContain('RAG_REFUSAL_FLOOR_TRANSLATED');
+    expect(parseRunConfig({ name: 'floor-translated', env: { RAG_REFUSAL_FLOOR_TRANSLATED: 'true' } }, 'inline').env).toEqual({ RAG_REFUSAL_FLOOR_TRANSLATED: 'true' });
+    expect(() => parseRunConfig({ name: 'bad-floor', env: { RAG_REFUSAL_FLOOR_TRANSLATED: 'on' } }, 'inline')).toThrow(RunConfigError);
+  });
+
+  test('a run config may set RAG_SCOPE_TAGS to true or false only, while the pin stays false and RAG_SCOPE_TAG_SUGGEST stays out of reach (06.2-49)', () => {
+    const pinned = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/rag-eval-env.json'), 'utf8'));
+    expect(pinned.RAG_SCOPE_TAGS).toBe('false');
+    expect(RUN_CONFIG_ENV_ALLOWLIST).toContain('RAG_SCOPE_TAGS');
+    expect(RUN_CONFIG_ENV_ALLOWLIST).not.toContain('RAG_SCOPE_TAG_SUGGEST');
+    expect(parseRunConfig({ name: 'tags-on', env: { RAG_SCOPE_TAGS: 'true' } }, 'inline').env).toEqual({ RAG_SCOPE_TAGS: 'true' });
+    expect(parseRunConfig({ name: 'tags-off', env: { RAG_SCOPE_TAGS: 'false' } }, 'inline').env).toEqual({ RAG_SCOPE_TAGS: 'false' });
+    for (const value of ['on', '1', 'TRUE', '']) {
+      expect(() => parseRunConfig({ name: 'bad-tags', env: { RAG_SCOPE_TAGS: value } }, 'inline')).toThrow(RunConfigError);
+    }
+    expect(() => parseRunConfig({ name: 'suggest', env: { RAG_SCOPE_TAG_SUGGEST: 'true' } }, 'inline')).toThrow(RunConfigError);
   });
 
   test('a run config cannot set the embed version-scope switch (D-58)', () => {

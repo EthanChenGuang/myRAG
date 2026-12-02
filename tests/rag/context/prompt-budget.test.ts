@@ -135,6 +135,22 @@ describe('planPromptBudget', () => {
     expect(voice(2500).status).toBe('exceeded');
   });
 
+  it('05.2.1 WR-04: reserved history that alone overflows the window is exceeded, never ok with a zero document budget', () => {
+    const plan = planPromptBudget(
+      input({
+        window: 8192,
+        parts: { system: '', rules: '', tools: '', question: chars(50, 'q') },
+        history: [],
+        answerReserve: 600,
+        documentTarget: 2000,
+        reservedTokens: { system: 1200, history: 9000 },
+      }),
+    );
+    expect(plan.status).toBe('exceeded');
+    expect(plan.documentBudget).toBe(0);
+    expect(PromptBudgetTraceSchema.safeParse(plan.trace).success).toBe(true);
+  });
+
   it('uses the default window with the unknown flag when the window is not known', () => {
     const plan = planPromptBudget(input({ window: null }));
     expect(plan.trace.window).toBe(16384);
@@ -222,6 +238,20 @@ describe('planPromptBudget', () => {
 
     const fallback = planPromptBudget({ ...input({ family: 'unrecorded', history: [] }), count: undefined });
     expect(fallback.trace.estimator).toMatchObject({ family: 'unrecorded', factor: 1.25, factor_source: 'default' });
+  });
+
+  it('gives the packing budget in raw counter tokens: the document budget divided by the family factor, rounded down', () => {
+    const calibration = parseTokenizerCalibration({
+      ...rawCalibration,
+      families: [{ family: 'fixture', factor: 1.25, quantile: 0.95, samples: 20, source: 'measured', run_ids: ['unit'] }],
+    });
+    const plan = planPromptBudget(input({ calibration, history: [], documentTarget: 1001 }));
+    expect(plan.documentBudget).toBe(1001);
+    expect(plan.packingBudget).toBe(800);
+    expect(planPromptBudget(input({ history: [], documentTarget: 1001 })).packingBudget).toBe(1001);
+    const exceeded = planPromptBudget(input({ calibration, answerReserve: 100000 }));
+    expect(exceeded.status).toBe('exceeded');
+    expect(exceeded.packingBudget).toBe(0);
   });
 
   it('records the overflow mode, truncate by default', () => {

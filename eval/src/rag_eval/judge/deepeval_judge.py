@@ -60,10 +60,16 @@ async def _score_all(cases: list[JudgeCase], llm: DeepEvalBaseLLM, max_concurren
     return dict(await asyncio.gather(*tasks))
 
 
+async def ascore_deepeval(
+    cases: list[JudgeCase], llm: DeepEvalBaseLLM, max_concurrency: int = 4
+) -> dict[tuple[str, str], Outcome]:
+    return await _score_all(cases, llm, max_concurrency)
+
+
 def score_deepeval(
     cases: list[JudgeCase], llm: DeepEvalBaseLLM, max_concurrency: int = 4
 ) -> dict[tuple[str, str], Outcome]:
-    return asyncio.run(_score_all(cases, llm, max_concurrency))
+    return asyncio.run(ascore_deepeval(cases, llm, max_concurrency))
 
 
 class OpenRouterDeepEvalLLM(DeepEvalBaseLLM):

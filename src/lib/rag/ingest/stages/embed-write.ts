@@ -20,6 +20,9 @@ import { HiddenSpanWriteError, assertNoHiddenSpans, type SpanCheckedChunk } from
 import { ingestLexical } from '../lexical-options';
 import { IngestWriterError, chunkIdFor, profileRowIdFor, type ChunkWrite, type ProfileVectors } from '../writer';
 import { indexDocumentForLookup } from '../write-indexers';
+import { createHash } from 'node:crypto';
+import { loadArtifact, saveArtifact, versionPrefix } from '../artifacts';
+import { getObjectStore } from '../object-store';
 
 const MAX_BATCH_BYTES = 1_000_000;
 const BYTES_PER_VECTOR_DIM = 20;
@@ -134,6 +137,88 @@ async function embedForTarget(ctx: StageContext, target: EmbeddingTarget, texts:
   }
 }
 
+/**
+ * RAG_INGEST_EMBED_CHECKPOINT (queued slices only): each batch's vectors are stored next to the version's other artifacts before its chunk
+ * write, so a slice retried after the write failed or the worker aborted reuses them instead of paying the provider again. A stored batch
+ * is reused only when its key (targets, models, dimensions and the exact embedding texts) matches; anything unreadable is a miss.
+ */
+interface EmbedCheckpoint {
+  key: string;
+  embeddings: Record<string, ProfileVectors>;
+}
+
+function checkpointOn(ctx: StageContext): boolean {
+  return ctx.config.embedCheckpoint === true && ctx.store !== undefined && Boolean(ctx.identity) && Boolean(ctx.document);
+}
+
+function checkpointName(position: number): string {
+  return `embed-${position}.json`;
+}
+
+function checkpointKey(targets: EmbeddingTarget[], texts: string[]): string {
+  const hash = createHash('sha256');
+  hash.update(JSON.stringify(targets.map((target) => [target.profile.id, canonicalModelId(target.profile.model), target.profile.dims, target.profile.storage])));
+  for (const text of texts) hash.update(`\u0000${text}`);
+  return hash.digest('hex');
+}
+
+function vectorsOk(value: unknown, count: number, dims: number): value is number[][] {
+  return Array.isArray(value) && value.length === count && value.every((vector) => Array.isArray(vector) && vector.length === dims && vector.every((x) => typeof x === 'number'));
+}
+
+async function loadCheckpoint(ctx: StageContext, position: number, key: string, targets: EmbeddingTarget[], count: number): Promise<Record<string, ProfileVectors> | null> {
+  try {
+    const stored = await loadArtifact(ctx, checkpointName(position));
+    if (!stored) return null;
+    const parsed = JSON.parse(new TextDecoder('utf-8').decode(stored.bytes)) as Partial<EmbedCheckpoint>;
+    if (parsed.key !== key || !parsed.embeddings || typeof parsed.embeddings !== 'object') return null;
+    const embeddings: Record<string, ProfileVectors> = {};
+    for (const target of targets) {
+      const entry = (parsed.embeddings as Record<string, unknown>)[target.profile.id];
+      if (target.profile.storage === 'legacy_column') {
+        if (!vectorsOk(entry, count, target.profile.dims)) return null;
+        embeddings[target.profile.id] = entry;
+      } else {
+        const object = entry as { vectors?: unknown; host?: unknown } | undefined;
+        if (!object || !vectorsOk(object.vectors, count, target.profile.dims)) return null;
+        embeddings[target.profile.id] = { vectors: object.vectors, host: typeof object.host === 'string' ? object.host : null };
+      }
+    }
+    return embeddings;
+  } catch (error) {
+    if (ctx.signal.aborted) throw error;
+    return null;
+  }
+}
+
+async function saveCheckpoint(ctx: StageContext, position: number, key: string, embeddings: Record<string, ProfileVectors>): Promise<void> {
+  try {
+    const body: EmbedCheckpoint = { key, embeddings };
+    await saveArtifact(ctx, checkpointName(position), new TextEncoder().encode(JSON.stringify(body)), 'application/json');
+  } catch (error) {
+    if (ctx.signal.aborted) throw error;
+    console.warn('[Ingest] could not store an embedding checkpoint', { position, error: error instanceof Error ? error.name : 'unknown' });
+  }
+}
+
+/** Best effort once every chunk is written: a checkpoint left behind is removed with the version's other artifacts. */
+async function dropCheckpoints(ctx: StageContext, count: number): Promise<void> {
+  const identity = requireIdentity(ctx, 'embed');
+  const document = requireDocument(ctx, 'embed');
+  const prefix = versionPrefix(identity.tenantKey, document.lineageId, document.version);
+  for (let position = 0; position < count; position += 1) {
+    const name = checkpointName(position);
+    // A batch stored by an earlier, failed slice is not in this slice's state: its key follows from the version and the position.
+    const key = `${prefix}${name}`;
+    try {
+      await getObjectStore().remove(key, { signal: ctx.signal });
+      delete ctx.state.artifacts[name];
+    } catch (error) {
+      console.warn('[Ingest] could not remove an embedding checkpoint', { position, error: error instanceof Error ? error.name : 'unknown' });
+    }
+  }
+}
+
 function logTargetFailure(target: EmbeddingTarget, failure: TargetFailure): void {
   const cause = failure.cause;
   console.warn('[Ingest] embedding target failed', {
@@ -168,7 +253,8 @@ function logProfileFailure(step: string, error: unknown): void {
 }
 
 /**
- * Under RAG_PIPELINE=v2 only (D-23): every non-legacy chunking profile of the document's type that is building, ready or active gets the
+ * Under RAG_PIPELINE=v2 only (D-23): every non-legacy chunking profile of the document's type that is building, ready or active (only the
+ * active one with RAG_CHUNKING_PUBLISH_WRITE=active, whose other profiles are filled by rag:rechunk) gets the
  * parents and children of this version, embedded for the same targets as the legacy chunks, so a new upload is complete in every built profile
  * before it is published (D-21). A failing active embedding target or a failing profile write fails the run, so no half-built version is
  * published; a failing other target leaves its vectors out and records a gap like the legacy chunks do.
@@ -195,7 +281,8 @@ async function dualWriteProfiles(
     logProfileFailure('list', error);
     throw new IngestStageError('embed', 'chunking_profiles_unavailable');
   }
-  const profiles = liveProfilesByDocType(rows).get(identity.docType) ?? [];
+  const live = liveProfilesByDocType(rows).get(identity.docType) ?? [];
+  const profiles = ctx.config?.chunkingPublishWrite === 'active' ? live.filter((profile) => profile.status === 'active') : live;
 
   for (const profile of profiles) {
     ctx.signal.throwIfAborted();
@@ -338,6 +425,14 @@ async function runEmbed(ctx: StageContext): Promise<StageOutcome> {
         table_row_separator: ctx.work.chunks[write.chunk_index]?.table_row_separator ?? null,
       }),
     );
+    const checkpoint = checkpointOn(ctx) ? checkpointKey(targets, texts) : null;
+    const reused = checkpoint !== null ? await loadCheckpoint(ctx, position, checkpoint, targets, texts.length) : null;
+    if (reused) {
+      ctx.signal.throwIfAborted();
+      const writeResult = await ctx.writer.writeChunks(document.id, batch, { embeddings: reused, final: position === batches.length - 1, total: writes.length });
+      written += writeResult.chunksWritten;
+      continue;
+    }
     const outcomes = await Promise.all(
       targets.map(async (target) => {
         const earlier = failed.get(target.profile.id);
@@ -368,6 +463,7 @@ async function runEmbed(ctx: StageContext): Promise<StageOutcome> {
       embeddings[target.profile.id] = target.profile.storage === 'legacy_column' ? result.vectors : { vectors: result.vectors, host: result.host };
     }
 
+    if (checkpoint !== null && missing.length === 0) await saveCheckpoint(ctx, position, checkpoint, embeddings);
     const writeResult = await ctx.writer.writeChunks(document.id, batch, {
       embeddings,
       final: position === batches.length - 1,
@@ -389,6 +485,7 @@ async function runEmbed(ctx: StageContext): Promise<StageOutcome> {
   }
 
   if (dualWrite) await dualWriteProfiles(ctx, document.id, targets, failed, templateHeader, attributeHeader);
+  if (checkpointOn(ctx)) await dropCheckpoints(ctx, batches.length);
 
   ctx.work.chunksWritten = written;
   ctx.state.embeddingTargets = targetIds;

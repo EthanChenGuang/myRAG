@@ -318,18 +318,24 @@ function scoredRequest(score: number) {
   });
 }
 
-async function startHangingSidecar(): Promise<{ url: string; requests: () => number; close: () => Promise<void> }> {
+async function startHangingSidecar(): Promise<{ url: string; requests: () => number; arrived: Promise<void>; close: () => Promise<void> }> {
   let count = 0;
   const held: http.ServerResponse[] = [];
+  let markArrived: () => void = () => undefined;
+  const arrived = new Promise<void>((resolve) => {
+    markArrived = resolve;
+  });
   const server = http.createServer((_req, res) => {
     count += 1;
     held.push(res);
+    markArrived();
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
   const { port } = server.address() as AddressInfo;
   return {
     url: `http://127.0.0.1:${port}`,
     requests: () => count,
+    arrived,
     async close() {
       for (const res of held) res.destroy();
       server.closeAllConnections();
@@ -383,6 +389,7 @@ describe('the groundedness step after the pending insert', () => {
   it('stores not_checked timeout when the sidecar never answers within the limit', async () => {
     captureConsole();
     const sidecar = await startHangingSidecar();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       const h = stepHarness({
         readConfig: () => ({ ...CONFIG, groundednessTimeoutMs: 50 }),
@@ -390,11 +397,15 @@ describe('the groundedness step after the pending insert', () => {
       });
       scheduleAnswerFinish(finishInput(), h.deps);
       expect(sidecar.requests()).toBe(0);
-      await h.run();
+      const running = h.run();
+      await sidecar.arrived;
+      await vi.advanceTimersByTimeAsync(50);
+      await running;
       expect(sidecar.requests()).toBe(1);
       expect(h.updates).toHaveLength(1);
       expect(recordSchema.parse(h.updates[0].groundedness)).toMatchObject({ status: 'not_checked', label: 'not_checked', reason: 'timeout', scorer: 'none' });
     } finally {
+      vi.useRealTimers();
       await sidecar.close();
     }
   });

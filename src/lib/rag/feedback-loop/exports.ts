@@ -4,10 +4,11 @@ import { z } from 'zod/v3';
 import {
   DictionaryCandidateSchema,
   ExpertLabelSchema,
-  ReviewItemSchema,
+  GoldenExportLineSchema,
   TrainingPairSchema,
   type DictionaryCandidate,
   type ExpertLabel,
+  type GoldenExportLine,
   type TrainingPair,
 } from '@/lib/rag-eval/contracts.generated';
 import { parseTenantKey } from '@/lib/rag/tenant/embed';
@@ -89,13 +90,13 @@ async function readItems(admin: Client, tenantKey: string, triage: Triage, statu
   return items;
 }
 
-function logExport(kind: ExportKind, tenantKey: string, count: number, skipped: number): void {
-  console.log('[Feedback Loop] export', { kind, tenant: hashForLog(tenantKey), count, skipped });
+function logExport(kind: ExportKind, tenantKey: string, adminId: string, count: number, skipped: number): void {
+  console.log('[Feedback Loop] export', { kind, admin: adminId, tenant: hashForLog(tenantKey), count, skipped });
 }
 
 // --- Dictionary (Phase 4.1.1 hand-off) ---
 
-export async function exportDictionary(admin: Client, tenantKey: string): Promise<DictionaryCandidate[]> {
+export async function exportDictionary(admin: Client, tenantKey: string, adminId: string): Promise<DictionaryCandidate[]> {
   const items = await readItems(admin, tenantKey, 'dictionary', ['labelled']);
   const groups = new Map<string, { candidate: DictionaryCandidate; ids: Set<string> }>();
   for (const item of items) {
@@ -139,7 +140,7 @@ export async function exportDictionary(admin: Client, tenantKey: string): Promis
     if (parsed.success) out.push(parsed.data);
     else skipped += 1;
   }
-  logExport('dictionary', tenantKey, out.length, skipped);
+  logExport('dictionary', tenantKey, adminId, out.length, skipped);
   return out;
 }
 
@@ -234,7 +235,7 @@ function documentGroupId(documentId: string): string {
   return createHash('sha256').update(documentId).digest('hex');
 }
 
-export async function exportTraining(admin: Client, tenantKey: string): Promise<TrainingPair[]> {
+export async function exportTraining(admin: Client, tenantKey: string, adminId: string): Promise<TrainingPair[]> {
   const items = await readItems(admin, tenantKey, 'training', ['labelled']);
   const golden = await goldenDocuments(admin, tenantKey);
   const out: TrainingPair[] = [];
@@ -263,23 +264,11 @@ export async function exportTraining(admin: Client, tenantKey: string): Promise<
     if (parsed.success) out.push(parsed.data);
     else skipped += 1;
   }
-  logExport('training', tenantKey, out.length, skipped);
+  logExport('training', tenantKey, adminId, out.length, skipped);
   return out;
 }
 
 // --- Golden candidates (Python promotion, D-20) ---
-
-const GoldenEvidenceSchema = z
-  .object({
-    chunk_id: z.string().min(1).max(128),
-    document_id: z.string().regex(UUID_RE),
-    document_name: z.string().min(1).max(512),
-    section: z.string().max(512),
-    quote: z.string().min(2).max(2000),
-    chunk_text: z.string().nullable(),
-    quote_verified: z.boolean(),
-  })
-  .strict();
 
 export const REVIEW_SOURCES = ['representative', 'pilot', 'drift_fill', 'historical'] as const;
 const ReviewSourceSchema = z.enum(REVIEW_SOURCES);
@@ -316,50 +305,17 @@ async function readItemSources(admin: Client, tenantKey: string, ids: string[]):
  * One golden export line: the review item fields the promotion needs (never user, chat, trace or log ids, the expert's id or the
  * candidate snapshot), the ExpertLabel, and per evidence span the current chunk text under the item's tenant (null when the chunk is
  * no longer current, ready and non-quarantined in that tenant) with quote_verified, and the item's source from
- * rag_review_item_strata (null when it has none). Channel and reasons keep the shape of the Python twin (_GoldenExportLine).
+ * rag_review_item_strata (null when it has none). The schema is generated from the Pydantic GoldenExportLine contract, which
+ * `rag_eval.review_queue promote-db` parses too; its reasons are every reason a review item can carry.
  */
-export const GoldenExportLineSchema = ReviewItemSchema.pick({
-  id: true,
-  tenant_key: true,
-  query_masked: true,
-  query_language: true,
-  channel: true,
-  outcome: true,
-  reasons: true,
-  occurrences: true,
-  labelled_at: true,
-  split: true,
-  split_group: true,
-  mining_window: true,
-  mined_at: true,
-})
-  .extend({
-    channel: z.enum(['chat', 'embed', 'voice']),
-    reasons: z.array(
-      z.enum([
-        'feedback_negative',
-        'refusal_disputed',
-        'groundedness_flagged',
-        'refused_high_score',
-        'zero_results',
-        'low_score',
-        'no_source_opened',
-        'representative',
-        're_review',
-      ]),
-    ),
-    label: ExpertLabelSchema,
-    evidence: z.array(GoldenEvidenceSchema).max(20),
-    source: ReviewSourceSchema.nullable(),
-  })
-  .strict();
-export type GoldenExportLine = z.infer<typeof GoldenExportLineSchema>;
+export { GoldenExportLineSchema };
+export type { GoldenExportLine };
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-export async function exportGolden(admin: Client, tenantKey: string): Promise<GoldenExportLine[]> {
+export async function exportGolden(admin: Client, tenantKey: string, adminId: string): Promise<GoldenExportLine[]> {
   const items = await readItems(admin, tenantKey, 'golden', ['labelled']);
   const out: GoldenExportLine[] = [];
   let skipped = 0;
@@ -370,6 +326,7 @@ export async function exportGolden(admin: Client, tenantKey: string): Promise<Go
       admin,
       tenantKey,
       page.flatMap((item) => (item.label.evidence ?? []).map((span) => span.chunk_id)),
+      { viewer: { kind: 'tenant_admin' } },
     );
     const sources = await readItemSources(admin, tenantKey, page.map((item) => item.id));
     for (const item of page) {
@@ -407,20 +364,24 @@ export async function exportGolden(admin: Client, tenantKey: string): Promise<Go
         source: sources.get(item.id.toLowerCase()) ?? null,
       };
       const parsed = GoldenExportLineSchema.safeParse(line);
-      if (parsed.success) out.push(parsed.data);
-      else skipped += 1;
+      // Parsed values in the field order written above, so a line keeps the bytes it had before the schema was generated.
+      if (parsed.success) {
+        out.push({ ...line, ...parsed.data, evidence: parsed.data.evidence.map((span, index) => ({ ...evidence[index], ...span })) });
+      } else skipped += 1;
     }
   }
-  logExport('golden', tenantKey, out.length, skipped);
-  console.log('[Review] chunks', { export: 'golden', tenant: hashForLog(tenantKey), count: chunkReads });
+  logExport('golden', tenantKey, adminId, out.length, skipped);
+  console.log('[Review] chunks', { export: 'golden', admin: adminId, tenant: hashForLog(tenantKey), count: chunkReads });
   return out;
 }
 
-export async function buildExport(admin: Client, kind: ExportKind, tenantKey: string): Promise<unknown[]> {
+/** adminId is the user id the route guard verified (checkAdmin); it is logged as an id only, for the audit trail of chunk reads. */
+export async function buildExport(admin: Client, kind: ExportKind, tenantKey: string, adminId: string): Promise<unknown[]> {
   if (!parseTenantKey(tenantKey)) throw new Error('feedback_export_invalid_tenant');
-  if (kind === 'dictionary') return exportDictionary(admin, tenantKey);
-  if (kind === 'training') return exportTraining(admin, tenantKey);
-  return exportGolden(admin, tenantKey);
+  if (!UUID_RE.test(adminId)) throw new Error('feedback_export_invalid_admin');
+  if (kind === 'dictionary') return exportDictionary(admin, tenantKey, adminId);
+  if (kind === 'training') return exportTraining(admin, tenantKey, adminId);
+  return exportGolden(admin, tenantKey, adminId);
 }
 
 // --- Mark exported (D-20, D-21) ---

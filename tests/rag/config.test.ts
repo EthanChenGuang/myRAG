@@ -14,6 +14,7 @@ import {
   warnInjectionCheckDisabled,
 } from '@/lib/rag/config';
 import { loadIngestConfig, resetIngestConfigForTests } from '@/lib/rag/ingest/config';
+import { getRagDeps, resetRagDepsForTests } from '@/lib/rag/deps';
 
 let warn: MockInstance<(...args: unknown[]) => void>;
 
@@ -50,6 +51,8 @@ const PHASE42_V2_FIELDS = [
   'attributeFilter',
   'lexicalQuantity',
   'lexicalScoring',
+  'rerankLocalStats',
+  'rerankLocalIdf',
 ];
 
 function withoutPhase42(v2: object): Record<string, unknown> {
@@ -93,6 +96,7 @@ const CHAT_DEFAULTS = {
   identifier_guard: 1000,
   attribute_resolve: 1000,
   scope_gate: 20,
+  source_recheck: 1000,
 };
 
 describe('stage tables', () => {
@@ -128,6 +132,7 @@ describe('stage tables', () => {
       'terminology',
       'attribute_resolve',
       'scope_gate',
+      'source_recheck',
     ]);
   });
 
@@ -153,6 +158,36 @@ describe('stage tables', () => {
     expect(PROFILE_STAGE_DEFAULTS.eval.attribute_resolve).toBe(1000);
     expect(PROFILE_STAGE_DEFAULTS.eval.scope_gate).toBe(60000);
     expect(PROFILE_STAGE_DEFAULTS.voice).not.toHaveProperty('scope_gate');
+    expect(PROFILE_STAGE_DEFAULTS.voice.source_recheck).toBe(300);
+    expect(PROFILE_STAGE_DEFAULTS.eval.source_recheck).toBe(1000);
+  });
+});
+
+describe('RAG_SOURCE_RECHECK switch (D-19)', () => {
+  test('unset gives false with no warning', () => {
+    const config = loadRagConfig({});
+    expect(config.sourceRecheck).toBe(false);
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('true and TRUE give true; false gives false', () => {
+    expect(loadRagConfig({ RAG_SOURCE_RECHECK: 'true' }).sourceRecheck).toBe(true);
+    expect(loadRagConfig({ RAG_SOURCE_RECHECK: 'TRUE' }).sourceRecheck).toBe(true);
+    expect(loadRagConfig({ RAG_SOURCE_RECHECK: 'false' }).sourceRecheck).toBe(false);
+  });
+
+  test('an unsupported value such as yes gives false and exactly one config warning', () => {
+    const config = loadRagConfig({ RAG_SOURCE_RECHECK: 'yes' });
+    expect(config.sourceRecheck).toBe(false);
+    const warnings = configWarnings().filter((line) => line.includes('RAG_SOURCE_RECHECK'));
+    expect(warnings).toHaveLength(1);
+  });
+
+  test('the switch does not disable or add any stage, and the memo key separates on and off', () => {
+    const off = loadRagConfig({ RAG_SOURCE_RECHECK: 'false' });
+    const on = loadRagConfig({ RAG_SOURCE_RECHECK: 'true' });
+    expect(on).not.toBe(off);
+    expect([...on.disabledStages]).toEqual([...off.disabledStages]);
   });
 });
 
@@ -560,6 +595,7 @@ describe('Phase 3.2 typed switches (D-47)', () => {
         voyageModelByLang: {},
         refusalThreshold: false,
         refusalFloor: 'similarity',
+        refusalFloorTranslated: false,
         edgeOrder: false,
         compression: false,
         tokenBudget: 6000,
@@ -930,6 +966,52 @@ describe('retrieval backend (D-11, D-24)', () => {
   });
 });
 
+describe('revision 4 defaults (07-45: RAG_ROLLOUTS, RAG_LANG_CONFIDENCE)', () => {
+  test('an empty env input gives rollouts off and mapped confidence with no warning', () => {
+    const config = loadRagConfig({});
+    expect(config.rollouts).toEqual({ enabled: false });
+    expect(config.lang).toEqual({ confidence: 'mapped' });
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test.each([
+    ['TRUE', true],
+    [' true ', true],
+    ['false', false],
+  ])('RAG_ROLLOUTS=%j parses to %s', (value, expected) => {
+    expect(loadRagConfig({ RAG_ROLLOUTS: value }).rollouts.enabled).toBe(expected);
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('RAG_LANG_CONFIDENCE accepts calibrated and mapped, case and spaces normalised', () => {
+    expect(loadRagConfig({ RAG_LANG_CONFIDENCE: 'calibrated' }).lang.confidence).toBe('calibrated');
+    expect(loadRagConfig({ RAG_LANG_CONFIDENCE: ' Calibrated ' }).lang.confidence).toBe('calibrated');
+    expect(loadRagConfig({ RAG_LANG_CONFIDENCE: 'mapped' }).lang.confidence).toBe('mapped');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('RAG_ROLLOUTS=yes falls back to false with one [RAG Config] warning naming the variable', () => {
+    expect(loadRagConfig({ RAG_ROLLOUTS: 'yes' }).rollouts.enabled).toBe(false);
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_ROLLOUTS');
+  });
+
+  test('RAG_LANG_CONFIDENCE=fuzzy falls back to mapped with one [RAG Config] warning naming the variable', () => {
+    expect(loadRagConfig({ RAG_LANG_CONFIDENCE: 'fuzzy' }).lang.confidence).toBe('mapped');
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_LANG_CONFIDENCE');
+  });
+
+  test('both values are part of the memo key', () => {
+    const base = loadRagConfig({});
+    expect(loadRagConfig({})).toBe(base);
+    expect(loadRagConfig({ RAG_ROLLOUTS: 'true' })).not.toBe(base);
+    expect(loadRagConfig({ RAG_LANG_CONFIDENCE: 'calibrated' })).not.toBe(base);
+  });
+});
+
 describe('Phase 4.2 tuning switches (D-04, D-40, D-42, D-53)', () => {
   const BOOLEANS = [
     ['RAG_LEXICAL_DICTIONARY', 'lexicalDictionary'],
@@ -962,6 +1044,7 @@ describe('Phase 4.2 tuning switches (D-04, D-40, D-42, D-53)', () => {
       voyageModelByLang: {},
       refusalThreshold: false,
       refusalFloor: 'similarity',
+      refusalFloorTranslated: false,
       edgeOrder: false,
       compression: false,
       tokenBudget: 6000,
@@ -1104,6 +1187,23 @@ describe('terminology switches (D-15, D-18, D-19)', () => {
     expect(config.v2.terminologyDense).toBe(false);
     expect(config.warnings).toHaveLength(1);
     expect(configWarnings().join(' ')).toContain('RAG_TERMINOLOGY_DENSE');
+  });
+
+  test('RAG_TERMINOLOGY=true with RAG_LEXICAL_SEARCH=false warns once per process that term:0 is not built (I-1)', () => {
+    const first = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_TERMINOLOGY: 'true', RAG_LEXICAL_SEARCH: 'false' });
+    expect(first.v2.terminology).toBe(true);
+    expect(first.warnings.join(' ')).toContain('RAG_LEXICAL_SEARCH');
+    loadRagConfig({ RAG_PIPELINE: 'v2', RAG_TERMINOLOGY: 'true' });
+    loadRagConfig({ RAG_TERMINOLOGY: 'true', RAG_TERMINOLOGY_DENSE: 'true' });
+    const logged = configWarnings().filter((line) => line.includes('RAG_TERMINOLOGY') && line.includes('RAG_LEXICAL_SEARCH'));
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toContain('term:0');
+  });
+
+  test('no lexical warning while RAG_LEXICAL_SEARCH=true or RAG_TERMINOLOGY is off', () => {
+    expect(loadRagConfig({ RAG_PIPELINE: 'v2', RAG_TERMINOLOGY: 'true', RAG_LEXICAL_SEARCH: 'true' }).warnings).toEqual([]);
+    expect(loadRagConfig({ RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'false' }).warnings).toEqual([]);
+    expect(configWarnings()).toEqual([]);
   });
 
   test('the dense variant is ignored for the voice profile', () => {
@@ -1379,7 +1479,7 @@ describe('Phase 3.3 switches (D-03, D-29, D-33)', () => {
 
 describe('Phase 4.4 lexical scoring (D-05)', () => {
   const ON = { RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'true' };
-  const DEFAULT = { mode: 'ts_rank_cd', k1: 1.2, b: 0.75 };
+  const DEFAULT = { mode: 'ts_rank_cd', k1: 1.2, b: 0.75, dfMode: 'raw' };
 
   test('unset, empty or ts_rank_cd: the default block and no warning', () => {
     expect(loadRagConfig({}).v2.lexicalScoring).toEqual(DEFAULT);
@@ -1389,16 +1489,18 @@ describe('Phase 4.4 lexical scoring (D-05)', () => {
   });
 
   test('bm25 with the v2 pipeline and lexical search is effective and carries k1 and b', () => {
-    expect(loadRagConfig({ ...ON, RAG_LEXICAL_SCORING: 'bm25' }).v2.lexicalScoring).toEqual({ mode: 'bm25', k1: 1.2, b: 0.75 });
+    expect(loadRagConfig({ ...ON, RAG_LEXICAL_SCORING: 'bm25' }).v2.lexicalScoring).toEqual({ mode: 'bm25', k1: 1.2, b: 0.75, dfMode: 'raw' });
     expect(loadRagConfig({ ...ON, RAG_LEXICAL_SCORING: 'BM25', RAG_LEXICAL_BM25_K1: '2', RAG_LEXICAL_BM25_B: '0' }).v2.lexicalScoring).toEqual({
       mode: 'bm25',
       k1: 2,
       b: 0,
+      dfMode: 'raw',
     });
     expect(loadRagConfig({ ...ON, RAG_LEXICAL_SCORING: 'bm25', RAG_LEXICAL_BM25_K1: '0.5', RAG_LEXICAL_BM25_B: '1' }).v2.lexicalScoring).toEqual({
       mode: 'bm25',
       k1: 0.5,
       b: 1,
+      dfMode: 'raw',
     });
     expect(loadRagConfig({ ...ON, RAG_LEXICAL_SCORING: 'bm25', RAG_LEXICAL_BM25_K1: '3', RAG_LEXICAL_BM25_B: '0.40' }).v2.lexicalScoring.k1).toBe(3);
     expect(configWarnings()).toEqual([]);
@@ -1449,6 +1551,166 @@ describe('Phase 4.4 lexical scoring (D-05)', () => {
     expect(loadRagConfig({ ...ON, RAG_LEXICAL_SCORING: 'bm25' })).not.toBe(base);
     expect(loadRagConfig({ ...ON, RAG_LEXICAL_BM25_K1: '2' })).not.toBe(base);
     expect(loadRagConfig({ ...ON, RAG_LEXICAL_BM25_B: '0.5' })).not.toBe(base);
+  });
+});
+
+describe('Phase 4.4 BM25 document frequency mode (04.4-16, D-44, D-45)', () => {
+  const BM25 = { RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'true', RAG_LEXICAL_SCORING: 'bm25' };
+  const CLUSTER = { ...BM25, RAG_DUP_CLUSTERS: 'true', RAG_LEXICAL_DF_MODE: 'cluster' };
+  const dfWarnings = () => configWarnings().filter((line) => line.includes('RAG_LEXICAL_DF_MODE'));
+
+  test('unset, empty or raw is raw without a warning', () => {
+    expect(loadRagConfig({}).v2.lexicalScoring.dfMode).toBe('raw');
+    expect(loadRagConfig(BM25).v2.lexicalScoring.dfMode).toBe('raw');
+    expect(loadRagConfig({ ...BM25, RAG_LEXICAL_DF_MODE: '' }).v2.lexicalScoring.dfMode).toBe('raw');
+    expect(loadRagConfig({ ...BM25, RAG_DUP_CLUSTERS: 'true', RAG_LEXICAL_DF_MODE: 'raw' }).v2.lexicalScoring.dfMode).toBe('raw');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('cluster with effective bm25 and duplicate clusters on is effective', () => {
+    expect(loadRagConfig(CLUSTER).v2.lexicalScoring).toEqual({ mode: 'bm25', k1: 1.2, b: 0.75, dfMode: 'cluster' });
+    expect(loadRagConfig({ ...CLUSTER, RAG_LEXICAL_DF_MODE: 'CLUSTER' }).v2.lexicalScoring.dfMode).toBe('cluster');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('an invalid value warns once and is raw', () => {
+    expect(loadRagConfig({ ...CLUSTER, RAG_LEXICAL_DF_MODE: 'clustered' }).v2.lexicalScoring.dfMode).toBe('raw');
+    expect(loadRagConfig({ ...CLUSTER, RAG_LEXICAL_DF_MODE: 'clustered', RAG_CONTEXT_TOKEN_BUDGET: '5000' }).v2.lexicalScoring.dfMode).toBe('raw');
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_LEXICAL_DF_MODE');
+  });
+
+  test('cluster while bm25 is not the effective scoring warns once and is raw', () => {
+    expect(loadRagConfig({ ...CLUSTER, RAG_LEXICAL_SCORING: 'ts_rank_cd' }).v2.lexicalScoring.dfMode).toBe('raw');
+    expect(loadRagConfig({ ...CLUSTER, RAG_LEXICAL_SCORING: 'ts_rank_cd', RAG_CONTEXT_TOKEN_BUDGET: '5000' }).v2.lexicalScoring.dfMode).toBe('raw');
+    expect(dfWarnings()).toHaveLength(1);
+    expect(dfWarnings()[0]).toContain('RAG_LEXICAL_SCORING');
+  });
+
+  test('cluster with bm25 requested but not effective (lexical search off) is raw', () => {
+    const config = loadRagConfig({ ...CLUSTER, RAG_LEXICAL_SEARCH: 'false' });
+    expect(config.v2.lexicalScoring).toEqual({ mode: 'ts_rank_cd', k1: 1.2, b: 0.75, dfMode: 'raw' });
+    expect(dfWarnings()).toHaveLength(1);
+  });
+
+  test('cluster while RAG_DUP_CLUSTERS is off warns once and is raw', () => {
+    expect(loadRagConfig({ ...CLUSTER, RAG_DUP_CLUSTERS: 'false' }).v2.lexicalScoring.dfMode).toBe('raw');
+    expect(loadRagConfig({ ...CLUSTER, RAG_DUP_CLUSTERS: '' }).v2.lexicalScoring.dfMode).toBe('raw');
+    expect(dfWarnings()).toHaveLength(1);
+    expect(dfWarnings()[0]).toContain('RAG_DUP_CLUSTERS');
+  });
+
+  test('the variable is part of the memo key', () => {
+    const base = loadRagConfig({ ...BM25, RAG_DUP_CLUSTERS: 'true' });
+    expect(loadRagConfig({ ...BM25, RAG_DUP_CLUSTERS: 'true', RAG_LEXICAL_DF_MODE: 'cluster' })).not.toBe(base);
+  });
+});
+
+describe('RAG_RERANK_LOCAL_STATS (04.4-20, D-54, D-55)', () => {
+  const V2 = { RAG_PIPELINE: 'v2' };
+  const statsWarnings = () => configWarnings().filter((line) => line.includes('RAG_RERANK_LOCAL_STATS'));
+
+  test('unset, empty or pool is pool without a warning', () => {
+    expect(loadRagConfig({}).v2.rerankLocalStats).toBe('pool');
+    expect(loadRagConfig(V2).v2.rerankLocalStats).toBe('pool');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_STATS: '' }).v2.rerankLocalStats).toBe('pool');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_STATS: 'pool' }).v2.rerankLocalStats).toBe('pool');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('tenant under RAG_PIPELINE=v2 is effective', () => {
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_STATS: 'tenant' }).v2.rerankLocalStats).toBe('tenant');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_STATS: 'TENANT' }).v2.rerankLocalStats).toBe('tenant');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('tenant under legacy warns once and is pool', () => {
+    expect(loadRagConfig({ RAG_PIPELINE: 'legacy', RAG_RERANK_LOCAL_STATS: 'tenant' }).v2.rerankLocalStats).toBe('pool');
+    expect(loadRagConfig({ RAG_PIPELINE: 'legacy', RAG_RERANK_LOCAL_STATS: 'tenant', RAG_CONTEXT_TOKEN_BUDGET: '5000' }).v2.rerankLocalStats).toBe('pool');
+    expect(statsWarnings()).toHaveLength(1);
+    expect(statsWarnings()[0]).toContain('RAG_PIPELINE');
+  });
+
+  test('an invalid value warns once and is pool', () => {
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_STATS: 'corpus' }).v2.rerankLocalStats).toBe('pool');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_STATS: 'corpus', RAG_CONTEXT_TOKEN_BUDGET: '5000' }).v2.rerankLocalStats).toBe('pool');
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_RERANK_LOCAL_STATS');
+  });
+
+  test('the variable is part of the memo key', () => {
+    const base = loadRagConfig(V2);
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_STATS: 'tenant' })).not.toBe(base);
+  });
+});
+
+describe('RAG_RERANK_LOCAL_IDF (04.4-24, D-60)', () => {
+  const V2 = { RAG_PIPELINE: 'v2' };
+  const idfWarnings = () => configWarnings().filter((line) => line.includes('RAG_RERANK_LOCAL_IDF'));
+
+  test('unset, empty or classic is classic without a warning', () => {
+    expect(loadRagConfig({}).v2.rerankLocalIdf).toBe('classic');
+    expect(loadRagConfig(V2).v2.rerankLocalIdf).toBe('classic');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: '' }).v2.rerankLocalIdf).toBe('classic');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'classic' }).v2.rerankLocalIdf).toBe('classic');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('lucene under RAG_PIPELINE=v2 is effective', () => {
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'lucene' }).v2.rerankLocalIdf).toBe('lucene');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'LUCENE' }).v2.rerankLocalIdf).toBe('lucene');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('lucene under legacy or an unset pipeline warns once and is classic', () => {
+    expect(loadRagConfig({ RAG_PIPELINE: 'legacy', RAG_RERANK_LOCAL_IDF: 'lucene' }).v2.rerankLocalIdf).toBe('classic');
+    expect(loadRagConfig({ RAG_PIPELINE: 'legacy', RAG_RERANK_LOCAL_IDF: 'lucene', RAG_CONTEXT_TOKEN_BUDGET: '5000' }).v2.rerankLocalIdf).toBe('classic');
+    expect(idfWarnings()).toHaveLength(1);
+    expect(idfWarnings()[0]).toContain('RAG_PIPELINE');
+    resetRagConfigForTests();
+    warn.mockClear();
+    expect(loadRagConfig({ RAG_RERANK_LOCAL_IDF: 'lucene' }).v2.rerankLocalIdf).toBe('classic');
+    expect(idfWarnings()).toHaveLength(1);
+  });
+
+  test('an invalid value warns once and is classic', () => {
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'probabilistic' }).v2.rerankLocalIdf).toBe('classic');
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'probabilistic', RAG_CONTEXT_TOKEN_BUDGET: '5000' }).v2.rerankLocalIdf).toBe('classic');
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_RERANK_LOCAL_IDF');
+  });
+
+  test('the variable is part of the memo key', () => {
+    const base = loadRagConfig(V2);
+    expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'lucene' })).not.toBe(base);
+  });
+
+  test('classic leaves every other v2 field as it was', () => {
+    const { rerankLocalIdf: _unset, ...before } = loadRagConfig(V2).v2;
+    resetRagConfigForTests();
+    const { rerankLocalIdf: _classic, ...after } = loadRagConfig({ ...V2, RAG_RERANK_LOCAL_IDF: 'classic' }).v2;
+    expect(after).toEqual(before);
+  });
+
+  test('set only in process.env, it reaches loadRagConfig through getRagDeps().ragEnv()', () => {
+    const saved = { pipeline: process.env.RAG_PIPELINE, idf: process.env.RAG_RERANK_LOCAL_IDF };
+    try {
+      process.env.RAG_PIPELINE = 'v2';
+      process.env.RAG_RERANK_LOCAL_IDF = 'lucene';
+      resetRagDepsForTests();
+      const env = getRagDeps().ragEnv();
+      expect(env.RAG_RERANK_LOCAL_IDF).toBe('lucene');
+      expect(loadRagConfig(env).v2.rerankLocalIdf).toBe('lucene');
+    } finally {
+      if (saved.pipeline === undefined) delete process.env.RAG_PIPELINE;
+      else process.env.RAG_PIPELINE = saved.pipeline;
+      if (saved.idf === undefined) delete process.env.RAG_RERANK_LOCAL_IDF;
+      else process.env.RAG_RERANK_LOCAL_IDF = saved.idf;
+      resetRagDepsForTests();
+    }
   });
 });
 

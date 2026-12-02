@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { ModelMessage } from 'ai';
+import { asSchema, type ModelMessage } from 'ai';
 import { NextRequest, NextResponse } from 'next/server';
 import { env } from '@/lib/env';
 import { validateRequest } from '@/lib/api-middleware';
@@ -12,12 +12,32 @@ import {
   CORE_STAGES,
   countTokens,
   createCitationSession,
+  currentModelRoutingConfig,
+  effectiveQueryParams,
+  initialModelRoute,
+  resolveRequestedModel,
+  routeModel,
+  type ModelRouteTrace,
+  createCitationRecheck,
+  scheduleSecurityEvent,
+  scopeAccessFilter,
   createTraceCollector,
+  defaultQueryContext,
+  untaggedVoiceContext,
+  type VoiceResult,
   awaitPreGenerationDelay,
   traceCacheState,
   type TraceCollector,
+  type TenantScope,
   detectLanguage,
   evalScope,
+  bodyNamesAccessGroups,
+  resolveAccessScope,
+  answerStructureFor,
+  decomposedAnswerEffective,
+  decomposedAnswerFor,
+  type AnswerStructure,
+  type DecomposedAnswerInput,
   cacheSourcesFromResult,
   finishTrace,
   groundednessEligibility,
@@ -29,8 +49,11 @@ import {
   isCacheHitResult,
   OPTIONAL_STAGES,
   parseRetrievalFilters,
+  requestsCurrentVersions,
   resolveScopesFilter,
   ScopeFilterError,
+  AttributeFilterError,
+  checkExplicitAttributeFilter,
   readGenerationConfig,
   injectionTraceVersions,
   RERANK_TEXT_VERSION,
@@ -58,6 +81,33 @@ import {
   readAnswerConfig,
   type AnswerTextPipelineResult,
   type AnswerTurn,
+  buildAliasMap,
+  buildCalculateTool,
+  createCalcTraceHolder,
+  createCitationLabeler,
+  mayOfferCalc,
+  runCalcChecks,
+  calcBlocksFromRetrieval,
+  calcFallbackLanguages,
+  calcToolSources,
+  shouldOfferCalcTool,
+  turnCanUseTools,
+  observeCalc,
+  type CalcObserved,
+  answerReserveTokens,
+  assertQuestionLast,
+  CALCULATE_TOOL_NAME,
+  currentDocumentTokenTarget,
+  decideOutputCap,
+  finalizePromptBudget,
+  modelContextLength,
+  modelFamily,
+  planPromptBudget,
+  PROMPT_BUDGET_EXCEEDED,
+  PromptOrderError,
+  type BudgetMessage,
+  type PromptBudgetPlan,
+  toStageRetrievalOverrides,
 } from '@/lib/rag';
 import { RagRunRequestSchema, RagTraceSchema, type RagRunRequest, type RagTrace } from '@/lib/rag-eval/contracts.generated';
 import { checkEvalAccess } from '@/lib/rag-eval/auth';
@@ -71,8 +121,15 @@ import {
   evalTraceLanguages,
 } from '@/lib/rag-eval/trace';
 import {
+  buildEvalAnswerSystemPrompt,
+  buildEvalBudgetMessages,
+  buildEvalBudgetSystemPrompt,
   evalGroundednessRequest,
+  evalModelOutputLimit,
+  evalModelToolCapability,
   generateEvalAnswerDetailed,
+  type EvalAnswerUsage,
+  type EvalBudgetInput,
   isGPTGeneratorModel,
   resolveEvalPromptTemplate,
   resolveGeneratorModel,
@@ -87,22 +144,7 @@ type RetrievalFiltersInput = NonNullable<RagRunRequest['options']>['retrieval_fi
 type RetrievalOverrides = NonNullable<StageOverrides['retrievalOverrides']>;
 
 function toRetrievalOverrides(input: RetrievalOverridesInput | undefined): RetrievalOverrides | undefined {
-  if (!input) return undefined;
-  const out: RetrievalOverrides = {};
-  if (input.candidate_pool_size != null) out.candidatePoolSize = input.candidate_pool_size;
-  if (input.rerank_input_cap != null) out.rerankInputCap = input.rerank_input_cap;
-  if (input.final_top_k != null) out.finalTopK = input.final_top_k;
-  if (input.rrf_k != null) out.rrfK = input.rrf_k;
-  if (input.leg_weights != null) {
-    out.legWeights = { dense: input.leg_weights.dense, lexical: input.leg_weights.lexical, exactId: input.leg_weights.exact_id };
-  }
-  if (input.rerank_model != null) out.rerankModel = input.rerank_model;
-  if (input.chunking_profile_by_doc_type && Object.keys(input.chunking_profile_by_doc_type).length > 0) {
-    out.chunkingProfileByDocType = { ...input.chunking_profile_by_doc_type };
-  }
-  if (input.table_lookup != null) out.tableLookup = { ...input.table_lookup };
-  if (input.backend != null) out.backend = input.backend;
-  return Object.keys(out).length > 0 ? out : undefined;
+  return toStageRetrievalOverrides(input);
 }
 
 function toFilterBody(input: NonNullable<RetrievalFiltersInput>): Record<string, unknown> {
@@ -214,13 +256,21 @@ function toStageOverrides(options: RagRunRequest['options']): StageOverrides | u
   };
 }
 
-type RefusalReason = 'no_relevant_context' | 'below_threshold' | 'below_similarity_floor' | 'injection_filtered' | typeof IDENTIFIER_NOT_FOUND;
+type RefusalReason =
+  | 'no_relevant_context'
+  | 'below_threshold'
+  | 'below_similarity_floor'
+  | 'injection_filtered'
+  | 'out_of_scope'
+  | typeof IDENTIFIER_NOT_FOUND;
 
 function refusalReasonOf(result: RetrievalResult, refused: boolean): RefusalReason | null {
   if (!refused) return null;
   // D-09, A-3: the check dropped everything that would have reached the generator.
   if (result.status === 'empty' && result.reason === 'injection_filtered') return 'injection_filtered';
   if (result.status === 'empty' && result.reason === IDENTIFIER_NOT_FOUND) return IDENTIFIER_NOT_FOUND;
+  // Phase 6.2 D-26: the scope gate skipped retrieval.
+  if (result.status === 'empty' && result.skipReason === 'out_of_scope') return 'out_of_scope';
   const record = result.refusal;
   if (record?.decision === 'refuse') {
     const reason: string = record.reason;
@@ -420,6 +470,27 @@ function citationTraceFields(session: CitationSession | null): CitationTraceFiel
   return { citations: records.citations, citation_strategy: session.strategy, invalid_citations: records.invalidCitations };
 }
 
+/** D-26: the citation access recheck of the run's scope; a scope the check cannot read fails closed, so every citation is dropped. */
+function evalCitationRecheck(scope: TenantScope) {
+  try {
+    return createCitationRecheck(scope);
+  } catch {
+    return async (): Promise<ReadonlySet<string>> => {
+      throw new Error('[RAG Access] citation recheck unavailable');
+    };
+  }
+}
+
+/** D-09: the access mode the run retrieved under; null while access is off, so off traces carry no access block. */
+function evalAccessMode(scope: TenantScope): 'admin_all' | 'keys' | null {
+  try {
+    const mode = scopeAccessFilter(scope).mode;
+    return mode === 'off' ? null : mode;
+  } catch {
+    return null;
+  }
+}
+
 function errorDetail(error: unknown): string {
   const name = error instanceof Error ? error.name : 'Error';
   const status = (error as { statusCode?: unknown } | null)?.statusCode;
@@ -430,6 +501,19 @@ function errorDetail(error: unknown): string {
 interface EvalAnswerRuleOptions {
   mode: string;
   webSearchOffered: boolean;
+  /** Phase 5.2.1 D-70, D-72: set only when the calculation is offered on this turn. */
+  calculation?: { mode: 'tool' | 'trailing_block' } | null;
+}
+
+type EvalCalcOffer = { mode: 'tool' | 'trailing_block'; aliases: ReadonlySet<string>; stripMarkers: boolean };
+
+/** Phase 5.2.1 D-65: RAG_CALC_TOOL through the one answer-config reader. */
+function calcToolSwitchOn(config: object): boolean {
+  return (config as { readonly calcTool?: unknown }).calcTool === true;
+}
+
+function calcCheckSwitchOn(config: object): boolean {
+  return (config as { readonly calcCheck?: unknown }).calcCheck === true;
 }
 
 /** D-09 and D-10 in the eval: the direct Claude call; a failure before any text falls back to chunk-alias once. */
@@ -441,6 +525,7 @@ async function generateClaudeAnswer(input: {
   answerLanguage?: AnswerLanguageOptions;
   answerTurn: AnswerTurn | null;
   answerRuleOptions: EvalAnswerRuleOptions;
+  decomposedAnswer?: DecomposedAnswerInput;
 }): Promise<{ text: string; finishReason: string } | null> {
   const { session, answerTurn } = input;
   let streamError: unknown = null;
@@ -448,7 +533,10 @@ async function generateClaudeAnswer(input: {
     const history: ModelMessage[] = session.stripHistory(
       input.conversation.map((turn) => ({ role: turn.role, content: turn.content })),
     ) as ModelMessage[];
-    const claudeSystem = appendAnswerLanguage(session.claudeSystemPrompt(resolveEvalPromptTemplate()), input.answerLanguage);
+    const claudeSystem = appendAnswerLanguage(
+      session.claudeSystemPrompt(resolveEvalPromptTemplate(), input.decomposedAnswer ? { decomposedAnswer: input.decomposedAnswer } : undefined),
+      input.answerLanguage,
+    );
     const stream = session.startClaude({
       // Phase 5.2 D-07: the chat route composes the same block into the direct Claude call's system text
       system: answerTurn ? answerTurn.composeSystemPrompt(claudeSystem, input.answerRuleOptions) : claudeSystem,
@@ -492,8 +580,6 @@ function evalAnswerRulesInput(input: {
   const language = answerTurn.answerLanguage;
   const refusedByModel = answerChain?.refused === true;
   const generated = answer !== null && answerChain !== null;
-  // The Pydantic AnswerSentence needs a reason on a not_checked sentence; the eval runs no claim check on its answer
-  const notCheckedReason = config.claimCheck ? 'claim_check_not_run' : 'claim_check_off';
   const sentences =
     generated && !refusedByModel && language && (config.citationPerSentence || config.claimCheck)
       ? buildSentenceRecords({
@@ -502,7 +588,9 @@ function evalAnswerRulesInput(input: {
           language,
           aliases: input.citationSession?.aliases() ?? new Set<string>(),
           truncated: answerChain.truncated,
-        }).map((sentence) => (sentence.support === 'not_checked' && !sentence.reason ? { ...sentence, reason: notCheckedReason } : sentence))
+          // The eval runs no claim check on its answer: not_checked records carry claim_check_not_run while the switch is on
+          claimCheck: config.claimCheck,
+        })
       : null;
   let outputGuard = null;
   if (answerChain?.outputGuard) {
@@ -531,6 +619,37 @@ function evalAnswerRulesInput(input: {
   };
 }
 
+type PromptBudgetInput = Parameters<typeof planPromptBudget>[0];
+
+/** Phase 5.2.1 D-80: the tool schemas as the model receives them (name, description, JSON schema), counted on their JSON. */
+async function toolSchemaParts(tools: Record<string, unknown>): Promise<unknown[]> {
+  return Promise.all(
+    Object.entries(tools).map(async ([name, definition]) => {
+      const tool = definition as { description?: unknown; inputSchema?: unknown };
+      let parameters: unknown = null;
+      try {
+        parameters = tool.inputSchema ? await Promise.resolve(asSchema(tool.inputSchema as Parameters<typeof asSchema>[0]).jsonSchema) : null;
+      } catch {
+        parameters = null;
+      }
+      return { name, description: typeof tool.description === 'string' ? tool.description : '', parameters };
+    }),
+  );
+}
+
+/** D-82: the eval conversation is user and assistant turns only, so kept history maps back one to one. */
+function toEvalConversation(messages: readonly BudgetMessage[]): EvalConversationTurn[] {
+  return messages.map((message) => ({
+    role: message.role === 'assistant' ? 'assistant' : 'user',
+    content: typeof message.content === 'string' ? message.content : JSON.stringify(message.content),
+  }));
+}
+
+/** The first occurrence of `part` removed, so the system part is measured without the documents and the rules. */
+function withoutPart(text: string, part: string): string {
+  return part ? text.replace(part, () => '') : text;
+}
+
 type EvalTraceCacheState = NonNullable<RagTrace['cache']>;
 
 /** D-38: the eval request asked for the semantic cache (the environment still has to select a backend). */
@@ -548,6 +667,38 @@ function evalCacheTraceState(result: RetrievalResult): EvalTraceCacheState | und
   return 'miss';
 }
 
+type EvalKeptChunk = RagTrace['kept'][number];
+
+/** Phase 6.2 D-16, P-26: the voice results in rank order as the trace's kept list, named by their document title. */
+function voiceKept(results: readonly VoiceResult[]): EvalKeptChunk[] {
+  return results.map((row, index) => ({
+    chunk_id: row.chunk_id,
+    document_id: row.document_id,
+    document_name: voiceDocumentName(row),
+    content: row.content,
+    similarity: row.similarity,
+    kept_by: row.rerankScore !== undefined ? 'rerank' : 'similarity',
+    rank: index + 1,
+  }));
+}
+
+function voiceDocumentName(row: VoiceResult): string {
+  const metadata = row.metadata ?? {};
+  for (const value of [metadata.document_title, metadata.filename, metadata.name]) {
+    if (typeof value === 'string' && value.trim() !== '') return value;
+  }
+  return row.document_id;
+}
+
+function voiceUsedDocuments(results: readonly VoiceResult[]): RagTrace['used_documents'] {
+  const seen = new Map<string, RagTrace['used_documents'][number]>();
+  for (const row of results) {
+    if (seen.has(row.document_id)) continue;
+    seen.set(row.document_id, { document_id: row.document_id, name: voiceDocumentName(row), similarity: row.similarity, image_url: row.image_url ?? null });
+  }
+  return [...seen.values()];
+}
+
 export async function POST(req: NextRequest) {
   const requestReceivedAt = Date.now();
   const access = checkEvalAccess(req.headers, {
@@ -558,6 +709,10 @@ export async function POST(req: NextRequest) {
   if (!access.ok) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
+
+  // D-06: groups never come from the body; a claim is logged once here and then rejected by the strict run contract
+  const rawBody: unknown = await req.clone().json().catch(() => undefined);
+  if (bodyNamesAccessGroups(rawBody)) console.warn('[RAG Access] body_group_claim_ignored', { route: 'eval_run' });
 
   const parsed = await validateRequest(req, RagRunRequestSchema);
   if (!parsed.success) {
@@ -577,20 +732,38 @@ export async function POST(req: NextRequest) {
     console.warn('[RAG Eval] scope refused:', { deploymentMode, hasOrganization: !!organizationId, hasUser: !!userId });
     return NextResponse.json({ error: scoped.error }, { status: scoped.status });
   }
-  const { scope } = scoped;
+  // A-15: the access identity is the user id the eval scope check admitted. A refusal keeps the scope unresolved, so retrieval fails
+  // closed with status error and the run answers its existing retrieval failure (D-10).
+  const resolvedAccess = await resolveAccessScope({ scope: scoped.scope, identity: { kind: 'eval', userId }, signal: req.signal });
+  const scope = resolvedAccess.ok ? resolvedAccess.scope : scoped.scope;
+  // Phase 6.2 D-16, T-06.2-73: the voice entry runs the voice profile under the eval scope; it never reads a voice token and
+  // applies no eval-only override, filter, cache or answer option (those are honoured for the eval profile only).
+  const voiceEntry = options?.entry_profile === 'voice';
+  const entryProfile = voiceEntry ? 'voice' : 'eval';
 
   let retrievalFilters: RetrievalFilterInput | undefined;
-  if (options?.retrieval_filters) {
-    const filtersParsed = parseRetrievalFilters(toFilterBody(options.retrieval_filters));
+  let callerVersionsCurrent = false;
+  if (options?.retrieval_filters && !voiceEntry) {
+    const filterBody = toFilterBody(options.retrieval_filters);
+    const filtersParsed = parseRetrievalFilters(filterBody);
     if (!filtersParsed.ok) {
       return NextResponse.json({ success: false, error: 'Invalid request data', details: filtersParsed.details }, { status: 400 });
     }
     retrievalFilters = filtersParsed.filters;
+    callerVersionsCurrent = requestsCurrentVersions(filterBody);
     if (retrievalFilters?.scopes) {
       try {
         retrievalFilters = await resolveScopesFilter(retrievalFilters, { scope, signal: req.signal });
       } catch (error) {
         if (!(error instanceof ScopeFilterError)) throw error;
+        return NextResponse.json({ success: false, error: error.code, details: error.details }, { status: error.status });
+      }
+    }
+    if (retrievalFilters?.attributes) {
+      try {
+        await checkExplicitAttributeFilter(scope, retrievalFilters.attributes, { signal: req.signal });
+      } catch (error) {
+        if (!(error instanceof AttributeFilterError)) throw error;
         return NextResponse.json({ success: false, error: error.code, details: error.details }, { status: error.status });
       }
     }
@@ -601,17 +774,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'Invalid request data', details: bindingOverrides.details }, { status: 400 });
   }
 
-  const stageOverrides = toStageOverrides(options);
-  const collector = createTraceCollector({ profile: 'eval', tenantKey: scopeKey(scope) });
+  const stageOverrides = voiceEntry ? undefined : toStageOverrides(options);
+  const collector = createTraceCollector({ profile: entryProfile, tenantKey: scopeKey(scope) });
   // D-16: the request conversation is the history; D-09: classified once at entry, and only while the query layer is on.
   const history = (conversation ?? []).map((turn) => ({ role: turn.role, content: turn.content }));
   const classification = env.RAG_QUERY_LAYER === 'true' ? classifyQuery(query) : undefined;
 
   try {
-    const generatorModel = includeAnswer ? resolveGeneratorModel(options?.generator_model) : null;
+    // Phase 6.2 D-19, D-20: a selected_model is resolved once here (auto never reaches a helper); without it the eval is unchanged
+    const modelRouting = includeAnswer && !voiceEntry && options?.selected_model ? currentModelRoutingConfig() : null;
+    const modelSelection = modelRouting
+      ? resolveRequestedModel(options?.selected_model, modelRouting, resolveGeneratorModel(options?.generator_model))
+      : null;
+    let modelRoute: ModelRouteTrace | null = modelSelection && modelRouting ? initialModelRoute(modelSelection, modelRouting) : null;
+    const generatorModel =
+      includeAnswer && !voiceEntry ? (modelSelection?.modelId ?? resolveGeneratorModel(options?.generator_model)) : null;
     const isGPTModel = generatorModel !== null && isGPTGeneratorModel(generatorModel);
     // D-05: an eval run has the citations capability only when it asks for it, and only when an answer is generated.
     const generationConfig = readGenerationConfig();
+    const citationRecheck = evalCitationRecheck(scope);
+    // 05.2.1 D-71: per-request facts, so a calculation turn can keep the citation strategy off the direct Claude path
+    const claudeFacts: ClaudeTurnFacts = { ...EVAL_CLAUDE_FACTS };
     const citationSession =
       generatorModel !== null && options?.citations === true
         ? createCitationSession({
@@ -620,7 +803,11 @@ export async function POST(req: NextRequest) {
             modelId: generatorModel,
             language: detectLanguage(query) ?? 'en',
             config: { ...generationConfig, citations: true },
-            facts: EVAL_CLAUDE_FACTS,
+            facts: claudeFacts,
+            ...(citationRecheck ? { recheck: citationRecheck } : {}),
+            ...(modelSelection?.routable && modelRouting
+              ? { routingCandidates: [modelRouting.fastModel, modelRouting.qualityModel] }
+              : {}),
           })
         : null;
     // Phase 5.2 D-07, D-64: the eval turn; with every 5.2 switch off it changes neither the prompt, the limit nor the answer
@@ -635,39 +822,121 @@ export async function POST(req: NextRequest) {
             ragMode,
           })
         : null;
-    const answerRuleOptions: EvalAnswerRuleOptions = { mode: ragMode, webSearchOffered: false };
+    let answerRuleOptions: EvalAnswerRuleOptions = { mode: ragMode, webSearchOffered: false };
+    // Phase 5.2.1 D-65, D-66: a turn that may get the calculation labels its blocks, so chunk operands can name an alias
+    const calcMayBeOffered =
+      answerTurn !== null && calcToolSwitchOn(answerTurn.config) && mayOfferCalc(query, answerTurn.answerLanguage);
+    const retrievalLabeler = citationSession?.labeler ?? (calcMayBeOffered ? createCitationLabeler() : undefined);
+    const calcHolder = createCalcTraceHolder();
+    let calcOffer: EvalCalcOffer | null = null;
+
+    // Phase 5.2.1 D-79 to D-82, D-95: with RAG_PROMPT_BUDGET on, the prompt is planned against the generator's window before
+    // retrieval, with the v2 token budget as the document target in both pipelines; off, nothing is computed
+    let budgetInput: PromptBudgetInput | null = null;
+    let budgetPlan: PromptBudgetPlan | null = null;
+    // D-61: report-only latency of the planner and the calculation check, in stage_latency_ms only while their switch ran them
+    const answerCheckLatency: Record<string, number> = {};
+    const timed = <T,>(stage: 'prompt_budget' | 'calc_check', run: () => T): T => {
+      const startedAt = performance.now();
+      try {
+        return run();
+      } finally {
+        answerCheckLatency[stage] = (answerCheckLatency[stage] ?? 0) + (performance.now() - startedAt);
+      }
+    };
+    if (answerTurn !== null && generatorModel !== null && answerTurn.config.promptBudget) {
+      const modelLimit = evalModelOutputLimit(generatorModel);
+      // D-31, D-80: the reserve the Phase 5.2 cap gives on a knowledge turn; checked again once the cap is decided
+      const plannedReserve =
+        answerTurn.config.maxOutputTokens.kind !== 'off'
+          ? answerReserveTokens({
+              decision: decideOutputCap({
+                config: answerTurn.config,
+                mode: ragMode,
+                knowledgeContext: true,
+                userMaxTokens: false,
+                reasoning: generatorModel.includes('gpt-5'),
+                approvalContinuation: false,
+                channel: 'eval',
+              }),
+              modelLimit,
+            })
+          : modelLimit;
+      budgetInput = {
+        window: modelContextLength(generatorModel),
+        family: modelFamily(generatorModel),
+        parts: {
+          system: buildEvalBudgetSystemPrompt(ragMode),
+          rules: answerTurn.rulesBlock({ ...answerRuleOptions, ...(calcMayBeOffered ? { calculation: { mode: 'tool' as const } } : {}) }),
+          tools: calcMayBeOffered
+            ? await toolSchemaParts({ [CALCULATE_TOOL_NAME]: buildCalculateTool({ aliases: new Set<string>(), holder: createCalcTraceHolder() }) })
+            : '',
+          question: query,
+        },
+        history: history as BudgetMessage[],
+        answerReserve: plannedReserve,
+        documentTarget: currentDocumentTokenTarget(),
+        ...(answerTurn.answerLanguage ? { answerLanguage: answerTurn.answerLanguage } : {}),
+        overflowMode: 'truncate',
+      };
+      const plannedInput = budgetInput;
+      budgetPlan = timed('prompt_budget', () => planPromptBudget(plannedInput));
+      if (budgetPlan.status === 'exceeded') {
+        console.warn('[Prompt Budget] Eval request does not fit the model window; not sent', {
+          code: PROMPT_BUDGET_EXCEEDED,
+          window: budgetPlan.trace.window,
+          windowSource: budgetPlan.trace.window_source,
+        });
+      }
+    }
+    let promptBudgetTrace = budgetPlan?.trace ?? null;
+    let answerError: string | null = null;
+    let answerUsage: EvalAnswerUsage | null = null;
 
     // D-37/D-38: the key parts of an eval lookup; the pipeline derives the eval entry profile, so no entry reaches chat or embed.
-    const cacheOverride = cacheOverrideOn(options);
+    const cacheOverride = !voiceEntry && cacheOverrideOn(options);
     const cacheContext: RetrievalCacheContext | undefined = cacheOverride
       ? {
-          generatorModel: generatorModel ?? resolveGeneratorModel(options?.generator_model),
+          // F-8: an Auto turn's key part is the selection and both routing ids; the routed model is unknown at check time
+          generatorModel:
+            modelSelection?.routable && modelRouting
+              ? `auto|${modelRouting.fastModel}|${modelRouting.qualityModel}`
+              : (generatorModel ?? resolveGeneratorModel(options?.generator_model)),
           systemPromptHash: hashSystemPromptTemplate(`${resolveEvalPromptTemplate()}\u0000citations:${citationSession?.strategy ?? 'none'}`),
           webSearch: false,
           mcpTools: false,
           chatId: null,
+          // 06.2 G2: the decomposed-answer block enters the key only when this route passes it to the prompt
+          ...(decomposedAnswerEffective() ? { decomposedAnswer: true } : {}),
         }
       : undefined;
 
     const result = await runRetrieval({
       scope,
       query,
-      profile: 'eval',
-      options: {
-        // Unset: each pipeline applies RAG_FINAL_RESULT_COUNT itself (legacy) or keeps its own final top-k (v2).
-        ...(options?.max_results != null ? { maxResults: options.max_results } : {}),
-        isGPTModel,
-        ragMode,
-        webSearchEnabled: false,
-        ...(options?.degrade ? { degrade: options.degrade } : {}),
-        ...(options?.embedding_profile ? { embeddingProfile: options.embedding_profile } : {}),
-        ...bindingOverrides.value,
-      },
+      profile: entryProfile,
+      // The voice route passes only the match count; unset, each pipeline keeps its own default.
+      options: voiceEntry
+        ? { ...(options?.max_results != null ? { maxResults: options.max_results } : {}) }
+        : {
+            // Unset: each pipeline applies RAG_FINAL_RESULT_COUNT itself (legacy) or keeps its own final top-k (v2).
+            ...(options?.max_results != null ? { maxResults: options.max_results } : {}),
+            isGPTModel,
+            ragMode,
+            webSearchEnabled: false,
+            // Packing counts raw counter tokens, so the planner's raw packing budget is the option (not the factor-scaled one)
+            ...(budgetPlan?.status === 'ok' ? { documentTokenBudget: budgetPlan.packingBudget } : {}),
+            ...(options?.degrade ? { degrade: options.degrade } : {}),
+            ...(options?.embedding_profile ? { embeddingProfile: options.embedding_profile } : {}),
+            ...bindingOverrides.value,
+          },
       signal: req.signal,
       trace: collector,
+      ...(voiceEntry ? { evalEntry: true as const } : {}),
       ...(stageOverrides ? { stageOverrides } : {}),
       ...(retrievalFilters ? { retrievalFilters } : {}),
-      ...(citationSession?.labeler ? { citationLabeler: citationSession.labeler } : {}),
+      ...(callerVersionsCurrent ? { callerVersionsCurrent: true as const } : {}),
+      ...(retrievalLabeler ? { citationLabeler: retrievalLabeler } : {}),
       ...(history.length > 0 ? { history } : {}),
       ...(classification ? { classification } : {}),
       ...(cacheContext ? { cacheContext } : {}),
@@ -680,7 +949,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'retrieval failed', reason: result.reason }, { status: 500 });
       }
       const assembled = result.stages.find((stage) => stage.name === 'assemble');
-      if (result.queryContext === null || (assembled && assembled.status !== 'ok' && assembled.status !== 'disabled')) {
+      if ((result.queryContext === null && !voiceEntry) || (assembled && assembled.status !== 'ok' && assembled.status !== 'disabled')) {
         console.error('[RAG Eval] retrieval incomplete:', { status: result.status, reason: result.reason });
         return NextResponse.json({ error: 'retrieval failed', reason: result.reason }, { status: 500 });
       }
@@ -689,6 +958,8 @@ export async function POST(req: NextRequest) {
       const documentNames = new Map<string, string>();
       for (const doc of result.usedDocuments) documentNames.set(doc.id, doc.filename || doc.name);
       for (const chunk of result.kept) documentNames.set(chunk.document_id, chunk.document_name);
+      const voiceResults = voiceEntry ? (result.voice?.results ?? []) : null;
+      for (const row of voiceResults ?? []) documentNames.set(row.document_id, voiceDocumentName(row));
       const textBlocks = (result.blocks ?? []).filter((block) => !block.isImage);
       // D-37: the eval turn's allow evidence; the eval offers no webSearch tool and no tool results
       const guardSources = {
@@ -703,18 +974,77 @@ export async function POST(req: NextRequest) {
       let answer: string | null = null;
       let finishReason: string | null = null;
       let answerChain: AnswerTextPipelineResult | null = null;
+      let decomposedAnswer: DecomposedAnswerInput | undefined;
+      let answerStructure: AnswerStructure | null = null;
+      const calcRun: { outcome: ReturnType<typeof runCalcChecks> | null } = { outcome: null };
+      let calcObserved: CalcObserved | null = null;
       const cacheHit = isCacheHitResult(result) ? result.cacheHit : undefined;
-      const serverRefused = cacheHit ? cacheHit.answer.is_refusal : result.refusalCandidate || result.refusal?.decision === 'refuse';
+      const serverRefused = cacheHit
+        ? cacheHit.answer.is_refusal
+        : result.refusalCandidate || result.refusal?.decision === 'refuse' || (voiceResults !== null && voiceResults.length === 0);
       if (cacheHit) {
         if (includeAnswer) answer = cacheHit.answer.answer_text;
+      } else if (generatorModel !== null && !serverRefused && budgetPlan?.status === 'exceeded') {
+        // D-84: the request would not fit the window, so it is not sent; the eval records the structured error
+        answerError = PROMPT_BUDGET_EXCEEDED;
       } else if (generatorModel !== null && !serverRefused) {
+        // Phase 6.2 D-20: a routable Auto turn is routed after retrieval and before generation; others keep the resolved model
+        let answerModel = generatorModel;
+        if (modelSelection?.routable && modelRouting) {
+          const decision = routeModel({
+            query,
+            classification,
+            plan: result.queryPlan,
+            retrievalHit: result.kept.length > 0 && result.context.trim().length > 0,
+            contextTokens: countTokens(result.context),
+            params: effectiveQueryParams('eval', options?.query_params),
+            ids: modelRouting,
+          });
+          answerModel = decision.modelId;
+          modelRoute = { tier: decision.tier, rule: decision.rule, selection: 'auto' };
+          citationSession?.setFinalModel(answerModel);
+          console.log('[Model Routing]', { tier: decision.tier, rule: decision.rule });
+        }
         // D-25: only a turn that generates records timing, so a retrieval-only run traces as before
         collector.markRequestStart(requestReceivedAt);
         await awaitPreGenerationDelay();
         collector.markGenerationStart();
         const generationStart = collector.now();
+        // Phase 5.2.1 D-70, D-72: the chat route's offer decision; the mode follows the tool rule, a fake registry may declare it
+        let calcMode: 'tool' | 'trailing_block' | null = null;
+        if (calcMayBeOffered && answerTurn && result.context.length > 0) {
+          const decision = shouldOfferCalcTool({
+            question: query,
+            blockTexts: textBlocks.map((block) => block.text),
+            language: answerTurn.answerLanguage,
+          });
+          if (decision.offer) {
+            const canUseTools =
+              evalModelToolCapability(answerModel) ?? turnCanUseTools({ provider: env.NEXT_PUBLIC_AI_PROVIDER, modelId: answerModel });
+            calcMode = canUseTools ? 'tool' : 'trailing_block';
+            claudeFacts.calculation = true;
+            console.log('[Calc]', { offered: true, mode: calcMode, reason: decision.reason });
+          }
+        }
         citationSession?.attach(result);
+        if (calcMode) {
+          let aliases: ReadonlySet<string> = new Set<string>();
+          if (citationSession?.strategy) {
+            aliases = citationSession.aliases();
+          } else {
+            try {
+              aliases = buildAliasMap(result.blocks, result.usedDocuments).aliases;
+            } catch {
+              console.warn('[Calc]', { offered: true, aliases: 'unavailable' });
+            }
+          }
+          calcOffer = { mode: calcMode, aliases, stripMarkers: !citationSession?.strategy };
+          answerRuleOptions = { ...answerRuleOptions, calculation: { mode: calcMode } };
+        }
         const answerLanguage = answerLanguageOptions(result);
+        // Phase 6.2 D-11, D-12: the per-sub-question block of a decomposed turn; undefined leaves the prompt unchanged
+        decomposedAnswer =
+          result.context.length > 0 ? decomposedAnswerFor(result, { citationsActive: Boolean(citationSession?.strategy) }) : undefined;
         // Phase 5.2 D-30: decided once, before the composer, with the chat route's rule (the eval request sets no limit of its own)
         if (answerTurn && answerTurn.config.maxOutputTokens.kind !== 'off') {
           answerTurn.decideOutputCap({
@@ -723,25 +1053,101 @@ export async function POST(req: NextRequest) {
               (result.status === 'ok' || result.status === 'degraded') &&
               (result.blocks ?? []).some((block) => !block.isImage),
             userMaxTokens: false,
-            reasoning: generatorModel.includes('gpt-5'),
+            reasoning: answerModel.includes('gpt-5'),
             approvalContinuation: false,
           });
         }
         // D-04, D-07: the chat route's order: enhanced prompt, citation decoration, then the answer-rule block (with context only)
+        let builtRules = '';
         const decorateSystemPrompt = (prompt: string): string => {
           if (!answerTurn || result.context.length === 0) return citationSession ? citationSession.decorateSystemPrompt(prompt) : prompt;
-          return answerTurn.composeSystemPrompt(citationSession ? citationSession.decorateSystemPrompt(prompt) : prompt, answerRuleOptions);
+          const composed = answerTurn.composeSystemPrompt(citationSession ? citationSession.decorateSystemPrompt(prompt) : prompt, answerRuleOptions);
+          // D-86: the rule block measured on its own; when it is not the composed suffix it stays counted in the system part
+          if (budgetPlan) {
+            const rules = answerTurn.rulesBlock(answerRuleOptions);
+            builtRules = rules && composed.endsWith(rules) ? rules : '';
+          }
+          return composed;
         };
-        try {
+        const calcTool =
+          calcOffer?.mode === 'tool'
+            ? buildCalculateTool({
+                aliases: calcOffer.aliases,
+                holder: calcHolder,
+                sources: calcToolSources(calcBlocksFromRetrieval(result), query, answerTurn?.answerLanguage ?? ''),
+              })
+            : undefined;
+        // Phase 5.2.1 D-80 to D-84: the built request is checked against the window; history goes before any document and the
+        // question stays last. A request that still does not fit is not sent.
+        let budgetConversation = conversation;
+        let budgetRequest: EvalBudgetInput | null = null;
+        if (budgetPlan && budgetInput && answerTurn) {
+          let plan = budgetPlan;
+          const reserve = answerTurn.maxOutputTokens(evalModelOutputLimit(answerModel));
+          if (reserve > budgetInput.answerReserve) {
+            const reservedInput: PromptBudgetInput = { ...budgetInput, answerReserve: reserve };
+            budgetInput = reservedInput;
+            plan = timed('prompt_budget', () => planPromptBudget({ ...reservedInput, documentTarget: 0 }));
+          }
+          // D-82: when turns were dropped and the query layer condensed the question, the note is planned with the packed documents
+          const standalone = result.queryPlan?.standalone?.trim();
+          if (plan.status === 'ok' && standalone && standalone !== result.queryPlan?.original?.trim() && plan.trace.dropped_history_turns > 0) {
+            const planned = plan;
+            const replanInput = budgetInput;
+            const replanned = timed('prompt_budget', () =>
+              planPromptBudget({ ...replanInput, standaloneQuery: standalone, documentTarget: planned.documentBudget }),
+            );
+            if (replanned.status === 'ok') plan = replanned;
+          }
+          const system = buildEvalAnswerSystemPrompt({
+            context: result.context,
+            ragMode,
+            decorateSystemPrompt,
+            ...(answerLanguage ? { answerLanguage } : {}),
+            ...(decomposedAnswer ? { decomposedAnswer } : {}),
+          });
+          const builtTools = calcTool ? await toolSchemaParts({ [CALCULATE_TOOL_NAME]: calcTool }) : '';
+          const finalPlan = plan;
+          const finalized = timed('prompt_budget', () =>
+            finalizePromptBudget(finalPlan, {
+              builtParts: {
+                system: withoutPart(withoutPart(system, result.context), builtRules),
+                rules: builtRules,
+                tools: builtTools,
+                documents: result.context,
+              },
+              droppedDocuments: result.packing?.droppedDocuments ?? 0,
+            }),
+          );
+          promptBudgetTrace = finalized.trace;
+          if (finalized.status === 'exceeded') {
+            console.warn('[Prompt Budget] Built eval request does not fit the model window; not sent', {
+              code: PROMPT_BUDGET_EXCEEDED,
+              window: finalized.trace.window,
+            });
+            answerError = PROMPT_BUDGET_EXCEEDED;
+          } else {
+            budgetConversation = toEvalConversation(finalized.keptHistory);
+            budgetRequest = { system, standaloneNote: finalized.standaloneNote };
+            try {
+              assertQuestionLast(buildEvalBudgetMessages(query, budgetConversation, finalized.standaloneNote) as BudgetMessage[], query);
+            } catch (error: unknown) {
+              if (!(error instanceof PromptOrderError)) throw error;
+              answerError = error.code;
+            }
+          }
+        }
+        if (answerError === null) try {
           if (citationSession?.strategy === 'claude-citations') {
             const claude = await generateClaudeAnswer({
               session: citationSession,
               query,
-              conversation: conversation ?? [],
+              conversation: budgetConversation ?? [],
               signal: req.signal,
               ...(answerLanguage ? { answerLanguage } : {}),
               answerTurn,
               answerRuleOptions,
+              ...(decomposedAnswer ? { decomposedAnswer } : {}),
             });
             if (claude) {
               answer = claude.text;
@@ -751,35 +1157,90 @@ export async function POST(req: NextRequest) {
           if (answer === null) {
             const generated = await generateEvalAnswerDetailed({
               query,
-              conversation,
+              conversation: budgetConversation,
               context: result.context,
               ragMode,
-              generatorModel,
+              generatorModel: answerModel,
               decorateSystemPrompt,
               ...(answerLanguage ? { answerLanguage } : {}),
+              ...(decomposedAnswer ? { decomposedAnswer } : {}),
               outputCap: answerTurn?.outputCapDecision() ?? null,
+              ...(calcOffer
+                ? {
+                    calc: {
+                      mode: calcOffer.mode,
+                      holder: calcHolder,
+                      ...(calcTool ? { tool: calcTool } : {}),
+                    },
+                  }
+                : {}),
+              ...(budgetRequest ? { budget: budgetRequest } : {}),
             });
             answer = generated.text;
             finishReason = generated.finishReason;
-            citationSession?.ingestFullText(answer);
+            if (budgetRequest) answerUsage = generated.usage;
+            await citationSession?.ingestFullText(answer);
           }
+          await citationSession?.settleAccessCheck();
         } catch (error: unknown) {
           const detail = errorDetail(error);
           console.error('[RAG Eval] generation failed:', detail);
           return NextResponse.json({ error: `generation failed: ${detail}` }, { status: 500 });
         }
+        // D-12: report-only structure of the model's answer; never a regeneration
+        if (decomposedAnswer && answer !== null) {
+          answerStructure = answerStructureFor(decomposedAnswer, answer, citationSession?.strategy ? citationSession.aliases() : null);
+        }
         // Phase 5.2 RESEARCH Pitfall 21: the eval does not stream, so the whole-text twin of the chain runs on the answer:
         // sentinel, output guard, then the notices as a final paragraph (D-16, D-35, D-11, D-33). Off: the answer is untouched.
+        const modelText = answer;
         if (answerTurn?.config.anyNonDefault && answer !== null) {
           answerTurn.setGuardSources(guardSources);
+          const calcLanguage = answerTurn.answerLanguage;
+          // Phase 5.2.1 D-73: RAG_CALC_CHECK on an answer that was offered the calculation, as the chat route's stream-end check
+          const calcCheck =
+            calcOffer && calcCheckSwitchOn(answerTurn.config) && calcLanguage !== null
+              ? (rawText: string) => {
+                  const outcome = timed('calc_check', () =>
+                    runCalcChecks({
+                      traces: calcHolder.traces(),
+                      invalid: calcHolder.invalid(),
+                      offered: true,
+                      rawText,
+                      blocks: calcBlocksFromRetrieval(result),
+                      fallbackLanguages: calcFallbackLanguages(),
+                      question: query,
+                      answerLanguage: calcLanguage,
+                    }),
+                  );
+                  calcRun.outcome = outcome;
+                  return outcome.notices;
+                }
+              : null;
           answerChain = applyAnswerPipelineToText(answer, {
             refusalText: answerTurn.sentinelRefusalText(answerRuleOptions.webSearchOffered),
             finishReason,
             language: answerTurn.answerLanguage,
             channel: 'eval',
             guard: answerTurn.guardPolicy(),
+            // D-72: the trailing block in block mode; in tool mode only the marker stripping, when it is needed
+            ...(calcOffer?.mode === 'trailing_block'
+              ? { calcBlock: { onTrace: calcHolder.recordBlock, stripMarkers: calcOffer.stripMarkers } }
+              : calcOffer?.stripMarkers
+                ? { calcBlock: { stripMarkers: true } }
+                : {}),
+            ...(calcCheck ? { calcCheck } : {}),
           });
           answer = answerChain.text;
+        }
+        // D-77: what the answer showed of a calculation, recorded on every generated answer, with the check on or off
+        if (modelText !== null) {
+          calcObserved = observeCalc({
+            rawText: answerChain?.calcBlock?.rawText ?? modelText,
+            traces: calcHolder.traces(),
+            aliases: calcOffer?.aliases ?? citationSession?.aliases() ?? new Set<string>(),
+            language: answerTurn?.answerLanguage ?? detectLanguage(modelText) ?? detectLanguage(query) ?? null,
+          });
         }
         // The eval answer is generated whole, so its first text is the full answer
         if (answer !== null && answer.length > 0) collector.markFirstTextDelta();
@@ -788,6 +1249,17 @@ export async function POST(req: NextRequest) {
       const refusedByModel = answerChain?.refused === true;
       const refused = serverRefused || refusedByModel;
       const citationFields = citationTraceFields(citationSession);
+      const accessCheck = citationSession?.accessCheck() ?? null;
+      if (accessCheck) collector.addAccessViolations(accessCheck.violations);
+      if (accessCheck && !accessCheck.failed && accessCheck.violations > 0) {
+        scheduleSecurityEvent(scope, {
+          event: 'citation_access_violation',
+          chunkIds: accessCheck.chunkIds,
+          documentIds: accessCheck.documentIds,
+          requestId: collector.traceId,
+        });
+      }
+      const accessMode = evalAccessMode(scope);
 
       let groundedness: AnswerGroundedness | null = null;
       if (generatorModel !== null && options?.groundedness === true) {
@@ -839,7 +1311,7 @@ export async function POST(req: NextRequest) {
       const cacheState = cacheOverride ? evalCacheTraceState(result) : undefined;
 
       const retrievalStrategy = result.stages.find((stage) => stage.name === 'search')?.detail ?? 'unknown';
-      const queryContext = result.queryContext;
+      const queryContext = result.queryContext ?? defaultQueryContext();
       const stageCounts = stageCountsOf(result.stages);
       const v2Result = result.retrievalConfigHash !== undefined;
       const injection = injectionTraceOf(result, documentNames);
@@ -872,12 +1344,30 @@ export async function POST(req: NextRequest) {
       const keptIdentifiers = identifierTrace
         ? await contentIdentifierNorms(scope, result.kept.map((chunk) => chunk.content), { signal: req.signal })
         : null;
+      const traceCandidate = (chunk: (typeof candidates)[number], index: number) => ({
+        chunk_id: chunk.chunk_id,
+        document_id: chunk.document_id,
+        document_name: documentNames.get(chunk.document_id) ?? null,
+        content: chunk.content,
+        similarity: chunk.similarity,
+        final_score: chunk.final_score ?? null,
+        match_reason: chunk.match_reason ?? null,
+        has_image: !!chunk.metadata?.image_url,
+        rank: index + 1,
+        ...(chunk.rerank_score !== undefined ? { rerank_score: chunk.rerank_score } : {}),
+        ...(chunk.fused_score !== undefined ? { fused_score: chunk.fused_score } : {}),
+        ...(chunk.legs !== undefined ? { legs: chunk.legs } : {}),
+        ...(chunk.language !== undefined ? { language: chunk.language } : {}),
+        // Phase 6 D-06 revision 1: the value the refusal floor read; present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective.
+        ...(chunk.floorSimilarity !== undefined ? { floor_similarity: chunk.floorSimilarity } : {}),
+      });
       const trace = {
         schema_version: 1 as const,
         item_id: itemId ?? null,
         query,
         query_transforms: queryTransformsOf(result),
         query_plan: result.queryPlan ?? null,
+        ...(result.searchesCounted !== undefined ? { searches_counted: result.searchesCounted } : {}),
         query_context: {
           is_financial_query: queryContext.isFinancialQuery,
           is_temporal_query: queryContext.isTemporalQuery,
@@ -886,22 +1376,10 @@ export async function POST(req: NextRequest) {
           suggested_threshold: queryContext.suggestedThreshold,
         },
         retrieval_strategy: retrievalStrategy,
-        candidates: candidates.map((chunk, index) => ({
-          chunk_id: chunk.chunk_id,
-          document_id: chunk.document_id,
-          document_name: documentNames.get(chunk.document_id) ?? null,
-          content: chunk.content,
-          similarity: chunk.similarity,
-          final_score: chunk.final_score ?? null,
-          match_reason: chunk.match_reason ?? null,
-          has_image: !!chunk.metadata?.image_url,
-          rank: index + 1,
-          ...(chunk.rerank_score !== undefined ? { rerank_score: chunk.rerank_score } : {}),
-          ...(chunk.fused_score !== undefined ? { fused_score: chunk.fused_score } : {}),
-          ...(chunk.legs !== undefined ? { legs: chunk.legs } : {}),
-          ...(chunk.language !== undefined ? { language: chunk.language } : {}),
-        })),
-        kept: result.kept.map(({ dupClusterId, alsoIn: _alsoIn, isCurrent, documentVersion, ...chunk }, index) => ({
+        candidates: candidates.map(traceCandidate),
+        // 04.4-25: voice entry only; the reranked list the voice branch kept, read only by the local-rerank tooling.
+        ...(voiceEntry && result.voiceRankCandidates ? { voice_rank_candidates: result.voiceRankCandidates.map(traceCandidate) } : {}),
+        kept: voiceResults ? voiceKept(voiceResults) : result.kept.map(({ dupClusterId, alsoIn: _alsoIn, isCurrent, documentVersion, ...chunk }, index) => ({
           ...chunk,
           ...(dupClusterId ? { dup_cluster_id: dupClusterId } : {}),
           ...(isCurrent !== undefined ? { is_current: isCurrent } : {}),
@@ -910,19 +1388,28 @@ export async function POST(req: NextRequest) {
         })),
         ...(redundancy !== null ? { topk_redundancy: redundancy } : {}),
         ...(identifierTrace ? { identifier: identifierTrace } : {}),
-        used_documents: result.usedDocuments.map((doc) => ({
-          document_id: doc.id,
-          name: doc.name,
-          similarity: doc.similarity ?? null,
-          image_url: doc.image_url ?? null,
-        })),
-        context: result.context,
+        used_documents: voiceResults
+          ? voiceUsedDocuments(voiceResults)
+          : result.usedDocuments.map((doc) => ({
+              document_id: doc.id,
+              name: doc.name,
+              similarity: doc.similarity ?? null,
+              image_url: doc.image_url ?? null,
+            })),
+        context: voiceResults ? (result.voice?.context ?? untaggedVoiceContext(voiceResults)) : result.context,
         refused,
         refusal_reason: refusalReasonOf(result, refused),
         ...(v2Result ? v2TraceFields(result) : {}),
         ...(v2Result && backendTrace ? { retrieval_backend: backendTrace } : {}),
         ...(v2Result ? (attributeFilterTrace(result.stages, currentAttributeFilterMode()) ?? {}) : {}),
         ...(Object.keys(stageCounts).length > 0 ? { stage_counts: stageCounts } : {}),
+        // Phase 6.2 D-26, D-21, D-23: scores, timings and counts only, each absent while its stage did not run.
+        ...(result.scopeGate ? { scope_gate: result.scopeGate } : {}),
+        ...(result.searchesCounted !== undefined ? { searches_counted: result.searchesCounted } : {}),
+        ...(result.speculative ? { speculative: result.speculative } : {}),
+        ...(modelRoute ? { model_route: modelRoute } : {}),
+        ...(result.sourceRecheck ? { stale_index_drop: result.sourceRecheck.dropped } : {}),
+        ...(answerStructure ? { answer_structure: answerStructure } : {}),
         ...(injection ? { injection } : {}),
         ...(result.versionConflict ? { version_conflict: versionConflictTrace(result.versionConflict, mixedVersions) } : {}),
         answer,
@@ -935,7 +1422,14 @@ export async function POST(req: NextRequest) {
         ...(answer !== null ? timingTraceFields(collector) : {}),
         ...(cacheState ? { cache: cacheState } : {}),
         ...answerRulesFields,
-        stage_latency_ms: collector.toStageLatency(),
+        ...(accessMode ? { access: { mode: accessMode, violations: accessCheck?.violations ?? 0 } } : {}),
+        ...(calcRun.outcome ? { calc: calcRun.outcome.checks, review_reasons: calcRun.outcome.reviewReasons } : {}),
+        ...(calcObserved ? { calc_observed: calcObserved } : {}),
+        // Phase 5.2.1 D-86: counts and fixed words only; absent while RAG_PROMPT_BUDGET is off
+        ...(promptBudgetTrace ? { prompt_budget: promptBudgetTrace } : {}),
+        ...(answerUsage ? { usage: answerUsage } : {}),
+        ...(answerError ? { answer_error: answerError } : {}),
+        stage_latency_ms: { ...collector.toStageLatency(), ...answerCheckLatency },
         stage_status: collector.toStageStatus(),
         effective_config: effectiveConfig,
         config_hash: configHash(effectiveConfig),

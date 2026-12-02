@@ -27,15 +27,23 @@ function logOnce(tenantKey: string, rpc: string, code: string): void {
   console.warn(`[Lexical Stats] ${hash} ${rpc} failed (${code}); the write is kept and the next publish, relex or rag:lexstats run catches up`);
 }
 
-async function scoringMode(config: Pick<RagConfig, 'v2'> | undefined): Promise<string> {
+async function lexicalScoring(config: Pick<RagConfig, 'v2'> | undefined): Promise<{ mode: string; dfMode: string; rerankLocalStats: string }> {
   try {
-    if (config) return config.v2.lexicalScoring?.mode ?? 'ts_rank_cd';
     // Loaded on use: the fixture harness imports the write paths before the app environment is set.
-    const [{ loadRagConfig }, { getRagDeps }] = await Promise.all([import('../config'), import('../deps')]);
-    return loadRagConfig(getRagDeps().ragEnv()).v2.lexicalScoring?.mode ?? 'ts_rank_cd';
+    const v2 = config
+      ? config.v2
+      : await Promise.all([import('../config'), import('../deps')]).then(([{ loadRagConfig }, { getRagDeps }]) => loadRagConfig(getRagDeps().ragEnv()).v2);
+    const scoring = v2?.lexicalScoring;
+    return { mode: scoring?.mode ?? 'ts_rank_cd', dfMode: scoring?.dfMode ?? 'raw', rerankLocalStats: v2?.rerankLocalStats ?? 'pool' };
   } catch {
-    return 'ts_rank_cd';
+    return { mode: 'ts_rank_cd', dfMode: 'raw', rerankLocalStats: 'pool' };
   }
+}
+
+/** D-17, 04.4-21 D-55: the statistics are kept fresh while bm25 scores the lexical leg or the local reranker reads them (tenant mode). */
+async function statsInUse(config: Pick<RagConfig, 'v2'> | undefined): Promise<boolean> {
+  const scoring = await lexicalScoring(config);
+  return scoring.mode === 'bm25' || scoring.rerankLocalStats === 'tenant';
 }
 
 /**
@@ -55,14 +63,15 @@ function adminOf(db: RpcClient): LexstatsDb {
 }
 
 /**
- * D-17: after a write that changed a tenant's member chunks, and only while RAG_LEXICAL_SCORING resolves to bm25, makes sure the tenant
+ * D-17: after a write that changed a tenant's member chunks, and only while RAG_LEXICAL_SCORING resolves to bm25 or the effective
+ * RAG_RERANK_LOCAL_STATS is tenant (04.4-21, rerankLocalStats), makes sure the tenant
  * keeps statistics (enable; a rebuild while the state is building) and folds its pending rows once (one compaction batch). Best effort:
  * it resolves within the timeout whatever happens, never throws, and logs a failure once per process and tenant-key hash with the rpc
  * name and code only (T-04.4-31). The calls it started keep running in the database after a timeout; the advisory lock in 0902 orders
  * them with any later caller.
  */
 export async function afterLexicalWrite(deps: LexicalWriteDeps, tenantKey: string): Promise<void> {
-  if ((await scoringMode(deps.config)) !== 'bm25') return;
+  if (!(await statsInUse(deps.config))) return;
   let db: RpcClient | null;
   try {
     db = deps.db();
@@ -97,6 +106,18 @@ export async function afterLexicalWrite(deps: LexicalWriteDeps, tenantKey: strin
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
+}
+
+/**
+ * D-48, D-49: after `npm run rag:dup-clusters` changed a tenant's clusters, and only while bm25 is effective with RAG_LEXICAL_DF_MODE=cluster,
+ * the same best-effort follow-up as a publish (enable when missing, one compaction batch, which reconciles the cluster markers). Returns
+ * whether it ran; never throws.
+ */
+export async function afterDupClusterWrite(deps: LexicalWriteDeps, tenantKey: string): Promise<boolean> {
+  const scoring = await lexicalScoring(deps.config);
+  if (scoring.mode !== 'bm25' || scoring.dfMode !== 'cluster') return false;
+  await afterLexicalWrite(deps, tenantKey);
+  return true;
 }
 
 export function resetLexicalWriteLogForTests(): void {

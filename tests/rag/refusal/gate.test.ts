@@ -168,11 +168,19 @@ describe('loadThresholdsFromData', () => {
     const fixture = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'eval/config/refusal-thresholds.json'), 'utf8'));
     expect(parseThresholds(fixture)).not.toBeNull();
     expect(parseThresholds({ schema_version: 2 })).toBeNull();
-    const cells = (fixture.cells ?? []) as Record<string, unknown>[];
+    // 06.2-47: the committed file may be schema 1 or 2 (calibrate refusal writes the per-mode cells), so the rule is
+    // exercised on its mode-less cells, which make a schema-1 file on their own.
+    const cells = ((fixture.cells ?? []) as Record<string, unknown>[]).filter((cell) => cell.mode === undefined);
     if (cells.length > 0) {
-      const withMode = { ...fixture, cells: [{ ...cells[0], mode: 'strict', key: `${cells[0].key}|strict` }, ...cells.slice(1)] };
+      const plain = { ...fixture, schema_version: 1, cells };
+      expect(parseThresholds(plain)).not.toBeNull();
+      expect(parseThresholds({ ...plain, schema_version: 2 })).toBeNull();
+      const withMode = { ...plain, cells: [{ ...cells[0], mode: 'strict', key: `${cells[0].key}|strict` }, ...cells.slice(1)] };
       expect(parseThresholds(withMode)).toBeNull();
       expect(parseThresholds({ ...withMode, schema_version: 2 })).not.toBeNull();
+    }
+    if (((fixture.cells ?? []) as Record<string, unknown>[]).some((cell) => cell.mode !== undefined)) {
+      expect(parseThresholds({ ...fixture, schema_version: 1 })).toBeNull();
     }
   });
 });

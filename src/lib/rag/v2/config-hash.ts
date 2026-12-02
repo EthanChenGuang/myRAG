@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import rawOutputCaps from '../../../../eval/config/output-caps.json';
+import glossaryPrompt from '../query/prompts/shared.glossary.v1.json';
+import terminologyPrompt from '../query/prompts/shared.terminology.v1.json';
 import type { AnswerConfig } from '../generation/answer-config';
 import { calcLimitsVersion } from '../calc/limits';
 import { promptBudgetConfigVersion, tokenizerCalibrationVersion } from '../context/prompt-budget-config';
@@ -29,6 +31,10 @@ export interface RetrievalConfigHashSwitches {
   rerankTierVoice: RerankTier;
   /** D-03: present only for a single-language deployment, so a multilingual hash is unchanged. */
   monolingual?: true;
+  /** D-19: present only while RAG_SOURCE_RECHECK is on, so the hash with the switch off is unchanged. */
+  sourceRecheck?: true;
+  /** Phase 6 D-06 revision 1: present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective (translatedFloorHashSwitch). */
+  translatedFloor?: true;
 }
 
 /** The prompt-injection defense configuration a result was built under (D-18). */
@@ -185,6 +191,8 @@ export interface RetrievalConfigHashQueryLayer {
   /** Prompt file id to version. */
   prompts: Record<string, number>;
   transforms: Record<string, boolean>;
+  /** 06.2 G5: present only while a query-addition switch differs from its default (queryAdditionsHashBlock). */
+  additions?: Record<string, boolean>;
 }
 
 /** D-34: only the entries of the Phase 4.2 switches that are on; absent while every switch is off. */
@@ -211,12 +219,30 @@ export interface RetrievalConfigHashTerminology {
   /** SHA-256 over the canonical TerminologyParams, config_hash and provenance left out. */
   params_sha256: string;
   dense: boolean;
+  /** QRY-01, QRY-03: the shared.terminology addendum version; present only when a condense or HyDE prompt of the request carried it. */
+  prompt_version?: number;
 }
 
-/** The terminology stage as the hash sees it: disabled for the request, or enabled with the version it ended with (null: skipped). */
-export type TerminologyHashStage = { enabled: false } | { enabled: true; version: string | null };
+/**
+ * The terminology stage as the hash sees it: disabled for the request, or enabled with the version it ended with (null: skipped)
+ * and `prompt` set when the request's condense or HyDE prompt carried the terminology glossary.
+ */
+export type TerminologyHashStage = { enabled: false } | { enabled: true; version: string | null; prompt?: true };
 
 export const TERMINOLOGY_UNAVAILABLE = 'terminology:unavailable';
+
+/** D-14 (XLG-05): the tenant glossary a request translated with; present only while RAG_TRANSLATION_GLOSSARY is effective. */
+export interface RetrievalConfigHashGlossary {
+  /** The TERM version the glossary was read at; GLOSSARY_UNAVAILABLE when it was not loaded for the request. */
+  version: string;
+  /** The shared.glossary addendum version (its prompt file is not in the query-layer prompt list, so the off-hash keeps its value). */
+  prompt_version: number;
+}
+
+/** The glossary as the hash sees it: switch off for the request, or on with the version it was read at (null: not loaded). */
+export type GlossaryHashStage = { enabled: false } | { enabled: true; version: string | null };
+
+export const GLOSSARY_UNAVAILABLE = 'glossary:unavailable';
 
 /** D-30: the attribute filter a request was retrieved with; present only while the attribute_resolve stage is enabled for the request. */
 export interface RetrievalConfigHashAttributeFilter {
@@ -270,19 +296,39 @@ export interface RetrievalConfigHashInput {
   attributeFilter?: RetrievalConfigHashAttributeFilter | null;
   /** D-08: present only while BM25 is the effective lexical scoring (lexicalScoringHashBlock). */
   lexicalScoring?: RetrievalConfigHashLexicalScoring | null;
+  /** 04.4-20 D-54: present only while the effective RAG_RERANK_LOCAL_STATS is tenant (rerankLocalStatsHashBlock). */
+  rerank_local_stats?: 'tenant';
+  /** 04.4-24 D-60: present only while the effective RAG_RERANK_LOCAL_IDF is lucene (rerankLocalIdfHashBlock). */
+  rerank_local_idf?: 'lucene';
+  /** D-14: present only while RAG_TRANSLATION_GLOSSARY is effective for the request (glossaryHashBlock). */
+  glossary?: RetrievalConfigHashGlossary | null;
 }
 
 export interface RetrievalConfigHashLexicalScoring {
   mode: 'bm25';
   k1: number;
   b: number;
+  /** D-44: present only while the effective DF mode is cluster, so a raw bm25 block keeps its hash. */
+  df_mode?: 'cluster';
 }
 
 /** D-08: null while the effective mode is ts_rank_cd, whatever k1 and b say, so the off-hash keeps its value. */
 export function lexicalScoringHashBlock(config: Pick<RagConfig, 'v2'>): RetrievalConfigHashLexicalScoring | null {
   const scoring = config.v2.lexicalScoring;
   if (scoring.mode !== 'bm25') return null;
-  return { mode: 'bm25', k1: scoring.k1, b: scoring.b };
+  return scoring.dfMode === 'cluster'
+    ? { mode: 'bm25', k1: scoring.k1, b: scoring.b, df_mode: 'cluster' }
+    : { mode: 'bm25', k1: scoring.k1, b: scoring.b };
+}
+
+/** D-54 (the D-08 rule): empty while the effective mode is pool, so every pre-plan hash keeps its value. */
+export function rerankLocalStatsHashBlock(config: Pick<RagConfig, 'v2'>): { rerank_local_stats?: 'tenant' } {
+  return config.v2.rerankLocalStats === 'tenant' ? { rerank_local_stats: 'tenant' } : {};
+}
+
+/** D-60 (the D-08 rule): empty while the effective idf is classic, so every pre-plan hash keeps its value. */
+export function rerankLocalIdfHashBlock(config: Pick<RagConfig, 'v2'>): { rerank_local_idf?: 'lucene' } {
+  return config.v2.rerankLocalIdf === 'lucene' ? { rerank_local_idf: 'lucene' } : {};
 }
 
 function sortKeys(value: unknown): unknown {
@@ -322,6 +368,7 @@ export function terminologyHashBlock(
     version: stage.version ?? TERMINOLOGY_UNAVAILABLE,
     params_sha256: createHash('sha256').update(canonicalJson(rest), 'utf8').digest('hex'),
     dense,
+    ...(stage.prompt ? { prompt_version: terminologyPrompt.version } : {}),
   };
 }
 
@@ -367,10 +414,18 @@ function buildPayload(input: RetrievalConfigHashInput): Record<string, unknown> 
     ...(input.terminology ? { terminology: input.terminology } : {}),
     ...(input.attributeFilter ? { attribute_filter: input.attributeFilter } : {}),
     ...(input.lexicalScoring ? { lexical_scoring: input.lexicalScoring } : {}),
+    ...(input.rerank_local_stats ? { rerank_local_stats: input.rerank_local_stats } : {}),
+    ...(input.rerank_local_idf ? { rerank_local_idf: input.rerank_local_idf } : {}),
+    ...(input.glossary ? { glossary: input.glossary } : {}),
   };
 }
 
 export function computeRetrievalConfigHash(input: RetrievalConfigHashInput): string {
   const payload = buildPayload(input);
   return createHash('sha256').update(canonicalJson(payload), 'utf8').digest('hex');
+}
+/** D-14, research F-5: the only builder of the glossary block. Undefined while the switch is off, so the hash keeps its value. */
+export function glossaryHashBlock(stage: GlossaryHashStage): RetrievalConfigHashGlossary | undefined {
+  if (!stage.enabled) return undefined;
+  return { version: stage.version ?? GLOSSARY_UNAVAILABLE, prompt_version: glossaryPrompt.version };
 }

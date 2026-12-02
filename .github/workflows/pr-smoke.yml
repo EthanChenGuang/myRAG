@@ -21,6 +21,7 @@ env:
 jobs:
   ts-vitest:
     runs-on: ubuntu-latest
+    # The slowest shard ran 14 min of tests on recent runs, plus about 1 min of setup; 25 leaves 1.6x.
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -52,11 +53,14 @@ jobs:
 
   ts-db:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Train 38: the larger fixture corpus put the slowest shard (migration and fixture-rebuild suites) past 25 minutes.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: ['1/10', '2/10', '3/10', '4/10', '5/10', '6/10', '7/10', '8/10', '9/10', '10/10']
+        # Balanced by scripts/ci/test-durations.json: about 8 min of tests per shard, 14.5 min for the one holding schema-migrations
+        # (a file runs its suites in series), plus about 1.5 min of setup.
+        shard: ['1/12', '2/12', '3/12', '4/12', '5/12', '6/12', '7/12', '8/12', '9/12', '10/12', '11/12', '12/12']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -79,11 +83,21 @@ jobs:
       - name: Fill the tiktoken encoding cache (tests never download it)
         run: python3 scripts/ci/fill-tiktoken-cache.py
       - name: tsx DB tests (shard ${{ matrix.shard }})
-        run: node --import tsx --test --test-shard=${{ matrix.shard }} tests/rag-db/*.test.mts
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=$(node scripts/ci/test-shards.mjs --shard=${{ matrix.shard }} tests/rag-db/*.test.mts)
+          node --import tsx --test $files
 
   ts-tsx:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Three duration-balanced shards of about 5.5 min of tests (the longest file, security-gaps-rls, is 5.5 min), plus about
+    # 1.5 min of setup; 15 leaves 2x.
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/3', '2/3', '3/3']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -105,16 +119,13 @@ jobs:
       - run: uv sync --directory eval --locked --all-extras
       - name: Fill the tiktoken encoding cache (tests never download it)
         run: python3 scripts/ci/fill-tiktoken-cache.py
-      - name: tsx tests
-        run: node --import tsx --test tests/*.test.mts
-      - name: tsx rag-e2e tests
+      - name: tsx and rag-e2e tests (shard ${{ matrix.shard }})
         shell: bash
         run: |
+          set -euo pipefail
           shopt -s nullglob
-          files=(tests/rag-e2e/*.test.mts)
-          if ((${#files[@]})); then
-            node --import tsx --test tests/rag-e2e/*.test.mts
-          fi
+          files=$(node scripts/ci/test-shards.mjs --shard=${{ matrix.shard }} tests/*.test.mts tests/rag-e2e/*.test.mts)
+          node --import tsx --test $files
 
   ts-checks:
     runs-on: ubuntu-latest
@@ -140,10 +151,15 @@ jobs:
         run: |
           node scripts/ci/check-zod-isolation.mjs
           node --test scripts/tests/check-zod-isolation.node-test.mjs
+      - name: Vercel ignore import check (src/ must not import .vercelignore paths)
+        run: |
+          node scripts/ci/check-vercel-ignore-imports.mjs
+          node --test scripts/tests/check-vercel-ignore-imports.node-test.mjs
       - run: uv sync --directory eval --locked --all-extras
       - name: Config drift check
         run: |
           node scripts/check-config.mjs
+          node scripts/check-release-defaults.mjs
           node scripts/rag/gen-vendor-doc.mjs --check
       - name: RAG boundary check
         run: |
@@ -151,14 +167,20 @@ jobs:
           node --test scripts/tests/check-rag-boundary.node-test.mjs
           node scripts/ci/check-language-literals.mjs
           node --test scripts/tests/check-language-literals.node-test.mjs
+          node scripts/ci/check-identifier-domain-words.mjs
+          node --test scripts/tests/check-identifier-domain-words.node-test.mjs
           node scripts/ci/check-settings-classification.mjs
           node --test scripts/tests/check-settings-classification.node-test.mjs
+          node scripts/ci/check-migration-numbers.mjs
+          node --test scripts/tests/check-migration-numbers.node-test.mjs
       - name: Config check and type-check self-tests
-        run: node --test scripts/check-config.test.mjs scripts/tests/gen-vendor-doc.node-test.mjs scripts/typecheck-new.test.mjs scripts/tests/tsc-ratchet.node-test.mjs scripts/tests/check-node-runtime.node-test.mjs scripts/tests/config-server-security.node-test.mjs
+        run: node --test scripts/check-config.test.mjs scripts/tests/gen-vendor-doc.node-test.mjs scripts/typecheck-new.test.mjs scripts/tests/tsc-ratchet.node-test.mjs scripts/tests/check-node-runtime.node-test.mjs scripts/tests/config-server-security.node-test.mjs scripts/tests/check-release-defaults.node-test.mjs
       - name: Release gate, promotion and branch protection script self-tests
         run: node --test scripts/tests/post-release-status.node-test.mjs scripts/tests/promote-production.node-test.mjs scripts/tests/check-branch-protection.node-test.mjs
       - name: Zod generator self-test
         run: node --test scripts/tests/gen-zod.node-test.mjs
+      - name: Test shard planner self-test
+        run: node --test scripts/tests/test-shards.node-test.mjs
       - name: New-code type-check
         run: npm run typecheck:new
       - name: Generate route types
@@ -298,19 +320,46 @@ jobs:
       - name: Fill the tiktoken encoding cache (tests never download it)
         run: python3 scripts/ci/fill-tiktoken-cache.py
       - name: Smoke tier against the committed baseline
-        run: npm run test-rag -- --out eval/out/smoke --gates-mode report
+        run: npm run test-rag -- --out eval/out/smoke --gates-report-only false_refusal_rate
+      - name: Every switch off, the smoke tier's paired differences are all zero (D-62)
+        run: jq -e '.paired.all_zero == true' eval/out/smoke/gate.json
       - name: Ingest-mode smoke tier against the ingest baseline
         run: npm run test-rag -- --fixture-mode ingest --out eval/out/smoke-ingest
       - name: Legacy smoke tier, explicit RAG_PIPELINE=legacy, paired differences all zero
         run: |
-          npm run test-rag -- --run-config eval/config/runs/legacy.json --baseline eval/baselines/fixture-baseline.json --out eval/out/smoke-legacy --gates-mode report
+          npm run test-rag -- --run-config eval/config/runs/legacy.json --baseline eval/baselines/fixture-baseline.json --out eval/out/smoke-legacy --gates-report-only false_refusal_rate
           jq -e '.paired.all_zero == true' eval/out/smoke-legacy/gate.json
       - name: Legacy ingest-mode smoke tier, explicit RAG_PIPELINE=legacy, paired differences all zero
         run: |
           npm run test-rag -- --run-config eval/config/runs/legacy.json --fixture-mode ingest --baseline eval/baselines/fixture-ingest-baseline.json --out eval/out/smoke-legacy-ingest
           jq -e '.paired.all_zero == true' eval/out/smoke-legacy-ingest/gate.json
+      - name: v2-default smoke tier, report-only (v2 is opt-in; the step records the gate exit and never fails the job)
+        run: |
+          set +e
+          npm run test-rag -- --run-config eval/config/runs/v2-default.json --out eval/out/smoke-v2 --gates-mode enforce
+          code=$?
+          echo "::notice title=v2-default smoke (report-only)::test-rag exit ${code}; see eval/out/smoke-v2/gate.json"
+          exit 0
+      - name: v2 negative control, report-only (drop_top_candidate must be rejected by the gate)
+        run: |
+          set +e
+          npm run test-rag -- --run-config eval/config/runs/v2-default.json --degrade drop_top_candidate --out eval/out/smoke-v2-negative --gates-mode enforce
+          code=$?
+          if [ "${code}" -eq 0 ]; then
+            echo "::warning title=v2 negative control (report-only)::the degraded v2 run was not rejected (exit 0)"
+          else
+            echo "::notice title=v2 negative control (report-only)::rejected as designed (exit ${code})"
+          fi
+          exit 0
+      - name: Phase 4.1 decision record drift, report-only (historical records stay stale by design)
+        run: |
+          set +e
+          uv run --directory eval python -m rag_eval.defaults_decision check-current --decision eval/decisions/04.1-retrieval-defaults.json
+          code=$?
+          echo "::notice title=04.1 decision check-current (report-only)::exit ${code} (0 current, 1 stale)"
+          exit 0
       - name: Injection absolute-zero gate under the recommended SEC configuration
-        run: npm run test-rag -- --run-config eval/config/runs/sec-recommended.json --out eval/out/smoke-sec --gates-mode report
+        run: npm run test-rag -- --run-config eval/config/runs/sec-recommended.json --out eval/out/smoke-sec --gates-report-only false_refusal_rate
       - name: Framework comparison on fixtures, LlamaIndex against LangChain with paired differences
         run: uv run --directory eval python -m rag_eval.compare frameworks --fixtures --out eval/out/frameworks
       - name: Semantic cache near-miss gate on a fresh pair run (any wrong hit fails)
@@ -327,6 +376,8 @@ jobs:
             eval/out/smoke-ingest
             eval/out/smoke-legacy
             eval/out/smoke-legacy-ingest
+            eval/out/smoke-v2
+            eval/out/smoke-v2-negative
             eval/out/smoke-sec
             eval/out/frameworks
             eval/out/cache-pairs
@@ -360,6 +411,77 @@ jobs:
         with:
           name: eval-smoke-p52
           path: eval/out/smoke-p52
+          if-no-files-found: warn
+
+  eval-smoke-p521:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          version: '0.11.32'
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: '**/uv.lock'
+      - run: npm ci --ignore-scripts
+      - run: uv sync --directory rag-sidecar --locked
+      - run: uv sync --directory eval --locked --all-extras
+      - name: Fill the tiktoken encoding cache (tests never download it)
+        run: python3 scripts/ci/fill-tiktoken-cache.py
+      - name: Phase 5.2.1 calculation gate, tool-following fake (every step listed, one number per paraphrase group)
+        run: |
+          npm run test-rag -- --run-config eval/config/runs/calc-tool-follow.json --out eval/out/p521-calc-tool-follow --gates-mode report
+          jq -e '.passed == true' eval/out/p521-calc-tool-follow/gate.json
+      - name: Phase 5.2.1 calculation gate, trailing-block fake (every step listed, one number per paraphrase group)
+        run: |
+          npm run test-rag -- --run-config eval/config/runs/calc-block-follow.json --out eval/out/p521-calc-block-follow --gates-mode report
+          jq -e '.passed == true' eval/out/p521-calc-block-follow/gate.json
+      - name: Negative control, the rule-skipping fake with RAG_CALC_CHECK off must fail the numeric gate with exit code 10
+        shell: bash
+        run: |
+          set +e
+          npm run test-rag -- --run-config eval/config/runs/calc-skip-rule-check-off.json --out eval/out/p521-calc-skip-rule-check-off --gates-mode report
+          code=$?
+          set -e
+          echo "negative control exit code: $code"
+          test "$code" -eq 10
+          jq -e '.passed == false and (.mismatches | length == 0) and ([.offenders[] | select(.reason == "negative_control_failed" and .metric == "numeric_correctness_effective")] | length > 0) and ([.offenders[] | select(.reason == "negative_control_passed")] | length == 0)' eval/out/p521-calc-skip-rule-check-off/gate.json
+      - name: Phase 5.2.1 calculation gate, rule-skipping fake with RAG_CALC_CHECK on (corrected, with a review reason)
+        run: |
+          npm run test-rag -- --run-config eval/config/runs/calc-skip-rule-check-on.json --out eval/out/p521-calc-skip-rule-check-on --gates-mode report
+          jq -e '.passed == true' eval/out/p521-calc-skip-rule-check-on/gate.json
+      - name: Phase 5.2.1 calculation gate, missing-operand fake (not verified)
+        run: |
+          npm run test-rag -- --run-config eval/config/runs/calc-missing-operand.json --out eval/out/p521-calc-missing-operand --gates-mode report
+          jq -e '.passed == true' eval/out/p521-calc-missing-operand/gate.json
+      - name: Phase 5.2.1 prompt-budget gate, legacy assembly with the small-window fake (no overflow error, history first, must_keep kept)
+        run: |
+          npm run test-rag -- --run-config eval/config/runs/budget-overflow-legacy.json --out eval/out/p521-budget-overflow-legacy --gates-mode report
+          jq -e '.passed == true' eval/out/p521-budget-overflow-legacy/gate.json
+      # Gated against the v2 prompt-budget-off baseline, so the step measures what the budget changes, not v2 against legacy
+      # (owner decision 2026-12-02, merge train 61, option a; eval/decisions/05.2.1-budget-overflow-v2-baseline.md).
+      - name: Phase 5.2.1 prompt-budget gate, v2 assembly with the small-window fake (no overflow error, history first, must_keep kept)
+        run: |
+          npm run test-rag -- --run-config eval/config/runs/budget-overflow-v2.json --out eval/out/p521-budget-overflow-v2 --baseline eval/baselines/fixture-v2-budget-off-baseline.json --gates-mode report
+          jq -e '.passed == true' eval/out/p521-budget-overflow-v2/gate.json
+      - name: Upload Phase 5.2.1 smoke output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eval-smoke-p521
+          path: |
+            eval/out/p521-calc-tool-follow
+            eval/out/p521-calc-block-follow
+            eval/out/p521-calc-skip-rule-check-off
+            eval/out/p521-calc-skip-rule-check-on
+            eval/out/p521-calc-missing-operand
+            eval/out/p521-budget-overflow-legacy
+            eval/out/p521-budget-overflow-v2
           if-no-files-found: warn
 
   gate-negative-control:
@@ -541,8 +663,16 @@ jobs:
           docker logs --tail 50 qdrant || true
           docker logs --tail 50 weaviate || true
           exit 1
-      - name: Canary and conformance suites on pgvector, Weaviate and Qdrant
-        run: npx vitest run tests/rag/canary tests/rag/backend-conformance
+      # Two steps: the conformance suite drops and recreates collections, so it runs after the canary, never alongside it.
+      - name: Canary suite on pgvector, Weaviate and Qdrant
+        run: npx vitest run tests/rag/canary
+        env:
+          CI_BACKEND_CANARY: '1'
+          RAG_CANARY_BACKENDS: pgvector,weaviate,qdrant
+          QDRANT_URL: http://127.0.0.1:6333
+          WEAVIATE_URL: http://127.0.0.1:8080
+      - name: Conformance suite on pgvector, Weaviate and Qdrant
+        run: npx vitest run tests/rag/backend-conformance
         env:
           CI_BACKEND_CANARY: '1'
           RAG_CANARY_BACKENDS: pgvector,weaviate,qdrant
@@ -551,7 +681,7 @@ jobs:
 
   pr-smoke:
     if: always()
-    needs: [ts-vitest, ts-db, ts-tsx, ts-checks, next-build, sibling-types, voice-agent, schema-parity, python, eval-smoke, eval-smoke-p52, gate-negative-control, docker-build, backend-canary]
+    needs: [ts-vitest, ts-db, ts-tsx, ts-checks, next-build, sibling-types, voice-agent, schema-parity, python, eval-smoke, eval-smoke-p52, eval-smoke-p521, gate-negative-control, docker-build, backend-canary]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

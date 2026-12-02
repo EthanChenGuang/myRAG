@@ -20,6 +20,8 @@ export interface SourceCitation extends SourceProvenance {
   page: number | null;
   sectionPath: string[] | null;
   unavailable: boolean;
+  withdrawn?: boolean;
+  withdrawnAt?: string | null;
   messageId?: string;
   /** Phase 5.2 (D-50): present only while the version labels produced them. */
   versionLabel?: string;
@@ -48,9 +50,12 @@ export interface Source extends SourceProvenance {
   explicitly_referenced?: boolean;
   citation?: SourceCitation;
   cited?: boolean;
+  withdrawn?: boolean;
+  /** Phase 5.5 D-20: the page the document opens at; present only when the payload entry carried a valid page. */
+  page?: number;
 }
 
-export type AnswerDocumentStatus = Readonly<Record<string, 'current' | 'unavailable'>>;
+export type AnswerDocumentStatus = Readonly<Record<string, 'current' | 'unavailable' | 'withdrawn'>>;
 
 /**
  * Sources-panel entries for a message's citations, built only from the metadata snapshots (no chunk is read).
@@ -102,6 +107,8 @@ export function citationSourcesFor(
         page: entry.page,
         sectionPath: entry.sectionPath,
         unavailable,
+        withdrawn: entry.withdrawn,
+        withdrawnAt: entry.withdrawnAt,
         ...(messageId ? { messageId } : {}),
         ...(entry.version !== undefined ? { version: entry.version } : {}),
         ...(entry.isCurrent !== undefined ? { isCurrent: entry.isCurrent } : {}),
@@ -115,14 +122,24 @@ export function citationSourcesFor(
     return source;
   });
   const citedIds = new Set(sorted.map((citation) => citation.documentId));
+  const withdrawnIds = new Set([
+    ...sorted.filter((_, index) => entries[index].withdrawn).map((citation) => citation.documentId),
+    ...Object.keys(documents ?? {}).filter((id) => documents?.[id] === 'withdrawn'),
+  ]);
   const kept = existing
     .filter((source) => !source.citation)
-    .map((source) =>
-      source.type === 'document' && source.documentId && citedIds.has(source.documentId) && !source.cited
-        ? { ...source, cited: true }
-        : source,
-    );
+    .map((source) => {
+      if (source.type !== 'document' || !source.documentId) return source;
+      if (withdrawnIds.has(source.documentId)) return withdrawnDocumentSource(source, citedIds.has(source.documentId));
+      return citedIds.has(source.documentId) && !source.cited ? { ...source, cited: true } : source;
+    });
   return [...citationEntries, ...kept];
+}
+
+/** A document entry of a withdrawn document keeps its name and pills, never its text or link (UI-SPEC 6.9). */
+function withdrawnDocumentSource(source: Source, cited: boolean): Source {
+  const { snippet: _snippet, content: _content, url: _url, ...rest } = source;
+  return { ...rest, ...(cited || source.cited ? { cited: true } : {}), withdrawn: true };
 }
 
 interface SourcesContextType {
@@ -419,17 +436,18 @@ export function debugSources() {
 } 
 
 /**
- * The one place a document payload item's version and also-in fields (04.2-21 `sourceDocumentFields`) are copied onto a `Source`.
+ * The one place a document payload item's version, also-in (04.2-21 `sourceDocumentFields`) and page (Phase 5.5 D-20) fields are copied onto a `Source`.
  * Each field is copied only when present; the panel validates the values before rendering anything (UI-SPEC A.6).
  */
-export function documentSourceFields(raw: unknown): SourceProvenance {
+export function documentSourceFields(raw: unknown): SourceProvenance & { page?: number } {
   if (!raw || typeof raw !== 'object') return {};
   const item = raw as Record<string, unknown>;
-  const fields: SourceProvenance = {};
+  const fields: SourceProvenance & { page?: number } = {};
   if (item.version !== undefined) fields.version = item.version as number;
   if (item.isCurrent !== undefined) fields.isCurrent = item.isCurrent as boolean;
   if (item.effectiveFrom !== undefined) fields.effectiveFrom = item.effectiveFrom as string | null;
   if (item.effectiveTo !== undefined) fields.effectiveTo = item.effectiveTo as string | null;
   if (Array.isArray(item.alsoIn) && item.alsoIn.length > 0) fields.alsoIn = item.alsoIn as CitationAlsoIn[];
+  if (typeof item.page === 'number' && Number.isInteger(item.page) && item.page >= 1) fields.page = item.page;
   return fields;
 }

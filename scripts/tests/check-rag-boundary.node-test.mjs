@@ -27,6 +27,11 @@ function rulesFor(files) {
   return checkBoundary(root).map((v) => `${v.file}:${v.rule}`);
 }
 
+// The writer tests below fix the writer rules; content-table-read (D-15) also flags these fixture reads and has its own tests.
+function writerRulesFor(files) {
+  return rulesFor(files).filter((v) => !v.endsWith(':content-table-read'));
+}
+
 function ruleIds(files) {
   const root = makeRoot(files);
   return checkBoundary(root).map((v) => v.rule);
@@ -105,6 +110,31 @@ test('finetune-export-rpc: rag_finetune_export_vectors is callable only under sr
   ]);
   assert.deepEqual(rulesFor({ 'src/lib/rag/finetune/export-vectors.ts': code }), []);
   assert.deepEqual(rulesFor({ 'src/lib/a.ts': "await db.rpc('rag_finetune_list_consent', {});\n" }), []);
+});
+
+test('source-recheck-rpc: rag_source_recheck called outside src/lib/rag is flagged; inside it is allowed (RET-14)', () => {
+  const code = "const r = await db.rpc('rag_source_recheck', { p_tenant_key: key, p_chunk_ids: ids });\n";
+  const multiLine = 'const r = await db.rpc(\n  "rag_source_recheck",\n  args,\n);\n';
+  assert.deepEqual(rulesFor({ 'src/app/api/x/route.ts': code, 'src/lib/other.ts': multiLine }).sort(), [
+    'src/app/api/x/route.ts:source-recheck-rpc',
+    'src/lib/other.ts:source-recheck-rpc',
+  ]);
+  assert.deepEqual(rulesFor({ 'src/lib/rag/retrieval/source-recheck.ts': code }), []);
+  assert.deepEqual(rulesFor({ 'src/lib/a.ts': "await db.rpc('rag_source_recheck_report', {});\n// db.rpc('rag_source_recheck')\n" }), []);
+});
+
+test('purge-rpc: rag_purge_* called outside src/lib/rag/ingest/purge.ts is flagged; inside it is allowed (D-11)', () => {
+  const code = "const r = await db.rpc('rag_purge_lineage', { p_tenant_key: key, p_lineage_id: id });\n";
+  const multiLine = 'const r = await admin.rpc(\n  `rag_purge_verify`,\n  args,\n);\n';
+  assert.deepEqual(rulesFor({ 'src/app/api/rag/admin/purges/route.ts': code, 'src/lib/rag/ingest/soft-delete.ts': multiLine }).sort(), [
+    'src/app/api/rag/admin/purges/route.ts:purge-rpc',
+    'src/lib/rag/ingest/soft-delete.ts:purge-rpc',
+  ]);
+  assert.deepEqual(rulesFor({ 'src/lib/rag/ingest/purge.ts': code + multiLine }), []);
+  assert.deepEqual(rulesFor({ 'src/lib/a.ts': "await db.rpc('rag_purge_old_rows_report', {});\n// db.rpc('rag_purge_lineage')\n" }).filter((v) => v.endsWith(':purge-rpc')), [
+    'src/lib/a.ts:purge-rpc',
+  ]);
+  assert.deepEqual(rulesFor({ 'src/lib/rag/feedback-loop/purge.ts': "await client.rpc('rag_purge_retrieval_log', args);\n" }), []);
 });
 
 test('retired-module: alias and relative imports fail', () => {
@@ -326,7 +356,7 @@ test('chunk-writer: insert, update and upsert on document_chunks fail outside sr
     'src/app/api/y/route.ts': 'await admin\n  .from("document_chunks")\n  .update({ status: \'ready\' })\n  .eq(\'id\', id);\n',
     'src/lib/z.ts': 'await admin.from(`document_chunks`).upsert(rows);\n',
   };
-  assert.deepEqual(rulesFor(files).sort(), [
+  assert.deepEqual(writerRulesFor(files).sort(), [
     'src/app/api/x/route.ts:chunk-writer',
     'src/app/api/y/route.ts:chunk-writer',
     'src/lib/z.ts:chunk-writer',
@@ -335,29 +365,29 @@ test('chunk-writer: insert, update and upsert on document_chunks fail outside sr
 
 test('chunk-writer: reads and deletes pass, and so does the same write inside src/lib/rag/ingest', () => {
   const write = "await admin.from('document_chunks').insert(rows);\n";
-  assert.deepEqual(rulesFor({ 'src/app/api/x/route.ts': "await admin.from('document_chunks').select('id');\n" }), []);
-  assert.deepEqual(rulesFor({ 'src/app/api/x/route.ts': "await admin.from('document_chunks').delete().eq('id', id);\n" }), []);
-  assert.deepEqual(rulesFor({ 'src/lib/rag/ingest/writer.ts': write }), []);
-  assert.deepEqual(rulesFor({ 'src/lib/rag/context/x.ts': write }), ['src/lib/rag/context/x.ts:chunk-writer']);
-  assert.deepEqual(rulesFor({ 'src/lib/a.ts': "// admin.from('document_chunks').insert(rows) is banned here\nexport const a = 1;\n" }), []);
+  assert.deepEqual(writerRulesFor({ 'src/app/api/x/route.ts': "await admin.from('document_chunks').select('id');\n" }), []);
+  assert.deepEqual(writerRulesFor({ 'src/app/api/x/route.ts': "await admin.from('document_chunks').delete().eq('id', id);\n" }), []);
+  assert.deepEqual(writerRulesFor({ 'src/lib/rag/ingest/writer.ts': write }), []);
+  assert.deepEqual(writerRulesFor({ 'src/lib/rag/context/x.ts': write }), ['src/lib/rag/context/x.ts:chunk-writer']);
+  assert.deepEqual(writerRulesFor({ 'src/lib/a.ts': "// admin.from('document_chunks').insert(rows) is banned here\nexport const a = 1;\n" }), []);
 });
 
 test('document-insert: insert on documents fails, update passes, and the ingest module is exempt', () => {
   assert.deepEqual(
-    rulesFor({ 'src/lib/foo.ts': "await admin.from('documents').insert({ id });\n" }),
+    writerRulesFor({ 'src/lib/foo.ts': "await admin.from('documents').insert({ id });\n" }),
     ['src/lib/foo.ts:document-insert'],
   );
   assert.deepEqual(
-    rulesFor({ 'src/lib/bar.ts': 'await admin\n  .from("documents")\n  .insert([row]);\n' }),
+    writerRulesFor({ 'src/lib/bar.ts': 'await admin\n  .from("documents")\n  .insert([row]);\n' }),
     ['src/lib/bar.ts:document-insert'],
   );
   assert.deepEqual(
-    rulesFor({ 'src/lib/baz.ts': "await admin.from('documents').upsert({ id });\n" }),
+    writerRulesFor({ 'src/lib/baz.ts': "await admin.from('documents').upsert({ id });\n" }),
     ['src/lib/baz.ts:document-insert'],
   );
-  assert.deepEqual(rulesFor({ 'src/lib/foo.ts': "await admin.from('documents').update({ metadata }).eq('id', id);\n" }), []);
-  assert.deepEqual(rulesFor({ 'src/lib/foo.ts': "await admin.from('documents').select('id');\n" }), []);
-  assert.deepEqual(rulesFor({ 'src/lib/rag/ingest/writer.ts': "await admin.from('documents').insert({ id });\n" }), []);
+  assert.deepEqual(writerRulesFor({ 'src/lib/foo.ts': "await admin.from('documents').update({ metadata }).eq('id', id);\n" }), []);
+  assert.deepEqual(writerRulesFor({ 'src/lib/foo.ts': "await admin.from('documents').select('id');\n" }), []);
+  assert.deepEqual(writerRulesFor({ 'src/lib/rag/ingest/writer.ts': "await admin.from('documents').insert({ id });\n" }), []);
 });
 
 test('writer-rpc: each ingest writer RPC fails outside src/lib/rag/ingest and passes inside', () => {
@@ -372,11 +402,11 @@ test('writer-rpc: each ingest writer RPC fails outside src/lib/rag/ingest and pa
   names.forEach((name, i) => {
     outside[`src/app/api/n${i}/route.ts`] = i % 2 ? `await db.rpc(\n  "${name}",\n  args,\n);\n` : `await db.rpc('${name}', args);\n`;
   });
-  const out = rulesFor(outside).sort();
+  const out = writerRulesFor(outside).sort();
   assert.equal(out.length, names.length);
   assert.ok(out.every((entry) => entry.endsWith(':writer-rpc')));
-  assert.deepEqual(rulesFor({ 'src/lib/rag/ingest/writer.ts': "await db.rpc('rag_write_chunks', args);\n" }), []);
-  assert.deepEqual(rulesFor({ 'src/lib/a.ts': "await db.rpc('rag_unrelated_function', {});\n" }), []);
+  assert.deepEqual(writerRulesFor({ 'src/lib/rag/ingest/writer.ts': "await db.rpc('rag_write_chunks', args);\n" }), []);
+  assert.deepEqual(writerRulesFor({ 'src/lib/a.ts': "await db.rpc('rag_unrelated_function', {});\n" }), []);
 });
 
 test('doc-type-branching: comparison and switch forms fail in src outside src/lib/rag/ingest/profiles', () => {
@@ -390,31 +420,31 @@ test('doc-type-branching: comparison and switch forms fail in src outside src/li
     'src/components/x.tsx': "export function X({ docType }) {\n  switch (docType) {\n    default:\n      return null;\n  }\n}\n",
     'src/lib/f.ts': "if ('invoice_receipt' === doc.doc_type) run();\n",
   };
-  const out = rulesFor(files).sort();
+  const out = writerRulesFor(files).sort();
   assert.equal(out.length, Object.keys(files).length);
   assert.ok(out.every((entry) => entry.endsWith(':doc-type-branching')));
 });
 
 test('doc-type-branching: the profiles module, assignments, object keys and non-src paths pass', () => {
   assert.deepEqual(
-    rulesFor({ 'src/lib/rag/ingest/profiles/resolve.ts': "if (doc.doc_type === 'invoice_receipt') run();\n" }),
+    writerRulesFor({ 'src/lib/rag/ingest/profiles/resolve.ts': "if (doc.doc_type === 'invoice_receipt') run();\n" }),
     [],
   );
   assert.deepEqual(
-    rulesFor({ 'src/lib/a.ts': "const docType = pick();\nconst row = { doc_type: 'general', docType };\nlet t = docType;\nt = other;\n" }),
+    writerRulesFor({ 'src/lib/a.ts': "const docType = pick();\nconst row = { doc_type: 'general', docType };\nlet t = docType;\nt = other;\n" }),
     [],
   );
-  assert.deepEqual(rulesFor({ 'scripts/x.js': "if (doc.doc_type === 'invoice_receipt') run();\n" }), []);
-  assert.deepEqual(rulesFor({ 'src/lib/a.ts': "// docType === 'general' is handled by profiles\nexport const a = 1;\n" }), []);
+  assert.deepEqual(writerRulesFor({ 'scripts/x.js': "if (doc.doc_type === 'invoice_receipt') run();\n" }), []);
+  assert.deepEqual(writerRulesFor({ 'src/lib/a.ts': "// docType === 'general' is handled by profiles\nexport const a = 1;\n" }), []);
 });
 
 test('mint-scope: scopeKey and assertTenantScope stay importable by ingest code, mintScope does not', () => {
   assert.deepEqual(
-    rulesFor({ 'src/lib/rag/ingest/x.ts': "import { scopeKey, assertTenantScope } from '../tenant/scope';\n" }),
+    writerRulesFor({ 'src/lib/rag/ingest/x.ts': "import { scopeKey, assertTenantScope } from '../tenant/scope';\n" }),
     [],
   );
   assert.deepEqual(
-    rulesFor({ 'src/lib/rag/ingest/x.ts': "import { mintScope } from '../tenant/scope';\n" }),
+    writerRulesFor({ 'src/lib/rag/ingest/x.ts': "import { mintScope } from '../tenant/scope';\n" }),
     ['src/lib/rag/ingest/x.ts:mint-scope'],
   );
 });
@@ -453,9 +483,9 @@ test('LEGACY_WRITERS: the exemption is per path and per rule', () => {
   const entry = list.find((e) => e.rules.includes('chunk-writer'));
   assert.ok(entry, 'a legacy chunk writer entry is required');
   const write = "await admin.from('document_chunks').insert(rows);\n";
-  assert.deepEqual(rulesFor({ [entry.path]: write }), []);
-  assert.deepEqual(rulesFor({ [entry.path]: "await db.rpc('rag_write_chunks', args);\n" }), [`${entry.path}:writer-rpc`]);
-  assert.deepEqual(rulesFor({ 'src/lib/not-listed.ts': write }), ['src/lib/not-listed.ts:chunk-writer']);
+  assert.deepEqual(writerRulesFor({ [entry.path]: write }), []);
+  assert.deepEqual(writerRulesFor({ [entry.path]: "await db.rpc('rag_write_chunks', args);\n" }), [`${entry.path}:writer-rpc`]);
+  assert.deepEqual(writerRulesFor({ 'src/lib/not-listed.ts': write }), ['src/lib/not-listed.ts:chunk-writer']);
 });
 
 test('LEGACY_WRITERS: every entry still exempts a real violation on the tree, so removed writers must leave the list', () => {
@@ -778,7 +808,9 @@ test('terminology-rpc: rag_term_* RPCs and table access fail under src outside s
   assert.deepEqual(rulesFor({ 'src/lib/rag/terminology/admin/write.ts': rpc + table }), []);
   assert.deepEqual(rulesFor({ 'tests/rag-db/x.test.mts': rpc + table }), []);
   assert.deepEqual(rulesFor({ 'eval/harness/x.mts': rpc + table }), []);
-  assert.deepEqual(rulesFor({ 'src/lib/c.ts': "// db.rpc('rag_term_effective')\nconst x = 'rag_term_entries';\n" }), []);
+  // A mention in a comment passes; quick-term-rpc-hardening also catches a rag_term_* name in a string constant.
+  assert.deepEqual(rulesFor({ 'src/lib/c.ts': "// db.rpc('rag_term_effective')\n" }), []);
+  assert.deepEqual(rulesFor({ 'src/lib/c.ts': "const x = 'rag_term_entries';\n" }), ['src/lib/c.ts:terminology-rpc']);
 });
 
 test('table-lookup-rpc: the deterministic lookup RPCs fail outside src/lib/rag and pass inside', () => {
@@ -892,4 +924,178 @@ test('access-admin-rpc: setter, visibility, event and admin RPCs only inside src
   }
   assert.deepEqual(onlyRule({ 'src/app/api/z/route.ts': "await db.rpc('rag_admin_audit_list', args);\n" }, 'access-admin-rpc'), []);
   assert.deepEqual(onlyRule({ 'src/lib/a.ts': "import { rag_chunks_visible } from './names';\n" }, 'access-admin-rpc'), []);
+});
+
+test('content-table-read: documents, chunks and parents read outside src/lib/rag only in reviewed files (D-15)', () => {
+  const ids = RULES.map((r) => r.id);
+  assert.ok(ids.includes('content-table-read'));
+  for (const table of ['documents', 'document_chunks', 'document_parents']) {
+    assert.deepEqual(
+      onlyRule({ 'src/app/api/new-reader/route.ts': `const rows = await admin\n  .from(\n    '${table}'\n  )\n  .select('id');\n` }, 'content-table-read'),
+      ['src/app/api/new-reader/route.ts:content-table-read'],
+      table,
+    );
+  }
+  assert.deepEqual(onlyRule({ 'scripts/rag/new-tool.js': 'await db.from(`document_chunks`).select("id");\n' }, 'content-table-read'), [
+    'scripts/rag/new-tool.js:content-table-read',
+  ]);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/ingest/x.ts': "await db.from('documents').select('id');\n" }, 'content-table-read'), []);
+  assert.deepEqual(onlyRule({ 'src/app/api/x/route.ts': "await db.from('documents_archive').select('id');\n" }, 'content-table-read'), []);
+  assert.deepEqual(onlyRule({ 'src/app/api/x/route.ts': "await db.from('chats').select('id');\n" }, 'content-table-read'), []);
+
+  assert.ok(Array.isArray(boundary.CONTENT_TABLE_READERS) && boundary.CONTENT_TABLE_READERS.length > 0);
+  for (const entry of boundary.CONTENT_TABLE_READERS) {
+    assert.equal(typeof entry.path, 'string');
+    assert.ok(typeof entry.reason === 'string' && entry.reason.trim() !== '', `${entry.path}: reason is required`);
+    assert.deepEqual(onlyRule({ [entry.path]: "await db.from('documents').select('id');\n" }, 'content-table-read'), [], entry.path);
+  }
+  const listed = boundary.CONTENT_TABLE_READERS.map((entry) => entry.path);
+  for (const path of ['src/app/api/documents/route.ts', 'src/app/api/images/route.ts', 'src/lib/chat-share-access.ts']) {
+    assert.ok(listed.includes(path), `${path} is reviewed`);
+  }
+});
+
+test('run-retrieval-access: a file outside src/lib/rag that calls runRetrieval must resolve access (D-05, A-14)', () => {
+  const ids = RULES.map((r) => r.id);
+  assert.ok(ids.includes('run-retrieval-access'));
+  assert.deepEqual(
+    onlyRule({ 'src/app/api/new-chat/route.ts': "const result = await runRetrieval({ scope, query });\n" }, 'run-retrieval-access'),
+    ['src/app/api/new-chat/route.ts:run-retrieval-access'],
+  );
+  assert.deepEqual(
+    onlyRule(
+      {
+        'src/app/api/new-chat/route.ts':
+          "const access = await resolveAccessScope({ scope, identity, signal });\nconst result = await runRetrieval({ scope: access.scope, query });\n",
+      },
+      'run-retrieval-access',
+    ),
+    [],
+  );
+  assert.deepEqual(
+    onlyRule({ 'src/app/api/new-chat/route.ts': "// resolveAccessScope( is only mentioned here\nawait runRetrieval({ scope });\n" }, 'run-retrieval-access'),
+    ['src/app/api/new-chat/route.ts:run-retrieval-access'],
+  );
+  assert.deepEqual(onlyRule({ 'src/lib/rag/v2/x.ts': 'await runRetrieval({ scope });\n' }, 'run-retrieval-access'), []);
+  assert.deepEqual(onlyRule({ 'src/app/api/y/route.ts': "import { runRetrieval } from '@/lib/rag';\n" }, 'run-retrieval-access'), []);
+});
+
+test('run-retrieval-access and content-table-read pass on the repository routes of plan 04.3-09', () => {
+  const violations = checkBoundary(ROOT).filter((v) => v.rule === 'run-retrieval-access' || v.rule === 'content-table-read');
+  assert.deepEqual(violations, []);
+});
+
+test('eval-harness-import: src/ must not import eval/harness (static, type, side-effect, dynamic and require forms)', () => {
+  const files = {
+    'src/lib/rag/generation/a.ts': "import { createFakeQueryLlm } from '../../../../eval/harness/fake-query-llm.mts';\n",
+    'src/app/api/b/route.ts': "import type { RunConfig } from '../../../../eval/harness/run-eval.mts';\n",
+    'src/lib/c.ts': "import '../../eval/harness/setup';\n",
+    'src/lib/d.ts': "const m = await import('../../eval/harness/run-judge.mts');\n",
+    'src/lib/e.cjs': "const m = require('../../eval/harness/index.cjs');\n",
+    'src/lib/f.ts': "import { x } from 'eval/harness/fake-query-llm';\n",
+  };
+  assert.deepEqual(
+    rulesFor(files).filter((v) => v.endsWith(':eval-harness-import')).sort(),
+    Object.keys(files).map((rel) => `${rel}:eval-harness-import`).sort(),
+  );
+});
+
+test('eval-harness-import: tests, scripts and the harness itself may import it; a src mention in a comment or a look-alike path passes', () => {
+  assert.deepEqual(
+    rulesFor({
+      'tests/rag/a.test.ts': "import { createFakeQueryLlm } from '../../eval/harness/fake-query-llm.mts';\n",
+      'scripts/rag/b.mjs': "import { run } from '../../eval/harness/run-eval.mts';\n",
+      'eval/harness/c.mts': "import { y } from './fake-query-llm.mts';\n",
+      'src/lib/rag/generation/d.ts': "// Only the eval calibration harness (eval/harness/run-judge.mts) calls this\nexport const d = 1;\n",
+      'src/lib/e.ts': "import { z } from './eval/harness-like';\n",
+    }).filter((v) => v.endsWith(':eval-harness-import')),
+    [],
+  );
+});
+
+test('exports the Phase 6.2 rule ids (D-30)', () => {
+  const ids = RULES.map((r) => r.id);
+  for (const id of ['scope-gate-reach', 'model-routing-retrieval', 'whatsapp-history-retrieval']) {
+    assert.ok(ids.includes(id), `missing rule ${id}`);
+  }
+});
+
+test('scope-gate-reach: rag_scope_* names and centroid loading fail outside src/lib/rag and pass inside (D-30)', () => {
+  const call = "const r = await db.rpc('rag_scope_centroids_list', { p_tenant_key: key });\n";
+  assert.deepEqual(onlyRule({ 'src/app/api/x/route.ts': call }, 'scope-gate-reach'), ['src/app/api/x/route.ts:scope-gate-reach']);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/scope/x.ts': call }, 'scope-gate-reach'), []);
+  const held = "const FN = \"rag_scope_status\";\nawait db.rpc(FN, {});\n";
+  assert.deepEqual(onlyRule({ 'scripts/rag/x.mjs': held }, 'scope-gate-reach'), ['scripts/rag/x.mjs:scope-gate-reach']);
+  const table = 'await db.from(`rag_scope_centroids`).select("id");\n';
+  assert.deepEqual(onlyRule({ 'src/lib/x.ts': table }, 'scope-gate-reach'), ['src/lib/x.ts:scope-gate-reach']);
+  const load = "import { getCentroidSnapshot } from '@/lib/rag';\n";
+  assert.deepEqual(onlyRule({ 'src/app/api/y/route.ts': load }, 'scope-gate-reach'), ['src/app/api/y/route.ts:scope-gate-reach']);
+  const refresh = "const { refreshCentroidSnapshot } = await import('@/lib/rag');\n";
+  assert.deepEqual(onlyRule({ 'src/lib/z.ts': refresh }, 'scope-gate-reach'), ['src/lib/z.ts:scope-gate-reach']);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/v2/pipeline-x.ts': load }, 'scope-gate-reach'), []);
+});
+
+test('scope-gate-reach: the voice scope token key, comments and admin routes through @/lib/rag pass', () => {
+  assert.deepEqual(onlyRule({ 'src/app/api/livekit/x/route.ts': 'const m = { rag_scope_token: scopeToken };\n' }, 'scope-gate-reach'), []);
+  assert.deepEqual(onlyRule({ 'voice-agent/src/x.ts': 'const token = record.rag_scope_token;\n' }, 'scope-gate-reach'), []);
+  assert.deepEqual(onlyRule({ 'src/lib/a.ts': "// db.rpc('rag_scope_status') is banned here\nexport const a = 1;\n" }, 'scope-gate-reach'), []);
+  assert.deepEqual(
+    onlyRule({ 'src/app/api/rag/admin/scope-gate/x/route.ts': "import { scopeGateStatus, startScopeRebuild } from '@/lib/rag';\n" }, 'scope-gate-reach'),
+    [],
+  );
+});
+
+test('model-routing-retrieval: model-routing code importing retrieval, a search backend or an embedder fails (D-30)', () => {
+  const rel = 'src/lib/rag/generation/model-router.ts';
+  const cases = [
+    "import { runRetrieval } from '../pipeline';\n",
+    "import { runRetrieval } from '@/lib/rag';\n",
+    "import { createPgvectorBackend } from '../backend/pgvector';\n",
+    "import { hybridSearch } from '@/lib/rag/retrieval/hybrid';\n",
+    "import { embedText } from '../embeddings/openai';\n",
+    "const m = await import('../v2/pipeline');\n",
+    "import { QdrantClient } from '@qdrant/js-client-rest';\n",
+    "const r = await db.rpc('hybrid_search_chunks', args);\n",
+  ];
+  for (const code of cases) assert.deepEqual(onlyRule({ [rel]: code }, 'model-routing-retrieval'), [`${rel}:model-routing-retrieval`], code);
+});
+
+test('model-routing-retrieval: the real router imports, other generation files and type-only config pass', () => {
+  const rel = 'src/lib/rag/generation/model-router.ts';
+  const ok =
+    "import type { QueryClassification } from '@/lib/query-classifier';\n" +
+    "import type { QueryParams, QueryPlan } from '@/lib/rag-eval/contracts.generated';\n" +
+    "import { DEFAULT_ROUTING_QUALITY_MODEL, type ModelRoutingConfig } from '../config';\n" +
+    "import { isLongQuery, type GateResult } from '../query/rewrite-gate';\n";
+  assert.deepEqual(onlyRule({ [rel]: ok }, 'model-routing-retrieval'), []);
+  assert.deepEqual(onlyRule({ 'src/lib/rag/generation/answer.ts': "import { runRetrieval } from '../pipeline';\n" }, 'model-routing-retrieval'), []);
+  assert.deepEqual(onlyRule({ [rel]: "// runRetrieval( must not be called here\nexport const a = 1;\n" }, 'model-routing-retrieval'), []);
+});
+
+test('whatsapp-history-retrieval: WhatsApp history code calling embeddings or search fails (D-30)', () => {
+  const rel = 'src/lib/whatsapp/history.ts';
+  const cases = [
+    "import { embedText } from '@/lib/rag';\n",
+    "import { runRetrieval } from '@/lib/rag';\n",
+    "import { getQueryEmbedding } from '@/lib/document-processor';\n",
+    "import { searchSimilarChunks } from '@/lib/supabase';\n",
+    "import { createPgvectorBackend } from '@/lib/rag/backend/pgvector';\n",
+    "const r = await openai.embeddings.create({ input: text });\n",
+    "const r = await db.rpc('match_document_chunks', args);\n",
+  ];
+  for (const code of cases) assert.deepEqual(onlyRule({ [rel]: code }, 'whatsapp-history-retrieval'), [`${rel}:whatsapp-history-retrieval`], code);
+});
+
+test('whatsapp-history-retrieval: buildHistoryWindow from @/lib/rag and other WhatsApp files pass', () => {
+  const rel = 'src/lib/whatsapp/history.ts';
+  const ok =
+    "import { buildHistoryWindow, loadRagConfig, type HistoryWindowLimits } from '@/lib/rag';\n" +
+    "import { RagTurnMetadataSchema, type RagTurnMetadata } from '@/lib/rag-eval/contracts.generated';\n";
+  assert.deepEqual(onlyRule({ [rel]: ok }, 'whatsapp-history-retrieval'), []);
+  assert.deepEqual(onlyRule({ 'src/lib/whatsapp/webhook-handler.ts': "import { embedText } from '@/lib/rag';\n" }, 'whatsapp-history-retrieval'), []);
+});
+
+test('the current tree passes the Phase 6.2 boundary rules', () => {
+  const ids = new Set(['scope-gate-reach', 'model-routing-retrieval', 'whatsapp-history-retrieval']);
+  assert.deepEqual(checkBoundary(ROOT).filter((v) => ids.has(v.rule)), []);
 });

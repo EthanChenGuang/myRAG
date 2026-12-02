@@ -29,6 +29,12 @@ the command exits 6 and writes only mining-report.json. `--fixture --skip-audit`
 
 Outputs: train_ntuple.jsonl (train pairs with num_negatives negatives), train_pairs.jsonl (the other train pairs),
 dev.jsonl, mining-report.json (MiningReport). Stdout, stderr and the report carry ids, counts and codes only (D-31).
+
+`--pairs-only` mines nothing: it loads the bundle with the same hash checks, reads no vector, builds no encoder and calls
+no judge, and writes the train and dev pairs exactly as loaded (expert negatives of imported pairs kept, nothing added),
+so `kit` and `train` can run on query and positive pairs alone. The report records the audit as skipped (there is no
+mined negative to audit) and round_trip_k as unset. It refuses with exit 2 (pairs_only_exclusive) next to --budget-usd,
+--skip-audit, --fixture, --round-trip-k, --model, --profile, --seed or --miner st.
 """
 
 import argparse
@@ -60,7 +66,16 @@ from rag_sidecar.contracts.finetune import (
 
 from rag_eval.bounds import upper_bound
 from rag_eval.finetune import bundle, vectors_io
-from rag_eval.finetune.budget import Budget, estimate_tokens, prices_known
+from rag_eval.finetune.budget import (
+    Budget,
+    BudgetStop,
+    BundleLocked,
+    SpendLedger,
+    bundle_lock,
+    estimate_tokens,
+    prices_known,
+)
+from rag_eval.finetune.concurrency import BudgetedCalls
 from rag_eval.finetune.config import load_finetune_config
 from rag_eval.finetune.encoders import (
     Encoder,
@@ -581,10 +596,6 @@ def round_trip_misses(
     return misses
 
 
-class _BudgetStop(Exception):
-    pass
-
-
 def _judge_batches(items: Sequence[tuple[FinetunePair, FinetuneNegative]], batch_chars: int):
     batch: list[tuple[FinetunePair, FinetuneNegative]] = []
     size = 0
@@ -609,6 +620,7 @@ def run_fn_audit(
     seed: int,
     prompt_version: str,
     batch_chars: int,
+    max_concurrency: int = 1,
 ) -> FnAudit:
     """Judges a seeded sample of mined negatives: an answerable verdict means the negative answers the query (a false
     negative). Passes when the Clopper-Pearson 95% upper bound of that share is <= max_upper."""
@@ -616,28 +628,37 @@ def run_fn_audit(
     if not items:
         return FnAudit(sampled=0, answerable=0, passed=True, skipped=True)
     sample = random.Random(f"{seed}:fn-audit").sample(items, min(sample_size, len(items)))
-    answerable = 0
-    for batch in _judge_batches(sample, batch_chars):
-        estimate = Usage(
+    def estimate(batch: Sequence[tuple[FinetunePair, FinetuneNegative]]) -> Usage:
+        return Usage(
             input_tokens=sum(estimate_tokens(p.anchor + n.text, p.language) for p, n in batch)
             + estimate_tokens(" " * JUDGE_ITEM_OVERHEAD_CHARS * len(batch), "en"),
             output_tokens=JUDGE_OUTPUT_TOKENS_PER_ITEM * len(batch),
         )
-        if budget.would_exceed(estimate):
-            raise _BudgetStop()
+
+    def judge(batch: Sequence[tuple[FinetunePair, FinetuneNegative]]):
         judge_items = [
             JudgeItem(ref=ref, query=p.anchor, language=p.language, chunk_text=n.text)
             for ref, (p, n) in enumerate(batch)
         ]
-        try:
-            result = llm.judge_answerability(judge_items, prompt_version=prompt_version)
-        except LLMOutputInvalid as exc:
-            budget.charge(exc.usage)
-            raise
-        budget.charge(result.usage)
-        if len(result.verdicts) != len(batch):
+        return llm.judge_answerability(judge_items, prompt_version=prompt_version)
+
+    answerable = 0
+    calls = BudgetedCalls(
+        list(_judge_batches(sample, batch_chars)),
+        call=judge,
+        estimate=estimate,
+        budget=budget,
+        max_concurrency=max_concurrency,
+    )
+    for done in calls:
+        if done.error is not None:
+            raise done.error
+        result = done.result
+        if len(result.verdicts) != len(done.item):
             raise LLMOutputInvalid("judge_refs_mismatch")
         answerable += sum(1 for verdict in result.verdicts if verdict.answerable)
+    if calls.budget_stopped:
+        raise BudgetStop()
     bound = upper_bound(answerable, len(sample))
     return FnAudit(
         sampled=len(sample),
@@ -820,7 +841,18 @@ def _print(stream: TextIO, line: str) -> None:
     print(line, file=stream)
 
 
-def run_mine(
+def run_mine(run_dir: Path, **kwargs: Any) -> MineResult:
+    """Holds the bundle lock for the whole run (M2); see _run_mine for the arguments."""
+    err = kwargs.get("err") or sys.stderr
+    try:
+        with bundle_lock(Path(run_dir)):
+            return _run_mine(run_dir, **kwargs)
+    except BundleLocked:
+        _print(err, "[Finetune] mine refused: bundle_locked (another run holds this bundle)")
+        return MineResult(EXIT_FAILED)
+
+
+def _run_mine(
     run_dir: Path,
     *,
     miner: str = "vectors",
@@ -941,7 +973,7 @@ def run_mine(
             from rag_eval.finetune.llm import AnthropicQueryLLM
 
             llm = AnthropicQueryLLM(config)
-        meter = Budget(budget_usd, config.prices.judge)
+        meter = Budget(budget_usd, config.prices.judge, SpendLedger(run_dir, "mine_fn_audit"))
         try:
             audit = run_fn_audit(
                 mined,
@@ -952,11 +984,13 @@ def run_mine(
                 seed=seed,
                 prompt_version=config.prompts.judge,
                 batch_chars=config.generation.batch_chars,
+                max_concurrency=config.max_concurrency,
             )
-        except _BudgetStop:
+        except BudgetStop:
             _print(
                 err,
-                f"[Finetune] mine stopped: budget (spent_usd={meter.spent_usd:.6f}); nothing written",
+                f"[Finetune] mine stopped: budget (spent_usd={meter.spent_usd:.6f} "
+                f"cumulative_spent_usd={meter.cumulative_usd:.6f}); nothing written",
             )
             return MineResult(EXIT_BUDGET)
         except (LLMCallFailed, LLMOutputInvalid) as exc:
@@ -1002,6 +1036,50 @@ def run_mine(
     return MineResult(EXIT_OK, report, mined)
 
 
+def run_mine_pairs_only(
+    run_dir: Path,
+    *,
+    config: FinetuneConfig | None = None,
+    out: TextIO | None = None,
+    err: TextIO | None = None,
+) -> MineResult:
+    """Writes the loaded train and dev pairs with no mined negative and no audit (`--pairs-only`)."""
+    out = out or sys.stdout
+    err = err or sys.stderr
+    config = config or load_finetune_config()
+    run_dir = Path(run_dir)
+    try:
+        loaded = _load_bundle(run_dir)
+    except MineRefused as exc:
+        _print(err, f"[Finetune] mine refused: {exc.code}")
+        return MineResult(exc.exit_code)
+    pairs = loaded.pairs
+    params = MiningParams.model_validate({**config.mining.model_dump(), "round_trip_k": None})
+    n = params.num_negatives
+    full = sum(1 for p in pairs if len(p.negatives) >= n)
+    report = MiningReport(
+        miner="vectors",
+        pairs=len(pairs),
+        with_full_negatives=full,
+        pairs_only=len(pairs) - full,
+        mean_negatives=(sum(len(p.negatives) for p in pairs) / len(pairs)) if pairs else 0.0,
+        round_trip_k=None,
+        round_trip_miss=0,
+        fn_audit=FnAudit(sampled=0, answerable=0, passed=True, skipped=True),
+        params=params,
+    )
+    _write_outputs(run_dir, loaded.manifest, report, pairs)
+    tenants = {p.tenant_key for p in pairs}
+    _print(
+        out,
+        f"[Finetune] mine run_id={loaded.manifest.run_id} mode=pairs_only tenants={len(tenants)} pairs={report.pairs} "
+        f"train={sum(1 for p in pairs if p.split == 'train')} dev={sum(1 for p in pairs if p.split == 'dev')} "
+        f"with_full_negatives={full} pairs_only={report.pairs_only} mean_negatives={report.mean_negatives:.2f} "
+        "round_trip_miss=0 fn_audit=skipped (no mined negatives)",
+    )
+    return MineResult(EXIT_OK, report, pairs)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m rag_eval.finetune mine")
     parser.add_argument("--bundle", required=True, type=Path, help="run directory")
@@ -1036,6 +1114,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--seed", type=int, default=None, help="sampling seed (default training.seed)")
     parser.add_argument(
+        "--pairs-only",
+        action="store_true",
+        help="write the train and dev pairs with no mined negative and no audit",
+    )
+    parser.add_argument(
         "--config",
         type=Path,
         default=None,
@@ -1056,6 +1139,23 @@ def main(
         args = _parser().parse_args(argv)
     except SystemExit as exc:
         return EXIT_USAGE if exc.code else EXIT_OK
+    if args.pairs_only:
+        exclusive = (
+            args.budget_usd is not None
+            or args.skip_audit
+            or args.fixture
+            or args.round_trip_k is not None
+            or args.model is not None
+            or args.profile is not None
+            or args.seed is not None
+            or args.miner == "st"
+        )
+        if exclusive:
+            print(
+                "[Finetune] mine refused: pairs_only_exclusive (--pairs-only takes only --bundle and --config)",
+                file=sys.stderr,
+            )
+            return EXIT_USAGE
     if args.round_trip_k is not None and args.round_trip_k < 1:
         print("[Finetune] mine refused: round_trip_k must be at least 1", file=sys.stderr)
         return EXIT_USAGE
@@ -1065,6 +1165,8 @@ def main(
         except (ValueError, OSError):
             print("[Finetune] mine refused: config_invalid", file=sys.stderr)
             return EXIT_USAGE
+    if args.pairs_only:
+        return run_mine_pairs_only(args.bundle, config=config).exit_code
     return run_mine(
         args.bundle,
         miner=args.miner,

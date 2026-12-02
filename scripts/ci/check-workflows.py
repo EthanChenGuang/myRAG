@@ -27,7 +27,9 @@ SIDECAR_TEST_EXTRAS = ("chunking", "preflight", "hidden-text")
 
 TESTS_DIR = ROOT / "tests"
 TSX_GLOB = "tests/*.test.mts"
-TSX_COMMAND_RE = re.compile(r"node\s+--import\s+tsx\s+--test\b(?P<args>[^\n]*)")
+# The shard planner takes the globs and hands its share of the files to node --import tsx --test, so its arguments count too.
+TSX_COMMAND_RE = re.compile(r"(?:node\s+--import\s+tsx\s+--test|node\s+scripts/ci/test-shards\.mjs)\b(?P<args>[^\n)]*)")
+SHARD_PLANNER = "scripts/ci/test-shards.mjs --shard="
 
 TS_JOB_NEEDLES = {
     "ts-vitest": ("npx vitest run",),
@@ -37,6 +39,7 @@ TS_JOB_NEEDLES = {
         "node scripts/check-config.mjs",
         "scripts/check-config.test.mjs",
         "scripts/tests/gen-zod.node-test.mjs",
+        "scripts/tests/test-shards.node-test.mjs",
         "npm run typecheck:new",
         "next typegen",
         "npx tsc --noEmit -p tsconfig.json",
@@ -51,11 +54,16 @@ TS_JOB_NEEDLES = {
         "scripts/tests/check-settings-classification.node-test.mjs",
         "scripts/ci/check-zod-isolation.mjs",
         "scripts/tests/check-zod-isolation.node-test.mjs",
+        "scripts/ci/check-vercel-ignore-imports.mjs",
+        "scripts/tests/check-vercel-ignore-imports.node-test.mjs",
     ),
 }
 # job -> the shard flag its test command must take from matrix.shard
-TS_SHARDED = {"ts-vitest": "--shard=", "ts-db": "--test-shard="}
+# ts-db and ts-tsx split by recorded file durations (scripts/ci/test-durations.json); Node's --test-shard splits by file index.
+TS_SHARDED = {"ts-vitest": "--shard=", "ts-db": SHARD_PLANNER, "ts-tsx": SHARD_PLANNER}
 TS_TIMEOUT_MAX = 25
+# ts-db rebuilds the fixture database in many suites; with the train-38 corpus its slowest shard needs up to ~35 minutes.
+TS_TIMEOUT_MAX_BY_JOB = {"ts-db": 40}
 PR_JOBS = [
     *TS_JOB_NEEDLES,
     "sibling-types",
@@ -64,6 +72,7 @@ PR_JOBS = [
     "python",
     "eval-smoke",
     "eval-smoke-p52",
+    "eval-smoke-p521",
     "gate-negative-control",
     "docker-build",
     "next-build",
@@ -79,7 +88,10 @@ ONLINE_SKIP_NOTICE = "::notice::langfuse keys not configured, skipping online ju
 DOCLING_SKIP_NOTICE = "::notice::docling extra not installable, skipping"
 SEC_SKIP_NOTICE = "::notice::generator key not configured, skipping injection runs"
 WEEKLY_JOB = "weekly-report"
-WEEKLY_CRON = "23 4 * * 1"
+# Owner decision 2026-11-28: nightly runs only when started by hand; the tier input selects the daily or weekly jobs.
+NIGHTLY_TIER_OPTIONS = ["all", "daily", "weekly"]
+DAILY_IF = "inputs.tier != 'weekly'"
+WEEKLY_IF = "inputs.tier != 'daily'"
 PRIVATE_FLAG = "HAS_PRIVATE_EVAL"
 WEEKLY_SKIP_NOTICE = "::notice::no private eval data on this runner, skipping weekly report"
 TENANT_NIGHTLY_JOB = "tenant-nightly"
@@ -88,12 +100,49 @@ MONITOR_JOB = "monitor"
 JUDGE_CALIBRATION_SKIP_NOTICE = "::notice::judge keys or generator model not configured, skipping judge calibration"
 WEEKLY_LIFECYCLE = ("rag_eval.drift", "rag_eval.golden_set stale-scan", "rag_eval.golden_set re-review")
 MONITOR_SKIP_NOTICE = "::notice::supabase service-role secrets not configured, skipping monitor"
+# Gap 1 (05.3-VERIFICATION): the settings the daily monitor reads, each from a repository secret or variable.
+MONITOR_STEP_ENV = {
+    "RAG_MONITOR": "vars",
+    "RAG_RETRIEVAL_LOG": "vars",
+    "LANGFUSE_ENABLED": "vars",
+    "LANGFUSE_BASE_URL": "vars",
+    "LANGFUSE_PUBLIC_KEY": "secrets",
+    "LANGFUSE_SECRET_KEY": "secrets",
+}
+WEEKLY_SAMPLE_JOB = "weekly-sample"
+WEEKLY_SAMPLE_RUN = "npm run rag:monitor -- sample"
+WEEKLY_SAMPLE_SKIP_NOTICE = "::notice::supabase service-role secrets not configured, skipping the weekly sample"
+# Gap 2: the weekly representative sample (EVAL-27) and the cluster refit EVAL-28 drift reads.
+WEEKLY_SAMPLE_STEP_ENV = {
+    "NEXT_PUBLIC_SUPABASE_URL": "secrets",
+    "SUPABASE_SERVICE_ROLE_KEY": "secrets",
+    "RAG_REPRESENTATIVE_SAMPLE": "vars",
+    "RAG_RETRIEVAL_LOG": "vars",
+    "RAG_DOMAIN_EXPERT_REVIEW": "vars",
+    "OPENAI_API_KEY": "secrets",
+    "OPENROUTER_API_KEY": "secrets",
+}
 SEC_SMOKE_STEP = "npm run test-rag -- --run-config eval/config/runs/sec-recommended.json --out eval/out/smoke-sec"
 SEC_NIGHTLY_STEP = "run-nightly.mts --sec-matrix --generator live"
 P52_SMOKE_STEP = "npm run test-rag -- --phase52 --out eval/out/smoke-p52"
 P52_NIGHTLY_STEP = "run-nightly.mts --phase52 --generator live --out eval/out/nightly-p52"
 P52_JUDGE_STEP = "rag_eval.judge.run"
 P52_SKIP_NOTICE = "::notice::judge key not configured, skipping Phase 5.2 answer-rule runs"
+# 05.2.1-23 (D-62, D-78, D-88): the Phase 5.2.1 runs gated on every pull request, the negative control and the nightly runs.
+P521_JOB = "eval-smoke-p521"
+P521_GATED_RUNS = (
+    "calc-tool-follow",
+    "calc-block-follow",
+    "calc-skip-rule-check-on",
+    "calc-missing-operand",
+    "budget-overflow-legacy",
+    "budget-overflow-v2",
+)
+P521_NEGATIVE_CONTROL = "calc-skip-rule-check-off"
+SMOKE_ALL_ZERO = "jq -e '.paired.all_zero == true' eval/out/smoke/gate.json"
+CALC_LIVE_JOB = "calc-live"
+CALC_LIVE_RUNS = (("calc-live-tool-off", "nightly-calc-tool-off"), ("calc-live-tool-on", "nightly-calc-tool-on"))
+CALC_LIVE_SKIP_NOTICE = "::notice::generator key not configured, skipping the live calculation runs"
 # 05.2-32 (D-12): every generated file the schema-parity job regenerates is in its drift check.
 DRIFT_PATHS = (
     "rag-sidecar/schemas",
@@ -106,6 +155,11 @@ CACHE_PAIRS_STEP = "npm run test-rag -- --run-config eval/config/runs/query-laye
 CACHE_CHECK_STEP = "python -m rag_eval.calibrate cache --check"
 LAKERA_SECRET = "LAKERA_GUARD_API_KEY"
 DOCLING_READY = "steps.docling.outputs.ready == 'true'"
+BGE_M3_JOB = "bge-m3-identity"
+BGE_M3_READY = "steps.bge_m3.outputs.ready == 'true'"
+BGE_M3_SKIP_NOTICE = "::notice::bge-m3 image not buildable, skipping"
+BGE_M3_HOSTED_FLAG = "HAS_DEEPINFRA_KEY"
+BGE_M3_HOSTED_SKIP_NOTICE = "::notice::DEEPINFRA_API_KEY secret not configured, skipping the live hosted BGE-M3 check"
 RAY_SYNC = "uv sync --directory rag-sidecar --locked --extra ray --extra chunking --extra preflight"
 RAY_EQUALITY_TEST = "tests/rag-e2e/backfill-ray-equality.test.mts"
 TELEMETRY = {
@@ -327,6 +381,7 @@ def check_pr(errors: list[str]) -> None:
             errors.append("pr-smoke: the degrade step must run before the max_results control")
     check_eval_smoke(jobs.get("eval-smoke"), errors)
     check_eval_smoke_p52(jobs.get("eval-smoke-p52"), errors)
+    check_eval_smoke_p521(jobs.get(P521_JOB), errors)
     # every job that runs eval pytest or the harness must sync eval with all extras
     for jname, job in jobs.items():
         body = step_text(job)
@@ -373,7 +428,7 @@ def check_pr(errors: list[str]) -> None:
         for needle in DRIFT_PATHS:
             if needle not in drift:
                 errors.append(f"pr-smoke: the schema-parity drift check must include {needle}")
-    for jname in (*TS_JOB_NEEDLES, "schema-parity", "eval-smoke", "eval-smoke-p52", "gate-negative-control"):
+    for jname in (*TS_JOB_NEEDLES, "schema-parity", "eval-smoke", "eval-smoke-p52", P521_JOB, "gate-negative-control"):
         job = jobs.get(jname)
         if job is not None and "npm ci" not in step_text(job):
             errors.append(f"pr-smoke: job {jname} must install with npm ci")
@@ -506,18 +561,30 @@ def check_backend_canary(job: dict | None, errors: list[str], compose_path: Path
 
     job_env = job.get("env") or {}
     runs = [step for step in steps if "npx vitest run" in str(step.get("run", ""))]
-    if len(runs) != 1:
-        errors.append("pr-smoke: job backend-canary must have exactly one npx vitest run step")
-        return
-    command = str(runs[0].get("run", ""))
+    # The conformance suite drops and recreates collections, so it runs as its own step after the canary (Phase 7 verification).
+    if len(runs) != len(CANARY_SUITES):
+        errors.append(
+            f"pr-smoke: job backend-canary must run {' and '.join(CANARY_SUITES)} in {len(CANARY_SUITES)} separate npx vitest run steps, got {len(runs)}"
+        )
+    positions: dict[str, int] = {}
+    for index, step in enumerate(runs):
+        words = str(step.get("run", "")).split()
+        named = [suite for suite in CANARY_SUITES if suite in words]
+        if len(named) > 1:
+            errors.append(f"pr-smoke: job backend-canary must run {' and '.join(named)} in separate steps")
+        for suite in named:
+            positions.setdefault(suite, index)
+        env = {**job_env, **(step.get("env") or {})}
+        if str(env.get("RAG_CANARY_BACKENDS", "")) != CANARY_BACKENDS:
+            errors.append(f"pr-smoke: job backend-canary must set RAG_CANARY_BACKENDS: {CANARY_BACKENDS}, got {env.get('RAG_CANARY_BACKENDS')!r}")
+        if str(env.get("CI_BACKEND_CANARY", "")) != "1":
+            errors.append(f"pr-smoke: job backend-canary must set CI_BACKEND_CANARY: '1', got {env.get('CI_BACKEND_CANARY')!r}")
     for suite in CANARY_SUITES:
-        if suite not in command.split():
+        if suite not in positions:
             errors.append(f"pr-smoke: job backend-canary vitest step must run {suite}")
-    env = {**job_env, **(runs[0].get("env") or {})}
-    if str(env.get("RAG_CANARY_BACKENDS", "")) != CANARY_BACKENDS:
-        errors.append(f"pr-smoke: job backend-canary must set RAG_CANARY_BACKENDS: {CANARY_BACKENDS}, got {env.get('RAG_CANARY_BACKENDS')!r}")
-    if str(env.get("CI_BACKEND_CANARY", "")) != "1":
-        errors.append(f"pr-smoke: job backend-canary must set CI_BACKEND_CANARY: '1', got {env.get('CI_BACKEND_CANARY')!r}")
+    canary, conformance = CANARY_SUITES
+    if canary in positions and conformance in positions and positions[conformance] <= positions[canary]:
+        errors.append(f"pr-smoke: job backend-canary must run {conformance} after the canary ({canary})")
 
 
 def sidecar_config_copies() -> list[str]:
@@ -554,8 +621,9 @@ def check_ts_jobs(jobs: dict, errors: list[str]) -> None:
         if "continue-on-error" in str(job):
             errors.append(f"pr-smoke: job {jname} must not use continue-on-error")
         timeout = job.get("timeout-minutes")
-        if not isinstance(timeout, int) or timeout > TS_TIMEOUT_MAX:
-            errors.append(f"pr-smoke: job {jname} must set timeout-minutes <= {TS_TIMEOUT_MAX}, got {timeout!r}")
+        cap = TS_TIMEOUT_MAX_BY_JOB.get(jname, TS_TIMEOUT_MAX)
+        if not isinstance(timeout, int) or timeout > cap:
+            errors.append(f"pr-smoke: job {jname} must set timeout-minutes <= {cap}, got {timeout!r}")
         if jname in TS_SHARDED:
             check_shards(jname, job, TS_SHARDED[jname], errors)
         elif (job.get("strategy") or {}).get("matrix"):
@@ -600,6 +668,8 @@ def check_eval_smoke(job: dict | None, errors: list[str]) -> None:
         errors.append("pr-smoke: the ingest smoke step must gate against the committed ingest baseline (no --no-gate, no --baseline)")
     if plain is None or plain > ingest:
         errors.append("pr-smoke: the ingest smoke step must run after the prechunked smoke step")
+    if plain is not None and not any(SMOKE_ALL_ZERO in run for run in runs[plain:]):
+        errors.append(f"pr-smoke: a step after the all-off smoke step must assert \"{SMOKE_ALL_ZERO}\" (D-62)")
     uploads = [step for step in steps if str(step.get("uses", "")).startswith("actions/upload-artifact@")]
     if not any("eval/out/smoke-ingest" in str((step.get("with") or {}).get("path", "")) for step in uploads):
         errors.append("pr-smoke: job eval-smoke must upload eval/out/smoke-ingest")
@@ -641,6 +711,88 @@ def check_eval_smoke_p52(job: dict | None, errors: list[str]) -> None:
     uploads = [step for step in steps if str(step.get("uses", "")).startswith("actions/upload-artifact@")]
     if not any("eval/out/smoke-p52" in str((step.get("with") or {}).get("path", "")) for step in uploads):
         errors.append("pr-smoke: job eval-smoke-p52 must upload eval/out/smoke-p52")
+
+
+def _p521_command(name: str) -> str:
+    return f"npm run test-rag -- --run-config eval/config/runs/{name}.json --out eval/out/p521-{name}"
+
+
+def check_eval_smoke_p521(job: dict | None, errors: list[str]) -> None:
+    """05.2.1-23 (D-78, D-88): every Phase 5.2.1 run is gated on every pull request; the negative control must fail."""
+    if job is None:
+        return
+    steps = all_steps(job)
+    runs = [str(step.get("run", "")) for step in steps]
+    for name in (*P521_GATED_RUNS, P521_NEGATIVE_CONTROL):
+        command = _p521_command(name)
+        matching = [index for index, run in enumerate(runs) if f"eval/config/runs/{name}.json" in run]
+        if len(matching) != 1 or command not in runs[matching[0]]:
+            errors.append(f"pr-smoke: job {P521_JOB} must run '{command}' once")
+            continue
+        body = runs[matching[0]]
+        soft = "--no-gate" in body or "|| true" in body or "continue-on-error" in str(steps[matching[0]])
+        if name == P521_NEGATIVE_CONTROL:
+            needed = (
+                re.search(r'test\s+"?\$code"?\s+-eq\s+10\b', body) is not None,
+                f"eval/out/p521-{name}/gate.json" in body and ".passed == false" in body,
+                'select(.reason == "negative_control_failed"' in body,
+                'select(.reason == "negative_control_passed")] | length == 0' in body,
+            )
+            if soft or not all(needed):
+                errors.append(
+                    f"pr-smoke: the {name} step is the negative control: it must assert exit code 10 with 'test \"$code\" -eq 10' and,"
+                    " with jq -e on its gate.json, passed false, a negative_control_failed offender and no negative_control_passed"
+                )
+            continue
+        check = f"jq -e '.passed == true' eval/out/p521-{name}/gate.json"
+        if soft or "set +e" in body or check not in body:
+            errors.append(f"pr-smoke: the {name} step must gate, fail the job and assert '{check}'")
+    timeout = job.get("timeout-minutes")
+    if not isinstance(timeout, int) or timeout > TS_TIMEOUT_MAX:
+        errors.append(f"pr-smoke: job {P521_JOB} must set timeout-minutes <= {TS_TIMEOUT_MAX}, got {timeout!r}")
+    if "python3 scripts/ci/fill-tiktoken-cache.py" not in step_text(job):
+        errors.append(f"pr-smoke: job {P521_JOB} must fill the tiktoken cache")
+    uploads = " ".join(
+        str((step.get("with") or {}).get("path", "")) for step in steps if str(step.get("uses", "")).startswith("actions/upload-artifact@")
+    )
+    for name in (*P521_GATED_RUNS, P521_NEGATIVE_CONTROL):
+        if f"eval/out/p521-{name}" not in uploads:
+            errors.append(f"pr-smoke: job {P521_JOB} must upload eval/out/p521-{name}")
+
+
+def check_calc_live_nightly(data: dict, errors: list[str]) -> None:
+    """05.2.1-23 (D-78): the live calculation error rate without and with the tool runs nightly behind the generator key."""
+    job = (data.get("jobs") or {}).get(CALC_LIVE_JOB)
+    if job is None:
+        errors.append(f"nightly: job '{CALC_LIVE_JOB}' missing")
+        return
+    flag = "HAS_GENERATOR_KEY"
+    if "secrets.OPENROUTER_API_KEY != ''" not in str((job.get("env") or {}).get(flag, "")):
+        errors.append(f"nightly: {CALC_LIVE_JOB} job env {flag} must require secrets.OPENROUTER_API_KEY")
+    steps = all_steps(job)
+    ungated = [s for s in steps if f"{flag} == 'true'" not in str(s.get("if", ""))]
+    if (
+        len(ungated) != 1
+        or CALC_LIVE_SKIP_NOTICE not in str(ungated[0].get("run", ""))
+        or f"{flag} != 'true'" not in str(ungated[0].get("if", ""))
+    ):
+        errors.append(f"nightly: only the skip-notice step of {CALC_LIVE_JOB} may run without the {flag} == 'true' condition")
+    for config, out in CALC_LIVE_RUNS:
+        command = f"run-nightly.mts --calc-live eval/config/runs/{config}.json --generator live --out eval/out/{out}"
+        matching = [s for s in steps if command in str(s.get("run", ""))]
+        if len(matching) != 1:
+            errors.append(f"nightly: {CALC_LIVE_JOB} must run '{command}' once")
+            continue
+        if str((matching[0].get("env") or {}).get("OPENROUTER_API_KEY")) != "${{ secrets.OPENROUTER_API_KEY }}":
+            errors.append(f"nightly: {CALC_LIVE_JOB} must pass OPENROUTER_API_KEY from repository secrets by name through step env")
+    if "uv sync --directory eval --locked --all-extras" not in step_text(job):
+        errors.append(f"nightly: {CALC_LIVE_JOB} must sync eval with --locked --all-extras")
+    for step in steps:
+        run = str(step.get("run", ""))
+        if "secrets." in run:
+            errors.append(f"nightly: {CALC_LIVE_JOB} secrets must be passed through step env, not interpolated into run")
+        if re.search(r"\becho\b.*\bKEY\b", run):
+            errors.append(f"nightly: a {CALC_LIVE_JOB} step appears to echo a key")
 
 
 def check_answer_rules_nightly(data: dict, errors: list[str]) -> None:
@@ -859,21 +1011,68 @@ def check_real_docling(data: dict, errors: list[str]) -> None:
             errors.append(f"nightly: real-docling step '{step.get('name', step.get('uses', '?'))}' must be conditioned on {DOCLING_READY}")
 
 
+def check_bge_m3_identity(data: dict, errors: list[str]) -> None:
+    """D-26: nightly, report only; the real sidecar model against the recorded hosted vectors; the hosted key only as a secret in step env."""
+    name = f"nightly: {BGE_M3_JOB}"
+    job = (data.get("jobs") or {}).get(BGE_M3_JOB)
+    if job is None:
+        errors.append(f"nightly: job '{BGE_M3_JOB}' missing")
+        return
+    steps = all_steps(job)
+    body = step_text(job)
+    for needle in (
+        "--target bge-m3",
+        "record_bge_m3.py --mode sidecar",
+        "--compare eval/fixtures/embeddings/bge-m3-hosted.json",
+        "--network none",
+        BGE_M3_SKIP_NOTICE,
+        BGE_M3_HOSTED_SKIP_NOTICE,
+    ):
+        if needle not in body:
+            errors.append(f"{name} is missing '{needle}'")
+    flag_expr = str((job.get("env") or {}).get(BGE_M3_HOSTED_FLAG, ""))
+    if "secrets.DEEPINFRA_API_KEY != ''" not in flag_expr:
+        errors.append(f"{name}: job env {BGE_M3_HOSTED_FLAG} must require secrets.DEEPINFRA_API_KEY")
+    build = next((step for step in steps if step.get("id") == "bge_m3"), None)
+    run = str((build or {}).get("run", ""))
+    if build is None or BGE_M3_SKIP_NOTICE not in run or "ready=true" not in run or "ready=false" not in run or "exit 1" in run:
+        errors.append(f"{name} must build the image in a step with id 'bge_m3' that skips with a notice instead of failing")
+    for step in steps:
+        run = str(step.get("run", ""))
+        env = step.get("env") or {}
+        label = step.get("name", step.get("uses", "?"))
+        if "secrets." in run:
+            errors.append(f"{name}: secrets must be passed through step env, not interpolated into run")
+        if re.search(r"\becho\b.*\$\{?DEEPINFRA_API_KEY", run):
+            errors.append(f"{name}: step '{label}' appears to echo the key")
+        for key, value in env.items():
+            if "secrets." in str(value) and (key != "DEEPINFRA_API_KEY" or str(value) != "${{ secrets.DEEPINFRA_API_KEY }}"):
+                errors.append(f"{name}: only DEEPINFRA_API_KEY may come from secrets, by name")
+        if "DEEPINFRA_API_KEY" in env and f"{BGE_M3_HOSTED_FLAG} == 'true'" not in str(step.get("if", "")):
+            errors.append(f"{name}: the hosted step must be conditioned on {BGE_M3_HOSTED_FLAG} == 'true'")
+        if "--mode hosted" in run and "DEEPINFRA_API_KEY" not in env:
+            errors.append(f"{name}: the hosted recording must receive DEEPINFRA_API_KEY through step env")
+        if "record_bge_m3.py" in run and BGE_M3_READY not in str(step.get("if", "")) and "--mode hosted" not in run:
+            errors.append(f"{name}: step '{label}' must be conditioned on {BGE_M3_READY}")
+        if "--compare" in run and "|| status=$?" not in run:
+            errors.append(f"{name}: step '{label}' must report a mismatch, not fail the job (report only)")
+        if _PUSH_OR_PR_RE.search(run) or "git commit" in run:
+            errors.append(f"{name}: must not commit, push or open a pull request")
+
+
 def check_weekly_report(data: dict, errors: list[str]) -> None:
     """D-25, T-0511-74/75: the weekly report runs only where private eval data exists, never uploads it, never inlines a secret."""
     name = "nightly: weekly-report"
-    crons = [str(entry.get("cron", "")) for entry in (triggers(data).get("schedule") or []) if isinstance(entry, dict)]
     job = (data.get("jobs") or {}).get(WEEKLY_JOB)
     if job is None:
         errors.append(f"nightly: job '{WEEKLY_JOB}' missing")
         return
     condition = str(job.get("if", ""))
     if (
-        WEEKLY_CRON not in crons
-        or f"github.event.schedule == '{WEEKLY_CRON}'" not in condition
-        or "github.event_name == 'workflow_dispatch'" not in condition
+        WEEKLY_IF not in condition
+        or DAILY_IF in condition
     ):
-        errors.append(f"{name} must run only on the weekly schedule '{WEEKLY_CRON}' (listed under schedule) or workflow_dispatch")
+        errors.append(f"{name} must run only on the weekly tier (if: {WEEKLY_IF})")
     steps = all_steps(job)
     first = steps[0] if steps else {}
     first_run = str(first.get("run", ""))
@@ -928,7 +1127,7 @@ def _check_no_leaks(name: str, steps: list[dict], errors: list[str], *, private:
 
 
 def _daily_only(job: dict) -> bool:
-    return f"github.event.schedule != '{WEEKLY_CRON}'" in str(job.get("if", ""))
+    return DAILY_IF in str(job.get("if", ""))
 
 
 def check_tenant_nightly(data: dict, errors: list[str]) -> None:
@@ -939,7 +1138,7 @@ def check_tenant_nightly(data: dict, errors: list[str]) -> None:
         errors.append(f"nightly: job '{TENANT_NIGHTLY_JOB}' missing")
         return
     if not _daily_only(job):
-        errors.append(f"{name} must run on the daily schedule (if: github.event.schedule != '{WEEKLY_CRON}')")
+        errors.append(f"{name} must run on the daily tier (if: {DAILY_IF})")
     flag_expr = str((job.get("env") or {}).get("HAS_ADMIN_BEARER", ""))
     if "secrets.RAG_ADMIN_BEARER != ''" not in flag_expr:
         errors.append(f"{name}: job env HAS_ADMIN_BEARER must require secrets.RAG_ADMIN_BEARER")
@@ -979,7 +1178,7 @@ def check_monitor_job(data: dict, errors: list[str]) -> None:
         errors.append(f"nightly: job '{MONITOR_JOB}' missing")
         return
     if not _daily_only(job):
-        errors.append(f"{name} must run on the daily schedule (if: github.event.schedule != '{WEEKLY_CRON}')")
+        errors.append(f"{name} must run on the daily tier (if: {DAILY_IF})")
     flag_expr = str((job.get("env") or {}).get(flag, ""))
     for secret in ("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"):
         if f"secrets.{secret} != ''" not in flag_expr:
@@ -1000,6 +1199,7 @@ def check_monitor_job(data: dict, errors: list[str]) -> None:
         for secret in ("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"):
             if secret not in runner_env:
                 errors.append(f"{name}: the monitor step must receive {secret} through step env")
+        _check_step_env_sources(f"{name}: the monitor step", runner_env, MONITOR_STEP_ENV, errors)
     if "npm ci --ignore-scripts" not in step_text(job):
         errors.append(f"{name} must install with npm ci --ignore-scripts")
     for step in steps:
@@ -1008,23 +1208,80 @@ def check_monitor_job(data: dict, errors: list[str]) -> None:
     _check_no_leaks(name, steps, errors, private=False)
 
 
+def _check_step_env_sources(label: str, step_env: dict, required: dict[str, str], errors: list[str]) -> None:
+    """Each required name reaches the step as exactly ${{ <secrets|vars>.<NAME> }}, never as a hard-coded value."""
+    for env_name, source in required.items():
+        if env_name not in step_env:
+            errors.append(f"{label} must receive {env_name} through step env")
+            continue
+        expected = f"${{{{{source}.{env_name}}}}}"
+        if str(step_env[env_name]).replace(" ", "") != expected:
+            errors.append(f"{label} must take {env_name} as ${{{{ {source}.{env_name} }}}}")
+
+
+def check_weekly_sample_job(data: dict, errors: list[str]) -> None:
+    """Gap 2: the weekly representative sample runs on the weekly tier, gated like the monitor job, report-only."""
+    name = f"nightly: {WEEKLY_SAMPLE_JOB}"
+    flag = "HAS_MONITOR_SECRETS"
+    jobs = data.get("jobs") or {}
+    job = jobs.get(WEEKLY_SAMPLE_JOB)
+    if job is None:
+        errors.append(f"nightly: job '{WEEKLY_SAMPLE_JOB}' missing")
+        return
+    condition = str(job.get("if", ""))
+    if WEEKLY_IF not in condition or DAILY_IF in condition:
+        errors.append(f"{name} must run only on the weekly tier (if: {WEEKLY_IF})")
+    flag_expr = str((job.get("env") or {}).get(flag, ""))
+    for secret in ("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"):
+        if f"secrets.{secret} != ''" not in flag_expr:
+            errors.append(f"{name}: job env {flag} must require secrets.{secret}")
+    steps = all_steps(job)
+    ungated = [s for s in steps if f"{flag} == 'true'" not in str(s.get("if", ""))]
+    if (
+        len(ungated) != 1
+        or WEEKLY_SAMPLE_SKIP_NOTICE not in str(ungated[0].get("run", ""))
+        or f"{flag} != 'true'" not in str(ungated[0].get("if", ""))
+    ):
+        errors.append(f"{name}: only the skip-notice step may run without the {flag} == 'true' condition")
+    runner = next((s for s in steps if WEEKLY_SAMPLE_RUN in str(s.get("run", ""))), None)
+    if runner is None:
+        errors.append(f"{name} must run '{WEEKLY_SAMPLE_RUN}'")
+    else:
+        if runner.get("continue-on-error") is not True:
+            errors.append(f"{name}: the sample step is report-only and must set continue-on-error: true")
+        _check_step_env_sources(f"{name}: the sample step", runner.get("env") or {}, WEEKLY_SAMPLE_STEP_ENV, errors)
+    if "npm ci --ignore-scripts" not in step_text(job):
+        errors.append(f"{name} must install with npm ci --ignore-scripts")
+    for step in steps:
+        if str(step.get("uses", "")).startswith("actions/upload-artifact@"):
+            errors.append(f"{name} must not upload an artifact")
+    _check_no_leaks(name, steps, errors, private=False)
+    report = jobs.get(WEEKLY_JOB) or {}
+    needs = report.get("needs")
+    needs = [needs] if isinstance(needs, str) else list(needs or [])
+    if WEEKLY_SAMPLE_JOB not in needs:
+        errors.append(f"nightly: {WEEKLY_JOB} needs must list {WEEKLY_SAMPLE_JOB}, so drift reads the refreshed clusters")
+    if not str(report.get("if", "")).replace(" ", "").startswith("always()&&"):
+        errors.append(f"nightly: {WEEKLY_JOB} must start its if with always() && so a skipped or failed sample never skips the report")
+
+
 JUDGE_CALIBRATION_FLAG = "HAS_JUDGE_KEYS"
 JUDGE_CALIBRATION_SEED_RUN = "python -m rag_eval.judge_calibration run --seed-only"
 _PUSH_OR_PR_RE = re.compile(r"\bgit\s+push\b|\bgh\s+pr\b|\bgh\s+api\b.*\bpulls\b")
 
 
 def check_judge_calibration(data: dict, errors: list[str]) -> None:
-    """D-32: monthly calibration with a visible skip; the result is an artifact, a person opens the pull request."""
+    """D-32: calibration with a visible skip; the result is an artifact, a person opens the pull request.
+
+    Owner decision 2026-11-29: it runs only when started by hand (each run spends judge calls).
+    """
     name = "judge-calibration"
     trig = triggers(data)
-    schedule = trig.get("schedule") or []
-    if not any(isinstance(entry, dict) and entry.get("cron") for entry in schedule):
-        errors.append(f"{name}: a monthly schedule is required")
     if "workflow_dispatch" not in trig:
         errors.append(f"{name}: trigger 'workflow_dispatch' missing")
-    for forbidden in ("pull_request", "pull_request_target", "push"):
-        if forbidden in trig:
-            errors.append(f"{name}: trigger '{forbidden}' must not be used")
+    other = sorted(str(t) for t in set(trig) - {"workflow_dispatch"})
+    if other:
+        errors.append(f"{name}: only the manual workflow_dispatch trigger is allowed (each run spends judge calls), got {other}")
     if data.get("permissions") != {"contents": "read"}:
         errors.append(f"{name}: top-level permissions must be exactly contents: read (no write permission)")
     env = data.get("env") or {}
@@ -1066,13 +1323,20 @@ def check_judge_calibration(data: dict, errors: list[str]) -> None:
 
 
 def check_nightly_triggers(data: dict, errors: list[str]) -> None:
+    """Owner decision 2026-11-28: manual only (live generator and judge calls cost money); every job stays reachable by tier."""
     trig = triggers(data)
-    for t in ("schedule", "workflow_dispatch"):
-        if t not in trig:
-            errors.append(f"nightly: trigger '{t}' missing")
-    for forbidden in ("pull_request", "push"):
+    if "workflow_dispatch" not in trig:
+        errors.append("nightly: trigger 'workflow_dispatch' missing")
+    tier = ((trig.get("workflow_dispatch") or {}).get("inputs") or {}).get("tier") or {}
+    if tier.get("type") != "choice" or tier.get("options") != NIGHTLY_TIER_OPTIONS or tier.get("default") != "all":
+        errors.append(f"nightly: workflow_dispatch needs a choice input 'tier' with options {NIGHTLY_TIER_OPTIONS} and default all")
+    for name, job in (data.get("jobs") or {}).items():
+        condition = str((job or {}).get("if", ""))
+        if "github.event.schedule" in condition or (DAILY_IF not in condition and WEEKLY_IF not in condition):
+            errors.append(f"nightly: job '{name}' must be selected by the tier input ({DAILY_IF} or {WEEKLY_IF})")
+    for forbidden in ("schedule", "pull_request", "push"):
         if forbidden in trig:
-            errors.append(f"nightly: trigger '{forbidden}' must not be used (secrets must never reach fork code)")
+            errors.append(f"nightly: trigger '{forbidden}' must not be used (manual only; secrets must never reach fork code)")
 
 
 def check_nightly(errors: list[str]) -> None:
@@ -1089,11 +1353,14 @@ def check_nightly(errors: list[str]) -> None:
         errors.append("nightly: CONFIDENT_API_KEY must never be set")
     check_online_judge(data, errors)
     check_real_docling(data, errors)
+    check_bge_m3_identity(data, errors)
     check_injection_sec(data, errors)
     check_answer_rules_nightly(data, errors)
+    check_calc_live_nightly(data, errors)
     check_weekly_report(data, errors)
     check_tenant_nightly(data, errors)
     check_monitor_job(data, errors)
+    check_weekly_sample_job(data, errors)
     job = (data.get("jobs") or {}).get("judge")
     if job is None:
         errors.append("nightly: job 'judge' missing")
@@ -1163,11 +1430,19 @@ def check_no_ray_extra(name: str, text: str, errors: list[str]) -> None:
 
 RELEASE_GATE_CONTEXT = "rag-release-gate"
 RELEASE_GATE_JOB = "gate"
-RELEASE_GATE_JOB_PERMISSIONS = {"contents": "read", "statuses": "write", "checks": "read"}
+# T-05.3-391: the gate job runs the gated sha's code with read permissions only (checks: read for the pr_smoke part).
+RELEASE_GATE_JOB_PERMISSIONS = {"contents": "read", "checks": "read"}
+RELEASE_STATUS_JOBS = {
+    "status-pending": {"contents": "read", "statuses": "write"},
+    "status-final": {"contents": "read", "statuses": "write", "actions": "read"},
+}
 RELEASE_GATE_RUN = "python -m rag_eval.release_gate run"
 RELEASE_GATE_OVERRIDE = "python -m rag_eval.release_gate override"
 RELEASE_GATE_POSTER = "node scripts/ci/post-release-status.mjs"
 RELEASE_GATE_SHA_PATTERN = "^[0-9a-f]{40}$"
+RELEASE_GATE_ANCESTOR = 'git merge-base --is-ancestor "$GATE_SHA" origin/main'
+RELEASE_GATE_DOWNLOAD = 'gh run download "$GITHUB_RUN_ID" -n rag-release-gate'
+RELEASE_GATE_TARGET_URL = "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
 
 def _step_index(steps: list[dict], needle: str) -> int | None:
@@ -1193,26 +1468,64 @@ def check_release_gate(data: dict, text: str, errors: list[str], known_refs: set
     extra = sorted(set(inputs) - {"sha", "override_reason"})
     if extra:
         errors.append(f"{name}: unexpected workflow_dispatch inputs {extra}")
-    push = trig.get("push") if "push" in trig else None
-    if "push" not in trig or not isinstance(push, dict) or push.get("branches") != ["main"] or set(push) != {"branches"}:
-        errors.append(f"{name}: push must trigger on branches [main] only, got {push!r}")
+    other = sorted(str(t) for t in set(trig) - {"workflow_dispatch"})
+    if other:
+        errors.append(f"{name}: only the manual workflow_dispatch trigger is allowed (each run spends judge calls), got {other}")
     concurrency = data.get("concurrency") or {}
     if not isinstance(concurrency, dict) or concurrency.get("cancel-in-progress") is not False or "sha" not in str(concurrency.get("group", "")):
         errors.append(f"{name}: concurrency must be grouped per sha with cancel-in-progress false")
 
+    run_name = str(data.get("run-name", "")).replace(" ", "")
+    if run_name != f"{RELEASE_GATE_CONTEXT}${{{{inputs.sha||github.sha}}}}":
+        errors.append(
+            f"{name}: run-name must be '{RELEASE_GATE_CONTEXT} ${{{{ inputs.sha || github.sha }}}}' (promote-production.mjs binds a status to its run by it)"
+        )
+
     jobs = data.get("jobs") or {}
+    allowed_writers = sorted(RELEASE_STATUS_JOBS)
     for jname, job in jobs.items():
-        if jname == RELEASE_GATE_CONTEXT or str((job or {}).get("name", "")) == RELEASE_GATE_CONTEXT:
+        job = job or {}
+        if jname == RELEASE_GATE_CONTEXT or str(job.get("name", "")) == RELEASE_GATE_CONTEXT:
             errors.append(f"{name}: no job may be named {RELEASE_GATE_CONTEXT} (a check run would shadow the commit status)")
-        perms = (job or {}).get("permissions")
-        if jname != RELEASE_GATE_JOB and isinstance(perms, dict) and any(v == "write" for v in perms.values()):
-            errors.append(f"{name}: only job '{RELEASE_GATE_JOB}' may hold a write permission")
+        perms = job.get("permissions")
+        if jname not in RELEASE_STATUS_JOBS and isinstance(perms, dict) and any(v == "write" for v in perms.values()):
+            errors.append(f"{name}: only the status jobs ({', '.join(allowed_writers)}) may hold a write permission, not job '{jname}'")
+        for step in all_steps(job):
+            run = str(step.get("run", ""))
+            if "${{" in run:
+                errors.append(f"{name}: inputs, secrets and contexts reach run scripts only through env, found '${{{{' in a run step")
+            if "secrets." in run or "inputs." in run:
+                errors.append(f"{name}: inputs and secrets must be passed through step env, not interpolated into run")
+            if re.search(r"\becho\b.*\b(KEY|TOKEN|BEARER)\b", run):
+                errors.append(f"{name}: a step appears to echo a secret")
+            if str(step.get("uses", "")).startswith("actions/checkout@") and (step.get("with") or {}).get("persist-credentials") is not False:
+                errors.append(f"{name}: job '{jname}': checkout must set persist-credentials: false")
+    if known_refs is not None:
+        for ref in uses_refs(data):
+            if ref not in known_refs:
+                errors.append(f"{name}: uses '{ref}' is not a pinned action already used by pr-smoke or nightly")
+
+    for jname, expected in RELEASE_STATUS_JOBS.items():
+        sjob = jobs.get(jname)
+        if sjob is None:
+            errors.append(f"{name}: job '{jname}' missing")
+            continue
+        if sjob.get("permissions") != expected:
+            errors.append(f"{name}: job '{jname}' permissions must be exactly {expected}, got {sjob.get('permissions')!r}")
+        if "secrets." in yaml_text(sjob):
+            errors.append(f"{name}: job '{jname}' must not read a secret")
+        for step in all_steps(sjob):
+            if str(step.get("uses", "")).startswith("actions/checkout@") and "ref" in (step.get("with") or {}):
+                errors.append(f"{name}: job '{jname}': checkout must not set a ref; it runs this workflow's own github.sha")
+
     job = jobs.get(RELEASE_GATE_JOB)
     if job is None:
         errors.append(f"{name}: job '{RELEASE_GATE_JOB}' missing")
         return
     if job.get("permissions") != RELEASE_GATE_JOB_PERMISSIONS:
         errors.append(f"{name}: job '{RELEASE_GATE_JOB}' permissions must be exactly {RELEASE_GATE_JOB_PERMISSIONS}, got {job.get('permissions')!r}")
+    if "status-pending" not in _needs(job):
+        errors.append(f"{name}: gate must need status-pending, so the pending status is posted before the gate runs")
     env = job.get("env") or {}
     if "inputs.sha" not in str(env.get("GATE_SHA", "")) or "github.sha" not in str(env.get("GATE_SHA", "")):
         errors.append(f"{name}: job env GATE_SHA must come from inputs.sha or github.sha")
@@ -1222,53 +1535,31 @@ def check_release_gate(data: dict, text: str, errors: list[str], known_refs: set
             errors.append(f"{name}: job env HAS_JUDGE_KEYS must require secrets.{secret}")
 
     steps = all_steps(job)
-    for step in steps:
-        run = str(step.get("run", ""))
-        if "${{" in run:
-            errors.append(f"{name}: inputs, secrets and contexts reach run scripts only through env, found '${{{{' in a run step")
-        if "secrets." in run or "inputs." in run:
-            errors.append(f"{name}: inputs and secrets must be passed through step env, not interpolated into run")
-        if re.search(r"\becho\b.*\b(KEY|TOKEN|BEARER)\b", run):
-            errors.append(f"{name}: a step appears to echo a secret")
-    if known_refs is not None:
-        for ref in uses_refs(data):
-            if ref not in known_refs:
-                errors.append(f"{name}: uses '{ref}' is not a pinned action already used by pr-smoke or nightly")
-
     validate = next((i for i, s in enumerate(steps) if RELEASE_GATE_SHA_PATTERN in str(s.get("run", "")) and "GATE_SHA" in str(s.get("run", ""))), None)
     if validate != 0:
         errors.append(f"{name}: the first step must check GATE_SHA against {RELEASE_GATE_SHA_PATTERN}")
-    pending = next(
-        (
-            i
-            for i, s in enumerate(steps)
-            if "state=pending" in str(s.get("run", "")) and RELEASE_GATE_CONTEXT in str(s.get("run", "")) and "/statuses/" in str(s.get("run", ""))
-        ),
-        None,
-    )
+    for step in steps:
+        run = str(step.get("run", ""))
+        if "/statuses/" in run or RELEASE_GATE_POSTER in run:
+            errors.append(f"{name}: job '{RELEASE_GATE_JOB}' must not post a commit status; only the status jobs do")
     gate = _step_index(steps, RELEASE_GATE_RUN)
     override = _step_index(steps, RELEASE_GATE_OVERRIDE)
-    poster = _step_index(steps, RELEASE_GATE_POSTER)
     checkout = next((i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/checkout@")), None)
+    _check_ancestor(name, RELEASE_GATE_JOB, steps, checkout, errors)
     if gate is None:
         errors.append(f"{name}: no step runs '{RELEASE_GATE_RUN}'")
     if override is None:
         errors.append(f"{name}: no step runs '{RELEASE_GATE_OVERRIDE}'")
-    if pending is None or any(i is not None and pending > i for i in (gate, override)):
-        errors.append(f"{name}: a pending {RELEASE_GATE_CONTEXT} status must be posted before the gate and override steps")
     if checkout is None or str((steps[checkout].get("with") or {}).get("ref", "")).replace(" ", "") != "${{env.GATE_SHA}}":
         errors.append(f"{name}: checkout must check out ref ${{{{ env.GATE_SHA }}}}")
-    elif any(i is not None and checkout > i for i in (gate, override)):
-        errors.append(f"{name}: checkout must come before the gate and override steps")
-    if poster is None:
-        errors.append(f"{name}: no step runs '{RELEASE_GATE_POSTER}'")
     else:
-        if not str(steps[poster].get("if", "")).replace(" ", "").startswith("always()"):
-            errors.append(f"{name}: the status posting step must run with if: always()")
-        if any(i is not None and poster < i for i in (gate, override)):
-            errors.append(f"{name}: the status posting step must come after the gate and override steps")
-        if "GH_TOKEN" not in (steps[poster].get("env") or {}):
-            errors.append(f"{name}: the status posting step must receive GH_TOKEN through step env")
+        if any(i is not None and checkout > i for i in (gate, override)):
+            errors.append(f"{name}: checkout must come before the gate and override steps")
+        if (steps[checkout].get("with") or {}).get("fetch-depth") != 0:
+            errors.append(f"{name}: the gate checkout must set fetch-depth: 0 so origin/main is there for the ancestor check")
+    uploads = [s for s in steps if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
+    if not any(str((s.get("with") or {}).get("name", "")) == RELEASE_GATE_CONTEXT and str(s.get("if", "")).replace(" ", "").startswith("always()") for s in uploads):
+        errors.append(f"{name}: job '{RELEASE_GATE_JOB}' must upload the {RELEASE_GATE_CONTEXT} artifact with if: always()")
     if gate is not None:
         gate_env = steps[gate].get("env") or {}
         for secret in ("OPENROUTER_API_KEY", "OPENAI_API_KEY"):
@@ -1289,8 +1580,85 @@ def check_release_gate(data: dict, text: str, errors: list[str], known_refs: set
         if "override_reason != ''" not in str(ostep.get("if", "")):
             errors.append(f"{name}: the override step must run only with an override reason")
 
+    pending_job = jobs.get("status-pending")
+    if pending_job is not None:
+        psteps = all_steps(pending_job)
+        if next((i for i, s in enumerate(psteps) if RELEASE_GATE_SHA_PATTERN in str(s.get("run", ""))), None) != 0:
+            errors.append(f"{name}: the first step of status-pending must check GATE_SHA against {RELEASE_GATE_SHA_PATTERN}")
+        pcheckout = next((i for i, s in enumerate(psteps) if str(s.get("uses", "")).startswith("actions/checkout@")), None)
+        ancestor = _check_ancestor(name, "status-pending", psteps, pcheckout, errors)
+        pending = next(
+            (
+                i
+                for i, s in enumerate(psteps)
+                if "state=pending" in str(s.get("run", "")) and RELEASE_GATE_CONTEXT in str(s.get("run", "")) and "/statuses/" in str(s.get("run", ""))
+            ),
+            None,
+        )
+        if pending is None:
+            errors.append(f"{name}: status-pending must post a pending {RELEASE_GATE_CONTEXT} status")
+        else:
+            if RELEASE_GATE_TARGET_URL not in str(psteps[pending].get("run", "")):
+                errors.append(f"{name}: the pending status must carry {RELEASE_GATE_TARGET_URL}")
+            if ancestor is not None and pending < ancestor:
+                errors.append(f"{name}: status-pending must post only after the ancestor check")
 
-PROMOTE_JOB_PERMISSIONS = {"contents": "read", "statuses": "read"}
+    final_job = jobs.get("status-final")
+    if final_job is not None:
+        needs = _needs(final_job)
+        if RELEASE_GATE_JOB not in needs or "status-pending" not in needs:
+            errors.append(f"{name}: status-final must need gate and status-pending")
+        if str(final_job.get("if", "")).replace(" ", "") != "always()&&needs.status-pending.result=='success'":
+            errors.append(f"{name}: status-final must run with if: always() && needs.status-pending.result == 'success'")
+        fsteps = all_steps(final_job)
+        for step in fsteps:
+            run = str(step.get("run", ""))
+            if re.search(r"\bnpm\s+(ci|install)\b|\bnpx\b|\buv\b|\bpython3?\b|rag_eval", run) or str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
+                errors.append(f"{name}: job 'status-final' must run no repository install or gate code; it reads only the result artifact")
+        download = _step_index(fsteps, RELEASE_GATE_DOWNLOAD)
+        poster = _step_index(fsteps, RELEASE_GATE_POSTER)
+        if download is None:
+            errors.append(f"{name}: job 'status-final' must download the result with '{RELEASE_GATE_DOWNLOAD}'")
+        if poster is None:
+            errors.append(f"{name}: no step runs '{RELEASE_GATE_POSTER}'")
+        else:
+            if not str(fsteps[poster].get("if", "")).replace(" ", "").startswith("always()"):
+                errors.append(f"{name}: the status posting step must run with if: always()")
+            if download is not None and poster < download:
+                errors.append(f"{name}: the status posting step must come after the result download")
+            if "GH_TOKEN" not in (fsteps[poster].get("env") or {}):
+                errors.append(f"{name}: the status posting step must receive GH_TOKEN through step env")
+
+
+def _needs(job: dict) -> list[str]:
+    needs = job.get("needs")
+    return [needs] if isinstance(needs, str) else [str(n) for n in (needs or [])]
+
+
+def yaml_text(value: object) -> str:
+    return json.dumps(value, sort_keys=True, default=str)
+
+
+def _check_ancestor(name: str, jname: str, steps: list[dict], checkout: int | None, errors: list[str]) -> int | None:
+    """T-05.3-391: the job refuses a GATE_SHA that is not on main right after its checkout, before any repository code."""
+    ancestor = _step_index(steps, RELEASE_GATE_ANCESTOR)
+    if ancestor is None:
+        errors.append(f"{name}: job '{jname}' must refuse a GATE_SHA that is not an ancestor of origin/main ('{RELEASE_GATE_ANCESTOR}')")
+        return None
+    for i, step in enumerate(steps):
+        if i == ancestor or i == checkout:
+            continue
+        run = str(step.get("run", ""))
+        is_validation = RELEASE_GATE_SHA_PATTERN in run and "GATE_SHA" in run
+        if i < ancestor and not is_validation:
+            errors.append(f"{name}: job '{jname}': the ancestor check must come before any step that runs repository code")
+            break
+    if checkout is None or ancestor < checkout:
+        errors.append(f"{name}: job '{jname}': the ancestor check must come right after the checkout")
+    return ancestor
+
+
+PROMOTE_JOB_PERMISSIONS = {"contents": "read", "statuses": "read", "actions": "read"}
 PROMOTE_RUN = 'node scripts/ci/promote-production.mjs --sha "$PROMOTE_SHA"'
 
 
@@ -1372,11 +1740,32 @@ def latest_tier_modes(measurement_path: Path = MEASUREMENT) -> dict[str, str]:
     return {str(entry["out"]): str(entry.get("mode") or "") for _, entry in latest.values() if entry.get("out")}
 
 
+def report_only_checks_by_out(measurement_path: Path = MEASUREMENT) -> dict[str, list[str]]:
+    """Gap 3 (quick-53): the report-only ceilings of each measured tier's latest stage, keyed by its --out directory."""
+    data = json.loads(measurement_path.read_text(encoding="utf-8"))
+    latest: dict[str, tuple[int, dict]] = {}
+    for entry in data.get("tiers") or []:
+        name = str(entry.get("name"))
+        rank = STAGE_ORDER.get(str(entry.get("stage")), -1)
+        if name not in latest or rank > latest[name][0]:
+            latest[name] = (rank, entry)
+    return {
+        str(entry["out"]): [str(check) for check in entry["report_only_checks"]]
+        for _, entry in latest.values()
+        if entry.get("out") and entry.get("report_only_checks")
+    }
+
+
 def report_only_outs(measurement_path: Path = MEASUREMENT) -> set[str]:
     return {out for out, mode in latest_tier_modes(measurement_path).items() if mode == "report"}
 
 
-def check_smoke_gate_flags(job_name: str, job: dict, report_outs: set[str], errors: list[str]) -> None:
+REPORT_ONLY_FLAG_RE = re.compile(r"--gates-report-only\s+(\S+)")
+
+
+def check_smoke_gate_flags(
+    job_name: str, job: dict, report_outs: set[str], errors: list[str], report_only: dict[str, list[str]] | None = None
+) -> None:
     for step in all_steps(job):
         for match in SMOKE_COMMAND_RE.finditer(str(step.get("run", ""))):
             args = match.group("args")
@@ -1392,6 +1781,18 @@ def check_smoke_gate_flags(job_name: str, job: dict, report_outs: set[str], erro
             if re.search(r"--gates-mode\s+report\b", args) and out not in report_outs:
                 errors.append(
                     f"pr-smoke: the {job_name} step writing {out} runs --gates-mode report, but {MEASUREMENT.relative_to(ROOT)} does not mark it report"
+                )
+            listed = (report_only or {}).get(out)
+            passed_match = REPORT_ONLY_FLAG_RE.search(args)
+            passed = passed_match.group(1).split(",") if passed_match else None
+            if listed is not None and passed != listed:
+                errors.append(
+                    f"pr-smoke: the {job_name} step writing {out} must pass --gates-report-only {','.join(listed)}, "
+                    f"the report-only checks {MEASUREMENT.relative_to(ROOT)} records for it"
+                )
+            elif listed is None and passed is not None:
+                errors.append(
+                    f"pr-smoke: the {job_name} step writing {out} passes --gates-report-only, but {MEASUREMENT.relative_to(ROOT)} records no report-only checks for it"
                 )
 
 
@@ -1462,6 +1863,7 @@ def check_absolute_gates(pr: dict | None, nightly: dict | None, errors: list[str
     """D-06, O-1, O-2: every CI tier carries the absolute gates; a tier runs report-only solely because the measurement says so."""
     try:
         report_outs = report_only_outs(measurement_path)
+        report_only = report_only_checks_by_out(measurement_path)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         errors.append(f"absolute gates: cannot read {measurement_path}: {exc}")
         return
@@ -1469,7 +1871,7 @@ def check_absolute_gates(pr: dict | None, nightly: dict | None, errors: list[str
         jobs = pr.get("jobs") or {}
         for name in ("eval-smoke", "gate-negative-control"):
             if name in jobs:
-                check_smoke_gate_flags(name, jobs[name], report_outs, errors)
+                check_smoke_gate_flags(name, jobs[name], report_outs, errors, report_only)
         check_prompt_control(jobs.get("gate-negative-control"), errors)
         check_manifest_verify(jobs.get("python"), errors)
     if nightly is not None:

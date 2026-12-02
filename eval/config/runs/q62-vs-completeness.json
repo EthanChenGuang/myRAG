@@ -1,0 +1,14 @@
+{
+  "name": "q62-vs-completeness",
+  "env": {
+    "RAG_PIPELINE": "v2",
+    "RAG_QUERY_LAYER": "true",
+    "RAG_VERSION_SCOPE": "true",
+    "RAG_LEXICAL_SEARCH": "true",
+    "RAG_SCOPE_TAGS": "true",
+    "RAG_QUERY_DECOMPOSE": "true",
+    "RAG_QUERY_DECOMPOSE_COMPLETENESS": "true",
+    "RAG_QUERY_SUBQ_FILTERS": "false"
+  },
+  "overrides": null
+}

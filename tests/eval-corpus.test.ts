@@ -12,7 +12,8 @@ const CORPUS_DIR = path.join(REPO_ROOT, 'eval/fixtures/corpus');
 const TRACER_ITEM_ID = 'en-general-001';
 const OTHER_USER_ID = '00000000-0000-4000-8000-0000000000f2';
 const LANGUAGES = ['zh', 'en', 'it'] as const;
-const TIMEOUT_MS = 120_000;
+// Train 38: the multi-tenant tracer build took 122 s on CI with the 05.2.1-12 corpus documents.
+const TIMEOUT_MS = 240_000;
 
 interface GoldenLine {
   id: string;
@@ -20,6 +21,7 @@ interface GoldenLine {
   category: string;
   answerable: boolean;
   gold_evidence: { document: string }[];
+  tags?: string[];
 }
 
 interface Trace {
@@ -81,8 +83,9 @@ describe('fixture corpus loaders', () => {
     expect(dump.status, dump.stderr).toBe(0);
     const python = JSON.parse(dump.stdout) as DumpDocument[];
 
-    // 37 documents plus the 109 Phase 4.2 documents of plan 04.2-37 (90 of them generated from three templates) and the six 05.3-15 documents.
-    expect(loaded.documents).toHaveLength(37 + 109 + 6);
+    // 37 documents plus the 109 Phase 4.2 documents of plan 04.2-37 (90 of them generated from three templates), the six 05.3-15
+    // documents and the six 05.2.1-12 documents.
+    expect(loaded.documents).toHaveLength(37 + 109 + 6 + 6);
     const fromTs = loaded.documents.map((doc) => ({
       relpath: doc.relpath,
       filename: doc.filename,
@@ -116,7 +119,12 @@ describe('full fixture set through the in-process harness', () => {
     expect(single.edgeErrors).toBe(0);
     expect(single.manifest.edge_errors).toBe(0);
     expect(traces).toHaveLength(golden.length);
-    expect(traces.map((trace) => trace.item_id)).toEqual(golden.map((item) => item.id));
+    // The harness runs the main-tenant items in golden order, then each isolated tenant's items in golden order (run-eval.mts).
+    const { partitionIngestModeItems } = await import('../eval/harness/ingest-mode.mts');
+    const routed = partitionIngestModeItems(golden);
+    const order = [...routed.main, ...routed.tableSplit, ...routed.q62, ...routed.dominantLanguage, ...routed.q62Compare].map((item) => item.id);
+    expect(order).toHaveLength(golden.length);
+    expect(traces.map((trace) => trace.item_id)).toEqual(order);
   }, TIMEOUT_MS);
 
   test.each(LANGUAGES)('%s: some answerable item keeps its gold document in the top 10 and some out-of-domain item is refused', (language) => {
@@ -132,7 +140,10 @@ describe('full fixture set through the in-process harness', () => {
     });
     expect(hits.length, `${language} answerable items with a gold document in kept ranks 1-10`).toBeGreaterThan(0);
 
-    const outOfDomain = inLanguage.filter((item) => item.category === 'no_answer' && /-no-answer-00[34]$/.test(item.id));
+    // 06.2-46: the dominant-language tenant's <lang>-dom-no-answer-NNN items are not the main corpus's out-of-domain pair.
+    const outOfDomain = inLanguage.filter(
+      (item) => item.category === 'no_answer' && /^[a-z]{2}-no-answer-00[34]$/.test(item.id),
+    );
     expect(outOfDomain).toHaveLength(2);
     const refused = outOfDomain.filter((item) => byId.get(item.id)?.refused === true);
     expect(refused.length, `${language} refused out-of-domain items`).toBeGreaterThan(0);
@@ -154,19 +165,31 @@ describe('multi-tenant retrieval', () => {
     const tracerGolden = path.join(dir, 'tracer.jsonl');
     fs.writeFileSync(tracerGolden, `${tracerLine}\n`);
 
-    const runFresh = async (outName: string, requestOptions?: { user_id: string }) => {
-      vi.resetModules();
-      const { runEval } = await import('../eval/harness/run-eval.mts');
-      return runEval({
+    // One multi-tenant fixture build serves both requests; the session allows the other user's scope so its request is answered.
+    vi.resetModules();
+    const { prepareInProcessEval, runEval } = await import('../eval/harness/run-eval.mts');
+    const session = await prepareInProcessEval({
+      corpusDir: CORPUS_DIR,
+      deploymentMode: 'multi-tenant',
+      allowedScopes: [`user:${OTHER_USER_ID}`],
+    });
+    const runOn = (outName: string, requestOptions?: { user_id: string }) =>
+      runEval({
         goldenPath: tracerGolden,
         corpusDir: CORPUS_DIR,
         outDir: path.join(dir, outName),
         deploymentMode: 'multi-tenant',
+        retainInProcess: session,
         ...(requestOptions ? { requestOptions } : {}),
       });
-    };
-    const own = await runFresh('own');
-    const other = await runFresh('other', { user_id: OTHER_USER_ID });
+    let own: RunEvalResult;
+    let other: RunEvalResult;
+    try {
+      own = await runOn('own');
+      other = await runOn('other', { user_id: OTHER_USER_ID });
+    } finally {
+      await session.close();
+    }
 
     expect(own.edgeErrors).toBe(0);
     expect(other.edgeErrors).toBe(0);

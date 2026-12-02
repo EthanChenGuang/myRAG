@@ -1,21 +1,26 @@
 {
   "decisions": [
     {
+      "below_min_n": [
+        "category:duplicate_flood:recall_at_5 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.9167 vs threshold 0.9800, reference 1.0000, against v2-default",
+        "category:duplicate_flood:recall_at_10 below_min_n (n=6 < min_gate_n=10, reported, not gated): 0.9167 vs threshold 0.9800, reference 1.0000, against v2-default"
+      ],
       "decision": "D-10",
       "name": "stem_it",
       "numbers": {
         "band": 0.02,
         "dropped_slices": 0,
-        "gain": 0.0,
-        "on": 0.7720588235294118,
-        "reference": 0.7720588235294118
+        "gain": -0.0060975609756097615,
+        "on": 0.7560975609756098,
+        "reference": 0.7621951219512195
       },
       "outcome": "keep_off",
       "reasons": [
-        "language:it recall_at_10 gain 0.0000 does not exceed the noise band 0.0200"
+        "language:it recall_at_10 gain -0.0061 does not exceed the noise band 0.0200"
       ]
     },
     {
+      "below_min_n": [],
       "decision": "D-23, D-24",
       "name": "refusal_mode_cells",
       "numbers": {
@@ -37,6 +42,7 @@
   ],
   "gates": [
     {
+      "below_min_n": [],
       "decision": "D-37",
       "name": "off_identity",
       "numbers": {
@@ -54,9 +60,11 @@
       ]
     },
     {
+      "below_min_n": [],
       "decision": "D-22",
       "name": "diversity",
       "numbers": {
+        "redundancy_measure_version": 2,
         "v2-diversity-collapse.intent_coverage": 1.0,
         "v2-diversity-collapse.items": 6,
         "v2-diversity-collapse.max_redundancy_over_limit": 0.0,
@@ -64,8 +72,10 @@
         "v2-diversity-mmr.items": 6,
         "v2-diversity-mmr.max_redundancy_over_limit": 0.0
       },
-      "offenders": [],
-      "passed": true,
+      "offenders": [
+        "v2-diversity-mmr: category:colloquial:mrr dropped beyond the noise band (0.3344 < 0.3352, v2-default 0.3552)"
+      ],
+      "passed": false,
       "runs": [
         "v2-diversity-collapse",
         "v2-diversity-mmr",
@@ -73,16 +83,17 @@
       ]
     },
     {
+      "below_min_n": [],
       "decision": "D-32",
       "name": "identifier",
       "numbers": {
-        "descriptive.mrr": 0.6110275689223058,
-        "descriptive.mrr.reference": 0.6110275689223058,
-        "descriptive.recall_at_10": 0.7180451127819549,
-        "descriptive.recall_at_10.reference": 0.7180451127819549,
-        "descriptive.recall_at_5": 0.7030075187969925,
-        "descriptive.recall_at_5.reference": 0.7030075187969925,
-        "descriptive_items": 159,
+        "descriptive.mrr": 0.618943533697632,
+        "descriptive.mrr.reference": 0.618943533697632,
+        "descriptive.recall_at_10": 0.7076502732240437,
+        "descriptive.recall_at_10.reference": 0.7076502732240437,
+        "descriptive.recall_at_5": 0.6967213114754098,
+        "descriptive.recall_at_5.reference": 0.6967213114754098,
+        "descriptive_items": 220,
         "identifier_precision": 1.0,
         "identifier_precision_n": 12,
         "items": 12,
@@ -97,7 +108,8 @@
       ]
     },
     {
-      "decision": "ROADMAP-4.2-SC3",
+      "below_min_n": [],
+      "decision": "ROADMAP-4.2-SC5",
       "name": "table",
       "numbers": {
         "items": 3,
@@ -111,7 +123,8 @@
       ]
     },
     {
-      "decision": "ROADMAP-4.2-SC5",
+      "below_min_n": [],
+      "decision": "ROADMAP-4.2-SC3",
       "name": "versions",
       "numbers": {
         "items": 3,
@@ -125,6 +138,7 @@
       ]
     },
     {
+      "below_min_n": [],
       "decision": "D-09",
       "name": "dictionary",
       "numbers": {},
@@ -141,7 +155,7 @@
   "notes": [
     "Fixture corpus only: every gate, threshold and rule here was committed before any gated run (D-37, pre-registration). Reference runs are single fixture runs, so the noise band against a reference is the noise floor (spread 0), as in phase_compare."
   ],
-  "passed": true,
+  "passed": false,
   "phase": "04.2",
   "report_only": [
     {
@@ -168,23 +182,31 @@
       "fixture_mode": "prechunked",
       "name": "off-prechunked",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 51,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 51,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 199,
-          "value": 0.24623115577889448
+          "n": 240,
+          "value": 0.2375
         },
-        "false_refusal_upper_95": 0.30164029338037646,
+        "false_refusal_upper_95": 0.28707067737130093,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -194,35 +216,43 @@
           "value": 0.4444444444444444
         },
         "k_zero": {
-          "n": 199,
-          "value": 48.0
+          "n": 240,
+          "value": 56.0
         },
         "mrr": {
-          "n": 199,
-          "value": 0.6398659966499162
+          "n": 240,
+          "value": 0.6496527777777777
         },
         "ndcg_at_context_k": {
-          "n": 199,
-          "value": 0.6465952669763657
+          "n": 240,
+          "value": 0.6577708091396379
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 199,
-          "value": 0.6708542713567839
+          "n": 240,
+          "value": 0.6854166666666667
         },
         "recall_at_5": {
-          "n": 199,
-          "value": 0.6708542713567839
+          "n": 240,
+          "value": 0.6854166666666667
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
         },
         "topk_redundancy": {
-          "n": 178,
-          "value": 0.6276123595505618
+          "n": 211,
+          "value": 0.5786255924170616
         }
       },
-      "run_config_hash": "44165cead4b3354b2becc44ff2b530b0c1f2c5929138e32f6106469fe6f05c1d"
+      "run_config_hash": "de2f6d652ba629c249ee474d560c50d96cfdc8da49153f3c68aaa70a975267d8"
     },
     {
       "env": {
@@ -238,53 +268,81 @@
       "fixture_mode": "ingest",
       "name": "off-ingest",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 53,
+          "n": 65,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 53,
+          "n": 65,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 233,
-          "value": 0.1459227467811159
+          "n": 332,
+          "value": 0.1927710843373494
         },
-        "false_refusal_upper_95": 0.18948250540648431,
+        "false_refusal_upper_95": 0.23188729271683578,
         "intent_coverage": {
           "n": 9,
           "value": 0.4444444444444444
         },
         "k_zero": {
-          "n": 233,
-          "value": 33.0
+          "n": 332,
+          "value": 63.0
         },
         "mrr": {
-          "n": 233,
-          "value": 0.6924177396280401
+          "n": 332,
+          "value": 0.6523463985813384
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
         },
         "ndcg_at_context_k": {
-          "n": 233,
-          "value": 0.7071595019576975
+          "n": 332,
+          "value": 0.6676212342158977
         },
         "recall_at_10": {
-          "n": 233,
-          "value": 0.778969957081545
+          "n": 332,
+          "value": 0.7259036144578314
         },
         "recall_at_5": {
-          "n": 233,
-          "value": 0.7703862660944206
+          "n": 332,
+          "value": 0.7198795180722891
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
         },
         "topk_redundancy": {
-          "n": 233,
-          "value": 0.5322532188841201
+          "n": 302,
+          "value": 0.468585801615603
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
         }
       },
-      "run_config_hash": "a48430c9ab66e0d32ece3b5481d0862a79950fa9f0e9212b1201ab3d5e772182"
+      "run_config_hash": "51825c3f75a68a3d0ef4a39f4ea6ec8f5bca3c152c1bb0dab78fa834764b5c0d"
     },
     {
       "env": {
@@ -298,23 +356,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-default",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 51,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 51,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 199,
-          "value": 0.24623115577889448
+          "n": 240,
+          "value": 0.2375
         },
-        "false_refusal_upper_95": 0.30164029338037646,
+        "false_refusal_upper_95": 0.28707067737130093,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -324,35 +390,43 @@
           "value": 0.6666666666666666
         },
         "k_zero": {
-          "n": 199,
-          "value": 48.0
+          "n": 240,
+          "value": 56.0
         },
         "mrr": {
-          "n": 199,
-          "value": 0.6370184254606365
+          "n": 240,
+          "value": 0.6454563492063492
         },
         "ndcg_at_context_k": {
-          "n": 199,
-          "value": 0.650609495064458
+          "n": 240,
+          "value": 0.6595704405036612
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 199,
-          "value": 0.7211055276381909
+          "n": 240,
+          "value": 0.7270833333333333
         },
         "recall_at_5": {
-          "n": 199,
-          "value": 0.7110552763819096
+          "n": 240,
+          "value": 0.7145833333333333
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
         },
         "topk_redundancy": {
-          "n": 178,
-          "value": 0.12640449438202248
+          "n": 211,
+          "value": 0.12777025502143985
         }
       },
-      "run_config_hash": "5db73f8fe8d5adb486b32b07e280ca5d82504712d7958998a3d3970242d9cde2"
+      "run_config_hash": "97b38e1e65bab3798820bbdfc3a75eaf9f5c5080eb3ea28881878f5268dde66b"
     },
     {
       "env": {
@@ -374,23 +448,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-default-phase42-off",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 51,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 51,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 199,
-          "value": 0.24623115577889448
+          "n": 240,
+          "value": 0.2375
         },
-        "false_refusal_upper_95": 0.30164029338037646,
+        "false_refusal_upper_95": 0.28707067737130093,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -400,35 +482,43 @@
           "value": 0.6666666666666666
         },
         "k_zero": {
-          "n": 199,
-          "value": 48.0
+          "n": 240,
+          "value": 56.0
         },
         "mrr": {
-          "n": 199,
-          "value": 0.6370184254606365
+          "n": 240,
+          "value": 0.6454563492063492
         },
         "ndcg_at_context_k": {
-          "n": 199,
-          "value": 0.650609495064458
+          "n": 240,
+          "value": 0.6595704405036612
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 199,
-          "value": 0.7211055276381909
+          "n": 240,
+          "value": 0.7270833333333333
         },
         "recall_at_5": {
-          "n": 199,
-          "value": 0.7110552763819096
+          "n": 240,
+          "value": 0.7145833333333333
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
         },
         "topk_redundancy": {
-          "n": 178,
-          "value": 0.12640449438202248
+          "n": 211,
+          "value": 0.12777025502143985
         }
       },
-      "run_config_hash": "d3c0e87071dd5c87e469ef228d969a24d47c8478ac54bc5bced1281d5e7e1277"
+      "run_config_hash": "77bc577114c8b6fc1b665eecc5e0e7e379d30702e3162bccb157a1154745d04b"
     },
     {
       "env": {
@@ -444,23 +534,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-diversity-collapse",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 51,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 51,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 199,
-          "value": 0.24623115577889448
+          "n": 240,
+          "value": 0.2375
         },
-        "false_refusal_upper_95": 0.30164029338037646,
+        "false_refusal_upper_95": 0.28707067737130093,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -470,35 +568,43 @@
           "value": 0.6666666666666666
         },
         "k_zero": {
-          "n": 199,
-          "value": 48.0
+          "n": 240,
+          "value": 56.0
         },
         "mrr": {
-          "n": 199,
-          "value": 0.6370184254606365
+          "n": 240,
+          "value": 0.6454563492063492
         },
         "ndcg_at_context_k": {
-          "n": 199,
-          "value": 0.650609495064458
+          "n": 240,
+          "value": 0.6595704405036612
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 199,
-          "value": 0.7211055276381909
+          "n": 240,
+          "value": 0.7270833333333333
         },
         "recall_at_5": {
-          "n": 199,
-          "value": 0.7110552763819096
+          "n": 240,
+          "value": 0.7145833333333333
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
         },
         "topk_redundancy": {
-          "n": 178,
-          "value": 0.1272605671482076
+          "n": 211,
+          "value": 0.12849243962988038
         }
       },
-      "run_config_hash": "2903b4e3b17fa4d343d121c27f6b4b98bf0c860fe5e07905971e531fc63a3b68"
+      "run_config_hash": "430384e34501303ef7f8e4fed6e6a3c453301cbc57e9621c877b97ef61288270"
     },
     {
       "env": {
@@ -514,23 +620,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-diversity-mmr",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 51,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 51,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 199,
-          "value": 0.24623115577889448
+          "n": 240,
+          "value": 0.2375
         },
-        "false_refusal_upper_95": 0.30164029338037646,
+        "false_refusal_upper_95": 0.28707067737130093,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -540,35 +654,43 @@
           "value": 0.6666666666666666
         },
         "k_zero": {
-          "n": 199,
-          "value": 48.0
+          "n": 240,
+          "value": 56.0
         },
         "mrr": {
-          "n": 199,
-          "value": 0.6358518784398182
+          "n": 240,
+          "value": 0.6441319444444444
         },
         "ndcg_at_context_k": {
-          "n": 199,
-          "value": 0.6508285632814862
+          "n": 240,
+          "value": 0.6585325974054779
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 199,
-          "value": 0.7261306532663316
+          "n": 240,
+          "value": 0.7270833333333333
         },
         "recall_at_5": {
-          "n": 199,
-          "value": 0.7160804020100503
+          "n": 240,
+          "value": 0.71875
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
         },
         "topk_redundancy": {
-          "n": 178,
-          "value": 0.1272605671482076
+          "n": 211,
+          "value": 0.12805235838411194
         }
       },
-      "run_config_hash": "9e2ad503708b3067e6e25d088d7fb1ab96a443815923d54bcad0bfaef74de982"
+      "run_config_hash": "513a0a947a465b8ab71726983a9a28803f025dd2841df2c90b99a045e5f19883"
     },
     {
       "env": {
@@ -584,23 +706,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-identifier-on",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 51,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 51,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 199,
-          "value": 0.16080402010050251
+          "n": 240,
+          "value": 0.16666666666666666
         },
-        "false_refusal_upper_95": 0.20990377199681784,
+        "false_refusal_upper_95": 0.2113636568084912,
         "identifier_precision": {
           "n": 12,
           "value": 1.0
@@ -610,35 +740,43 @@
           "value": 0.6666666666666666
         },
         "k_zero": {
-          "n": 199,
-          "value": 31.0
+          "n": 240,
+          "value": 39.0
         },
         "mrr": {
-          "n": 199,
-          "value": 0.7107202680067002
+          "n": 240,
+          "value": 0.7019444444444445
         },
         "ndcg_at_context_k": {
-          "n": 199,
-          "value": 0.7255829663667102
+          "n": 240,
+          "value": 0.7192517907118013
         },
         "near_miss_leakage": {
           "n": 12,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 199,
-          "value": 0.8015075376884422
+          "n": 240,
+          "value": 0.7979166666666667
         },
         "recall_at_5": {
-          "n": 199,
-          "value": 0.7914572864321608
+          "n": 240,
+          "value": 0.7895833333333333
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
         },
         "topk_redundancy": {
-          "n": 192,
-          "value": 0.32621527777777776
+          "n": 225,
+          "value": 0.14126455026455026
         }
       },
-      "run_config_hash": "687faee5713643985180a883e578ae1d6c4361c1efe880ad7b488ba14c98fc14"
+      "run_config_hash": "91fa083e546e9204766eda649bf6e1afdc5a78b8d4921b9b87a6c1c01100edc2"
     },
     {
       "env": {
@@ -653,23 +791,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-table-lookup-on",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 51,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 51,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 199,
-          "value": 0.24623115577889448
+          "n": 240,
+          "value": 0.2375
         },
-        "false_refusal_upper_95": 0.30164029338037646,
+        "false_refusal_upper_95": 0.28707067737130093,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -679,35 +825,43 @@
           "value": 0.6666666666666666
         },
         "k_zero": {
-          "n": 199,
-          "value": 48.0
+          "n": 240,
+          "value": 56.0
         },
         "mrr": {
-          "n": 199,
-          "value": 0.6370184254606365
+          "n": 240,
+          "value": 0.6454563492063492
         },
         "ndcg_at_context_k": {
-          "n": 199,
-          "value": 0.650609495064458
+          "n": 240,
+          "value": 0.6595704405036612
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 199,
-          "value": 0.7211055276381909
+          "n": 240,
+          "value": 0.7270833333333333
         },
         "recall_at_5": {
-          "n": 199,
-          "value": 0.7110552763819096
+          "n": 240,
+          "value": 0.7145833333333333
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
         },
         "topk_redundancy": {
-          "n": 178,
-          "value": 0.12640449438202248
+          "n": 211,
+          "value": 0.12777025502143985
         }
       },
-      "run_config_hash": "c24c3113c85ee081687a7eed5addc51a3db116d2369fc0553ba48b2bec7487ab"
+      "run_config_hash": "80142403b02b9095863c7a77966149a2f092b91eb2b769c1f0807a3dcaeef3ac"
     },
     {
       "env": {
@@ -722,23 +876,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-version-scope-on",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 51,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 51,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 199,
-          "value": 0.24623115577889448
+          "n": 240,
+          "value": 0.2375
         },
-        "false_refusal_upper_95": 0.30164029338037646,
+        "false_refusal_upper_95": 0.28707067737130093,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -748,35 +910,43 @@
           "value": 1.0
         },
         "k_zero": {
-          "n": 199,
-          "value": 48.0
+          "n": 240,
+          "value": 56.0
         },
         "mrr": {
-          "n": 199,
-          "value": 0.6370184254606365
+          "n": 240,
+          "value": 0.6454563492063492
         },
         "ndcg_at_context_k": {
-          "n": 199,
-          "value": 0.6564414469323153
+          "n": 240,
+          "value": 0.664406100594093
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 199,
-          "value": 0.7286432160804021
+          "n": 240,
+          "value": 0.7333333333333333
         },
         "recall_at_5": {
-          "n": 199,
-          "value": 0.7185929648241206
+          "n": 240,
+          "value": 0.7208333333333333
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
         },
         "topk_redundancy": {
-          "n": 178,
-          "value": 0.12640449438202248
+          "n": 211,
+          "value": 0.1276122771383435
         }
       },
-      "run_config_hash": "c864ed9e5b740a3780baf1d755d0c29dd119c2fa85d9431393bc7d3818699530"
+      "run_config_hash": "6647308da5c6a732dfef31b5a8d3a20bb78a6abc5aadee22c09f05cfd9b18325"
     },
     {
       "env": {
@@ -791,23 +961,31 @@
       "fixture_mode": "prechunked",
       "name": "v2-lexical-dict-on",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 51,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 51,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 199,
-          "value": 0.24623115577889448
+          "n": 240,
+          "value": 0.2375
         },
-        "false_refusal_upper_95": 0.30164029338037646,
+        "false_refusal_upper_95": 0.28707067737130093,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
@@ -817,35 +995,43 @@
           "value": 0.6666666666666666
         },
         "k_zero": {
-          "n": 199,
-          "value": 48.0
+          "n": 240,
+          "value": 56.0
         },
         "mrr": {
-          "n": 199,
-          "value": 0.6397822445561139
+          "n": 240,
+          "value": 0.6477480158730159
         },
         "ndcg_at_context_k": {
-          "n": 199,
-          "value": 0.6526843392718318
+          "n": 240,
+          "value": 0.661290832158942
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 199,
-          "value": 0.7211055276381909
+          "n": 240,
+          "value": 0.7270833333333333
         },
         "recall_at_5": {
-          "n": 199,
-          "value": 0.7110552763819096
+          "n": 240,
+          "value": 0.7145833333333333
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
         },
         "topk_redundancy": {
-          "n": 178,
-          "value": 0.12640449438202248
+          "n": 211,
+          "value": 0.12777025502143985
         }
       },
-      "run_config_hash": "e4a92e5ec75c0305e8579af971599615dd27f6a929455796c252353d27c62d9e"
+      "run_config_hash": "64a57e572d052aef2c074d45cda096447ba07ba91d6a931e7861a8b82db72e0a"
     },
     {
       "env": {
@@ -860,61 +1046,77 @@
       "fixture_mode": "prechunked",
       "name": "v2-lexical-stem-it-on",
       "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 2,
+          "value": 1.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 2,
+          "value": 1.0
+        },
         "conversational_rate": {
           "n": 3,
           "value": 0.0
         },
         "correct_refusal_rate": {
-          "n": 48,
+          "n": 51,
           "value": 1.0
         },
         "false_answer_rate": {
-          "n": 48,
+          "n": 51,
           "value": 0.0
         },
         "false_refusal_rate": {
-          "n": 199,
-          "value": 0.24623115577889448
+          "n": 240,
+          "value": 0.2375
         },
-        "false_refusal_upper_95": 0.30164029338037646,
+        "false_refusal_upper_95": 0.28707067737130093,
         "identifier_precision": {
           "n": 1,
           "value": 0.0
         },
         "intent_coverage": {
           "n": 9,
-          "value": 0.6666666666666666
+          "value": 0.5555555555555556
         },
         "k_zero": {
-          "n": 199,
-          "value": 48.0
+          "n": 240,
+          "value": 56.0
         },
         "mrr": {
-          "n": 199,
-          "value": 0.6395309882747069
+          "n": 240,
+          "value": 0.6475396825396825
         },
         "ndcg_at_context_k": {
-          "n": 199,
-          "value": 0.6519256791135707
+          "n": 240,
+          "value": 0.6593843864594559
         },
         "near_miss_leakage": {
           "n": 1,
           "value": 0.0
         },
         "recall_at_10": {
-          "n": 199,
-          "value": 0.7211055276381909
+          "n": 240,
+          "value": 0.725
         },
         "recall_at_5": {
-          "n": 199,
-          "value": 0.7110552763819096
+          "n": 240,
+          "value": 0.7125
+        },
+        "subq_coverage_at_10": {
+          "n": 4,
+          "value": 1.0
+        },
+        "subq_coverage_at_5": {
+          "n": 4,
+          "value": 1.0
         },
         "topk_redundancy": {
-          "n": 178,
-          "value": 0.12640449438202248
+          "n": 211,
+          "value": 0.12785488603024148
         }
       },
-      "run_config_hash": "045679f1f4d9dafec93595d5fcfc8a9b348a464b39999bb97a32bb8ef43ff99d"
+      "run_config_hash": "6a525a3401d961d8ada5ffedf09201e99ff4ffac0f62331721c4d8a8b1ca7693"
     }
   ],
   "schema_version": 1,

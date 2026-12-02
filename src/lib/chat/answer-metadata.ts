@@ -14,6 +14,8 @@ import {
   type RagTurnMetadata,
   type RefusalFeedbackRequest,
 } from '@/lib/rag-eval/contracts.generated';
+import { withLegacyChecksSentenceReasons, withLegacySentenceReasons } from '@/lib/answers/sentence-reason';
+import { citationQuoteAllowed } from '@/lib/citations/quote';
 
 export type { RagTurnMetadata };
 
@@ -58,8 +60,11 @@ export type StreamAnswerMetadata = AnswerTurnMetadata & {
   citations?: CitationRecord[];
   citationStrategy?: AnswerCitationStrategy;
   invalidCitations?: number;
+  /** H4 (04.3 review): ids only, written while access groups are on; the share check reads it from the stored message. */
+  usedDocumentIds?: string[];
 };
 
+const UsedDocumentIdsSchema = z.array(z.string().uuid()).max(200);
 const AnswerIdSchema = z.string().uuid();
 const StrategySchema = CitationRecordSchema.shape.strategy;
 const InvalidCountSchema = z.number().int().gte(0);
@@ -98,7 +103,7 @@ function validEntries<T>(value: unknown, schema: z.ZodType<T, z.ZodTypeDef, unkn
 
 function pickTurnFields(source: Record<string, unknown>): AnswerTurnMetadata {
   const picked: AnswerTurnMetadata = {};
-  const sentences = validEntries(source.sentences, AnswerSentenceSchema);
+  const sentences = validEntries(withLegacySentenceReasons(source.sentences), AnswerSentenceSchema);
   if (sentences) picked.sentences = sentences;
   const notices = validEntries(source.notices, AnswerNoticeSchema);
   if (notices) picked.notices = notices;
@@ -114,7 +119,7 @@ function pickCitationFields(source: Record<string, unknown>): Omit<StreamAnswerM
   const picked: Omit<StreamAnswerMetadata, 'ragTraceId'> = {};
   const answerId = AnswerIdSchema.safeParse(source.answerId);
   if (answerId.success) picked.answerId = answerId.data;
-  const citations = validEntries(source.citations, CitationRecordSchema);
+  const citations = validEntries(source.citations, CitationRecordSchema)?.filter(citationQuoteAllowed);
   if (citations) picked.citations = citations;
   const strategy = StrategySchema.safeParse(source.citationStrategy);
   if (strategy.success) picked.citationStrategy = strategy.data;
@@ -128,7 +133,7 @@ export function pickAnswerMetadata(metadata: unknown): AnswerMessageMetadata {
   const source = asRecord(metadata);
   if (!source) return {};
   const picked: AnswerMessageMetadata = { ...pickCitationFields(source), ...pickTurnFields(source) };
-  const checks = ChecksSchema.safeParse(source.checks);
+  const checks = ChecksSchema.safeParse(withLegacyChecksSentenceReasons(source.checks));
   if (checks.success) picked.checks = checks.data;
   const textsSource = TextsSourceSchema.safeParse(source.textsSource);
   if (textsSource.success) picked.textsSource = textsSource.data;
@@ -148,6 +153,8 @@ export function extractStreamAnswerMetadata(metadata: unknown, previous: StreamA
   if (source.refusal === true) next.refusal = true;
   const rag = pickRagTurnMetadata(source.rag);
   if (rag) next.rag = rag;
+  const usedDocumentIds = UsedDocumentIdsSchema.safeParse(source.usedDocumentIds);
+  if (usedDocumentIds.success) next.usedDocumentIds = usedDocumentIds.data;
   return { ...next, ...pickCitationFields(source), ...pickTurnFields(source) };
 }
 

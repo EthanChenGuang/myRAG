@@ -2,7 +2,7 @@ import type { ExtractedURL } from '@/lib/url-extractor';
 import type { QueryClassification } from '@/lib/query-classifier';
 import type { QueryPlan, RagTrace, ScopeGateResult } from '@/lib/rag-eval/contracts.generated';
 import type { QueryParamsOverrides } from './query/query-params';
-import type { BackendId, RetrievalFilterInput, RetrievalFilters } from './backend/types';
+import type { BackendId, RetrievalFilterInput, RetrievalFilters, VersionScope } from './backend/types';
 import type { VoiceResults } from './context/voice';
 import type { QueryFramework, QueryTransformSwitches, SemanticCacheBackend, StageName, StageTimeouts } from './config';
 import type { TemporalQueryContext } from './query/temporal-query-detector';
@@ -31,6 +31,8 @@ export interface RetrievalBackendSelection {
   fallbackReason: BackendFallbackReason | null;
   tenantValidationDropped: number;
   degraded: boolean;
+  /** RET-05: set only when every search call of the request was served by the external backend; its re-validation is the recheck. */
+  sourceRecheck?: { checked: number; dropped: number };
 }
 
 export interface Candidate {
@@ -50,6 +52,8 @@ export interface Candidate {
   language?: string | null;
   /** Query layer only: the dense similarity under the standalone variant's list (0 when that list missed the chunk). */
   standaloneSimilarity?: number;
+  /** Phase 6 D-06 revision 1, only while RAG_REFUSAL_FLOOR_TRANSLATED is effective: the value the refusal floor read. */
+  floorSimilarity?: number;
 }
 
 export type StageRunStatus = 'ok' | 'skipped' | 'disabled' | 'degraded' | 'error' | 'timeout' | 'aborted';
@@ -233,6 +237,8 @@ export interface QueryVariant {
   filters?: RetrievalFilters;
   /** Phase 6.2 D-05: whether filters narrowed this variant's search. */
   filterApplied?: boolean;
+  /** Phase 6.2 P-35: a sub-question's narrowed version scope; the search stage applies it to this variant only, under RAG_VERSION_SCOPE. */
+  versionScope?: VersionScope;
 }
 
 export interface RetrievalOverrides {
@@ -240,7 +246,7 @@ export interface RetrievalOverrides {
   rerankInputCap?: number;
   finalTopK?: number;
   rrfK?: number;
-  legWeights?: { dense?: number; lexical?: number; exactId?: number };
+  legWeights?: { dense?: number; lexical?: number; exactId?: number; domain?: number };
   reranker?: RerankProviderId | 'none';
   rerankModel?: string;
   rerankTier?: 'fast' | 'quality';
@@ -259,6 +265,10 @@ export interface RetrievalOverrides {
   backend?: BackendId;
   /** Eval only: the structured table leg's parameters (TableLookupParams). */
   tableLookup?: { min_cells?: number; limit?: number; weight?: number };
+  /** Eval only: the result-diversity parameters (DiversityParams). */
+  diversity?: { mmr_lambda?: number; mmr_window_factor?: number };
+  /** Eval only: the duplicate-cluster threshold (DupClusterParams). */
+  dupCluster?: { threshold?: number; by_profile?: Record<string, { threshold: number; source: 'fixture' | 'live' }> };
 }
 
 export type { QueryParamsOverrides } from './query/query-params';
@@ -293,6 +303,12 @@ export interface RetrievalCacheContext {
   webSearch: boolean;
   mcpTools: boolean;
   chatId: string | null;
+  /**
+   * 06.2 G2: true only when the entry point passes the GEN-13 decomposed-answer block to the prompt (RAG_DECOMPOSED_ANSWER effective).
+   * The cache stage then folds the block template into systemPromptHash for a plan of two or more sub-questions; absent or false
+   * leaves the key unchanged.
+   */
+  decomposedAnswer?: boolean;
 }
 
 export interface RunRetrievalInput {
@@ -305,6 +321,8 @@ export interface RunRetrievalInput {
   trace?: TraceCollector;
   stageOverrides?: StageOverrides;
   retrievalFilters?: RetrievalFilterInput;
+  /** Phase 6.2 P-35: the caller's retrievalFilters asked for versions current; a sub-question version proposal is then ignored. */
+  callerVersionsCurrent?: true;
   queryVariants?: QueryVariant[];
   /** When absent the context is rendered exactly as without citations. */
   citationLabeler?: CitationLabeler;
@@ -326,6 +344,8 @@ export interface RunRetrievalInput {
   previousStandaloneQuery?: string | null;
   /** Phase 6.2 D-17, D-22: the previous turn's resolved query language code. */
   previousTurnLanguage?: string | null;
+  /** Phase 6.2 D-16: set only by the eval route's voice entry; lets the harness-installed fixture floor apply to that voice call. */
+  evalEntry?: true;
 }
 
 export type LogOutcomeValue = 'answered' | 'refused_no_context' | 'kb_unavailable' | 'degraded_answer' | 'unknown';
@@ -397,6 +417,11 @@ export interface RetrievalResult {
   status: RetrievalStatus;
   reason: string;
   candidates: Candidate[];
+  /**
+   * Eval only (04.4-25): the voice branch's reranked final list, built only for the eval route's voice entry (`evalEntry`);
+   * absent everywhere else, so `candidates` stays [] for voice and no other reader sees it.
+   */
+  voiceRankCandidates?: Candidate[];
   context: string;
   usedDocuments: UsedDocument[];
   sourceImages: SourceImage[];
@@ -443,6 +468,14 @@ export interface RetrievalResult {
   searchesCounted?: number;
   /** Phase 6.2 D-21: absent while RAG_SPECULATIVE_RETRIEVAL is off. */
   speculative?: SpeculativeTrace;
+  /** D-46: set only when a source recheck completed; the trace's stale_index_drop is its dropped count. */
+  sourceRecheck?: { checked: number; dropped: number };
+  /**
+   * D-25, A-06: server-side only. The access_groups of each document the result used, read in one batched query while
+   * RAG_DOC_ACCESS_GROUPS is on (the scope's mode is not off); absent while off or when the read failed. Set as a non-enumerable
+   * property, so neither JSON serialisation nor a spread copy carries it: read it from the object runRetrieval returned.
+   */
+  readonly accessLabels?: ReadonlyMap<string, readonly string[]>;
 }
 
 /** D-31: counts only, never an identifier. */

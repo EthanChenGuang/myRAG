@@ -12,6 +12,7 @@ COMMANDS: dict[str, str] = {
     "filter": "rag_eval.finetune.filters:main",
     "import-mined": "rag_eval.finetune.mined:main",
     "mine": "rag_eval.finetune.miner:main",
+    "denoise": "rag_eval.finetune.denoise:main",
     "kit": "rag_eval.finetune.kit:main",
     "train": "rag_eval.finetune.train:main",
     "evaluate": "rag_eval.finetune.evaluate:main",

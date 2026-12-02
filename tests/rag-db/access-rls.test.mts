@@ -20,13 +20,14 @@ const OUTSIDER = id('9631', 4);
 const OTHER_ADMIN = id('9631', 5);
 const ORG = id('9632', 1);
 const OTHER_ORG = id('9632', 2);
+const OWN_ORG = id('9632', 3);
 
 const DOC_ALL = id('9633', 1);
 const DOC_A = id('9633', 2);
 const DOC_B = id('9633', 3);
 const DOC_OTHER = id('9633', 4);
 
-const RLS_FILE = /\/0926_access_rls(\.(single|multi)-tenant)?\.sql$/;
+const RLS_FILE = /\/(0926_access_rls(\.(single|multi)-tenant)?|0927_access_review_fixes\.(single|multi)-tenant)\.sql$/;
 
 async function rows<T = Row>(db: PGlite, sql: string, params: unknown[] = []): Promise<T[]> {
   return (await db.query<T>(sql, params)).rows;
@@ -154,9 +155,9 @@ for (const mode of ['single-tenant', 'multi-tenant'] as DeploymentMode[]) {
       await db?.close();
     });
 
-    test('the 0926 files exist for this mode', () => {
+    test('the 0926 and 0927 policy files exist for this mode', () => {
       const names = migrationFiles(mode).filter((file) => RLS_FILE.test(file));
-      assert.deepEqual(names.map((file) => file.split('/').pop()), ['0926_access_rls.sql', `0926_access_rls.${mode}.sql`]);
+      assert.deepEqual(names.map((file) => file.split('/').pop()), ['0926_access_rls.sql', `0926_access_rls.${mode}.sql`, `0927_access_review_fixes.${mode}.sql`]);
     });
 
     test('with enforcement off every caller reads exactly the rows it read before 0926', async () => {
@@ -208,6 +209,82 @@ for (const mode of ['single-tenant', 'multi-tenant'] as DeploymentMode[]) {
         }
       } finally {
         await setEnforced(db, false);
+      }
+    });
+
+    /** Runs the block in a transaction that is always rolled back, so the shared fixture rows stay as seeded. */
+    async function rolledBack(run: () => Promise<void>): Promise<void> {
+      await db.exec('BEGIN');
+      try {
+        await run();
+      } finally {
+        await db.exec('ROLLBACK');
+        await db.exec('RESET ROLE');
+      }
+    }
+
+    test('H2: an unfiltered client UPDATE or DELETE cannot touch a restricted row while enforcement is on', async () => {
+      await setEnforced(db, true);
+      try {
+        await rolledBack(async () => {
+          const before = (await rows(db, 'SELECT * FROM public.documents WHERE id = $1', [DOC_A]))[0];
+          await asRole(db, 'authenticated', OUTSIDER, async () => {
+            await db.query("UPDATE public.document_chunks SET content = content || ' tampered'");
+            await db.query("UPDATE public.documents SET content = content || ' tampered'");
+            await db.query('DELETE FROM public.document_chunks');
+            await db.query('DELETE FROM public.documents');
+            // document_parents has no client write grant at all; its write policies are defense in depth.
+          });
+          assert.deepEqual((await rows(db, 'SELECT * FROM public.documents WHERE id = $1', [DOC_A]))[0], before, 'restricted document unchanged');
+          for (const store of ['document_chunks', 'document_parents']) {
+            const kept = await rows(db, `SELECT content FROM public.${store} WHERE document_id = $1`, [DOC_A]);
+            assert.equal(kept.length, 1, `${store}: restricted row kept`);
+            assert.doesNotMatch(String(kept[0]?.content), /tampered$/, `${store}: restricted row unchanged`);
+          }
+        });
+      } finally {
+        await setEnforced(db, false);
+      }
+    });
+
+    if (multi) {
+      test('H2: a member outside the group cannot move restricted documents into an organization they own with an unfiltered PATCH', async () => {
+        await setEnforced(db, true);
+        try {
+          await rolledBack(async () => {
+            await db.query("INSERT INTO organizations (id, name, slug, owner_id, is_personal) VALUES ($1, 'Own', 'access-rls-own', $2, false)", [OWN_ORG, MEMBER_B]);
+            await db.query("INSERT INTO organization_members (organization_id, user_id, role) VALUES ($1, $2, 'owner') ON CONFLICT DO NOTHING", [OWN_ORG, MEMBER_B]);
+            await asRole(db, 'authenticated', MEMBER_B, async () => {
+              await db.query('UPDATE public.documents SET organization_id = $1', [OWN_ORG]);
+            });
+            const stayed = await rows(db, 'SELECT organization_id FROM public.documents WHERE id = $1', [DOC_A]);
+            assert.equal(stayed[0]?.organization_id, ORG, 'the group A document stays in its organization');
+            const readable = await asRole(db, 'authenticated', MEMBER_B, async () => rows(db, 'SELECT id FROM public.documents WHERE id = $1', [DOC_A]));
+            assert.equal(readable.length, 0, 'member B still cannot read it');
+          });
+        } finally {
+          await setEnforced(db, false);
+        }
+      });
+    }
+
+    test('H2: restrictive UPDATE and DELETE policies sit next to the SELECT one', async () => {
+      for (const table of ['documents', 'document_chunks', 'document_parents']) {
+        const policies = await rows<{ policyname: string; cmd: string; permissive: string; roles: string[] }>(
+          db,
+          `SELECT policyname, cmd, permissive, roles::text[] AS roles FROM pg_catalog.pg_policies
+           WHERE schemaname = 'public' AND tablename = $1 AND policyname LIKE 'rag_access_groups_restrict%' ORDER BY policyname`,
+          [table],
+        );
+        assert.deepEqual(
+          policies.map((p) => ({ ...p, roles: [...p.roles].sort() })),
+          [
+            { policyname: 'rag_access_groups_restrict', cmd: 'SELECT', permissive: 'RESTRICTIVE', roles: ['anon', 'authenticated'] },
+            { policyname: 'rag_access_groups_restrict_delete', cmd: 'DELETE', permissive: 'RESTRICTIVE', roles: ['anon', 'authenticated'] },
+            { policyname: 'rag_access_groups_restrict_update', cmd: 'UPDATE', permissive: 'RESTRICTIVE', roles: ['anon', 'authenticated'] },
+          ],
+          table,
+        );
       }
     });
 

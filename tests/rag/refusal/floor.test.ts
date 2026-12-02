@@ -33,6 +33,31 @@ describe('floorsFromCalibration', () => {
   });
 });
 
+describe('floorsFromCalibration with the translated floor option (Phase 6 D-06 revision 1)', () => {
+  const calibration = { ...legacyCalibration, context_threshold_translated: 0.5 };
+
+  it('selects a valid context_threshold_translated for a request with a translated variant', () => {
+    expect(floorsFromCalibration(calibration, { translated: true }).text).toBe(0.5);
+    expect(floorsFromCalibration(calibration, { translated: true }).image).toBe(0.25);
+  });
+
+  it('falls back to context_threshold when the translated key is invalid or absent', () => {
+    for (const value of [1.5, 0, 1, -0.2, Number.NaN, '0.5', null]) {
+      expect(floorsFromCalibration({ ...legacyCalibration, context_threshold_translated: value }, { translated: true }).text).toBe(0.65);
+    }
+    expect(floorsFromCalibration(legacyCalibration, { translated: true }).text).toBe(0.65);
+  });
+
+  it('reads context_threshold without the option or with translated false, whatever the translated key holds', () => {
+    expect(floorsFromCalibration(calibration)).toEqual({ text: 0.65, image: 0.25 });
+    expect(floorsFromCalibration(calibration, { translated: false })).toEqual({ text: 0.65, image: 0.25 });
+  });
+
+  it('falls back to the legacy text floor when context_threshold is invalid and no translated key applies', () => {
+    expect(floorsFromCalibration({ context_threshold: 2, context_threshold_translated: 0.5 }, { translated: false }).text).toBe(LEGACY_TEXT_FLOOR);
+  });
+});
+
 describe('similarityFloor', () => {
   const floors = floorsFromCalibration(legacyCalibration);
 
@@ -93,6 +118,18 @@ describe('eval-only fixture score calibration', () => {
       expect(evalFloorCalibration(profile)).toBeNull();
     }
     expect(floorsFromCalibration(evalFloorCalibration('eval'))).toEqual({ text: 0.12, image: LEGACY_IMAGE_FLOOR });
+  });
+
+  it('applies it to the voice profile only for the eval route voice entry (Phase 6.2 D-16)', () => {
+    setEvalScoreCalibration({ context_threshold: 0.12 });
+    expect(evalFloorCalibration('voice', { evalEntry: true })).toEqual({ context_threshold: 0.12 });
+    expect(evalFloorCalibration('voice', { evalEntry: false })).toBeNull();
+    expect(evalFloorCalibration('voice')).toBeNull();
+    for (const profile of ['chat', 'embed', 'media']) {
+      expect(evalFloorCalibration(profile, { evalEntry: true })).toBeNull();
+    }
+    resetEvalScoreCalibration();
+    expect(evalFloorCalibration('voice', { evalEntry: true })).toBeNull();
   });
 
   it('is absent until installed and after a reset', () => {

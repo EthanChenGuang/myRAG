@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadCorpus } from './corpus.mts';
 import { startFakeEdge, type FakeEdge } from './fake-edge.mts';
 import {
@@ -18,7 +19,21 @@ import { RunConfigError } from './run-config.mts';
 import { isTableSplitItem, loadTableSplitTenants, tableSplitCorpusParts, type TableSplitTenant } from './table-split.mts';
 import { isTemplatedItem, loadTemplatedFixtures, type TemplatedFixture } from './templated-fixtures.mts';
 import { phase33ProcessEnv, phase33SeedParts, seedTemplatedTenant } from './templated-seed.mts';
-import { isQ62Item, loadQ62IngestTenant, q62CorpusParts, type Q62Tenant } from './q62-fixtures.mts';
+import {
+  DOMINANT_LANGUAGE_TENANT,
+  dominantLanguageCorpusParts,
+  Q62_COMPARE_TENANT,
+  q62CompareCorpusParts,
+  isDominantLanguageItem,
+  isIsolatedQ62Item,
+  isQ62CompareItem,
+  isQ62Item,
+  loadIsolatedIngestTenant,
+  loadQ62IngestTenant,
+  q62CorpusParts,
+  type IsolatedFixtureTenant,
+  type Q62Tenant,
+} from './q62-fixtures.mts';
 import type { ChunkingProfile } from '../../src/lib/rag-eval/contracts.generated.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { IngestInput } from '@/lib/rag/ingest/types';
@@ -146,16 +161,38 @@ export function ingestModeGoldenPaths(): string[] {
  * How golden items are routed by category: table_split items run against their isolated tenants (table-split.mts) and q62 items
  * (scoped_compound, glossary, version_compare, or tagged off_domain) against the isolated q62 tenant (q62-fixtures.mts), both after
  * every other item, so the other items run exactly as they did before those documents existed (research Pitfall 10, 6.2 P-25).
+ * Items tagged dominant_language run after them, against the dominant-language tenant only (plan 06.2-41), and items tagged q62_compare
+ * run last, against the compare tenant only (plan 06.2-57). `main` holds no item isIsolatedQ62Item accepts.
  */
 export function partitionIngestModeItems<T extends { category: string; tags?: readonly string[] | null }>(
   items: T[],
-): { main: T[]; tableSplit: T[]; templated: T[]; q62: T[] } {
+): { main: T[]; tableSplit: T[]; templated: T[]; q62: T[]; dominantLanguage: T[]; q62Compare: T[] } {
+  const compare = (item: T) => !isTableSplitItem(item) && isQ62CompareItem(item);
+  const dominant = (item: T) => !isTableSplitItem(item) && isDominantLanguageItem(item) && !compare(item);
   return {
-    main: items.filter((item) => !isTableSplitItem(item) && !isQ62Item(item)),
+    main: items.filter((item) => !isTableSplitItem(item) && !isIsolatedQ62Item(item)),
     tableSplit: items.filter((item) => isTableSplitItem(item)),
     templated: items.filter((item) => isTemplatedItem(item)),
-    q62: items.filter((item) => !isTableSplitItem(item) && isQ62Item(item)),
+    q62: items.filter((item) => !isTableSplitItem(item) && isQ62Item(item) && !dominant(item)),
+    dominantLanguage: items.filter(dominant),
+    q62Compare: items.filter(compare),
   };
+}
+
+/**
+ * The golden items a run can serve: table_split and templated_collection items only where their tenants load (the inline ingest
+ * fixture mode), and the items of the isolated Phase 6.2 tenants (isIsolatedQ62Item) only where those load (in-process, not --routing).
+ * A tagged compare item is never kept without the isolated tenants, whatever its category.
+ */
+export function selectRunnableGoldenItems<T extends { category: string; tags?: readonly string[] | null }>(
+  items: T[],
+  flags: { tableSplitRunnable: boolean; isolatedRunnable: boolean },
+): T[] {
+  return items.filter(
+    (item) =>
+      (flags.tableSplitRunnable || (!isTableSplitItem(item) && !isTemplatedItem(item))) &&
+      (flags.isolatedRunnable || (isTableSplitItem(item) && !isQ62CompareItem(item)) || !isIsolatedQ62Item(item)),
+  );
 }
 
 /**
@@ -165,6 +202,26 @@ export function partitionIngestModeItems<T extends { category: string; tags?: re
  */
 export function ingestModeRetrievalEnv(): Record<string, string> {
   return { RAG_EXACT_ID_LOOKUP: 'true' };
+}
+
+const DEFAULT_REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+/** Repo-relative golden files in force for a fixture mode; that mode's fixture floor must have been fitted on them (04.1-18). */
+export function goldenInForcePaths(fixtureMode: 'prechunked' | 'ingest'): string[] {
+  return fixtureMode === 'ingest' ? ingestModeGoldenPaths() : ['eval/fixtures/golden.jsonl'];
+}
+
+/**
+ * sha256 of the golden set in force for a fixture mode, hashed as mergeGoldenFiles writes it (one file: its bytes as they are).
+ * A run that scores a subset still checks the floor against this set, so a stale floor stops a full run and a subset run alike.
+ */
+export function goldenInForceSha256(fixtureMode: 'prechunked' | 'ingest', root: string = DEFAULT_REPO_ROOT): string {
+  const paths = goldenInForcePaths(fixtureMode).map((file) => path.resolve(root, file));
+  const bytes =
+    paths.length === 1
+      ? fs.readFileSync(paths[0] as string)
+      : `${paths.flatMap((file) => fs.readFileSync(file, 'utf8').split('\n').filter((line) => line.trim() !== '')).join('\n')}\n`;
+  return crypto.createHash('sha256').update(bytes).digest('hex');
 }
 
 /** One golden file to score: a single path is returned as it is, several are concatenated in order into `outPath`. */
@@ -193,6 +250,8 @@ function ingestCorpusSha256(
   templated: TemplatedFixture[] = [],
   seedParts: readonly string[] = [],
   q62 = false,
+  dominantLanguage = false,
+  q62Compare = false,
 ): string {
   const hash = crypto.createHash('sha256').update('fixture-mode:ingest').update(Buffer.from([0])).update(corpusSha256);
   for (const fixture of parseFixtures) hash.update(Buffer.from([0])).update(`parse:${fixture.filename}:${fixture.sha256}`);
@@ -203,6 +262,8 @@ function ingestCorpusSha256(
   for (const name of Object.keys(ingestEnv ?? {}).sort()) hash.update(Buffer.from([0])).update(`ingest_env:${name}=${ingestEnv?.[name]}`);
   for (const part of seedParts) hash.update(Buffer.from([0])).update(part);
   if (q62) for (const part of q62CorpusParts()) hash.update(Buffer.from([0])).update(part);
+  if (dominantLanguage) for (const part of dominantLanguageCorpusParts()) hash.update(Buffer.from([0])).update(part);
+  if (q62Compare) for (const part of q62CompareCorpusParts()) hash.update(Buffer.from([0])).update(part);
   return hash.digest('hex');
 }
 
@@ -441,17 +502,33 @@ export async function buildIngestFixtureDatabase(options: {
   templatedFixtureIds?: string[];
   /** After the fixture tenant is filled, load the Phase 6.2 documents into the isolated q62 tenant (q62-fixtures.mts); inline only. */
   q62?: boolean;
+  /** After the fixture tenant is filled, load the dominant-language tenant (q62-fixtures.mts, plan 06.2-41); inline only. */
+  dominantLanguage?: boolean;
+  /** After the fixture tenant is filled, load the compare tenant (q62-fixtures.mts, plan 06.2-57); inline only. */
+  q62Compare?: boolean;
 }): Promise<
   FixtureDatabase & {
     buildState: IngestFixtureBuildState;
     routingSummary?: IngestRoutingSummary;
     tableSplitTenants?: TableSplitTenant[];
     q62Tenant?: Q62Tenant;
+    dominantLanguageTenant?: IsolatedFixtureTenant;
+    q62CompareTenant?: IsolatedFixtureTenant;
   }
 > {
   const { deploymentMode, routing } = options;
   const tableSplit = options.tableSplit === true;
   const q62 = options.q62 === true;
+  const dominantLanguage = options.dominantLanguage === true;
+  if (dominantLanguage && routing) throw new Error('[Ingest Mode] the dominant-language tenant is loaded by inline ingest(); drop its items under --routing');
+  if (dominantLanguage && (options.continueFrom || options.onAfterCorpusSlice || options.splitAtCorpusIndex !== undefined)) {
+    throw new Error('[Ingest Mode] the dominant-language tenant is loaded only by a build in one pass');
+  }
+  const q62Compare = options.q62Compare === true;
+  if (q62Compare && routing) throw new Error('[Ingest Mode] the compare tenant is loaded by inline ingest(); drop its items under --routing');
+  if (q62Compare && (options.continueFrom || options.onAfterCorpusSlice || options.splitAtCorpusIndex !== undefined)) {
+    throw new Error('[Ingest Mode] the compare tenant is loaded only by a build in one pass');
+  }
   if (q62 && routing) throw new Error('[Ingest Mode] the q62 tenant is loaded by inline ingest(); drop its items under --routing');
   if (q62 && (options.continueFrom || options.onAfterCorpusSlice || options.splitAtCorpusIndex !== undefined)) {
     throw new Error('[Ingest Mode] the q62 tenant is loaded only by a build in one pass');
@@ -509,6 +586,8 @@ export async function buildIngestFixtureDatabase(options: {
     templatedFixtures,
     seedParts,
     q62,
+    dominantLanguage,
+    q62Compare,
   );
   const parseById = new Map(allParseFixtures.map((fixture) => [fixture.id, fixture]));
 
@@ -532,6 +611,8 @@ export async function buildIngestFixtureDatabase(options: {
   let routingSummary: IngestRoutingSummary | undefined;
   let tableSplitTenants: TableSplitTenant[] | undefined;
   let q62Tenant: Q62Tenant | undefined;
+  let dominantLanguageTenant: IsolatedFixtureTenant | undefined;
+  let q62CompareTenant: IsolatedFixtureTenant | undefined;
   const harnessEnv: Record<string, string> = {
     RAG_INGEST_PIPELINE: 'unified',
     RAG_PARSER: 'llamaparse',
@@ -756,6 +837,36 @@ export async function buildIngestFixtureDatabase(options: {
       if (fakes.llamaParseAttempts() !== llamaAttempts) throw new Error('[Ingest Mode] the q62 tenant reached LlamaParse');
     }
 
+    if (dominantLanguage) {
+      dominantLanguageTenant = await loadIsolatedIngestTenant(DOMINANT_LANGUAGE_TENANT, {
+        edge,
+        homeDb: empty.db,
+        deploymentMode,
+        createDatabase: createIngestDatabase,
+        ingest,
+        buildSourceKey,
+        mintScope,
+        scopeKey,
+        seedTerminology,
+      });
+      if (fakes.llamaParseAttempts() !== llamaAttempts) throw new Error('[Ingest Mode] the dominant-language tenant reached LlamaParse');
+    }
+
+    if (q62Compare) {
+      q62CompareTenant = await loadIsolatedIngestTenant(Q62_COMPARE_TENANT, {
+        edge,
+        homeDb: empty.db,
+        deploymentMode,
+        createDatabase: createIngestDatabase,
+        ingest,
+        buildSourceKey,
+        mintScope,
+        scopeKey,
+        seedTerminology,
+      });
+      if (fakes.llamaParseAttempts() !== llamaAttempts) throw new Error('[Ingest Mode] the compare tenant reached LlamaParse');
+    }
+
     if (edge.errors.length > 0) {
       const sample = edge.errors
         .slice(0, 3)
@@ -766,6 +877,8 @@ export async function buildIngestFixtureDatabase(options: {
   } catch (error) {
     for (const tenant of tableSplitTenants ?? []) await tenant.db.close().catch(() => undefined);
     await q62Tenant?.db.close().catch(() => undefined);
+    await dominantLanguageTenant?.db.close().catch(() => undefined);
+    await q62CompareTenant?.db.close().catch(() => undefined);
     await runCleanups(cleanups);
     await uninstall?.().catch(() => undefined);
     uninstall = undefined;
@@ -792,6 +905,8 @@ export async function buildIngestFixtureDatabase(options: {
     ...(routingSummary ? { routingSummary } : {}),
     ...(tableSplitTenants ? { tableSplitTenants } : {}),
     ...(q62Tenant ? { q62Tenant } : {}),
+    ...(dominantLanguageTenant ? { dominantLanguageTenant } : {}),
+    ...(q62CompareTenant ? { q62CompareTenant } : {}),
   };
 }
 

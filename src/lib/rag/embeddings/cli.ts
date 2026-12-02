@@ -29,6 +29,7 @@ export type ParsedEmbeddingArgs =
   | { ok: true; command: 'ft-clear'; slot: FinetuneSlotId; batch: number }
   | { ok: true; command: 'ft-release-rollback' }
   | { ok: true; command: 'ft-check'; slot: FinetuneSlotId }
+  | { ok: true; command: 'verify-route'; reference: string | null; writeReference: string | null; out: string | null }
   | { ok: false; error: string };
 
 export type FinetuneConsentScope = 'private' | 'deployment';
@@ -71,6 +72,7 @@ export const USAGE = [
   '       npm run rag:embedding -- ft-clear ft-a-1024|ft-b-1024 [--batch <1..10000>]',
   '       npm run rag:embedding -- ft-release-rollback --ack drop-rollback',
   '       npm run rag:embedding -- ft-check ft-a-1024|ft-b-1024',
+  '       npm run rag:embedding -- verify-route bge-m3 [--reference <vectors.json>] [--write-reference <vectors.json>] [--out <report.json>]',
 ].join('\n');
 
 type DocTypeAndTenant = { ok: true; docType: string; tenantKey: string | null } | { ok: false; error: string };
@@ -260,6 +262,18 @@ export function parseEmbeddingArgs(argv: string[]): ParsedEmbeddingArgs {
       if (rest.length !== 1 || slot === null) return { ok: false, error: 'ft-check needs one slot: ft-a-1024 or ft-b-1024' };
       return { ok: true, command: 'ft-check', slot };
     }
+    case 'verify-route': {
+      if (rest[0] !== 'bge-m3') return { ok: false, error: 'verify-route needs the provider: bge-m3' };
+      const flags = parseFlags(command, rest.slice(1), ['--reference', '--write-reference', '--out']);
+      if (!flags.ok) return flags;
+      return {
+        ok: true,
+        command: 'verify-route',
+        reference: flags.values.get('--reference') ?? null,
+        writeReference: flags.values.get('--write-reference') ?? null,
+        out: flags.values.get('--out') ?? null,
+      };
+    }
     default:
       return { ok: false, error: command === undefined ? 'a command is required' : `unknown command: ${command}` };
   }
@@ -288,8 +302,12 @@ function cliActor(): string {
 export interface EmbeddingCliDeps {
   /** The RAG_FINETUNE switch; defaults to the environment. */
   finetuneEnabled?: () => boolean;
+  /** The profile a binding id points at (null when unknown); defaults to the bindings registry. */
+  bindingProfile?: (bindingId: string) => Promise<string | null>;
   /** Runs an external command (the retention prune) and resolves its exit code. */
   runCommand?: (argv: string[]) => Promise<number>;
+  /** verify-route: providers per route instead of the hosted BGE-M3 provider. */
+  routeProviders?: Partial<Record<import('../config').BgeM3Via, import('./types').EmbeddingProvider>>;
 }
 
 async function spawnCommand(argv: string[]): Promise<number> {
@@ -302,17 +320,19 @@ async function spawnCommand(argv: string[]): Promise<number> {
   });
 }
 
-const FT_LISTS: readonly string[] = ['ft-consent-list', 'ft-models-list'];
+/** Run while RAG_FINETUNE is off: the two lists, and revoke, so a tenant's revocation (and the taint it causes) is never blocked. */
+const FT_ALLOWED_WHEN_OFF: readonly string[] = ['ft-consent-list', 'ft-models-list', 'ft-consent-revoke'];
 
 /**
- * The ft-* commands (06.1-15). Every command except the two lists refuses while RAG_FINETUNE is off, before any request. Prints ids,
- * statuses, counts, refusal reasons and the commands to run next: never a key, a probe vector or stored text.
+ * The ft-* commands (06.1-15). Every command except the two lists and revoke refuses while RAG_FINETUNE is off, before any request.
+ * Prints ids, statuses, counts, refusal reasons and the commands to run next: never a key, a probe vector or stored text. A revoke
+ * that leaves a tainted version on the ACTIVE slot exits 1 after recording everything, since that model keeps serving until rollback.
  */
 async function runFinetuneCommand(parsed: FinetuneParsedArgs, io: CliIo, deps: EmbeddingCliDeps): Promise<number> {
   const ops = await import('./finetune-ops');
   const { ProfileUnavailableError } = await import('./active-profile');
   const enabled = deps.finetuneEnabled ?? ops.isFinetuneEnabled;
-  if (!FT_LISTS.includes(parsed.command) && !enabled()) {
+  if (!FT_ALLOWED_WHEN_OFF.includes(parsed.command) && !enabled()) {
     io.err(`[Embedding] refused: ${ops.FINETUNE_OFF_MESSAGE}`);
     return 1;
   }
@@ -349,8 +369,12 @@ async function runFinetuneCommand(parsed: FinetuneParsedArgs, io: CliIo, deps: E
           if (slot.active) {
             io.out(`[Embedding] warning: ${slot.versionId} is bound to ${slot.slot}, the ACTIVE profile: it keeps serving until you roll back`);
             io.out('[Embedding] next: npm run rag:embedding -- rollback');
+          } else if (slot.status === 'backfilling') {
+            io.out(`[Embedding] warning: ${slot.versionId} is bound to ${slot.slot}, which is still backfilling: new chunks and rollout queries still use it`);
+            io.out(`[Embedding] next: apply migration 1018, then npm run rag:embedding -- set-status ${slot.slot} available`);
           } else {
             io.out(`[Embedding] ${slot.versionId} is bound to ${slot.slot}; its evidence was dropped, so it cannot be activated`);
+            io.out(`[Embedding] ${slot.slot} is ${slot.status}: dual-writes, running re-embeds and rollouts of it were stopped`);
             if (slot.rollbackTarget) io.out('[Embedding] next: npm run rag:embedding -- ft-release-rollback --ack drop-rollback');
           }
           io.out(`[Embedding] next: npm run rag:embedding -- ft-clear ${slot.slot}`);
@@ -363,9 +387,21 @@ async function runFinetuneCommand(parsed: FinetuneParsedArgs, io: CliIo, deps: E
         for (const uri of result.artifactUris) io.out(`[Embedding] next: delete the weights at ${uri} (an operator step outside this command)`);
         const prune = ops.pruneCommand(parsed.tenantKey, parsed.pruneRoot);
         io.out(`[Embedding] retention: ${parsed.pruneRoot ? prune.join(' ') : `${prune.join(' ')} [--root <bundles dir>]`}`);
-        if (!parsed.pruneRoot) return 0;
-        const code = await (deps.runCommand ?? spawnCommand)(prune);
-        io.out(`[Embedding] prune exited with ${code}`);
+        const activeTainted = result.slots.filter((slot) => slot.active);
+        let code = 0;
+        if (parsed.pruneRoot) {
+          code = await (deps.runCommand ?? spawnCommand)(prune);
+          io.out(`[Embedding] prune exited with ${code}`);
+        }
+        if (activeTainted.length > 0) {
+          io.err(`[Embedding] revoked, but the ACTIVE profile serves a tainted version (${activeTainted.map((slot) => slot.versionId).join(', ')}): roll back now`);
+          return 1;
+        }
+        const backfillingTainted = result.slots.filter((slot) => slot.status === 'backfilling');
+        if (backfillingTainted.length > 0) {
+          io.err(`[Embedding] revoked, but a tainted version's slot is still backfilling (${backfillingTainted.map((slot) => slot.slot).join(', ')}): stop it now`);
+          return 1;
+        }
         return code === 0 ? 0 : 1;
       }
       case 'ft-models-list': {
@@ -455,6 +491,97 @@ async function runFinetuneCommand(parsed: FinetuneParsedArgs, io: CliIo, deps: E
   }
 }
 
+/**
+ * verify-route bge-m3: embeds the fixed probe texts through RAG_BGE_M3_VIA=openrouter and compares them with DeepInfra's vectors. Prints
+ * routes, hosts, cosines and the verdict only: never a key or a vector. Exit 0 on a match, 1 on a mismatch or when nothing could be compared.
+ */
+async function runVerifyRoute(
+  parsed: Extract<ParsedEmbeddingArgs, { command: 'verify-route' }>,
+  io: CliIo,
+  signal: AbortSignal,
+  deps: EmbeddingCliDeps,
+): Promise<number> {
+  const fs = await import('node:fs');
+  const route = await import('./verify-route');
+  let reference: import('./verify-route').RouteReference | undefined;
+  if (parsed.reference) {
+    try {
+      reference = JSON.parse(fs.readFileSync(parsed.reference, 'utf8')) as import('./verify-route').RouteReference;
+      route.referenceVectors(reference, route.ROUTE_PROBE_TEXTS);
+    } catch (error) {
+      io.err(`[Embedding] verify-route: cannot use the reference file: ${error instanceof Error ? error.message.slice(0, 160) : 'unreadable'}`);
+      return 2;
+    }
+  }
+  const report = await route.verifyBgeM3Route({ signal, reference, providers: deps.routeProviders });
+  for (const side of report.sides) {
+    if (side.status === 'ok') io.out(`[Embedding] verify-route ${side.route}: ok host=${side.host} dims=${side.dims} probes=${report.probes}`);
+    else io.out(`[Embedding] verify-route ${side.route}: unavailable (${side.reason})`);
+  }
+  if (report.comparison) {
+    const values = report.comparison.cosines.map((value) => value.toFixed(6)).join(', ');
+    io.out(`[Embedding] verify-route openrouter vs ${report.comparison.against}: cosines ${values}; min ${report.comparison.minCosine.toFixed(6)} (required ${report.minCosineRequired}); max component delta ${report.comparison.maxComponentDelta.toExponential(2)} (allowed ${report.maxComponentDeltaRequired})`);
+  }
+  const verdictLine: Record<typeof report.verdict, string> = {
+    match: 'match: OpenRouter serves the same BGE-M3 vectors; bge-m3-1024 may be served with RAG_BGE_M3_VIA=openrouter',
+    mismatch: 'mismatch: do not serve bge-m3-1024 through OpenRouter; its vectors would differ from the stored ones',
+    not_compared: 'not compared: no DeepInfra vectors to compare with (pass --reference <vectors.json>); bge-m3-1024 through OpenRouter stays unverified',
+  };
+  io.out(`[Embedding] verify-route verdict: ${verdictLine[report.verdict]}`);
+  if (parsed.writeReference) {
+    const source = report.sides.find((side) => side.status === 'ok' && side.route === 'deepinfra') ?? report.sides.find((side) => side.status === 'ok');
+    if (source && source.status === 'ok') {
+      fs.writeFileSync(parsed.writeReference, `${JSON.stringify(route.referenceFrom(source), null, 2)}\n`);
+      io.out(`[Embedding] verify-route wrote the ${source.route} vectors to ${parsed.writeReference}`);
+    }
+  }
+  if (parsed.out) {
+    const summary = { ...report, sides: report.sides.map((side) => (side.status === 'ok' ? { route: side.route, status: side.status, host: side.host, dims: side.dims } : side)) };
+    fs.writeFileSync(parsed.out, `${JSON.stringify(summary, null, 2)}\n`);
+  }
+  return report.verdict === 'match' ? 0 : 1;
+}
+
+/**
+ * Review 06.1 H2 (D-02): with RAG_FINETUNE off, a generic command that would backfill, bind, give evidence to or activate an ft-* slot
+ * refuses before any registry call. Moving a slot or its binding to `available` stays allowed, since that stops it.
+ */
+async function finetuneSlotRefusal(parsed: ParsedEmbeddingArgs, deps: EmbeddingCliDeps): Promise<string | null> {
+  if (!parsed.ok) return null;
+  const { finetuneSlotOffMessage, isFinetuneEnabled, isFinetuneSlotProfile } = await import('./finetune-switch');
+  if ((deps.finetuneEnabled ?? isFinetuneEnabled)()) return null;
+  const bindingProfile = async (bindingId: string): Promise<string | null> => {
+    if (deps.bindingProfile) return deps.bindingProfile(bindingId);
+    try {
+      const { listBindings } = await import('./binding-ops');
+      return (await listBindings()).find((binding) => binding.id === bindingId)?.profileId ?? null;
+    } catch {
+      return null;
+    }
+  };
+  let profileId: string | null = null;
+  switch (parsed.command) {
+    case 'activate':
+    case 'record-evidence':
+    case 'bind':
+      profileId = parsed.profileId;
+      break;
+    case 'set-status':
+      profileId = parsed.status === 'available' ? null : parsed.profileId;
+      break;
+    case 'bind-status':
+      profileId = parsed.status === 'available' ? null : await bindingProfile(parsed.bindingId);
+      break;
+    case 'record-binding-evidence':
+    case 'activate-binding':
+      profileId = await bindingProfile(parsed.bindingId);
+      break;
+    default:
+      return null;
+  }
+  return profileId !== null && isFinetuneSlotProfile(profileId) ? finetuneSlotOffMessage(profileId) : null;
+}
+
 function describeCompleteness(entry: import('./profile-ops').ProfileCompleteness | undefined): string {
   if (!entry || entry.state === 'unavailable') return 'unavailable';
   if (entry.state === 'legacy_column') return 'legacy column, counted by the gate at activation';
@@ -478,6 +605,12 @@ export async function main(
     return 2;
   }
   if (isFinetuneCommand(parsed)) return runFinetuneCommand(parsed, io, deps);
+  if (parsed.command === 'verify-route') return runVerifyRoute(parsed, io, signal ?? new AbortController().signal, deps);
+  const slotRefusal = await finetuneSlotRefusal(parsed, deps);
+  if (slotRefusal) {
+    io.err(`[Embedding] refused: ${slotRefusal}`);
+    return 1;
+  }
   const ops = await import('./profile-ops');
   const bindingOps = await import('./binding-ops');
   const { ProfileUnavailableError, isEmbeddingProfilesEnabled } = await import('./active-profile');

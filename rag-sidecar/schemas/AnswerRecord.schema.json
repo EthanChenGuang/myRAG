@@ -286,6 +286,14 @@
     },
     "AnswerSentence": {
       "additionalProperties": false,
+      "if": {
+        "properties": {
+          "support": {
+            "const": "not_checked"
+          }
+        },
+        "type": "object"
+      },
       "properties": {
         "cited": {
           "title": "Cited",
@@ -384,6 +392,17 @@
         "factual",
         "cited"
       ],
+      "then": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "title": "AnswerSentence",
       "type": "object"
     },
@@ -663,7 +682,6 @@
           "title": "Page"
         },
         "quote": {
-          "minLength": 1,
           "title": "Quote",
           "type": "string"
         },
@@ -698,6 +716,15 @@
         "versionLabel": {
           "maxLength": 40,
           "title": "Versionlabel",
+          "type": "string"
+        },
+        "withdrawn": {
+          "title": "Withdrawn",
+          "type": "boolean"
+        },
+        "withdrawnAt": {
+          "minLength": 1,
+          "title": "Withdrawnat",
           "type": "string"
         }
       },
@@ -1063,7 +1090,8 @@
       "additionalProperties": {
         "enum": [
           "current",
-          "unavailable"
+          "unavailable",
+          "withdrawn"
         ],
         "type": "string"
       },

@@ -64,18 +64,28 @@ def _parse_files():
 
 
 def _fixture_files():
-    corpus = sorted((FIXTURES / "corpus").rglob("*.md")) + [FIXTURES / "golden.jsonl", FIXTURES / "split-manifest.json"]
+    corpus = sorted((FIXTURES / "corpus").rglob("*.md")) + [
+        FIXTURES / "golden.jsonl",
+        FIXTURES / "split-manifest.json",
+        FIXTURES / "calc-fake-scripts.json",
+    ]
     # 37 documents (05.2-29 split sec-links), golden.jsonl and the split manifest, plus the 22 Phase 4.2 files of plan
-    # 04.2-37 (templates included) and the six 05.3-15 documents.
-    assert len(corpus) == 39 + 22 + 6
+    # 04.2-37 (templates included), the six 05.3-15 documents, and the six 05.2.1-12 documents with the calc fake scripts.
+    assert len(corpus) == 39 + 22 + 6 + 6 + 1
     ingest = _ingest_files()
     assert len(ingest) == INGEST_FILE_COUNT
     parse_files = _parse_files()
     assert len(parse_files) >= 13
-    # 06.2-34: the twelve q62 documents of the isolated Phase 6.2 tenant and their manifest.
+    # 06.2-34: the twelve q62 documents of the isolated Phase 6.2 tenant and their manifest; 06.2-31 adds six version files.
     q62 = sorted((FIXTURES / "q62-corpus").rglob("*.md")) + [FIXTURES / "q62-corpus" / "manifest.json"]
-    assert len(q62) == 12 + 1
-    return corpus + ingest + parse_files + q62
+    assert len(q62) == 12 + 6 + 1
+    # 06.2-41: the ten documents of the isolated dominant-language tenant (zh 8, en 1, it 1) and their manifest.
+    dominant = sorted((FIXTURES / "q62-dominant-corpus").rglob("*.md")) + [FIXTURES / "q62-dominant-corpus" / "manifest.json"]
+    assert len(dominant) == 10 + 1
+    # 06.2-50: the 36 same-template documents of the isolated compare tenant (18 sheets, 18 rule-book versions) and their manifest.
+    compare = sorted((FIXTURES / "q62-compare-corpus").rglob("*.md")) + [FIXTURES / "q62-compare-corpus" / "manifest.json"]
+    assert len(compare) == 36 + 1
+    return corpus + ingest + parse_files + q62 + dominant + compare
 
 
 def test_fixture_text_has_only_reserved_phone_numbers():

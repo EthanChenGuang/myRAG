@@ -1,0 +1,4 @@
+{
+  "fixture_now": "2026-11-28T12:00:00Z",
+  "basis": "the text, ingest and voice fixture baselines were recorded on 2026-11-28 (741802d0, plan 06.2-31); date-relative items resolve against this instant in in-process eval runs"
+}

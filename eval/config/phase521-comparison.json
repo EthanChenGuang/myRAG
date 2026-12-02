@@ -1,0 +1,248 @@
+{
+  "schema_version": 2,
+  "phase": "05.2.1",
+  "noise": "eval/config/noise.json",
+  "no_slice_drop_rule": {
+    "version": 2,
+    "min_gate_n": 10
+  },
+  "baselines": {
+    "prechunked": "eval/baselines/fixture-baseline.json",
+    "ingest": "eval/baselines/fixture-ingest-baseline.json"
+  },
+  "summary": true,
+  "runs": [
+    {
+      "name": "all-off",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/p52-all-off.json",
+      "env": {
+        "RAG_CALC_TOOL": "false",
+        "RAG_CALC_CHECK": "false",
+        "RAG_PROMPT_BUDGET": "false",
+        "RAG_CONTEXT_OVERFLOW": "truncate"
+      },
+      "checks": [
+        "gate",
+        "paired_all_zero",
+        "characterization",
+        "prompt_context",
+        {
+          "kind": "latency_budget",
+          "profile": "chat"
+        }
+      ]
+    },
+    {
+      "name": "all-off-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/p52-all-off.json",
+      "env": {
+        "RAG_CALC_TOOL": "false",
+        "RAG_CALC_CHECK": "false",
+        "RAG_PROMPT_BUDGET": "false",
+        "RAG_CONTEXT_OVERFLOW": "truncate"
+      },
+      "checks": [
+        "paired_all_zero"
+      ]
+    },
+    {
+      "name": "v2-all-off",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "checks": [
+        "report_only"
+      ]
+    },
+    {
+      "name": "v2-p521-off",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "env": {
+        "RAG_CALC_TOOL": "false",
+        "RAG_CALC_CHECK": "false",
+        "RAG_PROMPT_BUDGET": "false",
+        "RAG_CONTEXT_OVERFLOW": "truncate"
+      },
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-all-off"
+        }
+      ]
+    },
+    {
+      "name": "v2-all-off-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/v2-all-off.json",
+      "checks": [
+        "report_only"
+      ]
+    },
+    {
+      "name": "v2-p521-off-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/v2-all-off.json",
+      "env": {
+        "RAG_CALC_TOOL": "false",
+        "RAG_CALC_CHECK": "false",
+        "RAG_PROMPT_BUDGET": "false",
+        "RAG_CONTEXT_OVERFLOW": "truncate"
+      },
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-all-off-ingest"
+        }
+      ]
+    },
+    {
+      "name": "calc-tool-follow",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/calc-tool-follow.json",
+      "checks": [
+        "gate",
+        {
+          "kind": "latency_budget",
+          "profile": "chat"
+        }
+      ]
+    },
+    {
+      "name": "calc-block-follow",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/calc-block-follow.json",
+      "checks": [
+        "gate",
+        {
+          "kind": "latency_budget",
+          "profile": "chat"
+        }
+      ]
+    },
+    {
+      "name": "calc-skip-rule-check-off",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/calc-skip-rule-check-off.json",
+      "checks": [
+        "negative_control"
+      ]
+    },
+    {
+      "name": "calc-skip-rule-check-on",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/calc-skip-rule-check-on.json",
+      "checks": [
+        "gate",
+        {
+          "kind": "latency_budget",
+          "profile": "chat"
+        }
+      ]
+    },
+    {
+      "name": "calc-missing-operand",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/calc-missing-operand.json",
+      "checks": [
+        "gate",
+        {
+          "kind": "latency_budget",
+          "profile": "chat"
+        }
+      ]
+    },
+    {
+      "name": "budget-overflow-legacy",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/budget-overflow-legacy.json",
+      "checks": [
+        "gate",
+        {
+          "kind": "latency_budget",
+          "profile": "chat"
+        }
+      ]
+    },
+    {
+      "name": "budget-overflow-v2",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/budget-overflow-v2.json",
+      "checks": [
+        "gate",
+        {
+          "kind": "latency_budget",
+          "profile": "chat"
+        }
+      ]
+    },
+    {
+      "name": "p521-on",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/p52-all-off.json",
+      "env": {
+        "RAG_CALC_TOOL": "true",
+        "RAG_CALC_CHECK": "true",
+        "RAG_PROMPT_BUDGET": "true"
+      },
+      "checks": [
+        "gate",
+        {
+          "kind": "category_noise",
+          "exclude": [
+            "multi_step_calc",
+            "context_overflow"
+          ]
+        },
+        {
+          "kind": "retrieval_unchanged",
+          "exclude_categories": [
+            "multi_step_calc",
+            "context_overflow"
+          ]
+        },
+        {
+          "kind": "refusals_unchanged",
+          "reference": "all-off"
+        },
+        "characterization",
+        {
+          "kind": "latency_budget",
+          "profile": "chat"
+        }
+      ]
+    }
+  ],
+  "commands": {
+    "characterization": [
+      "npx",
+      "vitest",
+      "run",
+      "tests/rag/characterize-chat.test.ts",
+      "tests/rag/characterize-chat-overview.test.ts",
+      "tests/rag/characterize-embed.test.ts",
+      "tests/rag/characterize-voice.test.ts",
+      "tests/rag/characterize-defaults.test.ts",
+      "tests/chat-strict.test.ts",
+      "tests/chat-websearch.test.ts",
+      "tests/chat-source-images.test.ts",
+      "tests/rag/calc/strict-refusal-switches-on.test.ts"
+    ],
+    "prompt_context": [
+      "node",
+      "--import",
+      "tsx",
+      "--test",
+      "tests/prompt-context.test.mts"
+    ]
+  },
+  "fixture_note": "Fixture corpus only: answers come from the deterministic fake generators named by each run config (fake/citation-alias-v1 by default; fake/calc-* and fixture/small-window-4k for the seven Phase 5.2.1 runs). Live calculation error rate and budget calibration on real models are plan 05.2.1-25.",
+  "notes": [
+    "Baselines: eval/baselines/fixture-baseline.json and fixture-ingest-baseline.json as committed on main at baeef547 (re-recorded by train 44 through their tools after the D-32 and must-keep golden edits; no Phase 5.2.1 switch was on when they were recorded).",
+    "Both pipelines: the legacy all-off runs are paired against the baselines; v2 has no committed baseline, so v2 with every Phase 5.2.1 switch written off must equal v2 with them unset (equal_runs), in both fixture modes.",
+    "The seven Phase 5.2.1 runs are gated by rag_eval.gate by run-config name (plan 05.2.1-23); calc-skip-rule-check-off is the negative control and passes here only when its gate fails with negative_control_failed offenders and nothing else.",
+    "p521-on turns RAG_CALC_TOOL, RAG_CALC_CHECK and RAG_PROMPT_BUDGET on over the whole golden set with the default generator in strict mode (the eval default rag_mode): no other slice beyond the noise band, retrieval unchanged outside multi_step_calc and context_overflow, and every strict refusal identical in item set, reason and text to all-off.",
+    "D-61 report-only latency: prompt_budget against the chat stage budget (p95 5 ms, latency_budget check) and calc_check against answer_checks.calc_check in eval/config/latency-budgets.json (p95 20 ms, report-only; shown as calc_check.p95_ms in the measures)."
+  ]
+}

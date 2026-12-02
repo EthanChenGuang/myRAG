@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 
-from rag_eval.calibrate import cache, dup_clusters, groundedness, groundedness_judge, refusal, tokenizer
+from rag_eval.calibrate import cache, dup_clusters, groundedness, groundedness_judge, refusal, scope, tokenizer
 from rag_eval.calibrate.refusal import CalibrationError, run_refusal_calibration
 from rag_eval.harness_runner import HarnessError
 from rag_eval.paths import resolve_cli_path
@@ -21,8 +21,10 @@ def _refusal(args: argparse.Namespace) -> int:
             resolve_cli_path(args.out),
             base_url=args.base_url,
             write=args.write_thresholds,
+            write_floor=args.write_floor,
             golden=resolve_cli_path(args.golden),
             fixture_mode=args.fixture_mode,
+            floor_basis=args.floor_basis,
         )
     except HarnessError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -30,6 +32,15 @@ def _refusal(args: argparse.Namespace) -> int:
     except (CalibrationError, OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_USAGE
+    if result.floor_basis == "translated":
+        fit = result.translated_floor
+        status = fit.status if fit is not None else "uncalibrated"
+        value = fit.context_threshold_translated if fit is not None else None
+        print(f"translated floor ({result.source}): status {status}, context_threshold_translated {value}")
+        print(f"wrote {resolve_cli_path(args.out) / refusal.RESULT_NAME} and {resolve_cli_path(args.out) / refusal.REPORT_NAME}")
+        if result.floor_written:
+            print(f"wrote the {result.floor_mode} translated fixture floor (status {status}) to {result.floor_path}")
+        return EXIT_OK
     counts: dict[str, int] = {}
     for record in result.cells:
         counts[record.cell.status] = counts.get(record.cell.status, 0) + 1
@@ -38,6 +49,12 @@ def _refusal(args: argparse.Namespace) -> int:
     print(f"wrote {resolve_cli_path(args.out) / refusal.RESULT_NAME} and {resolve_cli_path(args.out) / refusal.REPORT_NAME}")
     if result.thresholds_written:
         print(f"wrote thresholds to {result.thresholds_path}")
+    if result.floor_written:
+        floor = result.similarity_floor
+        status = floor.status if floor is not None else "uncalibrated"
+        print(f"wrote the {result.floor_mode} fixture floor (status {status}) to {result.floor_path}")
+        if status != "calibrated":
+            print(f"the {result.floor_mode} fixture floor is {status}: no threshold was written, the harness keeps the 0.65 floor for that mode")
     return EXIT_OK
 
 
@@ -159,6 +176,32 @@ def _cache(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _scope(args: argparse.Namespace) -> int:
+    try:
+        result = scope.run_scope_calibration(
+            _run_dir(args.report),
+            out_path=resolve_cli_path(args.out),
+            golden_path=resolve_cli_path(args.golden),
+            source=args.source,
+            separation_report=resolve_cli_path(args.separation_report) if args.separation_report is not None else None,
+            profile_id=args.profile,
+        )
+    except (scope.ScopeCalibrationError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    cells = " ".join(
+        f"{cell.rag_mode}={cell.status}"
+        + (f"(t={cell.threshold:.4f},m={cell.margin:.3f})" if cell.threshold is not None and cell.margin is not None else "")
+        for cell in result.cells
+    )
+    skipped = " ".join(f"{reason}={count}" for reason, count in sorted(result.excluded.items()))
+    print(f"scope calibration ({result.source}, {result.profile_id}): rows={result.rows} {cells}")
+    if skipped:
+        print(f"excluded: {skipped}")
+    print(f"wrote {result.out_path}")
+    return EXIT_OK
+
+
 def _run_dir(path: Path) -> Path:
     return path if path.is_absolute() or path.exists() else resolve_cli_path(path)
 
@@ -194,7 +237,7 @@ def _tokenizer(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="rag_eval.calibrate", description="myRAG refusal, groundedness, duplicate-cluster, semantic-cache and tokenizer calibration"
+        prog="rag_eval.calibrate", description="myRAG refusal, groundedness, duplicate-cluster, semantic-cache, scope gate and tokenizer calibration"
     )
     commands = parser.add_subparsers(dest="command", required=True)
     cmd = commands.add_parser("refusal", help="fit per-cell refusal thresholds on dev, check once on the frozen holdout")
@@ -204,6 +247,18 @@ def main(argv: list[str] | None = None) -> int:
     cmd.add_argument("--base-url", default=None, help="live app base URL; cells are labelled live (default: fake edge, fixture)")
     cmd.add_argument("--fixture-mode", choices=("prechunked", "ingest"), default=None)
     cmd.add_argument("--write-thresholds", action="store_true", help="merge the cells into eval/config/refusal-thresholds.json")
+    cmd.add_argument(
+        "--write-floor",
+        action="store_true",
+        help="write only the fixture similarity floor of --fixture-mode into that mode's floor file (eval/config/fixture-score-calibration.json, .ingest.json for ingest) (fixture runs only)",
+    )
+    cmd.add_argument(
+        "--floor-basis",
+        choices=("dense", "translated"),
+        default="dense",
+        help="translated: fit context_threshold_translated on the dev split from traces with a translated variant, reading floor_similarity; "
+        "--write-floor then writes eval/config/fixture-score-calibration[.ingest].translated.json; no cells, no --write-thresholds (06.2-47)",
+    )
     cmd.set_defaults(handler=_refusal)
     cmd = commands.add_parser("dup-clusters", help="fit the duplicate-cluster threshold precision first from labelled candidate pairs")
     cmd.add_argument("--out", type=Path, default=dup_clusters.DEFAULT_OUT)
@@ -272,6 +327,18 @@ def main(argv: list[str] | None = None) -> int:
         help="RAG_SEMANTIC_CACHE_MAX_DISTANCE, used when the profile has no calibrated entry",
     )
     cmd.set_defaults(handler=_cache)
+    cmd = commands.add_parser(
+        "scope", help="fit the scope gate threshold and margin per embedding profile and RAG mode on dev, check on the holdout"
+    )
+    cmd.add_argument("--report", required=True, type=Path, help="output directory of a score-only eval run (traces.jsonl, run.json)")
+    cmd.add_argument("--out", type=Path, default=scope.SCOPE_GATE_PATH, help="calibration file (default eval/config/scope-gate.json)")
+    cmd.add_argument("--golden", type=Path, default=refusal.DEFAULT_GOLDEN)
+    cmd.add_argument(
+        "--source", choices=("auto", "live"), default="auto", help="auto: fixture for a fixture-embedder run; live needs --separation-report"
+    )
+    cmd.add_argument("--separation-report", type=Path, default=None, help="real-embedder separation report.json (D-34 review gate)")
+    cmd.add_argument("--profile", default=None, help="embedding profile id; must be the scored run's profile")
+    cmd.set_defaults(handler=_scope)
     cmd = commands.add_parser("tokenizer", help="fit per-family token estimate factors from recorded eval runs")
     cmd.add_argument("--runs", required=True, nargs="+", type=Path, help="one or more eval run output directories (traces.jsonl)")
     cmd.add_argument(

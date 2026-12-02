@@ -39,6 +39,11 @@
       "side": "query"
     },
     {
+      "name": "RAG_BGE_M3_VIA",
+      "side": "ingestion",
+      "mechanism": "reembed"
+    },
+    {
       "name": "RAG_CACHE_ENABLED",
       "side": "query"
     },
@@ -54,6 +59,10 @@
       "name": "RAG_CAPTION_LANGUAGE",
       "side": "ingestion",
       "mechanism": "recaption"
+    },
+    {
+      "name": "RAG_CHUNKING_PUBLISH_WRITE",
+      "side": "query"
     },
     {
       "name": "RAG_CITATIONS",
@@ -166,7 +175,7 @@
     {
       "name": "RAG_DUP_CLUSTERS",
       "side": "ingestion",
-      "mechanism": "reparse"
+      "mechanism": "recluster"
     },
     {
       "name": "RAG_EFFECTIVE_DATES",
@@ -366,10 +375,18 @@
     {
       "name": "RAG_IDENTIFIER_INDEX",
       "side": "ingestion",
-      "mechanism": "reparse"
+      "mechanism": "reindex_identifiers"
     },
     {
       "name": "RAG_INGEST_ASYNC",
+      "side": "query"
+    },
+    {
+      "name": "RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS",
+      "side": "query"
+    },
+    {
+      "name": "RAG_INGEST_EMBED_CHECKPOINT",
       "side": "query"
     },
     {
@@ -438,11 +455,19 @@
       "mechanism": "rechunk"
     },
     {
+      "name": "RAG_LANG_CONFIDENCE",
+      "side": "query"
+    },
+    {
       "name": "RAG_LEXICAL_BM25_B",
       "side": "query"
     },
     {
       "name": "RAG_LEXICAL_BM25_K1",
+      "side": "query"
+    },
+    {
+      "name": "RAG_LEXICAL_DF_MODE",
       "side": "query"
     },
     {
@@ -705,6 +730,10 @@
       "side": "query"
     },
     {
+      "name": "RAG_REFUSAL_FLOOR_TRANSLATED",
+      "side": "query"
+    },
+    {
       "name": "RAG_REFUSAL_THRESHOLD",
       "side": "query"
     },
@@ -726,6 +755,14 @@
     },
     {
       "name": "RAG_RERANKING_STRATEGY",
+      "side": "query"
+    },
+    {
+      "name": "RAG_RERANK_LOCAL_IDF",
+      "side": "query"
+    },
+    {
+      "name": "RAG_RERANK_LOCAL_STATS",
       "side": "query"
     },
     {
@@ -762,6 +799,10 @@
     },
     {
       "name": "RAG_RETRIEVAL_PARAMS_OVERRIDE",
+      "side": "query"
+    },
+    {
+      "name": "RAG_ROLLOUTS",
       "side": "query"
     },
     {
@@ -834,6 +875,26 @@
       "side": "query"
     },
     {
+      "name": "RAG_SOURCE_PURGE_DAILY_CAP",
+      "side": "query"
+    },
+    {
+      "name": "RAG_SOURCE_RECHECK",
+      "side": "query"
+    },
+    {
+      "name": "RAG_SOURCE_RECONCILE_INTERVAL_DAYS",
+      "side": "query"
+    },
+    {
+      "name": "RAG_SOURCE_RECONCILE_MAX_AGE_DAYS",
+      "side": "query"
+    },
+    {
+      "name": "RAG_SOURCE_RECONCILE_MAX_DELETE_SHARE",
+      "side": "query"
+    },
+    {
       "name": "RAG_SPECULATIVE_RETRIEVAL",
       "side": "query"
     },
@@ -862,7 +923,7 @@
     {
       "name": "RAG_TABLE_LOOKUP",
       "side": "both",
-      "mechanism": "reparse"
+      "mechanism": "reindex_tables"
     },
     {
       "name": "RAG_TABLE_ROW_SERIALIZATION",
@@ -899,7 +960,8 @@
     },
     {
       "name": "RAG_TRANSLATION_GLOSSARY",
-      "side": "query"
+      "side": "both",
+      "mechanism": "retranslate"
     },
     {
       "name": "RAG_UPLOADER_ALERT_THRESHOLD",

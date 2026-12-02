@@ -1,4 +1,5 @@
 import hashlib
+import json
 
 import pytest
 from rag_sidecar.contracts.finetune import DatasetManifest, ExportedChunk
@@ -287,6 +288,24 @@ def test_filter_report_counts_every_reason_and_language_and_writes_kept_files(tm
     assert manifest.files[filters.TEST_KEPT_FILE] == bundle.sha256_file(run_dir / filters.TEST_KEPT_FILE)
 
 
+def test_filter_report_breaks_each_drop_reason_down_by_language(tmp_path):
+    from rag_sidecar.contracts.finetune import FilterReport
+
+    run_dir, _, _ = _filter_bundle(tmp_path)
+    filters.run_filter(run_dir, budget_usd=1.0, llm=_fake([]), config=_priced())
+    raw = json.loads((run_dir / filters.REPORT_FILE).read_text())
+    cross = raw.get("dropped_by_language")
+    assert isinstance(cross, dict), "FilterReport has no dropped_by_language"
+    report = FilterReport.model_validate(raw)
+    assert set(cross) == set(report.by_language)
+    for language, reasons in cross.items():
+        assert set(reasons) == set(report.dropped)
+        assert sum(reasons.values()) == report.by_language[language].dropped
+    for reason, total in report.dropped.items():
+        assert sum(cross[language][reason] for language in cross) == total
+    assert sum(v for v in cross["zh"].values()) == 1 and sum(v for v in cross["it"].values()) == 1
+
+
 def test_filter_stdout_and_report_contain_no_query_or_chunk_text(tmp_path, capsys):
     run_dir, _, sentences = _filter_bundle(tmp_path)
     code = filters.main(["--bundle", str(run_dir), "--budget-usd", "1"], llm=_fake([]), config=_priced())
@@ -359,3 +378,49 @@ def test_filter_refuses_a_modified_raw_file(tmp_path, capsys):
 
 def test_filter_missing_bundle_exits_2(tmp_path):
     assert filters.main(["--bundle", str(tmp_path / "nope"), "--budget-usd", "1"], llm=_fake([]), config=_priced()) == 2
+
+
+def test_m2_filter_judge_spend_goes_to_the_bundle_ledger(tmp_path):
+    from rag_eval.finetune import budget
+
+    run_dir, _, _ = _filter_bundle(tmp_path)
+    fake = _fake([])
+    assert filters.run_filter(run_dir, budget_usd=1.0, llm=fake, config=_priced()).exit_code == 0
+    spent = budget.SpendLedger(run_dir, "filter").total_usd()
+    assert spent > 0
+    assert budget.SpendLedger(run_dir, "generate").total_usd() == 0
+
+
+def test_h4_filter_drops_a_query_that_matches_the_tenants_domain_golden_question(tmp_path, monkeypatch):
+    import json as _json
+
+    from rag_eval.finetune import decontam
+    from rag_eval.paths import REPO_ROOT
+    from rag_eval.review_queue import tenant_hash
+
+    domain = tmp_path / "domain"
+    line = _json.loads((REPO_ROOT / "eval" / "fixtures" / "golden.jsonl").read_text().splitlines()[0])
+    line.update({"id": "en-ambiguous-993", "split": "test", "question": PARA_EN.capitalize() + "?"})
+    (domain / tenant_hash(TENANT)).mkdir(parents=True)
+    (domain / tenant_hash(TENANT) / "golden.jsonl").write_text(_json.dumps(line) + "\n", encoding="utf-8")
+    monkeypatch.setattr(decontam, "DOMAIN_DIR", domain)
+    run_dir, _, _ = _filter_bundle(tmp_path / "b")
+    result = filters.run_filter(run_dir, budget_usd=1.0, llm=_fake([]), config=_priced())
+    assert result.exit_code == 0
+    assert result.report.dropped["golden_overlap"] >= 1
+    assert PARA_EN not in {row.query for row in _kept(run_dir / filters.KEPT_FILE)}
+
+
+def test_h4_filter_accepts_golden_files_on_the_command_line(tmp_path):
+    import json as _json
+
+    from rag_eval.paths import REPO_ROOT
+
+    line = _json.loads((REPO_ROOT / "eval" / "fixtures" / "golden.jsonl").read_text().splitlines()[0])
+    line.update({"id": "en-ambiguous-994", "split": "test", "question": PARA_EN.capitalize() + "?"})
+    golden = tmp_path / "golden.jsonl"
+    golden.write_text(_json.dumps(line) + "\n", encoding="utf-8")
+    run_dir, _, _ = _filter_bundle(tmp_path / "b")
+    argv = ["--bundle", str(run_dir), "--budget-usd", "1", "--golden", str(golden)]
+    assert filters.main(argv, llm=_fake([]), config=_priced()) == 0
+    assert PARA_EN not in {row.query for row in _kept(run_dir / filters.KEPT_FILE)}

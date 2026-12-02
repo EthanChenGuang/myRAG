@@ -39,6 +39,8 @@ async function loadAdapter() {
     UploadApprovalRequiresUnifiedError: class UploadApprovalRequiresUnifiedError extends Error {},
     ingest,
     buildSourceKey: identity.buildSourceKey,
+    isPurgeTombstoned: async () => ({ ok: true, tombstoned: false }),
+    recomputeDirtyDupClusters: async () => ({ ok: true }),
     nangoOwnerScope: (input: { ownerUserId: string | null | undefined }) =>
       ingestScope.nangoOwnerScope({ ownerUserId: input.ownerUserId, deploymentMode: state.mode }),
     currentIngestConfig: () => {
@@ -109,6 +111,17 @@ describe('nango document adapter, legacy pipeline', () => {
     expect(ingest).not.toHaveBeenCalled();
   });
 
+  it('writes the connector owner-only label in the legacy INSERT metadata, and nothing without one (D-20)', async () => {
+    processDocument.mockResolvedValue('doc-legacy');
+    const { processDocumentWithMetadata } = await loadAdapter();
+
+    await processDocumentWithMetadata('Report.pdf', Buffer.from('x'), { ...baseOptions, accessKeys: [`u:${OWNER_A}`] });
+    await processDocumentWithMetadata('Report.pdf', Buffer.from('x'), baseOptions);
+
+    expect(processDocument.mock.calls[0][2]).toMatchObject({ access_groups: [`u:${OWNER_A}`] });
+    expect(processDocument.mock.calls[1][2]).not.toHaveProperty('access_groups');
+  });
+
   it('stays legacy when the ingest configuration cannot be read', async () => {
     state.pipeline = 'unified';
     state.configThrows = true;
@@ -152,6 +165,16 @@ describe('nango document adapter, unified pipeline', () => {
     });
     expect(input.file).toBe(buffer);
     expect(input.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('passes the connector owner-only label as accessKeys, and none without one (D-20)', async () => {
+    const { processDocumentWithMetadata } = await loadAdapter();
+
+    await processDocumentWithMetadata('Report.pdf', Buffer.from('x'), { ...baseOptions, accessKeys: [`u:${OWNER_A}`] });
+    await processDocumentWithMetadata('Report.pdf', Buffer.from('x'), baseOptions);
+
+    expect(ingestInput(0).accessKeys).toEqual([`u:${OWNER_A}`]);
+    expect(ingestInput(1)).not.toHaveProperty('accessKeys');
   });
 
   it('single-tenant: ingests in the s:default scope', async () => {
@@ -401,6 +424,8 @@ async function mockSyncDependencies(memory: { admin: unknown }) {
     ingest,
     buildSourceKey: identity.buildSourceKey,
     scopeKey: scope.scopeKey,
+    isPurgeTombstoned: async () => ({ ok: true, tombstoned: false }),
+    recomputeDirtyDupClusters: async () => ({ ok: true }),
     nangoOwnerScope: (input: { ownerUserId: string | null | undefined }) =>
       ingestScope.nangoOwnerScope({ ownerUserId: input.ownerUserId, deploymentMode: state.mode }),
     currentIngestConfig: () => ({ pipeline: state.pipeline }),
@@ -467,6 +492,8 @@ describe('nango sync manager, legacy pipeline', () => {
       source_provider: 'google-drive',
       source_file_id: 'f1',
       source_connection_id: CONNECTION,
+      // D-20: written owner-only in the INSERT; the sharing step maps it right after.
+      access_groups: [`u:${OWNER_A}`],
     });
     expect(memory.tables.nango_sync_records[0]).toMatchObject({ user_id: OWNER_A, file_id: 'f1', document_id: 'doc-legacy-1', status: 'completed' });
     expect(JSON.stringify(memory.ops)).not.toMatch(/tenant_key|lineage_id/);
@@ -533,6 +560,7 @@ describe('nango sync manager, call sites under the unified pipeline', () => {
       nangoConnectionId: CONNECTION,
       nangoFolderId: FOLDER,
       mimeType: 'application/pdf',
+      accessKeys: [`u:${OWNER_A}`],
     });
     expect(memory.tables.nango_sync_records[0]).toMatchObject({ document_id: 'doc-f1', status: 'completed' });
   });
@@ -992,7 +1020,7 @@ describe('nango webhook', () => {
   const syncDocumentsForConnection = vi.fn(async () => ({ processed: 0, failed: 0, skipped: 0, deleted: 0 }));
   const SECRET = 'placeholder-webhook-secret';
 
-  async function post(body: string, signature: string | null, secret: string | null = SECRET) {
+  async function post(body: string, signature: string | null, secret: string | null = SECRET, header = 'x-nango-hmac-sha256') {
     vi.resetModules();
     if (secret === null) vi.stubEnv('NANGO_WEBHOOK_SECRET', '');
     else vi.stubEnv('NANGO_WEBHOOK_SECRET', secret);
@@ -1002,7 +1030,7 @@ describe('nango webhook', () => {
     vi.doMock('@/lib/supabase', () => ({ getSupabaseAdmin: () => createMemoryDb().admin }));
     const { POST } = await import('@/app/api/nango/webhook/route');
     const headers: Record<string, string> = { 'content-type': 'application/json' };
-    if (signature !== null) headers['x-nango-signature'] = signature;
+    if (signature !== null) headers[header] = signature;
     const { NextRequest } = await import('next/server');
     return POST(new NextRequest('http://localhost/api/nango/webhook', { method: 'POST', headers, body }));
   }
@@ -1048,11 +1076,17 @@ describe('nango webhook', () => {
     expect(syncDocumentsForConnection).not.toHaveBeenCalled();
   });
 
-  it('a signed event syncs the connection by id and provider only; no owner from the payload reaches the sync', async () => {
+  it('refuses the legacy x-nango-signature header even when it carries the right HMAC (D-32)', async () => {
+    const response = await post(body, await sign(body), SECRET, 'x-nango-signature');
+
+    expect(response.status).toBe(401);
+    expect(syncDocumentsForConnection).not.toHaveBeenCalled();
+  });
+
+  it('a signed legacy sync.success event is acknowledged and starts no sync (D-32, Pitfall 2)', async () => {
     const response = await post(body, await sign(body));
 
     expect(response.status).toBe(200);
-    expect(syncDocumentsForConnection).toHaveBeenCalledTimes(1);
-    expect(syncDocumentsForConnection.mock.calls[0]).toEqual([CONNECTION, 'google-drive']);
+    expect(syncDocumentsForConnection).not.toHaveBeenCalled();
   });
 });

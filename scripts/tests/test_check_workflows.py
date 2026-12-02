@@ -1,4 +1,5 @@
 import importlib.util
+import copy
 import tempfile
 import unittest
 from pathlib import Path
@@ -44,6 +45,13 @@ class TsxCoverageTest(unittest.TestCase):
     def test_no_tsx_step_fails(self):
         errors = self.run_check(["a.test.mts"], ["npx vitest run"])
         self.assertEqual(len(errors), 1)
+
+    def test_glob_given_to_the_shard_planner_counts(self):
+        errors = self.run_check(
+            ["a.test.mts", "b.test.mts"],
+            ["files=$(node scripts/ci/test-shards.mjs --shard=${{ matrix.shard }} tests/*.test.mts)\nnode --import tsx --test $files"],
+        )
+        self.assertEqual(errors, [])
 
     def test_glob_in_another_command_does_not_count(self):
         errors = self.run_check(["a.test.mts"], ["echo tests/*.test.mts"])
@@ -291,6 +299,66 @@ class InjectionSecJobTest(unittest.TestCase):
         self.assertNotIn("LAKERA_GUARD_API_KEY", check_workflows.PR.read_text(encoding="utf-8"))
 
 
+class BgeM3IdentityJobTest(unittest.TestCase):
+    def nightly(self) -> dict:
+        return check_workflows.load(check_workflows.NIGHTLY)[0]
+
+    def errors_for(self, data: dict) -> list[str]:
+        errors: list[str] = []
+        check_workflows.check_bge_m3_identity(data, errors)
+        return errors
+
+    def steps(self, data: dict) -> list[dict]:
+        return data["jobs"][check_workflows.BGE_M3_JOB]["steps"]
+
+    def hosted(self, data: dict) -> dict:
+        return next(s for s in self.steps(data) if "--mode hosted" in str(s.get("run", "")))
+
+    def test_repository_nightly_has_a_valid_bge_m3_job(self):
+        self.assertEqual(self.errors_for(self.nightly()), [])
+
+    def test_missing_job_is_reported(self):
+        data = self.nightly()
+        del data["jobs"][check_workflows.BGE_M3_JOB]
+        self.assertTrue(any("'bge-m3-identity' missing" in e for e in self.errors_for(data)))
+
+    def test_a_secret_inside_run_is_reported(self):
+        data = self.nightly()
+        step = self.hosted(data)
+        step["run"] = "DEEPINFRA_API_KEY=${{ secrets.DEEPINFRA_API_KEY }} " + step["run"]
+        self.assertTrue(any("not interpolated into run" in e for e in self.errors_for(data)))
+
+    def test_another_secret_is_reported(self):
+        data = self.nightly()
+        self.hosted(data)["env"]["OPENROUTER_API_KEY"] = "${{ secrets.OPENROUTER_API_KEY }}"
+        self.assertTrue(any("only DEEPINFRA_API_KEY" in e for e in self.errors_for(data)))
+
+    def test_an_ungated_hosted_step_is_reported(self):
+        data = self.nightly()
+        self.hosted(data).pop("if")
+        self.assertTrue(any("HAS_DEEPINFRA_KEY == 'true'" in e for e in self.errors_for(data)))
+
+    def test_a_failing_compare_is_reported(self):
+        data = self.nightly()
+        for step in self.steps(data):
+            step["run"] = str(step.get("run", "")).replace("|| status=$?", "")
+        self.assertTrue(any("report only" in e for e in self.errors_for(data)))
+
+    def test_a_sidecar_step_without_the_ready_condition_is_reported(self):
+        data = self.nightly()
+        for step in self.steps(data):
+            if "--mode sidecar" in str(step.get("run", "")):
+                step.pop("if")
+        self.assertTrue(any("must be conditioned" in e for e in self.errors_for(data)))
+
+    def test_the_build_must_skip_with_a_notice(self):
+        data = self.nightly()
+        for step in self.steps(data):
+            if step.get("id") == "bge_m3":
+                step["run"] = step["run"].replace(check_workflows.BGE_M3_SKIP_NOTICE, "echo skipping")
+        self.assertTrue(any("skips with a notice" in e for e in self.errors_for(data)))
+
+
 class RealDoclingJobTest(unittest.TestCase):
     def nightly(self) -> dict:
         return check_workflows.load(check_workflows.NIGHTLY)[0]
@@ -456,10 +524,41 @@ class TsJobsTest(unittest.TestCase):
                 step["run"] = "npx vitest run --shard=1/2"
         self.assertTrue(any("ts-vitest must pass --shard=" in e for e in self.errors_for(jobs)))
 
+    def test_node_index_sharding_instead_of_the_planner_is_reported(self):
+        jobs = self.jobs()
+        for step in jobs["ts-db"]["steps"]:
+            if "tests/rag-db/" in str(step.get("run", "")):
+                step["run"] = "node --import tsx --test --test-shard=${{ matrix.shard }} tests/rag-db/*.test.mts"
+        self.assertTrue(any("ts-db must pass scripts/ci/test-shards.mjs --shard=" in e for e in self.errors_for(jobs)))
+
+    def test_an_unsharded_tsx_job_is_reported(self):
+        jobs = self.jobs()
+        del jobs["ts-tsx"]["strategy"]
+        self.assertTrue(any("ts-tsx must list its shards" in e for e in self.errors_for(jobs)))
+
+    def test_a_dropped_shard_planner_self_test_is_reported(self):
+        jobs = self.jobs()
+        jobs["ts-checks"]["steps"] = [s for s in jobs["ts-checks"]["steps"] if "test-shards.node-test" not in str(s.get("run", ""))]
+        self.assertTrue(any("scripts/tests/test-shards.node-test.mjs" in e for e in self.errors_for(jobs)))
+
     def test_a_long_timeout_is_reported(self):
         jobs = self.jobs()
         jobs["ts-tsx"]["timeout-minutes"] = 60
         self.assertTrue(any("ts-tsx must set timeout-minutes" in e for e in self.errors_for(jobs)))
+
+    def test_ts_db_may_take_up_to_its_own_cap_but_not_more(self):
+        jobs = self.jobs()
+        jobs["ts-db"]["timeout-minutes"] = 40
+        self.assertFalse(any("ts-db must set timeout-minutes" in e for e in self.errors_for(jobs)))
+        jobs["ts-db"]["timeout-minutes"] = 41
+        self.assertTrue(any("ts-db must set timeout-minutes <= 40" in e for e in self.errors_for(jobs)))
+        jobs["ts-db"].pop("timeout-minutes")
+        self.assertTrue(any("ts-db must set timeout-minutes" in e for e in self.errors_for(jobs)))
+
+    def test_the_ts_db_cap_does_not_raise_the_other_jobs(self):
+        jobs = self.jobs()
+        jobs["ts-vitest"]["timeout-minutes"] = 40
+        self.assertTrue(any("ts-vitest must set timeout-minutes <= 25" in e for e in self.errors_for(jobs)))
 
     def test_the_root_ratchet_is_reported(self):
         jobs = self.jobs()
@@ -509,7 +608,12 @@ def canary_job() -> dict:
             },
             {
                 "name": "Canary",
-                "run": "npx vitest run tests/rag/canary tests/rag/backend-conformance",
+                "run": "npx vitest run tests/rag/canary",
+                "env": {"CI_BACKEND_CANARY": "1", "RAG_CANARY_BACKENDS": "pgvector,weaviate,qdrant"},
+            },
+            {
+                "name": "Conformance",
+                "run": "npx vitest run tests/rag/backend-conformance",
                 "env": {"CI_BACKEND_CANARY": "1", "RAG_CANARY_BACKENDS": "pgvector,weaviate,qdrant"},
             },
         ],
@@ -593,8 +697,26 @@ class BackendCanaryJobTest(unittest.TestCase):
 
     def test_a_dropped_suite_is_reported(self):
         job = canary_job()
-        self.step(job, "Canary")["run"] = "npx vitest run tests/rag/canary"
+        job["steps"] = [s for s in job["steps"] if s.get("name") != "Conformance"]
         self.assert_reported(job, "tests/rag/backend-conformance")
+
+    def test_canary_and_conformance_in_one_step_is_reported(self):
+        job = canary_job()
+        job["steps"] = [s for s in job["steps"] if s.get("name") != "Conformance"]
+        self.step(job, "Canary")["run"] = "npx vitest run tests/rag/canary tests/rag/backend-conformance"
+        self.assert_reported(job, "separate")
+
+    def test_conformance_before_the_canary_is_reported(self):
+        job = canary_job()
+        canary, conformance = self.step(job, "Canary"), self.step(job, "Conformance")
+        rest = [s for s in job["steps"] if s.get("name") not in ("Canary", "Conformance")]
+        job["steps"] = rest + [conformance, canary]
+        self.assert_reported(job, "after the canary")
+
+    def test_a_conformance_step_without_the_backend_env_is_reported(self):
+        job = canary_job()
+        self.step(job, "Conformance")["env"]["RAG_CANARY_BACKENDS"] = "pgvector"
+        self.assert_reported(job, "RAG_CANARY_BACKENDS")
 
     def test_a_missing_health_wait_is_reported(self):
         job = canary_job()
@@ -622,16 +744,20 @@ if __name__ == "__main__":
     unittest.main()
 
 
-WEEKLY_CRON = "23 4 * * 1"
+DAILY_IF = check_workflows.DAILY_IF
+WEEKLY_IF = check_workflows.WEEKLY_IF
+NIGHTLY_ON = {
+    "workflow_dispatch": {"inputs": {"tier": {"type": "choice", "options": ["all", "daily", "weekly"], "default": "all"}}}
+}
 
 
 def weekly_fixture() -> dict:
     gate = "env.HAS_PRIVATE_EVAL == 'true'"
     return {
-        "on": {"schedule": [{"cron": "0 3 * * *"}, {"cron": WEEKLY_CRON}], "workflow_dispatch": None},
+        "on": copy.deepcopy(NIGHTLY_ON),
         "jobs": {
             "weekly-report": {
-                "if": f"github.event_name == 'workflow_dispatch' || github.event.schedule == '{WEEKLY_CRON}'",
+                "if": WEEKLY_IF,
                 "runs-on": "ubuntu-latest",
                 "steps": [
                     {
@@ -715,15 +841,15 @@ class WeeklyReportJobTest(unittest.TestCase):
         del self.steps(data)[3]
         self.assertTrue(any("rag_eval.failure_report" in e for e in self.errors_for(data)))
 
-    def test_the_job_runs_only_on_the_weekly_schedule_or_dispatch(self):
+    def test_the_job_runs_only_on_the_weekly_tier(self):
         data = weekly_fixture()
         del data["jobs"]["weekly-report"]["if"]
-        self.assertTrue(any("weekly schedule" in e for e in self.errors_for(data)))
+        self.assertTrue(any("weekly tier" in e for e in self.errors_for(data)))
 
-    def test_the_weekly_cron_must_be_scheduled(self):
+    def test_the_job_must_not_run_on_the_daily_tier(self):
         data = weekly_fixture()
-        data["on"]["schedule"] = [{"cron": "0 3 * * *"}]
-        self.assertTrue(any("weekly schedule" in e for e in self.errors_for(data)))
+        data["jobs"]["weekly-report"]["if"] = DAILY_IF
+        self.assertTrue(any("weekly tier" in e for e in self.errors_for(data)))
 
     def test_checkout_must_keep_the_private_data(self):
         data = weekly_fixture()
@@ -749,10 +875,10 @@ TENANT_GATE = "env.HAS_PRIVATE_EVAL == 'true'"
 
 def tenant_nightly_fixture() -> dict:
     return {
-        "on": {"schedule": [{"cron": "0 3 * * *"}, {"cron": WEEKLY_CRON}], "workflow_dispatch": None},
+        "on": copy.deepcopy(NIGHTLY_ON),
         "jobs": {
             "tenant-nightly": {
-                "if": f"github.event.schedule != '{WEEKLY_CRON}'",
+                "if": DAILY_IF,
                 "runs-on": "ubuntu-latest",
                 "env": {"HAS_ADMIN_BEARER": "${{ secrets.RAG_ADMIN_BEARER != '' }}"},
                 "steps": [
@@ -839,10 +965,10 @@ class TenantNightlyJobTest(unittest.TestCase):
         del self.steps(data)[3]["env"]
         self.assertTrue(any("step env" in e for e in self.errors_for(data)))
 
-    def test_the_job_does_not_run_on_the_weekly_schedule(self):
+    def test_the_job_does_not_run_on_the_weekly_tier(self):
         data = tenant_nightly_fixture()
         del data["jobs"]["tenant-nightly"]["if"]
-        self.assertTrue(any("daily schedule" in e for e in self.errors_for(data)))
+        self.assertTrue(any("daily tier" in e for e in self.errors_for(data)))
 
 
 MONITOR_GATE = "env.HAS_MONITOR_SECRETS == 'true'"
@@ -850,10 +976,10 @@ MONITOR_GATE = "env.HAS_MONITOR_SECRETS == 'true'"
 
 def monitor_fixture() -> dict:
     return {
-        "on": {"schedule": [{"cron": "0 3 * * *"}, {"cron": WEEKLY_CRON}], "workflow_dispatch": None},
+        "on": copy.deepcopy(NIGHTLY_ON),
         "jobs": {
             "monitor": {
-                "if": f"github.event.schedule != '{WEEKLY_CRON}'",
+                "if": DAILY_IF,
                 "runs-on": "ubuntu-latest",
                 "env": {
                     "HAS_MONITOR_SECRETS": "${{ secrets.NEXT_PUBLIC_SUPABASE_URL != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}"
@@ -872,6 +998,12 @@ def monitor_fixture() -> dict:
                         "env": {
                             "NEXT_PUBLIC_SUPABASE_URL": "${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}",
                             "SUPABASE_SERVICE_ROLE_KEY": "${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}",
+                            "RAG_MONITOR": "${{ vars.RAG_MONITOR }}",
+                            "RAG_RETRIEVAL_LOG": "${{ vars.RAG_RETRIEVAL_LOG }}",
+                            "LANGFUSE_ENABLED": "${{ vars.LANGFUSE_ENABLED }}",
+                            "LANGFUSE_BASE_URL": "${{ vars.LANGFUSE_BASE_URL }}",
+                            "LANGFUSE_PUBLIC_KEY": "${{ secrets.LANGFUSE_PUBLIC_KEY }}",
+                            "LANGFUSE_SECRET_KEY": "${{ secrets.LANGFUSE_SECRET_KEY }}",
                         },
                         "run": "npm run rag:monitor",
                     },
@@ -938,6 +1070,130 @@ class MonitorJobTest(unittest.TestCase):
         self.steps(data).append({"uses": "actions/upload-artifact@" + "b" * 40, "if": MONITOR_GATE, "with": {"path": "out"}})
         self.assertTrue(any("upload" in e for e in self.errors_for(data)))
 
+    def test_the_retrieval_log_and_langfuse_settings_reach_the_monitor_step(self):
+        """Gap 1 (05.3-VERIFICATION): without RAG_RETRIEVAL_LOG the scheduled run returns log_off and evaluates nothing."""
+        for name in check_workflows.MONITOR_STEP_ENV:
+            data = monitor_fixture()
+            del self.steps(data)[3]["env"][name]
+            self.assertTrue(any(f"{name} through step env" in e for e in self.errors_for(data)), name)
+
+    def test_a_hard_coded_monitor_setting_is_reported(self):
+        for name, source in check_workflows.MONITOR_STEP_ENV.items():
+            data = monitor_fixture()
+            self.steps(data)[3]["env"][name] = "masked_query"
+            self.assertTrue(any(f"${{{{ {source}.{name} }}}}" in e for e in self.errors_for(data)), name)
+
+    def test_secrets_and_vars_are_not_swapped(self):
+        data = monitor_fixture()
+        self.steps(data)[3]["env"]["LANGFUSE_SECRET_KEY"] = "${{ vars.LANGFUSE_SECRET_KEY }}"
+        self.assertTrue(any("${{ secrets.LANGFUSE_SECRET_KEY }}" in e for e in self.errors_for(data)))
+
+
+SAMPLE_JOB = "weekly-sample"
+
+
+def weekly_sample_fixture() -> dict:
+    sample_env = {name: f"${{{{ {source}.{name} }}}}" for name, source in check_workflows.WEEKLY_SAMPLE_STEP_ENV.items()}
+    return {
+        "on": copy.deepcopy(NIGHTLY_ON),
+        "jobs": {
+            SAMPLE_JOB: {
+                "if": WEEKLY_IF,
+                "runs-on": "ubuntu-latest",
+                "env": {
+                    "HAS_MONITOR_SECRETS": "${{ secrets.NEXT_PUBLIC_SUPABASE_URL != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}"
+                },
+                "steps": [
+                    {
+                        "name": "Skip notice",
+                        "if": "env.HAS_MONITOR_SECRETS != 'true'",
+                        "run": f'echo "{check_workflows.WEEKLY_SAMPLE_SKIP_NOTICE}"',
+                    },
+                    {"uses": "actions/checkout@" + "a" * 40, "if": MONITOR_GATE},
+                    {"name": "Install Node dependencies", "if": MONITOR_GATE, "run": "npm ci --ignore-scripts"},
+                    {
+                        "name": "Weekly representative sample",
+                        "if": MONITOR_GATE,
+                        "continue-on-error": True,
+                        "env": sample_env,
+                        "run": "npm run rag:monitor -- sample",
+                    },
+                ],
+            },
+            "weekly-report": {
+                "needs": [SAMPLE_JOB],
+                "if": f"always() && {WEEKLY_IF}",
+                "runs-on": "ubuntu-latest",
+                "steps": [{"run": "true"}],
+            },
+        },
+    }
+
+
+class WeeklySampleJobTest(unittest.TestCase):
+    """Gap 2 (05.3-VERIFICATION): the weekly representative sample and cluster refit run on a schedule, report-only."""
+
+    def errors_for(self, data: dict) -> list[str]:
+        errors: list[str] = []
+        check_workflows.check_weekly_sample_job(data, errors)
+        return errors
+
+    def steps(self, data: dict) -> list[dict]:
+        return data["jobs"][SAMPLE_JOB]["steps"]
+
+    def test_the_fixture_is_valid(self):
+        self.assertEqual(self.errors_for(weekly_sample_fixture()), [])
+
+    def test_repository_nightly_has_a_valid_weekly_sample_job(self):
+        self.assertEqual(self.errors_for(check_workflows.load(check_workflows.NIGHTLY)[0]), [])
+
+    def test_missing_job_is_reported(self):
+        data = weekly_sample_fixture()
+        del data["jobs"][SAMPLE_JOB]
+        self.assertTrue(any(f"'{SAMPLE_JOB}' missing" in e for e in self.errors_for(data)))
+
+    def test_it_runs_on_the_weekly_tier_only(self):
+        data = weekly_sample_fixture()
+        data["jobs"][SAMPLE_JOB]["if"] = DAILY_IF
+        self.assertTrue(any("weekly tier" in e for e in self.errors_for(data)))
+
+    def test_the_sample_must_run(self):
+        data = weekly_sample_fixture()
+        self.steps(data)[3]["run"] = "npm run rag:monitor"
+        self.assertTrue(any("rag:monitor -- sample" in e for e in self.errors_for(data)))
+
+    def test_the_sample_is_report_only(self):
+        data = weekly_sample_fixture()
+        del self.steps(data)[3]["continue-on-error"]
+        self.assertTrue(any("continue-on-error: true" in e for e in self.errors_for(data)))
+
+    def test_the_sample_settings_reach_the_step_from_secrets_and_vars(self):
+        for name, source in check_workflows.WEEKLY_SAMPLE_STEP_ENV.items():
+            data = weekly_sample_fixture()
+            del self.steps(data)[3]["env"][name]
+            self.assertTrue(any(f"{name} through step env" in e for e in self.errors_for(data)), name)
+            data = weekly_sample_fixture()
+            self.steps(data)[3]["env"][name] = "true"
+            self.assertTrue(any(f"${{{{ {source}.{name} }}}}" in e for e in self.errors_for(data)), name)
+
+    def test_an_ungated_step_is_reported(self):
+        data = weekly_sample_fixture()
+        del self.steps(data)[3]["if"]
+        self.assertTrue(any("HAS_MONITOR_SECRETS == 'true'" in e for e in self.errors_for(data)))
+
+    def test_the_weekly_report_waits_for_the_sample(self):
+        data = weekly_sample_fixture()
+        del data["jobs"]["weekly-report"]["needs"]
+        self.assertTrue(any("needs" in e for e in self.errors_for(data)))
+        data = weekly_sample_fixture()
+        data["jobs"]["weekly-report"]["if"] = WEEKLY_IF
+        self.assertTrue(any("always()" in e for e in self.errors_for(data)))
+
+    def test_an_upload_artifact_step_is_reported(self):
+        data = weekly_sample_fixture()
+        self.steps(data).append({"uses": "actions/upload-artifact@" + "b" * 40, "if": MONITOR_GATE, "with": {"path": "out"}})
+        self.assertTrue(any("upload" in e for e in self.errors_for(data)))
+
 
 class NightlyTriggersTest(unittest.TestCase):
     def test_a_push_trigger_on_nightly_is_reported(self):
@@ -983,7 +1239,7 @@ JUDGE_GATE = "env.HAS_JUDGE_KEYS == 'true'"
 
 def judge_calibration_fixture() -> dict:
     return {
-        "on": {"schedule": [{"cron": "41 5 1 * *"}], "workflow_dispatch": None},
+        "on": {"workflow_dispatch": None},
         "permissions": {"contents": "read"},
         "env": dict(check_workflows.TELEMETRY),
         "jobs": {
@@ -1034,10 +1290,17 @@ class JudgeCalibrationWorkflowTest(unittest.TestCase):
         self.assertTrue(check_workflows.JUDGE_CALIBRATION_WORKFLOW.exists())
         self.assertEqual(self.errors_for(check_workflows.load(check_workflows.JUDGE_CALIBRATION_WORKFLOW)[0]), [])
 
-    def test_a_missing_schedule_is_reported(self):
-        data = judge_calibration_fixture()
-        del data["on"]["schedule"]
-        self.assertTrue(any("schedule" in e for e in self.errors_for(data)))
+    def test_automatic_triggers_are_reported(self):
+        for trigger, value in (
+            ("schedule", [{"cron": "41 5 1 * *"}]),
+            ("push", {"branches": ["main"]}),
+            ("pull_request", None),
+            ("pull_request_target", None),
+            ("workflow_run", {"workflows": ["nightly"]}),
+        ):
+            data = judge_calibration_fixture()
+            data["on"][trigger] = value
+            self.assertTrue(any("only the manual workflow_dispatch trigger" in e and trigger in e for e in self.errors_for(data)), trigger)
 
     def test_a_missing_dispatch_is_reported(self):
         data = judge_calibration_fixture()
@@ -1180,8 +1443,44 @@ class AbsoluteGatesTest(unittest.TestCase):
 
     def test_report_only_tiers_come_from_the_measurement_record(self):
         tiers = check_workflows.report_only_outs(check_workflows.MEASUREMENT)
-        self.assertIn("eval/out/smoke", tiers)
+        self.assertIn("eval/out/negative", tiers)
         self.assertNotIn("eval/out/smoke-ingest", tiers)
+
+    # Gap 3 (quick-53): the prechunked tiers enforce every check except the report-only ceilings the record lists.
+    def test_report_only_checks_come_from_the_measurement_record(self):
+        listed = check_workflows.report_only_checks_by_out(check_workflows.MEASUREMENT)
+        expected = ["false_refusal_rate"]
+        self.assertEqual(
+            listed, {"eval/out/smoke": expected, "eval/out/smoke-legacy": expected, "eval/out/smoke-sec": expected}
+        )
+        self.assertNotIn("eval/out/smoke", check_workflows.report_only_outs(check_workflows.MEASUREMENT))
+
+    def test_a_prechunked_step_without_its_report_only_list_is_reported(self):
+        pr, nightly = self.workflows()
+        step = self.step(pr, "eval-smoke", "npm run test-rag -- --out eval/out/smoke ")
+        step["run"] = step["run"].replace(" --gates-report-only false_refusal_rate", "")
+        errors = self.errors_for(pr, nightly)
+        self.assertTrue(any("eval/out/smoke " in f"{e} " and "--gates-report-only false_refusal_rate" in e for e in errors), errors)
+
+    def test_a_different_report_only_list_is_reported(self):
+        pr, nightly = self.workflows()
+        step = self.step(pr, "eval-smoke", "--out eval/out/smoke-sec")
+        step["run"] = step["run"].replace("--gates-report-only false_refusal_rate", "--gates-report-only false_refusal_rate,false_answer_rate")
+        errors = self.errors_for(pr, nightly)
+        self.assertTrue(any("eval/out/smoke-sec" in e and "--gates-report-only" in e for e in errors), errors)
+
+    def test_a_report_only_list_on_a_fully_enforced_tier_is_reported(self):
+        pr, nightly = self.workflows()
+        self.step(pr, "eval-smoke", "--fixture-mode ingest --out eval/out/smoke-ingest")["run"] += " --gates-report-only false_refusal_rate"
+        errors = self.errors_for(pr, nightly)
+        self.assertTrue(any("eval/out/smoke-ingest" in e and "--gates-report-only" in e for e in errors), errors)
+
+    def test_report_mode_on_a_prechunked_tier_is_reported(self):
+        pr, nightly = self.workflows()
+        step = self.step(pr, "eval-smoke", "--out eval/out/smoke-legacy ")
+        step["run"] = step["run"].replace("--out eval/out/smoke-legacy --gates-report-only false_refusal_rate", "--out eval/out/smoke-legacy --gates-mode report")
+        errors = self.errors_for(pr, nightly)
+        self.assertTrue(any("eval/out/smoke-legacy" in e and "report" in e for e in errors), errors)
 
     def test_an_ungated_smoke_step_is_reported(self):
         pr, nightly = self.workflows()
@@ -1316,7 +1615,16 @@ class ReleaseGateWorkflowTest(unittest.TestCase):
         return data["jobs"]["gate"]["steps"]
 
     def step(self, data: dict, needle: str) -> dict:
-        return next(s for s in self.steps(data) if needle in str(s.get("run", "")))
+        for job in data["jobs"].values():
+            for s in job.get("steps") or []:
+                if needle in str(s.get("run", "")):
+                    return s
+        raise AssertionError(f"no step runs {needle!r}")
+
+    def job_steps(self, data: dict, name: str) -> list[dict]:
+        job = data["jobs"].get(name)
+        self.assertIsNotNone(job, f"job {name!r} missing")
+        return job["steps"]
 
     def assert_error(self, data: dict, fragment: str, text: str | None = None) -> None:
         errors = self.errors_for(data, text)
@@ -1352,13 +1660,11 @@ class ReleaseGateWorkflowTest(unittest.TestCase):
             self.on(data)[trigger] = {"branches": ["main"]}
             self.assert_error(data, f"trigger '{trigger}' must not be used")
 
-    def test_push_to_another_branch_fails(self):
-        data = self.workflow()
-        self.on(data)["push"] = {"branches": ["main", "feature"]}
-        self.assert_error(data, "push must trigger on branches [main] only")
-        data = self.workflow()
-        self.on(data)["push"] = {"branches": ["main"], "tags": ["v*"]}
-        self.assert_error(data, "push must trigger on branches [main] only")
+    def test_any_automatic_trigger_fails(self):
+        for trigger in ("push", "release", "workflow_call"):
+            data = self.workflow()
+            self.on(data)[trigger] = {"branches": ["main"]} if trigger == "push" else {}
+            self.assert_error(data, "only the manual workflow_dispatch trigger is allowed")
 
     def test_dispatch_inputs_are_required(self):
         data = self.workflow()
@@ -1386,16 +1692,13 @@ class ReleaseGateWorkflowTest(unittest.TestCase):
 
     def test_no_pending_post_before_the_gate_fails(self):
         data = self.workflow()
-        steps = self.steps(data)
+        steps = self.job_steps(data, "status-pending")
         pending = next(s for s in steps if "state=pending" in str(s.get("run", "")))
         steps.remove(pending)
-        self.assert_error(data, "pending rag-release-gate status must be posted before")
+        self.assert_error(data, "status-pending must post a pending rag-release-gate status")
         data = self.workflow()
-        steps = self.steps(data)
-        pending = next(s for s in steps if "state=pending" in str(s.get("run", "")))
-        steps.remove(pending)
-        steps.insert(len(steps) - 1, pending)
-        self.assert_error(data, "pending rag-release-gate status must be posted before")
+        data["jobs"]["gate"].pop("needs", None)
+        self.assert_error(data, "gate must need status-pending")
 
     def test_posting_step_without_always_fails(self):
         data = self.workflow()
@@ -1404,6 +1707,93 @@ class ReleaseGateWorkflowTest(unittest.TestCase):
         data = self.workflow()
         self.step(data, "post-release-status.mjs")["if"] = "success()"
         self.assert_error(data, "if: always()")
+
+    # T-05.3-391 (05.3-SECURITY.md fix 1-4)
+    def test_the_gate_job_holds_no_write_permission(self):
+        data = self.workflow()
+        data["jobs"]["gate"]["permissions"]["statuses"] = "write"
+        self.assert_error(data, "permissions must be exactly")
+        self.assert_error(data, "only the status jobs")
+
+    def test_the_gate_job_posts_no_status(self):
+        data = self.workflow()
+        self.steps(data).append({"name": "post", "env": {"GH_TOKEN": "${{ github.token }}"}, "run": 'gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GATE_SHA" -f state=success'})
+        self.assert_error(data, "job 'gate' must not post a commit status")
+        data = self.workflow()
+        self.steps(data).append({"if": "always()", "env": {"GH_TOKEN": "${{ github.token }}"}, "run": "node scripts/ci/post-release-status.mjs out.json"})
+        self.assert_error(data, "job 'gate' must not post a commit status")
+
+    def test_the_ancestor_check_runs_before_any_repository_code(self):
+        for job in ("gate", "status-pending"):
+            data = self.workflow()
+            steps = self.job_steps(data, job)
+            ancestor = next(s for s in steps if check_workflows.RELEASE_GATE_ANCESTOR in str(s.get("run", "")))
+            steps.remove(ancestor)
+            self.assert_error(data, f"job '{job}' must refuse a GATE_SHA that is not an ancestor of origin/main")
+        data = self.workflow()
+        steps = self.steps(data)
+        ancestor = next(s for s in steps if check_workflows.RELEASE_GATE_ANCESTOR in str(s.get("run", "")))
+        steps.remove(ancestor)
+        steps.append(ancestor)
+        self.assert_error(data, "before any step that runs repository code")
+
+    def test_checkouts_do_not_persist_credentials(self):
+        for job in ("gate", "status-pending", "status-final"):
+            data = self.workflow()
+            checkout = next(s for s in self.job_steps(data, job) if str(s.get("uses", "")).startswith("actions/checkout@"))
+            checkout.setdefault("with", {})["persist-credentials"] = True
+            self.assert_error(data, f"job '{job}': checkout must set persist-credentials: false")
+
+    def test_the_gate_checkout_fetches_main_for_the_ancestor_check(self):
+        data = self.workflow()
+        checkout = next(s for s in self.steps(data) if str(s.get("uses", "")).startswith("actions/checkout@"))
+        checkout["with"].pop("fetch-depth", None)
+        self.assert_error(data, "fetch-depth: 0")
+
+    def test_the_final_status_job_reads_only_the_result_artifact(self):
+        data = self.workflow()
+        self.job_steps(data, "status-final").insert(1, {"run": "npm ci --ignore-scripts"})
+        self.assert_error(data, "job 'status-final' must run no repository install or gate code")
+        data = self.workflow()
+        steps = self.job_steps(data, "status-final")
+        download = next(s for s in steps if check_workflows.RELEASE_GATE_DOWNLOAD in str(s.get("run", "")))
+        steps.remove(download)
+        self.assert_error(data, f"job 'status-final' must download the result with '{check_workflows.RELEASE_GATE_DOWNLOAD}'")
+
+    def test_the_final_status_job_checks_out_its_own_sha(self):
+        data = self.workflow()
+        checkout = next(s for s in self.job_steps(data, "status-final") if str(s.get("uses", "")).startswith("actions/checkout@"))
+        checkout["with"]["ref"] = "${{ env.GATE_SHA }}"
+        self.assert_error(data, "job 'status-final': checkout must not set a ref")
+
+    def test_the_final_status_job_waits_for_the_gate_and_always_runs(self):
+        data = self.workflow()
+        data["jobs"]["status-final"]["needs"] = ["status-pending"]
+        self.assert_error(data, "status-final must need gate")
+        data = self.workflow()
+        data["jobs"]["status-final"]["if"] = "success()"
+        self.assert_error(data, "status-final must run with if: always() && needs.status-pending.result == 'success'")
+
+    def test_a_write_permission_outside_the_status_jobs_fails(self):
+        data = self.workflow()
+        data["jobs"]["extra"] = {"runs-on": "ubuntu-latest", "permissions": {"statuses": "write"}, "steps": [{"run": "true"}]}
+        self.assert_error(data, "only the status jobs")
+
+    def test_the_status_jobs_have_exact_permissions(self):
+        data = self.workflow()
+        data["jobs"]["status-final"]["permissions"]["contents"] = "write"
+        self.assert_error(data, "job 'status-final' permissions must be exactly")
+
+    def test_the_pending_status_carries_the_run_url(self):
+        data = self.workflow()
+        pending = self.step(data, "state=pending")
+        pending["run"] = pending["run"].replace(check_workflows.RELEASE_GATE_TARGET_URL, "")
+        self.assert_error(data, "target_url")
+
+    def test_the_run_name_names_the_gated_sha(self):
+        data = self.workflow()
+        data.pop("run-name", None)
+        self.assert_error(data, "run-name")
 
     def test_unpinned_or_unknown_action_fails(self):
         data = self.workflow()
@@ -1591,6 +1981,13 @@ class PromoteProductionWorkflowTest(unittest.TestCase):
         check_workflows.check_promote_production(self.workflow(), text, errors, self.known_refs())
         self.assertEqual(errors, [])
 
+    def test_the_promote_job_reads_the_gate_run(self):
+        """T-05.3-391: promote-production.mjs resolves the bot status run, so the job needs actions: read and nothing more."""
+        self.assertEqual(check_workflows.PROMOTE_JOB_PERMISSIONS, {"contents": "read", "statuses": "read", "actions": "read"})
+        data = self.workflow()
+        self.job(data)["permissions"].pop("actions", None)
+        self.assert_error(data, "permissions must be exactly")
+
     def test_a_push_trigger_fails(self):
         data = self.workflow()
         self.on(data)["push"] = {"branches": ["main"]}
@@ -1660,3 +2057,150 @@ class PromoteProductionWorkflowTest(unittest.TestCase):
         data = self.workflow()
         data["concurrency"]["cancel-in-progress"] = True
         self.assert_error(data, "cancel-in-progress false")
+
+
+class Phase521SmokeJobTest(unittest.TestCase):
+    """05.2.1-23 (D-62, D-78, D-88): the Phase 5.2.1 runs gate every pull request, and the negative control must fail."""
+
+    def jobs(self) -> dict:
+        return check_workflows.load(check_workflows.PR)[0]["jobs"]
+
+    def errors_for(self, job: dict) -> list[str]:
+        errors: list[str] = []
+        check_workflows.check_eval_smoke_p521(job, errors)
+        return errors
+
+    def step(self, job: dict, name: str) -> dict:
+        return next(step for step in job["steps"] if f"eval/config/runs/{name}.json" in str(step.get("run", "")))
+
+    def test_repository_workflow_gates_every_phase521_run(self):
+        self.assertEqual(self.errors_for(self.jobs()[check_workflows.P521_JOB]), [])
+        errors: list[str] = []
+        check_workflows.check_pr(errors)
+        self.assertEqual(errors, [])
+
+    def test_a_missing_run_is_reported(self):
+        for name in (*check_workflows.P521_GATED_RUNS, check_workflows.P521_NEGATIVE_CONTROL):
+            job = self.jobs()[check_workflows.P521_JOB]
+            job["steps"] = [step for step in job["steps"] if f"eval/config/runs/{name}.json" not in str(step.get("run", ""))]
+            self.assertTrue(any(f"runs/{name}.json" in e for e in self.errors_for(job)), name)
+
+    def test_a_gated_run_without_its_jq_check_or_softened_is_reported(self):
+        for name in check_workflows.P521_GATED_RUNS:
+            job = self.jobs()[check_workflows.P521_JOB]
+            step = self.step(job, name)
+            step["run"] = step["run"].replace(f"jq -e '.passed == true' eval/out/p521-{name}/gate.json", "true")
+            self.assertTrue(any("must gate, fail the job" in e for e in self.errors_for(job)), name)
+        job = self.jobs()[check_workflows.P521_JOB]
+        self.step(job, "budget-overflow-v2")["continue-on-error"] = True
+        self.assertTrue(any("budget-overflow-v2 step must gate" in e for e in self.errors_for(job)))
+
+    def test_the_negative_control_must_assert_its_failure(self):
+        for needle, replacement in (
+            ('test "$code" -eq 10', "true"),
+            ('select(.reason == "negative_control_failed"', 'select(.reason == "anything"'),
+            ('select(.reason == "negative_control_passed")] | length == 0', 'select(.reason == "x")] | length == 0'),
+        ):
+            job = self.jobs()[check_workflows.P521_JOB]
+            step = self.step(job, check_workflows.P521_NEGATIVE_CONTROL)
+            step["run"] = step["run"].replace(needle, replacement)
+            self.assertTrue(any("is the negative control" in e for e in self.errors_for(job)), needle)
+
+    def test_outputs_must_be_uploaded_and_the_job_needed_by_the_aggregate(self):
+        job = self.jobs()[check_workflows.P521_JOB]
+        for step in job["steps"]:
+            if str(step.get("uses", "")).startswith("actions/upload-artifact@"):
+                step["with"]["path"] = "eval/out/p521-calc-tool-follow"
+        self.assertTrue(any("must upload eval/out/p521-budget-overflow-v2" in e for e in self.errors_for(job)))
+        data = check_workflows.load(check_workflows.PR)[0]
+        data["jobs"]["pr-smoke"]["needs"] = [n for n in data["jobs"]["pr-smoke"]["needs"] if n != check_workflows.P521_JOB]
+        errors: list[str] = []
+        check_workflows.check_pr_aggregate(data, errors)
+        self.assertTrue(any(check_workflows.P521_JOB in e for e in errors))
+
+    def test_the_all_off_smoke_step_must_assert_paired_zero(self):
+        job = self.jobs()["eval-smoke"]
+        job["steps"] = [step for step in job["steps"] if check_workflows.SMOKE_ALL_ZERO not in str(step.get("run", ""))]
+        errors: list[str] = []
+        check_workflows.check_eval_smoke(job, errors)
+        self.assertTrue(any("paired.all_zero" in e for e in errors), errors)
+
+
+class CalcLiveNightlyJobTest(unittest.TestCase):
+    """05.2.1-23 (D-78): the live calculation error rate without and with the tool, behind the generator key, not gated."""
+
+    def nightly(self) -> dict:
+        return check_workflows.load(check_workflows.NIGHTLY)[0]
+
+    def errors_for(self, data: dict) -> list[str]:
+        errors: list[str] = []
+        check_workflows.check_calc_live_nightly(data, errors)
+        return errors
+
+    def runner(self, data: dict, config: str) -> dict:
+        steps = data["jobs"][check_workflows.CALC_LIVE_JOB]["steps"]
+        return next(step for step in steps if f"--calc-live eval/config/runs/{config}.json" in str(step.get("run", "")))
+
+    def test_repository_nightly_has_a_valid_calc_live_job(self):
+        self.assertEqual(self.errors_for(self.nightly()), [])
+        errors: list[str] = []
+        check_workflows.check_nightly(errors)
+        self.assertEqual(errors, [])
+
+    def test_missing_job_or_run_is_reported(self):
+        data = self.nightly()
+        del data["jobs"][check_workflows.CALC_LIVE_JOB]
+        self.assertTrue(any("'calc-live' missing" in e for e in self.errors_for(data)))
+        for config, _ in check_workflows.CALC_LIVE_RUNS:
+            data = self.nightly()
+            steps = data["jobs"][check_workflows.CALC_LIVE_JOB]["steps"]
+            data["jobs"][check_workflows.CALC_LIVE_JOB]["steps"] = [s for s in steps if config not in str(s.get("run", ""))]
+            self.assertTrue(any(f"{config}.json" in e for e in self.errors_for(data)), config)
+
+    def test_the_key_comes_from_secrets_by_name_and_every_run_step_is_gated(self):
+        data = self.nightly()
+        del self.runner(data, "calc-live-tool-on")["env"]["OPENROUTER_API_KEY"]
+        self.assertTrue(any("OPENROUTER_API_KEY from repository secrets" in e for e in self.errors_for(data)))
+        data = self.nightly()
+        del self.runner(data, "calc-live-tool-off")["if"]
+        self.assertTrue(any("skip-notice step of calc-live" in e for e in self.errors_for(data)))
+        data = self.nightly()
+        self.runner(data, "calc-live-tool-off")["run"] += " ${{ secrets.OPENROUTER_API_KEY }}"
+        self.assertTrue(any("not interpolated into run" in e for e in self.errors_for(data)))
+
+
+class NightlyManualOnlyTests(unittest.TestCase):
+    """Owner decision 2026-11-28: nightly runs only by hand; the tier input keeps every job reachable."""
+
+    def data(self) -> dict:
+        import yaml
+
+        return yaml.safe_load(check_workflows.NIGHTLY.read_text(encoding="utf-8"))
+
+    def errors_for(self, data: dict) -> list[str]:
+        errors: list[str] = []
+        check_workflows.check_nightly_triggers(data, errors)
+        return errors
+
+    def test_repository_nightly_is_manual_only(self):
+        self.assertEqual(self.errors_for(self.data()), [])
+
+    def test_a_schedule_is_reported(self):
+        data = self.data()
+        check_workflows.triggers(data)["schedule"] = [{"cron": "0 3 * * *"}]
+        self.assertTrue(any("'schedule' must not be used" in e for e in self.errors_for(data)))
+
+    def test_a_missing_dispatch_is_reported(self):
+        data = self.data()
+        del check_workflows.triggers(data)["workflow_dispatch"]
+        self.assertTrue(any("'workflow_dispatch' missing" in e for e in self.errors_for(data)))
+
+    def test_the_tier_input_is_required(self):
+        data = self.data()
+        check_workflows.triggers(data)["workflow_dispatch"]["inputs"]["tier"]["options"] = ["daily", "weekly"]
+        self.assertTrue(any("'tier'" in e for e in self.errors_for(data)))
+
+    def test_a_job_without_a_tier_condition_is_reported(self):
+        data = self.data()
+        data["jobs"]["judge"]["if"] = "github.event.schedule != '23 4 * * 1'"
+        self.assertTrue(any("job 'judge'" in e for e in self.errors_for(data)))

@@ -1,0 +1,21 @@
+{
+  "modes": {
+    "prechunked": {
+      "dev": {
+        "answerable_count": 5,
+        "correct_refusal_rate": 0.8809523809523809,
+        "false_refusal_rate": 0.0,
+        "false_refusal_rate_upper_bound": 0.4507197283469412,
+        "no_answer_count": 42
+      },
+      "golden_sha256": "d49a43cc291670f8fab704a047694c59810a8c962a0491ba771527aa43ba8eb8",
+      "score_calibration": {
+        "context_threshold_translated": 0.5800336645061894
+      },
+      "status": "calibrated",
+      "target_false_refusal": 0.05
+    }
+  },
+  "schema_version": 2,
+  "source": "fixture"
+}

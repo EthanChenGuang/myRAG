@@ -1,18 +1,21 @@
 {
-  "dev": {
-    "answerable_count": 150,
-    "correct_refusal_rate": 0.2631578947368421,
-    "false_refusal_rate": 0.02,
-    "false_refusal_rate_upper_bound": 0.05087706797852393,
-    "no_answer_count": 38
+  "modes": {
+    "prechunked": {
+      "dev": {
+        "answerable_count": 284,
+        "correct_refusal_rate": 0.5480769230769231,
+        "false_refusal_rate": 0.04929577464788732,
+        "false_refusal_rate_upper_bound": 0.07599274329210866,
+        "no_answer_count": 104
+      },
+      "golden_sha256": "d49a43cc291670f8fab704a047694c59810a8c962a0491ba771527aa43ba8eb8",
+      "score_calibration": {
+        "context_threshold": 0.16227339146238678
+      },
+      "status": "calibrated",
+      "target_false_refusal": 0.05
+    }
   },
-  "fixture_mode": "prechunked",
-  "golden_sha256": "0f2069169c7eff495ef79bfaf7cc85663e6fa24e4924c86884a6c56d1c88fa61",
-  "schema_version": 1,
-  "score_calibration": {
-    "context_threshold": 0.1410906862942342
-  },
-  "source": "fixture",
-  "status": "calibrated",
-  "target_false_refusal": 0.05
+  "schema_version": 2,
+  "source": "fixture"
 }

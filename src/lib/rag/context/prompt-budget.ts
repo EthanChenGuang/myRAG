@@ -87,7 +87,13 @@ interface PlanState {
 
 export interface PromptBudgetPlan {
   status: 'ok' | 'exceeded';
+  /** The document part in estimated (factor-scaled) tokens, as the trace's parts count it. */
   documentBudget: number;
+  /**
+   * The same budget in raw counter tokens, the unit packing counts in: pass it as RetrievalOptions.documentTokenBudget, so the
+   * packed documents re-estimate to at most documentBudget.
+   */
+  packingBudget: number;
   keptHistory: BudgetMessage[];
   standaloneNote: string | null;
   trace: PromptBudgetTrace;
@@ -231,6 +237,7 @@ export function planPromptBudget(input: PromptBudgetInput): PromptBudgetPlan {
     return {
       status: 'exceeded',
       documentBudget: 0,
+      packingBudget: 0,
       keptHistory: [],
       standaloneNote: null,
       state,
@@ -248,12 +255,32 @@ export function planPromptBudget(input: PromptBudgetInput): PromptBudgetPlan {
   const target = Math.max(0, Math.floor(input.documentTarget));
   const available = () => window - base - historyCounted(state).tokens;
   trimHistory(state, () => available() >= target);
-  const documentBudget = Math.max(0, Math.min(target, available()));
   const history = historyCounted(state);
+  // 05.2.1 WR-04: history that cannot be trimmed (reserved voice history) and still overflows the window is never sent
+  if (available() < 0) {
+    return {
+      status: 'exceeded',
+      documentBudget: 0,
+      packingBudget: 0,
+      keptHistory: [],
+      standaloneNote: null,
+      state,
+      trace: buildTrace(state, { history, documents: { tokens: 0, raw: 0 }, dropped: state.droppedTurns }, {
+        estimator,
+        windowSource,
+        overflowMode,
+        status: 'exceeded',
+        droppedDocuments: 0,
+        nearLimit: true,
+      }),
+    };
+  }
+  const documentBudget = Math.max(0, Math.min(target, available()));
   const total = fixedTokens(state) + history.tokens + documentBudget + state.reserve;
   return {
     status: 'ok',
     documentBudget,
+    packingBudget: Math.floor(documentBudget / factor),
     keptHistory: keptHistoryOf(state),
     standaloneNote: noteOf(state),
     state,
