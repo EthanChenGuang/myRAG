@@ -1,16 +1,47 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetRetrievalBackendForTests } from '@/lib/rag/backend/registry';
-import { resetRagConfigForTests } from '@/lib/rag/config';
+import { getRetrievalBackend, resetRetrievalBackendForTests, setRetrievalBackendForTests } from '@/lib/rag/backend/registry';
+import { loadRagConfig, resetRagConfigForTests, type RagConfig } from '@/lib/rag/config';
 import { resetActiveChunkingProfilesForTests } from '@/lib/rag/chunking/active';
 import { getRagDeps, resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
 import { runRetrieval } from '@/lib/rag';
 import { mintScope } from '@/lib/rag/tenant/scope';
 import type { Profile } from '@/lib/rag/types';
-import type { RetrievalCoreDelegate, RetrievalCoreReply, RetrievalCoreRequest } from '@/lib/rag/v2/python-core';
+import {
+  assertStage1Supported,
+  PYTHON_CORE_UNSUPPORTED_CODES,
+  PythonCoreReplyError,
+  PythonCoreUnsupportedError,
+  runPythonRetrievalCore,
+  SEARCH_INPUT_DISPOSITION,
+  type PythonCoreUnsupportedCode,
+  type RetrievalCoreDelegate,
+  type RetrievalCoreReply,
+  type RetrievalCoreRequest,
+} from '@/lib/rag/v2/python-core';
+import type { SearchStagesInput } from '@/lib/rag/v2/stages/search';
 import { resetV2StartupForTests, verifyV2Startup } from '@/lib/rag/v2/startup';
 import { fakeEmbedder, fakeRpcClient, installDeps, uninstallDeps, type FakeRpcCall } from '../helpers/pipeline-fakes';
 
 // Phase 8 D-31: the eval-only seam is inert by default and reachable only for profile eval.
+
+// The search input the pipeline built for the Python core, captured so the refusal and reply tests start from a real request.
+const captured = vi.hoisted(() => ({ inputs: [] as unknown[] }));
+vi.mock('@/lib/rag/v2/python-core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/rag/v2/python-core')>();
+  return {
+    ...actual,
+    runPythonRetrievalCore: (ctx: SearchStagesInput, delegate: RetrievalCoreDelegate) => {
+      captured.inputs.push(ctx);
+      return actual.runPythonRetrievalCore(ctx, delegate);
+    },
+  };
+});
+
+const BASE_ENV = { RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'false', RAG_RERANKER: 'none' } as const;
+const REPO_ROOT = path.resolve(__dirname, '../../..');
+const SEARCH_SOURCE = path.join(REPO_ROOT, 'src/lib/rag/v2/stages/search.ts');
 
 const scope = mintScope('single', null, null);
 const CHUNK = '00000000-0000-4000-8000-000000000001';
@@ -96,14 +127,14 @@ function install(): void {
   installDeps({
     embedder: fakeEmbedder().embedder,
     searchRpc: rpc.client,
-    ragEnv: () => ({ RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'false', RAG_RERANKER: 'none' }),
+    ragEnv: () => ({ ...BASE_ENV }),
   });
   resetRetrievalBackendForTests();
 }
 
-async function retrieve(profile: Profile) {
+async function retrieve(profile: Profile, extra: { stageOverrides?: import('@/lib/rag/types').StageOverrides } = {}) {
   await verifyV2Startup();
-  return runRetrieval({ scope, query: 'neutral sample question', profile, options: {}, signal: new AbortController().signal });
+  return runRetrieval({ scope, query: 'neutral sample question', profile, options: {}, signal: new AbortController().signal, ...extra });
 }
 
 function hybridCalls(): number {
@@ -115,6 +146,7 @@ beforeEach(() => {
   resetRagConfigForTests();
   resetV2StartupForTests();
   delegateCalls = [];
+  captured.inputs = [];
   install();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -159,5 +191,330 @@ describe('Python core seam (Phase 8 D-31)', () => {
     expect(getRagDeps().retrievalCore).toBe(fakeDelegate);
     resetRagDepsForTests();
     expect(getRagDeps().retrievalCore).toBeUndefined();
+  });
+});
+
+/** The real search input of an all-off eval request, as the pipeline handed it to the Python core. */
+async function capturedInput(): Promise<SearchStagesInput> {
+  setRagDepsForTests({ retrievalCore: fakeDelegate });
+  const result = await retrieve('eval');
+  expect(result.status).not.toBe('error');
+  expect(captured.inputs).toHaveLength(1);
+  return captured.inputs[0] as SearchStagesInput;
+}
+
+function withConfig(base: SearchStagesInput, env: Record<string, string>): SearchStagesInput {
+  return { ...base, config: loadRagConfig({ ...BASE_ENV, ...env }) };
+}
+
+function withV2(base: SearchStagesInput, v2: Partial<RagConfig['v2']>): SearchStagesInput {
+  return { ...base, config: { ...base.config, v2: { ...base.config.v2, ...v2 } } as RagConfig };
+}
+
+function withVariant(base: SearchStagesInput, variant: Partial<NonNullable<SearchStagesInput['variants']>[number]>): SearchStagesInput {
+  return { ...base, variants: [{ text: 'neutral sample question', language: null, kind: 'original', ...variant }] };
+}
+
+type RefusalCase = { code: PythonCoreUnsupportedCode; name: string; build: (base: SearchStagesInput) => SearchStagesInput; setup?: () => void };
+
+const REFUSAL_CASES: RefusalCase[] = [
+  { code: 'filters_missing', name: 'no filters', build: (b) => ({ ...b, filters: undefined }) },
+  {
+    code: 'multiple_variants',
+    name: 'two variants',
+    build: (b) => ({
+      ...b,
+      variants: [
+        { text: 'neutral sample question', language: null, kind: 'original' },
+        { text: 'neutral sample question expanded', language: null, kind: 'expanded' },
+      ],
+    }),
+  },
+  { code: 'variant_kind', name: 'a condensed variant', build: (b) => withVariant(b, { kind: 'condensed' }) },
+  { code: 'variant_filters', name: 'a variant with applied filters', build: (b) => withVariant(b, { filters: { currentOnly: true, docTypes: ['general'] }, filterApplied: true }) },
+  {
+    code: 'version_scope',
+    name: 'a non-current version scope',
+    build: (b) => withV2({ ...b, input: { ...b.input, retrievalFilters: { versionScope: 'all' } } }, { versionScope: true }),
+  },
+  { code: 'version_scope', name: 'an ignored version scope', build: (b) => ({ ...b, input: { ...b.input, retrievalFilters: { versionScope: 'all' } } }) },
+  { code: 'version_scope', name: 'a variant with its own version scope', build: (b) => withVariant(b, { versionScope: 'all' }) },
+  {
+    code: 'bindings',
+    name: 'a planned binding leg',
+    build: (b) => ({ ...b, bindings: { plan: { legs: [{} as never], controlLeg: null, failures: [] }, embeds: [] } }),
+  },
+  { code: 'search_delegate', name: 'a query framework delegate', build: (b) => ({ ...b, searchDelegate: (async () => ({})) as never }) },
+  { code: 'translations', name: 'a planned translation leg', build: (b) => ({ ...b, translations: { languages: ['it'], stale: [], failures: [] } }) },
+  { code: 'terminology', name: 'a terminology expansion', build: (b) => ({ ...b, terminology: { tokens: ['sample'], expansionWeight: 0.5 } }) },
+  { code: 'lexical_options', name: 'lexical options', build: (b) => ({ ...b, lexical: {} as never }) },
+  { code: 'attributes', name: 'an attribute search input', build: (b) => ({ ...b, attributes: {} as never }) },
+  { code: 'speculative', name: 'a speculative handle', build: (b) => ({ ...b, speculative: {} as never }) },
+  { code: 'track_standalone', name: 'trackStandalone', build: (b) => ({ ...b, trackStandalone: true }) },
+  { code: 'track_translated', name: 'trackTranslated', build: (b) => ({ ...b, trackTranslated: true }) },
+  { code: 'max_searches', name: 'maxSearches', build: (b) => ({ ...b, maxSearches: 4 }) },
+  { code: 'rollout', name: 'a rollout chunking override', build: (b) => ({ ...b, rolloutChunkingOverride: { general: 'candidate-1' } }) },
+  { code: 'rollout', name: 'a rollout span detail', build: (b) => ({ ...b, rolloutDetail: 'rollout=r1:candidate' }) },
+  { code: 'stage_overrides', name: 'retrieval overrides', build: (b) => ({ ...b, stageOverrides: { retrievalOverrides: { candidatePoolSize: 10 } } }) },
+  {
+    code: 'stage_overrides',
+    name: 'retrieval overrides on the input',
+    build: (b) => ({ ...b, input: { ...b.input, stageOverrides: { retrievalOverrides: { candidatePoolSize: 10 } } } }),
+  },
+  { code: 'backend_not_pgvector', name: 'RAG_RETRIEVAL_BACKEND=weaviate', build: (b) => withConfig(b, { RAG_RETRIEVAL_BACKEND: 'weaviate' }) },
+  {
+    code: 'backend_not_pgvector',
+    name: 'a registered backend that is not pgvector',
+    build: (b) => b,
+    setup: () => setRetrievalBackendForTests({ ...getRetrievalBackend(), id: 'fake-backend' } as never),
+  },
+  { code: 'lexical_search', name: 'RAG_LEXICAL_SEARCH=true', build: (b) => withConfig(b, { RAG_LEXICAL_SEARCH: 'true' }) },
+  { code: 'lexical_scoring', name: 'bm25 lexical scoring', build: (b) => withV2(b, { lexicalScoring: { ...b.config.v2.lexicalScoring, mode: 'bm25' } }) },
+  { code: 'identifier_filter', name: 'an effective identifier filter', build: (b) => withV2(b, { identifierFilter: true }) },
+  { code: 'table_lookup', name: 'RAG_TABLE_LOOKUP=true', build: (b) => withConfig(b, { RAG_TABLE_LOOKUP: 'true' }) },
+  { code: 'exact_id_lookup', name: 'RAG_EXACT_ID_LOOKUP=true', build: (b) => withConfig(b, { RAG_EXACT_ID_LOOKUP: 'true' }) },
+  {
+    code: 'exact_id_lookup',
+    name: 'RAG_EXACT_ID_LOOKUP=true with the stage in RAG_DISABLED_STAGES',
+    build: (b) => withConfig(b, { RAG_EXACT_ID_LOOKUP: 'true', RAG_DISABLED_STAGES: 'exact_id_lookup' }),
+  },
+  { code: 'source_recheck', name: 'RAG_SOURCE_RECHECK=true', build: (b) => withConfig(b, { RAG_SOURCE_RECHECK: 'true' }) },
+  {
+    code: 'source_recheck',
+    name: 'RAG_SOURCE_RECHECK=true with the stage in RAG_DISABLED_STAGES',
+    build: (b) => withConfig(b, { RAG_SOURCE_RECHECK: 'true', RAG_DISABLED_STAGES: 'source_recheck' }),
+  },
+  { code: 'stage_disabled', name: 'dedupe in RAG_DISABLED_STAGES', build: (b) => withConfig(b, { RAG_DISABLED_STAGES: 'dedupe' }) },
+  { code: 'stage_disabled', name: "dedupe in the eval request's disabledStages", build: (b) => ({ ...b, stageOverrides: { disabledStages: ['dedupe'] } }) },
+];
+
+const EXPECTED_CODES = [
+  'filters_missing',
+  'multiple_variants',
+  'variant_kind',
+  'variant_filters',
+  'version_scope',
+  'bindings',
+  'search_delegate',
+  'translations',
+  'terminology',
+  'lexical_options',
+  'attributes',
+  'speculative',
+  'track_standalone',
+  'track_translated',
+  'max_searches',
+  'rollout',
+  'stage_overrides',
+  'backend_not_pgvector',
+  'lexical_search',
+  'lexical_scoring',
+  'identifier_filter',
+  'table_lookup',
+  'exact_id_lookup',
+  'source_recheck',
+  'stage_disabled',
+];
+/** The codes a member of SearchStagesInput drives (the first 17); the other eight come from the configuration. */
+const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 17);
+
+function refusalCode(run: () => void): string | null {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof PythonCoreUnsupportedError) return error.code;
+    throw error;
+  }
+  return null;
+}
+
+describe('Python core refusals (plan 08-04, closed list)', () => {
+  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 25 codes, in order', () => {
+    expect([...PYTHON_CORE_UNSUPPORTED_CODES]).toEqual(EXPECTED_CODES);
+  });
+
+  it('every code has at least one refusal case', () => {
+    const covered = new Set(REFUSAL_CASES.map((entry) => entry.code));
+    const missing = PYTHON_CORE_UNSUPPORTED_CODES.filter((code) => !covered.has(code));
+    expect(missing).toEqual([]);
+  });
+
+  it('the all-off eval request passes assertStage1Supported', async () => {
+    const base = await capturedInput();
+    expect(refusalCode(() => assertStage1Supported(base))).toBeNull();
+    expect(refusalCode(() => assertStage1Supported({ ...base, terminology: null }))).toBeNull();
+  });
+
+  it.each(REFUSAL_CASES.map((entry) => [entry.code, entry.name, entry] as const))('refuses %s: %s', async (code, _name, entry) => {
+    const base = await capturedInput();
+    entry.setup?.();
+    expect(refusalCode(() => assertStage1Supported(entry.build(base)))).toBe(code);
+  });
+
+  it('a refused request sends nothing to the delegate', async () => {
+    const base = await capturedInput();
+    const calls = delegateCalls.length;
+    await expect(runPythonRetrievalCore({ ...base, trackStandalone: true }, fakeDelegate)).rejects.toBeInstanceOf(PythonCoreUnsupportedError);
+    expect(delegateCalls).toHaveLength(calls);
+  });
+
+  it('the stage timeouts of the eval overrides are not a refusal: they travel in timeouts_ms', async () => {
+    setRagDepsForTests({ retrievalCore: fakeDelegate });
+    const result = await retrieve('eval', { stageOverrides: { timeouts: { search: 4321, fuse: 1234, dedupe: 2345 } } });
+    expect(result.status).not.toBe('error');
+    expect(delegateCalls).toHaveLength(1);
+    expect(delegateCalls[0]!.timeouts_ms).toEqual({ search: 4321, fuse: 1234, dedupe: 2345 });
+  });
+});
+
+describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)', () => {
+  const source = fs.readFileSync(SEARCH_SOURCE, 'utf8');
+
+  function interfaceMembers(): string[] {
+    const start = source.indexOf('export interface SearchStagesInput {');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const lines = source.slice(start).split('\n');
+    const end = lines.findIndex((line) => line === '}');
+    const members: string[] = [];
+    for (const line of lines.slice(1, end)) {
+      const match = /^  ([A-Za-z0-9_]+)\??:/.exec(line);
+      if (match) members.push(match[1]!);
+    }
+    return members;
+  }
+
+  function runSearchStagesBody(): string {
+    const lines = source.split('\n');
+    const start = lines.findIndex((line) => line.startsWith('export async function runSearchStages'));
+    expect(start).toBeGreaterThanOrEqual(0);
+    const end = lines.findIndex((line, index) => index > start && line === '}');
+    expect(end).toBeGreaterThan(start);
+    return lines.slice(start, end + 1).join('\n');
+  }
+
+  // Each config read of runSearchStages and what covers it in the Python arm.
+  const CLASSIFIED_CONFIG_READS: Record<string, string> = {
+    'config.exactIdLookup': 'refused: exact_id_lookup',
+    'config.sourceRecheck': 'refused: source_recheck',
+    'config.v2.domainEmbeddings.timeoutMs': 'binding legs only; refused: bindings',
+    'config.v2.embedVersionScope': 'named in a comment; the rule is inside effectiveVersionScope; refused: version_scope',
+    'config.v2.identifierFilter': 'refused: identifier_filter',
+    'config.v2.lexicalDictionary': 'acts with lexical only; refused: lexical_options',
+    'config.v2.lexicalSearch': 'refused: lexical_search',
+    'config.v2.parentChild': 'sent as params.dedupe_by_parent',
+    'config.v2.refusalFloorTranslated': 'acts with trackTranslated only; refused: track_translated',
+    'config.v2.tableLookup': 'refused: table_lookup',
+  };
+  // Each stage runSearchStages records through spec(...) and what covers it.
+  const CLASSIFIED_STAGES: Record<string, string> = {
+    search: 'performed by the Python core',
+    fuse: 'performed by the Python core',
+    dedupe: 'performed by the Python core; disabled: stage_disabled',
+    exact_id_lookup: 'refused: exact_id_lookup',
+    table_lookup: 'refused: table_lookup',
+    source_recheck: 'refused: source_recheck',
+  };
+
+  it('names every member of SearchStagesInput, and nothing else', () => {
+    const members = interfaceMembers();
+    expect(members).toHaveLength(26);
+    expect(Object.keys(SEARCH_INPUT_DISPOSITION).sort()).toEqual([...members].sort());
+  });
+
+  it('names only known codes, and every input-driven code is named by a member', () => {
+    const named = new Set<string>();
+    for (const disposition of Object.values(SEARCH_INPUT_DISPOSITION)) {
+      if (disposition === 'sent' || disposition === 'inert') continue;
+      for (const code of disposition) {
+        expect(PYTHON_CORE_UNSUPPORTED_CODES as readonly string[]).toContain(code);
+        named.add(code);
+      }
+    }
+    expect(INPUT_DRIVEN_CODES.filter((code) => !named.has(code))).toEqual([]);
+  });
+
+  it('runSearchStages reads no config member the seam has not classified', () => {
+    const reads = new Set([...runSearchStagesBody().matchAll(/config\.[A-Za-z0-9_.]+/g)].map((match) => match[0].replace(/\.+$/, '')));
+    expect([...reads].sort()).toEqual(Object.keys(CLASSIFIED_CONFIG_READS).sort());
+  });
+
+  it('runSearchStages records no stage the seam has not classified', () => {
+    const stages = new Set([...runSearchStagesBody().matchAll(/spec\('([a-z_]+)'/g)].map((match) => match[1]!));
+    expect([...stages].sort()).toEqual(Object.keys(CLASSIFIED_STAGES).sort());
+  });
+});
+
+describe('Python core replies: fail closed, no fallback, negative control (plan 08-04)', () => {
+  const OTHER_CHUNK = '00000000-0000-4000-8000-000000000002';
+
+  function twoHitReply(): RetrievalCoreReply {
+    const first = FIXED_REPLY.fused_hits[0]!;
+    const second = {
+      hit: { ...first.hit, rank: 2, chunk_id: OTHER_CHUNK, content: 'second fixture chunk body', similarity: 0.8 },
+      score: 1 / 62,
+      ranks: { 'dense:0': 2 },
+    };
+    return {
+      ...FIXED_REPLY,
+      fused_hits: [first, second],
+      dedupe_counts: { candidates_in: 2, deduped: 0, rerank_input: 2, capped_from: 2 },
+    };
+  }
+
+  it('a delegate error rejects and never falls back to hybrid_search_chunks', async () => {
+    const base = await capturedInput();
+    const before = hybridCalls();
+    const failing: RetrievalCoreDelegate = async () => {
+      throw new Error('worker unavailable');
+    };
+    await expect(runPythonRetrievalCore(base, failing)).rejects.toThrow('worker unavailable');
+    expect(hybridCalls()).toBe(before);
+
+    // The pipeline does not catch it either: the request fails (the eval route answers 500) and TS never searches.
+    setRagDepsForTests({ retrievalCore: failing });
+    await expect(retrieve('eval')).rejects.toThrow('worker unavailable');
+    expect(hybridCalls()).toBe(before);
+  });
+
+  const MALFORMED: Array<[string, (reply: RetrievalCoreReply) => unknown]> = [
+    ['without fused_hits', ({ fused_hits: _dropped, ...rest }) => rest],
+    ['with a non-finite score', (reply) => ({ ...reply, fused_hits: [{ ...reply.fused_hits[0]!, score: Number.POSITIVE_INFINITY }] })],
+    [
+      'with a hit lacking chunk_id',
+      (reply) => {
+        const { chunk_id: _dropped, ...hit } = reply.fused_hits[0]!.hit;
+        return { ...reply, fused_hits: [{ ...reply.fused_hits[0]!, hit }] };
+      },
+    ],
+    ['with fewer than three stage records', (reply) => ({ ...reply, stages: reply.stages.slice(0, 2) })],
+  ];
+
+  it.each(MALFORMED)('a reply %s rejects with PythonCoreReplyError and no fallback', async (_name, mutate) => {
+    const base = await capturedInput();
+    const before = hybridCalls();
+    const malformed = (async () => mutate(structuredClone(FIXED_REPLY))) as RetrievalCoreDelegate;
+    await expect(runPythonRetrievalCore(base, malformed)).rejects.toBeInstanceOf(PythonCoreReplyError);
+    expect(hybridCalls()).toBe(before);
+  });
+
+  it('negative control: swapping the first two fused hits shows in fusedHits and in the trace candidates', async () => {
+    const base = await capturedInput();
+    const reply = twoHitReply();
+    const swapped: RetrievalCoreReply = { ...reply, fused_hits: [reply.fused_hits[1]!, reply.fused_hits[0]!] };
+
+    const straight = await runPythonRetrievalCore(base, async () => structuredClone(reply));
+    const crossed = await runPythonRetrievalCore(base, async () => structuredClone(swapped));
+    expect(straight.fusedHits.map((row) => row.hit.chunkId)).toEqual([CHUNK, OTHER_CHUNK]);
+    expect(crossed.fusedHits.map((row) => row.hit.chunkId)).toEqual([OTHER_CHUNK, CHUNK]);
+
+    setRagDepsForTests({ retrievalCore: async () => structuredClone(reply) });
+    const straightRun = await retrieve('eval');
+    setRagDepsForTests({ retrievalCore: async () => structuredClone(swapped) });
+    const crossedRun = await retrieve('eval');
+    expect(straightRun.status).not.toBe('error');
+    expect(crossedRun.status).not.toBe('error');
+    expect(straightRun.candidates.map((row) => row.chunk_id)).toEqual([CHUNK, OTHER_CHUNK]);
+    expect(crossedRun.candidates.map((row) => row.chunk_id)).toEqual([OTHER_CHUNK, CHUNK]);
+    expect(crossedRun.candidates).not.toEqual(straightRun.candidates);
   });
 });

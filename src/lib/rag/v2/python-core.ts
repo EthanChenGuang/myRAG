@@ -109,11 +109,81 @@ export interface RetrievalCoreReply {
 /** Eval harness only (RagDeps.retrievalCore); absent in production. */
 export type RetrievalCoreDelegate = (request: RetrievalCoreRequest, ctx: { signal: AbortSignal }) => Promise<RetrievalCoreReply>;
 
+/**
+ * The closed refusal list (plan 08-04): the 17 conditions a member of SearchStagesInput drives, then the 8 the configuration drives,
+ * in the order assertStage1Supported checks them. Stage 4 gives every code a disposition; a code leaves only when Python performs it.
+ */
+export const PYTHON_CORE_UNSUPPORTED_CODES = [
+  'filters_missing',
+  'multiple_variants',
+  'variant_kind',
+  'variant_filters',
+  'version_scope',
+  'bindings',
+  'search_delegate',
+  'translations',
+  'terminology',
+  'lexical_options',
+  'attributes',
+  'speculative',
+  'track_standalone',
+  'track_translated',
+  'max_searches',
+  'rollout',
+  'stage_overrides',
+  'backend_not_pgvector',
+  'lexical_search',
+  'lexical_scoring',
+  'identifier_filter',
+  'table_lookup',
+  'exact_id_lookup',
+  'source_recheck',
+  'stage_disabled',
+] as const;
+
+export type PythonCoreUnsupportedCode = (typeof PYTHON_CORE_UNSUPPORTED_CODES)[number];
+
+/** How the seam treats one member of SearchStagesInput: sent (or used) as it is, inert in stage 1, or refused with these codes. */
+export type SearchInputDisposition = 'sent' | 'inert' | readonly PythonCoreUnsupportedCode[];
+
+/**
+ * Every member of SearchStagesInput, classified. A member added to SearchStagesInput fails the type check here until it is
+ * classified; the seam test compares the keys with the interface in the source file.
+ */
+export const SEARCH_INPUT_DISPOSITION = {
+  input: 'sent',
+  scope: 'sent',
+  config: 'sent',
+  profile: 'sent',
+  params: 'sent',
+  embedding: 'sent',
+  signal: 'sent',
+  collector: 'sent',
+  stageOverrides: ['stage_overrides', 'stage_disabled'],
+  variants: ['multiple_variants', 'variant_kind', 'variant_filters', 'version_scope'],
+  variantEmbeddings: 'sent',
+  filters: ['filters_missing'],
+  trackStandalone: ['track_standalone'],
+  trackTranslated: ['track_translated'],
+  bindings: ['bindings'],
+  searchDelegate: ['search_delegate'],
+  translations: ['translations'],
+  terminology: ['terminology'],
+  terminologyDenseWeight: 'inert',
+  lexical: ['lexical_options'],
+  attributes: ['attributes'],
+  access: 'sent',
+  maxSearches: ['max_searches'],
+  speculative: ['speculative'],
+  rolloutChunkingOverride: ['rollout'],
+  rolloutDetail: ['rollout'],
+} as const satisfies Record<keyof SearchStagesInput, SearchInputDisposition>;
+
 /** The request needs a branch of runSearchStages the stage-1 Python core does not perform; nothing was sent. */
 export class PythonCoreUnsupportedError extends Error {
-  readonly code: string;
+  readonly code: PythonCoreUnsupportedCode;
 
-  constructor(code: string) {
+  constructor(code: PythonCoreUnsupportedCode) {
     super(`[RAG Python Core] unsupported: ${code}`);
     this.name = 'PythonCoreUnsupportedError';
     this.code = code;
@@ -135,12 +205,12 @@ function requestVariants(ctx: SearchStagesInput): QueryVariant[] {
   return ctx.variants ?? [{ text: ctx.input.query, language: null, kind: 'original' }];
 }
 
-function refuse(code: string): never {
+function refuse(code: PythonCoreUnsupportedCode): never {
   throw new PythonCoreUnsupportedError(code);
 }
 
 /**
- * The closed refusal list (25 conditions, in this order): every branch of runSearchStages other than the per-variant search, list
+ * The closed refusal list (PYTHON_CORE_UNSUPPORTED_CODES, in this order): every branch of runSearchStages other than the per-variant search, list
  * building, RRF and dedupe of one original variant on pgvector. A condition is refused whenever TS would run or record something for it.
  */
 export function assertStage1Supported(ctx: SearchStagesInput): void {
