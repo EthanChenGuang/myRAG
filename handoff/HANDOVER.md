@@ -25,9 +25,9 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | 05.4 injection defense L2 | exec/05.4 | 9be5df7b+ | plan 30 PASSED; 31 declined, 32 running; 33 adapter next; 34 needs spend approval |
 | 06 gap after 06-46 | exec/06-gap-46 (+ plan/06-gap-46b) | f3ed3e0c / 281565a7 | 06-57 executing; planner adding G3 metric switch (A-19) + zh-digit resolver plan (A-20); then 06-50 start words |
 | 06-46 measurement | exec/06-46 | d6d7c467 | done, SUMMARY only, not merged |
-| Medical golden review | plan/medical-golden-review | e1c27ce52 | plans 08.1-24..29 written+checked (opus PASS); awaiting owner C-X1..C-X6 + 320-dev scope; new Anthropic key first |
+| Medical golden review | plan/medical-golden-review | e1c27ce52 | re-plan 2 Anthropic + 1 other in session_01X342smtQ6TqwVKT8eeiFML (opus); then executor for 25+26 ($0) |
 | Citations readiness | ops/citations-readiness | (session) | $0 read-only check, medical first; proposes go-live plan |
-| Docling sidecar prod | plan/docling-sidecar-prod | (new) | planning session_01X342shttkJh9WMhd4nYzuM: root cause, host+cost, per-site rollout; owner decides host/budget/sites |
+| Docling sidecar prod | plan/docling-sidecar-prod | (new) | planning session_01X342shFirg6m2sotUspwTY (opus): root cause, host+cost, per-site rollout; owner decides host/budget/sites |
 | Medical latency | ops/medical-latency | 237094c4 | closed (report only, not GSD) |
 
 main = 7417cc15 (train 62). Unmerged branches above need a merge train (CI green, merge commit) before STATE.md/ROADMAP.md on main are current; branches deliberately do not update STATE.md.

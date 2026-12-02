@@ -117,3 +117,4 @@ Every future fine-tune plan (medical re-runs, legal, finance) must build these i
 5. Query generation prompts must ask for specific queries (product/drug name, dose, form, section) so that few passages answer them.
 6. Pilot first: run the whole data pipeline (generate → filter → mine → audit) on a small slice and check it before paying for the full run.
 - Spend rules, owner starts (D-38/D-39) and pre-registration still apply on top.
+- 2026-12-02 OWNER RULE (verbatim): 「如果 Fable 模型没有了，用 Opus 模型替代。 如果 Fable 恢复了，继续使用 Fable。」 → Fable roles (planning/research/design) fall back to opus while Fable is unavailable; switch back when it resets. Fable session limit hit 2026-12-02 ~23:50Z, resets 2026-12-08 07:00Z. Sub-agents spawned by sessions also need model: opus instead of fable until then.
