@@ -7,7 +7,7 @@ tags: [query-layer, decompose, expand, language-guard, CR-01, WR-01, registratio
 requires: ["06-48", "06-49", "06-51", "06-54"]
 provides:
   - "rewriteReferenceLanguage / isOtherLanguage / normalizeForCompare (src/lib/rag/query/rewrite-language.ts)"
-  - "detectScriptLanguage (src/lib/rag/lang/script-evidence.ts)"
+  - "detectScriptLanguage (src/lib/rag/lang/script-language.ts)"
   - "reference language as the language of transformer.decompose and transformer.expand (both frameworks)"
   - "stats tool kept_language_mismatch on the shared function; reference_other_n, same_reference_dropped_share"
   - "eval/decisions/06-query-timeouts-prereg.md Amendment 2 and the new stats-tool sha256 in section 8"
@@ -18,7 +18,7 @@ tech-stack:
 key-files:
   created:
     - src/lib/rag/query/rewrite-language.ts
-    - src/lib/rag/lang/script-evidence.ts
+    - src/lib/rag/lang/script-language.ts
     - tests/rag/query/rewrite-language.test.ts
   modified:
     - src/lib/rag/query/post-checks.ts
@@ -31,7 +31,7 @@ key-files:
     - tests/rag-db/q06-decompose-guards.test.mts
 decisions:
   - "CR-01 option c (owner A-16): reference = script evidence (Han letters, no other-script detection stopword, protected tokens removed) else gate.lang; guard exempts only the input's own wording"
-  - "Orchestrator decision: detectScriptLanguage lives in a new module (lang/script-evidence.ts); detect.ts and the language-confidence calibration stay byte-identical"
+  - "Orchestrator decision, then the revised plan: detectScriptLanguage lives in a new module (lang/script-language.ts; first committed as lang/script-evidence.ts and renamed in the review fixes); detect.ts and the language-confidence calibration stay byte-identical"
   - "Planner deviation (not an owner decision): decompose and expand prompts name the reference language instead of gate.lang"
 metrics:
   duration: "about 2h"
@@ -48,7 +48,7 @@ plan_head_after: 8999ce791e23163d1d9ba713c2c5fa84e0605f62
 
 # Phase 06 Plan 57: One reference language for decompose and expand (CR-01 option c, WR-01) Summary
 
-The decompose/expand prompt, the A-13 language guard and the stats metric now share one function. `rewriteReferenceLanguage` removes the protected tokens from the request's own text. If what is left holds Han-script letters and no detection stopword of an other-script registry language, the reference is the Han-script language. Otherwise it is the resolver's `gate.lang`. `isOtherLanguage` no longer has the input-language exemption; the only item it never judges is the input's own wording. The stats tool was registered again (Amendment 2) before any dub1 number, and its calls block was shown to be byte-identical.
+The decompose/expand prompt, the A-13 language guard and the stats metric now share one function. `rewriteReferenceLanguage` removes the protected tokens from the request's own text. If what is left holds Han-script letters and no detection stopword of an other-script registry language, the reference is the Han-script language. Otherwise it is the resolver's `gate.lang`. `isOtherLanguage` no longer has the input-language exemption; the only item it never judges is one equal to the checked input (the query the transform rewrote: the request's text, or on a follow-up turn the condensed standalone query). The stats tool was registered again (Amendment 2) before any dub1 number, and its calls block was shown to be byte-identical.
 
 ## Inventory (Task 1, real code, eval pins: languages zh,en,it, primary en, no hint; routing by `needsRewrite`)
 
@@ -73,6 +73,12 @@ Counted with a throwaway script under `eval/out/06-57-inventory/` (not committed
 (d) Items whose reference under the new rule differs from `gate.lang`: 13 in all, 5 of them gate-routed, all `zh`, all 5 routed to decompose. This matches the planning-time values.
 - All 13: xl-zh-en-01, xl-zh-en-02, xl-zh-it-02, zh-typo-002, zh-identifier-near-miss-011, zh-implicit-condition-002, zh-implicit-condition-003, zh-implicit-condition-004, zh-multi-step-calc-013, zh-multi-step-calc-014, zh-scoped-compound-004, zh-scoped-compound-005, zh-scoped-compound-006.
 - Routed: zh-implicit-condition-003, zh-multi-step-calc-014, zh-scoped-compound-004, zh-scoped-compound-005, zh-scoped-compound-006.
+
+## Detector file
+
+06-57 detector: sha256=b4502b5b6aa3b3b9f9038786f3ee560cd31d88f773640297f6196cfc07f5c9b0; calibration=unchanged; restored=no
+
+`git diff --stat f3ed3e0c -- src/lib/rag/lang/detect.ts eval/config/language-confidence-calibration.json` prints nothing; no commit of this plan touched either file, so nothing was restored.
 
 ## Planner deviation (not an owner decision)
 
@@ -123,11 +129,15 @@ How Python was run: the main checkout's existing `eval/.venv` interpreter with `
 
 ## Deviations from Plan
 
-1. **[Orchestrator decision, recorded at its request] `detectScriptLanguage` is in a new module.** It lives in `src/lib/rag/lang/script-evidence.ts`, not in `detect.ts`. The sha256 of `detect.ts` is a recorded input of `eval/config/language-confidence-calibration.json`, so editing `detect.ts` made two cases of `tests/rag/lang-confidence.test.ts` fail. The plan also forbids any diff under `eval/config`. `detect.ts` is byte-identical to 86c648169, the calibration file is untouched, and lang-confidence passes 8 of 8. The new module holds no script name: it takes the Han-script registry language to be whatever the detector assigns to the text's Han letters alone, and it reads the other-script packs' detection stopwords from the registry. Consequences: `rewrite-language.ts` imports `../lang/detect` and `../lang/script-evidence`, and the acceptance grep `detectScriptLanguage` in `detect.ts` does not apply. The coordinator said a revised plan will follow.
-2. **[Rule 1, test expectation] q06 mixed-script cases check that the scripted sub-questions lead the variants.** They do not check that the variant list equals the script exactly. For `zh-scoped-compound-006`, the D-04 completeness repair appends the scope the script omits (Zone Calder / Unit Ibex), so that item has 4 variants and the script has 3. This is existing fixture behaviour. All 10 scripted sub-questions stay, in order, with no `language_dropped` count, under both frameworks.
+1. **[Orchestrator decision, recorded at its request] `detectScriptLanguage` is in a new module.** It lives in `src/lib/rag/lang/script-evidence.ts`, not in `detect.ts`. The sha256 of `detect.ts` is a recorded input of `eval/config/language-confidence-calibration.json`, so editing `detect.ts` made two cases of `tests/rag/lang-confidence.test.ts` fail. The plan also forbids any diff under `eval/config`. `detect.ts` is byte-identical to 86c648169, the calibration file is untouched, and lang-confidence passes 8 of 8. The new module holds no script name: it takes the Han-script registry language to be whatever the detector assigns to the text's Han letters alone, and it reads the other-script packs' detection stopwords from the registry. Consequences: `rewrite-language.ts` imports `../lang/detect` and `../lang/script-evidence`, and the acceptance grep `detectScriptLanguage` in `detect.ts` does not apply. The coordinator said a revised plan will follow. (Superseded by item 6: the module is now `script-language.ts` and no longer calls the detector.)
+2. **[Rule 1, test expectation] q06 mixed-script cases check that the scripted sub-questions lead the variants.** They do not check that the variant list equals the script exactly. For `zh-scoped-compound-006`, the D-04 completeness repair appends one sub-question for the scope the script omits (one required term), so that item has 4 variants and the script has 3. This is existing fixture behaviour. All 10 scripted sub-questions stay, in order, with no `language_dropped` count, under both frameworks.
 3. **The layer-level CR-01 test passed before the Task 2 code change.** Task 1 already removed the exemption, and the reference for that input is the resolver's Italian, so the test was not red at the Task 2 RED step. It stays as a regression test. The Task 2 RED commit fails on the prompt-language cases and on the three q06 mixed-script cases plus the test-local-table case.
 4. **The stats tool refuses a trace without `original`, `standalone` or `gate` with the message "traces line N: missing or invalid key query_plan".** It names the top-level key, as before, and not the nested one. The traces parser was not edited, which keeps the diff of the hash-frozen tool inside the parts the plan lists.
 5. **The plan's check `test -z "$(git ls-files eval/out)"` cannot pass in this checkout.** Seven files under `eval/out/05-26-t1/` were committed before this plan (b4f59e18d). This plan added no tracked file under `eval/out` (`git diff --name-only 86c648169 HEAD -- eval/out` is empty).
+
+6. **[Review fix, IN-03: plan conformance] The helper module was renamed and its rule brought to the revised plan.** The first execution committed `src/lib/rag/lang/script-evidence.ts`, which found the Han-script pack by asking the detector (`detectLanguageWithConfidence` of the text's Han letters). The revised plan names `src/lib/rag/lang/script-language.ts` and a rule read from the registry alone. Fix (commit 63749596c): `git mv` to `script-language.ts`, imports in `rewrite-language.ts` and `tests/rag/query/rewrite-language.test.ts` updated. `detectScriptLanguage` now imports only from `./registry`: each pack's own `script` value is compiled on its own as a Unicode script property in a `u` regex (a rejected value is left out, nothing throws), the Han-script pack is the first pack in registry order whose property matches a Han-script letter of the text, and a pack of another script is one whose `script` value differs from that pack's. The module's only script-specific element is the Han letter class `detect.ts`, `confidence.ts` and `resolve-query-language.ts` already use. Three tests added: the helper and the detector name the same pack for Han-only text; a registry copy without its Han-script pack gives null and the reset restores it; a registry copy with a first pack whose `script` is a value the regex engine rejects still gives the Han-script language. Every existing `rewriteReferenceLanguage` case passes unchanged; `detect.ts` and the calibration file stay byte-identical to f3ed3e0c.
+7. **[Review fix, IN-05] The q06 mixed-script cases now compare the whole variant list.** `zh-scoped-compound-004` and `-005` must give exactly their scripted sub-questions, `-006` exactly its scripted ones plus its one completeness repair (deterministic, same under both frameworks). This replaces the prefix check of item 2 (commit dd171511b).
+8. **[Review fix, IN-01, IN-06] Wording.** The `isOtherLanguage` docstring now says the never-judged item is the checked input, which on a follow-up is the condensed standalone query, not the user's own wording. Item 2 above no longer quotes fixture text.
 
 ## Known Stubs
 
@@ -135,5 +145,5 @@ None.
 
 ## Self-Check: PASSED
 
-- Files present: src/lib/rag/query/rewrite-language.ts, src/lib/rag/lang/script-evidence.ts, tests/rag/query/rewrite-language.test.ts.
+- Files present: src/lib/rag/query/rewrite-language.ts, src/lib/rag/lang/script-language.ts, tests/rag/query/rewrite-language.test.ts.
 - Commits 4866fddb1, 880f9ec75, 2a0053fcf, cefcd4fb0, 76f92d9ca, 55f136b51 and 8999ce791 are ancestors of HEAD.

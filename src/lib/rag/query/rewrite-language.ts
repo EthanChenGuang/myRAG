@@ -22,7 +22,8 @@ export function rewriteReferenceLanguage(text: string, protectedTokens: readonly
 
 /**
  * A-13 as corrected by 06-57: true when the registry detector assigns the text, confidently and at or above the threshold,
- * to another language than the reference. The only item never judged is the checked input's own wording.
+ * to another language than the reference. The only item never judged is one equal to the checked input: the query the
+ * transform rewrote, which on a follow-up turn is the condensed standalone query, not the user's own wording.
  */
 export function isOtherLanguage(text: string, reference: string, threshold: number, input?: string): boolean {
   if (input !== undefined && normalizeForCompare(text) === normalizeForCompare(input)) return false;
