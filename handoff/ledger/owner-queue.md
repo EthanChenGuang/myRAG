@@ -48,3 +48,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - 2026-12-02 15:12Z DONE (owner typed relative-limit words in embed-screen session ~15:25Z): C-T — keep absolute 200 ms p95 limit (M10 271 ms -> challenger none) or switch to a limit relative to the default model's own p95 (515 ms) via a gates paragraph. Orchestrator recommends relative.
 - 2026-12-02 15:36Z PENDING: (a) apply migration 1022 on medical; (b) resize medical to Large for the 35-file re-import (owner pre-agreed to import after merge; asked to be told when Large is needed).
 - 2026-12-02 15:38Z PENDING: Phase 8 stage 1 hybrid arm confirmation (Python: RPC args, hybrid_search_chunks, leg split, RRF, dedupe; TS keeps embedding, refusal, context, plus a few inert seam lines in deps.ts/pipeline.ts). Then dispatch 08-01 executor.
+- 2026-12-02 15:39Z PENDING: 05.4-30 run|decline (one-way judged L2 live run, ~$3-11). Orchestrator recommends run.
