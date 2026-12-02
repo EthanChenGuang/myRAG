@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,6 +16,7 @@ import {
   type StatsGoldenItem,
   type StatsTrace,
 } from '../../../eval/harness/query-llm-stats.mts';
+import { isOtherLanguage, rewriteReferenceLanguage } from '../../../src/lib/rag/query/rewrite-language.ts';
 
 const MARKER = 'MARKER-7f3a';
 const MODEL = 'openai/gpt-4.1-nano';
@@ -87,6 +89,10 @@ type TraceOptions = {
   skipped?: Array<{ transform: string; reason: string }>;
   counts?: Record<string, Record<string, number>>;
   text?: string;
+  original?: string;
+  standalone?: string;
+  gateLang?: string;
+  protectedTokens?: string[];
 };
 
 function trace(itemId: string, options: TraceOptions = {}): StatsTrace {
@@ -98,9 +104,10 @@ function trace(itemId: string, options: TraceOptions = {}): StatsTrace {
     context: text,
     answer: text,
     query_plan: {
-      original: text,
-      standalone: text,
+      original: options.original ?? text,
+      standalone: options.standalone ?? options.original ?? text,
       language: options.language ?? LATIN,
+      gate: { lang: options.gateLang ?? options.language ?? LATIN, protected_tokens: options.protectedTokens ?? [] },
       variants: [
         { kind: 'original', text, language: options.language ?? LATIN },
         ...subQuestions.map((question, index) => ({ kind: 'sub_question', text: question, sub_question_index: index })),
@@ -296,7 +303,7 @@ describe('summarizeDecompose', () => {
       trace(item.id, index === 0 ? { counts: { decompose: { language_dropped: 2 } } } : index === 1 ? { counts: { decompose: { duplicate_dropped: 1 } } } : {}),
     );
     const result = summarizeDecompose(traces, items, DECOMPOSE_OPTIONS);
-    expect(result.language[LATIN]).toEqual({ n: 5, language_dropped_share: 0.2 });
+    expect(result.language[LATIN]).toEqual({ n: 5, language_dropped_share: 0.2, reference_other_n: 0, same_reference_dropped_share: 0.2 });
     expect(result.language[HAN]).toBeUndefined();
   });
 
@@ -332,6 +339,139 @@ describe('summarizeDecompose', () => {
   });
 });
 
+describe('summarizeDecompose on the guard\'s reference language (06-57, WR-01)', () => {
+  /** A neutral Han-script request with no other-script stopword: its reference is the Han-script language whatever gate.lang says. */
+  const HAN_ORIGINAL = '组件甲和组件乙的合同期限';
+  const HAN_PART = '组件乙的合同期限多少天';
+
+  test('kept Han-script sub-questions of a Han-script request count 0 under another gate language; a confident Latin-script one counts 1', () => {
+    const items = [golden('r1', 'cat_b', HAN), golden('r2', 'cat_b', HAN)];
+    const traces = [
+      trace('r1', { original: HAN_ORIGINAL, gateLang: LATIN, language: LATIN, subQuestions: [HAN_TEXT, HAN_PART] }),
+      trace('r2', { original: HAN_ORIGINAL, gateLang: LATIN, language: LATIN, subQuestions: [HAN_TEXT, LATIN_TEXT] }),
+    ];
+    expect(summarizeDecompose(traces, items, DECOMPOSE_OPTIONS).decompose.kept_language_mismatch).toBe(1);
+  });
+
+  test('a kept sub-question equal to the standalone query after normalization counts 0 although the detector reads another language', () => {
+    const items = [golden('s1', 'cat_b', HAN)];
+    const standalone = LATIN_TEXT;
+    const traces = [
+      trace('s1', { original: HAN_ORIGINAL, standalone, gateLang: HAN, language: HAN, subQuestions: [`  ${standalone.toUpperCase()}  `, `${standalone} extra`] }),
+    ];
+    expect(isOtherLanguage(standalone, HAN, 0.6)).toBe(true);
+    expect(summarizeDecompose(traces, items, DECOMPOSE_OPTIONS).decompose.kept_language_mismatch).toBe(1);
+  });
+
+  test('expand.kept_language_mismatch follows the same rule for expanded variants', () => {
+    const items = [golden('e1', 'cat_b', HAN)];
+    const traces = [trace('e1', { original: HAN_ORIGINAL, gateLang: LATIN, language: LATIN, expand: 'ok', expanded: [HAN_TEXT, HAN_PART, LATIN_TEXT] })];
+    expect(summarizeDecompose(traces, items, DECOMPOSE_OPTIONS).expand).toEqual({ items_ok: 1, kept_language_mismatch: 1, language_dropped_items: 0 });
+  });
+
+  test('reference_other_n and same_reference_dropped_share per golden language; n and language_dropped_share as before', () => {
+    const items = ['h1', 'h2', 'h3', 'h4'].map((id) => golden(id, 'cat_b', HAN));
+    const traces = [
+      trace('h1', { original: HAN_ORIGINAL, gateLang: LATIN, counts: { decompose: { language_dropped: 1 } } }),
+      trace('h2', { original: 'synthetic widget', gateLang: LATIN, counts: { decompose: { language_dropped: 2 } } }),
+      trace('h3', { original: HAN_ORIGINAL, gateLang: HAN }),
+      trace('h4', { original: 'synthetic gadget', gateLang: LATIN, decompose: 'skipped' }),
+    ];
+    const result = summarizeDecompose(traces, items, DECOMPOSE_OPTIONS);
+    expect(result.language[HAN]).toEqual({ n: 3, language_dropped_share: 0.666667, reference_other_n: 1, same_reference_dropped_share: 0.5 });
+
+    const allOther = summarizeDecompose([trace('o1', { original: 'synthetic widget', gateLang: LATIN })], [golden('o1', 'cat_b', HAN)], DECOMPOSE_OPTIONS);
+    expect(allOther.language[HAN]).toEqual({ n: 1, language_dropped_share: 0, reference_other_n: 1, same_reference_dropped_share: null });
+  });
+
+  test('for every trace of a table of cases, the verdict on a kept variant equals isOtherLanguage called the way the guard calls it', () => {
+    const cases: Array<{ original: string; tokens: string[]; gateLang: string; standalone: string; text: string }> = [
+      { original: HAN_ORIGINAL, tokens: [], gateLang: LATIN, standalone: HAN_ORIGINAL, text: HAN_PART },
+      { original: HAN_ORIGINAL, tokens: [], gateLang: LATIN, standalone: HAN_ORIGINAL, text: LATIN_TEXT },
+      { original: `${HAN_ORIGINAL} ${latinOnly[0]}`, tokens: [], gateLang: LATIN, standalone: HAN_ORIGINAL, text: HAN_PART },
+      { original: `QX-1 ${latinOnly[0]} ${HAN_ORIGINAL}`, tokens: [`QX-1 ${latinOnly[0]}`], gateLang: LATIN, standalone: HAN_ORIGINAL, text: HAN_PART },
+      { original: 'synthetic widget', tokens: [], gateLang: HAN, standalone: 'synthetic widget', text: LATIN_TEXT },
+      { original: 'synthetic widget', tokens: [], gateLang: LATIN, standalone: LATIN_TEXT, text: LATIN_TEXT },
+      { original: 'synthetic widget', tokens: [], gateLang: HAN, standalone: LATIN_TEXT, text: ` ${LATIN_TEXT} ` },
+      { original: 'synthetic widget', tokens: [], gateLang: LATIN, standalone: 'synthetic widget', text: NO_EVIDENCE },
+      { original: HAN_ORIGINAL, tokens: [], gateLang: HAN, standalone: HAN_ORIGINAL, text: 'il modulo the module' },
+    ];
+    for (const [index, entry] of cases.entries()) {
+      const id = `t${index}`;
+      const reference = rewriteReferenceLanguage(entry.original, entry.tokens, entry.gateLang);
+      const guard = isOtherLanguage(entry.text, reference, DECOMPOSE_OPTIONS.confidenceThreshold, entry.standalone) ? 1 : 0;
+      const base = { original: entry.original, standalone: entry.standalone, gateLang: entry.gateLang, protectedTokens: entry.tokens };
+      const sub = summarizeDecompose([trace(id, { ...base, subQuestions: [entry.text] })], [golden(id, 'cat_b')], DECOMPOSE_OPTIONS);
+      const exp = summarizeDecompose([trace(id, { ...base, expand: 'ok', expanded: [entry.text] })], [golden(id, 'cat_b')], DECOMPOSE_OPTIONS);
+      expect(sub.decompose.kept_language_mismatch, `case ${index} sub_question`).toBe(guard);
+      expect(exp.expand.kept_language_mismatch, `case ${index} expanded`).toBe(guard);
+    }
+  });
+
+  test('a plan without original, standalone, gate.lang or gate.protected_tokens is refused with exit 2, naming the line and key only', () => {
+    const removals: Array<(plan: Record<string, unknown>) => void> = [
+      (plan) => delete plan.original,
+      (plan) => delete plan.standalone,
+      (plan) => delete (plan.gate as Record<string, unknown>).lang,
+      (plan) => delete (plan.gate as Record<string, unknown>).protected_tokens,
+    ];
+    const calls = writeLines('calls.jsonl', [rec(1, 'decompose', 900, 'ok')]);
+    const goldenFile = writeLines('golden.jsonl', [golden('m1', 'cat_a')]);
+    for (const remove of removals) {
+      const row = JSON.parse(JSON.stringify(trace('m1', { original: `${MARKER} synthetic`, protectedTokens: [MARKER] }))) as { query_plan: Record<string, unknown> };
+      remove(row.query_plan);
+      const traces = writeLines('traces.jsonl', [JSON.stringify(trace('m0')), row]);
+      const out = path.join(tmp, 'refused', 'stats.json');
+      const code = runQueryLlmStats(['--calls', calls, '--out', out, '--traces', traces, '--golden', goldenFile, '--compound-categories', 'cat_a']);
+      expect(code).toBe(2);
+      expect(fs.existsSync(out)).toBe(false);
+      expect(consoleText()).toContain('traces line 2: missing or invalid key query_plan');
+      expect(consoleText()).not.toContain(MARKER);
+    }
+  });
+});
+
+/**
+ * The calls block on a fixed synthetic record of 856 calls (four transforms, 214 each, region dub1, a few error and timeout
+ * outcomes, no text), with the arguments of plan 06-52: the file and the console are byte-identical to the tool as registered
+ * by plan 06-51 (sha256 of its output on this record, made with the registered copy before plan 06-57 changed the tool).
+ */
+describe('the calls block is unchanged by plan 06-57', () => {
+  const REGISTERED_OUTPUT_SHA256 = '261773ff185c0df4de118f2f0a5c71351732a41b1ca5c0922470cb494fd06e0a';
+  const REGISTERED_CONSOLE_SHA256 = 'f11b1d2bac735449413b4cbbd4274bf0a3139dac98d35ed8446f0c5f2db036dd';
+
+  function syntheticCalls(): QueryLlmCallRecord[] {
+    const transforms = ['condense', 'translate', 'decompose', 'expand'];
+    const rows: QueryLlmCallRecord[] = [];
+    for (let index = 0; index < 856; index += 1) {
+      const transform = transforms[index % 4]!;
+      const outcome: QueryLlmCallRecord['outcome'] = index % 97 === 5 ? 'error' : index % 89 === 7 ? 'timeout' : 'ok';
+      const wall = outcome === 'timeout' ? 2400 : 350 + ((index * 37) % 1700);
+      rows.push({
+        seq: index + 1,
+        transform,
+        model: MODEL,
+        wall_ms: wall,
+        input_tokens: outcome === 'ok' ? 120 + (index % 40) : null,
+        output_tokens: outcome === 'ok' ? 18 + (index % 25) : null,
+        outcome,
+        region: 'dub1',
+      });
+    }
+    return rows;
+  }
+
+  test('856 records, --drop-first 3, the four limits of plan 06-52: output and console hashes equal the registered tool', () => {
+    const calls = writeLines('calls.jsonl', syntheticCalls());
+    const out = path.join(tmp, 'calls-block', 'stats.json');
+    const code = runQueryLlmStats(['--calls', calls, '--out', out, '--drop-first', '3', '--limits', 'condense=600,translate=600,expand=700,decompose=800']);
+    expect(code).toBe(0);
+    const hash = (text: string) => crypto.createHash('sha256').update(text).digest('hex');
+    expect(hash(fs.readFileSync(out, 'utf8'))).toBe(REGISTERED_OUTPUT_SHA256);
+    expect(hash(consoleText())).toBe(REGISTERED_CONSOLE_SHA256);
+  });
+});
+
 describe('numbers only (T-06-96)', () => {
   function fullRun(markerEverywhere: boolean): { code: number; out: string } {
     const text = markerEverywhere ? `${MARKER} synthetic question` : 'synthetic question';
@@ -352,6 +492,7 @@ describe('numbers only (T-06-96)', () => {
           expanded: [`${MARKER} variant`],
           counts: { decompose: { language_dropped: 1 } },
           skipped: [{ transform: 'expand', reason: 'protected_token_lost' }],
+          protectedTokens: markerEverywhere ? [MARKER] : [],
         }),
       },
     ]);
