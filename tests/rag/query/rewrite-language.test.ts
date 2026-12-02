@@ -142,6 +142,16 @@ describe('rewriteReferenceLanguage', () => {
     expect(rewriteReferenceLanguage('Café the 组件', ['Café the'], FIRST_OTHER)).toBe(HAN);
   });
 
+  it('script evidence counts only for an enabled language when the enabled languages are given (06-57 review WR-01)', () => {
+    const item = goldenItem('zh-scoped-compound-004');
+    const tokens = scanProtected(item.question).tokens;
+    expect(rewriteReferenceLanguage(item.question, tokens, FIRST_OTHER, [FIRST_OTHER])).toBe(FIRST_OTHER);
+    expect(rewriteReferenceLanguage(item.question, tokens, FIRST_OTHER, OTHER_SCRIPT)).toBe(FIRST_OTHER);
+    expect(rewriteReferenceLanguage(item.question, tokens, FIRST_OTHER, [HAN, ...OTHER_SCRIPT])).toBe(HAN);
+    expect(rewriteReferenceLanguage(item.question, tokens, FIRST_OTHER)).toBe(HAN);
+    expect(rewriteReferenceLanguage('prezzo X-200 for 2024', ['X-200'], SECOND_OTHER, [SECOND_OTHER])).toBe(SECOND_OTHER);
+  });
+
   it('a text with no Han-script letter gives the request language whatever stopwords it holds (CR-01 input)', () => {
     expect(rewriteReferenceLanguage('prezzo X-200 for 2024', ['X-200'], SECOND_OTHER)).toBe(SECOND_OTHER);
     expect(rewriteReferenceLanguage('the price of the unit and the size', [], SECOND_OTHER)).toBe(SECOND_OTHER);

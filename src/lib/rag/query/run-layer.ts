@@ -699,7 +699,8 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
   if (gated.skipped) return { ...NO_LAYER_OUTCOME };
   const gate = gated.value;
   // 06-57 (CR-01, option c): the one language decompose and expand are asked for and checked against, from the request's own text.
-  const referenceLanguage = rewriteReferenceLanguage(input.query, gate.protectedTokens, gate.lang);
+  // WR-01 of the 06-57 review: script evidence counts only for a language the deployment enables (unconfigured: none excluded).
+  const referenceLanguage = rewriteReferenceLanguage(input.query, gate.protectedTokens, gate.lang, resolved?.enabled);
   const rewriteLanguage: Lang = isPlanLanguage(referenceLanguage) ? referenceLanguage : gate.lang;
 
   const route: RoutedTransforms = routeTransforms({

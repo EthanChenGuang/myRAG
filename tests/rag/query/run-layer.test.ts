@@ -9,6 +9,7 @@ import { createFakeLangChainChatModel, type FakeLangChainTable } from '@/lib/rag
 import { LANGUAGE_NAMES } from '@/lib/rag/query/prompts/render';
 import { setLangChainChatModelFactoryForTests } from '@/lib/rag/query/transformer';
 import { getLanguageRegistry } from '@/lib/rag/lang/registry';
+import { resetLanguageSettingsForTests } from '@/lib/rag/lang/settings';
 import { QueryPlanSchema, QueryTranslationSchema } from '@/lib/rag-eval/contracts.generated';
 import { mintScope } from '@/lib/rag/tenant/scope';
 import { createTraceCollector } from '@/lib/rag/trace/collector';
@@ -380,6 +381,44 @@ describe('runQueryLayer: router, parallel group and native transforms', () => {
         expect(out.variants.map((variant) => variant.kind)).toEqual(['original']);
       } finally {
         setLangChainChatModelFactoryForTests(null);
+      }
+    });
+  }
+
+  // WR-01 of the 06-57 review: the Han-script reference only for an enabled language; the deployment settings decide.
+  const SETTINGS_CASES = [
+    { supported: 'en', primary: 'en', reference: 'en' },
+    { supported: 'en,it', primary: 'en', reference: 'en' },
+    { supported: 'zh,en,it', primary: 'en', reference: 'zh' },
+  ] as const;
+  for (const settings of SETTINGS_CASES) {
+    it(`06-57 WR-01: with ${settings.supported} enabled the reference of a Han-script request is ${settings.reference}, prompt and guard alike`, async () => {
+      const saved = { supported: process.env.RAG_SUPPORTED_LANGUAGES, primary: process.env.RAG_PRIMARY_LANGUAGE };
+      process.env.RAG_SUPPORTED_LANGUAGES = settings.supported;
+      process.env.RAG_PRIMARY_LANGUAGE = settings.primary;
+      resetLanguageSettingsForTests();
+      try {
+        const questions = ['What is the battery of Unit Heron in Zone Arden?', 'What is the battery of Unit Ibex in Zone Arden?'];
+        const { prompts } = install([{ transform: 'decompose', query: MIXED_FOLLOW_UP, output: { questions } }]);
+        const { out, stage } = await run(MIXED_FOLLOW_UP, { previousTurnLanguage: 'en' });
+        expect(out.plan?.gate.lang).toBe('en');
+        const decompose = prompts.find((entry) => entry.transform === 'decompose')?.prompt ?? '';
+        expect(decompose).toContain(outputLine(settings.reference));
+        expect(stage('decompose')?.status).toBe('ok');
+        if (settings.reference === 'zh') {
+          expect(out.plan?.sub_questions ?? []).toEqual([]);
+          expect(stage('decompose')?.counts).toEqual({ language_dropped: 2 });
+        } else {
+          expect(decompose).not.toContain(outputLine('zh'));
+          expect(out.plan?.sub_questions).toEqual(questions);
+          expect(stage('decompose')?.counts).toBeUndefined();
+        }
+      } finally {
+        for (const [name, value] of [['RAG_SUPPORTED_LANGUAGES', saved.supported], ['RAG_PRIMARY_LANGUAGE', saved.primary]] as const) {
+          if (value === undefined) delete process.env[name];
+          else process.env[name] = value;
+        }
+        resetLanguageSettingsForTests();
       }
     });
   }
