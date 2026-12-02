@@ -1717,3 +1717,66 @@ target ref8: e9539992
 | 2026-11-30T22:12:27Z | POST | eval-artifacts/medical/phase-08.1/memory/vectors.v1/h1-scores.json | 01df88323cd46efd389bd83f338fcc574a78504926371d8280b57bca721a3b73 | 200 |
 | 2026-11-30T22:12:35Z | POST | eval-artifacts/medical/phase-08.1/memory/scripts/h1_embed.v2.py | 305209f13537050dcfaec81ab758e064c2aad40b9e5a377f922824bbfe2166fd | 200 |
 | 2026-11-30T22:12:36Z | POST | eval-artifacts/medical/phase-08.1/memory/scripts/h1_score.py | 2715ca52689d59000d4a2d4e405034b5ff7a2e73adce23991667dc06fe7aaaca | 200 |
+
+Preparatory free reads of the private bucket by the orchestrator session on 2026-12-02, for plans 08.1-21 and 08.1-23: listings and downloads of `memory/`, `golden/` and the top-level lists. No step of label MEMORY (D-32); nothing written. The downloads of the fine-tune prefix in the same session belong to plan 08.1-15 and are not listed here.
+
+| UTC time | call | kind | hash or rows | size | status |
+|---|---|---|---|---|---|
+| 2026-12-02T14:07:43Z | GET | eval-artifacts/medical/phase-08.1/memory/scripts/export_chunks.py | 3427f617e6780b25b0d02a28e8c74f974fb17e011bd67ff6f6a7107ffe6d3a9e | 200 |
+| 2026-12-02T14:07:44Z | GET | eval-artifacts/medical/phase-08.1/memory/scripts/export_chunks.v2.py | 0b7402494bd5769a3d2fc0de30e546bd7af27571a849b10ce5afde6b249be39f | 200 |
+| 2026-12-02T14:07:45Z | GET | eval-artifacts/medical/phase-08.1/memory/scripts/h1_embed.py | 21e31bde61906594f9fbbdccaa3645f836f0bd0f23a4fc90bea3fe1b6dacdb59 | 200 |
+| 2026-12-02T14:07:45Z | GET | eval-artifacts/medical/phase-08.1/memory/scripts/h1_embed.v2.py | 305209f13537050dcfaec81ab758e064c2aad40b9e5a377f922824bbfe2166fd | 200 |
+| 2026-12-02T14:07:46Z | GET | eval-artifacts/medical/phase-08.1/memory/scripts/h1_score.py | 2715ca52689d59000d4a2d4e405034b5ff7a2e73adce23991667dc06fe7aaaca | 200 |
+| 2026-12-02T14:07:47Z | GET | eval-artifacts/medical/phase-08.1/golden/convert-golden-v1.py | 7a75f3a641d89922ae847d9775c2f20147ef1ad05db7d675b02e21848cbc02dc | 200 |
+| 2026-12-02T14:07:48Z | GET | eval-artifacts/medical/phase-08.1/golden/documents-eval-tenant.json | d0118e254380619b9dd36083322c9462bc99dfa716f70d30b7c5c0270af91490 | 200 |
+| 2026-12-02T14:07:49Z | GET | eval-artifacts/medical/phase-08.1/golden/golden-v1.goldenitem.jsonl | a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 | 200 |
+| 2026-12-02T14:07:50Z | GET | eval-artifacts/medical/phase-08.1/golden/golden-v1.jsonl | a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f | 200 |
+| 2026-12-02T14:07:50Z | GET | eval-artifacts/medical/phase-08.1/select-documents.v1.txt | bebfdf347bf1adb5c50ffa6cd2a30269246dd8422993213bdb9dcd1c3df5e9eb | 200 |
+| 2026-12-02T14:07:51Z | GET | eval-artifacts/medical/phase-08.1/selection-clean-ids.v1.txt | 49205365806536f5d9a79171303ddc8a01ec0eed6e39d3fb9c32f9c260ddbb46 | 200 |
+| 2026-12-02T14:07:51Z | GET | eval-artifacts/medical/phase-08.1/split-record.v1.json | 6a4162cdd8a98f38167fab7d8c1d7c010a201d395046ac6129efc41958988c97 | 200 |
+| 2026-12-02T14:07:52Z | GET | eval-artifacts/medical/phase-08.1/train-documents.v1.txt | 11c327557e6dfbfe2d4ecfe9175dc4a9adaca9edf632996c5d2863825977096e | 200 |
+| 2026-12-02T14:07:52Z | GET | eval-artifacts/medical/phase-08.1/verdict-documents.v1.txt | e1ccf779812ca89ab852f98d276fafbb80261c8b1ca09f50dbcd3e4aa648033a | 200 |
+| 2026-12-02T14:07:54Z | GET | eval-artifacts/medical/phase-08.1/memory/chunks.v1/chunks.v1.jsonl.gz.part00 | fb19b940a2b4ecc5861e4dcf678b875ac8b6cb4f7e855b47ad201d16368d75fc | 200 |
+| 2026-12-02T14:07:56Z | GET | eval-artifacts/medical/phase-08.1/memory/chunks.v1/chunks.v1.jsonl.gz.part01 | 509d8ad29b92a5b0dcdfa00108f92c6ebef703850cd61053a21f7c681af67235 | 200 |
+| 2026-12-02T14:07:58Z | GET | eval-artifacts/medical/phase-08.1/memory/chunks.v1/chunks.v1.jsonl.gz.part02 | 73924714639f32a737d491079dd2f03462698df6d8db5ad731d6b27513a0c4f3 | 200 |
+| 2026-12-02T14:08:00Z | GET | eval-artifacts/medical/phase-08.1/memory/chunks.v1/chunks.v1.jsonl.gz.part03 | 981e1a676fadd1599d067ba3fa4178546046dfc4cd4252c72b86e1c39a05776d | 200 |
+| 2026-12-02T14:08:01Z | GET | eval-artifacts/medical/phase-08.1/memory/chunks.v1/chunks.v1.jsonl.gz.part04 | ada322657f1bc351f112701698c2598659194a3fae167d6d144d4b4bb3812d63 | 200 |
+| 2026-12-02T14:08:01Z | GET | eval-artifacts/medical/phase-08.1/memory/chunks.v1/README.txt | 31feb5dd5291092f39237ec48bb84dabe37bae58314d8aea7cc2ea0f3a3239c4 | 200 |
+| 2026-12-02T14:08:02Z | GET | eval-artifacts/medical/phase-08.1/memory/chunks.v1/SHA256SUMS | 1ba84d80a34e08c922ef0a946ba869d4858dd9f58754357f45505fd8431c0c83 | 200 |
+| 2026-12-02T14:08:05Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/default-q.jsonl.gz | 95310dce15b982416cf615f2e0a0e33e0cbdcad7476bb4c2a6a5780723a07620 | 200 |
+| 2026-12-02T14:08:05Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/h1-scores.json | 01df88323cd46efd389bd83f338fcc574a78504926371d8280b57bca721a3b73 | 200 |
+| 2026-12-02T14:08:09Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M1.jsonl.gz.part00 | 4f324b79be56608e6b50d6303fa2ec1cc0f7a479512d7e842eadeb73ee1580b2 | 200 |
+| 2026-12-02T14:08:13Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M1.jsonl.gz.part01 | 974c2d41faa14986df17b20518e451d11f30c70fa0bae6d9c474ab0f7beb87a1 | 200 |
+| 2026-12-02T14:08:22Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M1.jsonl.gz.part02 | e857fb5ecbcbdbc46e131a74405ae167ba7cfbaf1f5d1d7f71d66ecf3da293c0 | 200 |
+| 2026-12-02T14:08:26Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M1.jsonl.gz.part03 | bc3f5fd16eaa0629fa7f67dc74311d60060c5bc75ef034d213dacbfcedfb81b0 | 200 |
+| 2026-12-02T14:08:29Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M1.jsonl.gz.part04 | 2c6d40793b63874aca4294923a771db893865d8cfd84784d114c7e6c51717ff9 | 200 |
+| 2026-12-02T14:08:35Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part00 | 2adfd52c960498f213b68d3bdec4f55b4dec166e5e0616fc39974cbbe816af0b | 200 |
+| 2026-12-02T14:08:39Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part01 | 35fae5de63f6758bc1a12ceabc2d9597f6dba79022304bfa170985844e027f58 | 200 |
+| 2026-12-02T14:08:43Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part02 | 033f7b7ad337158714072175e749f72db9d54905b96fb155a8bab1b8df9d8f4a | 200 |
+| 2026-12-02T14:08:47Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part03 | ac247736070bab20e7d3ff06fbc64858f72bd70bfd67c62b5dcf50d52885be13 | 200 |
+| 2026-12-02T14:08:51Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part04 | 5db3c7764d64869a4244c945569bcc8c18b92d459804863184246c83b0331f7b | 200 |
+| 2026-12-02T14:08:53Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M10.jsonl.gz.part05 | f4a247152ed0cc077b4e2bff5cb4734e9632c5ae2f0906e9ee36e12a43e6a83b | 200 |
+| 2026-12-02T14:08:57Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M2.jsonl.gz.part00 | 102c6b2338d0540b7e5c204df889203fad1f60fc9f3e8568a9e93b340ef8e574 | 200 |
+| 2026-12-02T14:09:01Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M2.jsonl.gz.part01 | 403f02862d55be638acb91e04b7e97d87acd15b1aa1a015a30ec23d0e19fe778 | 200 |
+| 2026-12-02T14:09:05Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M2.jsonl.gz.part02 | 535914df502ca1afddf84c4bc290b155472439985d97316425884c6e995f0ee9 | 200 |
+| 2026-12-02T14:09:08Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M2.jsonl.gz.part03 | 7cfdb5599288043d0f2cdd7433dc3727e18a17a810de27611d147977512d6a55 | 200 |
+| 2026-12-02T14:09:12Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M4.jsonl.gz.part00 | 7416bb7d78d5208d48e07d2850f10ec029922452f3724cb729c85273d58edf1d | 200 |
+| 2026-12-02T14:09:16Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M4.jsonl.gz.part01 | 3795eec91e59c4d5e363ceb9e029de7cd47f188bb9466846d58252f116eb9494 | 200 |
+| 2026-12-02T14:09:20Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M4.jsonl.gz.part02 | 4942578224399099a9042eaf63e2e65c094e06acd051a71dd12c3a85e9d1bf88 | 200 |
+| 2026-12-02T14:09:24Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M4.jsonl.gz.part03 | 22ef3dc47021cc4072d439ede5a935eb3232d0c44bc5367967887ea365e036b8 | 200 |
+| 2026-12-02T14:09:28Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/M4.jsonl.gz.part04 | 0b5020169af6c06f1c40f40f93bf32e03c94038623ad8027153845303e86a7b9 | 200 |
+| 2026-12-02T14:09:29Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/README.txt | 4003bf27ff4ba3aa6ed31bc4517e6b55953d56df07ceceaec85b2107150e5e88 | 200 |
+| 2026-12-02T14:09:30Z | GET | eval-artifacts/medical/phase-08.1/memory/vectors.v1/SHA256SUMS | 1b93cc8c467f3e6f15ee7baaa1cf1e1ca253bdf0a4e6c236c7ebc33189b0587d | 200 |
+
+Listing calls of the same session, one line per call (a listing is a read; it is written outside the table because the table form of the bucket reads GET rows only):
+
+- 2026-12-02T14:07:21Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/memory/ (read call, nothing written), status 200
+- 2026-12-02T14:07:27Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/memory/scripts/ (read call, nothing written), status 200
+- 2026-12-02T14:07:27Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/memory/vectors.v1/ (read call, nothing written), status 200
+- 2026-12-02T14:07:27Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/memory/chunks.v1/ (read call, nothing written), status 200
+- 2026-12-02T14:07:28Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/ (read call, nothing written), status 200
+- 2026-12-02T14:07:42Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/memory/scripts/ (read call, nothing written), status 200
+- 2026-12-02T14:07:47Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/golden/ (read call, nothing written), status 200
+- 2026-12-02T14:07:50Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/ (read call, nothing written), status 200
+- 2026-12-02T14:07:52Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/memory/chunks.v1/ (read call, nothing written), status 200
+- 2026-12-02T14:08:02Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/memory/vectors.v1/ (read call, nothing written), status 200

@@ -83,3 +83,9 @@ headroom: shown (default pool recall at 50 = 0.883)
 headroom status: provisional (formal reading: plan 08.1-21)
 
 provisional headroom recorded
+
+## Plans 08.1-21 and 08.1-23
+
+The fourth planning revision (amendment paragraph 29 and the paragraphs after it) and the fine-tune line were merged on this branch in merge commit c389512b; the registration in force for plans 08.1-21 and 08.1-23 (R0-3):
+
+gates commit: 1a473e7f271536f3c7a64661b176b8b28cc02a48
