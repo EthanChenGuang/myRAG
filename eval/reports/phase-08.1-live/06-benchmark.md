@@ -71,3 +71,53 @@ Notes on the third sitting (prose; no check reads these sentences): the owner ty
 
 
 Notes on Part B, third sitting, stopped (prose; no check reads these sentences): the resume of batch e3a63ed2 ran from about 11:08Z to 13:06Z on ci_large at concurrency 2. It brought the added files from 52 to 176 ready. Then the local sidecar parse service hit the session's 2-hour limit for background processes and was stopped; it could not be restarted in this session, so the session stopped the runner and the local app straight away. Left: 16 queued and 2 locked (they lapse), and 34 failed: 22 `embed_failed`, from an embed slice plus chunk write running past the runner's fixed 55 s read timeout, which happens even on Large compute; and 12 `no_parser_available` (11 from before the local sidecar route, 1 at the sidecar stop). The catch-up batch and Part C are not run. The orchestrator reports a fix for the timeout on an unmerged branch, which this session does not run. Actual spend: the batch records 0.000000 and the router key is shared, so the cost is taken from the projection: 176 of 228 files embedded, at most about $0.03 (the full-batch projection is $0.033613), well inside the $1.00 cap. No ready count, stale count or manifest line is written before the import ends.
+
+BENCH owner start: 2026-12-01
+
+Notes on the fourth sitting (prose; no check reads these sentences): fresh container. The branch was merged with main a942f0c4 (train 60, with the debug/ingest-retry-budget fix), and the 228 files and the manifest (sha256 d4af939c…) were restored from the private bucket with every hash matching. The owner typed "允许把医疗库算力调到 Large，继续 08.1-06 的 Part B 和 C" in this session on 2026-12-01 at 18:32:30Z. On the orchestrator's go the compute went to ci_large at 18:44:06Z. The import started only after plan 08.1-15's read-only vector export had finished (18:45:12Z). The local app ran with RAG_INGEST_EMBED_CHECKPOINT=true. The Ray runner's callback read timeout was 240 s, raised to 1200 s at 00:37Z on 2026-12-02 (local app, no route limit). Migration 0428 is not applied on the medical database, so the budget hard stop did not apply.
+
+Notes on Part B, fourth sitting (prose; no check reads these sentences): the resume of batch e3a63ed2 ran from 18:47Z. At 19:03Z the Ray runner aborted: after an advance callback answered 500, its ledger fail call met "canceling statement due to lock timeout", which the runner does not catch. The session's worker then restarted and stopped every process; nothing ran from about 19:05Z to 23:48Z. The resume was restarted at 23:50Z. The 8 open jobs answered 409 at parse-external and were dead-lettered. The batch ended with 181 ready and 47 failed (embed_failed 22, no_parser_available 12, callback_transient 11, lease_expired 2), recorded actual $0.179.
+One catch-up batch, bcd4c601-dff4-4b12-a7bf-7fdc9caa9556 (--budget 1.00, --concurrency 1, Ray), took the 47 files from 23:53Z. The rag:backfill CLI exited twice on a single failed rag_batch_progress read, which stops the runner with it. The runner then ran directly under a bounded supervisor (one batch, one runner at a time). That runner crashed several times on transient ledger errors after advance 500s: IngestWriterError after about 10 s, IngestLedgerError, and PostgREST PGRST002 during multi-minute writes of large documents. No file became ready between about 00:57Z and 01:50Z. The orchestrator chose to stop (option B): the supervisor was stopped at about 01:49Z and the last runner exited at 02:00:55Z. Catch-up result: ready 12, failed 5 (lease_expired 2, profile_write_failed 2, callback_transient 1), 29 still queued and 1 leased. These were left in the ledger and not cancelled. The CLI resume report was not taken, because it would restart the runner. The counts come from read-only ledger reads.
+Part C on 2026-12-02: rag:relex at 02:01:32Z rebuilt 0 rows (exit 0). rag:lexstats compact at 02:02:04Z reported ready, chunks 248048, pending 0 (exit 0). Every process was stopped at 02:02:50Z. On the owner's words "08.1-06 做完后，医疗库算力改回 Micro" the compute went back to ci_micro (PATCH at 02:03:02Z, ACTIVE_HEALTHY at 02:03:49Z).
+
+added documents ready: 193 of 228
+
+The plan's line of at least 99% ready is not reached: 193 of 228 is 84.6%. The 35 files that are not ready are listed below (file ids and error classes only), for the debug ticket on the large-document write path.
+
+| File | Class in e3a63ed2 | State in bcd4c601 |
+|---|---|---|
+| 022309_RCP.pdf | callback_transient | queued |
+| 022748_RCP.pdf | callback_transient | queued |
+| 023603_RCP.pdf | no_parser_available | queued |
+| 025767_RCP.pdf | callback_transient | failed / profile_write_failed |
+| 026834_RCP.pdf | no_parser_available | queued |
+| 028667_RCP.pdf | embed_failed | queued |
+| 035911_RCP.pdf | embed_failed | queued |
+| 037237_RCP.pdf | no_parser_available | queued |
+| 037378_RCP.pdf | no_parser_available | queued |
+| 037621_RCP.pdf | callback_transient | queued |
+| 037691_RCP.pdf | no_parser_available | queued |
+| 037759_RCP.pdf | no_parser_available | queued |
+| 037789_RCP.pdf | embed_failed | queued |
+| 037972_RCP.pdf | embed_failed | queued |
+| 038160_RCP.pdf | no_parser_available | queued |
+| 040231_RCP.pdf | no_parser_available | queued |
+| 041010_RCP.pdf | embed_failed | queued |
+| 041496_RCP.pdf | embed_failed | queued |
+| 041562_RCP.pdf | callback_transient | failed / callback_transient |
+| 042161_RCP.pdf | callback_transient | queued |
+| 042433_RCP.pdf | no_parser_available | queued |
+| 042537_RCP.pdf | no_parser_available | queued |
+| 042739_RCP.pdf | callback_transient | failed / lease_expired |
+| 043004_RCP.pdf | callback_transient | failed / profile_write_failed |
+| 043332_RCP.pdf | embed_failed | queued |
+| 044013_RCP.pdf | embed_failed | queued |
+| 044473_RCP.pdf | embed_failed | queued |
+| 044584_RCP.pdf | embed_failed | queued |
+| 044609_RCP.pdf | embed_failed | queued |
+| 044781_RCP.pdf | embed_failed | queued |
+| 045318_RCP.pdf | callback_transient | chunking |
+| 045643_RCP.pdf | embed_failed | queued |
+| 047048_RCP.pdf | lease_expired | queued |
+| 048946_RCP.pdf | callback_transient | failed / lease_expired |
+| 049717_RCP.pdf | embed_failed | queued |

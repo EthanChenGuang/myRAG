@@ -289,6 +289,12 @@ target ref8: e9539992
 | 2026-12-01T18:28:13Z to 2026-12-01T18:28:36Z | GET | storage, private eval bucket (service role, read) | fourth sitting: restore of the 228 addition PDFs (228 calls, six in parallel; every sha256 matches its upload row below) | 200 (all 228) |
 | 2026-12-01T18:43:16Z | PATCH | management API, billing addons of the medical project | fourth sitting: compute to Large (ci_large) under the owner's words of 18:32:30Z in this session ("允许把医疗库算力调到 Large，继续 08.1-06 的 Part B 和 C"), orchestrator go for the resize only | 200 |
 | 2026-12-01T18:44:06Z | GET | management API, project status (polled from 18:43:25Z) | fourth sitting: RESIZING from 18:43:33Z, ACTIVE_HEALTHY at 18:44:06Z, addon ci_large | 200 |
+| 2026-12-01T18:46:30Z to 2026-12-02T02:02:50Z | various | app, sidecar and Ray runner (local) against the medical project | fourth sitting: resume of batch e3a63ed2 and catch-up batch bcd4c601 (counts in 06-benchmark.md) | n/a |
+| 2026-12-02T00:13:00Z to 2026-12-02T02:01:00Z | POST | REST rpc rag_batch_progress and select on ingestion_jobs (service role, read) | fourth sitting: progress and final counts of both batches (ids, status and error classes only) | 200 |
+| 2026-12-02T02:01:32Z | various | REST (service role) | Part C: rag:relex, 0 rows | 200 |
+| 2026-12-02T02:02:04Z | various | REST (service role) | Part C: rag:lexstats compact, ready, pending 0 | 200 |
+| 2026-12-02T02:03:02Z | PATCH | management API, billing addons of the medical project | compute back to Micro (ci_micro) on the owner's words "08.1-06 做完后，医疗库算力改回 Micro" | 200 |
+| 2026-12-02T02:03:49Z | GET | management API, project status (polled from 02:03:08Z) | RESIZING, then ACTIVE_HEALTHY at 02:03:49Z, addon ci_micro | 200 |
 
 ## Uploads to the private eval bucket (D-46, prefix `medical/phase-08.1/`, no overwrite; Part 0 of the run sheet, allowed by the owner on 2026-11-30)
 
