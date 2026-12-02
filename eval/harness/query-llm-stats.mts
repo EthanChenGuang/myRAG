@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { z } from 'zod/v3';
-import { detectLanguageWithConfidence } from '../../src/lib/rag/lang/detect.ts';
+import { isOtherLanguage, rewriteReferenceLanguage } from '../../src/lib/rag/query/rewrite-language.ts';
 import { effectiveQueryParams } from '../../src/lib/rag/query/query-params.ts';
 
 /**
@@ -80,7 +80,10 @@ export interface CallsSummary {
 export interface StatsTrace {
   item_id?: string | null;
   query_plan?: {
+    original: string;
+    standalone: string;
     language: string;
+    gate: { lang: string; protected_tokens: string[] };
     variants: Array<{ kind: string; text: string }>;
     sub_questions: string[];
     skipped: Array<{ transform: string; reason: string }>;
@@ -120,7 +123,7 @@ export interface DecomposeSummary {
     unmatched_traces: number;
   };
   expand: { items_ok: number; kept_language_mismatch: number; language_dropped_items: number };
-  language: Record<string, { n: number; language_dropped_share: number | null }>;
+  language: Record<string, { n: number; language_dropped_share: number | null; reference_other_n: number; same_reference_dropped_share: number | null }>;
 }
 
 const Token = z.string().regex(TOKEN_RE);
@@ -182,7 +185,10 @@ export const QueryLlmStatsSchema = z
       .optional(),
     expand: z.object({ items_ok: Count, kept_language_mismatch: Count, language_dropped_items: Count }).strict().optional(),
     language: z
-      .record(z.string().regex(LANGUAGE_CODE_RE), z.object({ n: Count, language_dropped_share: Rate }).strict())
+      .record(
+        z.string().regex(LANGUAGE_CODE_RE),
+        z.object({ n: Count, language_dropped_share: Rate, reference_other_n: Count, same_reference_dropped_share: Rate }).strict(),
+      )
       .optional(),
   })
   .strict();
@@ -343,7 +349,10 @@ const StatsTraceSchema = z
     item_id: z.string().nullable().optional(),
     query_plan: z
       .object({
+        original: z.string(),
+        standalone: z.string(),
         language: z.string(),
+        gate: z.object({ lang: z.string(), protected_tokens: z.array(z.string()) }).passthrough(),
         variants: z.array(z.object({ kind: z.string(), text: z.string() }).passthrough()).default([]),
         sub_questions: z.array(z.string()).default([]),
         skipped: z.array(z.object({ transform: z.string(), reason: z.string() }).passthrough()).default([]),
@@ -378,12 +387,6 @@ export function parseStatsGolden(text: string): StatsGoldenItem[] {
   });
 }
 
-/** The registry detector, confident and at or above the threshold, assigns the text to another language than the plan's. */
-function otherLanguage(text: string, planLanguage: string, threshold: number): boolean {
-  const detected = detectLanguageWithConfidence(text);
-  return detected.confident && detected.language !== null && detected.confidence >= threshold && detected.language !== planLanguage;
-}
-
 function countOf(trace: StatsTrace, stage: string, key: string): number {
   const value = trace.stage_counts?.[stage]?.[key];
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
@@ -403,15 +406,17 @@ function groupStats(fanouts: readonly number[], maxSubQuestions: number): GroupS
 /**
  * The decompose and expand block of plan 06-50 (key names fixed: 06-50 registers its gates on them). One trace line is one
  * item; a trace without a golden item is counted in `unmatched_traces` and left out of every other number.
- * `kept_language_mismatch` is judged against the plan's language only; the 06-49 guard also exempts the input's own
- * confidently detected language, so a mixed-script query can count here while the guard kept it on purpose.
+ * `kept_language_mismatch` uses the guard's own functions (06-57, `rewrite-language.ts`): the reference language of the trace's
+ * original text, protected tokens and gate language, and `isOtherLanguage` with the standalone query as the input, so the metric
+ * counts exactly what the guard would have dropped. `reference_other_n` counts the decompose-ok items whose reference is not the
+ * golden item's language; `same_reference_dropped_share` is the language-drop share over the other decompose-ok items.
  */
 export function summarizeDecompose(traces: readonly StatsTrace[], golden: readonly StatsGoldenItem[], options: DecomposeOptions): DecomposeSummary {
   const items = new Map(golden.map((item) => [item.id, item]));
   const compound = new Set(options.compound);
   const excluded = new Set(options.excluded);
   const fanouts = { compound: [] as number[], non_compound: [] as number[], excluded: [] as number[] };
-  const languages = new Map<string, { n: number; dropped: number }>();
+  const languages = new Map<string, { n: number; dropped: number; otherReference: number; sameReferenceDropped: number }>();
   let unmatched = 0;
   let decomposeMismatch = 0;
   let expandMismatch = 0;
@@ -426,20 +431,26 @@ export function summarizeDecompose(traces: readonly StatsTrace[], golden: readon
       continue;
     }
     const plan = trace.query_plan ?? null;
+    const reference = plan ? rewriteReferenceLanguage(plan.original, plan.gate.protected_tokens, plan.gate.lang) : null;
     if (trace.stage_status?.[DECOMPOSE] === STAGE_OK) {
       const group = excluded.has(item.category) ? 'excluded' : compound.has(item.category) ? 'compound' : 'non_compound';
       fanouts[group].push(plan?.sub_questions.length ?? 0);
-      const entry = languages.get(item.language) ?? { n: 0, dropped: 0 };
+      const entry = languages.get(item.language) ?? { n: 0, dropped: 0, otherReference: 0, sameReferenceDropped: 0 };
       entry.n += 1;
-      if (countOf(trace, DECOMPOSE, LANGUAGE_DROPPED) >= 1) entry.dropped += 1;
+      const dropped = countOf(trace, DECOMPOSE, LANGUAGE_DROPPED) >= 1;
+      if (dropped) entry.dropped += 1;
+      if (reference !== null && reference !== item.language) entry.otherReference += 1;
+      else if (dropped) entry.sameReferenceDropped += 1;
       languages.set(item.language, entry);
     }
     if (trace.stage_status?.[EXPAND] === STAGE_OK) expandOk += 1;
     if (countOf(trace, EXPAND, LANGUAGE_DROPPED) >= 1) expandLanguageDropped += 1;
-    if (!plan) continue;
+    if (!plan || reference === null) continue;
     for (const variant of plan.variants) {
-      if (variant.kind === SUB_QUESTION_KIND && otherLanguage(variant.text, plan.language, options.confidenceThreshold)) decomposeMismatch += 1;
-      if (variant.kind === EXPANDED_KIND && otherLanguage(variant.text, plan.language, options.confidenceThreshold)) expandMismatch += 1;
+      if (variant.kind !== SUB_QUESTION_KIND && variant.kind !== EXPANDED_KIND) continue;
+      if (!isOtherLanguage(variant.text, reference, options.confidenceThreshold, plan.standalone)) continue;
+      if (variant.kind === SUB_QUESTION_KIND) decomposeMismatch += 1;
+      else expandMismatch += 1;
     }
     if (plan.skipped.some((entry) => entry.reason === PROTECTED_TOKEN_LOST && (entry.transform === DECOMPOSE || entry.transform === EXPAND))) {
       protectedLost += 1;
@@ -449,7 +460,12 @@ export function summarizeDecompose(traces: readonly StatsTrace[], golden: readon
   const language: DecomposeSummary['language'] = {};
   for (const code of [...languages.keys()].sort()) {
     const entry = languages.get(code)!;
-    language[code] = { n: entry.n, language_dropped_share: share(entry.dropped, entry.n) };
+    language[code] = {
+      n: entry.n,
+      language_dropped_share: share(entry.dropped, entry.n),
+      reference_other_n: entry.otherReference,
+      same_reference_dropped_share: share(entry.sameReferenceDropped, entry.n - entry.otherReference),
+    };
   }
   return {
     decompose: {
@@ -525,7 +541,9 @@ function printSummary(stats: QueryLlmStats): void {
       `${PREFIX} expand items_ok ${stats.expand.items_ok}, kept_language_mismatch ${stats.expand.kept_language_mismatch}, language_dropped_items ${stats.expand.language_dropped_items}`,
     );
     for (const [code, row] of Object.entries(stats.language)) {
-      console.log(`${PREFIX} language ${code}: n ${row.n}, language_dropped_share ${cell(row.language_dropped_share)}`);
+      console.log(
+        `${PREFIX} language ${code}: n ${row.n}, language_dropped_share ${cell(row.language_dropped_share)}, reference_other_n ${row.reference_other_n}, same_reference_dropped_share ${cell(row.same_reference_dropped_share)}`,
+      );
     }
   }
 }
