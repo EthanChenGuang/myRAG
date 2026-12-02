@@ -295,6 +295,15 @@ target ref8: e9539992
 | 2026-12-02T02:02:04Z | various | REST (service role) | Part C: rag:lexstats compact, ready, pending 0 | 200 |
 | 2026-12-02T02:03:02Z | PATCH | management API, billing addons of the medical project | compute back to Micro (ci_micro) on the owner's words "08.1-06 做完后，医疗库算力改回 Micro" | 200 |
 | 2026-12-02T02:03:49Z | GET | management API, project status (polled from 02:03:08Z) | RESIZING, then ACTIVE_HEALTHY at 02:03:49Z, addon ci_micro | 200 |
+| 2026-12-02T02:05:32Z | GET | public dataset host, file listing API (no login) | rebuild of the lost private files: file listing of the row B1 dataset card | 200 |
+| 2026-12-02T02:05:38Z | GET | public dataset host, file download (no login) | rebuild: dataset card file of row B1 | 200 |
+| 2026-12-02T02:05:38Z | GET | public dataset host, file download (no login) | rebuild: the one data file of row B1 (sha256 matches the record's benchmark source line) | 200 |
+| 2026-12-02T02:06:01Z to 2026-12-02T02:06:03Z | GET | storage, private eval bucket (service role, read) | rebuild: split record v1, the three document lists, the eval tenant's document table and the golden conversion script (six calls) | 200 |
+| 2026-12-02T02:06:25Z | GET | agency open-data download host (no login) | rebuild: the public pack listing of row T1 (current version) | 200 |
+| 2026-12-02T02:07:52Z | GET | REST select on document_chunks (service role, read, count only) | step 3: stale count (two calls, count headers only) | 200 |
+| 2026-12-02T02:08:15Z | various | REST (service role, read) | step 3: rag:lexstats check, clean | 200 |
+| 2026-12-02T02:10:41Z | GET | REST select on documents (service role, read) | step 3: export of the stored text of 232 documents (six calls, 197 rows), into the private directory | 200 |
+| 2026-12-02T02:10:53Z | GET | provider key endpoint (OpenRouter, read) | step 3: provider usage (account-wide totals) | 200 |
 
 ## Uploads to the private eval bucket (D-46, prefix `medical/phase-08.1/`, no overwrite; Part 0 of the run sheet, allowed by the owner on 2026-11-30)
 
