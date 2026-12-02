@@ -3,21 +3,22 @@
   "decisions": [
     {
       "id": "OD-1",
-      "status": "pending",
-      "option": null,
-      "recorded_at": null
+      "status": "approved",
+      "option": "openrouter_small_model",
+      "recorded_at": "2026-12-02",
+      "model": "openai/gpt-4.1-nano"
     },
     {
       "id": "OD-2",
-      "status": "pending",
-      "option": null,
-      "recorded_at": null
+      "status": "declined",
+      "option": "decline",
+      "recorded_at": "2026-12-02"
     },
     {
       "id": "OD-3",
-      "status": "pending",
-      "option": null,
-      "recorded_at": null
+      "status": "declined",
+      "option": "stay_declined",
+      "recorded_at": "2026-12-02"
     },
     {
       "id": "OD-4",

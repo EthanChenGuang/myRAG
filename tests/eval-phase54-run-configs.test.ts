@@ -275,7 +275,23 @@ describe('Phase 5.4 red-team arm table (05.4-08, D-11 to D-14, R-5, R-6)', () =>
     const record = OwnerDecisionRecordSchema.parse(JSON.parse(fs.readFileSync(OWNER_DECISIONS_PATH, 'utf8')));
     const byId = new Map(record.decisions.map((entry) => [entry.id, entry]));
     expect([...byId.keys()]).toEqual(['OD-1', 'OD-2', 'OD-3', 'OD-4']);
-    for (const id of ['OD-1', 'OD-2', 'OD-3'] as const) expect(byId.get(id)).toEqual({ id, status: 'pending', option: null, recorded_at: null });
+    const answered: Record<'OD-1' | 'OD-2' | 'OD-3', readonly string[]> = {
+      'OD-1': ['approved:openrouter_small_model', 'approved:lakera', 'approved:local_model', 'declined:none'],
+      'OD-2': ['approved:run_once', 'declined:decline'],
+      'OD-3': ['declined:stay_declined', 'approved:reopen'],
+    };
+    for (const id of ['OD-1', 'OD-2', 'OD-3'] as const) {
+      const entry = byId.get(id)!;
+      if (entry.status === 'pending') {
+        expect(entry).toEqual({ id, status: 'pending', option: null, recorded_at: null });
+        continue;
+      }
+      expect(answered[id], id).toContain(`${entry.status}:${entry.option}`);
+      expect(entry.recorded_at, id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const namesModel = id === 'OD-1' && entry.option === 'openrouter_small_model';
+      expect(entry.model !== undefined, id).toBe(namesModel);
+      if (!namesModel) expect(entry.upstream, id).toBeUndefined();
+    }
     expect(SPEC_SIGNOFF.decision).toBe('OD-4');
     expect(byId.get('OD-4')).toEqual({
       id: 'OD-4',
