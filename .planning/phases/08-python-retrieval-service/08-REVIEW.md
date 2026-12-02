@@ -106,6 +106,8 @@ Scope: the stage-1 hybrid arm (D-31). Python builds the RPC arguments, calls `hy
 
 ### WR-01: The Python path skips the D-05 access-filter re-check that TS performs before any SQL
 
+**Fix status:** fixed in `9f073d3c`. The seam runs `assertExternalAccess` (the same `sameAccessFilter(req.access, scopeAccessFilter(req.scope))` check) on every variant request before the delegate; a mismatch records a failed `search` stage and throws `StageError('search', 'failed')` around `RetrievalBackendError('hybrid_search_chunks', 'access_filter_mismatch')`, as `runStage` does on the TS path. Six mismatch cases assert the same error and stage records on both paths with zero delegate and zero RPC calls. The stage-2 retrieve token part (Python comparing itself) stays open.
+
 **File:** `src/lib/rag/v2/python-core.ts:385`, `src/lib/rag/v2/python-core.ts:414-416` (compare `src/lib/rag/backend/pgvector.ts:448-456`)
 
 **Issue:** On the TS path, `createPgvectorBackend(...).search` runs two checks before any SQL:
@@ -127,6 +129,8 @@ if (!sameAccessFilter(access, own)) throw new RetrievalBackendError('hybrid_sear
 Add a seam test that passes a mismatching `access` and asserts the rejection with zero delegate calls. For stage 2, the retrieve token (D-11) should carry the access keys and setHash so Python can make the same comparison itself.
 
 ### WR-02: A killed or crashed harness leaves the Python worker running (verified)
+
+**Fix status:** fixed in `5bc53aa5`. `startPythonRetrievalWorker` registers `exit`, `SIGINT`, `SIGTERM` and `SIGHUP` guards that kill the worker's process group (re-raising the signal when nothing else handles it) and removes them on close. Parent-death guard: the worker is launched as `uvicorn rag_sidecar.retrieval.eval_app:create_parent_watched_eval_app --factory` with stdin as a pipe the harness never writes; its end (exit, crash, SIGKILL) makes the worker exit. No new package or env variable. Tests: a stand-in harness (`tests/helpers/python-worker-parent.mts`) ended by `process.exit`, SIGINT, SIGTERM and SIGKILL leaves no `eval_app` process within 15 s (all four failed before the fix); pytest covers the stdin watch.
 
 **File:** `eval/harness/python-retrieval.mts:134-150`, `eval/harness/python-retrieval.mts:170-173`
 
@@ -151,6 +155,8 @@ Also give the child a parent-death guard: an idle or parent-PID watchdog in `eva
 
 ### WR-03: The seam's failure, timeout and abort paths do not reproduce TS stage semantics; parity is proven for the success path only
 
+**Fix status:** open (not in this fix run).
+
 **File:** `src/lib/rag/v2/python-core.ts:435-437`, `eval/harness/python-retrieval.mts:194-205`, `rag-sidecar/src/rag_sidecar/retrieval/eval_app.py:31-66`
 
 **Issue:** When `runSearchStages` fails, it records a `search` (or `fuse`) stage with status `error`, `timeout` or `aborted` and throws `StageError`. The pipeline turns that into a result with `status: 'error'` and a trace (strict mode: "knowledge base temporarily unavailable").
@@ -174,6 +180,8 @@ None of this affects the stage-1 gate, which compares success paths only. But th
 - Record D-35's `python_runtime` failure marker at the same point when stage 4 adds the fallback.
 
 ### WR-04: No test drives the seam with an org or personal tenant or with keys/admin_all access
+
+**Fix status:** fixed in `5b75b5b4` (tests only; the seam already sent the right fields). Seam tests run personal, org and single scopes with access off, keys and admin_all: the delegate request carries the tenant key and access TS sends, and the real Python core behind a recording loopback edge sends `hybrid_search_chunks` the same argument bodies (key order included) with equal stage records, fused hits and dedupe counts. A mutated access mapping fails six of the eight cases. The arm adds a D-06 same-calls case in multi-tenant mode with `RAG_DOC_ACCESS_GROUPS=on` (personal tenant; the fixture user administers its tenant, so the arm reaches admin_all; keys is covered at the seam).
 
 **File:** `src/lib/rag/v2/python-core.ts:414-416`; tests: `tests/rag/v2/python-core-seam.test.ts:48` (`mintScope('single', null, null)` only), `tests/eval-python-arm.test.ts:161,283,300,315` (`deploymentMode: 'single-tenant'` only)
 
@@ -280,6 +288,16 @@ Separately, a string with a lone surrogate (valid JSON `"\ud800"`) makes Starlet
 - (a) Have `/health` return a nonce passed in through the env, and check it.
 - (b) Resolve `uv` asynchronously (`execFile`) or cache the result.
 - (c) Run the closers in a `try`/`finally` chain, or with `Promise.allSettled`.
+
+## Fix status
+
+| Finding | Status | Commit |
+|---------|--------|--------|
+| WR-01 | fixed | `9f073d3c` |
+| WR-02 | fixed | `5bc53aa5` |
+| WR-03 | open | - |
+| WR-04 | fixed (tests only) | `5b75b5b4` |
+| IN-01 to IN-09 | open | - |
 
 ---
 
