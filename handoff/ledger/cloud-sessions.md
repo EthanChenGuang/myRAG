@@ -1361,3 +1361,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 20:30Z relayed G3 metric switch + new resolveQueryLanguage plan to 06 planner.
 - 2026-12-02 20:59Z medical reimport: batch done 28/35 ready → 221/228; 7 failed (profile_write 2, lease_expired 3, callback_transient 2); catch-up batch started 20:57Z; still Large.
 - 2026-12-02 21:02Z embed-screen DONE (exec/08.1-embed-screen @ 08f73686): challenger none (both rules), runner-up none; M10 best on all metrics but CIs include 0 after rerank; H3 header sim +0.113 better; MEMORY spend $4.17/$4.90. Provisional (unreviewed golden set).
+- 2026-12-02 21:06Z 06-57 conflict (detect.ts is calibration input): orchestrator chose helper in new module, detect.ts + calibration untouched; told planner + executor.
