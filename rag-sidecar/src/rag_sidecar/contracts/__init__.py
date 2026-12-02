@@ -307,6 +307,12 @@ from rag_sidecar.contracts.language_monitor import (
 )
 from rag_sidecar.contracts.rollout import RolloutPromoteResult, RolloutRecord
 from rag_sidecar.contracts.red_team import RedTeamCorpusItem, RedTeamReport
+from rag_sidecar.contracts.retrieve import (
+    RetrieveRequest,
+    RetrieveResult,
+    RetrieveSearchPayload,
+    RetrieveTenantToken,
+)
 from rag_sidecar.contracts.release_gate import (
     ReleaseGateConfig,
     ReleaseGatePart,
@@ -850,4 +856,8 @@ __all__ = [
     "ConfigGateCheck",
     "ConfigChangeRecord",
     "WeeklyGatesSection",
+    "RetrieveRequest",
+    "RetrieveSearchPayload",
+    "RetrieveResult",
+    "RetrieveTenantToken",
 ]

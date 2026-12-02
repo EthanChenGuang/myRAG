@@ -1,0 +1,333 @@
+"""Phase 8 stage 2 (PYR-02, D-18): the retrieve request, its search payload, the result and the signed tenant token.
+
+The tenant, the user, the organization, the access mode, the access keys and the profile reach Python only through the
+token (D-10, D-11, owner choice body-hash at plan 08-07): neither the request nor the payload has a field for them, and
+extra='forbid' rejects a body that names one. The stage-1 eval models in rag_sidecar.retrieval.models are composed from
+these sub-models, so every shape that crosses the TS and Python boundary has one definition.
+
+Numbers are strict: integers reject floats and booleans, floats reject booleans and non-finite values, flags reject 0 and 1,
+so the generated Zod schemas and these models accept and reject the same JSON. Floats are carried as parsed, never rounded.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StrictBool, StrictInt, model_validator
+
+from rag_sidecar.contracts.omit import omit_none_schema
+
+UUID_PATTERN = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+TENANT_KEY_PATTERN = rf"^(s:default|[uo]:{UUID_PATTERN})$"
+ACCESS_KEY_PATTERN = rf"^(all|[gu]:{UUID_PATTERN})$"
+HEX64_PATTERN = r"^[a-f0-9]{64}$"
+# The trace id (32 lowercase hex characters) or a UUID.
+REQUEST_ID_PATTERN = rf"^([a-f0-9]{{32}}|{UUID_PATTERN})$"
+JTI_PATTERN = r"^[A-Za-z0-9_-]{16,128}$"
+
+IterativeScan = Literal["off", "relaxed_order", "strict_order"]
+StageRunStatus = Literal["ok", "skipped", "disabled", "degraded", "error", "timeout", "aborted"]
+StageFailureReason = Literal["failed", "timeout", "aborted", "disabled"]
+CoreStageName = Literal["search", "fuse", "dedupe"]
+DenseMode = Literal["ann", "exact"]
+AccessMode = Literal["off", "admin_all", "keys"]
+TokenProfile = Literal["chat", "embed"]
+
+# T-08-07, T-08-18: size bounds of a request (rejected above them).
+MAX_VARIANTS = 16
+MAX_VECTOR_COMPONENTS = 4096
+MAX_LEXICAL_TOKENS = 256
+MAX_LIMIT = 500
+MIN_TIMEOUT_MS = 1
+MAX_TIMEOUT_MS = 60000
+MAX_TOKEN_LENGTH = 16384
+MAX_PAYLOAD_LENGTH = 2_000_000
+MAX_ACCESS_KEYS = 512
+MAX_STAGE_RECORDS = 16
+# IN-08: list and string bounds of the filter and variant members.
+MAX_TOKEN_CHARS = 1024
+MAX_SOURCES = 256
+MAX_DOCUMENT_IDS = 1024
+MAX_DOC_TYPES = 64
+MAX_LANGUAGES = 64
+MAX_SCOPES = 256
+MAX_IDENTIFIERS = 256
+MAX_IDENTIFIER_CHARS = 200
+MAX_OVERRIDE_ENTRIES = 64
+# JavaScript's largest exact integer: a token time beyond it would not survive the TS side unchanged.
+MAX_SAFE_INTEGER = 2**53 - 1
+
+
+def _exact_type(kind: type) -> BeforeValidator:
+    """A literal that must arrive as its own JSON type (lax Literal[1] takes True and 1.0, Literal[True] takes 1)."""
+
+    def check(value: object) -> object:
+        if type(value) is not kind:
+            raise ValueError(f"expected a JSON {kind.__name__}")
+        return value
+
+    return BeforeValidator(check)
+
+
+def _omit_none(value: object) -> bool:
+    return value is None
+
+
+def _optional_any_schema(schema: dict[str, Any]) -> None:
+    """As omit_none_schema, for a field whose non-null type is itself a union (int | float)."""
+    schema.pop("default", None)
+    branches = [branch for branch in schema.pop("anyOf", None) or [] if branch.get("type") != "null"]
+    if len(branches) == 1:
+        schema.update(branches[0])
+    elif branches:
+        schema["anyOf"] = branches
+
+
+ContractVersion = Annotated[Literal[1], _exact_type(int)]
+TrueFlag = Annotated[Literal[True], _exact_type(bool)]
+FiniteFloat = Annotated[float, Field(strict=True, allow_inf_nan=False)]
+Count = Annotated[StrictInt, Field(ge=0)]
+Limit = Annotated[StrictInt, Field(ge=0, le=MAX_LIMIT)]
+TimeoutMs = Annotated[StrictInt, Field(ge=MIN_TIMEOUT_MS, le=MAX_TIMEOUT_MS)]
+ClockMs = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0)]
+Number = StrictInt | FiniteFloat
+RequestId = Annotated[str, Field(pattern=REQUEST_ID_PATTERN)]
+DateText = Annotated[str, Field(max_length=64)]
+Uuid = Annotated[str, Field(pattern=rf"^{UUID_PATTERN}$")]
+Hex64 = Annotated[str, Field(pattern=HEX64_PATTERN)]
+TokenTime = Annotated[StrictInt, Field(ge=0, le=MAX_SAFE_INTEGER)]
+
+
+SourceList = Annotated[list[Annotated[str, Field(max_length=MAX_TOKEN_CHARS)]], Field(max_length=MAX_SOURCES)]
+DocumentIdList = Annotated[list[Annotated[str, Field(max_length=64)]], Field(max_length=MAX_DOCUMENT_IDS)]
+DocTypeList = Annotated[list[Annotated[str, Field(max_length=64)]], Field(max_length=MAX_DOC_TYPES)]
+LanguageList = Annotated[list[Annotated[str, Field(max_length=16)]], Field(max_length=MAX_LANGUAGES)]
+ScopeList = Annotated[list[Annotated[str, Field(max_length=256)]], Field(max_length=MAX_SCOPES)]
+IdentifierList = Annotated[list[Annotated[str, Field(max_length=MAX_IDENTIFIER_CHARS)]], Field(max_length=MAX_IDENTIFIERS)]
+LexicalTokenList = Annotated[list[Annotated[str, Field(max_length=MAX_TOKEN_CHARS)]], Field(max_length=MAX_LEXICAL_TOKENS)]
+ChunkingOverride = Annotated[
+    dict[Annotated[str, Field(max_length=64)], Annotated[str, Field(max_length=128)]], Field(max_length=MAX_OVERRIDE_ENTRIES)
+]
+
+
+class _Contract(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, serialize_by_alias=True)
+
+
+# --- the search payload -------------------------------------------------------------------------------------------------
+
+
+class RetrieveScanForced(_Contract):
+    """Reserved (IN-03): forwarded as TS resolves it; build_hybrid_args ignores it, as buildRpcArgs does."""
+
+    access_exact_cutoff: Count
+    access_iterative_scan: IterativeScan
+
+
+class RetrieveScanArgs(_Contract):
+    """The resolved denseScanArgs of the TS side; Python forwards them and never recomputes them."""
+
+    iterative_scan: IterativeScan
+    exact_scan_cutoff: Count
+    forced: RetrieveScanForced | None = None
+
+
+class RetrieveCoreParams(_Contract):
+    rrf_k: Annotated[StrictInt, Field(ge=1, le=100000)]
+    leg_weight_dense: FiniteFloat
+    leg_weight_lexical: FiniteFloat
+    rerank_input_cap: Limit
+    dedupe_by_parent: StrictBool
+
+
+class RetrieveStageTimeouts(_Contract):
+    search: TimeoutMs
+    fuse: TimeoutMs
+    dedupe: TimeoutMs
+
+
+class RetrieveDateRange(_Contract):
+    from_: DateText | None = Field(default=None, alias="from")
+    to: DateText | None = None
+    include_undated: StrictBool | None = None
+
+
+class RetrieveInvoiceFilter(_Contract):
+    supplier: Annotated[str, Field(max_length=512)] | None = None
+    amount_min: Number | None = None
+    amount_max: Number | None = None
+    currency: Annotated[str, Field(max_length=8)] | None = None
+
+
+class RetrieveSearchFilters(_Contract):
+    """The members of the TS RetrievalFilters that buildRpcArgs and scopeArgs read; each one can only narrow the search."""
+
+    current_only: TrueFlag
+    date_range: RetrieveDateRange | None = None
+    sources: SourceList | None = None
+    document_ids: DocumentIdList | None = None
+    doc_types: DocTypeList | None = None
+    languages: LanguageList | None = None
+    invoice: RetrieveInvoiceFilter | None = None
+    scopes: ScopeList | None = None
+    scopes_include_untagged: TrueFlag | None = None
+    effective_on: DateText | None = None
+
+
+class RetrieveVersionRange(_Contract):
+    from_: DateText | None = Field(default=None, alias="from")
+    to: DateText | None = None
+
+
+class RetrieveVariantSearch(_Contract):
+    index: Annotated[StrictInt, Field(ge=0, lt=MAX_VARIANTS)]
+    embedding_profile_id: Annotated[str, Field(min_length=1, max_length=128)]
+    dense_vector: Annotated[list[FiniteFloat], Field(max_length=MAX_VECTOR_COMPONENTS)] | None
+    lexical_tokens: LexicalTokenList
+    lexical_languages: LanguageList | None = None
+    dense_limit: Limit
+    lexical_limit: Limit
+    dense_factor: FiniteFloat = 1.0
+    filters: RetrieveSearchFilters
+    chunking_profile_override: ChunkingOverride | None = None
+    version_scope: Literal["current", "all"] | RetrieveVersionRange | None = None
+    identifiers_norm: IdentifierList | None = None
+
+
+class RetrieveSearchPayload(_Contract):
+    """What the app asks Python to search. No tenant, user, organization, access or profile member: those come from the token."""
+
+    request_id: RequestId
+    scan: RetrieveScanArgs
+    params: RetrieveCoreParams
+    timeouts_ms: RetrieveStageTimeouts
+    variants: list[RetrieveVariantSearch] = Field(min_length=1, max_length=MAX_VARIANTS)
+
+
+class RetrieveRequest(_Contract):
+    """The /v1/retrieve body: the signed token and the search payload as one JSON string, hashed byte for byte into the token's bh."""
+
+    contract_version: ContractVersion
+    token: Annotated[str, Field(min_length=1, max_length=MAX_TOKEN_LENGTH)]
+    payload: Annotated[str, Field(min_length=1, max_length=MAX_PAYLOAD_LENGTH)]
+
+
+# --- the result ---------------------------------------------------------------------------------------------------------
+
+
+class RetrieveHitDocument(_Contract):
+    filename: str
+    created_at: str | None
+    metadata: dict[str, Any]
+    content_preview: str
+
+
+class RetrieveHit(_Contract):
+    """What mapRow returns, in snake_case."""
+
+    rank: Count
+    chunk_id: Annotated[str, Field(min_length=1, max_length=256)]
+    document_id: Annotated[str, Field(min_length=1, max_length=256)]
+    parent_id: str | None
+    content: str
+    metadata: dict[str, Any]
+    chunk_index: Count | None
+    section_path: list[str]
+    chunk_kind: str | None
+    similarity: FiniteFloat | None
+    lexical_score: FiniteFloat | None
+    doc_type: str | None
+    language: str | None
+    document: RetrieveHitDocument
+    dup_cluster_id: str | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+    is_current: StrictBool | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+    document_version: Number | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=_optional_any_schema)
+
+
+class RetrieveFusedHit(_Contract):
+    hit: RetrieveHit
+    score: FiniteFloat
+    ranks: dict[str, Count]
+
+
+class RetrieveDedupeCounts(_Contract):
+    candidates_in: Count
+    deduped: Count
+    rerank_input: Count
+    capped_from: Count
+
+
+class RetrieveStageRecord(_Contract):
+    name: CoreStageName
+    status: StageRunStatus
+    reason: StageFailureReason | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+    started_ms: ClockMs
+    ended_ms: ClockMs
+    candidates_in: Count | None = None
+    candidates_out: Count | None = None
+    counts: dict[str, Count] | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+    detail: Annotated[str, Field(max_length=1024)] | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
+
+
+class RetrieveResult(_Contract):
+    """The core's reply; request_id echoes the payload's."""
+
+    contract_version: ContractVersion
+    request_id: RequestId
+    fused_hits: list[RetrieveFusedHit] = Field(max_length=MAX_LIMIT)
+    dedupe_counts: RetrieveDedupeCounts
+    dense_modes: list[DenseMode | None] = Field(max_length=MAX_VARIANTS)
+    stages: list[RetrieveStageRecord] = Field(max_length=MAX_STAGE_RECORDS)
+    rpc_calls: Count
+
+
+# --- the signed tenant token --------------------------------------------------------------------------------------------
+
+# RetrieveTenantToken._access_rule as JSON Schema: scripts/gen-zod.mjs turns the if/then into a Zod refinement.
+_ACCESS_RULE: dict[str, Any] = {
+    "if": {"type": "object", "required": ["am", "ak"]},
+    "then": {
+        "anyOf": [
+            {
+                "type": "object",
+                "properties": {"am": {"const": "keys"}, "ak": {"type": "array", "minItems": 1}},
+                "required": ["am", "ak"],
+            },
+            {
+                "type": "object",
+                "properties": {"am": {"enum": ["off", "admin_all"]}, "ak": {"type": "array", "maxItems": 0}},
+                "required": ["am", "ak"],
+            },
+        ]
+    },
+}
+
+
+class RetrieveTenantToken(_Contract):
+    """The claims Next.js signs (D-10, D-11). The tenant key, access mode, access keys and profile come from here only."""
+
+    model_config = ConfigDict(json_schema_extra=_ACCESS_RULE)
+
+    v: ContractVersion
+    aud: Literal["rag-retrieve"]
+    iat: TokenTime
+    exp: TokenTime
+    jti: Annotated[str, Field(pattern=JTI_PATTERN)]
+    tk: Annotated[str, Field(pattern=TENANT_KEY_PATTERN)]
+    uid: Uuid | None
+    oid: Uuid | None
+    pf: TokenProfile
+    am: AccessMode
+    ak: list[Annotated[str, Field(pattern=ACCESS_KEY_PATTERN)]] = Field(max_length=MAX_ACCESS_KEYS)
+    ash: Hex64 | None
+    bh: Hex64
+
+    @model_validator(mode="after")
+    def _access_rule(self) -> RetrieveTenantToken:
+        if self.am == "keys" and len(self.ak) == 0:
+            raise ValueError("access mode keys needs at least one key")
+        if self.am != "keys" and len(self.ak) > 0:
+            raise ValueError(f"access mode {self.am} carries no keys")
+        return self
