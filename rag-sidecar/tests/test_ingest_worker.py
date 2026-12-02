@@ -493,3 +493,27 @@ def test_pool_crashed_is_retryable_and_pool_recovers():
         await pool.stop()
 
     asyncio.run(run())
+
+def test_fail_job_bounded_retries_a_transient_then_gives_up_without_raising():
+    from rag_sidecar.ingest.ledger_client import FAIL_ATTEMPTS, FAIL_UNRECORDED, LeaseLost, Transient, fail_job_bounded
+
+    calls: list[str] = []
+    slept: list[float] = []
+
+    class _Ledger:
+        async def fail(self, job_id, worker, *, error_class, retryable):
+            calls.append(job_id)
+            raise Transient("canceling statement due to lock timeout")
+
+    async def sleep(seconds: float) -> None:
+        slept.append(seconds)
+
+    result = asyncio.run(fail_job_bounded(_Ledger(), "job-1", "w", error_class="callback_transient", retryable=True, sleep=sleep))
+    assert result == FAIL_UNRECORDED
+    assert len(calls) == FAIL_ATTEMPTS and len(slept) == FAIL_ATTEMPTS - 1
+
+    class _Lost:
+        async def fail(self, job_id, worker, *, error_class, retryable):
+            raise LeaseLost("held elsewhere")
+
+    assert asyncio.run(fail_job_bounded(_Lost(), "job-1", "w", error_class="x", retryable=True, sleep=sleep)) == "lease_lost"

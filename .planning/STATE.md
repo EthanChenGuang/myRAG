@@ -246,6 +246,7 @@ None yet.
 | 261201-rmo | finetune denoise command (08.1-15 P27 section 3) | 2026-12-01 | d7cdaacd | [261201-rmo-finetune-denoise-command-08-1-15-p27-sec](./quick/261201-rmo-finetune-denoise-command-08-1-15-p27-sec/) |
 | 261201-kq7 | Pin the eval clock so date-relative items reproduce the committed baselines (2026-11-28) | 2026-12-01 | 1144bcfc | [261201-kq7-eval-pin-clock](./quick/261201-kq7-eval-pin-clock/) |
 | 261201-uid | finetune mine --pairs-only (08.1-15 P28 section 2) | 2026-12-01 | 60fbc76d | [261201-uid-finetune-mine-pairs-only](./quick/261201-uid-finetune-mine-pairs-only/) |
+| 261202-0mz | rag:backfill: retry transient rag_batch_progress reads; keep the Ray runner alive on a monitoring failure | 2026-12-02 | fa123420 | [261202-0mz-backfill-cli-retry-transient-rag-batch-p](./quick/261202-0mz-backfill-cli-retry-transient-rag-batch-p/) |
 
 ### Roadmap Evolution
 

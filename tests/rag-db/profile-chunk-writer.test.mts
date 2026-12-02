@@ -242,6 +242,54 @@ for (const mode of MODES) {
       assert.equal(legacy.length, 1, 'the legacy chunk is not touched');
     });
 
+    test('a profile written in bounded calls (the plan the ingest stage sends) leaves exactly the rows of one call; a retried call and a smaller split rewrite are clean', async () => {
+      const parents = parentsOf(4);
+      const children = childrenOf(12, 4);
+      const embeddings = (from: number, to: number) => ({ [LEGACY_EMBEDDING]: children.slice(from, to).map((_, index) => vector(1536, from + index)) });
+
+      const whole = await begin(a);
+      await writeLegacy(whole, a);
+      await write(whole, a, P256, parents, children, embeddings(0, 12));
+
+      const split = await begin(a);
+      await writeLegacy(split, a);
+      const call = (parentsPart: unknown[], from: number, to: number, final: boolean, total = 12) =>
+        query(WRITE_SQL, [
+          split,
+          a.key,
+          P256,
+          JSON.stringify(parentsPart),
+          JSON.stringify(children.slice(from, to)),
+          JSON.stringify(to > from ? embeddings(from, to) : null),
+          final,
+          total,
+        ]);
+      // Parent-only calls first, then the children in three calls; only the last is final.
+      await call(parents.slice(0, 2), 0, 0, false);
+      await call(parents.slice(2), 0, 0, false);
+      await call([], 0, 5, false);
+      await call([], 5, 9, false);
+      await call([], 5, 9, false); // a retried call after a lost answer rewrites the same rows
+      const last = await call([], 9, 12, true);
+      assert.equal(last[0]?.children_deleted, 0);
+      assert.equal(last[0]?.parents_deleted, 0);
+
+      const strip = (rows: Row[]) =>
+        rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== 'id' && key !== 'parent_id')));
+      assert.deepEqual(strip(await childRows(split, P256)), strip(await childRows(whole, P256)));
+      assert.deepEqual(strip(await parentRows(split, P256)), strip(await parentRows(whole, P256)));
+      assert.ok((await childRows(split, P256)).every((row) => row.has_embedding === true));
+
+      // A smaller rewrite in two calls: the final call removes the tail children and the parents nothing points to any more.
+      const fewer = childrenOf(6, 2);
+      await query(WRITE_SQL, [split, a.key, P256, JSON.stringify(parentsOf(2)), JSON.stringify(fewer.slice(0, 3)), JSON.stringify(null), false, 6]);
+      const done = await query(WRITE_SQL, [split, a.key, P256, JSON.stringify([]), JSON.stringify(fewer.slice(3)), JSON.stringify(null), true, 6]);
+      assert.equal(done[0]?.children_deleted, 6);
+      assert.equal(done[0]?.parents_deleted, 2);
+      assert.equal((await childRows(split, P256)).length, 6);
+      assert.equal((await parentRows(split, P256)).length, 2);
+    });
+
     test('children are processing until the version is published and variant afterwards; legacy readers and the hybrid RPC never see them unless the profile is named', async () => {
       const documentId = await begin(a);
       await writeLegacy(documentId, a);

@@ -156,6 +156,12 @@ def test_ledger_claim_posts_expected_rpc_body():
         ("55000", 400, LeaseLost),
         ("22023", 400, Refused),
         ("", 503, Transient),
+        ("55P03", 500, Transient),
+        ("55P03", 409, Transient),
+        ("57014", 400, Transient),
+        ("40001", 409, Transient),
+        ("40P01", 409, Transient),
+        ("08006", 400, Transient),
     ],
 )
 def test_ledger_maps_postgrest_errors(code, status, exc):
