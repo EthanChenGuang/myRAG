@@ -1288,3 +1288,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 00:27Z 08.1-06 catch-up bcd4c601 running under bounded supervisor (DB Large since 18:43Z). New bug: backfill CLI exits on single failed rag_batch_progress read → quick fix dispatched (quick/backfill-progress-retry).
 - 2026-12-02 00:34Z train 61 PR #174 head b949a16e (exec/06.2-gap 831a5e3a; 3 test fixes from exec branch; gates green). Subscribed.
 - 2026-12-02 00:35Z quick/backfill-progress-retry 8be494d3 done (readWithRetry, BackfillRpcError, runner not killed on monitor failure; vitest 1614 pass). Queue for train 62 with debug/ingest-runner-transient.
+- 2026-12-02 00:36Z 05.4 wave 7: 22, 26 done (c5e0537f1). Critical path blocked on owner answer for 21 (run/decline); executor doing only 23 Task 1 meanwhile.
