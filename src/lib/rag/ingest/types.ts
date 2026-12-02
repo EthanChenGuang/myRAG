@@ -192,6 +192,13 @@ export interface EmbedProgress {
   total: number;
   targets: string[];
   gaps: Array<{ profileId: string; chunkIndex: number }>;
+  /** Set once every legacy batch is written and the chunking-profile writes yielded: the profiles finished and the calls done of the next. */
+  profiles?: ProfileWriteProgress;
+}
+
+export interface ProfileWriteProgress {
+  done: string[];
+  current?: { id: string; callsDone: number };
 }
 
 /** Attribute key to one text value or a list of text values. */
