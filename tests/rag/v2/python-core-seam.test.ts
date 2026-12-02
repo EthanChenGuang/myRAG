@@ -1,6 +1,9 @@
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { startPythonRetrievalWorker, type PythonRetrievalWorker } from '../../../eval/harness/python-retrieval.mts';
 import { getRetrievalBackend, resetRetrievalBackendForTests, setRetrievalBackendForTests } from '@/lib/rag/backend/registry';
 import { loadRagConfig, resetRagConfigForTests, type RagConfig } from '@/lib/rag/config';
 import { resetActiveChunkingProfilesForTests } from '@/lib/rag/chunking/active';
@@ -706,5 +709,120 @@ describe('the D-05 access re-check runs before the Python core (WR-01)', () => {
     const before = delegateCalls.length;
     await runPythonRetrievalCore({ ...base, scope, access: scopeAccessFilter(scope), collector: freshCollector() }, fakeDelegate);
     expect(delegateCalls).toHaveLength(before + 1);
+  });
+});
+
+// WR-04: the seam lines that turn the TS scope into the wire tenant and access fields, driven with a personal and an org tenant and
+// with access on (keys and admin_all). The fake delegate shows what the seam sends; the real Python core, reaching a recording edge,
+// shows that hybrid_search_chunks receives the same argument bodies as on the TS path, and that the Python trace equals the TS trace.
+const PERSONAL_USER = '00000000-0000-4000-8000-0000000000a1';
+const ORG = '00000000-0000-4000-8000-0000000000b2';
+
+type ScopeCase = [string, () => TenantScope, string];
+
+const TENANT_ACCESS_CASES: ScopeCase[] = [
+  ['personal, access off', () => mintScope('personal', PERSONAL_USER, null), `u:${PERSONAL_USER}`],
+  [
+    'personal, access keys',
+    () => withAccess(mintScope('personal', PERSONAL_USER, null), mintAccessScope('keys', ['all', `u:${PERSONAL_USER}`, KEY_GROUP])),
+    `u:${PERSONAL_USER}`,
+  ],
+  ['personal, access admin_all', () => withAccess(mintScope('personal', PERSONAL_USER, null), mintAccessScope('admin_all', [])), `u:${PERSONAL_USER}`],
+  ['org, access off', () => mintScope('org', null, ORG), `o:${ORG}`],
+  ['org, access keys', () => withAccess(mintScope('org', null, ORG), mintAccessScope('keys', [KEY_USER, KEY_GROUP, 'all'])), `o:${ORG}`],
+  ['org, access admin_all', () => withAccess(mintScope('org', null, ORG), mintAccessScope('admin_all', [])), `o:${ORG}`],
+  ['single, access keys', () => withAccess(mintScope('single', null, null), mintAccessScope('keys', ['all', KEY_GROUP])), 's:default'],
+  ['single, access admin_all', () => withAccess(mintScope('single', null, null), mintAccessScope('admin_all', [])), 's:default'],
+];
+
+/** The wire access the TS arguments imply: accessRpcArgs read backwards (no keys is off, p_access_all is admin_all). */
+function accessFromArgs(args: Record<string, unknown>): RetrievalCoreRequest['access'] {
+  if (!('p_access_keys' in args)) {
+    expect(args).not.toHaveProperty('p_access_all');
+    return { mode: 'off', keys: [] };
+  }
+  if (args.p_access_all === true) {
+    expect(args.p_access_keys).toEqual(['all']);
+    return { mode: 'admin_all', keys: [] };
+  }
+  expect(args.p_access_all).toBe(false);
+  return { mode: 'keys', keys: args.p_access_keys as string[] };
+}
+
+/** A loopback PostgREST stand-in: records the raw body of every rpc call and answers hybrid_search_chunks with HYBRID_ROWS. */
+async function startRecordingEdge(): Promise<{ url: string; bodies: Array<{ fn: string; raw: string }>; close: () => Promise<void> }> {
+  const bodies: Array<{ fn: string; raw: string }> = [];
+  const server = http.createServer((request, response) => {
+    let raw = '';
+    request.setEncoding('utf8');
+    request.on('data', (chunk: string) => {
+      raw += chunk;
+    });
+    request.on('end', () => {
+      const match = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(request.url ?? '');
+      if (request.method !== 'POST' || !match) {
+        response.writeHead(404, { 'content-type': 'application/json' }).end('{"code":"not_found"}');
+        return;
+      }
+      bodies.push({ fn: match[1]!, raw });
+      response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(match[1] === 'hybrid_search_chunks' ? HYBRID_ROWS : []));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    bodies,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
+describe('tenant and access fields of the seam, personal and org tenants, access on (WR-04)', () => {
+  let edge: Awaited<ReturnType<typeof startRecordingEdge>> | undefined;
+  let worker: PythonRetrievalWorker | undefined;
+
+  beforeAll(async () => {
+    edge = await startRecordingEdge();
+    worker = await startPythonRetrievalWorker({ edgeUrl: edge.url, serviceKey: 'placeholder-service-key' });
+  });
+
+  afterAll(async () => {
+    await worker?.close();
+    await edge?.close();
+  });
+
+  it.each(TENANT_ACCESS_CASES)('%s: the same tenant and access reach hybrid_search_chunks, and the traces are equal', async (_name, scopeOf, tenantKey) => {
+    const base = await capturedInput();
+    const scope = scopeOf();
+    const access = scopeAccessFilter(scope);
+    const ctx = { ...base, scope, access };
+
+    rpcArgs = [];
+    const tsCollector = freshCollector();
+    const tsOut = await runSearchStages({ ...ctx, collector: tsCollector });
+    const tsArgs = rpcArgs.filter((call) => call.fn === 'hybrid_search_chunks').map((call) => call.args);
+    expect(tsArgs).toHaveLength(1);
+    expect(tsArgs[0]!.p_tenant_key).toBe(tenantKey);
+
+    const before = delegateCalls.length;
+    await runPythonRetrievalCore({ ...ctx, collector: freshCollector() }, fakeDelegate);
+    expect(delegateCalls).toHaveLength(before + 1);
+    const request = delegateCalls[before]!;
+    expect(request.tenant_key).toBe(tenantKey);
+    expect(request.access).toEqual(accessFromArgs(tsArgs[0]!));
+    expect(request.access.mode).toBe(access.mode);
+
+    edge!.bodies.length = 0;
+    const pyCollector = freshCollector();
+    const pyOut = await runPythonRetrievalCore({ ...ctx, collector: pyCollector }, worker!.delegate);
+    expect(edge!.bodies.map((body) => body.fn)).toEqual(['hybrid_search_chunks']);
+    // Both sides parsed and printed the same way: the argument bodies match key for key, in the same order.
+    expect(edge!.bodies.map((body) => JSON.stringify(JSON.parse(body.raw)))).toEqual(tsArgs.map((args) => JSON.stringify(args)));
+
+    expect(pyOut.fusedHits).toEqual(tsOut.fusedHits);
+    expect(pyOut.dedupeCounts).toEqual(tsOut.dedupeCounts);
+    const pyStages = untimed(pyCollector.stages().filter((stage) => stage.name !== 'python_runtime'));
+    expect(pyStages).toEqual(untimed(tsCollector.stages()));
+    expect(pyCollector.stages().find((stage) => stage.name === 'python_runtime')?.status).toBe('ok');
   });
 });
