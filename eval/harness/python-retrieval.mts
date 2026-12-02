@@ -17,6 +17,46 @@ const HEALTH_DEADLINE_MS = 30_000;
 const STDERR_TAIL_CHARS = 2_000;
 const RETRIEVE_CORE_PATH = '/v1/eval/retrieve-core';
 
+/** The accounting file of a --python-retrieval run, written beside traces.jsonl; counts only. */
+export const PYTHON_RETRIEVAL_ACCOUNTING_FILE = 'python-retrieval.json';
+
+/** The three counts of the accounting file; the run fails unless worker_calls > 0, worker_calls === python_traces and search_without_python === 0. */
+export interface PythonRetrievalAccounting {
+  /** retrieve-core calls the worker answered with 200. */
+  worker_calls: number;
+  /** traces whose stage_status.python_runtime is ok. */
+  python_traces: number;
+  /** traces with a search stage and no python_runtime stage. */
+  search_without_python: number;
+}
+
+export type PythonRetrievalAccountingField = keyof PythonRetrievalAccounting;
+
+/** Counts the traces of a --python-retrieval run; worker_calls comes from the worker. */
+export function pythonRetrievalAccounting(
+  workerCalls: number,
+  traces: Iterable<{ stage_status?: Record<string, string> | undefined }>,
+): PythonRetrievalAccounting {
+  let pythonTraces = 0;
+  let searchWithoutPython = 0;
+  for (const trace of traces) {
+    const status = trace.stage_status ?? {};
+    if (status.python_runtime === 'ok') pythonTraces += 1;
+    if ('search' in status && !('python_runtime' in status)) searchWithoutPython += 1;
+  }
+  return { worker_calls: workerCalls, python_traces: pythonTraces, search_without_python: searchWithoutPython };
+}
+
+/** The reason the accounting fails the run, or null when Python served every searched trace. */
+export function pythonRetrievalAccountingProblem(accounting: PythonRetrievalAccounting): string | null {
+  if (accounting.worker_calls === 0) return 'the Python worker served no call';
+  if (accounting.worker_calls !== accounting.python_traces) {
+    return `worker_calls ${accounting.worker_calls} != python_traces ${accounting.python_traces}`;
+  }
+  if (accounting.search_without_python > 0) return `${accounting.search_without_python} trace(s) searched without python_runtime`;
+  return null;
+}
+
 export interface PythonRetrievalWorker {
   url: string;
   /** Successful retrieve-core calls served so far. */

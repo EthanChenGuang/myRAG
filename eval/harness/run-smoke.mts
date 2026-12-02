@@ -78,6 +78,7 @@ async function main(): Promise<number> {
       'env-overlay': { type: 'string' },
       phase52: { type: 'boolean', default: false },
       'rag-mode': { type: 'string' },
+      'python-retrieval': { type: 'boolean', default: false },
     },
     strict: true,
   });
@@ -85,7 +86,7 @@ async function main(): Promise<number> {
   // 05.2-32 (D-42, D-54, D-62 a, b): --phase52 runs p52-all-off, p52-rules-on, p52-violating-partial, p52-violating-versions,
   // p52-violating-offtopic and p52-sec-output-guard, one child run each, and fails when any of their gates fails.
   if (values.phase52) {
-    const conflicting = ['run-config', 'base-url', 'golden', 'env-overlay', 'baseline', 'no-gate'].filter(
+    const conflicting = ['run-config', 'base-url', 'golden', 'env-overlay', 'baseline', 'no-gate', 'python-retrieval'].filter(
       (name) => values[name as keyof typeof values] !== undefined && values[name as keyof typeof values] !== false,
     );
     if (conflicting.length > 0 || values['fixture-mode'] !== 'prechunked') {
@@ -136,6 +137,11 @@ async function main(): Promise<number> {
   }
   if (envOverlayFlag !== undefined && values['base-url']) {
     console.error('[Eval Harness] --env-overlay applies to in-process runs only; omit --base-url');
+    return 2;
+  }
+  // Phase 8 stage 1 (D-31): the Python retrieval arm exists only in process.
+  if (values['python-retrieval'] && values['base-url']) {
+    console.error('[Eval Harness] --python-retrieval applies to in-process runs only; omit --base-url');
     return 2;
   }
   if (values.answers && values['no-answers']) {
@@ -327,6 +333,7 @@ async function main(): Promise<number> {
     // Either flag implies include_answer; fixture runs answer with the fake citation generator and score against the fake sidecar.
     ...(values.citations ? { citations: true } : {}),
     ...(values.groundedness ? { groundedness: true } : {}),
+    ...(values['python-retrieval'] ? { pythonRetrieval: true } : {}),
     // D-37: the golden cache pairs instead of the item run; cache-pairs.json feeds python -m rag_eval.calibrate cache.
     ...(values['cache-pairs'] ? { cachePairs: true } : {}),
     ...(values['allow-live-cache'] ? { allowLiveCache: true } : {}),

@@ -170,6 +170,8 @@ export interface InProcessEval {
   corpusSha256: string;
   sqlSha256: Record<string, string>;
   fakeQueryLlm?: import('./fake-query-llm.mts').FakeQueryLlm;
+  /** Phase 8 stage 1: set when the session serves retrieval through the loopback Python worker (prepareInProcessEval.pythonRetrieval). */
+  pythonRetrieval?: { calls(): number };
   /** D-36: set when the run's effective lexical scoring is bm25 and the fixture tenants' statistics were rebuilt. */
   lexicalStats?: import('./pglite-supabase.mts').RunLexicalStatsReport;
   /** D-06: the backend the session serves and its index settings (pgvector unless an external backend was prepared). */
@@ -238,6 +240,11 @@ export interface RunEvalOptions {
   allowLiveCache?: boolean;
   /** D-34: the rag_mode of every request (the output-cap sweep runs each mode); default strict. */
   ragMode?: EvalRagMode;
+  /**
+   * Phase 8 stage 1: the retrieval core of every request is served by the loopback Python worker; in-process runs only. The run
+   * fails unless the worker served every trace that searched (python-retrieval.json beside traces.jsonl).
+   */
+  pythonRetrieval?: boolean;
 }
 
 export interface RunEvalResult {
@@ -450,6 +457,10 @@ export async function prepareInProcessEval(options: {
   fixtureFloorGolden?: string | null;
   /** The instant date-relative query handling reads as now (eval/config/eval-clock.json when absent); null keeps the wall clock. */
   evalNow?: string | null;
+  /** Phase 8 stage 1: start one Python retrieval worker on this session's edge and install it as RagDeps.retrievalCore. */
+  pythonRetrieval?: boolean;
+  /** Eval tests only: the edge keeps the parsed RPC argument bodies in memory (FakeEdgeOptions.recordRpcArgs). */
+  recordRpcArgs?: boolean;
 }): Promise<InProcessEval> {
   const {
     corpusDir,
@@ -545,7 +556,7 @@ export async function prepareInProcessEval(options: {
   try {
     // The ingest mode ingests the corpus through its own edge and hands it over: a second edge would have another URL than the
     // one the app modules saw when they were first imported.
-    edge = fixture.edge ?? (await startFakeEdge({ db: fixture.db }));
+    edge = fixture.edge ?? (await startFakeEdge({ db: fixture.db, ...(options.recordRpcArgs ? { recordRpcArgs: true } : {}) }));
   } catch (error) {
     await fixture.db.close().catch(() => undefined);
     throw error;
@@ -782,7 +793,7 @@ export async function prepareInProcessEval(options: {
         }),
   );
 
-  return {
+  const session: InProcessEval = {
     POST: route.POST as unknown as InProcessEval['POST'],
     secret,
     edge: startedEdge,
@@ -811,6 +822,8 @@ export async function prepareInProcessEval(options: {
     close: async () => {
       await externalBackends?.close();
       restoreQueryLlm?.();
+      restorePythonRetrieval?.();
+      await pythonWorker?.close();
       translatorModule?.resetTranslatorForTests();
       floorModule.resetEvalScoreCalibration();
       evalClock.resetEvalClock();
@@ -824,6 +837,27 @@ export async function prepareInProcessEval(options: {
       }
     },
   };
+
+  // Phase 8 stage 1 (D-31): one worker per session on this session's edge; close() restores the dependency and stops the worker
+  // before the edge closes.
+  let pythonWorker: import('./python-retrieval.mts').PythonRetrievalWorker | undefined;
+  let restorePythonRetrieval: (() => void) | undefined;
+  if (options.pythonRetrieval) {
+    try {
+      const python = await import('./python-retrieval.mts');
+      const worker = await python.startPythonRetrievalWorker({
+        edgeUrl: startedEdge.url,
+        serviceKey: fixtureProcessEnv(startedEdge.url).SUPABASE_SERVICE_ROLE_KEY as string,
+      });
+      pythonWorker = worker;
+      restorePythonRetrieval = await python.installPythonRetrieval(worker);
+      session.pythonRetrieval = { calls: () => worker.calls() };
+    } catch (error) {
+      await session.close().catch(() => undefined);
+      throw error;
+    }
+  }
+  return session;
 }
 
 /** D-17: the ingest-time switches of a run config; in ingest mode they apply to the fixture build, before the corpus loads. */
@@ -1050,6 +1084,12 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   }
   if (envOverlay && baseUrl) throw new Error('[Eval Harness] --env-overlay applies to in-process runs only; omit --base-url');
   if (envOverlay && retainInProcess) throw new Error('[Eval Harness] an env overlay must be applied when the in-process session is prepared');
+  const pythonRetrieval = options.pythonRetrieval === true;
+  if (pythonRetrieval && baseUrl) throw new Error('[Eval Harness] --python-retrieval applies to in-process runs only; omit --base-url');
+  if (pythonRetrieval && cachePairs) throw new Error('[Eval Harness] --python-retrieval measures the item run; it cannot be combined with cache pairs');
+  if (pythonRetrieval && retainInProcess && !retainInProcess.pythonRetrieval) {
+    throw new Error('[Eval Harness] --python-retrieval needs a session prepared with pythonRetrieval');
+  }
   // Phase 6.2 D-16: the voice entry measures retrieval only (the voice agent answers), so the default in-process answers are dropped.
   const voiceEntry = runConfig?.entryProfile === 'voice';
   if (voiceEntry && (resolved.includeAnswer || options.cachePairs || runConfig?.generatorModel !== undefined)) {
@@ -1206,6 +1246,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           ...(requestOptions.query_layer === true ? { queryLayer: true } : {}),
           ...(externalBackend ? { externalBackends: [externalBackend] } : {}),
           ...(externalBackend && options.externalBackendTestHooks ? { externalBackendTestHooks: options.externalBackendTestHooks } : {}),
+          ...(pythonRetrieval ? { pythonRetrieval: true } : {}),
         });
         inProcess = prepared;
       }
@@ -1301,6 +1342,8 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     if (routed.q62Compare.length > 0 && !compareTenant) {
       throw new Error('[Eval Harness] q62_compare items need a session prepared with the compare tenant');
     }
+    const pythonCallsBefore = inProcess?.pythonRetrieval?.calls() ?? 0;
+    const pythonStageStatus: Array<{ stage_status?: Record<string, string> }> = [];
     // Routing by category: the other items first, exactly as before, then each table_split item against its tenant, then the q62 items
     // (scoped_compound, glossary, version_compare, tagged off_domain) against the q62 tenant, then the items tagged dominant_language
     // against the dominant-language tenant (plan 06.2-41), then the items tagged q62_compare against the compare tenant (plan 06.2-57).
@@ -1390,6 +1433,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           throw new Error('[Eval Harness] the server is multi-tenant: pass --org <uuid> or --user <uuid> to scope the run');
         }
       }
+      if (pythonRetrieval) pythonStageStatus.push({ stage_status: trace.stage_status });
       fs.appendFileSync(tracesPath, `${JSON.stringify(trace)}\n`);
     }
 
@@ -1402,6 +1446,16 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           .map((e) => `${e.method} ${e.url} -> ${e.status}`)
           .join('; ');
         throw new Error(`[Eval Harness] fake edge recorded ${edgeErrors} unsupported or failed request(s): ${sample}`);
+      }
+      // Phase 8 stage 1: no vacuous pass; the worker must have served exactly the traces that carry python_runtime, and no trace
+      // may have searched without it.
+      if (pythonRetrieval) {
+        const python = await import('./python-retrieval.mts');
+        const workerCalls = (inProcess.pythonRetrieval?.calls() ?? 0) - pythonCallsBefore;
+        const accounting = python.pythonRetrievalAccounting(workerCalls, pythonStageStatus);
+        fs.writeFileSync(path.join(outDir, python.PYTHON_RETRIEVAL_ACCOUNTING_FILE), `${JSON.stringify(accounting, null, 2)}\n`);
+        const problem = python.pythonRetrievalAccountingProblem(accounting);
+        if (problem) throw new Error(`[Eval Harness] python retrieval accounting mismatch: ${problem}`);
       }
       // The overlap and tie files measure the BM25 lexical leg; a ts_rank_cd run with tenant rerank statistics (04.4-22) has none.
       const bm25Stats = inProcess.lexicalStats?.scoring === 'bm25';
