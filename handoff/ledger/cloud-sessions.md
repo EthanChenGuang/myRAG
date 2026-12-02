@@ -1363,3 +1363,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 21:02Z embed-screen DONE (exec/08.1-embed-screen @ 08f73686): challenger none (both rules), runner-up none; M10 best on all metrics but CIs include 0 after rerank; H3 header sim +0.113 better; MEMORY spend $4.17/$4.90. Provisional (unreviewed golden set).
 - 2026-12-02 21:06Z 06-57 conflict (detect.ts is calibration input): orchestrator chose helper in new module, detect.ts + calibration untouched; told planner + executor.
 - 2026-12-02 21:09Z 05.4: plans 31-33 done (exec/05.4 @ 684fb4224); plan 34 checkpoint: one live detector FP measurement, 671 synthetic texts, ~$0.05; owner answers in 05.4 session.
+- 2026-12-02 21:14Z owner 「先查引用功能的上线准备（免费），医疗站优先」 → dispatched session_01X342shFvWtNY6Dog745piu (opus, read-only, ops/citations-readiness).
