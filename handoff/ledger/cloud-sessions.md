@@ -1286,3 +1286,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 00:20Z debug/ingest-runner-transient 9c9423c3 RESOLVED (fail_job_bounded with backoff; SQLSTATE mapping; sidecar pytest 2498 pass). Queue for train 62.
 - 2026-12-02 00:22Z 05.4-21 checkpoint: 13 live arm runs via OpenRouter, est $9–20, no USD cap (approval is run count). Owner answer 'run'/'decline' queued for morning; executor recommends run. Plans 22, 26 continue.
 - 2026-12-02 00:27Z 08.1-06 catch-up bcd4c601 running under bounded supervisor (DB Large since 18:43Z). New bug: backfill CLI exits on single failed rag_batch_progress read → quick fix dispatched (quick/backfill-progress-retry).
+- 2026-12-02 00:34Z train 61 PR #174 head b949a16e (exec/06.2-gap 831a5e3a; 3 test fixes from exec branch; gates green). Subscribed.
