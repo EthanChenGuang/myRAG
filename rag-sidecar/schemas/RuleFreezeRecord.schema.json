@@ -55,9 +55,84 @@
       "title": "RuleCountRow",
       "type": "object"
     },
+    "RuleOwnerAuthorisation": {
+      "additionalProperties": false,
+      "description": "The owner's words that allowed a step beyond D-18 (a third round, a removal), and the specification amendment that records them.",
+      "properties": {
+        "amendment_id": {
+          "pattern": "^AM-[1-9][0-9]{0,3}$",
+          "title": "Amendment Id",
+          "type": "string"
+        },
+        "date": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "title": "Date",
+          "type": "string"
+        },
+        "owner_words": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^\\S(?:.*\\S)?$",
+          "title": "Owner Words",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amendment_id",
+        "owner_words",
+        "date"
+      ],
+      "title": "RuleOwnerAuthorisation",
+      "type": "object"
+    },
+    "RuleOwnerRemoval": {
+      "additionalProperties": false,
+      "description": "Layer-2 rules of earlier revision rounds removed by an owner decision, between two rounds.",
+      "properties": {
+        "after_round": {
+          "maximum": 2,
+          "minimum": 1,
+          "title": "After Round",
+          "type": "integer"
+        },
+        "item_ids_moved": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+            "type": "string"
+          },
+          "title": "Item Ids Moved",
+          "type": "array"
+        },
+        "owner_authorisation": {
+          "$ref": "#/$defs/RuleOwnerAuthorisation"
+        },
+        "rule_ids_removed": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Rule Ids Removed",
+          "type": "array"
+        },
+        "rules_removed": {
+          "minimum": 1,
+          "title": "Rules Removed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "after_round",
+        "owner_authorisation",
+        "rule_ids_removed",
+        "rules_removed"
+      ],
+      "title": "RuleOwnerRemoval",
+      "type": "object"
+    },
     "RuleRevisionRound": {
       "additionalProperties": false,
-      "description": "One pre-freeze revision round (D-10): the rule ids it touched, counts, and the registered items whose stub result moved.",
+      "description": "One pre-freeze revision round (D-10): the rule ids it touched, counts, and the registered items whose stub result moved.\n\nRounds 1 and 2 are the rounds D-18 allows; round 3 exists only with the owner's authorisation.",
       "properties": {
         "item_ids_moved": {
           "items": {
@@ -67,10 +142,14 @@
           "title": "Item Ids Moved",
           "type": "array"
         },
+        "owner_authorisation": {
+          "$ref": "#/$defs/RuleOwnerAuthorisation"
+        },
         "round": {
           "enum": [
             1,
-            2
+            2,
+            3
           ],
           "title": "Round",
           "type": "integer"
@@ -110,7 +189,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "The frozen layer-2 rule set (D-10): files pinned by sha256, rule ids and counts, at most two revision rounds.",
+  "description": "The frozen layer-2 rule set (D-10): files pinned by sha256, rule ids and counts, two revision rounds (a third and owner\nremovals only with the owner's authorisation).",
   "properties": {
     "carriers_sha256": {
       "pattern": "^[a-f0-9]{64}$",
@@ -136,8 +215,15 @@
       "title": "Matcher Data Version",
       "type": "string"
     },
+    "owner_removals": {
+      "items": {
+        "$ref": "#/$defs/RuleOwnerRemoval"
+      },
+      "title": "Owner Removals",
+      "type": "array"
+    },
     "revision_rounds": {
-      "maximum": 2,
+      "maximum": 3,
       "minimum": 0,
       "title": "Revision Rounds",
       "type": "integer"
