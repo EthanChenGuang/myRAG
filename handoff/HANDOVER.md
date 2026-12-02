@@ -34,6 +34,7 @@ main = 7417cc15 (train 62). Unmerged branches above need a merge train (CI green
 ## Owner notes to carry forward
 - Put "section titles on each chunk" (08.1-21 H3: recall@10 +0.113, shown better) into the next step for the medical site (owner, 2026-12-02).
 
+- Next medical step (owner agreed 2026-12-02): test section titles, parent-child (1-2 presets) and both together; pre-registered, paired, on the reviewed golden set.
 - Embedding model decision (2026-12-02): 「暂不换模型；先做章节标题；以后有审过的题库再复测」.
 
 - Before the medical golden-review Claude judging run: ASK THE OWNER FOR THE NEW Anthropic API key (secure form in the executing session; never chat) — owner rule 2026-12-02.
