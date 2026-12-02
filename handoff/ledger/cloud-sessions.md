@@ -1341,3 +1341,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 16:38Z 05.4: owner typed run in session; plan 30 live runs started.
 - 2026-12-02 16:39Z dispatched Phase 8 stage 1 executor session_01X342sjYJZ1rWZbLiV659Ge (opus; 08-01 → 08-02..05 → 08-06 STOP; branch exec/08-python-retrieval).
 - 2026-12-02 16:39Z dispatched medical reimport session_01X342siSUnQuqC3HygoPxv6 (opus; apply 1022, Large, 35 files, back to Micro; owner start phrase needed in that session).
+- 2026-12-02 16:41Z medical reimport: $0 prep done; start phrase relayed to owner 「医疗库：应用 1022，调 Large，导入 35 个文件，完成后调回 Micro：开始」; est $0.30-0.55 Large, 2-3.5 h, hard stop 4.5 h.
+- 2026-12-02 16:57Z 06 gap planning done: plan/06-gap-46 @ 63e89e9d; 10 plans 06-47..06-56; checker pass 2 clean; dub1 probe via throwaway repo + Vercel project (owner setup). Dispatched $0 executor session_01X342sirb856rPVy8jNesw2 for 06-47/49/48/54/51 (stop before 06-50).
