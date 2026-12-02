@@ -159,7 +159,10 @@
 #                                       names the eval-artifacts bucket, the prefix medical/phase-08.1 or a storage
 #                                       object path, with a method other than GET or HEAD (a header row apart), reads "| <UTC time> | POST | <object path> | <sha256> | <HTTP status> |",
 #                                       its path under eval-artifacts/medical/phase-08.1/; no object has two rows
-#                                       with a 2xx status, in one log or across the logs given
+#                                       with a 2xx status, in one log or across the logs given. Amendment paragraph
+#                                       34: the method may also read "PUT (signed, x-upsert false)", the upload
+#                                       through a signed upload URL, when the same log holds above the row the line
+#                                       "signed upload probe: second write to an existing name refused (409)"
 #   provisional <record> --decisions <01 record>
 #                                       amendment paragraph 20: at most one line "results:", and it reads
 #                                       "results: provisional (no reviewer)"; the record holds it while the decisions
@@ -411,6 +414,8 @@ UPLOAD_NAMES = ["eval-artifacts", "medical/phase-08.1", "/object/"]  # what make
 UPLOAD_TIME = re.compile(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\Z")
 UPLOAD_PATH = re.compile(r"eval-artifacts/medical/phase-08\.1/[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*\Z")
 READ_METHODS = ["GET", "HEAD"]
+SIGNED_PUT = "PUT (signed, x-upsert false)"  # amendment paragraph 34: the create-only upload through a signed upload URL
+SIGNED_PROBE = "signed upload probe: second write to an existing name refused (409)"
 _ctx = {}
 
 
@@ -2680,7 +2685,9 @@ def mode_uploads(args):
     need(args, 1, usage)
     done, count = {}, 0
     for path in args:
+        probed = False
         for index, line in enumerate(lines_of(path, "operations log")):
+            probed = probed or line.strip() == SIGNED_PROBE
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")] if line.strip().startswith("|") else []
             where = "%s line %d" % (os.path.basename(path), index + 1)
             if not any(name in line for name in UPLOAD_NAMES):
@@ -2695,7 +2702,9 @@ def mode_uploads(args):
                 continue
             if len(cells) != 5 or not UPLOAD_TIME.match(cells[0]) or not re.fullmatch("[a-f0-9]{64}", cells[3]) or not re.fullmatch("[1-5][0-9]{2}", cells[4]):
                 fail("%s: malformed upload row; the form is '| <UTC time> | POST | <object path> | <sha256> | <HTTP status> |' (R0-11, D-46)" % where)
-            if cells[1] != "POST":
+            if cells[1] == SIGNED_PUT and not probed:
+                fail("%s: a row '%s' needs the line '%s' above it in the same log (amendment paragraph 34; R0-11, D-46)" % (where, SIGNED_PUT, SIGNED_PROBE))
+            if cells[1] not in ("POST", SIGNED_PUT):
                 fail("%s: an upload is a POST that creates the object; method '%s' can replace or remove one (R0-11, D-46: no existing object is overwritten)" % (where, cells[1]))
             if not UPLOAD_PATH.match(cells[2]) or ".." in cells[2]:
                 fail("%s: the object path lies outside the prefix '%s' or holds a character outside letters, digits, '.', '_', '-' and '/' (R0-11, D-46)" % (where, UPLOAD_PREFIX))

@@ -2279,6 +2279,29 @@ ft shown "$fthost" "$c1t" "$pcap" "$pal" "$(lim 66.00 100.00 2026-12-01)" "$(sub
 t P21-t11 PASS "ok finetune: the arm runs" "the draw on the day of the owner's first start" chk finetune "$rec/p21-l5.md" C1
 c1cell=''
 
+# amendment paragraph 34: the create-only upload through a signed upload URL (R0-11, D-46)
+sput='PUT (signed, x-upsert false)'; sprobe='signed upload probe: second write to an existing name refused (409)'
+{ echo "$sprobe"; echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" "$sput"; upr "$upp/b.json" "$hb"; upr "$upp/a.json" "$ha" GET; } > "$rec/p34-u1.md"
+t P34-t1 PASS "ok uploads rows=2 objects=2" "a signed create-only PUT below the probe line, beside a POST and a read" chk uploads "$rec/p34-u1.md"
+{ echo "$sprobe"; echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" "$sput"; upr "$upp/a.json" "$hb" "$sput" 2026-11-30T16:00:00Z 409; } > "$rec/p34-u2.md"
+t P34-t2 PASS "ok uploads rows=2 objects=1" "a signed PUT and the refused second write to its name: both rows are on record" chk uploads "$rec/p34-u2.md"
+{ echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" "$sput"; } > "$rec/p34-u3.md"
+t P34-f1 FAIL "needs the line 'signed upload probe: second write to an existing name refused (409)' above it" "a signed PUT in a log without the probe line" chk uploads "$rec/p34-u3.md"
+{ echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" "$sput"; echo; echo "$sprobe"; } > "$rec/p34-u4.md"
+t P34-f2 FAIL "above it in the same log" "the probe line below the row it is to stand above" chk uploads "$rec/p34-u4.md"
+{ echo "$sprobe"; echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" "$sput"; upr "$upp/a.json" "$hb" "$sput" 2026-11-30T16:00:00Z; } > "$rec/p34-u5.md"
+t P34-f3 FAIL "no existing object is overwritten" "the same object written twice by signed PUT" chk uploads "$rec/p34-u5.md"
+{ echo "$sprobe"; echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" PUT; } > "$rec/p34-u6.md"
+t P34-f4 FAIL "an upload is a POST that creates the object" "a bare PUT stays refused, also below the probe line" chk uploads "$rec/p34-u6.md"
+{ echo "$sprobe"; echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" 'PUT (signed, x-upsert true)'; } > "$rec/p34-u7.md"
+t P34-f5 FAIL "an upload is a POST that creates the object" "a signed PUT that may replace an object" chk uploads "$rec/p34-u7.md"
+{ echo "$sprobe"; echo "$uph"; echo "$ups"; upr "eval-artifacts/medical/other/a.json" "$ha" "$sput"; } > "$rec/p34-u8.md"
+t P34-f6 FAIL "lies outside the prefix" "a signed PUT to another prefix of the bucket" chk uploads "$rec/p34-u8.md"
+{ echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" "$sput"; } > "$rec/p34-u9.md"
+t P34-f7 FAIL "above it in the same log" "the probe line in another log does not serve this one" chk uploads "$rec/p34-u1.md" "$rec/p34-u9.md"
+{ echo "probe: $sprobe"; echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" "$sput"; } > "$rec/p34-u10.md"
+t P34-f8 FAIL "above it in the same log" "the probe line with a label in front: not the registered line" chk uploads "$rec/p34-u10.md"
+
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"
 
