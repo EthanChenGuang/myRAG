@@ -5388,3 +5388,9 @@ MEMORY step 11 (run screen-rerank), started by the owner on 2026-12-02: rerank-3
 | 2026-12-02T20:58:25Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M1, 50 documents, row e1, run screen-rerank) | model call | tokens 22907 | 200 |
 | 2026-12-02T20:58:25Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M1, 50 documents, row e1, run screen-rerank) | model call | tokens 19140 | 200 |
 | 2026-12-02T20:58:26Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M1, 50 documents, row e1, run screen-rerank) | model call | tokens 22352 | 200 |
+
+MEMORY step 8 (run usage-read), started by the owner on 2026-12-02: the step scripts' usage ledgers summed locally, and one read of the router key's usage counters.
+
+| UTC time | call | kind | hash or rows | size | status |
+|---|---|---|---|---|---|
+| 2026-12-02T21:00:13Z | GET | openrouter.ai/api/v1/key (usage counters, read-only) | read | counters only | 200 |

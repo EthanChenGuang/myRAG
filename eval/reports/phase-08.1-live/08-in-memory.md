@@ -246,3 +246,13 @@ rerank calls K75: p50 288 ms p95 472 ms tokens per question=33229 calls=266
 Against the list of step 11 at depth 50, the lighter reranker differs by -0.002 [-0.006, +0.000] in recall at 10, -0.009 [-0.031, +0.014] in MRR at 10 and +0.008 [-0.034, +0.049] in doc at 1; depth 75 by -0.002 [-0.006, +0.000], -0.000 [-0.001, +0.000] and +0.000 [+0.000, +0.000] (number file, `backbone`). The two forms of the backbone differ in the lexical leg (the experiment's BM25 here, the application's lexical search on the site), in the fusion code and in the rerank depth (50 here, the application's cap of 75 on the site); a time measured from a session is no time of the site.
 
 embedder screen recorded
+
+MEMORY step 8 estimate: $0.00 (read; usage; items=1; certain; read-only; run=usage-read)
+MEMORY step 8 owner start: 2026-12-02
+MEMORY step 8 actual: $0.00
+
+The usage read sums, per step and model, the usage each provider reported on every call of the label and booked by the step scripts: USD 2.7521 for steps 7, 10 and 11 to 14 of this session, beside USD 1.41 for step 2 of plan 08.1-08 (its actual line, from the provider usage reported then), USD 4.1621 in all; steps 1, 3, 8 and 9 were free reads. The router key's own counters (one read-only call) cover a key shared with live sites and with other plans, so they bound the router's part from above (USD 10.99 on the day, all uses together) and do not count the label; the Voyage and DeepInfra dashboards are the owner's to read. The spend line below is that sum rounded up to the next cent; it is at least the sum of the label's actual lines (USD 4.16) and inside the cap of USD 4.90.
+
+MEMORY spend: $4.17
+
+in-memory record closed
