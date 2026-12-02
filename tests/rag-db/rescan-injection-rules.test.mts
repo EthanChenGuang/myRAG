@@ -38,6 +38,8 @@ let matcher: typeof import('@/lib/rag/security/injection-matcher-data');
 let scan: typeof import('@/lib/rag/security/injection-scan');
 let artifacts: typeof import('@/lib/rag/ingest/artifacts');
 let linkCheck: typeof import('@/lib/rag/security/link-check');
+let cli: typeof import('@/lib/rag/ingest/rebuild/cli');
+let ingestDeps: typeof import('@/lib/rag/ingest/deps');
 let store: FakeObjectStore;
 
 const envOf = (overrides: IngestEnvInput): IngestEnvInput => ({ RAG_INJECTION_SCAN: 'quarantine', RAG_INJECTION_RULE_SET: 'base', ...overrides });
@@ -135,12 +137,59 @@ before(async () => {
   scan = await import('@/lib/rag/security/injection-scan');
   artifacts = await import('@/lib/rag/ingest/artifacts');
   linkCheck = await import('@/lib/rag/security/link-check');
+  cli = await import('@/lib/rag/ingest/rebuild/cli');
+  ingestDeps = await import('@/lib/rag/ingest/deps');
   scan.setInjectionRulesForTests(TEST_RULES);
   store = (await import('../helpers/fake-object-store.ts')).installFakeObjectStore();
 });
 
 after(() => {
   scan?.resetInjectionRulesForTests();
+  ingestDeps?.resetIngestDepsForTests();
+});
+
+/** A recording CLI io: the command's output lines and error lines. */
+function recordingIo() {
+  const out: string[] = [];
+  const err: string[] = [];
+  return { out, err, io: { out: (line: string) => void out.push(line), err: (line: string) => void err.push(line) } };
+}
+
+/** Runs the rebuild CLI with the ingest environment the CLI reads (getIngestDeps().ingestEnv) set to env, then restores it. */
+async function runCli(argv: string[], env: IngestEnvInput, db: RpcClient, sink?: string[]) {
+  const run = recordingIo();
+  ingestDeps.setIngestDepsForTests({ ingestEnv: () => env });
+  try {
+    const code = await quiet(() => cli.main(argv, run.io, undefined, { db }), sink);
+    return { code, ...run };
+  } finally {
+    ingestDeps.resetIngestDepsForTests();
+  }
+}
+
+describe('rebuild CLI argument parsing for --check injection_rules (D-19)', () => {
+  test('rescan --check injection_rules --tenant s:default --dry-run parses', () => {
+    assert.deepEqual(cli.parseRebuildArgs(['rescan', '--check', 'injection_rules', '--tenant', 's:default', '--dry-run']), {
+      ok: true,
+      command: 'rescan',
+      check: 'injection_rules',
+      tenantKey: 's:default',
+      dryRun: true,
+    });
+  });
+
+  test('an unknown check value is refused with exit 2 and the message lists the three values', async () => {
+    const parsed = cli.parseRebuildArgs(['rescan', '--check', 'spelling']);
+    assert.equal(parsed.ok, false);
+    assert.match(parsed.ok ? '' : parsed.error, /hidden_text, links or injection_rules/);
+    const run = recordingIo();
+    assert.equal(await cli.main(['rescan', '--check', 'spelling'], run.io, undefined, { db: null }), 2);
+    assert.match(run.err.join('\n'), /hidden_text, links or injection_rules/);
+  });
+
+  test('the usage text names the three checks', () => {
+    assert.ok(cli.USAGE.includes('rescan --check <hidden_text|links|injection_rules> [--tenant <key>] [--dry-run]'));
+  });
 });
 
 describe('injectionRulesCheckKey and isRecordedClean (D-19)', () => {
@@ -366,6 +415,55 @@ for (const mode of MODES) {
       const entries = (clean.metadata as Row).security_rescan as Row;
       assert.ok(String((entries.links as Row).key).startsWith(linkCheck.linkCheckerVersion(linkCheck.loadLinkRules())), 'the links key keeps its form');
       assert.equal((entries.injection_rules as Row).outcome, 'clean', 'the injection-rules record stays beside it');
+    });
+
+    test('CLI: with RAG_INJECTION_SCAN off the command exits 3 and names the variable and the value to set', async () => {
+      const before = await rows(world.db, 'SELECT id, status, metadata FROM documents ORDER BY id');
+      const run = await runCli(['rescan', '--check', 'injection_rules', '--tenant', tenantA.key], { RAG_INJECTION_SCAN: 'off' }, admin, logs);
+      assert.equal(run.code, 3);
+      assert.match(run.err.join('\n'), /RAG_INJECTION_SCAN is off; set it to quarantine first/);
+      const links = await runCli(['rescan', '--check', 'links', '--tenant', tenantA.key], { RAG_INJECTION_SCAN: 'off' }, admin, logs);
+      assert.equal(links.code, 3);
+      assert.match(links.err.join('\n'), /RAG_INGEST_LINK_CHECK is off; set it to flag or quarantine first/, 'the existing message is unchanged');
+      assert.deepEqual(await rows(world.db, 'SELECT id, status, metadata FROM documents ORDER BY id'), before);
+    });
+
+    test('CLI: a dry run exits 0, prints the counts and the affected ids and changes no row; the real run quarantines the hit', async () => {
+      const id = (await seedDocument(world, tenantA, { name: 'cliHit', content: `${NEUTRAL} ${TOKEN_B}.` })).id;
+      const env = envOf({ RAG_INJECTION_RULE_SET: 'layer2' });
+      const before = await rows(world.db, 'SELECT id, status, metadata FROM documents ORDER BY id');
+      const dry = await runCli(['rescan', '--check', 'injection_rules', '--tenant', tenantA.key, '--dry-run'], env, admin, logs);
+      assert.equal(dry.code, 0, dry.err.join('\n'));
+      const printed = dry.out.join('\n');
+      assert.match(printed, /rescan injection_rules \(quarantine\)/);
+      assert.match(printed, /dry run, nothing written/);
+      assert.match(printed, /documents read, \d+ skipped, 1 affected, 0 quarantined/);
+      assert.ok(printed.includes(id), 'the affected id is printed');
+      assert.deepEqual(await rows(world.db, 'SELECT id, status, metadata FROM documents ORDER BY id'), before, 'the dry run wrote nothing');
+      const real = await runCli(['rescan', '--check', 'injection_rules', '--tenant', tenantA.key], env, admin, logs);
+      assert.equal(real.code, 0, real.err.join('\n'));
+      assert.match(real.out.join('\n'), /1 affected, 1 quarantined/);
+      assert.equal((await documentOf(world.db, id)).status, 'quarantined');
+      for (const line of [...dry.out, ...dry.err, ...real.out, ...real.err]) assert.ok(!LEAKS.test(line), `CLI output leaked text: ${line.slice(0, 40)}`);
+    });
+
+    test('CLI: exit 1 when a document could not be checked', async () => {
+      await seedDocument(world, tenantA, { name: 'cliReleased', content: `${NEUTRAL} ${TOKEN_A}.`, metadata: releasedQuarantine(['t26-base-a']) });
+      const failing: RpcClient = new Proxy(admin as object, {
+        get(target, prop, receiver) {
+          if (prop === 'from') {
+            return (table: string) => {
+              if (table === 'documents') throw new Error('read refused');
+              return (target as { from: (name: string) => unknown }).from(table);
+            };
+          }
+          const value = Reflect.get(target, prop, receiver);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      }) as RpcClient;
+      const run = await runCli(['rescan', '--check', 'injection_rules', '--tenant', tenantA.key, '--dry-run'], envOf({ RAG_INJECTION_RULE_SET: 'layer2' }), failing, logs);
+      assert.equal(run.code, 1, run.out.join('\n'));
+      assert.match(run.err.join('\n'), /could not be checked; run the rescan again/);
     });
 
     test('no console line holds a document text, a snippet or a file name', () => {

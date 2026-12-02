@@ -10,7 +10,7 @@ export type ParsedRebuildArgs =
   | { ok: true; command: 'status'; runId: string | null }
   | { ok: true; command: 'record-eval'; runId: string; report: string }
   | { ok: true; command: 'activate' | 'rollback'; runId: string }
-  | { ok: true; command: 'rescan'; check: 'hidden_text' | 'links'; tenantKey: string | null; dryRun: boolean }
+  | { ok: true; command: 'rescan'; check: RescanCheckName; tenantKey: string | null; dryRun: boolean }
   | { ok: false; error: string };
 
 export interface CliIo {
@@ -21,7 +21,9 @@ export interface CliIo {
 const TAG = '[RAG Rebuild]';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TENANT_KEY = /^(?:s:default|[uo]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
-const RESCAN_SWITCH = { hidden_text: 'RAG_HIDDEN_TEXT_CHECK', links: 'RAG_INGEST_LINK_CHECK' } as const;
+const RESCAN_SWITCH = { hidden_text: 'RAG_HIDDEN_TEXT_CHECK', links: 'RAG_INGEST_LINK_CHECK', injection_rules: 'RAG_INJECTION_SCAN' } as const;
+type RescanCheckName = keyof typeof RESCAN_SWITCH;
+const RESCAN_CHECK_NAMES = Object.keys(RESCAN_SWITCH) as RescanCheckName[];
 
 export const USAGE = [
   'usage: npm run rag:rebuild -- start --mechanism <reparse|rechunk|relex|reembed|recaption|retranslate|reindex_tables|reindex_identifiers|recluster> [--dry-run]',
@@ -29,7 +31,7 @@ export const USAGE = [
   '       npm run rag:rebuild -- record-eval <run_id> --report <gate.json>',
   '       npm run rag:rebuild -- activate <run_id>',
   '       npm run rag:rebuild -- rollback <run_id>',
-  '       npm run rag:rebuild -- rescan --check <hidden_text|links> [--tenant <key>] [--dry-run]',
+  '       npm run rag:rebuild -- rescan --check <hidden_text|links|injection_rules> [--tenant <key>] [--dry-run]',
 ].join('\n');
 
 export function parseRebuildArgs(argv: string[]): ParsedRebuildArgs {
@@ -74,7 +76,7 @@ export function parseRebuildArgs(argv: string[]): ParsedRebuildArgs {
       return { ok: true, command, runId };
     }
     case 'rescan': {
-      let check: 'hidden_text' | 'links' | null = null;
+      let check: RescanCheckName | null = null;
       let tenantKey: string | null = null;
       let dryRun = false;
       for (let i = 0; i < rest.length; i += 1) {
@@ -87,8 +89,8 @@ export function parseRebuildArgs(argv: string[]): ParsedRebuildArgs {
           if (value === undefined || value.startsWith('--')) return { ok: false, error: `${arg} needs a value` };
           if (arg === '--check') {
             if (check !== null) return { ok: false, error: '--check was given twice' };
-            if (value !== 'hidden_text' && value !== 'links') return { ok: false, error: '--check must be hidden_text or links' };
-            check = value;
+            if (!(RESCAN_CHECK_NAMES as string[]).includes(value)) return { ok: false, error: '--check must be hidden_text, links or injection_rules' };
+            check = value as RescanCheckName;
           } else {
             if (tenantKey !== null) return { ok: false, error: '--tenant was given twice' };
             if (!TENANT_KEY.test(value)) return { ok: false, error: '--tenant must be s:default, u:<uuid> or o:<uuid>' };
@@ -158,7 +160,8 @@ async function rescan(
   );
   if (!result.ok) {
     if (result.reason === 'check_off') {
-      io.err(`${TAG} refused: ${RESCAN_SWITCH[parsed.check]} is off; set it to flag or quarantine first`);
+      const allowed = parsed.check === 'injection_rules' ? 'quarantine' : 'flag or quarantine';
+      io.err(`${TAG} refused: ${RESCAN_SWITCH[parsed.check]} is off; set it to ${allowed} first`);
       return 3;
     }
     io.err(`${TAG} rescan failed (${result.reason})`);
