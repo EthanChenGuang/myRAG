@@ -1367,3 +1367,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 21:20Z owner 「先做多模型交叉审阅 + 我抽查分歧题.」 → dispatched planning session_01X342siV1qN7jaknQ1LExnr (fable; plan/medical-golden-review; includes set expansion sized for Voyage re-test).
 - 2026-12-02 21:25Z owner: 「我另外一个账号有 $200 的 Claude API credit，所以尽量使用 Claude 的最好的模型来做这个评判。」 + 「ok, do it」 (re-test Voyage after reviewed set). Relayed to golden-review planner: Claude judges via api.anthropic.com (key via request_credential), optional non-Claude tie-breaker, batch/caching.
 - 2026-12-02 21:28Z OWNER (verbatim): 「I'd prefer you choose three models from different vendors instead of two, both from Anthropic.」 → relayed: 3 judges, 3 vendors (Claude direct with new key + 2 others via OpenRouter).
+- 2026-12-02 21:30Z 06 planner: plan/06-gap-46b @ 8ef65909 (06-57 revised, 06-58 new, G3 A-19). Executor told to merge and run 06-57 + 06-58. Owner questions pending (5).
