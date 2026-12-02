@@ -246,3 +246,10 @@ FT-DATA step 7 estimate: $0.00 (read; usage; items=1; certain; read-only; run=us
 FT-DATA step 7 owner start: 2026-12-02
 The owner started step 7 in the executor session (2026-12-02 about 10:11Z, original "開始第 7 步读用量"). The read takes the owner's console reading of 2026-12-01 above (USD 90.40, scope to be stated) and the provider readings of this session (OpenRouter key spend, RunPod balance); it costs nothing.
 FT-DATA step 7 actual: $0.00
+The scope of the reading is settled: the owner's screenshot (relayed by the orchestrator, 2026-12-02) shows the console total USD 90.40 for the fine-tune key alone (the key created on 2026-12-01 for this label), not for the organization. The provider gives no amount per step. On the orchestrator's approval the four credit steps are split as follows. Step 2 and step 8 take the tools' own counts (USD 29.27, of which 4.57 is the owner's console reading for runs 1 to 3 and 24.70 the tool's reports for run 4; USD 30.29 from denoise-report.json). The remainder, 90.40 − 29.27 − 30.29 = USD 30.84, is the filter and the mining audit together, for which the tools printed no amount. The audit takes its registered estimate, USD 0.04, and the filter the rest, USD 30.80, inside its owner limit of USD 40.00. Steps 3 and 6 are therefore derived amounts, not readings per step. Retries by the client library are inside the remainder, and the tool-counted figures of steps 2 and 8 may understate them.
+FT-DATA step 2 actual: $29.27 paid from credit
+FT-DATA step 3 actual: $30.80 paid from credit
+FT-DATA step 6 actual: $0.04 paid from credit
+FT-DATA step 8 actual: $30.29 paid from credit
+FT-DATA credit spend: $90.40
+FT-DATA spend: $0.01
