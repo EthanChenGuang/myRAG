@@ -7,6 +7,26 @@ W18() { head18 "$@"; }
 # ---- task 1: the decision
 h18 | rec 18-scorecard.md
 t 18.1-t1 PASS 18-1 "read now, V3 with E1 confirmed, five roles allowed, approved prompt"
+# gates amendment paragraph 29 as revised on 2026-12-02 (G17-3): the owner's answer to a removal flag of the candidate record
+flag17() { { reg_block; echo 'candidate if E1 confirmed: V3'; echo 'candidate if E1 pending: L1'; echo "removal flag: $1"; } | rec 17-candidate-record.md; }
+flag17 'header on M10'
+h18 | rec 18-scorecard.md
+t 18f1 FAIL 18-1 "a removal flag on the candidate record and no answer of the owner"
+{ h18; echo 'removal flag answered: read as selected (2026-12-15)'; } | rec 18-scorecard.md
+t 18f2 PASS 18-1 "the flag answered 'read as selected', with the choice 'read now'"
+{ h18; echo 'removal flag answered: reduced arm first (2026-12-15)'; } | rec 18-scorecard.md
+t 18f3 FAIL 18-1 "'reduced arm first' next to the choice 'read now'"
+{ h18; echo 'removal flag answered: read as selected'; } | rec 18-scorecard.md
+t 18f4 FAIL 18-1 "an answer without its date"
+{ head18 'later arm first: served embedder arm' "$e1_ok" V3 "$prompt_yes" "${all5[@]}"; echo 'scorecard read: waits (later wave)'; echo 'removal flag answered: served embedder first (2026-12-15)'; } | rec 18-scorecard.md
+echo '{"read": false, "verdict": null}' > "$J18"
+t 18f5 PASS 18-1 "the flag answered 'served embedder first', with the choice 'later arm first'"
+rm -f "$J18"; flag17 none
+{ h18; echo 'removal flag answered: read as selected (2026-12-15)'; } | rec 18-scorecard.md
+t 18f6 FAIL 18-1 "an answer although the flag reads none"
+h18 | rec 18-scorecard.md
+t 18f7 PASS 18-1 "the flag reads none: no answer line"
+src18
 head18 'read now' "$e1_ok" V1 "$prompt_yes" "${all5[@]}" | rec 18-scorecard.md
 t C6-f1 FAIL 18-1 "a candidate that is not the line of the candidate record"
 { reg_block; echo 'candidate if E1 confirmed: V4'; echo 'candidate if E1 pending: L1'; } | rec 17-candidate-record.md

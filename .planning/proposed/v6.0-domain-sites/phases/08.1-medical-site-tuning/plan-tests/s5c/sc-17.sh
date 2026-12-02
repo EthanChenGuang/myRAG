@@ -17,7 +17,7 @@ src17() {
   echo 'TERMS: not run (owner decision)' | rec 12-dictionary-arm.md
   { echo 'candidate if E1 confirmed: V3'; echo 'candidate if E1 pending: L1'; printf '%s\n' "${CAL17[@]}"; echo 'calibration cell it|quality: fit fitted cell calibrated'; echo 'calibration cell it|fast: fit cap_not_met cell uncalibrated'; echo 'COMBINED spend: $0.90'; } | rec 13-candidate.md
   echo "$PN17" | rec 14-answers.md
-  { reg_block; echo 'CLOSING: not run (cap)'; } | rec 22-closing.md  # plan 08.1-22 (gates amendment paragraph 29): here it ended without a cap
+  { reg_block; echo 'leakage check: training documents=4200 in VERDICT=0 in SELECT=0 evidence documents of the selection population=0'; echo 'leakage: none found'; echo 'CLOSING: not run (cap)'; } | rec 22-closing.md  # plan 08.1-22 (gates amendment paragraph 29): here it ended without a cap; the leakage lines stand in every outcome
   { reg_block; echo "$H17"; echo 'C1: use: yes with condition (2026-11-28)'; echo "$NLC"; } | rec 15-finetune.md
   { reg_block; echo 'golden v1 review no-answer: rejected 4 of 40 [0.040, 0.231]'; echo 'golden v1 review multi-evidence: rejected 6 of 98 [0.028, 0.127]'; echo 'golden v1 review seeded: rejected 3 of 60 [0.017, 0.137]'
     echo "$POP17"; echo 'slices below 51: none'; echo "verdict file sha256: $hb"; echo 'real set v1 frozen: 2026-12-15'; echo "$KN17"; } | rec 16-real-set.md
@@ -39,7 +39,7 @@ tab17() {
 }
 # the lines of gates amendment paragraph 29 (G17-1, owner decision D-53): the provisional line, the embedder line, the two lines of what
 # was not run by the owner's decision, and the copy of what plan 08.1-22 left (here its not-run line)
-d53() { echo 'results: provisional (no reviewer)'; echo 'embedder of the candidate lines: default profile (no profile activated)'; echo 'query layer arms: not run (owner decision)'; echo 'Cohere reranker: not run (owner decision)'; echo "${D53C:-CLOSING: not run (cap)}"; }
+d53() { echo 'results: provisional (no reviewer)'; echo 'embedder of the candidate lines: default profile (no profile activated)'; echo 'query layer arms: not run (owner decision)'; echo 'Cohere reranker: not run (owner decision)'; echo 'leakage check: training documents=4200 in VERDICT=0 in SELECT=0 evidence documents of the selection population=0'; echo 'leakage: none found'; echo "${D53C:-CLOSING: not run (cap)}"; }
 a1() { reg_block; tab17; echo 'class terminologies and classifications: ran'; echo 'class standard documents as corpus: ran'; echo 'class public benchmarks: not run: no fit (owner decision)'
   echo "class domain models: ran (fine-tune arm: ${1:-not run (no licensed training corpus)})"
   echo 'candidate if E1 confirmed: V3'; echo 'candidate if E1 pending: L1'; printf '%s\n' "${CAL17[@]}"; echo "$PN17"; echo "${2:-$NLC}"; echo "$H17"; echo "$MAN"
@@ -286,10 +286,10 @@ t 17d6 FAIL 17-1 'the not-run line of plan 08.1-22 is not copied'
 { a1; echo 'screen challenger: M10'; echo 'screen runner-up: none'; } | rec 17-candidate-record.md
 t 17d7 FAIL 17-1 'a challenger line here that the in-memory record does not hold'
 { echo "$H17"; echo 'MEMORY spend: $0.80'; echo 'screen default: recall_at_10=0.880 mrr_at_10=0.790 doc_at_1=0.720 pool recall@50=0.912'; echo 'screen challenger: M10'; echo 'screen runner-up: none'; } | rec 08-in-memory.md
-{ reg_block; echo 'final model: M10'; echo 'closing configuration: chunk structure, header'; echo 'fine-tuned entry: not available (no tuned model)'; echo 'CLOSING spend: $8.70'; } | rec 22-closing.md
-D53C="$(printf 'screen challenger: M10\nscreen runner-up: none\nfinal model: M10\nclosing configuration: chunk structure, header\nfine-tuned entry: not available (no tuned model)\nCLOSING spend: $8.70')"
+{ reg_block; echo 'leakage check: training documents=4200 in VERDICT=0 in SELECT=0 evidence documents of the selection population=0'; echo 'leakage: none found'; echo 'closing subject: V3'; echo 'final model: M10'; echo 'closing configuration: chunk structure, header'; echo 'removal flag: none'; echo 'fine-tuned entry: not available (no tuned model)'; echo 'CLOSING spend: $8.70'; } | rec 22-closing.md
+D53C="$(printf 'screen challenger: M10\nscreen runner-up: none\nclosing subject: V3\nfinal model: M10\nclosing configuration: chunk structure, header\nremoval flag: none\nfine-tuned entry: not available (no tuned model)\nCLOSING spend: $8.70')"
 a1 '' '' 18.15 | rec 17-candidate-record.md
-t 17d8 PASS 17-1 'the screen named a challenger and the closing ran: five copied lines, the CLOSING spend in the total'
+t 17d8 PASS 17-1 'the screen named a challenger and the closing ran: the copied lines of the screen and of the closing, the CLOSING spend in the total'
 a1 '' '' 18.15 | sed 's/^closing configuration: .*/closing configuration: chunk structure, header, dictionary/' | rec 17-candidate-record.md
 t 17d9 FAIL 17-1 'the copied closing configuration differs from the record of plan 08.1-22'
 a1 '' '' 18.15 | sed 's/^screen challenger: M10/screen challenger: none/' | rec 17-candidate-record.md
@@ -298,4 +298,24 @@ a1 '' '' 18.15 | grep -v '^final model' | rec 17-candidate-record.md
 t 17d11 FAIL 17-1 'the final model of the closing is not copied'
 a1 '' '' 9.45 | grep -v '^CLOSING spend' | rec 17-candidate-record.md
 t 17d12 FAIL 17-1 'the closing spent and its spend line is not copied'
+a1 '' '' 18.15 | grep -v '^leakage check' | rec 17-candidate-record.md
+t 17d13 FAIL 17-1 'round 1: the leakage line of plan 08.1-22 is not copied'
+a1 '' '' 18.15 | sed 's/^removal flag: none/removal flag: header on M10/' | rec 17-candidate-record.md
+t 17d14 FAIL 17-1 'round 1: the copied removal flag differs from the record of plan 08.1-22'
+a1 '' '' 18.15 | grep -v '^closing subject' | rec 17-candidate-record.md
+t 17d15 FAIL 17-1 'round 1: the subject of the closing is not copied'
+{ reg_block; echo 'leakage check: training documents=4200 in VERDICT=0 in SELECT=0 evidence documents of the selection population=0'; echo 'leakage: none found'; echo 'closing subject: V9'; echo 'final model: M10'; echo 'closing configuration: chunk structure, header'; echo 'removal flag: dictionary on M10'; echo 'fine-tuned entry: not available (no tuned model)'; echo 'CLOSING spend: $8.70'; } | rec 22-closing.md
+D53C="$(printf 'screen challenger: M10\nscreen runner-up: none\nclosing subject: V9\nfinal model: M10\nclosing configuration: chunk structure, header\nremoval flag: dictionary on M10\nfine-tuned entry: not available (no tuned model)\nCLOSING spend: $8.70')"
+a1 '' '' 18.15 | rec 17-candidate-record.md
+t 17d16 PASS 17-1 'round 1: a lever of the candidate does not hold on the final model: the flag is copied'
+{ reg_block; echo 'leakage check: training documents=4200 in VERDICT=0 in SELECT=0 evidence documents of the selection population=0'; echo 'leakage: none found'; echo 'closing subject: none (no candidate)'; echo 'closing on the candidate: not run (no candidate)'; echo 'fine-tuned entry: not available (no tuned model)'; echo 'CLOSING spend: $8.70'; } | rec 22-closing.md
+D53C="$(printf 'screen challenger: M10\nscreen runner-up: none\nclosing subject: none (no candidate)\nclosing on the candidate: not run (no candidate)\nfine-tuned entry: not available (no tuned model)\nCLOSING spend: $8.70')"
+a1 '' '' 18.15 | rec 17-candidate-record.md
+t 17d17 PASS 17-1 'round 1: plan 08.1-13 named no candidate: the not-run line of the closing on the candidate, no final model'
+{ a1 '' '' 18.15; echo 'final model: M10'; } | rec 17-candidate-record.md
+t 17d18 FAIL 17-1 'round 1: no candidate, and a final model on the candidate record'
+{ reg_block; echo 'leakage check: not made (no bundle)'; echo 'leakage: not checked'; echo 'CLOSING: not run (cap)'; } | rec 22-closing.md
+unset D53C; { reg_block; echo "$H17"; echo 'C1: use: yes with condition (2026-11-28)'; echo "$NLC"; echo 'train-role check: non-train documents in bundle train split = 0'; } | rec 15-finetune.md
+a1 | sed -e 's/^leakage check: .*/leakage check: not made (no bundle)/' -e 's/^leakage: .*/leakage: not checked/' | rec 17-candidate-record.md
+t 17d19 FAIL 17-1 'round 1: a bundle on the fine-tune record and a leakage line that reads no bundle'
 unset D53C; src17
