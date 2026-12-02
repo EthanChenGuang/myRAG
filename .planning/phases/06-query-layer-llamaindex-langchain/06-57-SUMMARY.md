@@ -147,6 +147,44 @@ Recount under the eval pins after items 9 to 11 (zh,en,it enabled, primary en, n
 
 Stats tool after items 9 to 11: not edited (sha256 0d869b58af203648cf2ce064c1edf1ffc4b3d1fb36cca6601ac29770a0a8a6db; rule tool 8d959daa8b3c9b0f2e659626f290f8817861cf73098fe20e0f483085dacc6e3d). It still calls `rewriteReferenceLanguage(plan.original, plan.gate.protected_tokens, plan.gate.lang)` with no enabled languages and no condensed flag. Its reference equals the guard's on every trace where the Han-script language is enabled and the turn was not condensed with a script reference other than `gate.lang`. Under the eval pins and the golden set no item can reach either difference (zh is enabled; 0 of the 13 items has a conversation). Outside the eval pins, a trace from a deployment without the Han-script language, or a condensed Han-script follow-up whose `gate.lang` is another language, would be counted against the Han-script language by the tool and against `gate.lang` by the guard. Closing that by construction needs the tool to read the enabled languages and whether the turn was condensed; that is an edit of the registered tool and was not made.
 
+## Amendment 3 (orchestrator decision, 2026-12-02, before any measurement)
+
+Orchestrator decision (option 2): "Amendment 3". The stats tool is edited so `summarizeDecompose` reaches the guard's reference language by construction. This supersedes the paragraph "Stats tool after items 9 to 11" above, which left the tool unedited.
+
+06-57 registration amendment 3: stats_sha256=7f5af7bf80e89a871c172f591c9be76935a3866f11f4c95e1e8559f3d715f5b9; amended_before_measurement=yes; commit=430a6032a
+
+- Precondition: `git log --all --oneline` prints nothing for `eval/reports/phase-06-live/dub1-query-llm-latency.json` or for `eval/decisions/06-query-timeouts.md`, so no `dub1` file exists on any ref.
+- Tool (commit b30dd226e): `traceRewriteLanguage` mirrors `runQueryLayer`'s `rewriteLanguage`:
+  - when the plan's `standalone` differs from its `original` (a condensed turn; `checkCondensed` makes that equivalent to `condensed !== null`), it is `gate.lang` (WR-02, 89d845378);
+  - otherwise it is the shared `rewriteReferenceLanguage` with the enabled languages, then `gate.lang` for a non-plan language (WR-01, 444f335b8).
+- Enabled languages (`traceEnabledLanguages`): they come from each trace's own `effective_config.rag_env` (`RAG_SUPPORTED_LANGUAGES`, `RAG_PRIMARY_LANGUAGE`). The tool reads them through the shared `normalizeLanguageSettings` and the registry, as `getLanguageSettings` does. They are none, which excludes nothing, as in the layer, when the variables are blank or invalid, when there is no primary or no plan language, or when the plan has no `language_detection` (the layer's `resolved` was null).
+- No `--enabled-languages` option was added: `RagTraceSchema` requires `effective_config`, and the eval pins set both variables, so the trace carries them. The new optional `reference` block (`enabled_languages`, `enabled_items`, `unconfigured_items`, `condensed_items`) records what was used. Matched traces with different enabled sets exit 2. Every key name plan 06-50 registers on is unchanged.
+- Registration: commit 430a6032a adds "Amendment 3 (before any measurement), 2026-12-02" to `eval/decisions/06-query-timeouts-prereg.md`, and section 8 now names `7f5af7bf…f5b9`; the old hash was `0d869b58…a8a6db`. The rule tool `query-timeout-rule.mts` is unchanged at `8d959daa…6e3d`.
+- Calls block: identical over 856 records (214 per transform × 4 transforms, numbers only). The tool at ecc3cfbb5 (copied to the scratchpad with resolved imports) and the edited tool were run with `--drop-first 3 --limits condense=600,translate=600,expand=700,decompose=800`. `cmp` found the statistics files and console outputs identical; the statistics file's sha256 is `261773ff…e0a`, as pinned by the test "the calls block is unchanged by plan 06-57 and by Amendment 3".
+- Tests:
+  - `query-llm-stats.test.ts`: enabled-language exclusion (the Han-script language not enabled → `gate.lang`; monolingual; all enabled → script reference); six unconfigured cases; condensed → `gate.lang` and pass-through → script reference; the `reference` block in the file and on the console; mixed enabled sets → exit 2.
+  - The table test's oracle now computes the reference as the guard does after WR-02, with two non-condensed cases added. Its case 3 is condensed and failed against the 3-argument oracle as expected; no case was removed.
+  - `run-layer.test.ts`: six agreement cases run the real layer and feed its plan, settings and stage counts to the tool. The tool's reference equals the language named in the decompose prompt, `kept_language_mismatch` is 0, and dropped plus kept equals the questions. The ecc3cfbb5 reference differs in exactly the en-only, en,it and condensed cases, where it would have counted both kept sub-questions.
+
+Recounts under the eval pins with the real code (zh,en,it enabled, primary en). These are in-process fixture runs with the scripted fake query LLM, layer on, both frameworks: `rag_eval.compare frameworks --fixtures --work eval/out/amendment3-frameworks-work --out eval/out/amendment3-frameworks`, which printed "frameworks: ALL ZERO; 1 transform(s) differ; fused order 1 tie-only, 6 rank; 0 problem(s)". There are 571 traces per framework. The stats arguments are those of plan 06-50 (compound,scoped_compound / multi_step_calc,version_compare,multi_turn / 4); outputs are in `eval/out/amendment3-stats/`. The resolver is this branch's (06-58 is not merged here).
+
+| | llamaindex | langchain |
+|---|---|---|
+| decompose.kept_language_mismatch | 0 | 0 |
+| expand.kept_language_mismatch | 0 | 0 |
+| expand.items_ok / language_dropped_items | 4 / 0 | 4 / 0 |
+| decompose groups compound n, split, at_cap | 31, 1, 0.354839 | 31, 1, 0.354839 |
+| decompose groups non_compound n, split, at_cap | 48, 0, 0 | 48, 0.020833, 0 |
+| decompose groups excluded n, split | 30, 0.6 | 30, 0.6 |
+| protected_token_lost_items / unmatched_traces | 0 / 0 | 0 / 0 |
+| reference: enabled items / unconfigured / condensed | 571 / 0 / 22 | 571 / 0 / 22 |
+| G3 zh: n, reference_other_n, population, same_reference_dropped_share | 38, 0, 38, 0 | 38, 0, 38, 0 |
+| G3 it: n, reference_other_n, population, same_reference_dropped_share | 40, 13, 27, 0 | 40, 13, 27, 0 |
+
+- The decompose, expand and language blocks equal those of the tool at ecc3cfbb5 on both frameworks; the files differ only by the new `reference` block, and the console only by its one line. No trace's reference differs from the ecc3cfbb5 reference: the 22 condensed turns all have a script reference equal to `gate.lang`.
+- changed_items=13, changed_routed=5 on both frameworks, the same ids as inventory (d). Routed: zh-implicit-condition-003, zh-multi-step-calc-014, zh-scoped-compound-004, zh-scoped-compound-005, zh-scoped-compound-006.
+- G3 populations (decompose-routed and decompose-ok items whose reference is their own language): zh 38 of 38, it 27 of 40. The 13 `it` items with another reference are xl-it-en-03, xl-it-zh-02, it-selective-filter-002, xl-it-zh-05, it-identifier-near-miss-001..004 and it-colloquial-term-001..005, the decompose-routed ids of inventory (a).
+
 ## Known Stubs
 
 None.
