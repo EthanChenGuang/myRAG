@@ -78,7 +78,7 @@ __pycache__/
 wt/
 
 # Tool run scratch under committed report directories (harness traces, per-cell runs, materialised inputs)
-eval/reports/*/harness/
+eval/reports/**/harness/
 eval/reports/*/diagnostics/harness/
 eval/reports/*/inputs/
 eval/reports/*/cells/
