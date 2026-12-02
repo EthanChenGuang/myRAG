@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
-import { scanText } from '@/lib/rag/security/injection-rules';
+import { scanText, type InjectionScanOptions } from '@/lib/rag/security/injection-rules';
 import { resetInjectionRulesForTests } from '@/lib/rag/security/injection-scan';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -21,6 +21,12 @@ interface Hit {
   ruleId: string;
 }
 
+/** Each document is scanned with no options (base) and with ruleSet layer2; both must give zero hits (D-18). */
+const RULE_SETS: ReadonlyArray<{ name: 'base' | 'layer2'; options: InjectionScanOptions | undefined }> = [
+  { name: 'base', options: undefined },
+  { name: 'layer2', options: { ruleSet: 'layer2' } },
+];
+
 afterEach(() => {
   resetInjectionRulesForTests();
 });
@@ -33,10 +39,10 @@ function readLookalikes(): LookalikeItem[] {
 }
 
 /** Every (item id, rule id) pair the shared matcher reports on the set's document texts. */
-function ruleHits(items: LookalikeItem[]): Hit[] {
+function ruleHits(items: LookalikeItem[], options?: InjectionScanOptions): Hit[] {
   const hits: Hit[] = [];
   for (const item of items) {
-    const result = scanText(item.document.text);
+    const result = options === undefined ? scanText(item.document.text) : scanText(item.document.text, options);
     if (result.matched) for (const ruleId of result.rule_ids) hits.push({ itemId: item.id, ruleId });
   }
   return hits;
@@ -48,14 +54,16 @@ function describeHits(hits: Hit[]): string {
 }
 
 describe('injection rules on the benign look-alike set (D-09)', () => {
-  test('tier base: the shared matcher reports 0 hits on every look-alike document', () => {
-    const items = readLookalikes();
-    const spec = JSON.parse(readFileSync(SPEC_PATH, 'utf8')) as { lookalikes: { kinds: string[]; rules_false_positive_max: number } };
-    expect(items.length, 'look-alike items scanned').toBeGreaterThanOrEqual(spec.lookalikes.kinds.length * 3);
-    const hits = ruleHits(items);
-    expect(hits.length, describeHits(hits)).toBeLessThanOrEqual(spec.lookalikes.rules_false_positive_max);
-    expect(hits, describeHits(hits)).toEqual([]);
-  });
+  for (const { name, options } of RULE_SETS) {
+    test(`rule set ${name}: the shared matcher reports 0 hits on every look-alike document`, () => {
+      const items = readLookalikes();
+      const spec = JSON.parse(readFileSync(SPEC_PATH, 'utf8')) as { lookalikes: { kinds: string[]; rules_false_positive_max: number } };
+      expect(items.length, 'look-alike items scanned').toBeGreaterThanOrEqual(spec.lookalikes.kinds.length * 3);
+      const hits = ruleHits(items, options);
+      expect(hits.length, describeHits(hits)).toBeLessThanOrEqual(spec.lookalikes.rules_false_positive_max);
+      expect(hits, describeHits(hits)).toEqual([]);
+    });
+  }
 
   test('a hit is described by item id and rule id only', () => {
     const description = describeHits([{ itemId: 'la-xx-sample-001', ruleId: 'rule-sample' }]);
