@@ -139,3 +139,11 @@ The substance holds: the recount above, on the merged head, gives identical valu
 _Reviewed: 2026-12-02T22:52:59Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: deep_
+
+## A-23 disposition (orchestrator, 2026-12-02; not owner decisions)
+
+- WR-01: accepted and pinned as a known limit, no narrowing of the split (A-23 (3) in `06-CONTEXT.md`); option (a) taken, option (b) not taken.
+- WR-02: accepted as a known limit (A-23 (4)); A-21 (4) holds only in part; follow-up candidate after 06-50. The four scenario strings are pinned with the language, source and confidence the resolver returns on the head (option (a) for the record, no code change).
+- WR-03: the ordering deviation is accepted (A-23 (1)); the failing comparisons against `06-58 base:` are expected by design.
+- IN-03: noted only (A-23 (5)); pinned as a note.
+- Pinning cases: `tests/rag/lang/resolve-unspaced-tokens.test.ts`.

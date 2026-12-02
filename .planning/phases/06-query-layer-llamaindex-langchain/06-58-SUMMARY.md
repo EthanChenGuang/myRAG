@@ -131,6 +131,14 @@ A-20 of 06-CONTEXT.md names 13 of 154 `zh` items; that is the count of all `zh` 
 
 This plan ran on `a7ac67da6`, before the 06-57 review fixes and Amendment 3 (`430a6032a`), against its Task 1 precondition (verification `06-GAP46B-VERIFICATION.md`, review `06-58-REVIEW.md` WR-03). On the merged head `22ee77652` the merge adds only the resolver, two test files and this SUMMARY; no other file under `src` or `eval/harness` changed after `430a6032a`; the resolver sha256 equals the `06-58 resolver:` line. Reviewer and verifier re-took every fixed line with the 4-argument `rewriteReferenceLanguage` (enabled languages) and the WR-02 condensed-turn rule on the merged head: all values identical. Task 1 and Task 3 verify checks that compare against `06-58 base:` fail on the merged head for that reason only; the ordering deviation is open for the orchestrator/owner to accept.
 
+## A-23 disposition (orchestrator, 2026-12-02; not owner decisions)
+
+- Ordering deviation: accepted (A-23 (1), `06-CONTEXT.md`). The failing Task 1 and Task 3 comparisons against `06-58 base:` are expected by design; the fixed lines re-taken on the merged head are identical.
+- Review WR-01: accepted and pinned as a known limit, no narrowing of the split (A-23 (3)). A Latin-script question with a longer glued Han-script token holding a code character, for example `what is the status of 示例模块的日志文件配置项3` with primary `it`, resolves to the primary language through the fallback chain, as its no-digit form does.
+- Review WR-02: accepted as a known limit (A-23 (4)); A-21 (4) holds only in part. A Han-script name joined to a Latin extension or key by `.` or `:` without a digit (`请打开报告.pdf`, `把配置.yaml改成什么`, `文档/报告.pdf`, `模块:value`) keeps falling back to the primary language; the recorded confidence moved from 0 to 0.55–0.77, and no result got worse. Follow-up candidate after 06-50.
+- Review IN-03: noted only (A-23 (5)).
+- Pinning cases: `tests/rag/lang/resolve-unspaced-tokens.test.ts`, describe blocks named after A-23 (3), (4) and (5); the resolver is unchanged (sha256 `9e8f4b95…88c3`).
+
 ## Deferred Issues
 
 - Pre-existing tracked files under `eval/out/05-26-t1/` (7) make the plan's `git ls-files eval/out` check fail regardless of this plan; pending planner fix.

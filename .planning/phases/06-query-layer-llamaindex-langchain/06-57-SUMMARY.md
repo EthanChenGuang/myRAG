@@ -209,6 +209,7 @@ No fixture slice moved, so the blocker `fixture_slice_moved` was not raised. `np
 
 - Verify blocks at the close-out, each check run on its own: Task 1, 12 of 12 pass (vitest 13 files, 273 passed; `calibrate-language-confidence.mts --check` up to date; detector sha256 as recorded); Task 2, 16 of 16 pass (outputs under the `06-57-fix-` prefix instead of `06-57-`); Task 3, 22 of 22 pass (vitest 3 files, 69 passed). The global check `test -z "$(git ls-files eval/out)"` was not run (replaced by the planner, deviation 5); the scoped check `git ls-files -- 'eval/out/*06-57*'` prints nothing.
 - Open for planning: the acceptance criterion `grep -c "loadPinnedEvalEnv" eval/harness/query-llm-stats.mts` >= 1 gives 0. The tool takes the enabled languages from each trace's `effective_config.rag_env`, as recorded in the Amendment 3 section above, not from `loadPinnedEvalEnv`. The registered tool was not edited at the close-out.
+- A-23 disposition (orchestrator, 2026-12-02; not an owner decision): the `loadPinnedEvalEnv` criterion giving 0 is accepted as equivalent by override (A-23 (2) in `06-CONTEXT.md`), on the verifier's reasoning in `06-GAP46B-VERIFICATION.md`: run configs cannot set `RAG_SUPPORTED_LANGUAGES` or `RAG_PRIMARY_LANGUAGE`, and every trace carries `zh,en,it` / `en`. No Amendment 4 and no tool edit; the stats tool sha256 stays `7f5af7bf…f5b9`.
 
 ## Known Stubs
 

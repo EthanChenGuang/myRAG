@@ -219,3 +219,10 @@ No failed truth, missing artifact or broken link. The merged head delivers both 
 
 _Verified: 2026-12-02T22:56:48Z_
 _Verifier: Claude (gsd-verifier)_
+
+## A-23 disposition (orchestrator, 2026-12-02; not owner decisions)
+
+- Human item 1 (06-58 ordering deviation): accepted by the orchestrator as the suggested override (A-23 (1) in `06-CONTEXT.md`); the failing Task 1 and Task 3 comparisons against `06-58 base:` are expected by design.
+- Human item 2 (06-57 `loadPinnedEvalEnv` criterion = 0): accepted as equivalent by override, on the reasoning above (A-23 (2)); no Amendment 4, no tool edit.
+- Review findings of 06-58: WR-01 accepted and pinned as a known limit (A-23 (3)), WR-02 accepted as a known limit (A-23 (4)), IN-03 noted only (A-23 (5)); pinning cases in `tests/rag/lang/resolve-unspaced-tokens.test.ts`.
+- This note does not change the verdict fields above; `overrides_applied` stays as the verifier wrote it.
