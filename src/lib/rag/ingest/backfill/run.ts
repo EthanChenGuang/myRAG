@@ -77,6 +77,8 @@ export interface BatchProgress {
 
 export interface MonitorOptions extends RunDeps {
   intervalMs?: number;
+  /** Waits between attempts of one progress or budget read; a read is tried once more than there are delays. */
+  readRetryDelaysMs?: readonly number[];
   /** Gives up after this long and returns the last progress. */
   timeoutMs?: number;
   onProgress?: (progress: BatchProgress) => void;
@@ -152,10 +154,21 @@ function textOf(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
+/** A failed RPC: the function name and the PostgREST or SQL error code only (never the message, which can carry row values). */
+export class BackfillRpcError extends Error {
+  constructor(
+    readonly fn: string,
+    readonly code: string | null,
+  ) {
+    super(`[Backfill] ${fn} failed`);
+    this.name = 'BackfillRpcError';
+  }
+}
+
 async function call(rpc: RpcClient, fn: string, args: Record<string, unknown>, signal: AbortSignal): Promise<unknown> {
   signal.throwIfAborted();
   const { data, error } = await rpc.rpc(fn, args).abortSignal(signal);
-  if (error) throw new Error(`[Backfill] ${fn} failed`);
+  if (error) throw new BackfillRpcError(fn, error.code ? String(error.code) : null);
   return data;
 }
 
@@ -379,7 +392,7 @@ export async function batchBudgetState(batchId: string, deps: RunDeps): Promise<
   const { data, error } = await rpcOf(deps).rpc('rag_batch_budget_state', { p_batch_id: batchId }).abortSignal(deps.signal);
   if (error) {
     if (error.code && MISSING_FUNCTION_CODES.has(error.code)) return null;
-    throw new Error('[Backfill] rag_batch_budget_state failed');
+    throw new BackfillRpcError('rag_batch_budget_state', error.code ? String(error.code) : null);
   }
   const raw = (Array.isArray(data) ? Object.values((data[0] ?? {}) as Record<string, unknown>)[0] : data) as JobRow | null;
   if (!raw || typeof raw !== 'object') return null;
@@ -422,6 +435,48 @@ function defaultSleep(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+/** Five attempts per monitoring read: a PostgREST or database hiccup (schema cache reload, dropped connection) clears within seconds. */
+export const MONITOR_READ_RETRY_DELAYS_MS: readonly number[] = [1_000, 2_000, 4_000, 8_000];
+
+/** Codes that a retry cannot fix: a missing function, a refused grant, a guard or input rejection. */
+const PERMANENT_RPC_CODES: ReadonlySet<string> = new Set([...MISSING_FUNCTION_CODES, '42501', 'P0001', '22P02', '22023', 'PGRST301']);
+
+function errorClassOf(error: unknown): string {
+  if (error instanceof BackfillRpcError) return error.code ? `rpc_${error.code}` : 'rpc_error';
+  if (error instanceof Error) return error.name || 'Error';
+  return 'unknown';
+}
+
+function isTransient(error: unknown): boolean {
+  return !(error instanceof BackfillRpcError && error.code !== null && PERMANENT_RPC_CODES.has(error.code));
+}
+
+/**
+ * One monitoring read with bounded retries. A transient failure is retried after each delay, with one `[Ingest]` line naming the error
+ * class and the batch id; an abort is never retried. Once the attempts are spent the last error is rethrown with the count.
+ */
+async function readWithRetry<T>(
+  label: string,
+  batchId: string,
+  read: () => Promise<T>,
+  options: { signal: AbortSignal; sleep: (ms: number, signal: AbortSignal) => Promise<void>; delays: readonly number[] },
+): Promise<T> {
+  const attempts = options.delays.length + 1;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await read();
+    } catch (error) {
+      if (options.signal.aborted) throw error;
+      const errorClass = errorClassOf(error);
+      if (!isTransient(error) || attempt >= attempts) {
+        throw new Error(`[Backfill] ${label} failed after ${attempt} attempt${attempt === 1 ? '' : 's'} (${errorClass})`, { cause: error });
+      }
+      console.warn(`[Ingest] ${label} read failed; retrying`, { batchId, errorClass, attempt, of: attempts });
+      await options.sleep(options.delays[attempt - 1] ?? 0, options.signal);
+    }
+  }
+}
+
 /**
  * D-33 step 5 and D-34: polls the batch's progress until no job is queued or leased. A job held by a worker that was killed stays
  * open until its lease expires and a worker reclaims it, so monitoring simply continues across the restart.
@@ -434,12 +489,13 @@ export async function monitor(batch: BackfillBatchRef, options: MonitorOptions):
   const sleep = options.sleep ?? defaultSleep;
   const started = Date.now();
   let budgetCheck = options.budgetStop === true;
+  const retry = { signal, sleep, delays: options.readRetryDelaysMs ?? MONITOR_READ_RETRY_DELAYS_MS };
   for (;;) {
-    const progress = await batchProgress(batch.id, { rpc, signal });
+    const progress = await readWithRetry('rag_batch_progress', batch.id, () => batchProgress(batch.id, { rpc, signal }), retry);
     options.onProgress?.(progress);
     if (openJobs(progress) === 0) return progress;
     if (budgetCheck && progress.leased === 0) {
-      const budget = await batchBudgetState(batch.id, { rpc, signal });
+      const budget = await readWithRetry('rag_batch_budget_state', batch.id, () => batchBudgetState(batch.id, { rpc, signal }), retry);
       if (budget === null) {
         console.warn('[Backfill] budget state unavailable (migration 0428 not applied); the batch is not stopped at its budget');
         budgetCheck = false;
