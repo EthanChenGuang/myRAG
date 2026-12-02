@@ -1313,3 +1313,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 ~12:50Z OWNER (verbatim): "A" for 05.4-27 → L2 uses output-guard-enforce.
 - 2026-12-02 12:50Z FT-TRAIN attempt 3: owner start typed 12:49Z; pod o5q4xm47oyaxnz L40S, deadline 18:37:38Z; backstop 18:30Z.
 - 2026-12-02 13:02Z FT-TRAIN attempt 3 stopped (pod o5q4xm47oyaxnz terminated 13:01:06Z, ≈$0.17; total ≈$1.55/10). Zero-shot on GPU OK: bge-m3 R@10 0.5944, e5-large-instruct 0.5248, Qwen3-0.6B 0.5039, production 0.5362 → base bge-m3. kit refused git_commit_unknown (no git on host). Planner dispatched for ¶33 (build kit in session container; host runs train→evaluate→card).
+- 2026-12-02 13:17Z gates ¶33 fe4cf977 (kit built in container; host: zero-shot rerun → train → eval → card) and ¶34 d7b63991 (check_record.sh accepts 'PUT (signed, x-upsert false)' rows with 409 probe line; self-test 2966 ok). Executor to take ¶34 then owner start.
