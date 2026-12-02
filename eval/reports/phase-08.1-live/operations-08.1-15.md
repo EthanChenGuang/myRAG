@@ -520,3 +520,16 @@ Host line (paragraph 32/33), pod j7w75cnihhm20h, zero-shot evaluate started 2026
 | 2026-12-02T13:34:39Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/zero-shot.json | ef618b805017c46195395b766d3596489f51bbc40706ff8e18318bf2578a4ee1 | 200 |
 
 Host line (paragraph 33), pod j7w75cnihhm20h, final evaluate started 2026-12-02T13:42:18Z: `[Finetune] evaluate device=cuda`; nvidia-smi at 13:42:49Z: GPU 100 %, 4355 MiB.
+| 2026-12-02T13:47:34Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/card.json | 7763af5ef02f9da99fc5f453698b2e71f0a3ef93bcc5b868ffd45bb5d7e6a55d | 200 |
+| 2026-12-02T13:47:34Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/offline-eval.json | bf0ddcb6e31656d62a486e456484b309f33e1385ae868a509d62b71670afe63d | 200 |
+| 2026-12-02T13:47:34Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/offline-eval.provenance.json | 8d96bbfd63905a99b3e31ee03d3d2f0f24f025d78c745c51b85836602bf3e1f1 | 200 |
+| 2026-12-02T13:47:34Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/probe.json | dc06e65865845752a23c66ca7c8e67b92b9f7604f132c7d42c70adfa6549e648 | 200 |
+| 2026-12-02T13:47:34Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/s3r.log | 7fa19dfbc830320bfa76717a2e3dbcaeb694ba15e39d1c44c9eecc3903372373 | 200 |
+| 2026-12-02T13:47:34Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/s4.log | cc3a340ae22a08aef7f5e840673556ec39b2e96f8e7f0bfeab4e109ff483b572 | 200 |
+| 2026-12-02T13:47:34Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/s5.log | 03468b78ae56d1048c3dc1e867e816210e65b2ea5267f5076c4e611308d893fc | 200 |
+| 2026-12-02T13:47:34Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/s6.log | 2d6bf053cd073f0502e887cc4abe0885fa7864308a7fdbfb865172247a5c2dea | 200 |
+| 2026-12-02T13:47:34Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/s7.log | 142d3f08add0db7848753e42c0eb3b266ec460f2f26b0053bef0e958d9024ff9 | 200 |
+| 2026-12-02T13:47:34Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/training-config.json | d1b11987b2c4718dac6268973a98fe7db7708020725220b58f92187f76d9828e | 200 |
+| 2026-12-02T13:47:34Z | PUT (signed, x-upsert false) | eval-artifacts/medical/phase-08.1/fine-tune/bundle/ft-20261201T073024Z-259f64/route1/host-output-p33/training-report.json | 4829c551df8dbca0fbb7891b0f40e08d7471a1f01eb9c4b86cde85d8733c112f | 200 |
+
+Host line (paragraph 33), pod j7w75cnihhm20h: the final evaluate printed `[Finetune] evaluate device=cuda` and ended with exit 0 at about 13:46Z.
