@@ -1030,7 +1030,37 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
   4. Stage 4: with `RAG_RETRIEVAL_RUNTIME=python` chat and embedded chat retrieve through `/v1/retrieve` with results equal to TS v2 on the fixture comparison; a Python failure or timeout falls back to TS v2 and marks the trace degraded; with the switch at its default nothing changes (paired differences zero); voice, legacy, ingestion, generation and SQL are untouched.
   5. Stage 5: live per-stage latency is measured against `eval/config/latency-budgets.json` and `rag_eval.ship_check` has run; the owner decides whether to widen the scope. No default is flipped without the ship check and the owner's signature.
   6. Every production-affecting action (sidecar deploy, Vercel variables, turning the switch on) happened only after a blocking owner checkpoint; the sidecar host platform and region were chosen by the owner before stage 4.
-**Plans:** 0 plans
+**Plans:** 31 plans
 
-Plans:
-- [ ] TBD (run /gsd-plan-phase 8 to break down)
+Plans (stage 1 in full detail; stage 2 in full detail; stages 3 to 5 outlined, to be re-planned or detailed after the owner checkpoints):
+- [ ] 08-01-PLAN.md — Stage 1 tracer: one fixture item through the Python core, the eval-only seam and the loopback worker
+- [ ] 08-02-PLAN.md — Stage 1: argument and fusion mirrors held to TS by shared vectors
+- [ ] 08-03-PLAN.md — Stage 1: stage semantics, loopback guard, worker authentication and bounds
+- [ ] 08-04-PLAN.md — Stage 1: `--python-retrieval` harness arm, call accounting, same-calls proof, seam refusals
+- [ ] 08-05-PLAN.md — Stage 1: `phase_compare` exact retrieval check, latency options, the stage-1 spec
+- [ ] 08-06-PLAN.md — Stage 1 gate, owner report and blocking owner stop
+- [ ] 08-07-PLAN.md — Stage 2: owner decision on the token and request contract
+- [ ] 08-08-PLAN.md — Stage 2: retrieve contracts in Pydantic with generated Zod
+- [ ] 08-09-PLAN.md — Stage 2: signed tenant token, TS mint and Python verify on shared vectors
+- [ ] 08-10-PLAN.md — Stage 2: boundary rules for the Python retrieval path
+- [ ] 08-11-PLAN.md — Stage 2 gate and Chinese report
+- [ ] 08-12-PLAN.md — Stage 3: owner decisions on migration scope, framework and packages
+- [ ] 08-13-PLAN.md — Stage 3 (outlined): Python transformer protocol, LLM seam, condense
+- [ ] 08-14-PLAN.md — Stage 3 (outlined): four more transforms and the concurrent group
+- [ ] 08-15-PLAN.md — Stage 3 (outlined): `--python-transforms` harness arm and the stage-3 spec
+- [ ] 08-16-PLAN.md — Stage 3 gate and Chinese report
+- [ ] 08-17-PLAN.md — Before stage 4: owner go-ahead, region read, host candidates, latency probe tool
+- [ ] 08-18-PLAN.md — Before stage 4: probe run and the owner's host and region choice
+- [ ] 08-19-PLAN.md — Before stage 4: owner decisions on the context stage, the fallback marking and the endpoints
+- [ ] 08-20-PLAN.md — Stage 4 tracer (outlined): `/v1/retrieve` with the signed token, end to end on fixtures
+- [ ] 08-21-PLAN.md — Stage 4 (outlined): lexical leg, per-variant search, BM25 ladder
+- [ ] 08-22-PLAN.md — Stage 4 (outlined): hosted rerank, refusal threshold, number formatting
+- [ ] 08-23-PLAN.md — Stage 4 (outlined): `RAG_RETRIEVAL_RUNTIME` and the token secret in every config place
+- [ ] 08-24-PLAN.md — Stage 4 (outlined): capability declaration and version handshake
+- [ ] 08-25-PLAN.md — Stage 4 (outlined): production hand-off, fallback, route canaries
+- [ ] 08-26-PLAN.md — Stage 4 (outlined): standing parity spec, CI job, documentation
+- [ ] 08-27-PLAN.md — Stage 4 gate and Chinese report
+- [ ] 08-28-PLAN.md — Stage 5 (outlined): runtime latency report tool
+- [ ] 08-29-PLAN.md — Stage 5 (outlined): deploy and configuration behind owner checkpoints
+- [ ] 08-30-PLAN.md — Stage 5 (outlined): live measurement window behind owner checkpoints
+- [ ] 08-31-PLAN.md — Stage 5: ship check, final Chinese report, owner decision on scope

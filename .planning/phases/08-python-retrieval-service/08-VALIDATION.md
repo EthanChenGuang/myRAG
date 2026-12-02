@@ -57,6 +57,33 @@ The planner fills task ids. Requirement-level map (from research):
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
+### Task ids (filled by the planner, 2026-12-02)
+
+Rows of the table above, in order, and the tasks that own them (`plan-task`):
+
+| Row | Owning tasks |
+|-----|--------------|
+| PYR-01 RPC argument body | 08-02-T1 |
+| PYR-01 RRF and dedupe | 08-02-T2 |
+| PYR-01 core over a stubbed wire, loopback guard | 08-03-T1 (stages, timeouts), 08-03-T2 (guard, wire, bounds) |
+| PYR-01 seam absent, paired differences zero | 08-01-T2; again in 08-06-T1 |
+| PYR-01 new flag and checks in `phase_compare` | 08-05-T1, 08-05-T2 |
+| PYR-01 zero per-item differences, exact scores, latency | 08-06-T1 (gate); tracer proof for one item in 08-01-T1 |
+| PYR-01 same calls, same order, same bodies (D-06) | 08-04-T2 |
+| PYR-01 no vacuous pass, seam refusals | 08-04-T1, 08-04-T3 |
+| PYR-02 schemas and Zod regenerate without diff | 08-08-T1; again in 08-11-T1 |
+| PYR-02 token vectors, both runners | 08-09-T1 (TS), 08-09-T2 (Python) |
+| PYR-02 boundary rules | 08-10-T1 (checker), 08-10-T2 (pytest) |
+| PYR-03 same query plans, concurrency, skip reasons | 08-13-T1, 08-14-T1, 08-14-T2, 08-15-T1 to T3; gate 08-16-T1 |
+| PYR-04 default off, paired differences zero | 08-23-T2, 08-25-T3; gate 08-27-T1 |
+| PYR-04 switch on equal to TS v2, fallback, unsupported | 08-20-T1, 08-21, 08-22, 08-24, 08-25-T1, 08-25-T2, 08-26-T1; gate 08-27-T1 |
+| PYR-04 env sync | 08-23-T1, 08-23-T2 |
+| PYR-05 latency report from exported rows | 08-28-T1, 08-28-T2 |
+
+Wave 0 note: the phase is tracer-first, so the items listed under "Wave 0 Requirements" are created by the stage-1 plans that first need them (the tracer 08-01 and its wave-2 expansions 08-02 to 08-05), each test written before the code it checks. The executor setup commands are a standing rule in every stage-1 plan's objective.
+
+Manual-only rows map to blocking owner checkpoints: host and region 08-17-T1, 08-18-T1, 08-18-T3; deploy and Vercel variables 08-29-T2, 08-29-T3; switch on 08-30-T2; live latency 08-30-T1 and T3; ship check 08-31-T1 and T2; scope decision 08-31-T3. Design decisions: 08-07-T1, 08-12-T1 to T3, 08-19-T1 to T3. Stage-1 owner stop: 08-06-T3.
+
 ---
 
 ## Wave 0 Requirements
