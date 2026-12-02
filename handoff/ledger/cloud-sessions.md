@@ -1307,3 +1307,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 11:16Z 05.4-21 DONE (af09fdf3a): 13/13 live runs, $4.69, OpenRouter left $53.25. Candidates: ingest-scan (38/63), link-check-quarantine (23/63, full 0), output-guard flag/enforce (full 1). Next 23→24→25→27→28→29 to plan 30 owner checkpoint.
 - 2026-12-02 11:42Z FT-TRAIN blocker: evaluate hardcodes device=cpu (zero-shot 1 h on CPU, GPU idle). Orchestrator chose C: terminate pod rcy1l3wfh3tpie now; quick fix quick/finetune-evaluate-device → PR → pick → gates paragraph → re-rent on new owner start.
 - 2026-12-02 11:47Z FT-TRAIN attempt 2 terminated 11:42:10Z, cost $1.15 (balance 8.668). quick/finetune-evaluate-device f7c0be4e → PR #175 opened. Next: merge → pick → gates paragraph (next free) → owner start for re-rent.
+- 2026-12-02 12:13Z PR #175 merged (31/31) → main d89464e4. FT executor picks f7c0be4e; planner dispatched for next gates paragraph; then owner start for re-rent.
