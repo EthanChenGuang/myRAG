@@ -56,13 +56,21 @@ When R4 fits, the rule selects `keep_2000` and `decide --selected-by rule --opti
 ## 6. Sample plan for plan 06-52
 
 - Region `dub1`; model `openai/gpt-4.1-nano`; transforms condense, translate, decompose and expand.
-- 203 calls per transform; the first 3 are dropped (warm-up), leaving 200.
+- 214 calls per transform; the first 3 are dropped (warm-up), leaving 211 (`ceil(200 / 0.95)`), so up to 10 calls may end `error` or `timeout` (at most 5%) and at least 200 `ok` calls remain. Amended before any measurement; see "Amendment" below.
 - Inputs from `eval/fixtures/golden.jsonl` only, items taken in ascending `id` order:
-  - translate, decompose and expand: the first 67 `zh`, 68 `en` and 68 `it` items that have no conversation (the file holds 143, 206 and 189 such items);
-  - condense: the items of category `multi_turn` (27, each with a conversation) in `id` order, cycled until 203 calls;
+  - translate, decompose and expand: the first 71 `zh`, 71 `en` and 72 `it` items that have no conversation (the file holds 143, 206 and 189 such items);
+  - condense: the items of category `multi_turn` (27, each with a conversation) in `id` order, cycled until 214 calls;
   - translate targets: `zh` to `en`, `en` to `zh`, `it` to `zh`.
 - At most 3 calls in flight.
 - The call record goes through `eval/harness/query-llm-stats.mts --drop-first 3`, then `query-timeout-rule.mts propose` with the committed `eval/config/latency-budgets.json`.
+
+### Amendment (before any measurement), 2026-12-02
+
+No `dub1` number exists when this amendment is committed: plan 06-52 has not measured anything, and no call record, statistics file, proposal or decision file exists.
+
+The sample plan as first registered sent 203 calls per transform and dropped 3, leaving exactly 200. Together with the rule's minimum of 200 `ok` calls, a single `error` or `timeout` (for example an HTTP 429 or 5xx from the host, or an output the schema refuses) would have left 199 `ok` calls and stopped `propose` with `measurement_insufficient <transform> too_few_ok`, so the registered allowance of at most 5% failed calls could never be used (code review 06-GAP46, finding WR-02).
+
+The amendment changes the sample size only: 214 calls per transform (3 warm-up plus 211), 856 calls in all, with the items per language and the condense cycle extended to match. The rule, its parameters (`min_ok_calls` 200, `max_failed_share` 0.05, `warmup_drop` 3) and both tools are unchanged; their sha256 values in section 8 still hold. Plan 06-52 sends the amended number of calls per transform.
 
 ## 7. Worked example (an illustration on the 06-46 container values, not a prediction of the `dub1` values)
 
@@ -73,4 +81,4 @@ p95 of 1750 (condense), 1650 (translate), 1990 (decompose) and 1370 ms (expand) 
 - `eval/harness/query-timeout-rule.mts` sha256 `8d959daa8b3c9b0f2e659626f290f8817861cf73098fe20e0f483085dacc6e3d`
 - `eval/harness/query-llm-stats.mts` sha256 `c5226a0109b81983f2cf9fa1958b487e84d7af25c66fe3514c2c541ab5cc3656`
 
-The rule, the tools and the sample plan are frozen at the commit that adds this file. Plans 06-52 and 06-55 check that both files still have these hashes before they measure and before they decide.
+The rule and the tools are frozen at the commit that adds this file; the sample plan is frozen as amended before any measurement (section 6, "Amendment"). Plans 06-52 and 06-55 check that both files still have these hashes before they measure and before they decide.
