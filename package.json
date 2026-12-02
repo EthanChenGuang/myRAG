@@ -34,6 +34,7 @@
     "rag:fingerprint": "tsx src/lib/rag/ingest/fingerprint/cli.ts",
     "rag:rebuild": "tsx src/lib/rag/ingest/rebuild/cli.ts",
     "rag:translate": "tsx src/lib/rag/ingest/translate/cli.ts",
+    "rag:injection-verdicts": "tsx src/lib/rag/security/verdicts-cli.ts",
     "rag:embedding": "tsx src/lib/rag/embeddings/cli.ts",
     "rag:vector-sync": "tsx src/lib/rag/sync/cli.ts vector-sync",
     "rag:reconcile": "tsx src/lib/rag/sync/cli.ts reconcile",
