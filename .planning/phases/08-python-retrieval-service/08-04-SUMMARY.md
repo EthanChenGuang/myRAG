@@ -191,7 +191,7 @@ Acceptance greps: `python-retrieval applies to in-process runs only` in `run-smo
 - A test that imports `src/lib/rag/deps.ts` before `prepareInProcessEval` applies its env fixes the app env to the previous session (the route then answered 500 or 503). The arm test imports it after the session is prepared.
 
 ## Open items for later plans
-- Plan 08-05 / 08-06: a full fixture run on the arm (`run-smoke.mts --python-retrieval --run-config eval/config/runs/v2-all-off.json --no-gate`) stops at `en-general-007` with `PythonCoreUnsupportedError` `version_scope` (the item asks for a version scope that TS ignores under the default `RAG_VERSION_SCOPE=false`, which stage 1 refuses by design). The stage-1 spec needs an item selection that excludes refused items, or stage 4 must implement the ignored-scope branch. No change was made here (the refusal list is closed for this plan).
+- Resolved post-wave (`0ba11f97`, see below). Was: plan 08-05 / 08-06: a full fixture run on the arm (`run-smoke.mts --python-retrieval --run-config eval/config/runs/v2-all-off.json --no-gate`) stopped at `en-general-007` with `PythonCoreUnsupportedError` `version_scope` (the item asks for a version scope that TS ignores under the default `RAG_VERSION_SCOPE=false`, which stage 1 refuses by design). The stage-1 spec needs an item selection that excludes refused items, or stage 4 must implement the ignored-scope branch. No change was made here (the refusal list is closed for this plan).
 - Plan 08-08: the generated Zod schema replaces the structural reply check; the four malformed-reply tests stay as its regression.
 
 ## Known Stubs
@@ -202,3 +202,8 @@ None. T-08-09 (no fallback, accounting file, negative control, closed list with 
 
 ## Self-Check: PASSED
 - All 8 modified files present; commits `37fbc9c5`, `4faed4e7`, `834540d8` are ancestors of HEAD.
+
+## Post-wave deviation: the ignored version scope is served, not refused (`0ba11f97`)
+- **What:** `assertStage1Supported` no longer refuses an asked version scope that TS ignores (`RAG_VERSION_SCOPE` off: effective scope `current`, `ignored: true`). The seam sends the same current-version request and adds `versions_ignored` to the search stage detail when the search ran (`ok` or `degraded`), after any detail the core reported, never on a failed search; a variant's own ignored `versionScope` is dropped as `runSearchStages` drops it. An honoured request scope and an honoured (or `current`) variant scope still refuse with `version_scope`; the closed list stays the same 25 codes.
+- **Why:** the over-strict refusal stopped the full fixture run of the arm at `en-general-007` (41 golden items carry `versions`), which blocks the stage-1 gate of plan 08-06. 08-RESEARCH Pattern 4 already assigns `versions_ignored` to the TS seam.
+- **Tests:** `tests/rag/v2/python-core-seam.test.ts` (59 tests): the "ignored version scope" refusal case became five positive cases (TS and Python search records equal, identical core request and `hybrid_search_chunks` argument bodies against the current scope, detail order, no code on a failed search, variant scope dropped); refusal cases for an honoured variant scope and a variant asking for `current`. `tests/eval-python-arm.test.ts` adds `en-general-007` to the same-calls items (with `retrieval_strategy`, `kept`, `stage_status` and `stage_counts` parity) and the accounting goes to 4. Probe on the whole prechunked set under `v2-all-off`: 571 items per arm, 571 compared, 0 differing (29 traces carry `versions_ignored` in both arms); no other refusal code was hit.
