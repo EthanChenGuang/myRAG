@@ -278,3 +278,5 @@ post-hoc zero-shot base-2: recall_at_10 0.5944
 post-hoc zero-shot base-3: recall_at_10 0.5248
 post-hoc zero-shot production: recall_at_10 0.5362
 post-hoc training base: base-2
+`train --kit <kit dir> --out <model dir> --loss cached_gist --device cuda` ran from 13:34:45Z, ended with exit 0 on its first run (no retry): `[Finetune] train run_id=ft-20261201T073024Z-259f64 device=cuda steps=54 ntuple=0 pairs=13738 best_step=54 best_dev_ndcg_at_10=0.7428542842982746 probe=dc06e6586584`. training-report.json: 410.165 seconds, final train loss 0.5287, training_config_sha256 d1b11987b2c4718dac6268973a98fe7db7708020725220b58f92187f76d9828e; training-config.json records the recipe with GIST enabled and cached (the loss the tool builds then is CachedGISTEmbedLoss), seed 42, git commit fe4cf977.
+post-hoc training run: loss=CachedGISTEmbedLoss pairs=13738 steps=54 seed=42
