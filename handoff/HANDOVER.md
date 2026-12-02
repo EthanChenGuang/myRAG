@@ -27,6 +27,7 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | 06-46 measurement | exec/06-46 | d6d7c467 | done, SUMMARY only, not merged |
 | Medical golden review | plan/medical-golden-review | e1c27ce52 | plans 08.1-24..29 written+checked (opus PASS); awaiting owner C-X1..C-X6 + 320-dev scope; new Anthropic key first |
 | Citations readiness | ops/citations-readiness | (session) | $0 read-only check, medical first; proposes go-live plan |
+| Docling sidecar prod | plan/docling-sidecar-prod | (new) | planning session_01X342shttkJh9WMhd4nYzuM: root cause, host+cost, per-site rollout; owner decides host/budget/sites |
 | Medical latency | ops/medical-latency | 237094c4 | closed (report only, not GSD) |
 
 main = 7417cc15 (train 62). Unmerged branches above need a merge train (CI green, merge commit) before STATE.md/ROADMAP.md on main are current; branches deliberately do not update STATE.md.
