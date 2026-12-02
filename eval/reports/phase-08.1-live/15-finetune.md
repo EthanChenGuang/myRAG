@@ -244,5 +244,5 @@ FT-DATA step 5 actual: $0.01 paid in cash
 FT-DATA owner start: 2026-12-02
 FT-DATA step 7 estimate: $0.00 (read; usage; items=1; certain; read-only; run=usage-read)
 FT-DATA step 7 owner start: 2026-12-02
-The owner started step 7 in the executor session (2026-12-02 about 09:57Z, original "開始第 7 步读用量"). The read takes the owner's console reading of 2026-12-01 above (USD 90.40, scope to be stated) and the provider readings of this session (OpenRouter key spend, RunPod balance); it costs nothing.
+The owner started step 7 in the executor session (2026-12-02 about 10:11Z, original "開始第 7 步读用量"). The read takes the owner's console reading of 2026-12-01 above (USD 90.40, scope to be stated) and the provider readings of this session (OpenRouter key spend, RunPod balance); it costs nothing.
 FT-DATA step 7 actual: $0.00
