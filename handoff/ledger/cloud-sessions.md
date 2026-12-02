@@ -1364,3 +1364,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 21:06Z 06-57 conflict (detect.ts is calibration input): orchestrator chose helper in new module, detect.ts + calibration untouched; told planner + executor.
 - 2026-12-02 21:09Z 05.4: plans 31-33 done (exec/05.4 @ 684fb4224); plan 34 checkpoint: one live detector FP measurement, 671 synthetic texts, ~$0.05; owner answers in 05.4 session.
 - 2026-12-02 21:14Z owner 「先查引用功能的上线准备（免费），医疗站优先」 → dispatched session_01X342shFvWtNY6Dog745piu (opus, read-only, ops/citations-readiness).
+- 2026-12-02 21:20Z owner 「先做多模型交叉审阅 + 我抽查分歧题.」 → dispatched planning session_01X342siV1qN7jaknQ1LExnr (fable; plan/medical-golden-review; includes set expansion sized for Voyage re-test).
