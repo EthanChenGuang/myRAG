@@ -491,14 +491,20 @@ function findRetrievalReach(text, rel) {
   return out;
 }
 
-// Phase 8 (PYR-02, D-18): the Python retrieval path. One module calls the retrieve endpoint, the tenant module and that client mint the
-// retrieve token, the secret name stays in its homes, and the Python package reaches the database through its two RPC clients only.
+// Phase 8 (PYR-02, D-18): the Python retrieval path. One module calls the retrieve endpoint, the token module defines the retrieve token
+// minter and that client is its only importer, the secret name stays in its homes, and the Python package reaches the database through its two RPC clients only.
 export const PYTHON_RUNTIME_CLIENT = 'src/lib/rag/v2/python-runtime-client.ts';
 export const RETRIEVE_TOKEN_MODULE = 'src/lib/rag/tenant/retrieve-token.ts';
 const RETRIEVE_ENDPOINT_RE = /\/v1\/retrieve(?![\w-])/g;
 const RETRIEVE_ENDPOINT_EXEMPT_ALLOWLISTED = ['tests/', 'eval/harness/', SELF_TEST_DIR];
 const RETRIEVE_TOKEN_REQUIRE_RE = /\{[^}]*\bmintRetrieveToken\b[^}]*\}\s*=\s*(?:await\s+)?(?:require|import)\s*\(/g;
 const RETRIEVE_TOKEN_SPEC_RE = /(?:^|\/)tenant\/retrieve-token$/;
+// Stage-2 WR-03 (D-18, one minter): the token module defines mintRetrieveToken and the client module is its only importer. In those
+// two files the minter keeps its own name: a rename, or the bare name used as a value (assigned, exported, returned, bound, put in an
+// object or array) rather than called, would hand out a second minter.
+const MINT_HOMES = [RETRIEVE_TOKEN_MODULE, PYTHON_RUNTIME_CLIENT];
+const MINT_RENAME_RE = /\bmintRetrieveToken\s+as\b/g;
+const MINT_VALUE_ALIAS_RE = /(?:[=:,([{?>|&]|\bexport\s+default\b|\breturn\b)\s*mintRetrieveToken\b(?!\s*(?:\(|\.\s*(?:call|apply)\s*\())/g;
 const RETRIEVE_TOKEN_SECRET_RE = /\bRAG_RETRIEVE_TOKEN_SECRET\b/g;
 export const RETRIEVE_TOKEN_SECRET_HOMES = [
   { path: RETRIEVE_TOKEN_MODULE, reason: 'the token module signs with the secret' },
@@ -510,13 +516,53 @@ export const RETRIEVE_TOKEN_SECRET_HOMES = [
   { path: 'scripts/config-server.js', reason: 'config script: Config UI server' },
   { path: 'scripts/check-config.mjs', reason: 'config script: env sync check' },
   { path: 'scripts/config-ui/', reason: 'config script: Config UI panels' },
-  { path: 'eval/harness/eval-env.mts', reason: 'the eval environment loader' },
 ];
+// eval/harness/eval-env.mts is not a home (stage-2 WR-03): plan 08-23 adds only the prefix RAG_RETRIEVE_TOKEN_ to its EXCLUDED_PREFIXES,
+// which RETRIEVE_TOKEN_SECRET_RE does not match, and no plan has the harness read the secret or mint (plan 08-20 mints in the client).
 const RETRIEVE_TOKEN_SECRET_EXEMPT_ALLOWLISTED = ['tests/', SELF_TEST_DIR];
+const RETRIEVE_TOKEN_MINT_EXEMPT_ALLOWLISTED = ['tests/', SELF_TEST_DIR];
 export const PYTHON_SIDECAR_ROOT = 'rag-sidecar/src/rag_sidecar';
 export const PYTHON_RPC_CLIENTS = [`${PYTHON_SIDECAR_ROOT}/ingest/ledger_client.py`, `${PYTHON_SIDECAR_ROOT}/retrieval/rpc_client.py`];
 const POSTGREST_PREFIX_RE = /\/rest\/v1\//g;
 const notUnder = (prefixes) => (rel) => !prefixes.some((p) => pathMatches(rel, p));
+
+const isRetrieveTokenSpec = (rel, spec) => RETRIEVE_TOKEN_SPEC_RE.test(specBase(resolveSpec(rel, spec) ?? spec));
+const blankOut = (text, re, keep) =>
+  text.replace(re, (...args) => (keep(args[0]) ? args[0] : args[0].replace(/[^\n]/g, ' ')));
+
+// Stage-2 WR-03: every value import, re-export, namespace, require or dynamic import of the token module outside the client module (in
+// src/lib/rag/tenant/ too, so no wrapper there can re-export the minter under another name), the binding mintRetrieveToken imported
+// from any other module, and in the two homes a rename or value alias. Type-only imports pass. The client may import it only as
+// `import { mintRetrieveToken } from <token module>`. A textual rule: a computed import specifier is not followed.
+function findRetrieveTokenMint(text, rel) {
+  const out = [];
+  const isClient = rel === PYTHON_RUNTIME_CLIENT;
+  for (const m of text.matchAll(IMPORT_FROM_RE)) {
+    const [statement, clause, , spec] = m;
+    const index = m.index + statement.lastIndexOf(spec);
+    if (isRetrieveTokenSpec(rel, spec)) {
+      if (isTypeOnly(statement, clause)) continue;
+      const namedImport = /^import\s/.test(statement) && /^\s*\{[^}]*\}\s*$/.test(clause);
+      if (isClient && namedImport) continue;
+      out.push({ index, message: `${/^export/.test(statement) ? 're-export' : 'import'} of the token module ${spec}` });
+    } else if (!isTypeOnly(statement, clause) && clauseNames(clause).includes('mintRetrieveToken')) {
+      out.push({ index, message: `mintRetrieveToken from ${spec}` });
+    }
+  }
+  for (const re of [IMPORT_SIDE_EFFECT_RE, IMPORT_CALL_RE]) {
+    for (const m of text.matchAll(re)) {
+      const spec = m[2];
+      if (isRetrieveTokenSpec(rel, spec)) out.push({ index: m.index + m[0].lastIndexOf(spec), message: `dynamic or side-effect import of ${spec}` });
+    }
+  }
+  out.push(...regexMatches(RETRIEVE_TOKEN_REQUIRE_RE, text).map((m) => ({ index: m.index, message: 'mintRetrieveToken via require' })));
+  if (MINT_HOMES.includes(rel)) {
+    out.push(...regexMatches(MINT_RENAME_RE, text).map((m) => ({ index: m.index, message: 'mintRetrieveToken renamed' })));
+    const body = blankOut(text, IMPORT_FROM_RE, (statement) => !/^import\s/.test(statement));
+    out.push(...regexMatches(MINT_VALUE_ALIAS_RE, body).map((m) => ({ index: m.index, message: 'mintRetrieveToken used as a value' })));
+  }
+  return out;
+}
 
 export const RULES = [
   {
@@ -817,20 +863,10 @@ export const RULES = [
   },
   {
     id: 'retrieve-token-mint',
-    description: `mintRetrieveToken used outside src/lib/rag/tenant/ and ${PYTHON_RUNTIME_CLIENT} (D-18)`,
-    appliesTo: (rel) => outsideTenant(rel) && rel !== PYTHON_RUNTIME_CLIENT,
-    find: (text, rel) => {
-      const tokenModule = (spec) => RETRIEVE_TOKEN_SPEC_RE.test(specBase(resolveSpec(rel, spec) ?? spec));
-      const out = importMatches(text, ({ spec, clause, kind }) => {
-        if (kind === 'call' && tokenModule(spec)) return `dynamic import of ${spec}`;
-        if (kind !== 'from') return null;
-        if (clauseNames(clause).includes('mintRetrieveToken')) return `mintRetrieveToken from ${spec}`;
-        if (/\*/.test(clause) && tokenModule(spec)) return `namespace import of ${spec}`;
-        return null;
-      });
-      out.push(...regexMatches(RETRIEVE_TOKEN_REQUIRE_RE, text).map((m) => ({ index: m.index, message: 'mintRetrieveToken via require' })));
-      return out;
-    },
+    description: `the retrieve token module imported, re-exported or its minter aliased outside ${PYTHON_RUNTIME_CLIENT} (D-18)`,
+    appliesTo: everywhere,
+    enforcedOnAllowlisted: notUnder(RETRIEVE_TOKEN_MINT_EXEMPT_ALLOWLISTED),
+    find: findRetrieveTokenMint,
   },
   {
     id: 'retrieve-token-secret',

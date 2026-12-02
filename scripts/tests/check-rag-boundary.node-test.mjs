@@ -1152,15 +1152,92 @@ test('retrieve-token-mint: import, re-export, namespace, require and dynamic imp
   ]);
 });
 
-test('retrieve-token-mint: the client module and src/lib/rag/tenant/ may mint; other bindings of the token module pass', () => {
-  const code = "import { mintRetrieveToken } from '@/lib/rag/tenant/retrieve-token';\n";
+test('retrieve-token-mint: only the client module imports the minter; type-only imports of the token module pass anywhere', () => {
+  const code = "import { mintRetrieveToken } from '@/lib/rag/tenant/retrieve-token';\nconst r = mintRetrieveToken({ scope, profile, payload, secret });\n";
   assert.deepEqual(onlyRule({ [PY_CLIENT]: code }, 'retrieve-token-mint'), []);
-  assert.deepEqual(onlyRule({ 'src/lib/rag/tenant/y.ts': "import { mintRetrieveToken } from './retrieve-token';\n" }, 'retrieve-token-mint'), []);
   assert.deepEqual(
-    onlyRule({ 'src/lib/rag/context/x.ts': "import type { RetrieveTokenClaims } from '../tenant/retrieve-token';\n" }, 'retrieve-token-mint'),
+    onlyRule({ [PY_CLIENT]: "import { mintRetrieveToken, type MintRetrieveTokenResult } from '../tenant/retrieve-token';\n" }, 'retrieve-token-mint'),
     [],
   );
-  assert.deepEqual(onlyRule({ 'tests/rag/tenant/a.test.ts': code }, 'retrieve-token-mint'), []);
+  assert.deepEqual(
+    onlyRule(
+      {
+        'src/lib/rag/context/x.ts': "import type { RetrieveTokenClaims } from '../tenant/retrieve-token';\n",
+        'src/lib/rag/tenant/x.ts': "import type { RetrieveTokenReason } from './retrieve-token';\nimport { type RetrieveTokenProfile } from './retrieve-token';\n",
+        'src/lib/rag/v2/types.ts': "export type { RetrieveTokenReason } from '../tenant/retrieve-token';\n",
+      },
+      'retrieve-token-mint',
+    ),
+    [],
+  );
+  assert.deepEqual(onlyRule({ 'tests/rag/tenant/a.test.ts': code, 'scripts/tests/fixture.mjs': code }, 'retrieve-token-mint'), []);
+});
+
+test('retrieve-token-mint (stage-2 WR-03): a wrapper or re-export inside src/lib/rag/tenant/ is a second minter and is flagged', () => {
+  const files = {
+    'src/lib/rag/tenant/helper.ts':
+      "import { mintRetrieveToken } from './retrieve-token';\nexport const signForRetrieve = mintRetrieveToken;\nexport * from './retrieve-token';\n",
+    'src/lib/rag/tenant/alias.ts': "export { mintRetrieveToken as signForRetrieve } from './retrieve-token';\n",
+    'src/lib/rag/tenant/star.ts': "export * as token from './retrieve-token.ts';\n",
+    'src/lib/rag/tenant/ns.ts': "import * as token from './retrieve-token';\nexport const sign = token.mintRetrieveToken;\n",
+    'src/lib/rag/tenant/dyn.ts': "export const load = () => import('./retrieve-token');\n",
+    'src/lib/rag/tenant/req.ts': "const token = require('./retrieve-token');\nmodule.exports = token;\n",
+    'src/lib/rag/v2/foo.ts': "import * as t from '../tenant/helper';\nimport { signForRetrieve } from '../tenant/helper';\n",
+    'src/lib/rag/v2/barrel.ts': "import { mintRetrieveToken } from '../tenant';\n",
+  };
+  assert.deepEqual(onlyRule(files, 'retrieve-token-mint'), [
+    'src/lib/rag/tenant/alias.ts:retrieve-token-mint',
+    'src/lib/rag/tenant/dyn.ts:retrieve-token-mint',
+    'src/lib/rag/tenant/helper.ts:retrieve-token-mint',
+    'src/lib/rag/tenant/helper.ts:retrieve-token-mint',
+    'src/lib/rag/tenant/ns.ts:retrieve-token-mint',
+    'src/lib/rag/tenant/req.ts:retrieve-token-mint',
+    'src/lib/rag/tenant/star.ts:retrieve-token-mint',
+    'src/lib/rag/v2/barrel.ts:retrieve-token-mint',
+  ]);
+});
+
+test('retrieve-token-mint (stage-2 WR-03): eval/harness/ and scripts/rag/reprocess-documents.js are covered despite the allow-list', () => {
+  const files = {
+    'eval/harness/mint.mts': "import { mintRetrieveToken } from '../../src/lib/rag/tenant/retrieve-token';\n",
+    'eval/harness/ns.mts': "import * as rt from '@/lib/rag/tenant/retrieve-token';\n",
+    'eval/harness/dyn.mts': "const rt = await import('../../src/lib/rag/tenant/retrieve-token.ts');\n",
+    'scripts/rag/reprocess-documents.js': "const { mintRetrieveToken } = require('../../src/lib/rag/tenant/retrieve-token');\n",
+  };
+  assert.deepEqual(onlyRule(files, 'retrieve-token-mint'), [
+    'eval/harness/dyn.mts:retrieve-token-mint',
+    'eval/harness/mint.mts:retrieve-token-mint',
+    'eval/harness/ns.mts:retrieve-token-mint',
+    'scripts/rag/reprocess-documents.js:retrieve-token-mint',
+  ]);
+});
+
+test('retrieve-token-mint (stage-2 WR-03): the token module and the client export no second name for the minter', () => {
+  const TOKEN_MODULE = 'src/lib/rag/tenant/retrieve-token.ts';
+  const own = 'export function mintRetrieveToken(input) {\n  return build(input);\n}\n';
+  const clientImport = "import { mintRetrieveToken } from '@/lib/rag/tenant/retrieve-token';\n";
+  const flagged = [
+    [TOKEN_MODULE, `${own}export const signRetrieve = mintRetrieveToken;\n`],
+    [TOKEN_MODULE, `${own}export { mintRetrieveToken as sign };\n`],
+    [TOKEN_MODULE, `${own}export default mintRetrieveToken;\n`],
+    [TOKEN_MODULE, `${own}export const minters = { mint: mintRetrieveToken };\n`],
+    [TOKEN_MODULE, `${own}export const bound = mintRetrieveToken.bind(null);\n`],
+    [PY_CLIENT, `${clientImport}export const sign = mintRetrieveToken;\n`],
+    [PY_CLIENT, "export { mintRetrieveToken } from '@/lib/rag/tenant/retrieve-token';\n"],
+    [PY_CLIENT, "export * from '@/lib/rag/tenant/retrieve-token';\n"],
+    [PY_CLIENT, "import { mintRetrieveToken as sign } from '@/lib/rag/tenant/retrieve-token';\nexport { sign };\n"],
+    [PY_CLIENT, "import * as rt from '@/lib/rag/tenant/retrieve-token';\nexport const sign = rt.mintRetrieveToken;\n"],
+    [PY_CLIENT, "const rt = await import('@/lib/rag/tenant/retrieve-token');\n"],
+    [PY_CLIENT, `${clientImport}export const make = () => mintRetrieveToken;\n`],
+  ];
+  for (const [rel, text] of flagged) {
+    assert.deepEqual(onlyRule({ [rel]: text }, 'retrieve-token-mint'), [`${rel}:retrieve-token-mint`], text);
+  }
+  const passing = [
+    [TOKEN_MODULE, `${own}export function verifyRetrieveToken(token) {\n  return check(token);\n}\n`],
+    [PY_CLIENT, `${clientImport}const minted = mintRetrieveToken({ scope, profile, payload, secret });\ntype M = typeof mintRetrieveToken;\n`],
+  ];
+  for (const [rel, text] of passing) assert.deepEqual(onlyRule({ [rel]: text }, 'retrieve-token-mint'), [], text);
 });
 
 test('retrieve-token-secret: the secret name outside its named homes is flagged, eval/harness/ included', () => {
@@ -1178,7 +1255,7 @@ test('retrieve-token-secret: the secret name outside its named homes is flagged,
   ]);
 });
 
-test('retrieve-token-secret: the token module, the client, env, config, deps, the config scripts, eval-env and tests/ pass', () => {
+test('retrieve-token-secret: the token module, the client, env, config, deps, the config scripts and tests/ pass', () => {
   const code = 'const s = process.env.RAG_RETRIEVE_TOKEN_SECRET;\n';
   const homes = [
     'src/lib/rag/tenant/retrieve-token.ts',
@@ -1190,11 +1267,18 @@ test('retrieve-token-secret: the token module, the client, env, config, deps, th
     'scripts/config-server.js',
     'scripts/check-config.mjs',
     'scripts/config-ui/rag-panels/x.js',
-    'eval/harness/eval-env.mts',
     'tests/rag/tenant/a.test.ts',
   ];
   assert.deepEqual(onlyRule(Object.fromEntries(homes.map((rel) => [rel, code])), 'retrieve-token-secret'), []);
   assert.deepEqual(onlyRule({ 'src/lib/rag/context/x.ts': 'const a = process.env.RAG_RETRIEVE_TOKEN_SECRET_FILE;\n' }, 'retrieve-token-secret'), []);
+});
+
+test('retrieve-token-secret (stage-2 WR-03): eval-env.mts is not a home; the excluded prefix plan 08-23 adds there passes', () => {
+  assert.ok(!boundary.RETRIEVE_TOKEN_SECRET_HOMES.some((h) => h.path.startsWith('eval/')));
+  assert.deepEqual(onlyRule({ 'eval/harness/eval-env.mts': 'const s = process.env.RAG_RETRIEVE_TOKEN_SECRET;\n' }, 'retrieve-token-secret'), [
+    'eval/harness/eval-env.mts:retrieve-token-secret',
+  ]);
+  assert.deepEqual(onlyRule({ 'eval/harness/eval-env.mts': "const EXCLUDED_PREFIXES = ['RAG_SIDECAR_', 'RAG_RETRIEVE_TOKEN_'];\n" }, 'retrieve-token-secret'), []);
 });
 
 test('python-retrieval-rpc: the PostgREST prefix under rag_sidecar outside the two RPC clients is flagged, raw text included', () => {
