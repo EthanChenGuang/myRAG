@@ -52,6 +52,6 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - 2026-12-02 16:58Z PENDING (06 gap): (1) dub1 probe route needs owner: private repo myrag-dub1-probe, OpenRouter key with $1 limit, Vercel project, then delete; (2) voice default RAG_QUERY_VOICE_TRANSFORMS → normalize_dates only? (3) accept planner thresholds for 06-50/06-51? (4) 06-50 start words later.
 - 2026-12-02 17:16Z DONE (owner typed start phrase): medical latency start phrase 「开始测医疗站耗时」 in session_01X342si8WZ9FZD6AyYA8wtT (~$2).
 - 2026-12-02 17:21Z OPTIONAL: update network secret x-rag-eval-secret for myrag-medical-eval.vercel.app to run part A (~$1).
-- 2026-12-02 17:22Z PENDING: 05.4 wave 15: Q1 ready|decline (orchestrator recommends decline: live medical site), Q2 OD-1 A default|D, Q3 decline, Q4 stay declined.
+- 2026-12-02 17:22Z DONE (owner typed 「1 decline；2 A default；3 decline；4 stay declined」 in 05.4 session): 05.4 wave 15: Q1 ready|decline (orchestrator recommends decline: live medical site), Q2 OD-1 A default|D, Q3 decline, Q4 stay declined.
 - 2026-12-02 19:42Z DONE (owner: 「06 修复：CR-01 选 c；同意每项 214 次」): 06 gap CR-01 choice (a keep exemption / b drop exemption / c script-based reference language, new plan; orchestrator recommends c) + ack WR-02 (214 calls per transform). Blocks 06-50.
 - 2026-12-02 19:47Z DONE (owner: 「令牌绑定整个请求体；修 gitignore」 ~20:00Z) (owner typed "approved" in executor session; 08-06-SUMMARY @ 40bf7c81). STILL PENDING: 08-07 token binding (body-hash recommended) + .gitignore one-liner.
