@@ -67,7 +67,7 @@ def cells(models=("default", "M10", "M2"), c="rules-header-dict", diffs=None, vs
         out += [CELL(m, x) for x in CUTS + EXTRA.get(c, [])]
         out += [RDG("chunk structure", m, d["chunk structure"]), RDG("header", m, d["header"])]
     if c is None:
-        return out + ["closing: not run (no candidate)"]
+        return out + ["closing on the candidate: not run (no candidate)"]
     if c != "base":
         out += [RDG("combination", m, d["combination"]) for m in models]
     out += [(vs or {}).get(m, VSD(m)) for m in models if m != "default"]
@@ -169,7 +169,7 @@ def run():
     none = task2(rule=RULE("M10", "removed", "removed", "removed", "none", "chunk structure, header, dictionary on M10"), diffs={"chunk structure": "+0.010", "leave-one-out header": "-0.004"})
     scenario("22.2-t6", "PASS", "ok one", "no lever holds on the final model: the configuration reads none and the flag names all three", c, files=f2(none), **k)
     ns = task2(t1=nosub, models=("default", "M10"), c=None)
-    scenario("22.2-t7", "PASS", "ok one", "no candidate: the simulation on two models, 'closing: not run (no candidate)', no final model and no flag", c, files=f2(ns, k13=cand("none")), **k)
+    scenario("22.2-t7", "PASS", "ok one", "no candidate: the simulation on two models, 'closing on the candidate: not run (no candidate)', no final model and no flag", c, files=f2(ns, k13=cand("none")), **k)
     v3 = task2(t1=task1(sub=subj("V3", "rules-header", "none")), c="rules-header", rule=RULE(dct="not in the subject", conf="chunk structure, header", flag="none"))
     scenario("22.2-t8", "PASS", "ok one", "the subject V3: three cells for two models, the header cut for the runner-up, no dictionary lever", c, files=f2(v3, k13=cand("V3")), **k)
     v0 = task2(t1=task1(sub=subj("V0", "base", "none")), c="base", rule=RULE("M10", "not in the subject", "not in the subject", "not in the subject", "none", "none"))
@@ -197,7 +197,7 @@ def run():
     scenario("22.2-vs", "FAIL", "does not hold: vsu == m2", "the runner-up has its cell and no line against the default model", c, files=f2(drop(task2(), "closing M2 vs default")), **k)
     scenario("22.2-loo", "FAIL", "does not hold: lhd == krh + krhd", "a leave-one-out of the header for a subject without the header", c, files=f2(v5 + [RDG("leave-one-out header", "default", "+0.030")], k13=cand("V5")), **k)
     scenario("22.2-ns1", "FAIL", "does not hold: afm == 1 - sn", "no candidate, and a final model", c, files=f2(ns + ["final model: M10"], k13=cand("none")), **k)
-    scenario("22.2-ns2", "FAIL", "does not hold: nc == sn", "a subject, and 'closing: not run (no candidate)'", c, files=f2(task2() + ["closing: not run (no candidate)"]), **k)
+    scenario("22.2-ns2", "FAIL", "does not hold: nc == sn", "a subject, and 'closing on the candidate: not run (no candidate)'", c, files=f2(task2() + ["closing on the candidate: not run (no candidate)"]), **k)
     scenario("22.2-ft1", "FAIL", "does not hold: made == ft", "the entry reads 'made' without the tuned model's screen line", c, files=f2(drop(task2(ft=FT), "screen FT")), **k)
     scenario("22.2-ft2", "FAIL", "does not hold: made <= nf", "the entry made although the leakage line reads found", c, files=f2(task2(t1=task1(leak=LEAKS(0, 2, 0)), ft=FT)), **k)
     scenario("22.2-ft3", "FAIL", "does not hold: lf <= 1 - nf", "'leakage check failed' although the leakage line reads none found", c, files=f2(task2(ft=["fine-tuned entry: not available (leakage check failed)"])), **k)
