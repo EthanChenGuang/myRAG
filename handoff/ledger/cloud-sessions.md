@@ -1322,3 +1322,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 14:00Z FT-TRAIN spend $2.08 (owner console reading in FT session). Closing checks pass. Executor writing 08.1-15 SUMMARY. Owner: delete RunPod Key 1 + api.runpod.io network secret.
 - 2026-12-02 ~14:05Z OWNER: "done" — RunPod Key 1 deleted and api.runpod.io network secret removed.
 - 2026-12-02 14:01Z 08.1-15 CLOSED: SUMMARY pushed, exec/08.1-15-v2 final 10127f20. Executor archived.
+- 2026-12-02 ~14:10Z OWNER: speed up 4-way embedder comparison. Dispatched 08.1 embedder-screen executor (plans 21+23; merge rev4 + FT line → exec/08.1-embed-screen; $0 steps now; MEMORY paid steps on owner words in that session).
