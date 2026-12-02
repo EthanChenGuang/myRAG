@@ -50,3 +50,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - 2026-12-02 15:38Z DONE (owner 16:38Z: 「同意阶段 1 按混合方式做」): Phase 8 stage 1 hybrid arm confirmation (Python: RPC args, hybrid_search_chunks, leg split, RRF, dedupe; TS keeps embedding, refusal, context, plus a few inert seam lines in deps.ts/pipeline.ts). Then dispatch 08-01 executor.
 - 2026-12-02 15:39Z DONE (owner typed 「05.4-30 正式实测：run」 in 05.4 session): 05.4-30 run|decline (one-way judged L2 live run, ~$3-11). Orchestrator recommends run.
 - 2026-12-02 16:58Z PENDING (06 gap): (1) dub1 probe route needs owner: private repo myrag-dub1-probe, OpenRouter key with $1 limit, Vercel project, then delete; (2) voice default RAG_QUERY_VOICE_TRANSFORMS → normalize_dates only? (3) accept planner thresholds for 06-50/06-51? (4) 06-50 start words later.
+- 2026-12-02 17:16Z PENDING: medical latency start phrase 「开始测医疗站耗时」 in session_01X342si8WZ9FZD6AyYA8wtT (~$2).
