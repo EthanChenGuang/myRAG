@@ -8,6 +8,7 @@ import { getRagDeps, resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/
 import { runRetrieval } from '@/lib/rag';
 import { mintScope } from '@/lib/rag/tenant/scope';
 import type { Profile } from '@/lib/rag/types';
+import type { RpcClient } from '@/lib/rag/backend/supabase-rpc';
 import {
   assertStage1Supported,
   PYTHON_CORE_UNSUPPORTED_CODES,
@@ -20,7 +21,9 @@ import {
   type RetrievalCoreReply,
   type RetrievalCoreRequest,
 } from '@/lib/rag/v2/python-core';
-import type { SearchStagesInput } from '@/lib/rag/v2/stages/search';
+import { runSearchStages, type SearchStagesInput } from '@/lib/rag/v2/stages/search';
+import { createTraceCollector } from '@/lib/rag/trace/collector';
+import type { StageRecord } from '@/lib/rag/types';
 import { resetV2StartupForTests, verifyV2Startup } from '@/lib/rag/v2/startup';
 import { fakeEmbedder, fakeRpcClient, installDeps, uninstallDeps, type FakeRpcCall } from '../helpers/pipeline-fakes';
 
@@ -113,6 +116,8 @@ const HYBRID_ROWS = [
 ];
 
 let rpcCalls: FakeRpcCall[] = [];
+// The argument bodies of every rpc call, recorded beside the fake (FakeRpcCall keeps the function name and the signal only).
+let rpcArgs: Array<{ fn: string; args: Record<string, unknown> }> = [];
 let delegateCalls: RetrievalCoreRequest[] = [];
 
 const fakeDelegate: RetrievalCoreDelegate = async (request) => {
@@ -124,15 +129,25 @@ function install(): void {
   resetActiveChunkingProfilesForTests();
   const rpc = fakeRpcClient({ rows: HYBRID_ROWS as never });
   rpcCalls = rpc.calls;
+  rpcArgs = [];
+  const recording: RpcClient = {
+    rpc(fn, args) {
+      rpcArgs.push({ fn, args: structuredClone(args) });
+      return rpc.client.rpc(fn, args);
+    },
+  };
   installDeps({
     embedder: fakeEmbedder().embedder,
-    searchRpc: rpc.client,
+    searchRpc: recording,
     ragEnv: () => ({ ...BASE_ENV }),
   });
   resetRetrievalBackendForTests();
 }
 
-async function retrieve(profile: Profile, extra: { stageOverrides?: import('@/lib/rag/types').StageOverrides } = {}) {
+async function retrieve(
+  profile: Profile,
+  extra: { stageOverrides?: import('@/lib/rag/types').StageOverrides; retrievalFilters?: import('@/lib/rag/backend/types').RetrievalFilterInput } = {},
+) {
   await verifyV2Startup();
   return runRetrieval({ scope, query: 'neutral sample question', profile, options: {}, signal: new AbortController().signal, ...extra });
 }
@@ -203,6 +218,10 @@ async function capturedInput(): Promise<SearchStagesInput> {
   return captured.inputs[0] as SearchStagesInput;
 }
 
+function freshCollector() {
+  return createTraceCollector({ profile: 'eval', tenantKey: 's:default' });
+}
+
 function withConfig(base: SearchStagesInput, env: Record<string, string>): SearchStagesInput {
   return { ...base, config: loadRagConfig({ ...BASE_ENV, ...env }) };
 }
@@ -237,8 +256,12 @@ const REFUSAL_CASES: RefusalCase[] = [
     name: 'a non-current version scope',
     build: (b) => withV2({ ...b, input: { ...b.input, retrievalFilters: { versionScope: 'all' } } }, { versionScope: true }),
   },
-  { code: 'version_scope', name: 'an ignored version scope', build: (b) => ({ ...b, input: { ...b.input, retrievalFilters: { versionScope: 'all' } } }) },
-  { code: 'version_scope', name: 'a variant with its own version scope', build: (b) => withVariant(b, { versionScope: 'all' }) },
+  {
+    code: 'version_scope',
+    name: 'a variant with its own honoured version scope',
+    build: (b) => withV2(withVariant(b, { versionScope: 'all' }), { versionScope: true }),
+  },
+  { code: 'version_scope', name: 'a variant asking for the current versions', build: (b) => withVariant(b, { versionScope: 'current' }) },
   {
     code: 'bindings',
     name: 'a planned binding leg',
@@ -364,6 +387,101 @@ describe('Python core refusals (plan 08-04, closed list)', () => {
     expect(result.status).not.toBe('error');
     expect(delegateCalls).toHaveLength(1);
     expect(delegateCalls[0]!.timeouts_ms).toEqual({ search: 4321, fuse: 1234, dedupe: 2345 });
+  });
+});
+
+// Under RAG_VERSION_SCOPE off TS ignores an asked version scope: it searches the current versions and only adds versions_ignored to
+// the search stage detail (request scope), or drops the variant's own scope. The seam must produce exactly that.
+describe('an ignored version scope is served as TS serves it (versions_ignored)', () => {
+  const IGNORED = { versionScope: 'all' } as const;
+
+  function searchRecord(stages: readonly StageRecord[]) {
+    const record = stages.find((stage) => stage.name === 'search');
+    expect(record).toBeDefined();
+    return { status: record!.status, detail: record!.detail, attributes: record!.attributes };
+  }
+
+  function hybridArgs(): Array<Record<string, unknown>> {
+    const args = rpcArgs.filter((call) => call.fn === 'hybrid_search_chunks').map((call) => call.args);
+    expect(args.length).toBeGreaterThan(0);
+    return args;
+  }
+
+  it('the request scope: same search record, same request to the core, same database arguments as the current scope', async () => {
+    const plainTs = await retrieve('eval');
+    const plainArgs = hybridArgs();
+    rpcArgs = [];
+    const ignoredTs = await retrieve('eval', { retrievalFilters: IGNORED });
+    const ignoredArgs = hybridArgs();
+    expect(plainTs.status).not.toBe('error');
+    expect(ignoredTs.status).not.toBe('error');
+    expect(ignoredArgs).toEqual(plainArgs);
+    expect(searchRecord(ignoredTs.stages).detail).toBe('versions_ignored');
+
+    setRagDepsForTests({ retrievalCore: fakeDelegate });
+    const plainPy = await retrieve('eval');
+    const ignoredPy = await retrieve('eval', { retrievalFilters: IGNORED });
+    expect(plainPy.status).not.toBe('error');
+    expect(ignoredPy.status).not.toBe('error');
+    expect(delegateCalls).toHaveLength(2);
+    expect(delegateCalls[1]).toEqual(delegateCalls[0]);
+    expect(delegateCalls[1]!.variants[0]!.version_scope).toBeNull();
+    expect(searchRecord(ignoredPy.stages)).toEqual(searchRecord(ignoredTs.stages));
+    expect(searchRecord(plainPy.stages)).toEqual(searchRecord(plainTs.stages));
+  });
+
+  it('the request scope: versions_ignored joins after a detail the core reported', async () => {
+    const base = await capturedInput();
+    const withDetail: RetrievalCoreReply = {
+      ...FIXED_REPLY,
+      stages: FIXED_REPLY.stages.map((stage) => (stage.name === 'search' ? { ...stage, detail: 'core_detail' } : stage)),
+    };
+    const ctx = { ...base, input: { ...base.input, retrievalFilters: IGNORED }, collector: freshCollector() };
+    await runPythonRetrievalCore(ctx, async () => structuredClone(withDetail));
+    expect(searchRecord(ctx.collector.stages()).detail).toBe('core_detail;versions_ignored');
+  });
+
+  it('a failed search records no versions_ignored, as TS records none on a failed search', async () => {
+    const base = await capturedInput();
+    const failed: RetrievalCoreReply = {
+      ...FIXED_REPLY,
+      fused_hits: [],
+      stages: FIXED_REPLY.stages.map((stage) => (stage.name === 'search' ? { ...stage, status: 'error', reason: 'failed' } : stage)),
+    };
+    const ctx = { ...base, input: { ...base.input, retrievalFilters: IGNORED }, collector: freshCollector() };
+    await runPythonRetrievalCore(ctx, async () => structuredClone(failed)).catch(() => undefined);
+    expect(searchRecord(ctx.collector.stages()).detail).toBeUndefined();
+  });
+
+  it("a variant's own ignored scope: dropped, as runSearchStages drops it; same search record and same request as without it", async () => {
+    const base = await capturedInput();
+    const scoped = withVariant(base, { versionScope: 'all' });
+    expect(refusalCode(() => assertStage1Supported(scoped))).toBeNull();
+
+    const tsPlain = { ...base, collector: freshCollector() };
+    const tsScoped = { ...scoped, collector: freshCollector() };
+    rpcArgs = [];
+    await runSearchStages(tsPlain);
+    const plainArgs = hybridArgs();
+    rpcArgs = [];
+    await runSearchStages(tsScoped);
+    expect(hybridArgs()).toEqual(plainArgs);
+
+    const pyPlain = { ...base, collector: freshCollector() };
+    const pyScoped = { ...scoped, collector: freshCollector() };
+    const before = delegateCalls.length;
+    await runPythonRetrievalCore(pyPlain, fakeDelegate);
+    await runPythonRetrievalCore(pyScoped, fakeDelegate);
+    expect(delegateCalls.slice(before)).toHaveLength(2);
+    expect(delegateCalls[before + 1]).toEqual(delegateCalls[before]);
+    expect(searchRecord(pyScoped.collector.stages())).toEqual(searchRecord(tsScoped.collector.stages()));
+    expect(searchRecord(tsScoped.collector.stages()).detail).toBeUndefined();
+  });
+
+  it('the request scope and a variant scope, both ignored, pass the refusal list', async () => {
+    const base = await capturedInput();
+    const both = withVariant({ ...base, input: { ...base.input, retrievalFilters: IGNORED } }, { versionScope: { from: '2020-01-01' } });
+    expect(refusalCode(() => assertStage1Supported(both))).toBeNull();
   });
 });
 

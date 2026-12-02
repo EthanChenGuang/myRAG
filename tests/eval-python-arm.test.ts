@@ -15,8 +15,10 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const CORPUS_DIR = path.join(REPO_ROOT, 'eval/fixtures/corpus');
 const FULL_GOLDEN_PATH = path.join(REPO_ROOT, 'eval/fixtures/golden.jsonl');
 const V2_ALL_OFF_PATH = path.join(REPO_ROOT, 'eval/config/runs/v2-all-off.json');
-// The tracer item, one zh item and one item with a document filter (plan 08-04).
-const ARM_ITEM_IDS = ['en-general-001', 'zh-general-001', 'en-selective-filter-001'] as const;
+// The tracer item, one zh item, one item with a document filter (plan 08-04) and one asking for all versions, which TS ignores
+// while RAG_VERSION_SCOPE is off (search detail versions_ignored).
+const ARM_ITEM_IDS = ['en-general-001', 'zh-general-001', 'en-selective-filter-001', 'en-general-007'] as const;
+const IGNORED_VERSIONS_ITEM_ID = 'en-general-007';
 const ROUTE_PATH = '/api/internal/rag/run';
 const TRACER_ITEM_ID = 'en-general-001';
 const TRACER_QUESTION = 'What is the refund window for annual plans?';
@@ -31,6 +33,7 @@ interface Trace {
   used_documents: unknown[];
   stage_status: Record<string, string>;
   stage_counts?: Record<string, Record<string, number>>;
+  retrieval_strategy: string;
 }
 
 function tracerRequest(prepared: InProcessEval): NextRequest {
@@ -234,6 +237,12 @@ describe('Python retrieval core arm (stage 1 tracer)', () => {
     for (const call of rpcCalls) expect(call.args).toBeTypeOf('object');
     expect(firstCallDifference(ts.calls, py.calls)).toBeNull();
     expect(py.trace.candidates).toEqual(ts.trace.candidates);
+    expect(py.trace.kept).toEqual(ts.trace.kept);
+    expect(py.trace.refused).toEqual(ts.trace.refused);
+    expect(py.trace.retrieval_strategy).toEqual(ts.trace.retrieval_strategy);
+    expect(without(py.trace.stage_status, PYTHON_RUNTIME)).toEqual(ts.trace.stage_status);
+    expect(without(py.trace.stage_counts, PYTHON_RUNTIME)).toEqual(ts.trace.stage_counts ?? {});
+    if (itemId === IGNORED_VERSIONS_ITEM_ID) expect(ts.trace.retrieval_strategy).toBe('versions_ignored');
     expect(session.edge.errors).toHaveLength(0);
   });
 });
@@ -277,9 +286,9 @@ describe('the --python-retrieval arm of runEval (plan 08-04)', () => {
     });
     expect(result.edgeErrors).toBe(0);
     const accounting = JSON.parse(fs.readFileSync(path.join(outDir, 'python-retrieval.json'), 'utf8'));
-    expect(accounting).toEqual({ worker_calls: 3, python_traces: 3, search_without_python: 0 });
+    expect(accounting).toEqual({ worker_calls: 4, python_traces: 4, search_without_python: 0 });
     const traces = readTraces(result.tracesPath);
-    expect(traces).toHaveLength(3);
+    expect(traces).toHaveLength(4);
     for (const trace of traces) expect(trace.stage_status[PYTHON_RUNTIME]).toBe('ok');
   });
 
@@ -309,7 +318,7 @@ describe('the --python-retrieval arm of runEval (plan 08-04)', () => {
         }),
       ).rejects.toThrow(/python retrieval accounting mismatch: the Python worker served no call/);
       const accounting = JSON.parse(fs.readFileSync(path.join(outDir, 'python-retrieval.json'), 'utf8'));
-      expect(accounting).toEqual({ worker_calls: 0, python_traces: 0, search_without_python: 3 });
+      expect(accounting).toEqual({ worker_calls: 0, python_traces: 0, search_without_python: 4 });
     } finally {
       await session.close();
     }

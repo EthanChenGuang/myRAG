@@ -14,7 +14,7 @@ import { requestChunkingOverride } from './overrides';
 import { variantSearchRequest } from './port';
 import { getV2StartupVerdict } from './startup';
 import { hasBindingWork } from './stages/binding-legs';
-import { backendAttributes, lexicalScoringArg, type SearchStagesInput, type SearchStagesOutput } from './stages/search';
+import { backendAttributes, lexicalScoringArg, VERSIONS_IGNORED, type SearchStagesInput, type SearchStagesOutput } from './stages/search';
 import { hasTranslationWork } from './translation-legs';
 
 // Phase 8 stage 1 (D-31): the eval-only hand-off of the search, fuse and dedupe stages to the Python retrieval core. TS keeps
@@ -201,8 +201,23 @@ export class PythonCoreReplyError extends Error {
 export const PYTHON_RUNTIME_STAGE = 'python_runtime';
 const CORE_STAGE_NAMES = ['search', 'fuse', 'dedupe'] as const;
 
+function variantScopeIgnored(ctx: SearchStagesInput, variant: QueryVariant): boolean {
+  return variant.versionScope !== undefined && effectiveVersionScope(ctx.config, ctx.profile, variant.versionScope, ctx.input.channel).ignored;
+}
+
+/** As runSearchStages reads them: a variant's own version scope that TS ignores (P-35) is dropped. */
 function requestVariants(ctx: SearchStagesInput): QueryVariant[] {
-  return ctx.variants ?? [{ text: ctx.input.query, language: null, kind: 'original' }];
+  return (ctx.variants ?? [{ text: ctx.input.query, language: null, kind: 'original' as const }]).map((variant) => {
+    if (!variantScopeIgnored(ctx, variant)) return variant;
+    const { versionScope: _ignored, ...rest } = variant;
+    return rest;
+  });
+}
+
+/** TS adds versions_ignored to the detail of a search that ran (ok or degraded), never to a failed one. */
+function searchDetail(stage: RetrievalCoreStage, versionsIgnored: boolean): string | undefined {
+  if (stage.name !== 'search' || !versionsIgnored || (stage.status !== 'ok' && stage.status !== 'degraded')) return stage.detail;
+  return [stage.detail, VERSIONS_IGNORED].filter((part): part is string => part !== undefined && part.length > 0).join(';');
 }
 
 function refuse(code: PythonCoreUnsupportedCode): never {
@@ -223,7 +238,9 @@ export function assertStage1Supported(ctx: SearchStagesInput): void {
   if (variant.kind !== 'original') refuse('variant_kind');
   if (variant.filters !== undefined && variant.filterApplied === true) refuse('variant_filters');
   const versions = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel);
-  if (versions.scope !== 'current' || versions.ignored || variant.versionScope !== undefined) refuse('version_scope');
+  // An ignored ask (RAG_VERSION_SCOPE off) reads the current versions and only adds versions_ignored; requestVariants drops an
+  // ignored variant scope. A scope TS honours reads superseded versions, which stage 1 does not perform.
+  if (versions.scope !== 'current' || variant.versionScope !== undefined) refuse('version_scope');
   if (ctx.bindings && hasBindingWork(ctx.bindings.plan)) refuse('bindings');
   if (ctx.searchDelegate !== undefined) refuse('search_delegate');
   if (hasTranslationWork(ctx.translations)) refuse('translations');
@@ -371,6 +388,7 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
   const chunkingOverride = requestChunkingOverride(profile, stageOverrides?.retrievalOverrides, ctx.rolloutChunkingOverride);
   const verdict = getV2StartupVerdict();
   const lexicalEnabled = config.v2.lexicalSearch && verdict.icuAvailable;
+  const versionsIgnored = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel).ignored;
 
   const wireVariants = variants.map((variant, index) =>
     wireVariant(
@@ -422,6 +440,7 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
   for (const stage of reply.stages) {
     pythonStagesMs += Math.max(0, stage.ended_ms - stage.started_ms);
     const counts = stage.counts ? sanitizeStageCounts(stage.counts) : undefined;
+    const detail = searchDetail(stage, versionsIgnored);
     collector.record({
       name: stage.name,
       status: stage.status,
@@ -432,7 +451,7 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
       candidatesOut: stage.candidates_out,
       ...(counts !== undefined ? { counts } : {}),
       ...(stage.name === 'search' ? { attributes: backendAttributes(resolved.selection()) } : {}),
-      ...(stage.detail !== undefined ? { detail: stage.detail } : {}),
+      ...(detail !== undefined ? { detail } : {}),
     });
   }
   collector.record({
