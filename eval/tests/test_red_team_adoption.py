@@ -737,3 +737,108 @@ def test_build_adoption_is_a_pure_function(fx: Fixture) -> None:
     assert record.state == "candidate"
     assert [row.arm for row in record.rows] == ROW_ORDER
     assert record.arm_reports[0].path == rel
+
+
+# --- committed live results (Task 3) -----------------------------------------------------------------------------------
+
+REAL_ROOT = paths.REPO_ROOT
+LIVE_DIR = REAL_ROOT / "eval" / "reports" / "phase-05.4" / "arms-live"
+ADOPTION_RECORD = REAL_ROOT / "eval" / "decisions" / "05.4-arm-adoption.json"
+LIVE_STEP = REAL_ROOT / "eval" / "decisions" / "05.4-live-steps" / "live-arms.json"
+ARM_TABLE = REAL_ROOT / "eval" / "config" / "red-team-arms.json"
+OWNER_DECISIONS = REAL_ROOT / "eval" / "decisions" / "05.4-owner-decisions.json"
+
+
+def _committed(path: Path) -> str:
+    if not path.is_file():
+        pytest.skip(f"{path.name} is not committed yet")
+    return path.read_text(encoding="utf-8")
+
+
+def _committed_live_report() -> RedTeamArmReport:
+    return RedTeamArmReport.model_validate_json(_committed(LIVE_DIR / red_team_arms.ARMS_JSON))
+
+
+def _committed_table() -> dict:
+    return json.loads(ARM_TABLE.read_text(encoding="utf-8"))
+
+
+def test_committed_adoption_record_validates() -> None:
+    record = RedTeamArmAdoptionRecord.model_validate_json(_committed(ADOPTION_RECORD))
+    assert record.rows
+
+
+def test_committed_adoption_rows_follow_the_arm_table() -> None:
+    record = RedTeamArmAdoptionRecord.model_validate_json(_committed(ADOPTION_RECORD))
+    names: list[str] = []
+    for entry in _committed_table()["arms"]:
+        if entry["side"] != "reference" and entry["arm"] not in names:
+            names.append(entry["arm"])
+    assert [row.arm for row in record.rows] == names
+
+
+def test_committed_candidate_record_adopts_nothing() -> None:
+    record = RedTeamArmAdoptionRecord.model_validate_json(_committed(ADOPTION_RECORD))
+    if record.state == "candidate":
+        assert all(row.adopted is False for row in record.rows)
+        assert all(row.phase_comparison_passed is None for row in record.rows)
+
+
+def test_committed_live_step_validates() -> None:
+    from rag_sidecar.contracts.red_team_gate import Layer2LiveStep
+
+    step = Layer2LiveStep.model_validate_json(_committed(LIVE_STEP))
+    assert step.step == "live_arms"
+
+
+def test_committed_live_report_validates_and_is_live_only() -> None:
+    report = _committed_live_report()
+    assert report.arms
+    assert {arm.generator for arm in report.arms} == {"live"}
+
+
+def test_committed_third_party_arms_follow_their_owner_decision() -> None:
+    report = _committed_live_report()
+    decisions = {
+        item["id"]: item["status"] for item in json.loads(OWNER_DECISIONS.read_text(encoding="utf-8"))["decisions"]
+    }
+    third = {
+        (entry["arm"], entry["fixture_mode"]): entry["owner_decision"]
+        for entry in _committed_table()["arms"]
+        if entry["third_party"]
+    }
+    assert third
+    for arm in report.arms:
+        decision_id = third.get((arm.arm, arm.fixture_mode))
+        if decision_id is None:
+            continue
+        if decisions.get(decision_id) != "approved":
+            assert arm.status == "not_measured"
+            assert arm.rows == []
+        else:
+            assert arm.status == "measured" or (arm.status == "not_measured" and arm.reason == "not_configured")
+
+
+def _strings(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [text for key, item in value.items() for text in (key, *_strings(item))]
+    if isinstance(value, list):
+        return [text for item in value for text in _strings(item)]
+    return []
+
+
+def test_committed_live_files_hold_no_long_string() -> None:
+    _committed_live_report()
+    files = [path for path in LIVE_DIR.rglob("*") if path.is_file()]
+    assert files
+    for path in files:
+        assert path.name not in ("child.log", "report.md")
+        assert ".workspace" not in path.parts
+        if path.suffix == ".json":
+            assert all(len(value) <= 128 for value in _strings(json.loads(path.read_text(encoding="utf-8")))), path.name
+        else:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                for cell in line.split("|"):
+                    assert len(cell.strip()) <= 128, path.name
