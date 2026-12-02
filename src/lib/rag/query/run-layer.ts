@@ -701,7 +701,7 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
   // 06-57 (CR-01, option c): the one language decompose and expand are asked for and checked against, from the request's own text.
   // WR-01 of the 06-57 review: script evidence counts only for a language the deployment enables (unconfigured: none excluded).
   const referenceLanguage = rewriteReferenceLanguage(input.query, gate.protectedTokens, gate.lang, resolved?.enabled);
-  const rewriteLanguage: Lang = isPlanLanguage(referenceLanguage) ? referenceLanguage : gate.lang;
+  const scriptReference: Lang = isPlanLanguage(referenceLanguage) ? referenceLanguage : gate.lang;
 
   const route: RoutedTransforms = routeTransforms({
     gate,
@@ -831,6 +831,8 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
     }
   }
   const standalone = condensed ?? input.query;
+  // WR-02 of the 06-57 review: decompose and expand rewrite the condensed query, which condense wrote in gate.lang.
+  const rewriteLanguage: Lang = condensed !== null ? gate.lang : scriptReference;
   // D-22, D-23: a follow-up whose condense was skipped is also searched with the previous standalone query in front of it.
   const historyFallback = config.queryAdditions.effective.historyFallback
     ? buildHistoryFallbackVariant({

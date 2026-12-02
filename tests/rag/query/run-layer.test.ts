@@ -351,16 +351,35 @@ describe('runQueryLayer: router, parallel group and native transforms', () => {
     expect(new Set((out.plan?.variants ?? []).filter((variant) => variant.kind !== 'translated').map((variant) => variant.language))).toEqual(new Set(['en']));
   });
 
-  it('06-57: a follow-up condensed into another language keeps the reference of the original request text', async () => {
+  it('06-57 WR-02: on a condensed turn decompose rewrites the condensed query in gate.lang, prompt and guard alike', async () => {
     const standalone = 'What is the battery of Unit Heron and Unit Ibex in Zone Arden?';
+    const questions = ['What is the battery of Unit Heron in Zone Arden?', 'What is the battery of Unit Ibex in Zone Arden?'];
     const { prompts } = install([
       { transform: 'condense', query: MIXED_FOLLOW_UP, output: { standalone, unchanged: false, language: null } },
-      { transform: 'decompose', query: standalone, output: { questions: ['What is the battery of Unit Heron in Zone Arden?', 'What is the battery of Unit Ibex in Zone Arden?'] } },
+      { transform: 'decompose', query: standalone, output: { questions } },
     ]);
     const { out, stage } = await run(MIXED_FOLLOW_UP, { history: HISTORY, previousTurnLanguage: 'en' });
 
-    expect(prompts.find((entry) => entry.transform === 'decompose')?.prompt).toContain(outputLine('zh'));
+    expect(out.plan?.gate.lang).toBe('en');
+    expect(out.plan?.standalone).toBe(standalone);
+    const prompt = (transform: string) => prompts.find((entry) => entry.transform === transform)?.prompt ?? '';
+    expect(prompts.find((entry) => entry.transform === 'condense')?.prompt).toContain(outputLine('en'));
+    expect(prompt('decompose')).toContain(outputLine('en'));
+    expect(prompt('decompose')).not.toContain(outputLine('zh'));
     expect(stage('decompose')?.status).toBe('ok');
+    expect(stage('decompose')?.counts).toBeUndefined();
+    expect(out.plan?.sub_questions).toEqual(questions);
+  });
+
+  it('06-57 WR-02: on the same follow-up with condense passing through, decompose keeps the reference of the request text', async () => {
+    const { prompts } = install([
+      { transform: 'condense', query: MIXED_FOLLOW_UP, output: { standalone: MIXED_FOLLOW_UP, unchanged: true, language: null } },
+      { transform: 'decompose', query: MIXED_FOLLOW_UP, output: { questions: ['What is the battery of Unit Heron in Zone Arden?', 'What is the battery of Unit Ibex in Zone Arden?'] } },
+    ]);
+    const { out, stage } = await run(MIXED_FOLLOW_UP, { history: HISTORY, previousTurnLanguage: 'en' });
+
+    expect(out.plan?.standalone).toBe(MIXED_FOLLOW_UP);
+    expect(prompts.find((entry) => entry.transform === 'decompose')?.prompt).toContain(outputLine('zh'));
     expect(stage('decompose')?.counts).toEqual({ language_dropped: 2 });
     expect(out.plan?.sub_questions ?? []).toEqual([]);
   });
