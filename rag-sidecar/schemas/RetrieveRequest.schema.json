@@ -1,6 +1,6 @@
 {
   "additionalProperties": false,
-  "description": "The /v1/retrieve body: the signed token and the search payload as one JSON string, hashed byte for byte into the token's bh.",
+  "description": "The retrieve endpoint's body: the signed token and the search payload as one JSON string, hashed byte for byte into the token's bh.",
   "properties": {
     "contract_version": {
       "const": 1,

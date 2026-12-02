@@ -205,7 +205,7 @@ class RetrieveSearchPayload(_Contract):
 
 
 class RetrieveRequest(_Contract):
-    """The /v1/retrieve body: the signed token and the search payload as one JSON string, hashed byte for byte into the token's bh."""
+    """The retrieve endpoint's body: the signed token and the search payload as one JSON string, hashed byte for byte into the token's bh."""
 
     contract_version: ContractVersion
     token: Annotated[str, Field(min_length=1, max_length=MAX_TOKEN_LENGTH)]
