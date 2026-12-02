@@ -1,4 +1,4 @@
-"""Stage 5b: every <automated> command of plans 08.1-01..10, 08.1-21 and 08.1-22, read from the plan files, against truthful and false records.
+"""Stage 5b: every <automated> command of plans 08.1-01..10 and 08.1-21..23, read from the plan files, against truthful and false records.
 
     cd <phase directory>/plan-tests/s5b && python3 run_all.py [-v] [-j<N>] [<scenario id prefix>...]
 
@@ -32,7 +32,7 @@ if REAL in lib.WORK.parents or lib.WORK == REAL:
 GATES = subprocess.run(["git", "-C", str(REAL), "log", "-1", "--format=%H", "--", lib.P + "/08.1-GATES.md", lib.P + "/configs"], capture_output=True, text=True, check=True).stdout.strip()
 STAMP = "# [HEAD=absent EXPECT==present @%s]" % GATES[:8]
 problems = []
-PLANS = list(range(1, 11)) + [21, 22]  # plan 08.1-21 holds the task that moved out of plan 08.1-08 (gates amendment paragraph 20); plan 08.1-22 is the in-memory closing (paragraph 29)
+PLANS = list(range(1, 11)) + [21, 22, 23]  # plan 08.1-21 holds the task that moved out of plan 08.1-08 (gates amendment paragraph 20); plan 08.1-22 is the in-memory closing and plan 08.1-23 the embedder screen (paragraph 29)
 WORKER = int(os.environ.get("S5B_PLAN", "0"))  # set by the parent for a worker process: the one plan it runs
 
 # 0. the scratch repositories
@@ -163,6 +163,6 @@ for n in PLANS:
 print()
 for n, (made, good) in counts.items():
     print("plan %02d: %3d scenarios, %3d as expected" % (n, made, good))
-print("commands in the twelve plan files (08.1-01 to 08.1-10, 08.1-21 and 08.1-22): %d (%d read records through check_record.sh; %d run validate_configs.py)" % (total, annotated, total - annotated))
+print("commands in the thirteen plan files (08.1-01 to 08.1-10 and 08.1-21 to 08.1-23): %d (%d read records through check_record.sh; %d run validate_configs.py)" % (total, annotated, total - annotated))
 print("problems: %d%s" % (len(problems), "".join("\n  - " + p for p in problems)))
 sys.exit(1 if lib.finish() or problems else 0)

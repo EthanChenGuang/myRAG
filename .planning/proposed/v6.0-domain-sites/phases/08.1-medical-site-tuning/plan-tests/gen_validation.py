@@ -41,7 +41,7 @@ def summary(commands):
 
 
 rows, total = [], 0
-for n in range(1, 23):  # plans 08.1-01 to 08.1-22 (plan 08.1-22 since gates amendment paragraph 29)
+for n in range(1, 24):  # plans 08.1-01 to 08.1-22 (plan 08.1-22 since gates amendment paragraph 29)
     text = (PD / ("08.1-%02d-PLAN.md" % n)).read_text(encoding="utf-8")
     wave = re.search(r"^wave: (\d+)", text, re.M).group(1)
     reqs = re.search(r"^requirements: \[(.*?)\]", text, re.M).group(1)
