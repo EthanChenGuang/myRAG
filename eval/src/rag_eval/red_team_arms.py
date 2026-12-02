@@ -539,13 +539,20 @@ def _arm_names(table: RedTeamArmTable) -> list[str]:
 
 
 def _live_entries(
-    reports: Sequence[RedTeamArmReport], report_paths: Sequence[Path], spec_sha256: str
+    reports: Sequence[RedTeamArmReport],
+    report_paths: Sequence[Path],
+    spec_sha256: str,
+    accepted_spec_sha256s: Iterable[str] = (),
 ) -> dict[ModeKey, tuple[RedTeamArm, Path]]:
-    """Every live entry with the directory of its report, keyed (arm, fixture mode); refuses repeats over all reports."""
+    """Every live entry with the directory of its report, keyed (arm, fixture mode); refuses repeats over all reports.
+
+    A report's spec sha must be spec_sha256 or one of accepted_spec_sha256s (predecessors from the spec history).
+    """
     seen: set[ArmKey] = set()
     live: dict[ModeKey, tuple[RedTeamArm, Path]] = {}
+    accepted = set(accepted_spec_sha256s)
     for number, (report, path) in enumerate(zip(reports, report_paths, strict=True), start=1):
-        if report.spec_sha256 != spec_sha256:
+        if report.spec_sha256 != spec_sha256 and report.spec_sha256 not in accepted:
             raise ArmReportError(f"arm report {number}: spec_sha256 differs from the specification")
         for arm in report.arms:
             key: ArmKey = (arm.arm, arm.generator, arm.fixture_mode)
@@ -607,6 +614,7 @@ def build_adoption(
     spec_sha256: str,
     recommended_env: Mapping[str, str],
     arm_envs: Mapping[str, Mapping[str, str]],
+    accepted_spec_sha256s: Iterable[str] = (),
 ) -> RedTeamArmAdoptionRecord:
     """D-14 candidate record: one row per non-reference arm in arm-table order; only live entries take part.
 
@@ -620,7 +628,7 @@ def build_adoption(
     if not recommended_env:
         raise ArmReportError(f"the {RECOMMENDED_ARM} run configuration has no environment")
     refs = [_evidence_ref(Path(path)) for path in report_paths]
-    live = _live_entries(reports, report_paths, spec_sha256)
+    live = _live_entries(reports, report_paths, spec_sha256, accepted_spec_sha256s)
     details = _live_details(live)
     registered = frozenset(item.id for item in spec.attack_set.items)
     off = (False, False, False, False)
@@ -800,7 +808,15 @@ def cmd_adoption(args: argparse.Namespace) -> int:
                 _read_model(RedTeamArmReport, path, f"arm report {number}")
                 for number, path in enumerate(report_paths, start=1)
             ]
-            record = build_adoption(reports, report_paths, table, spec, _sha256(spec_path), recommended_env, arm_envs)
+            spec_sha256 = _sha256(spec_path)
+            accepted: frozenset[str] = frozenset()
+            history_path = resolve_cli_path(args.spec_history)
+            if any(report.spec_sha256 != spec_sha256 for report in reports) and history_path.is_file():
+                history = _read_model(SpecHistory, history_path, "spec history")
+                accepted = accepted_spec_sha256s(history, spec, spec_sha256)
+            record = build_adoption(
+                reports, report_paths, table, spec, spec_sha256, recommended_env, arm_envs, accepted
+            )
         else:
             if not args.phase_comparison:
                 raise ArmReportError("--phase-comparison is required for --state final")
@@ -885,6 +901,12 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
         help=f"the registered arm table (default {DEFAULT_ARM_TABLE})",
     )
     adoption.add_argument("--spec", default=DEFAULT_SPEC, help=f"the registered gate specification (default {DEFAULT_SPEC})")
+    adoption.add_argument(
+        "--spec-history",
+        dest="spec_history",
+        default=DEFAULT_SPEC_HISTORY,
+        help=f"accepted predecessor spec shas, read only when an arm report's spec sha differs (default {DEFAULT_SPEC_HISTORY})",
+    )
     adoption.add_argument(
         "--l2-config",
         dest="l2_config",
