@@ -1,0 +1,27 @@
+# Orchestrator handover (living document)
+
+Updated: 2026-12-02 20:35Z by orchestrator session_01X342shLsAZx6PYph2vA7hc.
+Owner asked to keep this ready for a move to another Claude account (no hurry).
+
+## How to resume
+1. Read `handoff/standing-rules.md` (owner rules, verbatim) and `.claude/skills/gsd-orchestrator` on main.
+2. Read `handoff/ledger/owner-queue.md` (PENDING lines) and the tail of `handoff/ledger/cloud-sessions.md`.
+3. For each phase below, read its CONTEXT.md / latest SUMMARY.md / GATES on the listed branch, then `/gsd-resume-work`.
+4. Re-create environment network secrets (OpenRouter, Voyage, Supabase access, RunPod if needed) via the secure credential form; never in chat.
+5. Old-account cloud sessions cannot be messaged from a new account: any work still running there must finish or be re-dispatched from the branch state.
+
+## Work in flight (branch · head · next step)
+| Area | Branch | Head | State / next |
+|---|---|---|---|
+| 08.1 embedder screen (plans 21+23) | exec/08.1-embed-screen | 8cda8706+ | ¶36 relative latency limit in force; step 11 + step 8 after FT vectors (~22:00Z); final 5-model table |
+| 08.1 medical re-import 35 files | exec/medical-reimport-35 | (session) | 1022 applied on medical; Large since 19:53Z, hard stop ~00:23Z back to Micro |
+| Phase 8 Python retrieval | exec/08-python-retrieval | 40bf7c81 | stage 1 approved; stage 2 (08-08/10 → 08-09 → 08-11 STOP) running; 08-07 = body-hash; gitignore fix |
+| 05.4 injection defense L2 | exec/05.4 | 9be5df7b+ | plan 30 PASSED; 31 declined, 32 running; 33 adapter next; 34 needs spend approval |
+| 06 gap after 06-46 | exec/06-gap-46 (+ plan/06-gap-46b) | f3ed3e0c / 281565a7 | 06-57 executing; planner adding G3 metric switch (A-19) + zh-digit resolver plan (A-20); then 06-50 start words |
+| 06-46 measurement | exec/06-46 | d6d7c467 | done, SUMMARY only, not merged |
+| Medical latency | ops/medical-latency | 237094c4 | closed (report only, not GSD) |
+
+main = 7417cc15 (train 62). Unmerged branches above need a merge train (CI green, merge commit) before STATE.md/ROADMAP.md on main are current; branches deliberately do not update STATE.md.
+
+## Owner checkpoints coming
+06-50 start `START 06-50 DECOMPOSE LIVE RUN`; 06-52 dub1 probe setup (throwaway repo, $1 key, Vercel project); 05.4-34 spend; Phase 8 08-11 stop; embedder final table → site-path confirmation plan (after Phase 9 req 5, 19); medical eval endpoint OFF after 08.1.
