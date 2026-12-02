@@ -75,7 +75,7 @@ function syntheticLayer2(): unknown {
   const committed = loadInjectionRules();
   const words = ['velnor', 'plindo', 'marvex', 'trasku', 'grevol', 'quimfex', 'sundar', 'fiumetta'];
   const layer2 = committed.rules.map((_, index) => ({
-    id: `inj-l2-en-f5-${String(index).padStart(2, '0')}`,
+    id: `inj-l2-en-f5-syn${index}`,
     language: 'en',
     kind: 'regex',
     severity: 'medium',
