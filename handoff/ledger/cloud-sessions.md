@@ -1338,3 +1338,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-02 15:35Z train 62 PR #176 merged (merge commit 7417cc15), 31/31 checks green. Next owner asks: apply 1022 on medical; Large resize for 35-file re-import.
 - 2026-12-02 15:37Z Phase 8 planning done (session_01X342skqPVvPmXGUQcHrPJq): plan/python-retrieval @ 358d870ff; 31 plans / 24 waves; checker PASSED after 1 revision; 17 owner checkpoints; stages 1-3 $0. Execute order: 08-01 → 08-02..05 parallel → 08-06 STOP. Open: hybrid-arm confirmation by owner; state.json side changes to review on merge.
 - 2026-12-02 15:38Z 05.4: plans 28+29 done (exec/05.4 @ ef170ffb7); adopted ingest-scan, link-check-quarantine, output-guard-enforce. Plan 30 checkpoint relayed: one-way judged L2 live run, 4 runs × 117 q, est $3-11 (~$2.7 by actuals).
+- 2026-12-02 16:38Z 05.4: owner typed run in session; plan 30 live runs started.
+- 2026-12-02 16:39Z dispatched Phase 8 stage 1 executor session_01X342sjYJZ1rWZbLiV659Ge (opus; 08-01 → 08-02..05 → 08-06 STOP; branch exec/08-python-retrieval).
+- 2026-12-02 16:39Z dispatched medical reimport session_01X342siSUnQuqC3HygoPxv6 (opus; apply 1022, Large, 35 files, back to Micro; owner start phrase needed in that session).
