@@ -4,17 +4,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { NextRequest } from 'next/server';
 import { MockLanguageModelV3 } from 'ai/test';
 import type { LanguageModel } from 'ai';
 import { GoldenItemSchema, type GoldenItem } from '../../src/lib/rag-eval/contracts.generated.ts';
-import { prepareInProcessEval } from '../../eval/harness/run-eval.mts';
-import { loadRunConfig } from '../../eval/harness/run-config.mts';
+import { liveQueryLlmConfigRefusal, prepareInProcessEval, runEval } from '../../eval/harness/run-eval.mts';
+import { loadRunConfig, RunConfigError } from '../../eval/harness/run-config.mts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CORPUS_DIR = path.join(REPO_ROOT, 'eval/fixtures/corpus');
 const GOLDEN_PATH = path.join(REPO_ROOT, 'eval/fixtures/golden.jsonl');
 const LAYER_ON = path.join(REPO_ROOT, 'eval/config/runs/query-layer-llamaindex.json');
+const LAYER_OFF = path.join(REPO_ROOT, 'eval/config/runs/query-layer-off.json');
+const LANGCHAIN = path.join(REPO_ROOT, 'eval/config/runs/query-layer-langchain.json');
 const STUB_KEY = 'sk-or-stub-placeholder-not-a-real-key-000000';
 const RECORD_KEYS = ['error_kind', 'input_tokens', 'model', 'outcome', 'output_tokens', 'seq', 'target_language', 'transform', 'wall_ms'];
 
@@ -139,5 +142,151 @@ describe('live query LLM in an in-process session (A-14)', () => {
       lines.map((_line, index) => index + 1),
     );
     assert.equal(fs.readFileSync(callsPath, 'utf8').includes(STUB_KEY), false, 'the key is never written');
+  });
+});
+
+function writeGolden(dir: string, ids: string[]): string {
+  const byId = new Map(golden().map((item) => [item.id, item]));
+  const file = path.join(dir, 'golden.jsonl');
+  fs.writeFileSync(file, ids.map((id) => JSON.stringify(byId.get(id))).join('\n') + '\n');
+  return file;
+}
+
+describe('runEval refusals for the live query LLM', () => {
+  const common = () => {
+    const dir = makeTmpDir();
+    return {
+      goldenPath: writeGolden(dir, ['en-general-001']),
+      corpusDir: CORPUS_DIR,
+      outDir: path.join(dir, 'out'),
+      deploymentMode: 'single-tenant' as const,
+      runConfig: loadRunConfig(LAYER_ON),
+    };
+  };
+
+  test('with CI set and no stub model it throws before the session is prepared', async () => {
+    const previous = process.env.CI;
+    process.env.CI = 'true';
+    try {
+      const options = common();
+      await assert.rejects(runEval({ ...options, liveQueryLlm: { callCap: 5 } }), /CI/);
+      assert.equal(fs.existsSync(options.outDir), false, 'nothing was written');
+    } finally {
+      if (previous === undefined) delete process.env.CI;
+      else process.env.CI = previous;
+    }
+  });
+
+  test('it is refused with --base-url, cache pairs and a retained session', async () => {
+    const model = stubQueryModel().model;
+    const live = { callCap: 5, languageModelForTests: () => model };
+    const runConfig = loadRunConfig(LAYER_ON);
+    await assert.rejects(runEval({ ...common(), runConfig: { ...runConfig, env: {} }, baseUrl: 'https://app.example.invalid', liveQueryLlm: live }), RunConfigError);
+    await assert.rejects(runEval({ ...common(), cachePairs: true, liveQueryLlm: live }), RunConfigError);
+    await assert.rejects(runEval({ ...common(), runConfig: { ...runConfig, env: {} }, retainInProcess: {} as never, liveQueryLlm: live }), RunConfigError);
+  });
+
+  test('the effective configuration must turn the layer on under v2 and use the native framework', () => {
+    assert.equal(liveQueryLlmConfigRefusal({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true', RAG_QUERY_FRAMEWORK: 'llamaindex' }), null);
+    assert.equal(liveQueryLlmConfigRefusal({ RAG_PIPELINE: 'v2' }, { queryLayer: true }), null);
+    assert.match(liveQueryLlmConfigRefusal({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'false' }) ?? '', /query layer/);
+    assert.match(liveQueryLlmConfigRefusal({ RAG_PIPELINE: 'legacy', RAG_QUERY_LAYER: 'true' }) ?? '', /query layer/);
+    assert.match(liveQueryLlmConfigRefusal({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true', RAG_QUERY_FRAMEWORK: 'langchain' }) ?? '', /langchain/);
+  });
+});
+
+describe('a live run that reaches its cap (child process, stub model)', () => {
+  test('cap 1 stops after the item in flight, writes the usage block with cap_reached and no report', () => {
+    const dir = makeTmpDir();
+    const outDir = path.join(dir, 'out');
+    const resultFile = path.join(dir, 'result.json');
+    const goldenPath = writeGolden(dir, ['en-compound-005', 'en-multi-turn-001', 'en-general-001']);
+    const child = spawnSync(process.execPath, ['--import', 'tsx', 'tests/helpers/live-query-llm-run.mts', goldenPath, outDir, '1', resultFile], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      timeout: 600_000,
+      env: { ...process.env, CI: '', OPENROUTER_API_KEY: STUB_KEY },
+    });
+    assert.equal(child.status, 0, child.stderr.slice(-2000));
+    const result = JSON.parse(fs.readFileSync(resultFile, 'utf8')) as { liveQueryLlmStop: string | null };
+    assert.equal(result.liveQueryLlmStop, 'cap_reached');
+    const usage = JSON.parse(fs.readFileSync(path.join(outDir, 'query-llm-usage.json'), 'utf8')) as Record<string, unknown>;
+    assert.equal(usage.stop, 'cap_reached');
+    assert.equal(usage.cap, 1);
+    assert.equal(usage.calls, 1);
+    assert.equal(usage.estimated_usd, 'not_provided');
+    const traces = fs.readFileSync(path.join(outDir, 'traces.jsonl'), 'utf8').split('\n').filter((line) => line.trim() !== '');
+    assert.ok(traces.length < 3, `the run stopped early (${traces.length} traces)`);
+    assert.equal(fs.existsSync(path.join(outDir, 'report.json')), false, 'no report.json');
+    const lines = fs.readFileSync(path.join(outDir, 'query-llm-calls.jsonl'), 'utf8').split('\n').filter((line) => line.trim() !== '');
+    assert.equal(lines.filter((line) => (JSON.parse(line) as { outcome: string }).outcome === 'capped').length >= 1, true);
+    for (const file of ['query-llm-calls.jsonl', 'query-llm-usage.json', 'harness.log']) {
+      assert.equal(fs.readFileSync(path.join(outDir, file), 'utf8').includes(STUB_KEY), false, `${file} holds no key`);
+    }
+  });
+});
+
+/** Every CLI case refuses before a model could be reached; the dead proxy makes any slip fail closed. */
+function smoke(args: string[], env: Record<string, string | undefined> = {}): { status: number | null; stdout: string; stderr: string; outDir: string } {
+  const dir = makeTmpDir();
+  const outDir = path.join(dir, 'out');
+  const result = spawnSync(process.execPath, ['--import', 'tsx', 'eval/harness/run-smoke.mts', ...args, '--out', outDir], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    timeout: 120_000,
+    env: {
+      ...process.env,
+      CI: '',
+      OPENROUTER_API_KEY: '',
+      NODE_USE_ENV_PROXY: '1',
+      HTTPS_PROXY: 'http://127.0.0.1:9',
+      https_proxy: 'http://127.0.0.1:9',
+      ...env,
+    },
+  });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr, outDir };
+}
+
+describe('npm run test-rag --live-query-llm refusals (exit 2, nothing run)', () => {
+  const base = ['--run-config', LAYER_ON, '--live-query-llm', '--live-query-llm-cap', '5'];
+  const cases: Array<[string, string[], Record<string, string | undefined>?]> = [
+    ['with --base-url', [...base, '--base-url', 'https://app.example.invalid']],
+    ['with CI set', base, { CI: 'true' }],
+    ['with --baseline', [...base, '--baseline', 'eval/baselines/fixture-baseline.json']],
+    ['with --cache-pairs', [...base, '--cache-pairs']],
+    ['with --phase52', ['--live-query-llm', '--live-query-llm-cap', '5', '--phase52']],
+    ['without --live-query-llm-cap', ['--run-config', LAYER_ON, '--live-query-llm']],
+    ['with cap 0', ['--run-config', LAYER_ON, '--live-query-llm', '--live-query-llm-cap', '0']],
+    ['with cap 5001', ['--run-config', LAYER_ON, '--live-query-llm', '--live-query-llm-cap', '5001']],
+    ['with cap abc', ['--run-config', LAYER_ON, '--live-query-llm', '--live-query-llm-cap', 'abc']],
+    ['--live-query-llm-cap without the flag', ['--run-config', LAYER_ON, '--live-query-llm-cap', '10']],
+    ['with a run config that leaves the layer off', ['--run-config', LAYER_OFF, '--live-query-llm', '--live-query-llm-cap', '5']],
+    ['with RAG_QUERY_FRAMEWORK=langchain', ['--run-config', LANGCHAIN, '--live-query-llm', '--live-query-llm-cap', '5']],
+  ];
+  for (const [name, args, env] of cases) {
+    test(name, () => {
+      const result = smoke(args, env);
+      assert.equal(result.status, 2, `${name}: ${result.stderr.slice(-1000)}`);
+      assert.equal(fs.existsSync(result.outDir), false, `${name}: no out directory`);
+      assert.match(result.stderr, /live-query-llm|live query-LLM|query layer|langchain|CI/, name);
+    });
+  }
+
+  test('the proxy notice is printed once, names NODE_USE_ENV_PROXY=1 and holds no value', () => {
+    const proxy = 'http://proxy-user:proxy-secret@proxy.example.invalid:3128';
+    const result = smoke(['--run-config', LAYER_OFF, '--live-query-llm', '--live-query-llm-cap', '5'], {
+      NODE_USE_ENV_PROXY: undefined,
+      HTTPS_PROXY: proxy,
+      https_proxy: undefined,
+    });
+    assert.equal(result.status, 2);
+    const output = `${result.stdout}\n${result.stderr}`;
+    assert.equal(output.split('NODE_USE_ENV_PROXY=1').length - 1, 1, output);
+    assert.equal(output.includes('proxy-secret'), false);
+    assert.equal(output.includes('proxy.example.invalid'), false);
+
+    const quiet = smoke(['--run-config', LAYER_OFF, '--live-query-llm', '--live-query-llm-cap', '5']);
+    assert.equal(quiet.status, 2);
+    assert.equal(`${quiet.stdout}\n${quiet.stderr}`.includes('NODE_USE_ENV_PROXY=1'), false);
   });
 });

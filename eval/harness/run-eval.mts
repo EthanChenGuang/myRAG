@@ -374,6 +374,11 @@ export function shouldInstallFakeQueryLlm(env: Record<string, string | undefined
   return switchIsOn(env?.RAG_QUERY_LAYER, 'true') || options.queryLayer === true;
 }
 
+/** A-14: why the effective configuration cannot take a live query LLM; null when it can. */
+export function liveQueryLlmConfigRefusal(_env: Record<string, string | undefined>, _options: { queryLayer?: boolean } = {}): string | null {
+  return null;
+}
+
 const FIXTURE_TERMINOLOGY_PATH = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), 'eval/fixtures/terminology/dictionary.jsonl');
 
 /** D-27: the fixture dictionary (eval/fixtures/terminology/dictionary.jsonl) as shared-layer seed rows; each line is a TerminologyImportRow. */

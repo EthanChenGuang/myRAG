@@ -12,7 +12,47 @@ export const LIVE_QUERY_LLM_USAGE_FILE = 'query-llm-usage.json';
 /** The key a live run sends when the process has none: the network proxy supplies the credential (live_rerank_probe.py). */
 export const LIVE_QUERY_LLM_PLACEHOLDER_KEY = 'proxy-injected';
 
+/** The first this many calls all ending in error stop the run as unreachable (live_rerank_probe.py precedent). */
+export const LIVE_QUERY_LLM_ERROR_STREAK_STOP = 10;
+
 export type LiveQueryLlmOutcome = 'ok' | 'timeout' | 'error' | 'capped';
+export type LiveQueryLlmStop = null | 'cap_reached' | 'unreachable';
+
+export interface LiveQueryLlmTransformUsage {
+  ok: number;
+  timeout: number;
+  error: number;
+  capped: number;
+  input_tokens: number;
+  output_tokens: number;
+}
+
+export interface LiveQueryLlmUsageBlock {
+  model: string;
+  cap: number;
+  calls: number;
+  by_transform: Record<string, LiveQueryLlmTransformUsage>;
+  input_tokens: number;
+  output_tokens: number;
+  stop: LiveQueryLlmStop;
+  estimated_usd: number | 'not_provided';
+}
+
+export interface PriceTable {
+  entries: Array<{ id: string; unit?: string; usd: number | null }>;
+}
+
+export function estimateQueryLlmUsd(_table: PriceTable, _model: string, _inputTokens: number, _outputTokens: number): number | 'not_provided' {
+  return 'not_provided';
+}
+
+export function liveQueryLlmCiActive(_env: Record<string, string | undefined>): boolean {
+  return false;
+}
+
+export function liveQueryLlmProxyNotice(_env: Record<string, string | undefined>): string | null {
+  return null;
+}
 
 export interface LiveQueryLlmCallRecord {
   seq: number;
@@ -39,6 +79,8 @@ export interface LiveQueryLlmOptions {
 export interface LiveQueryLlm extends QueryLlm {
   readonly live: true;
   readonly callCap: number;
+  stop(): LiveQueryLlmStop;
+  usage(priceTable?: PriceTable): LiveQueryLlmUsageBlock;
 }
 
 function errorKindOf(llm: LlmModule | null, error: unknown): { outcome: LiveQueryLlmOutcome; errorKind: string } {
@@ -92,6 +134,8 @@ export function createLiveQueryLlm(options: LiveQueryLlmOptions): LiveQueryLlm {
     model,
     live: true,
     callCap: options.callCap,
+    stop: () => null,
+    usage: () => ({ model, cap: options.callCap, calls: 0, by_transform: {}, input_tokens: 0, output_tokens: 0, stop: null, estimated_usd: 'not_provided' }),
     async generate<T>(request: QueryLlmRequest<T>): Promise<T> {
       const started = performance.now();
       const targetLanguage = request.targetLanguage ?? null;
