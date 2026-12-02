@@ -3,12 +3,12 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + exec/06.2-gap); 865/934 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-02T13:41:31.649Z"
-state_head: d89464e488d82f5991631edca5316f00605938ee
+last_updated: "2026-12-02T15:36:17.470Z"
+state_head: 6c0ceb38cbd007e1df35cd1cfd225b529636ebca
 progress:
   total_phases: 28
   completed_phases: 14
-  total_plans: 934
+  total_plans: 965
   completed_plans: 865
 package_legitimacy_03_1_04:
   approved_at: 2026-11-24
@@ -17,8 +17,8 @@ package_legitimacy_03_1_04:
   pdfminer_six: 20260107
   ray_data: 2.60.1
 last_activity: 2026-12-01
+current_phase_name: Python Retrieval Service
 current_phase: "06.2"
-current_phase_name: Query Layer Additions (4.3, 5.2.1, 6.2, 6.3, 7 still open; see Current Position)
 last_activity_desc: Quick 261201-g6x - Phase 5.2.1 review fixes (CR-01, WR-01..WR-07)
 ---
 
