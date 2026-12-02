@@ -1,0 +1,665 @@
+{
+  "cases": [
+    {
+      "name": "repeated_chunk_dropped",
+      "input": {
+        "op": "dedupe_and_cap",
+        "by_parent": false,
+        "cap": 10,
+        "fused": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 2,
+            "parent_id": null,
+            "score": 0.3
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.2
+          }
+        ]
+      },
+      "expected": {
+        "hits": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.2
+          }
+        ],
+        "counts": {
+          "candidates_in": 4,
+          "deduped": 1,
+          "rerank_input": 3,
+          "capped_from": 3
+        }
+      }
+    },
+    {
+      "name": "keeps_first_occurrence",
+      "input": {
+        "op": "dedupe_and_cap",
+        "by_parent": false,
+        "cap": 10,
+        "fused": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 3,
+            "parent_id": null,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.1
+          }
+        ]
+      },
+      "expected": {
+        "hits": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "parent_id": null,
+            "rank": 3,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.1
+          }
+        ],
+        "counts": {
+          "candidates_in": 3,
+          "deduped": 1,
+          "rerank_input": 2,
+          "capped_from": 2
+        }
+      }
+    },
+    {
+      "name": "repeated_parent_dropped_by_parent",
+      "input": {
+        "op": "dedupe_and_cap",
+        "by_parent": true,
+        "cap": 10,
+        "fused": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f2",
+            "score": 0.3
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c4",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f2",
+            "score": 0.2
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c5",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.1
+          }
+        ]
+      },
+      "expected": {
+        "hits": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "rank": 1,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "parent_id": "00000000-0000-4000-8000-0000000000f2",
+            "rank": 1,
+            "score": 0.3
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c5",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.1
+          }
+        ],
+        "counts": {
+          "candidates_in": 5,
+          "deduped": 2,
+          "rerank_input": 3,
+          "capped_from": 3
+        }
+      }
+    },
+    {
+      "name": "repeated_parent_kept_without_by_parent",
+      "input": {
+        "op": "dedupe_and_cap",
+        "by_parent": false,
+        "cap": 10,
+        "fused": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f2",
+            "score": 0.3
+          }
+        ]
+      },
+      "expected": {
+        "hits": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "rank": 1,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "rank": 1,
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "parent_id": "00000000-0000-4000-8000-0000000000f2",
+            "rank": 1,
+            "score": 0.3
+          }
+        ],
+        "counts": {
+          "candidates_in": 3,
+          "deduped": 0,
+          "rerank_input": 3,
+          "capped_from": 3
+        }
+      }
+    },
+    {
+      "name": "null_parents_never_deduped",
+      "input": {
+        "op": "dedupe_and_cap",
+        "by_parent": true,
+        "cap": 10,
+        "fused": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.3
+          }
+        ]
+      },
+      "expected": {
+        "hits": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.3
+          }
+        ],
+        "counts": {
+          "candidates_in": 3,
+          "deduped": 0,
+          "rerank_input": 3,
+          "capped_from": 3
+        }
+      }
+    },
+    {
+      "name": "cap_exactly_n",
+      "input": {
+        "op": "dedupe_and_cap",
+        "by_parent": false,
+        "cap": 3,
+        "fused": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.3
+          }
+        ]
+      },
+      "expected": {
+        "hits": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.3
+          }
+        ],
+        "counts": {
+          "candidates_in": 3,
+          "deduped": 0,
+          "rerank_input": 3,
+          "capped_from": 3
+        }
+      }
+    },
+    {
+      "name": "cap_n_minus_1",
+      "input": {
+        "op": "dedupe_and_cap",
+        "by_parent": false,
+        "cap": 2,
+        "fused": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.3
+          }
+        ]
+      },
+      "expected": {
+        "hits": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.4
+          }
+        ],
+        "counts": {
+          "candidates_in": 3,
+          "deduped": 0,
+          "rerank_input": 2,
+          "capped_from": 3
+        }
+      }
+    },
+    {
+      "name": "cap_after_dedupe",
+      "input": {
+        "op": "dedupe_and_cap",
+        "by_parent": true,
+        "cap": 2,
+        "fused": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "score": 0.45
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f2",
+            "score": 0.3
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c4",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.2
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c5",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.1
+          }
+        ]
+      },
+      "expected": {
+        "hits": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "rank": 1,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "parent_id": "00000000-0000-4000-8000-0000000000f2",
+            "rank": 1,
+            "score": 0.3
+          }
+        ],
+        "counts": {
+          "candidates_in": 6,
+          "deduped": 2,
+          "rerank_input": 2,
+          "capped_from": 4
+        }
+      }
+    },
+    {
+      "name": "cap_zero",
+      "input": {
+        "op": "dedupe_and_cap",
+        "by_parent": false,
+        "cap": 0,
+        "fused": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "hits": [],
+        "counts": {
+          "candidates_in": 2,
+          "deduped": 0,
+          "rerank_input": 0,
+          "capped_from": 2
+        }
+      }
+    },
+    {
+      "name": "zero_hits",
+      "input": {
+        "op": "dedupe_and_cap",
+        "by_parent": true,
+        "cap": 5,
+        "fused": []
+      },
+      "expected": {
+        "hits": [],
+        "counts": {
+          "candidates_in": 0,
+          "deduped": 0,
+          "rerank_input": 0,
+          "capped_from": 0
+        }
+      }
+    },
+    {
+      "name": "slice_cap_counts",
+      "input": {
+        "op": "slice_cap",
+        "cap": 2,
+        "fused": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 2,
+            "parent_id": null,
+            "score": 0.4
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null,
+            "score": 0.3
+          }
+        ]
+      },
+      "expected": {
+        "hits": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "parent_id": null,
+            "rank": 1,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "parent_id": null,
+            "rank": 2,
+            "score": 0.4
+          }
+        ],
+        "counts": {
+          "candidates_in": 3,
+          "deduped": 0,
+          "rerank_input": 2,
+          "capped_from": 3
+        }
+      }
+    },
+    {
+      "name": "slice_cap_larger_than_list",
+      "input": {
+        "op": "slice_cap",
+        "cap": 10,
+        "fused": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "score": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "hits": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "rank": 1,
+            "score": 0.5
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "rank": 1,
+            "score": 0.4
+          }
+        ],
+        "counts": {
+          "candidates_in": 2,
+          "deduped": 0,
+          "rerank_input": 2,
+          "capped_from": 2
+        }
+      }
+    },
+    {
+      "name": "slice_cap_zero_hits",
+      "input": {
+        "op": "slice_cap",
+        "cap": 3,
+        "fused": []
+      },
+      "expected": {
+        "hits": [],
+        "counts": {
+          "candidates_in": 0,
+          "deduped": 0,
+          "rerank_input": 0,
+          "capped_from": 0
+        }
+      }
+    }
+  ]
+}

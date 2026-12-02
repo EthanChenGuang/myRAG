@@ -113,6 +113,7 @@ def rrf(lists: list[RankedList], k: int = 60) -> list[FusedHit]:
                 existing.ranks[ranked.id] = hit.rank
             else:
                 acc[hit.chunk_id] = FusedHit(hit=hit, score=ranked.weight / (k + hit.rank), ranks={ranked.id: hit.rank})
+    # Chunk ids are ASCII UUID strings, for which Python code-point order equals the TS UTF-16 order of the tie break.
     return sorted(acc.values(), key=lambda row: (-row.score, row.hit.chunk_id))
 
 

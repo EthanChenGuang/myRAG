@@ -1,0 +1,1694 @@
+{
+  "cases": [
+    {
+      "name": "dense_lexical_and_unknown_legs",
+      "input": {
+        "rows": [
+          {
+            "leg": "dense",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann"
+          },
+          {
+            "leg": "lexical",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": null
+          },
+          {
+            "leg": "exact_id",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": null,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": null
+          },
+          {
+            "leg": "translation",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c4",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": null,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": null
+          },
+          {
+            "leg": "dense",
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c5",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann"
+          }
+        ]
+      },
+      "expected": {
+        "dense": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          },
+          {
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c5",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "lexical": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "dense_mode": "ann"
+      }
+    },
+    {
+      "name": "sql_order_kept",
+      "input": {
+        "rows": [
+          {
+            "leg": "dense",
+            "rank": 3,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 3",
+            "metadata": {
+              "page": 3
+            },
+            "chunk_index": 2,
+            "similarity": 0.87,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann"
+          },
+          {
+            "leg": "lexical",
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c9",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "similarity": null,
+            "lexical_score": 0.5,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": null
+          },
+          {
+            "leg": "dense",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann"
+          },
+          {
+            "leg": "lexical",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c8",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": null
+          },
+          {
+            "leg": "dense",
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann"
+          }
+        ]
+      },
+      "expected": {
+        "dense": [
+          {
+            "rank": 3,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 3",
+            "metadata": {
+              "page": 3
+            },
+            "chunk_index": 2,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.87,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          },
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          },
+          {
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "lexical": [
+          {
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c9",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": null,
+            "lexical_score": 0.5,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          },
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c8",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "dense_mode": "ann"
+      }
+    },
+    {
+      "name": "empty_parent_id_is_null",
+      "input": {
+        "rows": [
+          {
+            "leg": "dense",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": "",
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann"
+          },
+          {
+            "leg": "dense",
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann"
+          }
+        ]
+      },
+      "expected": {
+        "dense": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          },
+          {
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": "00000000-0000-4000-8000-0000000000f1",
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "lexical": [],
+        "dense_mode": "ann"
+      }
+    },
+    {
+      "name": "null_fields_get_ts_defaults",
+      "input": {
+        "rows": [
+          {
+            "leg": "lexical",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": null,
+            "chunk_index": null,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": null,
+            "language": null,
+            "parent_id": null,
+            "section_path": null,
+            "chunk_kind": null,
+            "document_filename": null,
+            "document_created_at": null,
+            "document_metadata": null,
+            "document_content_preview": null,
+            "dense_mode": null
+          }
+        ]
+      },
+      "expected": {
+        "dense": [],
+        "lexical": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {},
+            "chunk_index": null,
+            "section_path": [],
+            "chunk_kind": null,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": null,
+            "language": null,
+            "document": {
+              "filename": "",
+              "created_at": null,
+              "metadata": {},
+              "content_preview": ""
+            }
+          }
+        ],
+        "dense_mode": null
+      }
+    },
+    {
+      "name": "optional_fields_typed",
+      "input": {
+        "rows": [
+          {
+            "leg": "dense",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann",
+            "dup_cluster_id": "cluster-1",
+            "is_current": false,
+            "document_version": 3
+          },
+          {
+            "leg": "dense",
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann",
+            "is_current": true,
+            "document_version": 2.5
+          }
+        ]
+      },
+      "expected": {
+        "dense": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            },
+            "dup_cluster_id": "cluster-1",
+            "is_current": false,
+            "document_version": 3
+          },
+          {
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            },
+            "is_current": true,
+            "document_version": 2.5
+          }
+        ],
+        "lexical": [],
+        "dense_mode": "ann"
+      }
+    },
+    {
+      "name": "optional_fields_mistyped_dropped",
+      "input": {
+        "rows": [
+          {
+            "leg": "dense",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann",
+            "dup_cluster_id": "",
+            "is_current": "true",
+            "document_version": "3"
+          },
+          {
+            "leg": "dense",
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann",
+            "dup_cluster_id": 5,
+            "is_current": 1,
+            "document_version": true
+          },
+          {
+            "leg": "lexical",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": null,
+            "dup_cluster_id": null,
+            "is_current": null,
+            "document_version": null
+          }
+        ]
+      },
+      "expected": {
+        "dense": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          },
+          {
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "lexical": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "dense_mode": "ann"
+      }
+    },
+    {
+      "name": "created_at_passes_through",
+      "input": {
+        "rows": [
+          {
+            "leg": "dense",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2025-06-30T23:59:59.999999+02:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann"
+          }
+        ]
+      },
+      "expected": {
+        "dense": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2025-06-30T23:59:59.999999+02:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "lexical": [],
+        "dense_mode": "ann"
+      }
+    },
+    {
+      "name": "dense_mode_exact",
+      "input": {
+        "rows": [
+          {
+            "leg": "dense",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "exact"
+          },
+          {
+            "leg": "lexical",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann"
+          }
+        ]
+      },
+      "expected": {
+        "dense": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "lexical": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "dense_mode": "exact"
+      }
+    },
+    {
+      "name": "dense_mode_ann",
+      "input": {
+        "rows": [
+          {
+            "leg": "dense",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann"
+          }
+        ]
+      },
+      "expected": {
+        "dense": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "lexical": [],
+        "dense_mode": "ann"
+      }
+    },
+    {
+      "name": "dense_mode_absent",
+      "input": {
+        "rows": [
+          {
+            "leg": "dense",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": null
+          },
+          {
+            "leg": "dense",
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "other"
+          }
+        ]
+      },
+      "expected": {
+        "dense": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          },
+          {
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "lexical": [],
+        "dense_mode": null
+      }
+    },
+    {
+      "name": "dense_mode_last_known_wins",
+      "input": {
+        "rows": [
+          {
+            "leg": "dense",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "exact"
+          },
+          {
+            "leg": "dense",
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "ann"
+          },
+          {
+            "leg": "dense",
+            "rank": 3,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 3",
+            "metadata": {
+              "page": 3
+            },
+            "chunk_index": 2,
+            "similarity": 0.87,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": "other"
+          }
+        ]
+      },
+      "expected": {
+        "dense": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.89,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          },
+          {
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.88,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          },
+          {
+            "rank": 3,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 3",
+            "metadata": {
+              "page": 3
+            },
+            "chunk_index": 2,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": 0.87,
+            "lexical_score": null,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "lexical": [],
+        "dense_mode": "ann"
+      }
+    },
+    {
+      "name": "lexical_only_has_no_dense_mode",
+      "input": {
+        "rows": [
+          {
+            "leg": "lexical",
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": null
+          },
+          {
+            "leg": "lexical",
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "similarity": null,
+            "lexical_score": 0.5,
+            "doc_type": "general",
+            "language": "en",
+            "parent_id": null,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "document_filename": "neutral.md",
+            "document_created_at": "2024-01-02T03:04:05.678+00:00",
+            "document_metadata": {
+              "source": "upload"
+            },
+            "document_content_preview": "preview",
+            "dense_mode": null
+          }
+        ]
+      },
+      "expected": {
+        "dense": [],
+        "lexical": [
+          {
+            "rank": 1,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 1",
+            "metadata": {
+              "page": 1
+            },
+            "chunk_index": 0,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": null,
+            "lexical_score": 1,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          },
+          {
+            "rank": 2,
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "parent_id": null,
+            "content": "neutral content 2",
+            "metadata": {
+              "page": 2
+            },
+            "chunk_index": 1,
+            "section_path": [
+              "Part 1"
+            ],
+            "chunk_kind": null,
+            "similarity": null,
+            "lexical_score": 0.5,
+            "doc_type": "general",
+            "language": "en",
+            "document": {
+              "filename": "neutral.md",
+              "created_at": "2024-01-02T03:04:05.678+00:00",
+              "metadata": {
+                "source": "upload"
+              },
+              "content_preview": "preview"
+            }
+          }
+        ],
+        "dense_mode": null
+      }
+    },
+    {
+      "name": "zero_rows",
+      "input": {
+        "rows": []
+      },
+      "expected": {
+        "dense": [],
+        "lexical": [],
+        "dense_mode": null
+      }
+    }
+  ]
+}
