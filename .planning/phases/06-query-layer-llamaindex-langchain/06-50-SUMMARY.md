@@ -3,7 +3,7 @@ phase: 06-query-layer-llamaindex-langchain
 plan: 50
 subsystem: testing
 tags: [eval, live-query-llm, pre-registration, decompose, gap-closure]
-status: paused_at_owner_checkpoint
+status: task3_in_progress
 requires:
   - phase: 06-query-layer-llamaindex-langchain
     provides: "06-47 --live-query-llm; 06-48 stats tool; 06-49 guards; 06-54 prompt rule block; 06-57 reference language with review fixes and Amendment 3; 06-58 resolver fix and recounted lines"
@@ -45,6 +45,13 @@ completed: 2026-12-02
 - Task 2 (owner start words, `checkpoint:human-action`, `gate="blocking-human"`): not started. The owner's start words have not been given. No start line is recorded here.
 - Task 3 (two paid runs, stats, decision record): not started. `eval/out/06-50-a`, `eval/out/06-50-b` and `eval/reports/phase-06-live/decompose-remeasure-*.json` do not exist.
 - STATE.md and ROADMAP.md were not advanced: the plan is not complete, and the orchestrator session owns the plan state.
+
+## Owner start (Task 2)
+
+06-50 start: received; source=owner_in_executing_session
+
+The owner typed, in this executing session on 2026-12-02, the line 「START 06-50 DECOMPOSE LIVE RUN；接受提示语言偏差；接受审查修正」: the start phrase plus the explicit acceptance of the two points that are not owner decisions (the prompt-language change and the corrections after the 06-57 review with Amendment 3). Registration `454e4c4bb` was checked unmoved (`git diff --exit-code` over the frozen paths exited 0) before the line was recorded.
+Terms shown before the start words, in this session: the prompt-language change of plan 06-57 was named as the planner's choice with no owner decision behind it, with the counts in effect of the `06-58 prompt language:` line (8 items, 3 routed). The three corrections after the 06-57 review (Han-script language only when enabled; the request's resolved language on a turn condense rewrote; the guard judging completeness-repair sub-questions) and the stats-tool change registered as Amendment 3 were named as orchestrator decisions, with the statement that they change nothing in these runs and matter for sites without Chinese and for follow-ups, and that an objection is a decline. The cap, estimate, host, data sent and stop rule were shown. The owner's own decisions A-19, A-20 and A-21 (1) to (3), the zero-kept term of G3 among them, were relayed to the owner by the orchestrator session and are quoted in the registration; this session's short form did not restate the zero-kept term separately.
 
 ## Precondition (Task 1), re-checked on `exec/06-gap-46` @ 9038077a7
 
