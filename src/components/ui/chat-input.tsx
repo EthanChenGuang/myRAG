@@ -217,6 +217,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   onVoiceModeChange,
 }, ref) {
   const formRef = useRef<HTMLFormElement>(null);
+  const sendTouchRef = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isComposerFocused, setIsComposerFocused] = useState(false);
   const [isModelMenuOpen, setIsModelMenuOpen] = useState(false);
@@ -3163,15 +3164,28 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   };
 
   // Touch screens: act on touchend (and cancel the synthetic click) so a keyboard or viewport change
-  // between touchstart and click can never drop the send.
-  const handleSendTouchEnd = (e: React.TouchEvent<HTMLButtonElement>) => {
-    const button = e.currentTarget;
+  // between touchstart and click can never drop the send. A drag is detected from touch deltas, not from
+  // touch-vs-rect geometry: with the iOS keyboard open the visual viewport is scrolled and the two disagree.
+  const handleSendTouchStart = (e: React.TouchEvent<HTMLButtonElement>) => {
     const touch = e.changedTouches[0];
-    if (!touch) return;
-    const rect = button.getBoundingClientRect();
-    const inside = touch.clientX >= rect.left - 8 && touch.clientX <= rect.right + 8
-      && touch.clientY >= rect.top - 8 && touch.clientY <= rect.bottom + 8;
-    if (!inside) return;
+    sendTouchRef.current = touch ? { id: touch.identifier, x: touch.clientX, y: touch.clientY, moved: false } : null;
+  };
+
+  const handleSendTouchMove = (e: React.TouchEvent<HTMLButtonElement>) => {
+    const start = sendTouchRef.current;
+    if (!start) return;
+    const touch = Array.from(e.changedTouches).find((t) => t.identifier === start.id);
+    if (touch && (Math.abs(touch.clientX - start.x) > 10 || Math.abs(touch.clientY - start.y) > 10)) {
+      start.moved = true;
+    }
+  };
+
+  const handleSendTouchEnd = (e: React.TouchEvent<HTMLButtonElement>) => {
+    const start = sendTouchRef.current;
+    sendTouchRef.current = null;
+    if (!start || start.moved) return;
+    if (!Array.from(e.changedTouches).some((t) => t.identifier === start.id)) return;
+    const button = e.currentTarget;
     if (e.cancelable) e.preventDefault();
     if (parentIsLoading) {
       handleStop?.();
@@ -3295,7 +3309,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           disabled={parentIsLoading || isProcessingDoc}
         >
           <ArrowUp className="h-5 w-5 text-white transform -translate-x-[1px] -translate-y-[1px]" />
-          <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[calc(100%+4px)] px-2 py-1 text-xs font-medium text-white dark:text-[#E6E6E6] bg-[#FF6417] dark:bg-[#1A1A1A] rounded-md opacity-0 group-hover:opacity-100 whitespace-nowrap">
+          <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-[calc(100%+4px)] px-2 py-1 text-xs font-medium text-white dark:text-[#E6E6E6] bg-[#FF6417] dark:bg-[#1A1A1A] rounded-md opacity-0 [@media(hover:hover)]:group-hover:opacity-100 whitespace-nowrap">
             {t('generate3DModel')}
           </div>
         </button>
@@ -3342,7 +3356,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
             ) : (
               <Mic className="h-5 w-5 text-gray-700 dark:text-gray-400" />
             )}
-            <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[calc(100%+4px)] px-2 py-1 text-xs font-medium text-white dark:text-[#E6E6E6] bg-[#FF6417] dark:bg-[#1A1A1A] rounded-md opacity-0 group-hover:opacity-100 whitespace-nowrap">
+            <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[calc(100%+4px)] px-2 py-1 text-xs font-medium text-white dark:text-[#E6E6E6] bg-[#FF6417] dark:bg-[#1A1A1A] rounded-md opacity-0 [@media(hover:hover)]:group-hover:opacity-100 whitespace-nowrap">
               {isRecording ? t('stopRecording') : isTranscribing ? t('processing') : t('voiceModeDictate')}
             </div>
           </button>
@@ -3364,7 +3378,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
         type={parentIsLoading ? "button" : "submit"}
         onClick={handleButtonClick}
         onMouseDown={keepComposerFocus}
+        onTouchStart={handleSendTouchStart}
+        onTouchMove={handleSendTouchMove}
         onTouchEnd={handleSendTouchEnd}
+        onTouchCancel={() => { sendTouchRef.current = null; }}
         className={cn(
           "chat-send-button inline-flex h-9 w-9 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group relative",
           parentIsLoading
@@ -3387,7 +3404,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
               : "text-white dark:text-[#1A1A1A]"
           )} />
         )}
-        <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[calc(100%+4px)] px-2 py-1 text-xs font-medium text-white dark:text-[#E6E6E6] bg-[#FF6417] dark:bg-[#1A1A1A] rounded-md opacity-0 group-hover:opacity-100 whitespace-nowrap">
+        <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[calc(100%+4px)] px-2 py-1 text-xs font-medium text-white dark:text-[#E6E6E6] bg-[#FF6417] dark:bg-[#1A1A1A] rounded-md opacity-0 [@media(hover:hover)]:group-hover:opacity-100 whitespace-nowrap">
           {parentIsLoading ? t('stopGenerating') : t('sendPrompt')}
         </div>
       </button>
