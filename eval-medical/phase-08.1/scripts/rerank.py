@@ -4,6 +4,10 @@
       --owner-started <YYYY-MM-DD> --model <rerank-3|rerank-3-lite> --depth <50|75> --labels default[,M10[,M2]] \
       [--extra-pools M1,FT --allow-extra-pools] --pools <pools.json> --chunks <chunks.jsonl> --golden <golden> \
       --estimate <USD> --cap <USD> --actual-so-far <USD> --outdir <private dir> --ops <operations log> [--dry-count]
+      [--items answerable|no-answer]
+
+--items no-answer (plan 08.1-27, candidates step) reads the no-answer items of split dev instead of the answerable ones;
+the pools file must have been built with the same option. No option reads an item labelled test.
 
 One request per question and pool: the question and the first <depth> chunk texts of the pool, in pool order.
 Pools are sent in the order given; with the registered order default, M10, M2 a cap refusal leaves M2 out first.
@@ -29,6 +33,7 @@ def main():
     ap.add_argument("--extra-pools", default=""); ap.add_argument("--allow-extra-pools", action="store_true")
     ap.add_argument("--estimate", type=float); ap.add_argument("--cap", type=float, default=4.00)
     ap.add_argument("--actual-so-far", type=float); ap.add_argument("--dry-count", action="store_true")
+    ap.add_argument("--items", default="answerable", choices=mc.ITEM_SETS)
     a = ap.parse_args()
     labels = a.labels.split(",") + [x for x in a.extra_pools.split(",") if x]
     if a.extra_pools and not a.allow_extra_pools:
@@ -39,7 +44,7 @@ def main():
     if pools["export_sha256"] != mc.file_sha256(a.chunks):
         sys.exit("refused: the pools were built on another export")
     text = dict(zip(chunks["ids"], chunks["texts"]))
-    items = mc.load_items(a.golden)
+    items = mc.load_items(a.golden, a.items)
     assert [i["id"] for i in items] == pools["items"], "items differ from the pools file"
     ctok = {}
 

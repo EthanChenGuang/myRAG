@@ -87,9 +87,17 @@ def load_chunks(path, with_embedding=True):
             "emb": np.vstack(emb) if with_embedding else None}
 
 
-def load_items(path):
+ITEM_SETS = ("answerable", "no-answer")
+
+
+def load_items(path, which="answerable"):
+    """Golden v1 items with split dev only: the answerable ones (default, as plan 08.1-08) or the no-answer ones
+    (plan 08.1-27, candidates step). No option reads an item labelled test."""
+    if which not in ITEM_SETS:
+        raise SystemExit(f"refused: --items takes one of {', '.join(ITEM_SETS)}")
+    want = which == "answerable"
     items = [json.loads(l) for l in open(path, encoding="utf-8")]
-    return [i for i in items if i["split"] == "dev" and i["answerable"]]
+    return [i for i in items if i["split"] == "dev" and bool(i["answerable"]) == want]
 
 
 def gold_sets(items, chunks):

@@ -11,6 +11,16 @@ force: <attribute line of the document>\\n<section path joined by " > ">\\n<chun
       --outdir <dir> --labels default [--default-route openrouter|openai] [--assume-attr-tokens N] [...] [--dry-count]
 With --dry-count and no --attributes, --assume-attr-tokens gives a provisional count for the attribute line.
 
+Plan 08.1-27, candidates step 1 (run=cand-embed): the query vectors of the drafted questions of the items --items
+selects (split dev only; the no-answer ones for the candidates step), for the default model and M10, only questions no
+vector exists for in --have (one or more directories joined by ','; default-q.jsonl and M10.jsonl there). Vectors are
+kept as H1 keeps query vectors: sha256(model + "\\0" + query prefix + question), kind "query", M10 with input_type
+"query"; they are written to <outdir>/default-q.jsonl and <outdir>/M10.jsonl, so pools.py reads them with --default-q
+<old>+<new> and --vdir <old dirs>,<outdir>.
+  python3 embed_pass.py --mode questions --golden <golden.goldenitem.jsonl> --items no-answer --have <dir[,dir]> \
+      --outdir <dir> --labels default,M10 [--owner-started D --estimate USD --cap 1.50 --actual-so-far USD --ops <log>] \
+      [--dry-count]
+
 Counter: each batch is projected as cl100k tokens x 1.3 x unit price and refused when the step would pass
 --estimate or the label would pass --cap minus --actual-so-far; spend is booked from provider usage.
 Prints counts, tokens and dollars only.
@@ -35,14 +45,21 @@ def have_hashes(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", required=True, choices=["h1-formal", "h3"])
-    ap.add_argument("--chunks", required=True); ap.add_argument("--outdir", required=True)
+    ap.add_argument("--mode", required=True, choices=["h1-formal", "h3", "questions"])
+    ap.add_argument("--chunks"); ap.add_argument("--outdir", required=True)
+    ap.add_argument("--golden"); ap.add_argument("--items", default="answerable", choices=mc.ITEM_SETS)
     ap.add_argument("--labels", required=True); ap.add_argument("--have", default="")
     ap.add_argument("--attributes"); ap.add_argument("--assume-attr-tokens", type=int, default=0)
     ap.add_argument("--default-route", default="openrouter", choices=["openrouter", "openai"])
     ap.add_argument("--owner-started"); ap.add_argument("--estimate", type=float); ap.add_argument("--cap", type=float, default=4.00)
     ap.add_argument("--actual-so-far", type=float); ap.add_argument("--ops"); ap.add_argument("--dry-count", action="store_true")
     a = ap.parse_args()
+    if a.mode == "questions":
+        if not a.golden:
+            sys.exit("refused: the questions mode needs --golden")
+        return questions_pass(a)
+    if not a.chunks:
+        sys.exit("refused: this mode needs --chunks")
     chunks = mc.load_chunks(a.chunks, with_embedding=False)
     attrs = json.load(open(a.attributes)) if a.attributes else None
     jobs = {}
@@ -118,6 +135,72 @@ def main():
                 log.flush()
         print(f"{label}: sent {len(todo)} texts; spend so far ${counter.spent:.4f}")
     print(f"step {step} spend (provider usage x unit price): ${counter.spent:.4f}")
+
+
+QUESTION_STORE = {"default": "default-q", "M10": "M10"}
+
+
+def questions_pass(a):
+    items = mc.load_items(a.golden, a.items)
+    jobs, total_cost = {}, 0.0
+    for label in a.labels.split(","):
+        if label not in QUESTION_STORE:
+            sys.exit(f"refused: the questions mode embeds with {', '.join(QUESTION_STORE)} only")
+        spec = mc.EMBED["default-q" if label == "default" else label]
+        store = QUESTION_STORE[label] + ".jsonl"
+        known = set()
+        for d in [x for x in a.have.split(",") if x] + [a.outdir]:
+            known |= have_hashes(os.path.join(d, store))
+        texts = [t for t in dict.fromkeys(spec["qprefix"] + i["question"] for i in items) if mc.sha_text(spec["model"], t) not in known]
+        tokens = sum(mc.ntok(t) for t in texts)
+        cost = tokens * spec["price"] / 1e6
+        total_cost += cost
+        jobs[label] = (spec, texts, store)
+        print(f"{label}: items={len(items)} ({a.items}) questions to send={len(texts)} tokens={tokens} raw ${cost:.6f} rows {spec['rows']}")
+    est = math.ceil(total_cost * mc.MARGIN * 100) / 100
+    print(f"estimate with 30% rounded up to the cent: ${est:.2f}; price read {mc.PRICE_READ} "
+          f"{'within' if mc.price_age_ok() else 'OLDER THAN'} seven days")
+    if a.dry_count:
+        return
+    if not (a.owner_started and a.estimate is not None and a.actual_so_far is not None and a.ops):
+        sys.exit("refused: --owner-started, --estimate, --actual-so-far and --ops are required to send")
+    mc.check_date(a.owner_started)
+    os.makedirs(a.outdir, exist_ok=True)
+    counter = mc.SpendCounter(a.estimate, a.cap, a.actual_so_far, os.path.join(a.outdir, "spend-cand-embed.jsonl"))
+    log = open(a.ops, "a", encoding="utf-8")
+    for label, (spec, texts, store) in jobs.items():
+        store_path = os.path.join(a.outdir, store)
+        done = have_hashes(store_path)
+        todo = [t for t in texts if mc.sha_text(spec["model"], t) not in done]
+        with open(store_path, "a", encoding="utf-8") as fh:
+            for i in range(0, len(todo), BATCH):
+                batch = todo[i:i + BATCH]
+                projected = sum(mc.ntok(t) for t in batch) * mc.MARGIN * spec["price"] / 1e6
+                counter.allow(projected)
+                body = {"model": spec["model"], "input": batch}
+                if label == "M10":
+                    body["input_type"] = "query"
+                for attempt in range(4):
+                    try:
+                        out, secs = mc.post_json(spec["url"], body, timeout=180)
+                        break
+                    except urllib.error.HTTPError as e:
+                        if e.code in (429, 500, 502, 503, 504) and attempt < 3:
+                            time.sleep(5 * (attempt + 1)); continue
+                        log.write(f"| {mc.utc_now()} | POST | {spec['url']} model {body['model']} ({len(batch)} questions, rows {spec['rows']}, run cand-embed) | model call | refused | {e.code} |\n")
+                        raise SystemExit(f"stopped: HTTP {e.code} on {label}")
+                u = out.get("usage") or {}
+                used = u.get("total_tokens") or u.get("prompt_tokens") or int(projected / spec["price"] * 1e6)
+                counter.book(used * spec["price"] / 1e6, label=label, texts=len(batch), tokens=used, ms=round(secs * 1000, 1))
+                data = sorted(out["data"], key=lambda d: d["index"])
+                for t, d in zip(batch, data):
+                    fh.write(json.dumps({"sha256": mc.sha_text(spec["model"], t), "kind": "query",
+                                         "v": np.asarray(d["embedding"], dtype=np.float32).round(6).tolist()}) + "\n")
+                fh.flush()
+                log.write(f"| {mc.utc_now()} | POST | {spec['url']} model {body['model']} ({len(batch)} questions, rows {spec['rows']}, run cand-embed) | model call | tokens {used} | 200 |\n")
+                log.flush()
+        print(f"{label}: sent {len(todo)} questions; spend so far ${counter.spent:.6f}")
+    print(f"step 1 spend (provider usage x unit price): ${counter.spent:.6f}")
 
 
 if __name__ == "__main__":
