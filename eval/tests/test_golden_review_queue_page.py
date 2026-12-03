@@ -21,6 +21,7 @@ from rag_sidecar.contracts.languages import LANGUAGE_CODES
 
 from rag_eval.golden_review import cli, pipeline, queue_page, translate
 from rag_eval.golden_review import fixture as review_fixture
+from rag_eval.golden_review.config import load_config
 from rag_eval.golden_review.store import append_jsonl
 from rag_eval.paths import REPO_ROOT
 
@@ -77,13 +78,14 @@ def run(private_runs_root, tmp_path):
     run_dir = private_runs_root / "review" / "page"
     assert review_fixture.run_fixture(run_dir).exit_code == 0
     config = _config(tmp_path)
+    sources = {item_id: translate.source_sha256(segments) for item_id, segments in translate._queue_work(run_dir, load_config(config))}
     queue = ReviewQueue.model_validate_json((run_dir / "queue.json").read_bytes())
     for language in _targets():
         for entry in queue.entries:
             record = translate.TranslationRecord(
                 item_id=entry.item_id,
                 language=language,
-                source_sha256="0" * 64,
+                source_sha256=sources[entry.item_id],
                 attempt=1,
                 segments=[translate.Segment(id="question", text=f"TRANSLATED-{language}-{entry.item_id}")],
                 cost_usd=0.0,
@@ -225,3 +227,28 @@ def test_the_download_name_carries_the_first_eight_characters_of_the_queue_hash(
     run_dir, _ = run
     queue = ReviewQueue.model_validate_json((run_dir / "queue.json").read_bytes())
     assert f"decisions-{queue.queue_sha256[:8]}.json" in _page(run_dir)
+
+
+# --- WR-09: the page shows only translations of the source text it shows -------------------------------------------
+
+
+def test_a_translation_of_another_source_text_is_not_shown(private_runs_root, tmp_path):
+    run_dir = private_runs_root / "review" / "page-stale"
+    assert review_fixture.run_fixture(run_dir).exit_code == 0
+    config = _config(tmp_path)
+    sources = dict(translate._queue_work(run_dir, load_config(config)))
+    language = _targets()[0]
+    first, second = list(sources)[:2]
+
+    def record(item_id: str, sha: str, attempt: int, text: str) -> translate.TranslationRecord:
+        segments = [translate.Segment(id="question", text=text)]
+        return translate.TranslationRecord(item_id=item_id, language=language, source_sha256=sha, attempt=attempt, segments=segments, cost_usd=0.0)
+
+    path = translate.translation_path(run_dir, language)
+    append_jsonl(path, record(first, translate.source_sha256(sources[first]), 1, "CURRENT-TEXT-FIRST"))
+    append_jsonl(path, record(first, "e" * 64, 2, "STALE-TEXT-FIRST"))
+    append_jsonl(path, record(second, "e" * 64, 3, "STALE-TEXT-SECOND"))
+    assert cli.main(["queue", "--run", str(run_dir), "--config", str(config)]) == 0
+    page = _page(run_dir)
+    assert "CURRENT-TEXT-FIRST" in page
+    assert "STALE-TEXT-FIRST" not in page and "STALE-TEXT-SECOND" not in page

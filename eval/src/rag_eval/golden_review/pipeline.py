@@ -205,9 +205,18 @@ def run_queue(run_dir: Path, config: GoldenReviewConfig, *, second_sample: bool 
         write_json(Path(run_dir) / SECOND_SAMPLE, SecondSample(item_ids=drawn))
     write_json(Path(run_dir) / QUEUE, queue)
     write_json(Path(run_dir) / QUEUE_VERSIONS / f"{queue.queue_sha256}.json", queue)
-    from rag_eval.golden_review.translate import latest_translations
+    from rag_eval.golden_review.translate import (
+        latest_translations,
+        segments_for,
+        source_sha256,
+    )
 
-    translations = translations_for_page(latest_translations(run_dir, config.translator.target_languages))
+    sources = {
+        entry.item_id: source_sha256(segments_for(packets[entry.item_id], selected.get(entry.item_id, {})))
+        for entry in queue.entries
+        if entry.item_id in packets
+    }
+    translations = translations_for_page(latest_translations(run_dir, config.translator.target_languages, sources))
     write_page(Path(run_dir) / PAGE_NAME, render_page(queue, packets, selected, translations))
     return queue
 
