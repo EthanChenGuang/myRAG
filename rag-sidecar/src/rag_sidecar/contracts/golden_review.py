@@ -429,11 +429,21 @@ class QueueCorrection(_Contract):
 
 
 class ReviewQueueEntry(_Contract):
+    """One item on the owner's page. `packet_sha256` and `verdicts_sha256` (the canonical SHA-256 of each judge's
+    selected verdict or error kind: criteria, reasons and corrections) bind the entry, and so the queue hash, to the text
+    the page shows; a decision made on another queue version counts only while its entry is unchanged."""
+
     item_id: ItemId
     audit: AuditKind | None = None
     second_sample: bool = False
     accepts: Count
+    packet_sha256: Sha256
+    verdicts_sha256: Sha256
     corrections: list[QueueCorrection] = Field(default_factory=list)
+
+    def content(self) -> tuple:
+        """What the owner decided on: the packet, the verdicts and the corrections offered."""
+        return (self.packet_sha256, self.verdicts_sha256, tuple(self.corrections))
 
 
 def queue_digest(entries: list[dict[str, Any]]) -> str:

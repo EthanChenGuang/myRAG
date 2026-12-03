@@ -12122,7 +12122,7 @@
           "item_id": "rv-sample-001"
         }
       ],
-      "queue_sha256": "c9c43b8dc95115b6f8158397f016c70c5b2c71a2b97cd724a2c08ed0d388d15f",
+      "queue_sha256": "6ebe25ea45aa2a039a3e4b2b2e370765e8ff95c08bc6cf82c8ae4d659c8ab1d2",
       "schema_version": 1
     },
     "PageStructureVerdict": {
@@ -17057,7 +17057,9 @@
           "audit": "keep",
           "corrections": [],
           "item_id": "rv-sample-002",
-          "second_sample": false
+          "packet_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+          "second_sample": false,
+          "verdicts_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957"
         },
         {
           "accepts": 1,
@@ -17070,10 +17072,12 @@
             }
           ],
           "item_id": "rv-sample-001",
-          "second_sample": false
+          "packet_sha256": "e5f7dd6bd2649def43b5880830fd9ab1b0ee372d59e10836f94a613dfafa050b",
+          "second_sample": false,
+          "verdicts_sha256": "18b47ac848f2be8eb147a6a2076ad79bee21ad7aeab200910346ce19f2723edb"
         }
       ],
-      "queue_sha256": "c9c43b8dc95115b6f8158397f016c70c5b2c71a2b97cd724a2c08ed0d388d15f",
+      "queue_sha256": "6ebe25ea45aa2a039a3e4b2b2e370765e8ff95c08bc6cf82c8ae4d659c8ab1d2",
       "schema_version": 1
     },
     "ReviewQueueItem": {

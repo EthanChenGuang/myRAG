@@ -218,11 +218,11 @@ def test_queue_never_audits_a_queue_item_and_orders_audit_first_then_accepts():
 
 def test_queue_order_function():
     entries = [
-        ReviewQueueEntry(item_id="rv-b-001", accepts=1),
-        ReviewQueueEntry(item_id="rv-a-001", accepts=2),
-        ReviewQueueEntry(item_id="rv-z-001", audit="keep", accepts=3),
-        ReviewQueueEntry(item_id="rv-a-002", accepts=1),
-        ReviewQueueEntry(item_id="rv-c-001", audit="drop", accepts=0),
+        ReviewQueueEntry(item_id="rv-b-001", accepts=1, packet_sha256=SHA, verdicts_sha256=SHA),
+        ReviewQueueEntry(item_id="rv-a-001", accepts=2, packet_sha256=SHA, verdicts_sha256=SHA),
+        ReviewQueueEntry(item_id="rv-z-001", audit="keep", accepts=3, packet_sha256=SHA, verdicts_sha256=SHA),
+        ReviewQueueEntry(item_id="rv-a-002", accepts=1, packet_sha256=SHA, verdicts_sha256=SHA),
+        ReviewQueueEntry(item_id="rv-c-001", audit="drop", accepts=0, packet_sha256=SHA, verdicts_sha256=SHA),
     ]
     assert [entry.item_id for entry in queue_order(entries)] == ["rv-c-001", "rv-z-001", "rv-a-001", "rv-a-002", "rv-b-001"]
 
