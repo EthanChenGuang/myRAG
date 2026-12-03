@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "timestamp": "2026-12-03T07:30:00Z",
+  "timestamp": "2026-12-03T08:20:00Z",
   "phase": "05.4",
   "phase_name": "Prompt-injection defense layer 2",
   "phase_dir": ".planning/phases/05.4-prompt-injection-defense-layer-2",
@@ -8,7 +8,7 @@
   "trunk": "exec/05.4",
   "trunk_head_at_pause": "see git log -1 origin/exec/05.4 (this commit)",
   "trunk_base": "origin/main a942f0c4",
-  "plan": 36,
+  "plan": 37,
   "task": 1,
   "total_tasks": 3,
   "completed_plans": [
@@ -46,17 +46,14 @@
     "32",
     "33",
     "34",
-    "35"
+    "35",
+    "36"
   ],
   "completed_tasks": [],
   "remaining_tasks": [
     {
-      "name": "05.4-36 decision record (autonomous)",
+      "name": "05.4-37 docs, AGENTS.md, closing gates",
       "status": "in_progress"
-    },
-    {
-      "name": "05.4-37 docs, AGENTS.md, closing gates (autonomous)",
-      "status": "not_started"
     },
     {
       "name": "phase end: STATE/ROADMAP/REQUIREMENTS sync, verification",
@@ -124,6 +121,6 @@
     }
   ],
   "uncommitted_files": [],
-  "next_action": "Plan 36 (decision record) then plan 37 (AGENTS.md phase section incl. re-run rule 0728/0747 -> 1021, generated docs, closing commands), both autonomous with no live spend; then phase end: STATE.md, ROADMAP.md, REQUIREMENTS.md sync and verification; report to orchestrator.",
+  "next_action": "Plan 37 (autonomous) then phase end.",
   "context_notes": "See .planning/phases/05.4-prompt-injection-defense-layer-2/.continue-here.md for full detail."
 }
