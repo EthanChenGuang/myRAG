@@ -163,3 +163,12 @@ The refusal above is resolved. Amendment paragraph 42 (decided by the executing 
 gates commit: 406273613a1dff7fbfe2d43495052592f4846db9
 gates file sha256: 1f73a32112fcfec2c3e228d0d9eeb3d56cb1eefe9a089d32796684769f90d58e
 SHA256SUMS sha256: adeb70888f3b32623be35b667c2b8b980edef3d2dd24b28890cc29d6e70e8ed5
+
+## Task 1: packets on the rebuilt inputs, with paragraph 42 (local, no step; 2026-12-03)
+
+`python -m rag_eval.golden_review prepare --only-split dev` ran with the registered configuration on golden v1's conversion (`a6548201…`), the rebuilt formal export (`00a34a5b…`), the two reranked lists of XREV-V step 5 as pools `default` and `m10` and the lexical list (`dc1cd7e8…`), into the git-ignored run directory `eval/golden/private/medical/review/v1/run/`. It wrote 307 packets (253 answerable, 54 no-answer) and recorded 13 mechanical drops (quote not found 13, near duplicate 0); the 156 items of the other split got no packet and no list. The 253 answerable packets are served by the pools `default`, `m10` and `lexical`; the 54 no-answer packets by none, as no list exists for them before the candidates step. Private: `packets.jsonl` sha256 `dac55cc42524bd356852d74346dafe4155bb3f0bdc976fcb858a3a315216d681`, `prepare.json` sha256 `6a578e146b636372076d3a1f2337bbdb678f3f3c6c16b0e3bc7e426a21add768`. These counts equal the in-memory check of the refusal above.
+
+packets (stored lists): items=320 mechanical=13
+items without stored lists: 54
+
+`estimate` on this run directory (counts only; the tool prices every call at the registered price and, with no record yet, at the configured output ceiling, so its dollars are a worst case and not an estimate line): 307 pending items for each judge, 894044 input tokens a judge (2912 a packet with the 675-token system prompt); output at the ceiling, 16000 a call for J-A and J-B and 8000 for J-G. The input of the first 20 packets in the seeded order (seed 20261202; 16 answerable, 4 no-answer) is 57805 tokens. The estimate lines of the pilot are written below, after the candidates step, from these counts; the sheets `eval/out/phase-08.1/sheets/27-1-candidates.md` and `27-2-pilot.md` (git-ignored) carry the day's counts.
