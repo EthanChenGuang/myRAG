@@ -657,3 +657,23 @@ def test_plain_requests_reserve_their_worst_case_cost_with_the_cache_write(priva
     tight = _config(tmp_path, {"J-A": {"batch": False, "budget_usd": (at_one_x + worst) / 2}})
     assert _judge(run_dir, tight, "J-A", "--limit", "1") == 3
     assert client.plain == []
+
+
+# --- WR-11: translator spend on a language no longer configured still counts ----------------------------------------
+
+
+def test_translator_spend_on_a_language_no_longer_configured_counts_toward_its_limit(private_runs_root, tmp_path, monkeypatch):
+    from rag_eval.golden_review.config import load_config
+    from rag_eval.golden_review.store import append_jsonl
+
+    run_dir = private_runs_root / "review" / "translate-removed-language"
+    assert review_fixture.run_fixture(run_dir).exit_code == 0
+    removed, kept = _targets()
+    spent = translate.TranslationRecord(item_id="rv-fixture-001", language=removed, source_sha256="f" * 64, attempt=1, error="http", cost_usd=4.0)
+    append_jsonl(translate.translation_path(run_dir, removed), spent)
+    config = _translate_config(tmp_path, target_languages=[kept], budget_usd=4.0)
+    assert translate.recorded_cost(run_dir, load_config(config).translator) == pytest.approx(4.0)
+    client = FakeAnthropic()
+    _install(monkeypatch, client)
+    assert cli.main(["translate", "--run", str(run_dir), "--config", str(config)]) == 3
+    assert client.batches_created == []
