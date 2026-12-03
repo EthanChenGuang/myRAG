@@ -612,7 +612,6 @@ def test_markdown_holds_the_fixed_sentences(tree, tmp_path):
 
 
 COMMITTED = paths.REPO_ROOT / f"{OUT}.json"
-committed = pytest.mark.skipif(not COMMITTED.is_file(), reason="the committed record is written by Task 3")
 
 
 def _strings(value: Any):
@@ -627,15 +626,14 @@ def _strings(value: Any):
             yield from _strings(item)
 
 
-@committed
 def test_committed_record_validates_and_is_current():
+    assert COMMITTED.is_file(), "the layer-2 decision record is committed"
     record = Layer2DecisionRecord.model_validate_json(COMMITTED.read_text(encoding="utf-8"))
     assert layer2_decision.main(["check-current", "--record", f"{OUT}.json"]) == EXIT_OK
     assert record.shipped_defaults_changed is False
     assert set(layer2_decision.FIXED_NOTES) <= set(record.notes)
 
 
-@committed
 def test_committed_named_configuration_equals_the_run_configuration():
     record = Layer2DecisionRecord.model_validate_json(COMMITTED.read_text(encoding="utf-8"))
     if record.status == "gate_passed":
@@ -645,7 +643,6 @@ def test_committed_named_configuration_equals_the_run_configuration():
         assert record.recommended_configuration is None
 
 
-@committed
 def test_committed_record_has_no_long_string_and_the_cold_cache_sentence():
     data = json.loads(COMMITTED.read_text(encoding="utf-8"))
     assert all(len(value) <= 128 for value in _strings(data))
