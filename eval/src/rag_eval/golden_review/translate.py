@@ -126,9 +126,13 @@ def latest_translations(
 
 
 def recorded_cost(run_dir: Path, translator: TranslatorConfig) -> float:
+    """Money every translation record of the run directory cost, whatever languages are configured now: spend on a
+    language removed from `target_languages` stays in the translator's cumulative limit."""
     total = 0.0
-    for language in translator.target_languages:
-        for record in load_translations(run_dir, language):
+    directory = Path(run_dir) / TRANSLATIONS_DIR
+    files = sorted(directory.glob("*.jsonl")) if directory.is_dir() else []
+    for path in files:
+        for record in read_jsonl(path, TranslationRecord):
             if record.cost_usd is not None:
                 total += record.cost_usd
             else:
