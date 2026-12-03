@@ -3,7 +3,9 @@
 `prepare` resolves every evidence quote of an answerable item to the chunks of the export that hold it (document keys
 matched without case and quotes after normalisation, as `rag_eval.matching.chunk_matches_span` does); an item with a
 quote in no chunk is a mechanical drop and gets no packet. Candidates are the union of the first k ids of each run file
-in the order given, then the lexical ids, without the item's evidence chunks and without repeats, cut at the cap.
+in the order given, then the lexical ids, without the item's evidence chunks and without repeats, cut at the cap. With
+`near_dup_against`, an item whose question matches (character 3-gram Jaccard at the configured threshold) a question of
+the earlier files, or of an item of this file that got a packet before it, is a mechanical drop: the first one is kept.
 
 Chunk export rows: `id` (or `chunk_id`), `document_id`, `text`, and optionally `document` (the file key) and
 `section_path`. Run file rows: `{"item": <id>, "ids": [<chunk ids, best first>]}`. Nothing here prints a text.
@@ -29,6 +31,7 @@ from rag_sidecar.contracts.golden_review import (
 from rag_eval.golden_io import load_golden
 from rag_eval.golden_review.store import InputError, read_raw_jsonl
 from rag_eval.matching import chunk_matches_span
+from rag_eval.near_dup import jaccard
 
 LEXICAL_POOL = "lexical"
 SECTION_JOIN = " > "
@@ -249,6 +252,21 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def earlier_questions(paths: Iterable[Path]) -> list[str]:
+    """The questions of the earlier golden files `--near-dup-against` names, in the order given."""
+    questions: list[str] = []
+    for path in paths:
+        try:
+            questions.extend(item.question for item in load_golden(path))
+        except ValueError:
+            raise InputError(f"{Path(path).name} is not a valid golden file") from None
+    return questions
+
+
+def is_near_duplicate(question: str, earlier: Sequence[str], threshold: float) -> bool:
+    return any(jaccard(question, other) >= threshold for other in earlier)
+
+
 @dataclass
 class Prepared:
     packets: list[ReviewPacket]
@@ -274,12 +292,19 @@ def prepare(
         raise InputError("pool labels must be distinct and must not be the lexical label")
     pools = [(label, load_run_file(path)) for label, path in lists]
     lexical = load_run_file(lexical_path) if lexical_path is not None else None
+    against = list(near_dup_against)
+    earlier = earlier_questions(against)
     only = config.consensus.only_split
     scoped = [item for item in items if only is None or item.split == only]
     packets: list[ReviewPacket] = []
     mechanical_rows: list[ConsensusRecord] = []
     for item in scoped:
         built = build_packet(item, index, pools, lexical, config)
+        if isinstance(built, ReviewPacket) and against:
+            if is_near_duplicate(item.question, earlier, config.near_duplicate_threshold):
+                built = mechanical(item.id, "near_duplicate", config.consensus.rule)
+            else:
+                earlier.append(item.question)
         if isinstance(built, ReviewPacket):
             packets.append(built)
         else:
