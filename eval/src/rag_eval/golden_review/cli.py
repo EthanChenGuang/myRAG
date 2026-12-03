@@ -1,21 +1,37 @@
 """python -m rag_eval.golden_review <command>: review a machine-drafted golden file with several judges and a person.
 
-Commands: prepare, estimate, judge, translate, consensus, queue, decide, assemble, report, run (`judge` and
-`translate` parse their options and exit 2 until plan 08.1-26 adds the provider clients). Output is counts, ids, hashes, tokens and
+Commands: prepare, estimate, judge, translate, consensus, queue, decide, assemble, report, run (`translate` and the
+Anthropic route of `judge` parse their options and exit 2 until plan 08.1-26 task 2 adds the batch client). Output is counts, ids, hashes, tokens and
 dollars; no item text. Every output path must be a git-ignored private path (exit 6). Exit codes: see errors.py.
 """
 
 import argparse
+import os
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
-from rag_sidecar.contracts.golden_review import GoldenReviewConfig, ReviewReport
+from rag_sidecar.contracts.golden_review import (
+    GoldenReviewConfig,
+    ReviewJudge,
+    ReviewPacket,
+    ReviewReport,
+)
 
 from rag_eval.draft import writer
-from rag_eval.golden_review import estimate, pipeline
-from rag_eval.golden_review.config import DEFAULT_CONFIG, check_prompts, load_config
+from rag_eval.finetune.llm import Usage
+from rag_eval.golden_review import dispatch, estimate, openrouter_client, pipeline
+from rag_eval.golden_review.config import (
+    DEFAULT_CONFIG,
+    check_prompts,
+    judge_prompt_sha256,
+    judge_system_text,
+    load_config,
+)
 from rag_eval.golden_review.errors import (
+    EXIT_BUDGET,
     EXIT_INVALID,
     EXIT_OK,
     NotAvailable,
@@ -27,6 +43,8 @@ from rag_eval.golden_review.store import InputError, read_json
 from rag_eval.paths import resolve_cli_path
 
 PREFIX = "[Golden Review]"
+ROUTER_TRANSPORT: Any = None
+SLEEP: Callable[[float], None] = time.sleep
 
 
 class _Parser(argparse.ArgumentParser):
@@ -128,6 +146,80 @@ def _judge_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _judge_limit(judge: ReviewJudge, budget_usd: float | None) -> float:
+    """The configured limit, lowered for this run by --budget-usd; a higher value is refused."""
+    if budget_usd is None:
+        return judge.budget_usd
+    if budget_usd < 0 or budget_usd > judge.budget_usd:
+        raise InputError(f"--budget-usd may only lower judge {judge.key}'s configured limit of {judge.budget_usd:.4f} USD")
+    return budget_usd
+
+
+def _judge_of(config: GoldenReviewConfig, key: str) -> ReviewJudge:
+    try:
+        return config.judge(key)
+    except KeyError:
+        raise InputError(f"no judge with key {key} in the configuration") from None
+
+
+def _router_client(judge: ReviewJudge) -> openrouter_client.OpenRouterJudge:
+    api_key = os.environ.get(openrouter_client.KEY_ENV, "")
+    if not api_key:
+        raise InputError(f"{openrouter_client.KEY_ENV} is not set")
+    return openrouter_client.OpenRouterJudge(
+        judge, api_key=api_key, system_prompt=judge_system_text(), transport=ROUTER_TRANSPORT
+    )
+
+
+def _call_estimate(judge: ReviewJudge) -> Callable[[ReviewPacket], Usage]:
+    system = estimate.prompt_tokens(estimate.JUDGE_PROMPTS)
+    return lambda packet: Usage(system + estimate.packet_tokens(packet), judge.max_output_tokens)
+
+
+def _print_judge_run(key: str, run: dispatch.JudgeRun, budget) -> None:
+    print(
+        f"{PREFIX} judge {key}: sent={run.sent} verdicts={run.verdicts} errors={run.errors} left={run.left} "
+        f"tokens in={run.input_tokens} out={run.output_tokens} usd={run.cost_usd:.4f} "
+        f"cumulative usd={budget.cumulative_usd:.4f} limit usd={budget.limit_usd:.4f}"
+    )
+
+
+def cmd_judge(argv: list[str]) -> int:
+    args = _judge_parser().parse_args(argv)
+    run_dir = _run_dir(args.run)
+    config = _config(args)
+    judge = _judge_of(config, args.judge)
+    limit = _judge_limit(judge, args.budget_usd)
+    if args.limit is not None and args.limit < 1:
+        raise InputError("--limit takes a positive count")
+    round_ = "fix" if args.fixes else "first"
+    budget = dispatch.judge_budget(run_dir, judge, limit)
+    if judge.route != "openrouter":
+        raise NotAvailable(f"judge {judge.key}: route {judge.route} is not available in this build")
+    packets = dispatch.seeded_order(pipeline.load_packets(run_dir, round_, missing_ok=args.fixes), args.order_seed)
+    client = _router_client(judge)
+    try:
+        run = dispatch.run_judge(
+            packets,
+            client,
+            run_dir,
+            judge_prompt_sha256(config),
+            max_attempts=config.consensus.max_attempts,
+            budget=budget,
+            estimate=_call_estimate(judge),
+            max_concurrency=config.max_concurrency,
+            limit=args.limit,
+            sleep=SLEEP,
+        )
+    finally:
+        client.close()
+    _print_judge_run(judge.key, run, budget)
+    if run.budget_stopped:
+        print(f"{PREFIX} judge {judge.key}: stopped at the budget, items left={run.left}", file=sys.stderr)
+        return EXIT_BUDGET
+    return EXIT_OK
+
+
 def _translate_parser() -> argparse.ArgumentParser:
     parser = _parser("translate")
     parser.add_argument("--run", required=True)
@@ -215,7 +307,7 @@ def cmd_run(argv: list[str]) -> int:
 COMMANDS: dict[str, Callable[[list[str]], int]] = {
     "prepare": cmd_prepare,
     "estimate": cmd_estimate,
-    "judge": _not_available("judge", _judge_parser()),
+    "judge": cmd_judge,
     "translate": _not_available("translate", _translate_parser()),
     "consensus": cmd_consensus,
     "queue": cmd_queue,

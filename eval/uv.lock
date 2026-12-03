@@ -1716,6 +1716,10 @@ judge = [
 online = [
     { name = "httpx" },
 ]
+review = [
+    { name = "anthropic" },
+    { name = "httpx" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -1726,10 +1730,12 @@ dev = [
 requires-dist = [
     { name = "anthropic", marker = "extra == 'draft'", specifier = "==2.12.0" },
     { name = "anthropic", marker = "extra == 'finetune-data'", specifier = "==2.12.0" },
+    { name = "anthropic", marker = "extra == 'review'", specifier = "==2.12.0" },
     { name = "deepeval", marker = "extra == 'judge'", specifier = "==4.3.4" },
     { name = "httpx", marker = "extra == 'draft'", specifier = "==0.28.1" },
     { name = "httpx", marker = "extra == 'finetune-data'", specifier = "==0.28.1" },
     { name = "httpx", marker = "extra == 'online'", specifier = "==0.28.1" },
+    { name = "httpx", marker = "extra == 'review'", specifier = "==0.28.1" },
     { name = "numpy", marker = "extra == 'finetune'", specifier = "==2.5.5" },
     { name = "numpy", marker = "extra == 'finetune-data'", specifier = "==2.5.5" },
     { name = "pydantic", specifier = ">=2.14.4" },
@@ -1740,7 +1746,7 @@ requires-dist = [
     { name = "sentence-transformers", extras = ["train"], marker = "extra == 'finetune'", specifier = "==6.2.0" },
     { name = "torch", marker = "extra == 'finetune'", specifier = "==2.15.0", index = "https://download.pytorch.org/whl/cpu" },
 ]
-provides-extras = ["judge", "draft", "online", "fixtures", "finetune-data", "finetune"]
+provides-extras = ["judge", "draft", "online", "review", "fixtures", "finetune-data", "finetune"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = "==9.2.0" }]

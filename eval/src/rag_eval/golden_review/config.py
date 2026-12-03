@@ -66,3 +66,8 @@ def read_prompt(name: str, prompts_dir: Path = PROMPTS_DIR) -> str:
 def judge_prompt_sha256(config: GoldenReviewConfig) -> str:
     """The prompt hash a judge record carries: the version and the two judge prompt files, as pinned."""
     return canonical_sha256([config.prompts.version, config.prompts.judge_system_sha256, config.prompts.rubric_sha256])
+
+
+def judge_system_text(prompts_dir: Path = PROMPTS_DIR) -> str:
+    """The system prompt every judge receives: the judge prompt, then the rubric (both pinned by hash)."""
+    return read_prompt("judge_system.txt", prompts_dir).strip() + "\n\n" + read_prompt("rubric.txt", prompts_dir).strip()
