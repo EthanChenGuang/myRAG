@@ -1,0 +1,7 @@
+# S2 pre-registration — medical citation eval (owner start 「开始医疗站引用评估（付费）」, 2026-12-03)
+Written before any paid call.
+- Target: rag-med eval route `https://myrag-medical-eval.vercel.app/api/internal/rag/run` (deployed ed1a6d7d), scope org:83d6f698-2623-49e5-9188-ad3326198cfa, rag_mode strict. No env change, no deploy: citations are switched per request with `options.citations`.
+- Question set: temporary, drafted by the session from 30 random current chunks (one per document) + 10 out-of-scope questions; `eval/out/citations-medical/questions.jsonl` (git-ignored), sha256 prefix 845f113f95e8. Owner chose this set (golden v1 unavailable). Proves the citation feature only; not a release gate.
+- Runs: A `openai/gpt-4o-mini` all 40 items, citations off then on (same order). B `anthropic/claude-sonnet-4.5` (the model behind the 9 uncited production answers), citations on, first 15 answerable items only.
+- Rules: R1 retrieved candidate ids and order identical off vs on (run A, every item). R2 invalid_citations = 0 on every on-answer. R3 an item refused off is refused on, and a refused answer carries no citation. R4 run A: route latency p95 on ≤ off p95 + 10%; pre-generation stages within 2000 ms p95 (report). R6 answerable items: share of on-answers with ≥1 valid citation reported per model; pass if ≥ 80% for at least one model and > 0 for each; Sonnet 0% reproduces the production finding.
+- Spend cap: USD 0.60 total (OpenRouter + embeddings); stop when reached.
