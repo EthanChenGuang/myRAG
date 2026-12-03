@@ -634,3 +634,26 @@ def test_collect_translate_and_decide_take_their_lock(private_runs_root, tmp_pat
         capsys.readouterr()
         assert cli.main(argv) == 2
         assert "decisions lock" in capsys.readouterr().err
+
+
+# --- WR-06: plain Anthropic requests reserve the cache-write premium they can be charged -----------------------------
+
+
+def test_plain_requests_reserve_their_worst_case_cost_with_the_cache_write(private_runs_root, tmp_path, monkeypatch):
+    from rag_eval.finetune.budget import cost_usd
+    from rag_eval.golden_review import anthropic_client, estimate, pipeline
+    from rag_eval.golden_review.config import load_config
+
+    run_dir = _run_dir(private_runs_root, "anthropic-plain-reserve")
+    packet = pipeline.load_packets(run_dir)[0]
+    system, user = estimate.prompt_tokens(estimate.JUDGE_PROMPTS), estimate.packet_tokens(packet)
+    judge = load_config(_config(tmp_path, {"J-A": {"batch": False}})).judge("J-A")
+    worst = anthropic_client.estimate_cost(system, user, judge.max_output_tokens, judge.price, batch=False)
+    assert cost_usd(cli._call_estimate(judge)(packet), judge.price) >= worst - 1e-12
+    # a limit that covers the system prompt at 1x but not at the 2x cache-write price starts no call
+    at_one_x = ((system + user) * 1.0 + judge.max_output_tokens * 2.0) / 1_000_000
+    client = FakeAnthropic()
+    _install(monkeypatch, client)
+    tight = _config(tmp_path, {"J-A": {"batch": False, "budget_usd": (at_one_x + worst) / 2}})
+    assert _judge(run_dir, tight, "J-A", "--limit", "1") == 3
+    assert client.plain == []
