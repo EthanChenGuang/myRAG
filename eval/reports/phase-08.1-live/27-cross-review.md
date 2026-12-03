@@ -137,3 +137,9 @@ The fused pools of the default model and of M10 for the 266 answerable `dev` ite
 XREV-V step 5 estimate: $0.75 (model call; e1; items=532; certain; no site change; run=rebuild-rerank)
 
 Basis: the local count of `rerank.py --dry-count` on these pools: 532 requests (266 items, the default and M10 pools, `rerank-3` at depth 50, 26600 chunks), 11504053 cl100k tokens, times the research table unit price of `rerank-3` (0.05 US dollars per million tokens, read 2026-11-28, within seven days), 0.5752, plus 30 percent, rounded up to the cent. The command runs with `--estimate 0.75 --cap 1.50 --actual-so-far 0.36`; 0.36 + 0.75 + 0.16 for the plan's candidates step is 1.27, inside USD 1.50. Sent: each drafted question of the 266 answerable `dev` items and the text of the first 50 public corpus chunks of its pool, to row E1.
+
+XREV-V step 5 actual: $0.58
+
+The actual is the provider's reported tokens of the 532 requests (11658195 tokens) times the unit price, 0.5829 US dollars, inside the estimate and the cap; no request was refused or repeated. The reranked lists (private): default 266 items, sha256 `4a974cc53d78632c76a58c807c470c4ec8fedba4a69b6c172dec2df6b4255ef7`, 22169 tokens a question; M10 266 items, sha256 `44d5d936ef7556ed6b1a1b099bc7aa1b2c8cab97de630157b02c6437818d7e6c`, 21659 tokens a question. Each request is a line of `operations-08.1-27.md`.
+
+Label `XREV-V` actual lines so far: USD 0.94 (steps 3 and 6 0.00, step 4 0.36, step 5 0.58) of the cap USD 1.50; left 0.56, of which the plan's candidates step (steps 1 and 2, about 0.16) needs its own phrase.
