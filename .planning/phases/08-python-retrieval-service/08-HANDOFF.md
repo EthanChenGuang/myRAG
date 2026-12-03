@@ -1,6 +1,6 @@
 # Phase 8 handoff (executor session for exec/08-python-retrieval)
 
-Updated: 2026-12-03 (08-15 done; stage-3 review next). Update this file after every plan, checkpoint or ~30 min of work, and commit and push it at once.
+Updated: 2026-12-03 (stage-3 review fixed; 08-16 dispatched). Update this file after every plan, checkpoint or ~30 min of work, and commit and push it at once.
 
 ## Where things stand
 
@@ -22,7 +22,8 @@ Updated: 2026-12-03 (08-15 done; stage-3 review next). Update this file after ev
     - The boundary rule is unchanged, and the tree is clean.
   - 08-14: DONE (536b0aca). Four transforms plus the concurrent group equal TS on 78 shared cases.
   - 08-15: DONE (f4c8b9d9; resumed after a container restart). With the Python transformer, the stage-3 comparison into eval/out shows 571 items compared, 0 differing, 202 rewritten.
-  - NEXT: stage-3 code review (opus) over `git diff beda01e2..HEAD -- . ':!.planning'`, which touches production `src/lib/rag/query/run-layer.ts`; fix blockers; then 08-16 (wave 12, gate and Chinese report). STOP after 08-16.
+  - Stage-3 review (584ea428): 0 BLOCKER, 3 WARNING, 5 INFO. WR-01 to WR-03 are fixed (1c7b35ee, 6036cffd, 9fdd78c1; table ead342c0). Stage-3 comparison into eval/out: PASS, 571 items, 0 differing.
+  - NEXT: 08-16 (wave 12, gate and Chinese report), dispatched. STOP after 08-16 and report to the orchestrator.
 
 ## Exact next steps
 
