@@ -96,3 +96,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
 
 - 2026-12-03: latency follow-ups (from PR #180 debug): (1) medical workspace default model Sonnet instead of Opus 5.5, about 2.5 s faster first token; (2) pgvector cold search (3-15 s spikes): keep-warm / exact scan for small tenants / compute size; (3) show "searching..." before retrieval (route change); (4) drop MCP/Gmail/Drive/CTA system messages when no tool is offered (needs eval).
 - 2026-12-03: golden review page: owner reviews 73 items (>=30 of 40 keep-audit + all 5 drop-audit + 28 mixed), returns decisions-ee6a7241.json, types the Anthropic console spend in session skw25oLyQpPshYix8z.
+- 2026-12-03: medical DB compute upgrade (Micro to Medium ~$60/mo or Large ~$110/mo) to remove the 3-15 s cold searches; code-side later: halfvec index, drop non-current embeddings.
