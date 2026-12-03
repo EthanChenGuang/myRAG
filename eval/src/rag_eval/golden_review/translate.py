@@ -106,13 +106,18 @@ def load_translations(run_dir: Path, language: str) -> list[TranslationRecord]:
     return read_jsonl(translation_path(run_dir, language), TranslationRecord, missing_ok=True)
 
 
-def latest_translations(run_dir: Path, languages: Sequence[str]) -> dict[str, dict[str, TranslationRecord]]:
-    """{language: {item id: the latest valid record}}."""
+def latest_translations(
+    run_dir: Path, languages: Sequence[str], current: Mapping[str, str] | None = None
+) -> dict[str, dict[str, TranslationRecord]]:
+    """{language: {item id: the latest valid record}}. With `current` (item id to the `source_sha256` of the segments
+    the page shows now) only a record of that source text counts; an item without one is untranslated."""
     out: dict[str, dict[str, TranslationRecord]] = {}
     for language in languages:
         best: dict[str, TranslationRecord] = {}
         for record in load_translations(run_dir, language):
             if record.segments is None:
+                continue
+            if current is not None and current.get(record.item_id) != record.source_sha256:
                 continue
             if record.item_id not in best or record.attempt >= best[record.item_id].attempt:
                 best[record.item_id] = record
