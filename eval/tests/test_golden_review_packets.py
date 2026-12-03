@@ -374,7 +374,7 @@ def test_judge_and_translate_are_not_available_in_this_build(command, private_ru
     capsys.readouterr()
     argv = [command, "--run", str(run_dir), "--config", str(FIXTURE_DIR / "config.json")]
     if command == "judge":
-        argv += ["--judge", "J-A", "--budget-usd", "1", "--limit", "20", "--order-seed", "7", "--fixes"]
+        argv += ["--judge", "J-A", "--budget-usd", "0", "--limit", "20", "--order-seed", "7", "--fixes"]
     else:
         argv += ["--budget-usd", "1", "--no-wait"]
     assert cli.main(argv) == 2
