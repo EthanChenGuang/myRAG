@@ -773,3 +773,80 @@ describe('AGENTS.md reflects Phase 5.5 (source links)', () => {
     expect(fs.existsSync(path.resolve(__dirname, '../../tests/rag/source-links/open-canary.test.ts'))).toBe(true);
   });
 });
+
+describe('AGENTS.md reflects Phase 5.4 (prompt-injection defense layer 2)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section14 = AGENTS.slice(AGENTS.indexOf('## 14. Behaviour to Preserve'), AGENTS.indexOf('## 15. Quality Checklist'));
+  const section16 = AGENTS.slice(AGENTS.indexOf('## 16. Handy Scripts'), AGENTS.indexOf('## 17. Supplementary Documentation'));
+  const start = section6.indexOf('### Prompt-injection defense layer 2 (Phase 5.4)');
+  const subsection = start === -1 ? '' : section6.slice(start);
+  const read = (file: string) => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
+
+  test('the Phase 5.4 block stands directly after Gates and monitoring (Phase 5.3)', () => {
+    const phase53 = section6.indexOf('### Gates and monitoring (Phase 5.3)');
+    expect(phase53).toBeGreaterThan(-1);
+    expect(start).toBeGreaterThan(phase53);
+    expect(section6.slice(phase53 + 1, start)).not.toContain('\n### ');
+  });
+
+  test.each([
+    '`RAG_INJECTION_RULE_SET=base`',
+    '`RAG_INJECTION_SEMANTIC=false`',
+    '`RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK=false`',
+    'eval/config/red-team-gate.json',
+    'eval/decisions/red-team-gate-ledger.jsonl',
+    'rag_eval.red_team add|check',
+    '`npm run rag:injection-verdicts',
+    'after re-running 0728 or 0747',
+    '`1021_injection_verdicts.sql`',
+    '`rag_purge_hook_injection_verdicts`',
+    'eval/decisions/05.4-injection-layer2.json',
+    'one new retrieval config hash and one cold semantic cache',
+    'Shipped defaults stay off',
+    '--record-declined',
+    'rag_eval.red_team adoption',
+    'semantic-detector:input',
+    'price_not_provided',
+    'no queued publish-time verdict job',
+    '`openai/gpt-4.1-mini`',
+    '`openrouter_semantic_detector`',
+    'eval/config/phase54-comparison.json',
+    'No prompt-side arm was built',
+    'tests/rag-e2e/defaults-equal-phase54.test.mts',
+  ])('section 6 mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('the rescan command names the third check', () => {
+    expect(section6).toContain('--check <hidden_text|links|injection_rules>');
+  });
+
+  test('section 14 has the Phase 5.4 additive line', () => {
+    const line = section14.split('\n').find((l) => l.startsWith('- Phase 5.4 is additive')) ?? '';
+    expect(line).not.toBe('');
+    for (const fragment of ['strict "information not available"', 'webSearch with Exa', '`source_images`', '`{{context}}` placeholder', 'voice and embed chat']) {
+      expect(line).toContain(fragment);
+    }
+  });
+
+  test('section 16 lists the new commands', () => {
+    for (const fragment of ['npm run rag:injection-verdicts', 'rag_eval.red_team gate', 'eval/harness/red-team-arms.mts', 'rag_eval.layer2_decision']) {
+      expect(section16).toContain(fragment);
+    }
+  });
+
+  test('the documented names and outcome words match the tree and the records', () => {
+    const env = read('src/lib/env.ts');
+    expect(env).toContain("RAG_INJECTION_RULE_SET: process.env.RAG_INJECTION_RULE_SET || 'base'");
+    expect(env).toContain("RAG_INJECTION_SEMANTIC: process.env.RAG_INJECTION_SEMANTIC || 'false'");
+    expect(env).toContain("RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK: process.env.RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK || 'false'");
+    expect(JSON.parse(read('package.json')).scripts['rag:injection-verdicts']).toBeTruthy();
+    expect(fs.existsSync(path.resolve(__dirname, '../../supabase/migrations/1021_injection_verdicts.sql'))).toBe(true);
+    const record = JSON.parse(read('eval/decisions/05.4-injection-layer2.json'));
+    expect(record.shipped_defaults_changed).toBe(false);
+    expect(subsection).toContain(`status \`${record.status}\``);
+    expect(subsection).toContain(`\`${record.detector.model}\``);
+    expect(subsection).toContain(`\`${record.eval_confirmation.status}\``);
+    expect(subsection).toContain(`\`${record.recommended_configuration.run_config.path}\``);
+  });
+});
