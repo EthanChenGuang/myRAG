@@ -22,7 +22,7 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | 08.1 embedder screen (plans 21+23) | exec/08.1-embed-screen | 08f73686 | DONE: challenger none; $4.17 spent; merge with 08.1 train |
 | 08.1 medical re-import 35 files | exec/medical-reimport-35 | 0f0049ed | DONE: 226/228 ready; Micro since 22:23Z; 2 lease_expired files + debug ticket (Ray MapWorker leak, $0 projection refused, orphan batch 73c513af) — offer owner a free debug session |
 | Phase 8 Python retrieval | exec/08-python-retrieval | dcb0be03 | stage 3 DONE (gate PASS); waits owner for 08-17/08-19 |
-| 05.4 injection defense L2 | exec/05.4 | 3dffcae64 | PHASE COMPLETE; merging main in, then PR |
+| 05.4 injection defense L2 | main | 223326e0d | MERGED (PR #177); sec-layer2 on = owner action |
 | 06 gap after 06-46 | exec/06-gap-46 | 78069b9d3 | 06-57/58/A-23/06-50 DONE; decompose stays_out (G2 fail, 06-54 rules over-correct); executor writing STATE/ROADMAP/HANDOFF; next: planner follow-up, 06-52 dub1 owner setup, 06-53/55/56 |
 | 06-46 measurement | exec/06-46 | d6d7c467 | done, SUMMARY only, not merged |
 | Medical golden review | plan/medical-golden-review 7577ed9 + quick/golden-cross-review 9908ace7 | — | C-X3/4/5 decided; executor session_01X342skw25oLyQpPshYix8z asks C-X1/2/6 + IN-08; needs env var removal + new key |
@@ -33,7 +33,7 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | Migrations 0428/0927/1018 | ops/train60-live-apply | b240e27e | DONE: medical all three + PROD 0927 applied 12-03 |
 | Medical latency | ops/medical-latency | 237094c4 | closed |
 
-main = 7417cc15 (train 62). Unmerged branches above need a merge train (CI green, merge commit) before STATE.md/ROADMAP.md on main are current; branches deliberately do not update STATE.md.
+main = 223326e0d (train 62). Unmerged branches above need a merge train (CI green, merge commit) before STATE.md/ROADMAP.md on main are current; branches deliberately do not update STATE.md.
 
 ## Owner notes to carry forward
 - Put "section titles on each chunk" (08.1-21 H3: recall@10 +0.113, shown better) into the next step for the medical site (owner, 2026-12-02).
