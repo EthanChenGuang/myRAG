@@ -571,3 +571,44 @@ def test_collect_and_translate_map_retrieve_and_results_errors(private_runs_root
     assert cli.main(["translate", "--run", str(translate_run), "--config", str(_translate_config(tmp_path))]) == 2
     err = capsys.readouterr().err
     assert BODY_TEXT not in err and "Traceback" not in err
+
+
+# --- WR-04: a billed batch result is recorded even when its packet is gone at collect time ---------------------------
+
+
+def test_collect_records_and_charges_a_result_whose_packet_is_gone(private_runs_root, tmp_path, monkeypatch):
+    from rag_eval.golden_review import dispatch
+    from rag_eval.golden_review.config import load_config
+
+    run_dir = _run_dir(private_runs_root, "anthropic-packet-gone")
+    client = FakeAnthropic(polls=10**6)
+    _install(monkeypatch, client)
+    config = _config(tmp_path)
+    assert _judge(run_dir, config, "J-A", "--no-wait") == 0
+    submitted = _packet_count(run_dir)
+    lines = [line for line in (run_dir / "packets.jsonl").read_text().splitlines() if line]
+    gone = json.loads(lines[0])["item_id"]
+    (run_dir / "packets.jsonl").write_text("".join(line + "\n" for line in lines[1:]))
+    client.polls = 0
+    assert cli.main(["collect", "--run", str(run_dir), "--config", str(config), "--judge", "J-A"]) == 0
+    records = _records(run_dir)
+    assert len(records) == submitted
+    assert any(record.item_id == gone for record in records)
+    judge = load_config(config).judge("J-A")
+    assert dispatch.recorded_cost(run_dir, judge) == pytest.approx(sum(record.cost_usd for record in records))
+    assert all(record.cost_usd > 0 for record in records)
+
+
+def test_a_stored_verdict_is_checked_against_the_packet_it_matches(private_runs_root):
+    from rag_eval.golden_review import pipeline
+    from rag_eval.golden_review.judges import matching_records
+
+    run_dir = private_runs_root / "review" / "anthropic-recheck"
+    assert review_fixture.run_fixture(run_dir).exit_code == 0
+    packet = next(packet for packet in pipeline.load_packets(run_dir) if packet.kind == "answerable")
+    verdict = fake_verdict("no_answer", "accept")
+    record = JudgeRecord(
+        item_id=packet.item_id, judge_key="J-A", prompt_sha256="a" * 64, packet_sha256=packet.packet_sha256, attempt=9, verdict=verdict
+    )
+    (matched,) = matching_records([record], packet, "J-A", "a" * 64)
+    assert matched.verdict is None and matched.error == "invalid_output"

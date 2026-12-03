@@ -233,7 +233,9 @@ def _collect_judge(run_dir: Path, judge: ReviewJudge, client: Any) -> tuple[int,
             done = {(r.item_id, r.packet_sha256, r.attempt) for r in read_jsonl(path, JudgeRecord, missing_ok=True)}
             if (record.item_id, record.packet_sha256, record.attempt) in done:
                 continue
-            record = checked_record(record, packets[(record.round, record.packet_sha256)])
+            packet = packets.get((record.round, record.packet_sha256))
+            if packet is not None:
+                record = checked_record(record, packet)
             append_jsonl(path, record)
             records += 1
             verdicts += record.verdict is not None
