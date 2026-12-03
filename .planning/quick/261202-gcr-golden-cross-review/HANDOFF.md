@@ -8,9 +8,11 @@ Branch `quick/golden-cross-review`, cut from origin/main `7417cc15`. Plans copie
 
 - Plan 08.1-25 task 2: `eval/tests/test_golden_review_consensus.py` and `eval/tests/test_golden_review_ledger.py` (rule U and rule M, the 27-triple independence checks incl. the fix rule per proposer, hand-checked kappas and the correlated flag, seeded stratified audit draw, queue order, audit and drop-audit outcomes with Wilson interval, decisions import refusals, mechanical fixes, settle statuses, only_split scope, second sample). Every queue version is kept under `queues/<sha>.json` so decisions made on the first queue still count after `queue --second-sample`.
 
+- Plan 08.1-25 task 3: `eval/tests/test_golden_review_packets.py` (27 tests: quote resolution and quote_not_found, only_split scope, candidate union order/exclusion/repeats/cap, items absent from a run file and `pools_served`, packet hash stable and sensitive, `--near-dup-against` keeping the first at the configured threshold, `estimate` from config and from measured records with and without prices, non-private path exit 6 for every command, `judge`/`translate` exit 2, the output grep over every command). `packets.prepare` now drops near duplicates (only with `--near-dup-against`; compared with the earlier files and with this file's items that already got a packet); new `estimate.py` and `estimate` command; `judge` and `translate` parse their plan 08.1-26 options, check the run directory, then exit 2 `not available in this build`. `queue` stays working (tasks 1 and 2 use it; plan 08.1-26 completes its page). Plan 08.1-25 is complete; its SUMMARY is written with plan 08.1-26 (one summary for the tool).
+
 ## In flight
-- Plan 08.1-25 task 3: prepare CLI options (near-dup against earlier files), `estimate`, guards, output-grep test.
+- Nothing.
 
 ## Exact next step
-- Write `eval/tests/test_golden_review_packets.py` from task 3's behaviour list, add near-dup to `packets.prepare`, add `estimate.py` and its command, then run task 3's verify chain; then 08.1-26.
-- Branch head: see `git log -1` (this file is committed with task 2).
+- Plan 08.1-26 task 1: `openrouter_client.py` (`OpenRouterJudge` on `httpx.MockTransport` tests), the real `judge` command in `cli.py` replacing the `_not_available("judge", _judge_parser())` stub (its parser already carries `--run --config --judge --budget-usd --limit --order-seed --fixes --no-wait`), extra `review` in `eval/pyproject.toml` with the two existing pins.
+- Branch head: see `git log -1` (this file is committed with task 3).

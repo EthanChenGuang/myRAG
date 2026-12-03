@@ -1,6 +1,7 @@
 """python -m rag_eval.golden_review <command>: review a machine-drafted golden file with several judges and a person.
 
-Commands: prepare, judge, consensus, queue, decide, assemble, report, run. Output is counts, ids, hashes, tokens and
+Commands: prepare, estimate, judge, translate, consensus, queue, decide, assemble, report, run (`judge` and
+`translate` parse their options and exit 2 until plan 08.1-26 adds the provider clients). Output is counts, ids, hashes, tokens and
 dollars; no item text. Every output path must be a git-ignored private path (exit 6). Exit codes: see errors.py.
 """
 
@@ -12,7 +13,7 @@ from pathlib import Path
 from rag_sidecar.contracts.golden_review import GoldenReviewConfig, ReviewReport
 
 from rag_eval.draft import writer
-from rag_eval.golden_review import pipeline
+from rag_eval.golden_review import estimate, pipeline
 from rag_eval.golden_review.config import DEFAULT_CONFIG, check_prompts, load_config
 from rag_eval.golden_review.errors import (
     EXIT_INVALID,
@@ -92,6 +93,50 @@ def cmd_prepare(argv: list[str]) -> int:
     return EXIT_OK
 
 
+def cmd_estimate(argv: list[str]) -> int:
+    parser = _parser("estimate")
+    parser.add_argument("--run", required=True)
+    parser.add_argument("--config", default=str(DEFAULT_CONFIG))
+    args = parser.parse_args(argv)
+    run_dir = _run_dir(args.run)
+    for line in estimate.estimate_lines(estimate.estimate(run_dir, _config(args))):
+        print(f"{PREFIX} {line}")
+    return EXIT_OK
+
+
+def _not_available(command: str, parser: argparse.ArgumentParser) -> Callable[[list[str]], int]:
+    """A command of plan 08.1-26: its options are parsed and its run directory checked, then it stops with exit 2."""
+
+    def handler(argv: list[str]) -> int:
+        args = parser.parse_args(argv)
+        _run_dir(args.run)
+        raise NotAvailable(f"{command}: not available in this build")
+
+    return handler
+
+
+def _judge_parser() -> argparse.ArgumentParser:
+    parser = _parser("judge")
+    parser.add_argument("--run", required=True)
+    parser.add_argument("--config", default=str(DEFAULT_CONFIG))
+    parser.add_argument("--judge", required=True)
+    parser.add_argument("--budget-usd", type=float)
+    parser.add_argument("--limit", type=int)
+    parser.add_argument("--order-seed", type=int)
+    parser.add_argument("--fixes", action="store_true")
+    parser.add_argument("--no-wait", action="store_true")
+    return parser
+
+
+def _translate_parser() -> argparse.ArgumentParser:
+    parser = _parser("translate")
+    parser.add_argument("--run", required=True)
+    parser.add_argument("--config", default=str(DEFAULT_CONFIG))
+    parser.add_argument("--budget-usd", type=float)
+    parser.add_argument("--no-wait", action="store_true")
+    return parser
+
+
 def cmd_consensus(argv: list[str]) -> int:
     parser = _parser("consensus")
     parser.add_argument("--run", required=True)
@@ -167,16 +212,11 @@ def cmd_run(argv: list[str]) -> int:
     return result.exit_code
 
 
-def _not_available(command: str) -> Callable[[list[str]], int]:
-    def handler(argv: list[str]) -> int:
-        raise NotAvailable(f"{command}: not available in this build")
-
-    return handler
-
-
 COMMANDS: dict[str, Callable[[list[str]], int]] = {
     "prepare": cmd_prepare,
-    "judge": _not_available("judge"),
+    "estimate": cmd_estimate,
+    "judge": _not_available("judge", _judge_parser()),
+    "translate": _not_available("translate", _translate_parser()),
     "consensus": cmd_consensus,
     "queue": cmd_queue,
     "decide": cmd_decide,
