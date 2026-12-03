@@ -82,3 +82,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - 2026-12-03 PENDING OWNER (golden review, before plan 27): remove FT_ANTHROPIC_API_KEY and ANTHROPIC_BASE_URL from the cloud environment's variables (or use a separate environment) so the tool will run; IN-08 decision (audit items on review page recognisable — accept or ask for masking); confirm translator effort 'medium'.
 - 2026-12-03 PENDING OWNER: Phase 8 stage 3 accept + go-ahead for 08-17/08-19 (owner types in session_01X342sjYJZ1rWZbLiV659Ge after seeing gate).
 - 2026-12-03 06:27Z OWNER typed 「run」 for 05.4-35 in session; L2S judged run started (~$3). Then plans 36, 37 ($0) and phase end.
+- 2026-12-03 07:38Z PROD 0927 confirmation timed out 2nd time; PROD 0927 fully absent (no partial). Owner should type in migration session and click Allow within ~3 min (option a). Orchestrator does no DB work (rule).
