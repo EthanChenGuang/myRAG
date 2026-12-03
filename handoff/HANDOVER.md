@@ -1,51 +1,88 @@
-# Orchestrator handover (living document)
+# Orchestrator handover: move to a new Claude cloud account
 
-Updated: 2026-12-03 03:51Z by orchestrator session_01X342shLsAZx6PYph2vA7hc.
-Owner asked to keep this ready for a move to another Claude account (no hurry).
+Updated: 2026-12-03 23:25Z by orchestrator session_01X342shLsAZx6PYph2vA7hc (old account).
+Reason: the owner asked for /gsd-pause-work on every session and a handover to another cloud account, because this account's usage is almost used up.
+Old-account sessions cannot be messaged from the new account. Everything below lives on GitHub (repo EthanChenGuang/myRAG).
 
-## FIRST THING if the old account stopped mid-run
-Medical compute was set back to Micro at 2026-12-02 22:23Z (verified by the re-import session). Re-check only if a later run resized it.
+## 1. Start here (new account)
+1. Connect GitHub to the new claude.ai account and install the Claude GitHub App on EthanChenGuang/myRAG.
+2. Create a cloud environment named `myRAG`, with the secrets in section 2. Enter the values through the environment settings or the secure credential form, never in chat.
+3. Start an orchestrator session on main. Read, in order:
+   - `handoff/standing-rules.md` on branch `ops/orchestrator-briefs` (the owner's rules, verbatim);
+   - this file;
+   - the tail of `handoff/ledger/cloud-sessions.md` and `handoff/ledger/owner-queue.md`;
+   - `.claude/skills/gsd-orchestrator` on main.
+4. For each row in section 4, read the handoff file on its branch, then `/gsd-resume-work` in a new session on that branch.
 
-## Owner instruction (2026-12-02 ~20:45Z)
-When usage nears the limit, prepare the handover autonomously: after running work reaches checkpoints, merge green branches (merge commit), /gsd-pause-work, update this file, start no new paid work.
+## 2. Secrets and accounts the new account needs (NAMES only, never values)
+Old environment `myRAG` (env_01MCUJJReK5Q4usa1kuUfeUS) had:
 
-## How to resume
-1. Read `handoff/standing-rules.md` (owner rules, verbatim) and `.claude/skills/gsd-orchestrator` on main.
-2. Read `handoff/ledger/owner-queue.md` (PENDING lines) and the tail of `handoff/ledger/cloud-sessions.md`.
-3. For each phase below, read its CONTEXT.md / latest SUMMARY.md / GATES on the listed branch, then `/gsd-resume-work`.
-4. Re-create environment network secrets (OpenRouter, Voyage, Supabase access, RunPod if needed) via the secure credential form; never in chat.
-5. Old-account cloud sessions cannot be messaged from a new account: any work still running there must finish or be re-dispatched from the branch state.
+**Environment variables**
+| Name | Used for | Notes |
+|---|---|---|
+| `MYRAG_EVAL_ANTHROPIC_KEY` | Anthropic API for eval judges (golden review J-A Fable, J-B Opus) and any session needing Anthropic | Shared $200 promo credit (owner 12-03). About $189 left before round 1 finished; round 1 used about $17.7 of Anthropic credit in total. The Anthropic console org monthly limit was raised from $10 to $100 (owner, 22:18Z). Each session logs its spend. |
+| `ANTHROPIC_API_KEY` | old key | Owner rule: keep it unused. The golden tooling refuses it, and also refuses `ANTHROPIC_AUTH_TOKEN` and `FT_ANTHROPIC_API_KEY`. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL for scripts | |
+| `SUPABASE_SERVICE_ROLE_KEY` | server-side retrieval and scripts | Owner rule: never read or print it in chat, and never try to obtain it. |
 
-## Work in flight (branch · head · next step)
-| Area | Branch | Head | State / next |
+**Network secrets** (header injected by the proxy)
+| Name | Host | Header |
+|---|---|---|
+| OpenRouter API key | openrouter.ai | Authorization |
+| Cohere | api.cohere.com | Authorization |
+| Voyage | api.voyageai.com | Authorization |
+| DeepInfra API key | api.deepinfra.com | Authorization |
+| Supabase access token (EVAL desk) | api.supabase.com | Authorization |
+| EVAL run route secret (rag-med) | myrag-medical-eval.vercel.app | x-rag-eval-secret |
+
+Network: unrestricted in the old environment. With limited network, allow these hosts plus GitHub and the package registries.
+
+**Connectors used by the old orchestrator** (connect them on the new account): Vercel (team `team_tHRDIP8AtALXIH4nKvMjUBwg`, slug `chenguangregis-gmailcoms-projects`), Supabase, GitHub.
+
+**Projects**
+- Medical Supabase DB `fsgaeysipkukqoocgzbx` ("myrag-medical"; never call it "EVAL"). Compute: Micro.
+- Vercel rag-med project `prj_IT8cHCr5fWy1BpxF0eHUlaUFAxL1`, domain rag-med.laoxiang.app.
+- Four sites share one codebase. Never fork it.
+
+## 3. Production state right now
+- main = `20c6b1f82`: PR #178 (citation chip layout) and PR #180 (stream commit throttle) merged; earlier PR #177 (05.4).
+- rag-med PRODUCTION = `dpl_DAdXmej3Bq93j7TW5iKf6JSGLP7g`, from branch `deploy/rag-med-stream-fix` d0ae5430 (live ed1a6d7d + the stream fix only). Rollback: promote `dpl_kXLuZhK8`.
+- rag-med env: RAG_CITATIONS=true for Production, and now for Preview too (owner approved in session sks7RpXsSGJDjkUpPe).
+- Combined rag-med PREVIEW (in progress at handover): branch `preview/rag-med-combined` = main + citation glue (9762f747 from `claude/kind-turing-93ajay`) + `fix/ios-send-button` 463e802f. The owner tests it on iPhone (Edge + Wispr Flow, Safari, a long answer in a long chat).
+
+## 4. Work in flight (branch, head, next step)
+| Area | Branch | Head | Next |
 |---|---|---|---|
-| 08.1 embedder screen (plans 21+23) | exec/08.1-embed-screen | 08f73686 | DONE: challenger none; $4.17 spent; merge with 08.1 train |
-| 08.1 medical re-import 35 files | exec/medical-reimport-35 | 0f0049ed | DONE: 226/228 ready; Micro since 22:23Z; 2 lease_expired files + debug ticket (Ray MapWorker leak, $0 projection refused, orphan batch 73c513af) — offer owner a free debug session |
-| Phase 8 Python retrieval | exec/08-python-retrieval | dcb0be03 | stage 3 DONE (gate PASS); waits owner for 08-17/08-19 |
-| 05.4 injection defense L2 | main | 223326e0d | MERGED (PR #177); sec-layer2 on = owner action |
-| 06 gap after 06-46 | exec/06-gap-46 | 78069b9d3 | 06-57/58/A-23/06-50 DONE; decompose stays_out (G2 fail, 06-54 rules over-correct); executor writing STATE/ROADMAP/HANDOFF; next: planner follow-up, 06-52 dub1 owner setup, 06-53/55/56 |
-| 06-46 measurement | exec/06-46 | d6d7c467 | done, SUMMARY only, not merged |
-| Medical golden review | plan/medical-golden-review 7577ed9 + quick/golden-cross-review 9908ace7 | — | C-X3/4/5 decided; executor session_01X342skw25oLyQpPshYix8z asks C-X1/2/6 + IN-08; needs env var removal + new key |
-| Citations readiness | ops/citations-readiness | 3a9a2902 | DONE: PROD already on; medical plan S1-S4 awaits owner |
-| Parent-child status | ops/parent-child-status | 6b407926 | env done (all off); DB reads pending owner approval/medical access |
-| Docling sidecar prod | plan/docling-sidecar-prod | — | session_01X342shFirg6m2sotUspwTY blocked on permission prompt since 23:58Z (owner) |
-| Docling Q&A | — | session_01X342skJ556Dzour8845yfu | owner talks there directly |
-| Migrations 0428/0927/1018 | ops/train60-live-apply | b240e27e | DONE: medical all three + PROD 0927 applied 12-03 |
-| Medical latency | ops/medical-latency | 237094c4 | closed |
+| iOS send button / Edge toolbar | fix/ios-send-button | 463e802f | PR #179 open, CI was 28/31 green, none red. Merge (merge commit) when all green, then redeploy rag-med production from main after the owner's preview check. |
+| Citation glue delta | claude/kind-turing-93ajay | 9762f747 | After the owner OKs the preview, open a PR to main with only the delta on top of #178. |
+| Latency follow-ups | fix/rag-med-chat-latency | 5874aed54 (docs commit not on main) | Owner decisions in section 5. The docs commit goes in a docs train. |
+| Medical golden review (08.1-27) | quick/golden-cross-review + plan/medical-golden-review | ccfccb4a (executor) | Round 1 done: 3 judges 307/307, consensus 274/5/28, +13 mechanical. Spend about $24.5 (XREV-A 17.67/45, XREV-R 5.80/15, XREV-V 1.07/1.50). Waiting on owner: download owner-queue-0ab4ad79.html (Supabase Storage eval-artifacts/medical/phase-08.1/review), decide at least 30 of 40 keep-audit + all 5 drop-audit, return decisions-ee6a7241.json into .../review/decisions/, and type the console spend. Then task 3 and the C-X7 enlargement go/no-go. |
+| Citations S4 (24 h check) | ops/citations-readiness | see READINESS.md §10 | Old-account trigger at 2026-12-04 22:05Z will not reach the new account. Run the §10 SQL by hand in a new session. |
+| Docling sidecar prod | plan/docling-sidecar-prod | see session handoff | Owner decisions open. |
+| Phase 8 Python retrieval | exec/08-python-retrieval | dcb0be03+ | Stage 3 gate PASS; owner go-ahead for stage 4 (08-17/08-19). |
+| 08.1 embedder screen | exec/08.1-embed-screen | 08f73686 | Done; merge with the 08.1 train. |
+| 06 gap | exec/06-gap-46 | 78069b9d3 | 06-52 (dub1 owner setup), 06-53/55/56. |
+| Medical re-import | exec/medical-reimport-35 | 0f0049ed | Done; 2 lease_expired files plus a free debug ticket. |
 
-main = 20c6b1f82 (PR #178, #180 merged) (train 62). Unmerged branches above need a merge train (CI green, merge commit) before STATE.md/ROADMAP.md on main are current; branches deliberately do not update STATE.md.
+Sub-session handoff replies are appended to `handoff/ledger/cloud-sessions.md`.
 
-## Owner notes to carry forward
-- Put "section titles on each chunk" (08.1-21 H3: recall@10 +0.113, shown better) into the next step for the medical site (owner, 2026-12-02).
+## 5. Owner decisions waiting
+1. **Medical DB compute:** Micro to Medium (about $60/month, recommended) or Large (about $110/month). This removes the 3-15 s cold searches (HNSW index 2.2 GB vs 1 GB RAM; 101k non-current chunks embedded). Free code follow-ups afterwards: halfvec index, drop non-current embeddings.
+2. **Latency options:**
+   - (1) default model Sonnet instead of Opus 5.5 for the medical workspace (about 2.5 s faster first token);
+   - (2) = the compute decision above;
+   - (3) show "searching…" before retrieval (route change);
+   - (4) drop MCP/Gmail/Drive/CTA system messages when no tool is offered (needs eval).
+3. **Golden review:** the owner review and decisions file above.
+4. **Turning on sec-layer2 (05.4):** owner action.
+5. **Turn off the medical eval endpoint after 08.1.**
+6. **Backlog:** rag-med should default to the team workspace (owner was in the personal workspace with 0 docs).
 
-- Next medical step (owner agreed 2026-12-02): test section titles, parent-child (1-2 presets) and both together; pre-registered, paired, on the reviewed golden set.
-- Embedding model decision (2026-12-02): 「暂不换模型；先做章节标题；以后有审过的题库再复测」.
-
-- Before the medical golden-review Claude judging run: ASK THE OWNER FOR THE NEW Anthropic API key (secure form in the executing session; never chat) — owner rule 2026-12-02.
-
-## Model availability
-Fable over limit until 2026-12-08 07:00Z; owner rule: use opus meanwhile, back to fable after. Weekly usage 84% at 23:58Z; all sessions told to commit GSD handoff files often.
-
-## Owner checkpoints coming
-Golden review: owner approve re-estimated plan 27 + caps + new key; 06-52 dub1 probe setup (throwaway repo, $1 key, Vercel project); 05.4-34 spend; Phase 8 08-11 stop; embedder final table → site-path confirmation plan (after Phase 9 req 5, 19); medical eval endpoint OFF after 08.1.
-- **Anthropic key budget**: new key = shared $200 for all sessions (owner 12-03); proposed var MYRAG_EVAL_ANTHROPIC_KEY in env myRAG; old ANTHROPIC_API_KEY unused; each session logs spend.
+## 6. Rules to keep (summary; verbatim in standing-rules.md)
+- The orchestrator only dispatches. It merges on all-green CI with a merge commit. No force-push, no skipped tests.
+- Only the owner's own words in the executing session count for paid, live or guard-relaxing steps.
+- Never ask for keys in chat; never read the Supabase service role key.
+- Do not run release gate or nightly.
+- Spend < $3 with a clear estimate may run automatically; ≥ $3 or unclear, ask the owner.
+- Fable is unavailable until 2026-12-08 07:00Z; use Opus meanwhile, then go back to Fable.
+- Report to the owner in plain Simplified Chinese.
