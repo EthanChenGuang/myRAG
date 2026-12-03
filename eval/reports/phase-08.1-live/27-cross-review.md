@@ -219,3 +219,22 @@ Basis: the first 20 packets in the seeded order (seed 20261202; 16 answerable, 4
 XREV-R step 1 estimate: $0.62 (model call; e4+e13; items=20; uncertain; no site change; run=pilot-r)
 
 Basis: the same 20 packets, 67365 input tokens, J-G `google/gemini-3.1-pro-preview` through the router at the registered prices (2.00 and 12.00 US dollars per million, read on the router's catalogue 2026-12-03), with 2000 output tokens a judged item assumed: 0.62. Bound: each request reserves its output ceiling of 8000 tokens, at most 2.06, inside the judge's limit of 15.00 (earlier records 0.00) and the cap of USD 15.00. The catalogue read on the day (free, 2026-12-03 about 15:25Z) lists the endpoint `google-vertex/global` (standard tier, 2.00 and 12.00) with uptime 100 percent over the last 30 minutes and both `temperature` and `seed` among its parameters; the router key's usage read before the step is the base of the measured charge. Command, from `eval/`: `python -m rag_eval.golden_review judge --run <run dir> --config <configs>/golden-review.medical.json --judge J-G --limit 20 --order-seed 20261202`. Sent: the 20 packets, to rows E4 and E13, with the registered provider block.
+
+The three runs were made on 2026-12-03: the J-A and J-B batches were submitted at 15:23:09Z and 15:23:13Z (`--no-wait`, one batch of 20 requests each), J-G ran its 20 requests from 15:23:21Z to 15:27:20Z, and both batches had ended at the first `collect` at 15:28:22Z and 15:28:26Z. Every call is a line of `operations-08.1-27.md`. All three judges judged the same 20 items, all labelled `dev`; no item labelled `test` has a packet or a record.
+
+XREV-A step 2 actual: $1.00
+
+The actual is the usage the two batches' results report (J-A: 95222 input, 46322 cache read, 2438 cache write and 13035 output tokens; J-B: the same input and cache counts and 10867 output tokens) at the registered prices and the batch share: J-A 0.6796, J-B 0.3181, 0.9977 US dollars, written rounded up to the cent; inside the estimate's bound and the cap of USD 45.00. The judges' records against their limits: J-A 0.6796 of 26.00, J-B 0.3181 of 13.00. The Anthropic console's figure (task 3, XREV-A step 6) is the check of this sum.
+
+XREV-R step 1 actual: $0.39
+
+The actual is the sum of the costs the router reported on the 20 responses (96813 input and 16287 output tokens), 0.38907 US dollars, written rounded up to the cent; it equals the tokens at the standard tier's prices (2.00 and 12.00 US dollars per million), so the requests were served by the standard upstream and not by a `flex` or `priority` tier (G24-4; the open point of the handoff). The router key's own usage counter moved 0.3590 by 15:28:31Z and lags the per-response costs. J-G's records against its limit: 0.3891 of 15.00.
+
+pilot: items=20 valid J-A=20 J-B=20 J-G=20
+pilot cost per item: J-A=$0.0340 J-B=$0.0159 J-G=$0.0195
+
+Measured on the pilot (G27-3): no call failed, was refused, was cut at the output ceiling or returned an invalid structure; every item has one attempt per judge. Output tokens a judged item: J-A 652, J-B 543, J-G 814 (the planning assumption was 2000). Overall verdicts, counts only: J-A 19 accept and 1 reject, J-B 19 and 1, J-G 17 and 3; on the 20 items all three accepted 17, all three rejected 1, and 2 are mixed. These are pilot counts and are not the lines of G27-9, which the full run writes over all 307 packets.
+
+The full run at these measured costs (G27-3: the measured cost per item times the packets left; no estimate line is written here, as the full run is not made in this session): 287 packets are left for each judge (307 less the 20 of the pilot; the 13 mechanical drops are not judged). J-A 287 x 0.0340 = 9.75 (cumulative with the pilot 10.43 of the limit 26.00); J-B 287 x 0.0159 = 4.57 (cumulative 4.88 of 13.00); J-G 287 x 0.0195 = 5.58 (cumulative 5.97 of 15.00). Label `XREV-A` would then stand at about 15.33 of USD 45.00 before the translation (translator limit 5.00), label `XREV-R` at about 5.97 of USD 15.00. Each batch reserves its whole output ceiling (about 0.34 a request for J-A and 0.17 for J-B), so J-A and J-B each take about four batch rounds of up to 75 requests for the 287 packets.
+
+Label `XREV-A` actual lines so far: USD 1.00 (step 2). Label `XREV-R` actual lines so far: USD 0.39 (step 1). Label `XREV-V`: USD 1.07. The session stops here, after the pilot, as instructed; the full run, the translation and the page are not started.

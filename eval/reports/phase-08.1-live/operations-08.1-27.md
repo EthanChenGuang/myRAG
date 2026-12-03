@@ -967,3 +967,41 @@ XREV-V step 2 (run cand-rerank, plan 08.1-27 task 2), started by the owner on 20
 | 2026-12-03T15:20:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22197 | 200 |
 | 2026-12-03T15:20:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 19920 | 200 |
 | 2026-12-03T15:20:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 20291 | 200 |
+
+XREV-R step 1 (run pilot-r, plan 08.1-27 task 2, G27-3), started by the owner on 2026-12-03 (「开始试评 20 题」): judge J-G `google/gemini-3.1-pro-preview` through the router with the registered provider block (upstream `google-vertex`, no fallbacks, no data collection), the first 20 packets in the seeded order; one request each, sent between 2026-12-03T15:23:21Z and 15:27:20Z (the tool keeps no per-request time; the first column gives the window). Router key usage read before (free read): 14.732519856.
+
+| UTC | Method | Endpoint | Kind | Result | Status |
+|---|---|---|---|---|---|
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0096, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 5613 out 750, router cost 0.020226, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0199, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4031 out 1049, router cost 0.020650, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0336, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4576 out 1335, router cost 0.025172, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0147, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 5173 out 637, router cost 0.017990, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0388, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4924 out 934, router cost 0.021056, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0132, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4409 out 1013, router cost 0.020974, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0458, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4292 out 461, router cost 0.014116, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0431, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4834 out 541, router cost 0.016160, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0328, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4806 out 669, router cost 0.017640, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0412, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4971 out 550, router cost 0.016542, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0296, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4709 out 545, router cost 0.015958, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0230, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4961 out 763, router cost 0.019078, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0137, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4265 out 787, router cost 0.017974, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0113, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 5599 out 926, router cost 0.022310, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0298, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4902 out 802, router cost 0.019428, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0054, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4248 out 721, router cost 0.017148, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0265, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 3759 out 700, router cost 0.015918, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0441, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 4641 out 457, router cost 0.014766, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0196, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 6220 out 1124, router cost 0.025928, verdict | 200 |
+| 2026-12-03T15:23:21Z..15:27:20Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0136, attempt 1, rows e4+e13, run pilot-r) | model call | tokens in 5880 out 1523, router cost 0.030036, verdict | 200 |
+
+XREV-A step 2 (run pilot-a, plan 08.1-27 task 2, G27-3), started by the owner on 2026-12-03 (「开始试评 20 题」): judges J-A `claude-fable-5-2` and J-B `claude-opus-5-5`, one Message Batch each (`--no-wait`), the same first 20 packets in the seeded order, row E11; the key read only from `MYRAG_EVAL_ANTHROPIC_KEY` with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `FT_ANTHROPIC_API_KEY` removed from the command's environment. The results were read by `collect` at the first poll.
+
+| UTC | Method | Endpoint | Kind | Result | Status |
+|---|---|---|---|---|---|
+| 2026-12-03T15:23:09Z | POST | api.anthropic.com/v1/messages/batches model claude-fable-5-2 (batch msgbatch_01Gy3NMCYTFau1dRrXfCWqJW, 20 requests, judge J-A, row e11, run pilot-a) | model call | batch created | 200 |
+| 2026-12-03T15:28:22Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01Gy3NMCYTFau1dRrXfCWqJW (status, judge J-A) | read | ended | 200 |
+| 2026-12-03T15:28:22Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01Gy3NMCYTFau1dRrXfCWqJW/results (judge J-A) | read | results 20, verdicts 20, errors 0; tokens in 95222 cache read 46322 cache write 2438 out 13035; usage at the batch price 0.679621 | 200 |
+| 2026-12-03T15:23:13Z | POST | api.anthropic.com/v1/messages/batches model claude-opus-5-5 (batch msgbatch_016xVPorV2o3hCKRMMFtYrd6, 20 requests, judge J-B, row e11, run pilot-a) | model call | batch created | 200 |
+| 2026-12-03T15:28:26Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_016xVPorV2o3hCKRMMFtYrd6 (status, judge J-B) | read | ended | 200 |
+| 2026-12-03T15:28:26Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_016xVPorV2o3hCKRMMFtYrd6/results (judge J-B) | read | results 20, verdicts 20, errors 0; tokens in 95222 cache read 46322 cache write 2438 out 10867; usage at the batch price 0.318130 | 200 |
+
+Router key usage read after XREV-R step 1 (free reads): 15.012631856 at 2026-12-03T15:27:40Z and 15.091553856 at 15:28:31Z; the counter lags the per-response costs the router reported (sum 0.38907).
