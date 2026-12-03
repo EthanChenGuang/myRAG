@@ -85,7 +85,7 @@ describe('Python transformer arm (stage 3 tracer)', () => {
     await prepared?.close();
   });
 
-  async function serve(itemId: string): Promise<Trace> {
+  async function serve(itemId: string, extraOptions: Record<string, unknown> = {}): Promise<Trace> {
     const session = prepared!;
     const item = golden.get(itemId)!;
     const response = await session.POST(
@@ -98,7 +98,7 @@ describe('Python transformer arm (stage 3 tracer)', () => {
           conversation: item.conversation ?? [],
           rag_mode: 'strict',
           web_search: false,
-          options: itemRequestOptions({}, item as never),
+          options: { ...itemRequestOptions({}, item as never), ...extraOptions },
           item_id: item.id,
         }),
       }),
@@ -107,15 +107,15 @@ describe('Python transformer arm (stage 3 tracer)', () => {
     return (await response.json()) as Trace;
   }
 
-  async function bothArms(itemId: string): Promise<{ ts: Trace; py: Trace; workerCalls: number }> {
+  async function bothArms(itemId: string, extraOptions: Record<string, unknown> = {}): Promise<{ ts: Trace; py: Trace; workerCalls: number }> {
     // A warm-up request fills the per-process caches, so both measured requests read the same rows.
-    await serve(itemId);
-    const ts = await serve(itemId);
+    await serve(itemId, extraOptions);
+    const ts = await serve(itemId, extraOptions);
     const before = worker!.transformCalls();
     const restore = await installPythonTransforms(worker!);
     let py: Trace;
     try {
-      py = await serve(itemId);
+      py = await serve(itemId, extraOptions);
     } finally {
       restore();
     }
@@ -162,6 +162,15 @@ describe('Python transformer arm (stage 3 tracer)', () => {
     expect(ts.stage_status.decompose).toBe('ok');
     expect(workerCalls).toBe(1);
     expect(py.stage_counts?.[PYTHON_TRANSFORM]?.group_transforms).toBeGreaterThanOrEqual(1);
+    expect(prepared!.edge.errors).toHaveLength(0);
+  });
+
+  test('stage-3 WR-02: max_sub_questions 0, which QueryParams allows, gives the native plan in the Python arm', async () => {
+    const { ts, py } = await bothArms('en-compound-005', { query_params: { max_sub_questions: 0 } });
+    expectEqualArms(ts, py);
+    // Natively decompose still runs and is capped to nothing.
+    expect(ts.stage_status.decompose).toBe('ok');
+    expect((ts.query_plan!.variants ?? []).map((variant) => variant.kind)).not.toContain('sub_question');
     expect(prepared!.edge.errors).toHaveLength(0);
   });
 

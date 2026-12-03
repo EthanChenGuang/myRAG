@@ -530,6 +530,38 @@ def test_group_route_maps_a_timed_out_call_to_aborted():
     assert response.json() == {"expand": {"outcome": "error", "error": {"transform": "expand", "kind": "aborted"}}}
 
 
+ZERO_SUB_QUESTION_LIMITS = {"variant_max_chars": 500, "variant_max_ratio": 4, "max_sub_questions": 0}
+
+
+def test_transform_routes_accept_max_sub_questions_zero_as_the_query_params_contract_does():
+    # Stage-3 WR-02: QueryParams allows max_sub_questions 0 (ge=0); the TS adapter sends the limits on every transform input.
+    app = create_eval_app(_settings(), query_llm=FakeQueryLlm())
+    condense = {**_base(FIXTURE_FOLLOW_UP), "history": FIXTURE_HISTORY, "limits": ZERO_SUB_QUESTION_LIMITS}
+    response = _post(app, condense, AUTH, CONDENSE_PATH)
+    assert response.status_code == 200
+    assert response.json()["condense"]["result"]["standalone"] == FIXTURE_STANDALONE
+
+    query = "fixture probe zero sub-questions"
+    llm = _fake([{"transform": "decompose", "query": query, "output": {"questions": ["fixture part one", "fixture part two"]}}])
+    group = {
+        "expand": {**_base(query), "max_items": 1, "limits": ZERO_SUB_QUESTION_LIMITS},
+        "decompose": {**_base(query), "limits": ZERO_SUB_QUESTION_LIMITS},
+    }
+    response = _post(create_eval_app(_settings(), query_llm=llm), group, AUTH, GROUP_PATH)
+    assert response.status_code == 200
+    reply = response.json()
+    assert reply["expand"]["outcome"] == "result"
+    # Native TS caps the sub-questions to none: no variant, one cap skip counting both.
+    assert reply["decompose"]["result"]["variants"] == []
+    assert reply["decompose"]["result"]["skipped"] == [{"kind": "decompose", "reason": "cap", "index": None, "count": 2}]
+
+
+def test_transform_limits_still_refuse_a_negative_max_sub_questions():
+    body = {**_base(), "limits": {**ZERO_SUB_QUESTION_LIMITS, "max_sub_questions": -1}}
+    response = _post(create_eval_app(_settings(), query_llm=_fake([])), {"hyde": body}, AUTH, GROUP_PATH)
+    assert response.status_code == 422
+
+
 def test_group_route_refuses_an_empty_call_and_unknown_fields_without_echoing_them():
     app = create_eval_app(_settings(), query_llm=_fake([]))
     assert _post(app, {}, AUTH, GROUP_PATH).json() == {"error": "invalid_request"}

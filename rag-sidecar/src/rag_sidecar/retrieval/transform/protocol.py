@@ -27,11 +27,14 @@ class _Model(BaseModel):
 
 
 class PostCheckLimits(_Model):
-    """QueryParams `variant_max_chars`, `variant_max_ratio`, `max_sub_questions` (DEFAULT_POST_CHECK_LIMITS in post-checks.ts)."""
+    """QueryParams `variant_max_chars`, `variant_max_ratio`, `max_sub_questions` (DEFAULT_POST_CHECK_LIMITS in post-checks.ts).
+
+    The bounds follow the QueryParams contract: `max_sub_questions` 0 is allowed, and decompose then keeps no sub-question.
+    """
 
     variant_max_chars: int = Field(default=500, ge=1)
     variant_max_ratio: float = Field(default=4, gt=0)
-    max_sub_questions: int = Field(default=4, ge=1)
+    max_sub_questions: int = Field(default=4, ge=0)
 
 
 DEFAULT_POST_CHECK_LIMITS = PostCheckLimits()
