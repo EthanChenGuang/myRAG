@@ -825,3 +825,25 @@ XREV-V step 5 (run rebuild-rerank, amendment paragraphs 40 and 41), started by t
 | 2026-12-03T14:55:40Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run rebuild-rerank) | model call | tokens 23097 | 200 |
 | 2026-12-03T14:55:41Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run rebuild-rerank) | model call | tokens 18921 | 200 |
 | 2026-12-03T14:55:41Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run rebuild-rerank) | model call | tokens 23231 | 200 |
+
+Uploads of the rebuilt inputs (amendment paragraphs 40 and 41; upload rule of R0-11, owner decision D-46), after a listing of the review prefix (read call):
+
+- 2026-12-03T15:01:16Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/ (read call, nothing written), status 200
+
+| UTC | Method | Object | sha256 | Status |
+|---|---|---|---|---|
+| 2026-12-03T15:01:20Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/README.txt | d33e7354917f4f2bc4788a53eec4f1bc5a9a391489cc9ea881c5791db80bf8bd | 200 |
+| 2026-12-03T15:01:21Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/SHA256SUMS | 3d28b4477112a07ebf8bed8cebd9bc9b4641509c703a3d47ed388778978b528c | 200 |
+| 2026-12-03T15:01:25Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part00 | a562294f88047e6286ab4f53432839d47867ae228c158d06781c7ecfca458635 | 200 |
+| 2026-12-03T15:01:28Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part01 | 15fd29f320dbea30eb9e45f2c4362ab10c59a33b5bd0dba22d2fe3036ecff76c | 200 |
+| 2026-12-03T15:01:31Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part02 | f114aa68831d7566b016806f4d297f16e1f9b01a2307adf65e973ece7cacf3f0 | 200 |
+| 2026-12-03T15:01:36Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part03 | 7b466482ec208dd71f1fce7e29babe92708ed2d1e8e4b6ac41d5eb07daaa1ec4 | 200 |
+| 2026-12-03T15:01:39Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part04 | f09d3bd4677c387539b3d8d84e5bfccec28c592683032b6b1d7301da351ef525 | 200 |
+| 2026-12-03T15:01:40Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part05 | 12afffcf5c5b12066c4d419702a9eba97b62b380fd4b0a47eaa107f1a874773e | 200 |
+| 2026-12-03T15:01:41Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/lists/rebuild-rerank-M10.jsonl | 44d5d936ef7556ed6b1a1b099bc7aa1b2c8cab97de630157b02c6437818d7e6c | 200 |
+| 2026-12-03T15:01:42Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/lists/rebuild-rerank-default.jsonl | 4a974cc53d78632c76a58c807c470c4ec8fedba4a69b6c172dec2df6b4255ef7 | 200 |
+| 2026-12-03T15:01:44Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/pools.formal.json | f0a25d0d3c6c6c516b0edbcbe4f7c05a3b6345d4e13c80c96cb4ad488f805809 | 200 |
+| 2026-12-03T15:01:48Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/M10.jsonl.gz.part00 | 6186eb45038961aa43d3da9427c487c3ac566e49a7edc78f9cb537067f4f7830 | 200 |
+| 2026-12-03T15:01:51Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/M10.jsonl.gz.part01 | 23de73ce303fd6e484a6b8d44f40e0d0f874254827e5166807450113be492a76 | 200 |
+| 2026-12-03T15:01:52Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/README.txt | b37e70eeedfd0fedc3adcd25d55634ed703895b1991c1a265c1c1ba92a03b829 | 200 |
+| 2026-12-03T15:01:52Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/SHA256SUMS | 05c1c01cbe8890e9449b8628bf038794461e8580ca57ed69fca48b988f42210b | 200 |
