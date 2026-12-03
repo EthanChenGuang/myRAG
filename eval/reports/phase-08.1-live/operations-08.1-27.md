@@ -1370,3 +1370,9 @@ XREV-R step 2 (run judge-g, plan 08.1-27 task 2), started by the owner on 2026-1
 | 2026-12-03T15:35:05Z..16:30:32Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (item it-test-0129, attempt 1, rows e4+e13, run judge-g) | model call | tokens in 5385 out 1254, router cost 0.025818, verdict | 200 |
 
 Router key usage read after XREV-R step 2 (free reads): 20.460597456 at 2026-12-03T16:30:41Z and 20.526999456 at 16:31:07Z, 5.40541 above the read before the step, equal to the sum of the costs the router reported on the 288 answered requests.
+
+Probe after XREV-R step 2 (one batch create of the open run judge-ab, to see whether the account limit persists):
+
+| UTC | Method | Endpoint | Kind | Result | Status |
+|---|---|---|---|---|---|
+| 2026-12-03T16:31:38Z | POST | api.anthropic.com/v1/messages/batches model claude-fable-5-2 (judge J-A, run judge-ab) | model call | refused before creation: invalid_request_error, nothing created, nothing charged | 400 |
