@@ -44,6 +44,7 @@ from rag_eval.golden_review.errors import (
     EXIT_BUDGET,
     EXIT_INVALID,
     EXIT_OK,
+    EXIT_UNAVAILABLE,
     exit_code_for,
     message_for,
 )
@@ -305,6 +306,9 @@ def cmd_judge(argv: list[str]) -> int:
     if run.budget_stopped:
         print(f"{PREFIX} judge {judge.key}: stopped at the budget, items left={run.left}", file=sys.stderr)
         return EXIT_BUDGET
+    if run.sent and not run.verdicts:
+        print(f"{PREFIX} judge {judge.key}: no verdict from any of {run.sent} requests; the judge is unavailable", file=sys.stderr)
+        return EXIT_UNAVAILABLE
     return EXIT_OK
 
 
