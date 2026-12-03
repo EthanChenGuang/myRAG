@@ -64,3 +64,10 @@ Owner sets `RAG_CITATIONS=true` (Production only) on rag-med and redeploys. Then
    `select citation_strategy, count(*) n, count(*) filter (where jsonb_array_length(citations)>0) with_cit, coalesce(sum(invalid_citations),0) invalid from public.rag_answer_records where created_at > now() - interval '2 hours' group by 1;`
    Pass: ≥ 2 of the 3 rows with citations, invalid 0.
 3. Rollback (owner) if no chip appears or the check fails: Vercel → rag-med → Settings → Environment Variables → `RAG_CITATIONS` → ⋯ → Remove; Deployments → latest Production → ⋯ → Redeploy. Then the session investigates the web chat path (production main site showed the same symptom: 0/9 cited).
+
+## 8. First S3 attempt (2026-12-03 ~21:53Z): refusal explained, not a citation problem
+- Production deployment dpl_kXLuZhK8BVyDX3EraEuweyt3GGcP (ed1a6d7d) was created after `RAG_CITATIONS` was added (Production, type sensitive, value not readable; presence confirmed). RAG_PIPELINE v2, multi-tenant, text-embedding-3-small via OpenRouter — the same settings the eval route uses.
+- Runtime log of request c8nhz-1796334810858-81edd3c2b8b7: request body `organizationId: null`, `capabilities.citations: true`; RAG trace `tenantKey u:e99adde7-…` (the owner's personal space), search dense 0 / lexical 0 → status empty / no_candidates → strict refusal before generation (correctly no citation, no answer record).
+- DB (read-only): personal space u:e99adde7 has 0 documents / 0 chunks; the owner is member of "Medical Team 1" (org 83d6f698, where the eval ran) and owner of org "personal" (8ebe29e6). rag_answer_records last 2 h: 0.
+- Root cause: the chat was sent from the personal workspace, not "Medical Team 1". Rollback not warranted. Retry the three questions after switching the workspace to "Medical Team 1".
+- Side note: a signed-in medical user whose default workspace is personal gets "information not available" for every question; a product/UX question for later (default workspace on the medical site).
