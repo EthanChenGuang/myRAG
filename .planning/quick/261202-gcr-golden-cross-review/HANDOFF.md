@@ -20,9 +20,11 @@ Branch `quick/golden-cross-review`, cut from origin/main `7417cc15`. Plans copie
 
 - Review fixes (gsd-code-fixer, 2026-12-03): CR-01, WR-01..WR-11, IN-05, IN-06 and the `<html lang>` part of IN-10 fixed, one commit each (18c42a26 .. 2f0ba593), each with a regression test, all pushed. Contract changes: `ReviewQueueEntry.packet_sha256`/`verdicts_sha256`, `ConsensusConfig.only_split` dev or null (schemas, Zod, samples regenerated). Deferred with reasons: IN-01, IN-02, IN-03, IN-04, IN-07, IN-08 (owner decision), IN-09, rest of IN-10. Fix log in `261202-gcr-REVIEW.md`; "Code review" section of `261202-gcr-SUMMARY.md` filled. Gates green: 336 eval tests, vitest 18, sidecar 1536 + 1 skipped, tsc 0, CI scripts ok.
 
+- Owner decisions 2026-12-03: `8431d6de` Anthropic key only from `MYRAG_EVAL_ANTHROPIC_KEY` (proxy placeholder removed; standard key variables and a non-provider `ANTHROPIC_BASE_URL` refused, exit 2; drafter flag `--eval-anthropic-key`); `fada237a` IN-08 fixed, judges' output hidden on every item until the owner's first choice. 373 gate tests, ruff clean.
+
 ## In flight
 - Nothing.
 
 ## Exact next step
-- Human check of the logic fixes WR-01, WR-02 and WR-07 (exit/decision semantics), then the owner's word on IN-08 and on whether IN-01/IN-02 wait for the pilot. No PR or merge without the owner's word.
+- Human check of the logic fixes WR-01, WR-02 and WR-07 (exit/decision semantics), then the owner's word on whether IN-01/IN-02 wait for the pilot. No PR or merge without the owner's word.
 - Branch head: see `git log -1` (this file is committed with each task).
