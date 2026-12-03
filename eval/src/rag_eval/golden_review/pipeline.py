@@ -59,6 +59,7 @@ PACKETS = "packets.jsonl"
 PREPARE = "prepare.json"
 CONSENSUS = "consensus.jsonl"
 QUEUE = "queue.json"
+QUEUE_VERSIONS = "queues"
 DECISIONS_DIR = "decisions"
 FIX_PACKETS = Path("fixes") / "packets.jsonl"
 LEDGER = "ledger.jsonl"
@@ -158,6 +159,7 @@ def run_queue(run_dir: Path, config: GoldenReviewConfig, *, second_sample: bool 
     strata = {item_id: stratum(packet) for item_id, packet in packets.items()}
     queue = build_queue(rows, strata, corrections, config.consensus, second_sample=second_sample)
     write_json(Path(run_dir) / QUEUE, queue)
+    write_json(Path(run_dir) / QUEUE_VERSIONS / f"{queue.queue_sha256}.json", queue)
     write_page(Path(run_dir) / PAGE_NAME, render_page(queue, packets, selected))
     return queue
 
@@ -191,17 +193,27 @@ def _corrections_count(selected: Mapping[str, Mapping[str, JudgeRecord | None]])
     }
 
 
+def queue_version(run_dir: Path, queue_sha256: str) -> ReviewQueue:
+    """A queue this run wrote (each `queue` run keeps its version); a decisions file of another queue is refused."""
+    path = Path(run_dir) / QUEUE_VERSIONS / f"{queue_sha256}.json"
+    if not path.is_file():
+        raise DecisionsRefused("the decisions file belongs to a queue this run did not write")
+    return read_json(path, ReviewQueue)
+
+
 def merged_decisions(run_dir: Path, queue: ReviewQueue, selected) -> dict[str, OwnerDecision]:
-    """Every decisions file of the run for this queue, in name order. A later file may decide an item that an earlier
-    one skipped or left out; a different choice for an item already decided is refused."""
+    """Every decisions file of the run, in name order, each checked against the queue version it was made on; only
+    items of the current queue count. A later file may decide an item that an earlier one skipped or left out; a
+    different choice for an item already decided is refused, so an item is never fixed twice."""
     merged: dict[str, OwnerDecision] = {}
     counts = _corrections_count(selected)
+    current = {entry.item_id for entry in queue.entries}
     directory = Path(run_dir) / DECISIONS_DIR
     for path in sorted(directory.glob("*.json")) if directory.is_dir() else []:
         file = read_json(path, OwnerDecisionFile)
-        if file.queue_sha256 != queue.queue_sha256:
-            continue
-        for decision in import_decisions(queue, file, counts):
+        for decision in import_decisions(queue_version(run_dir, file.queue_sha256), file, counts):
+            if decision.item_id not in current:
+                continue
             earlier = merged.get(decision.item_id)
             if earlier is not None and earlier.choice != "skip" and (earlier.choice, earlier.fix) != (decision.choice, decision.fix):
                 raise DecisionsRefused("two decisions files decide one item differently")
@@ -210,9 +222,13 @@ def merged_decisions(run_dir: Path, queue: ReviewQueue, selected) -> dict[str, O
     return merged
 
 
-def store_decisions(run_dir: Path, decisions_path: Path, queue: ReviewQueue, selected) -> Path:
+def store_decisions(run_dir: Path, decisions_path: Path, selected) -> Path:
     raw = Path(decisions_path).read_bytes()
-    import_decisions(queue, raw, _corrections_count(selected))
+    try:
+        sha = OwnerDecisionFile.model_validate_json(raw).queue_sha256
+    except ValueError:
+        raise DecisionsRefused("the decisions file is not a valid OwnerDecisionFile") from None
+    import_decisions(queue_version(run_dir, sha), raw, _corrections_count(selected))
     directory = Path(run_dir) / DECISIONS_DIR
     source = Path(decisions_path).resolve()
     if source.parent == directory.resolve():
@@ -266,10 +282,9 @@ def _review_state(run_dir: Path, config: GoldenReviewConfig, golden: Path):
 
 
 def run_decide(run_dir: Path, config: GoldenReviewConfig, golden: Path, decisions_path: Path) -> FixPlan:
-    queue = read_json(Path(run_dir) / QUEUE, ReviewQueue)
     packets = {packet.item_id: packet for packet in load_packets(run_dir)}
     selected = selected_records(list(packets.values()), records_by_judge(run_dir, config), judge_prompt_sha256(config))
-    store_decisions(run_dir, decisions_path, queue, selected)
+    store_decisions(run_dir, decisions_path, selected)
     _order, _lines, items, packets, selected, queue, decisions = _review_state(run_dir, config, golden)
     plan = plan_fixes(queue, decisions, items, packets, selected)
     write_jsonl(packets_path(run_dir, "fix"), plan.packets)
