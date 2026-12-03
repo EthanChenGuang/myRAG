@@ -1,11 +1,9 @@
 """The Anthropic judge (Message Batches or plain requests), the batch translator's requests and the credential check.
 
-The proxy of the environment injects the credential for the provider's host. The session never holds it. A request
-without injection fails with 401.
-
-Every client is built by `build_client` with `PROXY_PLACEHOLDER_KEY` and the provider's base address given explicitly,
-after `assert_proxy_route()`; this module reads no environment variable. SDK names follow the claude-api skill (Python
-batches and structured outputs, prompt caching, model migration) and were checked in the installed `anthropic==2.12.0`:
+Every client is built by `build_client` with the key from `resolve_anthropic_key()` (credentials.py, the only place
+that reads the environment) and the provider's base address given explicitly; the key goes nowhere else. SDK names
+follow the claude-api skill (Python batches and structured outputs, prompt caching, model migration) and were checked
+in the installed `anthropic==2.12.0`:
 `client.messages.batches.create(requests=[{custom_id, params}])`, `.retrieve(id).processing_status`, `.results(id)`
 keyed by `custom_id`; `output_config` with `effort` and `format` (`json_schema`, the schema passed through
 `anthropic.transform_schema`, which moves constraints the API does not take into descriptions; the reply is validated
@@ -40,11 +38,7 @@ from rag_eval.finetune.llm import (
     MAX_BACKOFF_SECONDS,
     retry_delay_seconds,
 )
-from rag_eval.golden_review.credentials import (
-    PROVIDER_BASE_URL,
-    PROXY_PLACEHOLDER_KEY,
-    assert_proxy_route,
-)
+from rag_eval.golden_review.credentials import PROVIDER_BASE_URL, resolve_anthropic_key
 from rag_eval.golden_review.errors import STOP_RUN_STATUSES, JudgeUnavailable
 from rag_eval.golden_review.openrouter_client import Attempt
 from rag_eval.golden_review.packets import render_packet
@@ -103,9 +97,8 @@ def sdk_client_factory(*, api_key: str, base_url: str) -> Any:
 
 
 def build_client(factory: ClientFactory | None = None) -> Any:
-    """The one way a client is built: the route check first, then the placeholder key and the provider's address."""
-    assert_proxy_route()
-    return (factory or sdk_client_factory)(api_key=PROXY_PLACEHOLDER_KEY, base_url=PROVIDER_BASE_URL)
+    """The one way a client is built: the resolved key and the provider's address."""
+    return (factory or sdk_client_factory)(api_key=resolve_anthropic_key(), base_url=PROVIDER_BASE_URL)
 
 
 def output_schema(model: type[BaseModel]) -> dict[str, Any]:
@@ -480,8 +473,8 @@ def credential_check(
     wait_seconds: float = CREDENTIAL_WAIT_SECONDS,
     retry_seconds: float = CREDENTIAL_RETRY_SECONDS,
 ) -> CredentialCheck:
-    """One free model-list call through the client; a 401 or 403 is tried again for up to `wait_seconds` (the proxy
-    may need about a minute after the credential is saved)."""
+    """One free model-list call through the client; a 401 or 403 is tried again for up to `wait_seconds` (a new key
+    can take about a minute to be accepted)."""
     started = clock()
     while True:
         called_at = now().strftime("%Y-%m-%dT%H:%M:%SZ")

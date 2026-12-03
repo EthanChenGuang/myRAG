@@ -1,7 +1,8 @@
 """The Anthropic batch judge, the translator and the credential check (plan 08.1-26 task 2), on a fake SDK client only.
 
-The fake client records every request it is given and serves canned batches; no network call is made and no key is
-read. Every client the commands build goes through `cli.ANTHROPIC_CLIENT_FACTORY`, which records its arguments.
+The fake client records every request it is given and serves canned batches; no network call is made and no real key
+is read (`MYRAG_EVAL_ANTHROPIC_KEY` holds a test value). Every client the commands build goes through
+`cli.ANTHROPIC_CLIENT_FACTORY`, which records its arguments.
 """
 
 import json
@@ -24,6 +25,7 @@ from rag_eval.paths import REPO_ROOT
 FIXTURE_DIR = REPO_ROOT / "eval" / "tests" / "fixtures" / "golden_review"
 FORBIDDEN_KEYS = ("temperature", "top_p", "top_k", "thinking", "tool_choice", "fallbacks")
 REAL_LOOKING = "sk-ant-api03-" + "Zq7" * 20 + "-test-only-value"
+TEST_KEY = "sk-ant-api03-" + "Kv9" * 20 + "-eval-key-test-only"
 
 
 class FakeAnthropic:
@@ -120,8 +122,9 @@ def result_for(spec: str, params: dict) -> SimpleNamespace:
 
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
-    for name in credentials.REFUSED_VARIABLES:
+    for name in (*credentials.REFUSED_VARIABLES, credentials.BASE_URL_VARIABLE):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(credentials.KEY_VARIABLE, TEST_KEY)
     monkeypatch.setattr(cli, "SLEEP", lambda seconds: None)
 
 
@@ -175,10 +178,10 @@ def _judge(run_dir: Path, config: Path, key: str = "J-A", *extra: str) -> int:
     return cli.main(["judge", "--run", str(run_dir), "--config", str(config), "--judge", key, *extra])
 
 
-def _only_placeholder(factory: Factory) -> None:
+def _only_eval_key(factory: Factory) -> None:
     assert factory.calls, "no client was built"
     for call in factory.calls:
-        assert call == {"api_key": credentials.PROXY_PLACEHOLDER_KEY, "base_url": "https://api.anthropic.com"}
+        assert call == {"api_key": TEST_KEY, "base_url": "https://api.anthropic.com"}
 
 
 # --- the batch judge ---------------------------------------------------------------------------------------------
@@ -204,7 +207,7 @@ def test_one_batch_request_per_pending_packet_with_the_registered_settings_and_n
         assert params["output_config"]["format"]["schema"]["type"] == "object"
         for key in FORBIDDEN_KEYS:
             assert key not in params
-    _only_placeholder(factory)
+    _only_eval_key(factory)
     states = list((run_dir / "batches" / "J-A").glob("*.json"))
     assert [path.stem for path in states] == ["msgbatch_fake1"]
     records = _records(run_dir)
@@ -307,7 +310,7 @@ def test_batch_false_sends_plain_requests_with_the_same_body(private_runs_root, 
     assert all(record.verdict is not None for record in _records(run_dir))
     record = _records(run_dir)[0]
     assert record.cost_usd == pytest.approx((1000 * 1.0 + 600 * 0.1 + 200 * 2.0) / 1_000_000)
-    _only_placeholder(factory)
+    _only_eval_key(factory)
 
 
 @pytest.mark.parametrize("status", [401, 402, 403])
@@ -356,6 +359,69 @@ def test_two_anthropic_judges_have_their_own_batches_files_custom_ids_and_budget
 # --- the credential route ----------------------------------------------------------------------------------------
 
 
+def _child_env(**extra: str) -> dict[str, str]:
+    """The parent's environment without any Anthropic variable (the session's own key never reaches a child)."""
+    dropped = {*credentials.REFUSED_VARIABLES, credentials.BASE_URL_VARIABLE, credentials.KEY_VARIABLE}
+    return {**{key: value for key, value in os.environ.items() if key not in dropped}, **extra}
+
+
+def _child_credential_check(env: dict[str, str]) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, "-m", "rag_eval.golden_review", "credential-check"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+
+def test_the_key_comes_only_from_the_eval_variable():
+    assert credentials.resolve_anthropic_key({credentials.KEY_VARIABLE: TEST_KEY}) == TEST_KEY
+    for base in ("https://api.anthropic.com", "https://api.anthropic.com/"):
+        env = {credentials.KEY_VARIABLE: TEST_KEY, credentials.BASE_URL_VARIABLE: base}
+        assert credentials.resolve_anthropic_key(env) == TEST_KEY
+    with pytest.raises(credentials.CredentialRouteError):
+        credentials.resolve_anthropic_key({"ANTHROPIC_API_KEY": TEST_KEY})
+
+
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_a_missing_or_empty_eval_key_refuses_naming_the_variable(value):
+    env = {} if value is None else {credentials.KEY_VARIABLE: value}
+    with pytest.raises(credentials.CredentialRouteError, match=credentials.KEY_VARIABLE):
+        credentials.resolve_anthropic_key(env)
+
+
+@pytest.mark.parametrize("value", [TEST_KEY + "\n", " " + TEST_KEY, TEST_KEY[:20] + " " + TEST_KEY[20:], TEST_KEY + "é"])
+def test_a_key_a_header_cannot_carry_is_refused_without_its_value(value):
+    with pytest.raises(credentials.CredentialRouteError) as caught:
+        credentials.resolve_anthropic_key({credentials.KEY_VARIABLE: value})
+    assert credentials.KEY_VARIABLE in str(caught.value)
+    assert TEST_KEY[13:40] not in str(caught.value) + repr(caught.value)
+
+
+@pytest.mark.parametrize(
+    "base",
+    [
+        "",
+        "http://api.anthropic.com",
+        "https://api.anthropic.com//",
+        "https://api.anthropic.com.example",
+        "https://proxy.example/v1",
+        "https://API.anthropic.com",
+        " https://api.anthropic.com",
+    ],
+)
+def test_another_base_url_is_refused_without_printing_it(base):
+    env = {credentials.KEY_VARIABLE: TEST_KEY, credentials.BASE_URL_VARIABLE: base}
+    with pytest.raises(credentials.CredentialRouteError) as caught:
+        credentials.resolve_anthropic_key(env)
+    text = str(caught.value)
+    assert credentials.BASE_URL_VARIABLE in text
+    assert TEST_KEY not in text
+    assert text.count("anthropic") == 1  # only the accepted address the message names, never the value it got
+
+
 @pytest.mark.parametrize("name", credentials.REFUSED_VARIABLES)
 def test_a_set_key_variable_stops_the_judge_before_any_client_exists(name, private_runs_root, tmp_path, monkeypatch, capsys):
     run_dir = _run_dir(private_runs_root, f"anthropic-env-{name.lower()}")
@@ -366,29 +432,138 @@ def test_a_set_key_variable_stops_the_judge_before_any_client_exists(name, priva
     captured = capsys.readouterr()
     assert name in captured.err
     assert REAL_LOOKING not in captured.out + captured.err
+    assert TEST_KEY not in captured.out + captured.err
+
+
+@pytest.mark.parametrize("command", ["judge", "collect", "translate", "credential-check"])
+@pytest.mark.parametrize("value", [None, ""])
+def test_a_missing_eval_key_stops_every_anthropic_command_before_any_client_exists(
+    command, value, private_runs_root, tmp_path, monkeypatch, capsys
+):
+    run_dir = _run_dir(private_runs_root, f"anthropic-nokey-{command}-{value is None}")
+    factory = _install(monkeypatch, FakeAnthropic())
+    if value is None:
+        monkeypatch.delenv(credentials.KEY_VARIABLE)
+    else:
+        monkeypatch.setenv(credentials.KEY_VARIABLE, value)
+    config = str(_translate_config(tmp_path))
+    argv = {
+        "judge": ["judge", "--run", str(run_dir), "--config", config, "--judge", "J-A"],
+        "collect": ["collect", "--run", str(run_dir), "--config", config, "--judge", "J-A"],
+        "translate": ["translate", "--run", str(run_dir), "--config", config],
+        "credential-check": ["credential-check"],
+    }[command]
+    assert cli.main(argv) == 2
+    assert factory.calls == []
+    assert credentials.KEY_VARIABLE in capsys.readouterr().err
+
+
+def test_another_base_url_stops_the_judge_before_any_client_exists(private_runs_root, tmp_path, monkeypatch, capsys):
+    run_dir = _run_dir(private_runs_root, "anthropic-env-base-url")
+    factory = _install(monkeypatch, FakeAnthropic())
+    monkeypatch.setenv(credentials.BASE_URL_VARIABLE, "https://proxy.example")
+    assert _judge(run_dir, _config(tmp_path)) == 2
+    assert factory.calls == []
+    captured = capsys.readouterr()
+    assert credentials.BASE_URL_VARIABLE in captured.err
+    assert "proxy.example" not in captured.out + captured.err
+
+
+@pytest.mark.parametrize("base", [None, "https://api.anthropic.com", "https://api.anthropic.com/"])
+def test_the_client_is_built_with_the_provider_address_whatever_the_accepted_base_url(base, monkeypatch):
+    if base is not None:
+        monkeypatch.setenv(credentials.BASE_URL_VARIABLE, base)
+    factory = _install(monkeypatch, FakeAnthropic())
+    assert cli.main(["credential-check"]) == 0
+    _only_eval_key(factory)
 
 
 @pytest.mark.parametrize("name", credentials.REFUSED_VARIABLES)
 def test_credential_check_in_a_child_process_refuses_each_set_name_without_printing_its_value(name):
-    env = {key: value for key, value in os.environ.items() if key not in credentials.REFUSED_VARIABLES}
-    env[name] = REAL_LOOKING
-    done = subprocess.run(
-        [sys.executable, "-m", "rag_eval.golden_review", "credential-check"],
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
+    done = _child_credential_check(_child_env(**{name: REAL_LOOKING, credentials.KEY_VARIABLE: TEST_KEY}))
     assert done.returncode == 2
     assert name in done.stderr
     assert REAL_LOOKING not in done.stdout + done.stderr
+    assert TEST_KEY not in done.stdout + done.stderr
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_credential_check_in_a_child_process_refuses_a_missing_or_empty_eval_key(value):
+    extra = {} if value is None else {credentials.KEY_VARIABLE: value}
+    done = _child_credential_check(_child_env(**extra))
+    assert done.returncode == 2
+    assert credentials.KEY_VARIABLE in done.stderr
+    assert "Traceback" not in done.stderr
+
+
+def test_credential_check_in_a_child_process_refuses_another_base_url_without_printing_it_or_the_key():
+    done = _child_credential_check(
+        _child_env(**{credentials.KEY_VARIABLE: TEST_KEY, credentials.BASE_URL_VARIABLE: "https://proxy.example"})
+    )
+    assert done.returncode == 2
+    assert credentials.BASE_URL_VARIABLE in done.stderr
+    assert "proxy.example" not in done.stdout + done.stderr
+    assert TEST_KEY not in done.stdout + done.stderr
 
 
 def test_the_client_module_reads_no_environment_variable():
     text = (REPO_ROOT / "eval" / "src" / "rag_eval" / "golden_review" / "anthropic_client.py").read_text(encoding="utf-8")
     for needle in ("os.environ", "getenv(", "import os"):
         assert needle not in text
+
+
+def _files_text(root: Path) -> str:
+    return "\n".join(path.read_bytes().decode("utf-8", "replace") for path in sorted(root.rglob("*")) if path.is_file())
+
+
+def _error_echoing_the_key():
+    import anthropic
+    import httpx
+
+    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    body = {"error": {"message": f"echo {TEST_KEY}"}}
+    response = httpx.Response(500, request=request, json=body)
+    return anthropic.InternalServerError(f"echo {TEST_KEY}", response=response, body=body)
+
+
+def test_the_key_value_never_reaches_stdout_stderr_logs_records_or_errors(private_runs_root, tmp_path, monkeypatch, capfd, caplog):
+    """Judge (batch and plain), collect, translate and credential-check on a fake client, also with errors whose text
+    holds the key: the key reaches the client constructor and nothing else."""
+    caplog.set_level("DEBUG")
+    run_dir = _run_dir(private_runs_root, "anthropic-key-hygiene", keys=("J-A", "J-B"))
+    factory = _install(monkeypatch, FakeAnthropic(polls=2, headers={"anthropic-organization-id": "org-0000-hygiene-a1b2c3"}))
+    config = _translate_config(tmp_path)
+    outputs: list[str] = []
+
+    def run(argv: list[str]) -> int:
+        code = cli.main(argv)
+        captured = capfd.readouterr()
+        outputs.extend([captured.out, captured.err])
+        return code
+
+    assert run(["judge", "--run", str(run_dir), "--config", str(config), "--judge", "J-A", "--no-wait"]) == 0
+    assert run(["collect", "--run", str(run_dir), "--config", str(config), "--judge", "J-A"]) == 0
+    plain = _config(tmp_path, {"J-B": {"batch": False}})
+    assert run(["judge", "--run", str(run_dir), "--config", str(plain), "--judge", "J-B"]) == 0
+    assert run(["translate", "--run", str(run_dir), "--config", str(config)]) == 0
+    assert run(["credential-check"]) == 0
+    built = list(factory.calls)
+
+    leaking = FakeAnthropic()
+    leaking.messages.batches.create = _raising(_error_echoing_the_key())
+    leaking.messages.create = _raising(_error_echoing_the_key())
+    leaking.models.with_raw_response.list = _raising(_error_echoing_the_key())
+    leaking_factory = _install(monkeypatch, leaking)
+    other = _run_dir(private_runs_root, "anthropic-key-hygiene-errors", keys=("J-A", "J-B"))
+    assert run(["judge", "--run", str(other), "--config", str(config), "--judge", "J-A"]) == 4
+    assert run(["judge", "--run", str(other), "--config", str(plain), "--judge", "J-B"]) == 4
+    assert run(["credential-check"]) == 4
+
+    assert built and leaking_factory.calls
+    assert all(call == {"api_key": TEST_KEY, "base_url": "https://api.anthropic.com"} for call in built + leaking_factory.calls)
+    everything = "\n".join([*outputs, caplog.text, _files_text(run_dir), _files_text(other)])
+    assert TEST_KEY not in everything
+    assert TEST_KEY[13:45] not in everything
 
 
 # --- the credential check ----------------------------------------------------------------------------------------
@@ -400,8 +575,8 @@ def test_credential_check_prints_the_last_six_characters_of_the_organization_id(
     out = capsys.readouterr().out
     assert "organization ends a1b2c3" in out
     assert "models=3" in out
-    assert credentials.PROXY_PLACEHOLDER_KEY not in out
-    _only_placeholder(factory)
+    assert TEST_KEY not in out
+    _only_eval_key(factory)
 
 
 def test_credential_check_without_the_header_prints_the_time_of_the_call(monkeypatch, capsys):
@@ -413,7 +588,7 @@ def test_credential_check_without_the_header_prints_the_time_of_the_call(monkeyp
     assert before in out
 
 
-def test_credential_check_waits_out_the_proxy_minute_then_succeeds(monkeypatch, capsys):
+def test_credential_check_waits_out_a_401_or_403_minute_then_succeeds(monkeypatch, capsys):
     waits: list[float] = []
     now = [0.0]
 
@@ -485,7 +660,7 @@ def test_translate_stores_one_structured_translation_per_item_and_target_languag
         assert all(record.segments for record in records)
         ids = {segment.id for segment in records[0].segments}
         assert "question" in ids
-    _only_placeholder(factory)
+    _only_eval_key(factory)
     assert cli.main(["translate", "--run", str(run_dir), "--config", str(config)]) == 0
     assert len(client.batches_created) == 1
 

@@ -1,6 +1,6 @@
-"""The drafter's `claude_categories` option and the draft command's `--proxy-credential` mode (plan 08.1-26 task 3).
+"""The drafter's `claude_categories` option and the draft command's `--eval-anthropic-key` mode (plan 08.1-26 task 3).
 
-No network call: the Claude client is a stub, built through `draft.cli.PROXY_CLIENT_FACTORY` in proxy mode.
+No network call: the Claude client is a stub, built through `draft.cli.CLAUDE_CLIENT_FACTORY`; the key is a test value.
 """
 
 import hashlib
@@ -26,6 +26,7 @@ CORPUS = REPO_ROOT / "eval" / "fixtures" / "corpus"
 # sha256 of `_system_prompt(<the languages of eval/config/draft.json>)` before the option existed (head 4719009e)
 PROMPT_BEFORE_SHA256 = "f22281a183cad4318e8331d97e2e88440e095e880d17d0379c10091c75661c5e"
 REAL_LOOKING = "sk-ant-api03-" + "Qx5" * 20 + "-test-only-value"
+TEST_KEY = "sk-ant-api03-" + "Wd4" * 20 + "-eval-key-test-only"
 NAMES = [name for name, _ in CATEGORY_SHARES]
 
 
@@ -113,7 +114,7 @@ def test_drafted_items_of_a_category_not_chosen_are_rejected(tmp_path):
     assert "claude item in a category that was not requested" in outcome.rejected
 
 
-# --- --proxy-credential ------------------------------------------------------------------------------------------
+# --- --eval-anthropic-key ----------------------------------------------------------------------------------------
 
 
 class Factory:
@@ -136,10 +137,11 @@ def private_out(tmp_path, monkeypatch):
 
 @pytest.fixture
 def factory(monkeypatch):
-    for name in credentials.REFUSED_VARIABLES:
+    for name in (*credentials.REFUSED_VARIABLES, credentials.BASE_URL_VARIABLE):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(credentials.KEY_VARIABLE, TEST_KEY)
     built = Factory()
-    monkeypatch.setattr(draft_cli, "PROXY_CLIENT_FACTORY", built)
+    monkeypatch.setattr(draft_cli, "CLAUDE_CLIENT_FACTORY", built)
     return built
 
 
@@ -147,22 +149,53 @@ def _argv(out, manifest, *extra):
     return ["--source", f"dir:{CORPUS}", "--out", str(out), "--n", "60", "--no-ragas", "--split-manifest", str(manifest), *extra]
 
 
-def test_proxy_credential_builds_the_client_with_the_placeholder_and_asks_for_no_key(private_out, factory):
+@pytest.mark.parametrize("base", [None, "https://api.anthropic.com", "https://api.anthropic.com/"])
+def test_eval_anthropic_key_builds_the_client_with_the_eval_key_and_the_provider_address(base, private_out, factory, monkeypatch, capfd):
+    if base is not None:
+        monkeypatch.setenv(credentials.BASE_URL_VARIABLE, base)
     out, manifest = private_out
-    assert draft_cli.main(_argv(out, manifest, "--proxy-credential")) == 0
-    assert factory.calls == [{"api_key": credentials.PROXY_PLACEHOLDER_KEY, "base_url": credentials.PROVIDER_BASE_URL}]
+    assert draft_cli.main(_argv(out, manifest, "--eval-anthropic-key")) == 0
+    assert factory.calls == [{"api_key": TEST_KEY, "base_url": "https://api.anthropic.com"}]
     assert factory.client.calls, "the drafter did not use the client the command built"
+    captured = capfd.readouterr()
+    written = "\n".join(path.read_text(encoding="utf-8") for path in (out, manifest) if path.exists())
+    assert TEST_KEY not in captured.out + captured.err + written
 
 
 @pytest.mark.parametrize("name", credentials.REFUSED_VARIABLES)
-def test_proxy_credential_stops_on_a_set_key_variable_naming_it(name, private_out, factory, monkeypatch, capsys):
+def test_eval_anthropic_key_stops_on_a_set_key_variable_naming_it(name, private_out, factory, monkeypatch, capsys):
     out, manifest = private_out
     monkeypatch.setenv(name, REAL_LOOKING)
-    assert draft_cli.main(_argv(out, manifest, "--proxy-credential")) == draft_cli.EXIT_KEYS
+    assert draft_cli.main(_argv(out, manifest, "--eval-anthropic-key")) == draft_cli.EXIT_INPUT
     assert factory.calls == []
     captured = capsys.readouterr()
     assert name in captured.err
     assert REAL_LOOKING not in captured.out + captured.err
+    assert TEST_KEY not in captured.out + captured.err
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_eval_anthropic_key_stops_when_the_eval_key_is_missing_or_empty(value, private_out, factory, monkeypatch, capsys):
+    out, manifest = private_out
+    if value is None:
+        monkeypatch.delenv(credentials.KEY_VARIABLE)
+    else:
+        monkeypatch.setenv(credentials.KEY_VARIABLE, value)
+    assert draft_cli.main(_argv(out, manifest, "--eval-anthropic-key")) == draft_cli.EXIT_INPUT
+    assert factory.calls == []
+    assert credentials.KEY_VARIABLE in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_eval_anthropic_key_stops_on_another_base_url_without_printing_it(private_out, factory, monkeypatch, capsys):
+    out, manifest = private_out
+    monkeypatch.setenv(credentials.BASE_URL_VARIABLE, "https://proxy.example")
+    assert draft_cli.main(_argv(out, manifest, "--eval-anthropic-key")) == draft_cli.EXIT_INPUT
+    assert factory.calls == []
+    captured = capsys.readouterr()
+    assert credentials.BASE_URL_VARIABLE in captured.err
+    assert "proxy.example" not in captured.out + captured.err
     assert not out.exists()
 
 
