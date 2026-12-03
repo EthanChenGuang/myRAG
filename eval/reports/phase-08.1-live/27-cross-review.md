@@ -97,3 +97,15 @@ Per paragraph 40, steps 4 and 5 are not made and the task stops here. Label `XRE
 The tool's free credential check (the model list) ran on 2026-12-03 at 11:38Z through the variable route of G24-5 as amended by paragraph 37, with no other Anthropic key variable set; it reported an organization id ending f56e72 and 14 models, cost USD 0.00. The owner compared it with the console of the new account and answered in the executing session on 2026-12-03 at about 14:35Z: 「组织号尾号对上了，可以做 Claude 评判」.
 
 anthropic credential check: organization ends f56e72 confirmed by the owner (2026-12-03)
+
+## Task 1: amendment paragraph 41, the formal export rebuilt by its documents (2026-12-03)
+
+Step 3 above is taken up. Amendment paragraph 41 records the owner's words, typed in the executing session on 2026-12-03 at about 14:35Z and relayed verbatim by the orchestrator: 「用方案 1」, option 1 of the session's report on step 3: read today's export with a bound that holds it, keep only the chunks of the formal export's documents (the 789 documents of `memory/chunks.v1/` and the 193 documents of plan 08.1-06's addition that were ready then), and accept the result only when its SHA-256 equals the formal export's. Paragraph 41 registers step 6 (`rebuild-filter-read`, a free read) of label `XREV-V` and the label's step count 6; steps 4 and 5 of paragraph 40 are made only after the acceptance. Configs and `SHA256SUMS` are unchanged.
+
+gates commit: 2b98f27b10872e4121bda6cfcbce228fdb6cab70
+gates file sha256: c0e273a4a1257b46ffe72f037e1585c80b00f8ed096af386ba5d7a40d3897143
+SHA256SUMS sha256: adeb70888f3b32623be35b667c2b8b980edef3d2dd24b28890cc29d6e70e8ed5
+
+XREV-V step 6 estimate: $0.00 (read; supabase; items=45; certain; read-only; run=rebuild-filter-read)
+
+Basis: reads of the medical database and of the private bucket cost nothing (R0-11 case (a)). The items are the 35 read pages of today's export (34436 chunks, the count read of step 3, at 1000 a page), the seven objects of `memory/chunks.v1/`, the addition manifest and two read pages of the eval tenant's current, ready documents (1015 rows). The owner's start of this step is the word of paragraph 41; the label's line `XREV-V owner start: 2026-12-03` stands above.
