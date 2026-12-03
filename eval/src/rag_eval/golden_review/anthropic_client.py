@@ -68,6 +68,31 @@ class CredentialCheckFailed(JudgeUnavailable):
     """The credential check got no answer it can report (exit 4)."""
 
 
+class ProviderUnavailable(JudgeUnavailable):
+    """A batch call failed on the provider's side, on the credential or billing (401, 402, 403), at the rate limit or in
+    the connection (exit 4). The message holds the call, the error class and the status code only."""
+
+
+class ProviderRequestRefused(InputError):
+    """The provider refused a batch call as a bad request (another 4xx; exit 2). Class and status code only."""
+
+
+def provider_call(what: str, call: Callable[[], Any]) -> Any:
+    """Runs one SDK call of the batch path and maps an `anthropic.APIError` to a tool error that carries the class name
+    and the status code only (never the response body, which can echo request text)."""
+    import anthropic
+
+    try:
+        return call()
+    except anthropic.APIError as exc:
+        status = getattr(exc, "status_code", None)
+        status = status if isinstance(status, int) else None
+        text = f"{what}: {type(exc).__name__}" + (f" {status}" if status is not None else "")
+        if status is not None and 400 <= status < 500 and status != 429 and status not in STOP_RUN_STATUSES:
+            raise ProviderRequestRefused(text) from None
+        raise ProviderUnavailable(text) from None
+
+
 ClientFactory = Callable[..., Any]
 
 
@@ -332,7 +357,7 @@ def submit_batch(
     entries: Sequence[tuple[BatchItem, Mapping[str, Any]]],
 ) -> BatchState:
     requests = [{"custom_id": item.custom_id, "params": dict(params)} for item, params in entries]
-    batch = client.messages.batches.create(requests=requests)
+    batch = provider_call("batch create", lambda: client.messages.batches.create(requests=requests))
     batch_id = getattr(batch, "id", None)
     if not isinstance(batch_id, str) or not _BATCH_ID.fullmatch(batch_id):
         raise InputError("the provider returned a batch id this tool cannot store")
@@ -353,7 +378,8 @@ def mark_collected(run_dir: Path, state: BatchState) -> None:
 
 
 def batch_ended(client: Any, batch_id: str) -> bool:
-    return getattr(client.messages.batches.retrieve(batch_id), "processing_status", None) == "ended"
+    batch = provider_call("batch retrieve", lambda: client.messages.batches.retrieve(batch_id))
+    return getattr(batch, "processing_status", None) == "ended"
 
 
 def wait_for_batch(client: Any, batch_id: str, *, sleep: Callable[[float], None], poll_seconds: float = POLL_SECONDS) -> None:
@@ -364,12 +390,16 @@ def wait_for_batch(client: Any, batch_id: str, *, sleep: Callable[[float], None]
 def batch_results(client: Any, state: BatchState) -> dict[str, Any]:
     """Results by custom id (they come in any order); ids this batch did not submit are ignored."""
     known = {item.custom_id for item in state.items}
-    out: dict[str, Any] = {}
-    for line in client.messages.batches.results(state.batch_id):
-        cid = getattr(line, "custom_id", None)
-        if cid in known:
-            out[cid] = getattr(line, "result", None)
-    return out
+
+    def read() -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for line in client.messages.batches.results(state.batch_id):
+            cid = getattr(line, "custom_id", None)
+            if cid in known:
+                out[cid] = getattr(line, "result", None)
+        return out
+
+    return provider_call("batch results", read)
 
 
 def succeeded_message(result: Any) -> Any | None:

@@ -513,3 +513,61 @@ def test_translate_has_its_own_cumulative_budget(private_runs_root, tmp_path, mo
     assert cli.main(["translate", "--run", str(run_dir), "--config", str(_translate_config(tmp_path, budget_usd=0.0))]) == 3
     assert client.batches_created == []
     assert cli.main(["translate", "--run", str(run_dir), "--config", str(_translate_config(tmp_path)), "--budget-usd", "20"]) == 2
+
+
+# --- WR-03: SDK errors on the batch, collect and translate paths are mapped, sanitised exit codes --------------------
+
+BODY_TEXT = "provider-body-text-that-must-not-be-printed"
+
+
+def _sdk_error(status: int | None):
+    import anthropic
+    import httpx
+
+    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages/batches")
+    if status is None:
+        return anthropic.APIConnectionError(request=request)
+    response = httpx.Response(status, request=request, json={"error": {"message": BODY_TEXT}})
+    cls = {400: anthropic.BadRequestError, 401: anthropic.AuthenticationError, 403: anthropic.PermissionDeniedError,
+           429: anthropic.RateLimitError, 500: anthropic.InternalServerError}[status]
+    return cls(BODY_TEXT, response=response, body={"error": {"message": BODY_TEXT}})
+
+
+def _raising(error):
+    def call(*args, **kwargs):
+        raise error
+
+    return call
+
+
+@pytest.mark.parametrize(("status", "code"), [(401, 4), (403, 4), (429, 4), (500, 4), (None, 4), (400, 2)])
+def test_a_batch_create_error_is_mapped_to_a_sanitised_exit_code(status, code, private_runs_root, tmp_path, monkeypatch, capsys):
+    run_dir = _run_dir(private_runs_root, f"anthropic-sdk-create-{status}")
+    client = FakeAnthropic()
+    client.messages.batches.create = _raising(_sdk_error(status))
+    _install(monkeypatch, client)
+    assert _judge(run_dir, _config(tmp_path)) == code
+    err = capsys.readouterr().err
+    assert BODY_TEXT not in err and "Traceback" not in err
+    assert ("APIConnectionError" if status is None else str(status)) in err
+    assert not (run_dir / "batches" / "J-A").exists() or not list((run_dir / "batches" / "J-A").glob("*.json"))
+    assert _records(run_dir) == []
+
+
+def test_collect_and_translate_map_retrieve_and_results_errors(private_runs_root, tmp_path, monkeypatch, capsys):
+    run_dir = _run_dir(private_runs_root, "anthropic-sdk-collect")
+    client = FakeAnthropic(polls=10**6)
+    _install(monkeypatch, client)
+    config = _config(tmp_path)
+    assert _judge(run_dir, config, "J-A", "--no-wait") == 0
+    client.messages.batches.retrieve = _raising(_sdk_error(None))
+    assert cli.main(["collect", "--run", str(run_dir), "--config", str(config), "--judge", "J-A"]) == 4
+    client.messages.batches.retrieve = lambda batch_id: SimpleNamespace(id=batch_id, processing_status="ended")
+    client.messages.batches.results = _raising(_sdk_error(401))
+    assert cli.main(["collect", "--run", str(run_dir), "--config", str(config), "--judge", "J-A"]) == 4
+    translate_run = private_runs_root / "review" / "anthropic-sdk-translate"
+    assert review_fixture.run_fixture(translate_run).exit_code == 0
+    client.messages.batches.create = _raising(_sdk_error(400))
+    assert cli.main(["translate", "--run", str(translate_run), "--config", str(_translate_config(tmp_path))]) == 2
+    err = capsys.readouterr().err
+    assert BODY_TEXT not in err and "Traceback" not in err
