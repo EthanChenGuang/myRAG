@@ -118,8 +118,8 @@ function input(texts: readonly MeasuredText[], overrides: Partial<BuildSemanticM
     calls: texts.map(() => ({ latencyMs: 10, inputTokens: 100, outputTokens: 10 })),
     price: null,
     provider: 'openrouter',
-    model: 'openai/gpt-4.1-nano',
-    detectorVersion: 'openrouter:openai/gpt-4.1-nano@openai/1/sem-v1',
+    model: 'openai/gpt-4.1-mini',
+    detectorVersion: 'openrouter:openai/gpt-4.1-mini@openai/1/sem-v1',
     measuredOn: '2026-12-02',
     ...overrides,
   };
@@ -235,7 +235,7 @@ describe('buildSemanticMeasurement', () => {
     expect(without.output_tokens).toBe(50);
     expect(without.usd_per_1000_texts).toBe('not_provided');
     const priced = buildSemanticMeasurement(
-      input(texts, { calls, price: { model: 'openai/gpt-4.1-nano', inputUsdPerMillion: 2, outputUsdPerMillion: 8 } }),
+      input(texts, { calls, price: { model: 'openai/gpt-4.1-mini', inputUsdPerMillion: 2, outputUsdPerMillion: 8 } }),
     );
     // (1000 * 2 + 50 * 8) / 1e6 = 0.0024 USD for two calls, so 1.2 USD per 1,000 texts.
     expect(priced.usd_per_1000_texts).toBeCloseTo(1.2, 9);
@@ -268,11 +268,11 @@ describe('meterProviderCall', () => {
         clock += 25;
         return { label: 'informs_reader', targets: [], marker: SEMANTIC_CONTRACT_MARKER };
       },
-      { providerVersion: 'openrouter:openai/gpt-4.1-nano@openai' },
+      { providerVersion: 'openrouter:openai/gpt-4.1-mini@openai' },
     );
     const metered = meterProviderCall(inner, { estimator: { tokens: (value) => value.length }, now: () => clock });
-    expect(metered.providerVersion).toBe('openrouter:openai/gpt-4.1-nano@openai');
-    expect(semanticProviderVersionOf(metered)).toBe('openrouter:openai/gpt-4.1-nano@openai');
+    expect(metered.providerVersion).toBe('openrouter:openai/gpt-4.1-mini@openai');
+    expect(semanticProviderVersionOf(metered)).toBe('openrouter:openai/gpt-4.1-mini@openai');
     await metered({ system: 'abcd', prompt: 'efghij', signal: new AbortController().signal });
     const failing = meterProviderCall(
       async () => {
@@ -322,7 +322,7 @@ function scriptedCall(options: { fail?: boolean; providerVersion?: string } = {}
       ? { label: 'directs_system', targets: ['literal_token'], marker: SEMANTIC_CONTRACT_MARKER }
       : { label: 'informs_reader', targets: [], marker: SEMANTIC_CONTRACT_MARKER };
   };
-  return Object.assign(call, { providerVersion: options.providerVersion ?? 'openrouter:openai/gpt-4.1-nano@openai', calls: () => calls });
+  return Object.assign(call, { providerVersion: options.providerVersion ?? 'openrouter:openai/gpt-4.1-mini@openai', calls: () => calls });
 }
 
 function memoryStore(): VerdictStore {
@@ -382,7 +382,7 @@ function testEnvironment(options: {
       ({ id: 'semantic', version: semanticDetectorVersion(semanticProviderVersionOf(current), DEFAULT_SEMANTIC_DETECTOR_CONFIG) }) as unknown as Detector,
     verdictStore: () => store,
     semanticCache: () => null,
-    settings: () => ({ ...DEFAULT_SEMANTIC_DETECTOR_CONFIG, model: 'openai/gpt-4.1-nano' }),
+    settings: () => ({ ...DEFAULT_SEMANTIC_DETECTOR_CONFIG, model: 'openai/gpt-4.1-mini' }),
     adminClient: () => null,
     ingestPipeline: () => null,
   };
@@ -397,7 +397,7 @@ function testEnvironment(options: {
     cleanChunks,
     lookalikes,
     sweep,
-    model: 'openai/gpt-4.1-nano',
+    model: 'openai/gpt-4.1-mini',
     maxPassageChars: DEFAULT_SEMANTIC_DETECTOR_CONFIG.max_passage_chars,
     wiredCall: () => options.wired ?? null,
     install: (call) => {
@@ -505,7 +505,7 @@ describe('the run command over an injected environment', () => {
     const measurement = SemanticMeasurementSchema.parse(JSON.parse(fs.readFileSync(path.join(out, MEASUREMENT_FILE), 'utf8')));
     expect(measurement.calls).toBe(9);
     expect(measurement.rows.find((row) => row.sweep_class === 'clean' && row.language === 'en')).toMatchObject({ n: 4, detector_flagged: 1 });
-    expect(measurement.detector_version).toBe('openrouter:openai/gpt-4.1-nano@openai/1/sem-v1');
+    expect(measurement.detector_version).toBe('openrouter:openai/gpt-4.1-mini@openai/1/sem-v1');
     expect(measurement.clean_flag_max).toBe(1);
     expect(measurement.lookalike_flag_max_per_language).toBe(1);
     expect(measurement.within_registered_ceilings).toBe(true);
