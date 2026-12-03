@@ -26,8 +26,8 @@ class RunLocked(InputError):
 @contextmanager
 def run_lock(run_dir: Path, name: str) -> Iterator[None]:
     """An exclusive, non-blocking lock on `<run>/.locks/<name>.lock` for the life of the block (one per judge key, one
-    for the translator, one for the decisions), released when the process ends, also on SIGKILL; as
-    `rag_eval.finetune.budget.bundle_lock` does for a bundle. Two commands of one key cannot both read the same prior
+    for the translator, one for the decisions), released when the process ends, also on SIGKILL; as the
+    fine-tune bundle lock does for a bundle. Two commands of one key cannot both read the same prior
     spend and send the same pending packets."""
     path = Path(run_dir) / LOCKS_DIR / f"{name}.lock"
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)

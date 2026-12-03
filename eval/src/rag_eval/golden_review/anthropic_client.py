@@ -32,12 +32,12 @@ from rag_sidecar.contracts.golden_review import (
     ReviewPacket,
 )
 
-from rag_eval.finetune.budget import TOKENS_PER_MILLION, prices_known
 from rag_eval.finetune.llm import (
     BACKOFF_BASE_SECONDS,
     MAX_BACKOFF_SECONDS,
     retry_delay_seconds,
 )
+from rag_eval.golden_review.budget import TOKENS_PER_MILLION, prices_known
 from rag_eval.golden_review.credentials import PROVIDER_BASE_URL, resolve_anthropic_key
 from rag_eval.golden_review.errors import STOP_RUN_STATUSES, JudgeUnavailable
 from rag_eval.golden_review.openrouter_client import Attempt

@@ -19,9 +19,8 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 from rag_sidecar.contracts.golden_review import JudgeRecord, ReviewJudge, ReviewPacket
 
-from rag_eval.finetune.budget import Budget, BudgetStop, cost_usd
-from rag_eval.finetune.concurrency import BudgetedCalls
 from rag_eval.finetune.llm import Usage
+from rag_eval.golden_review.budget import Budget, BudgetedCalls, BudgetStop, cost_usd
 from rag_eval.golden_review.errors import JudgeUnavailable
 from rag_eval.golden_review.judges import (
     checked_record,
