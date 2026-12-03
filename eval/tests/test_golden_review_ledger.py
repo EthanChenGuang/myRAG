@@ -337,18 +337,28 @@ def test_the_report_carries_agreement_and_the_audits(private_runs_root):
     assert cli.main(["report", "--run", str(run_dir)]) == 0
 
 
+def _second_sample_config():
+    consensus = CONFIG.consensus.model_copy(
+        update={
+            "audit_strata": CONFIG.consensus.audit_strata.model_copy(update={"other": 0, "multi_span": 1}),
+            "audit_second_size": 5,
+            "audit_pass_share": 0.0,
+            "audit_second_share": 1.0,
+            "audit_second_pass_share": 0.5,
+        }
+    )
+    return CONFIG.model_copy(update={"consensus": consensus})
+
+
 def test_decisions_made_on_the_first_queue_still_count_after_the_second_sample(private_runs_root):
     run_dir = private_runs_root / "review" / "second"
-    consensus = CONFIG.consensus.model_copy(
-        update={"audit_strata": CONFIG.consensus.audit_strata.model_copy(update={"other": 0, "multi_span": 1}), "audit_second_size": 5}
-    )
-    config = CONFIG.model_copy(update={"consensus": consensus})
+    config = _second_sample_config()
     source = _source(run_dir)
     first, _ = _through_queue(run_dir, source, config)
     assert [entry.item_id for entry in first.entries if entry.audit == "keep"] == ["rv-fixture-002"]
     write_json(
         run_dir / "decisions" / "a.json",
-        OwnerDecisionFile(queue_sha256=first.queue_sha256, decisions=[OwnerDecision(item_id="rv-fixture-002", choice="accept")]),
+        OwnerDecisionFile(queue_sha256=first.queue_sha256, decisions=[OwnerDecision(item_id="rv-fixture-002", choice="drop")]),
     )
     pipeline.run_decide(run_dir, config, source, run_dir / "decisions" / "a.json")
     second = pipeline.run_queue(run_dir, config, second_sample=True)
@@ -356,12 +366,41 @@ def test_decisions_made_on_the_first_queue_still_count_after_the_second_sample(p
     assert [entry.item_id for entry in second.entries if entry.second_sample] == ["rv-fixture-001"]
     write_json(
         run_dir / "decisions" / "b.json",
-        OwnerDecisionFile(queue_sha256=second.queue_sha256, decisions=[OwnerDecision(item_id="rv-fixture-001", choice="drop")]),
+        OwnerDecisionFile(queue_sha256=second.queue_sha256, decisions=[OwnerDecision(item_id="rv-fixture-001", choice="accept")]),
     )
     pipeline.run_decide(run_dir, config, source, run_dir / "decisions" / "b.json")
     report = pipeline.run_assemble(run_dir, config, source, run_dir / "reviewed.jsonl")
-    assert (report.audit.outcome, report.audit.rejected, report.audit.decided, report.audit.shown) == ("pass", 0, 1, 1)
+    assert (report.audit.outcome, report.audit.rejected, report.audit.decided, report.audit.shown) == ("pass", 1, 2, 2)
     assert report.counts.kept_consensus == 1 and report.counts.dropped_owner == 1
+
+
+def test_the_second_sample_is_kept_by_later_queue_runs_without_the_flag(private_runs_root):
+    run_dir = private_runs_root / "review" / "second-kept"
+    config = _second_sample_config()
+    source = _source(run_dir)
+    first, _ = _through_queue(run_dir, source, config)
+    write_json(
+        run_dir / "decisions" / "a.json",
+        OwnerDecisionFile(queue_sha256=first.queue_sha256, decisions=[OwnerDecision(item_id="rv-fixture-002", choice="drop")]),
+    )
+    pipeline.run_decide(run_dir, config, source, run_dir / "decisions" / "a.json")
+    second = pipeline.run_queue(run_dir, config, second_sample=True)
+    assert json.loads((run_dir / "audit-second.json").read_text(encoding="utf-8"))["item_ids"] == ["rv-fixture-001"]
+    again = pipeline.run_queue(run_dir, config)
+    assert again.queue_sha256 == second.queue_sha256
+    assert pipeline.run_queue(run_dir, config, second_sample=True).queue_sha256 == second.queue_sha256
+
+
+def test_second_sample_is_refused_unless_the_first_audit_asks_for_it(private_runs_root, tmp_path, capsys):
+    run_dir = private_runs_root / "review" / "second-refused"
+    source = _source(run_dir)
+    _through_queue(run_dir, source)
+    argv = ["queue", "--run", str(run_dir), "--config", str(FIXTURE_DIR / "config.json"), "--second-sample"]
+    before = (run_dir / "queue.json").read_bytes()
+    assert cli.main(argv) == 2
+    assert "second_sample" in capsys.readouterr().err
+    assert not (run_dir / "audit-second.json").exists()
+    assert (run_dir / "queue.json").read_bytes() == before
 
 
 def test_a_decisions_file_of_an_unknown_queue_is_refused(private_runs_root, tmp_path):
