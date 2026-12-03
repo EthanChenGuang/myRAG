@@ -107,7 +107,7 @@ The four remaining rewrite transforms now run in Python and give the same prompt
   - The cap rules for HyDE and expand, the history fallback and `build_query_plan` are ported. Output order is fixed, and records are returned in the order condense, expand, hyde, decompose, translate.
   - Cancelling the group cancels the running transforms (`CancelledError` propagates; records `aborted`).
   - `NativeQueryTransformer` serves the five transforms on one `QueryLlm`.
-- **Vectors.** `transform-rewrites.json` holds 68 cases: 17 expand, 14 hyde, 23 decompose, 14 translate. Each transform has zh and it inputs.
+- **Vectors.** `transform-rewrites.json` holds 68 cases: 17 expand, 15 hyde, 23 decompose, 13 translate. Each transform has zh and it inputs.
   - They cover a normal answer, an answer equal to the original, duplicates, empty answers, lost tokens, fake `fail` entries and timeouts.
   - They also cover each translate target, completeness clone/add/discard, Han/Latin edges, and the wire cap.
   - Group vectors: decompose only, expand+HyDE, condensed-then-parallel, the two reversed-delay cases, the group-deadline cut, an expand error with siblings complete, a HyDE timeout, the condense-timeout history fallback, and duplicates across transforms.
