@@ -284,3 +284,20 @@ The run resumed at 22:20Z with the same commands (`judge --judge J-A|J-B --order
 XREV-A step 3 actual: $14.14
 
 The actual is the usage the eight answered batches of the run report (J-A 287 verdicts: 2.6025, 2.2258, 2.1107, 1.8295 and 1.0004; J-B 287 verdicts: 1.1618, 1.0287, 0.9559, 0.8515 and 0.3701) at the registered prices and the batch share: J-A 9.7689, J-B 4.3679, 14.1368 US dollars, written rounded up to the cent; the two errored batches cost nothing. Inside the estimate (14.33) and the cap of USD 45.00. Cost per judged item in the run: J-A 0.0340, J-B 0.0152 (pilot 0.0340 and 0.0159). Each judge now has a valid verdict on all 307 packets (J-A 253 on the first attempt and 54 on the second, J-B 251 and 56; none used a third), J-G on all 307 as recorded above, so no item is incomplete for a missing verdict. The judges' records against their limits: J-A 10.4485 of 26.00, J-B 4.6860 of 13.00, J-G 6.2902 of 15.00 (router-reported 5.7945). Label `XREV-A` actual lines so far: USD 15.14 (step 2 1.00, step 3 14.14) of the cap USD 45.00; the translator's limit of 5.00 is untouched. Tool-computed charges on the Anthropic account by this plan so far: 0.9977 (pilot) + 14.1368 (run `judge-ab`) = 15.1346 US dollars.
+
+## Task 2: consensus (local, no step; rule U; 2026-12-03)
+
+`consensus` ran on the run directory with the registered configuration (rule `unanimous`, three valid verdicts, `drafter_vendor` anthropic, `min_independent_accepts` 1) at 22:28Z: of the 320 reviewed items, 274 consensus keep, 5 consensus drop, 28 owner queue and 13 mechanical drops. Every judged item has three valid verdicts, so no item went to the queue for a gap. The agreement lines, the accept rates and the kappas below were computed locally with the tool's own functions (`selected_records`, `pair_agreement`; Cohen's kappa of the overall verdicts on the 307 items with three valid verdicts), counts only; `errors` is the tool's count of judged items without a valid verdict (the 54 and 56 attempts that errored on the account's usage limit were sent again and are not among them).
+
+judge agreement: all accept=274 all reject=5 mixed=28 incomplete=0
+judge J-A accept rate: 0.964 errors=0
+judge J-B accept rate: 0.954 errors=0
+judge J-G accept rate: 0.922 errors=0
+judge pair agreement: J-A/J-B kappa=0.625 J-A/J-G kappa=0.369 J-B/J-G kappa=0.274
+claude judges correlated: yes
+
+The flag reads `yes` by G27-9: the J-A/J-B kappa (0.625) exceeds the lower cross-vendor kappa (J-B/J-G, 0.274) by 0.351, more than the registered margin of 0.20. Raw agreement of the pairs: J-A/J-B 0.971, J-A/J-G 0.932, J-B/J-G 0.915. Of the 28 mixed items, 22 have two accepts and 6 one; on 16 of them both Claude judges accepted and J-G rejected, on 9 J-G accepted. With `claude judges correlated: yes`, rule M stays closed for the enlargement (G27-11), and the audit's rejections are what measure a shared blind spot of the Claude pair that J-G also misses (G27-6).
+
+The audit sample (G27-6, seed 20261202), drawn by `queue` (local, at 22:28Z): from the 274 consensus keep items (no-answer 50, more than one evidence span 42, others 182) 10 no-answer, 10 with more than one evidence span and 20 others, 40 shown, needed 30; from the 5 consensus drop items all 5 (fewer than 10), needed 5. The tool's queue count `audit=45` holds both samples. The queue holds 73 entries, the audit items first, then the 22 two-accept and the 6 one-accept items (G27-8); private `queue.json` sha256 `ee6a724164b5e87d7dc1a8d374cb08dd0083bcdd6d316be076323f280abba157` before translation.
+
+owner queue: items=73 audit=40 mixed=28 incomplete=0 drop sample=5
