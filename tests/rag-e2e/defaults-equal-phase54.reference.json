@@ -1,8 +1,8 @@
 {
  "schema_version": 1,
- "recorded_at_commit": "d9faa7aa590442501eb475e1a155ce448e9fea6d",
+ "recorded_at_commit": "7417cc15f6ce76e95f9047c972b75ded3710d393",
  "inputs": {
-  "golden_sha256": "58ef605d4c33f38a881348a89a90be899874856cc240d9f0aa35d750fa4e592e",
+  "golden_sha256": "d49a43cc291670f8fab704a047694c59810a8c962a0491ba771527aa43ba8eb8",
   "corpus_sha256": "e2c89c7de47adc52715b8e77e31551b187ed918ea523b93ecd3738b8131b89f9",
   "sec_recommended_sha256": "8973be2e195ff3e4ec1b1b6429a84354a0e2c427f59236dbc4a5b1ed42ae1266"
  },

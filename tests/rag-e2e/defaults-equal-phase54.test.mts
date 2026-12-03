@@ -24,9 +24,10 @@ import {
 // The reference, tests/rag-e2e/defaults-equal-phase54.reference.json, holds what the eval, chat, embed and voice-rag entry points, the
 // security block of the retrieval config hash and the ingestion scan returned before this phase, under the default environment and
 // under eval/config/runs/sec-recommended.json, in both deployment modes. It was recorded by tests/rag-e2e/phase54-defaults-probe.mts
-// in a detached worktree of the phase base (the first parent of the first product commit of the phase), and it names that commit.
-// It is never recorded at HEAD: PHASE54_RECORD_REFERENCE=1 makes this test call the probe's record command, which refuses with
-// tree_has_phase_changes in any tree of this phase.
+// in a detached worktree of a commit without this phase whose fixture inputs equal HEAD's, and it names that commit: first the phase
+// base d9faa7aa5, then, once main's golden items reached the branch, 7417cc15f (the origin/main commit merged into the branch, no file
+// of this phase). It is never recorded at HEAD: PHASE54_RECORD_REFERENCE=1 makes this test call the probe's record command, which
+// refuses with tree_has_phase_changes in any tree of this phase.
 //
 // The one accepted difference is R-8. From plan 05.4-23 on, new rule ids change the content-derived rule-set version of a configuration
 // that runs a Phase 5.1 switch. The probe therefore compares results, verdicts and answers under sec-recommended and never that version
