@@ -847,3 +847,123 @@ Uploads of the rebuilt inputs (amendment paragraphs 40 and 41; upload rule of R0
 | 2026-12-03T15:01:51Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/M10.jsonl.gz.part01 | 23de73ce303fd6e484a6b8d44f40e0d0f874254827e5166807450113be492a76 | 200 |
 | 2026-12-03T15:01:52Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/README.txt | b37e70eeedfd0fedc3adcd25d55634ed703895b1991c1a265c1c1ba92a03b829 | 200 |
 | 2026-12-03T15:01:52Z | POST | eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/SHA256SUMS | 05c1c01cbe8890e9449b8628bf038794461e8580ca57ed69fca48b988f42210b | 200 |
+
+XREV-V step 1 (run cand-embed, plan 08.1-27 task 2), started by the owner on 2026-12-03 (「开始取候选段落，上限 1.5」): query vectors of the 54 no-answer `dev` questions, default model through the router (rows E4 and E3) and M10 (row E1); questions only.
+
+| UTC | Method | Endpoint | Kind | Result | Status |
+|---|---|---|---|---|---|
+| 2026-12-03T15:18:19Z | POST | https://openrouter.ai/api/v1/embeddings model openai/text-embedding-3-small (54 questions, rows e4+e3, run cand-embed) | model call | tokens 1448 | 200 |
+| 2026-12-03T15:18:20Z | POST | https://api.voyageai.com/v1/embeddings model voyage-4-large (54 questions, rows e1, run cand-embed) | model call | tokens 1401 | 200 |
+
+XREV-V step 2 (run cand-rerank, plan 08.1-27 task 2), started by the owner on 2026-12-03 (「开始取候选段落，上限 1.5」): `rerank-3` at depth 50 on the default and M10 pools of the 54 no-answer `dev` items, row E1.
+
+| UTC | Method | Endpoint | Kind | Result | Status |
+|---|---|---|---|---|---|
+| 2026-12-03T15:19:35Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22772 | 200 |
+| 2026-12-03T15:19:35Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 23361 | 200 |
+| 2026-12-03T15:19:35Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 21195 | 200 |
+| 2026-12-03T15:19:35Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 21571 | 200 |
+| 2026-12-03T15:19:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22234 | 200 |
+| 2026-12-03T15:19:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22209 | 200 |
+| 2026-12-03T15:19:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22555 | 200 |
+| 2026-12-03T15:19:36Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22329 | 200 |
+| 2026-12-03T15:19:37Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 23052 | 200 |
+| 2026-12-03T15:19:37Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22804 | 200 |
+| 2026-12-03T15:19:37Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 21146 | 200 |
+| 2026-12-03T15:19:37Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 21478 | 200 |
+| 2026-12-03T15:19:38Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22406 | 200 |
+| 2026-12-03T15:19:38Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22291 | 200 |
+| 2026-12-03T15:19:38Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22497 | 200 |
+| 2026-12-03T15:19:38Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 23355 | 200 |
+| 2026-12-03T15:19:39Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 23741 | 200 |
+| 2026-12-03T15:19:39Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22076 | 200 |
+| 2026-12-03T15:19:39Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22350 | 200 |
+| 2026-12-03T15:19:39Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 24199 | 200 |
+| 2026-12-03T15:19:40Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 21919 | 200 |
+| 2026-12-03T15:19:40Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 23756 | 200 |
+| 2026-12-03T15:19:40Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 23175 | 200 |
+| 2026-12-03T15:19:40Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 23805 | 200 |
+| 2026-12-03T15:19:40Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22608 | 200 |
+| 2026-12-03T15:19:41Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 20815 | 200 |
+| 2026-12-03T15:19:41Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 23856 | 200 |
+| 2026-12-03T15:19:41Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22530 | 200 |
+| 2026-12-03T15:19:41Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 23894 | 200 |
+| 2026-12-03T15:19:42Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22592 | 200 |
+| 2026-12-03T15:19:42Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22222 | 200 |
+| 2026-12-03T15:19:42Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 23208 | 200 |
+| 2026-12-03T15:19:42Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 20658 | 200 |
+| 2026-12-03T15:19:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 25117 | 200 |
+| 2026-12-03T15:19:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22981 | 200 |
+| 2026-12-03T15:19:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 20643 | 200 |
+| 2026-12-03T15:19:43Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 20977 | 200 |
+| 2026-12-03T15:19:44Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 20226 | 200 |
+| 2026-12-03T15:19:44Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 21412 | 200 |
+| 2026-12-03T15:19:45Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 20547 | 200 |
+| 2026-12-03T15:19:45Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22418 | 200 |
+| 2026-12-03T15:19:45Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22002 | 200 |
+| 2026-12-03T15:19:45Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 19723 | 200 |
+| 2026-12-03T15:19:46Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 20414 | 200 |
+| 2026-12-03T15:19:46Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 20607 | 200 |
+| 2026-12-03T15:19:46Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22490 | 200 |
+| 2026-12-03T15:19:47Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 20233 | 200 |
+| 2026-12-03T15:19:47Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 20223 | 200 |
+| 2026-12-03T15:19:47Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 21024 | 200 |
+| 2026-12-03T15:19:47Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22198 | 200 |
+| 2026-12-03T15:19:48Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22009 | 200 |
+| 2026-12-03T15:19:48Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 22244 | 200 |
+| 2026-12-03T15:19:48Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 20574 | 200 |
+| 2026-12-03T15:19:49Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool default, 50 documents, row e1, run cand-rerank) | model call | tokens 21988 | 200 |
+| 2026-12-03T15:19:49Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22924 | 200 |
+| 2026-12-03T15:19:49Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22805 | 200 |
+| 2026-12-03T15:19:49Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21988 | 200 |
+| 2026-12-03T15:19:50Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22612 | 200 |
+| 2026-12-03T15:19:50Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 23106 | 200 |
+| 2026-12-03T15:19:50Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22509 | 200 |
+| 2026-12-03T15:19:51Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22573 | 200 |
+| 2026-12-03T15:19:51Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21677 | 200 |
+| 2026-12-03T15:19:51Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 23803 | 200 |
+| 2026-12-03T15:19:51Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22602 | 200 |
+| 2026-12-03T15:19:52Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21624 | 200 |
+| 2026-12-03T15:19:52Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21937 | 200 |
+| 2026-12-03T15:19:52Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21945 | 200 |
+| 2026-12-03T15:19:53Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21230 | 200 |
+| 2026-12-03T15:19:53Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 23062 | 200 |
+| 2026-12-03T15:19:53Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 23551 | 200 |
+| 2026-12-03T15:19:54Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 24676 | 200 |
+| 2026-12-03T15:19:54Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22759 | 200 |
+| 2026-12-03T15:19:54Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22049 | 200 |
+| 2026-12-03T15:19:54Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 23532 | 200 |
+| 2026-12-03T15:19:55Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22605 | 200 |
+| 2026-12-03T15:19:55Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 23556 | 200 |
+| 2026-12-03T15:19:55Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 23579 | 200 |
+| 2026-12-03T15:19:55Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 24137 | 200 |
+| 2026-12-03T15:19:56Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 19732 | 200 |
+| 2026-12-03T15:19:56Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 20023 | 200 |
+| 2026-12-03T15:19:56Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 23457 | 200 |
+| 2026-12-03T15:19:57Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21294 | 200 |
+| 2026-12-03T15:19:57Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 23896 | 200 |
+| 2026-12-03T15:19:57Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21911 | 200 |
+| 2026-12-03T15:19:57Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21889 | 200 |
+| 2026-12-03T15:19:58Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 23094 | 200 |
+| 2026-12-03T15:19:58Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 16413 | 200 |
+| 2026-12-03T15:19:58Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 25093 | 200 |
+| 2026-12-03T15:19:59Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 23386 | 200 |
+| 2026-12-03T15:19:59Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21026 | 200 |
+| 2026-12-03T15:19:59Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21451 | 200 |
+| 2026-12-03T15:20:00Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21803 | 200 |
+| 2026-12-03T15:20:00Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22290 | 200 |
+| 2026-12-03T15:20:00Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 18559 | 200 |
+| 2026-12-03T15:20:00Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22491 | 200 |
+| 2026-12-03T15:20:01Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 17868 | 200 |
+| 2026-12-03T15:20:01Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 20603 | 200 |
+| 2026-12-03T15:20:01Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 20627 | 200 |
+| 2026-12-03T15:20:02Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 20869 | 200 |
+| 2026-12-03T15:20:02Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22444 | 200 |
+| 2026-12-03T15:20:02Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 20698 | 200 |
+| 2026-12-03T15:20:03Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 20116 | 200 |
+| 2026-12-03T15:20:03Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 17481 | 200 |
+| 2026-12-03T15:20:03Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21768 | 200 |
+| 2026-12-03T15:20:03Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 21780 | 200 |
+| 2026-12-03T15:20:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 22197 | 200 |
+| 2026-12-03T15:20:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 19920 | 200 |
+| 2026-12-03T15:20:04Z | POST | api.voyageai.com/v1/rerank model rerank-3 (pool M10, 50 documents, row e1, run cand-rerank) | model call | tokens 20291 | 200 |

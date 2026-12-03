@@ -172,3 +172,35 @@ packets (stored lists): items=320 mechanical=13
 items without stored lists: 54
 
 `estimate` on this run directory (counts only; the tool prices every call at the registered price and, with no record yet, at the configured output ceiling, so its dollars are a worst case and not an estimate line): 307 pending items for each judge, 894044 input tokens a judge (2912 a packet with the 675-token system prompt); output at the ceiling, 16000 a call for J-A and J-B and 8000 for J-G. The input of the first 20 packets in the seeded order (seed 20261202; 16 answerable, 4 no-answer) is 57805 tokens. The estimate lines of the pilot are written below, after the candidates step, from these counts; the sheets `eval/out/phase-08.1/sheets/27-1-candidates.md` and `27-2-pilot.md` (git-ignored) carry the day's counts.
+
+## Task 2: candidates (XREV-V steps 1 and 2; 2026-12-03)
+
+The owner's words for this step, typed in the executing session and relayed verbatim by the orchestrator: on 2026-12-03 at 14:36Z 「开始取候选段落，上限 1, then 开始试评 20 题」, and at 14:54Z 「开始取候选段落，上限 1.5 / 然后，开始试评 20 题 / 然后，开始交叉审阅 320 题，Fable 上限 26，Opus 上限 13，Gemini 上限 15， / 然后，开始翻译分歧题并上传审阅页」. The later words name the cap in force, USD 1.50 (the last `XREV-V cap approved:` line above, from the owner's word of paragraph 40), so no new cap line is written; they start steps 1 and 2 of label `XREV-V` on 2026-12-03, whose line `XREV-V owner start: 2026-12-03` stands above. This session makes the candidates step and the pilot only.
+
+The plan's small change of the step scripts (task 2): `mem_common.load_items` and `pools.py`, `rerank.py`, `lexical_list.py` take `--items answerable|no-answer` (default `answerable`, unchanged; both read split `dev` only and no option reads an item labelled `test`), and `embed_pass.py` gets the mode `questions`, which embeds the drafted questions of the selected items for the default model and M10 (M10 with `input_type` `query`, keyed as H1 keeps its question vectors). Checked before any call: `lexical_list.py` with the default reproduces the lexical list above byte for byte (`dc1cd7e8…`), and the 266 answerable `dev` questions find their H1 vectors under that keying for both models. Named, as paragraph 42 registers it:
+
+candidate scripts commit: b10ab8873ee9dce5d2ad271638f1ab64144f60d1
+
+XREV-V step 1 estimate: $0.01 (model call; e4+e3+e1; items=108; certain; no site change; run=cand-embed)
+
+Basis: the local count of `embed_pass.py --mode questions --items no-answer --labels default,M10 --dry-count` against the H1 question vectors: the 54 no-answer `dev` questions, none with a vector yet, 1448 cl100k tokens for each model; the default model `openai/text-embedding-3-small` through the router (rows E4 and E3) at 0.02 and M10 `voyage-4-large` (row E1) at 0.12 US dollars per million tokens (research table, read 2026-11-28, within seven days), 0.0002 raw, plus 30 percent, rounded up to the cent. The command runs with `--estimate 0.01 --cap 1.50 --actual-so-far 0.94`. Sent: the 54 drafted questions only; no expected answer, no corpus text, no item labelled `test`.
+
+XREV-V step 1 actual: $0.01
+
+The actual is the provider usage of the two calls (default 1448 tokens, M10 1401 tokens) times the unit prices, 0.0002 US dollars, written rounded up to the cent; inside the estimate and the cap. Each call is a line of `operations-08.1-27.md`. The 108 question vectors are kept privately (`eval/golden/private/medical/review/v1/input/candidates/vectors-q/`). Label `XREV-V` actual lines so far: USD 0.95.
+
+The fused pools of the default model and of M10 for the 54 no-answer `dev` items were built locally by `pools.py --items no-answer` on the rebuilt export (the method of step 5: BM25 and one dense ranking, 200 per leg, reciprocal rank fusion k 60, 100 kept; no recall, as the items have no evidence; private pools file sha256 `fb8258d63edc474c06c57e0536d65f6b585711aeec12d1066bf0738ce75ad7cc`).
+
+XREV-V step 2 estimate: $0.16 (model call; e1; items=108; certain; no site change; run=cand-rerank)
+
+Basis: the local count of `rerank.py --items no-answer --dry-count` on these pools: 108 requests (54 items, the default and M10 pools, `rerank-3` at depth 50, 5400 chunks), 2341583 cl100k tokens, times the research table unit price of `rerank-3` (0.05 US dollars per million tokens, read 2026-11-28, within seven days), 0.1171, plus 30 percent, rounded up to the cent. The command runs with `--estimate 0.16 --cap 1.50 --actual-so-far 0.95`; 0.95 + 0.16 = 1.11, inside USD 1.50. Sent: each drafted question of the 54 no-answer `dev` items and the text of the first 50 public corpus chunks of its pool, to row E1.
+
+XREV-V step 2 actual: $0.12
+
+The actual is the provider's reported tokens of the 108 requests times the unit price, 0.1188 US dollars, inside the estimate and the cap; no request was refused or repeated. The reranked lists (private): default 54 items, sha256 `32d841f96910f95e80506f8b50c6dd591ec60b58dd8e4b64d41e473aaeb9608b`, 22124 tokens a question; M10 54 items, sha256 `f145e957677a871d3a60b44d4ea0a381142fc29582188a0d725037a58ca2aa6b`, 21876 tokens a question. Each request is a line of `operations-08.1-27.md`.
+
+Label `XREV-V` actual lines so far: USD 1.07 (steps 3 and 6 0.00, step 4 0.36, step 5 0.58, step 1 0.01, step 2 0.12) of the cap USD 1.50. No further step of the label is planned in this plan.
+
+The lexical leg for the 54 no-answer items was written locally by `lexical_list.py --items no-answer` (candidate scripts commit; sha256 `c396dc5d8b6901e937a08f4131218a17db653f3b1e4f4769d67ff571e5a0e5d2`). Each pool's list for the 320 reviewed items is the list of step 5 (266 answerable) followed by the list of step 2 (54 no-answer), joined locally (private; default `70fc988e…`, m10 `348398a1…`, lexical `e3d06e4f…`). `prepare --only-split dev` then ran again with the registered configuration into the same run directory (no judge record existed): 307 packets, every one served by the pools `default`, `m10` and `lexical`; 13 mechanical drops as before; nothing for the 156 items of the other split. Private: `packets.jsonl` sha256 below, `prepare.json` unchanged (`6a578e14…`).
+
+packets: items=320 answerable=253 no-answer=54 mechanical=13 sha256 643f60d0b946bd105d2489c88846d2e9a65cb91adc0e72fc2c0b2f309b7ec9b6
