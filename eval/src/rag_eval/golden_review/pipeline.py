@@ -1,5 +1,6 @@
 """The run directory and its commands. A run directory (private) holds `packets.jsonl`, `prepare.json`,
-`verdicts/<judge key>.jsonl`, `consensus.jsonl`, `queue.json`, `owner-queue.html`, `decisions/decisions-<n>-<hash>.json`,
+`verdicts/<judge key>.jsonl`, `consensus.jsonl`, `queue.json`, `audit-second.json`, `owner-queue.html`,
+`decisions/decisions-<n>-<hash>.json`,
 `fixes/packets.jsonl`, `fixes/verdicts/<judge key>.jsonl`, `ledger.jsonl`, `report.json` and the reviewed file. Every
 command is idempotent: a packet with a valid record of a judge is never sent to that judge again."""
 
@@ -8,7 +9,9 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
+from pydantic import BaseModel, ConfigDict
 from rag_sidecar.contracts.golden import GoldenItem
 from rag_sidecar.contracts.golden_review import (
     ConsensusRecord,
@@ -43,6 +46,7 @@ from rag_eval.golden_review.ledger import (
     fix_kept,
     golden_line,
     import_decisions,
+    keep_audit,
     settle,
     with_line_hash,
 )
@@ -72,6 +76,7 @@ FIX_PACKETS = Path("fixes") / "packets.jsonl"
 LEDGER = "ledger.jsonl"
 REPORT = "report.json"
 REVIEWED = "reviewed.jsonl"
+SECOND_SAMPLE = "audit-second.json"
 
 
 def ensure_run_dir(run_dir: Path) -> Path:
@@ -149,10 +154,37 @@ def stratum(packet: ReviewPacket) -> str:
     return "multi_span" if len(packet.evidence) > 1 else "other"
 
 
+class SecondSample(BaseModel):
+    """The second keep sample once drawn: every later queue of the run shows the same items."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal[1] = 1
+    item_ids: list[str]
+
+
+def second_sample_ids(run_dir: Path) -> list[str] | None:
+    path = Path(run_dir) / SECOND_SAMPLE
+    return read_json(path, SecondSample).item_ids if path.exists() else None
+
+
 def run_queue(run_dir: Path, config: GoldenReviewConfig, *, second_sample: bool = False) -> ReviewQueue:
+    """Writes the queue and the page. The second keep sample is drawn only with `second_sample` and only while the
+    first sample's outcome on the current queue is `second_sample`; it is then recorded in `audit-second.json` and every
+    later queue of the run shows it, with or without the flag."""
     packets = {packet.item_id: packet for packet in load_packets(run_dir)}
     rows = read_jsonl(Path(run_dir) / CONSENSUS, ConsensusRecord)
     selected = selected_records(list(packets.values()), records_by_judge(run_dir, config), judge_prompt_sha256(config))
+    recorded = second_sample_ids(run_dir)
+    draw = second_sample and recorded is None
+    if draw:
+        queue_file = Path(run_dir) / QUEUE
+        if not queue_file.exists():
+            raise InputError("--second-sample: no queue yet; the first keep sample is decided on a queue first")
+        current = read_json(queue_file, ReviewQueue)
+        outcome = keep_audit(current, merged_decisions(run_dir, current, selected), config.consensus, first_only=True).outcome
+        if outcome != "second_sample":
+            raise InputError(f"--second-sample: the first keep audit reads {outcome}, not second_sample")
     corrections: dict[str, list[QueueCorrection]] = {}
     for item_id, per_judge in selected.items():
         found = [
@@ -165,7 +197,12 @@ def run_queue(run_dir: Path, config: GoldenReviewConfig, *, second_sample: bool 
             corrections[item_id] = found
     strata = {item_id: stratum(packet) for item_id, packet in packets.items()}
     digests = {item_id: verdicts_digest(per_judge) for item_id, per_judge in selected.items()}
-    queue = build_queue(rows, strata, corrections, config.consensus, second_sample=second_sample, verdicts=digests)
+    queue = build_queue(
+        rows, strata, corrections, config.consensus, second_sample=draw, second_ids=recorded, verdicts=digests
+    )
+    if draw:
+        drawn = [entry.item_id for entry in queue.entries if entry.second_sample]
+        write_json(Path(run_dir) / SECOND_SAMPLE, SecondSample(item_ids=drawn))
     write_json(Path(run_dir) / QUEUE, queue)
     write_json(Path(run_dir) / QUEUE_VERSIONS / f"{queue.queue_sha256}.json", queue)
     from rag_eval.golden_review.translate import latest_translations

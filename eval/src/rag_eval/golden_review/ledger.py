@@ -12,6 +12,7 @@ from rag_sidecar.contracts.golden import GoldenItem, GoldSpan
 from rag_sidecar.contracts.golden_review import (
     EVIDENCE_CORRECTIONS,
     AgreementCounts,
+    AuditResult,
     ConsensusConfig,
     ConsensusRecord,
     GoldenReviewConfig,
@@ -25,6 +26,7 @@ from rag_sidecar.contracts.golden_review import (
     ReviewLedgerEntry,
     ReviewPacket,
     ReviewQueue,
+    ReviewQueueEntry,
     ReviewReport,
     StatusCounts,
 )
@@ -236,6 +238,26 @@ def with_line_hash(entry: ReviewLedgerEntry, line: bytes) -> ReviewLedgerEntry:
 # --- report ------------------------------------------------------------------------------------------------------
 
 
+def audit_tally(
+    selection: Sequence[ReviewQueueEntry], decisions: Mapping[str, OwnerDecision], counted_choices
+) -> tuple[int, int, int]:
+    """(counted, decided, shown) of audit entries: `accept`, `drop` and `fix` are decided; skip and none are not."""
+    chosen = [decisions[entry.item_id].choice for entry in selection if entry.item_id in decisions]
+    decided = [choice for choice in chosen if choice in DECIDED_CHOICES]
+    return sum(1 for choice in decided if choice in counted_choices), len(decided), len(selection)
+
+
+def keep_audit(
+    queue: ReviewQueue | None, decisions: Mapping[str, OwnerDecision], consensus: ConsensusConfig, *, first_only: bool = False
+) -> AuditResult:
+    """The keep audit; with `first_only` the first sample alone (what decides whether a second sample is drawn)."""
+    entries = queue.entries if queue is not None else []
+    first = [entry for entry in entries if entry.audit == "keep" and not entry.second_sample]
+    second = [entry for entry in entries if entry.audit == "keep" and entry.second_sample]
+    second_tally = audit_tally(second, decisions, REJECTING_CHOICES) if second and not first_only else None
+    return audit_outcome(*audit_tally(first, decisions, REJECTING_CHOICES), consensus, second_tally)
+
+
 def build_report(
     config: GoldenReviewConfig,
     ledger: Sequence[ReviewLedgerEntry],
@@ -288,17 +310,9 @@ def build_report(
         )
     pairs, correlated = pair_agreement(overall, config.judges, config.consensus.correlation_kappa_margin)
     entries = queue.entries if queue is not None else []
-
-    def tally(selection, counted_choices) -> tuple[int, int, int]:
-        chosen = [decisions[entry.item_id].choice for entry in selection if entry.item_id in decisions]
-        decided = [choice for choice in chosen if choice in DECIDED_CHOICES]
-        return sum(1 for choice in decided if choice in counted_choices), len(decided), len(selection)
-
-    first = [entry for entry in entries if entry.audit == "keep" and not entry.second_sample]
-    second = [entry for entry in entries if entry.audit == "keep" and entry.second_sample]
     drops = [entry for entry in entries if entry.audit == "drop"]
-    audit = audit_outcome(*tally(first, REJECTING_CHOICES), config.consensus, tally(second, REJECTING_CHOICES) if second else None)
-    drop_audit = drop_audit_outcome(*tally(drops, {"accept"}), config.consensus)
+    audit = keep_audit(queue, decisions, config.consensus)
+    drop_audit = drop_audit_outcome(*audit_tally(drops, decisions, {"accept"}), config.consensus)
     return ReviewReport(
         items=len(ledger),
         counts=counts,

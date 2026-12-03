@@ -150,16 +150,23 @@ def build_queue(
     config: ConsensusConfig,
     *,
     second_sample: bool = False,
+    second_ids: Sequence[str] | None = None,
     verdicts: Mapping[str, str] | None = None,
 ) -> ReviewQueue:
     """The owner's queue: the keep audit, the drop audit and every owner-queue item, in queue order. Each entry carries
-    its packet hash and `verdicts` (item id to `verdicts_digest`), so the queue hash changes with the page's content."""
+    its packet hash and `verdicts` (item id to `verdicts_digest`), so the queue hash changes with the page's content.
+    The second keep sample is `second_ids` when given (the sample drawn earlier), else drawn when `second_sample`."""
     verdicts = verdicts or {}
     keep = {row.item_id: strata[row.item_id] for row in consensus_rows if row.consensus_class == "consensus_keep"}
     drops = [row.item_id for row in consensus_rows if row.consensus_class == "consensus_drop"]
     rows = {row.item_id: row for row in consensus_rows}
     first = draw_audit(keep, config.audit_strata, config.audit_seed)
-    second = draw_second_audit(sorted(keep), first, config.audit_second_size, config.audit_seed) if second_sample else []
+    if second_ids is not None:
+        second = sorted(item_id for item_id in set(second_ids) if item_id in keep and item_id not in first)
+    elif second_sample:
+        second = draw_second_audit(sorted(keep), first, config.audit_second_size, config.audit_seed)
+    else:
+        second = []
     drop_audit = draw_drop_audit(drops, config.drop_audit_size, config.audit_seed)
 
     def entry(item_id: str, **fields: Any) -> ReviewQueueEntry:
