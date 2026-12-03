@@ -65,3 +65,17 @@ Blocker 1 above is resolved. Amendment paragraph 39 (orchestrator decision of 20
 gates commit: 849da4558c4c9255d9e4543ad0485bbcd16f43a4
 gates file sha256: c898e64a509118bafb2b5886ac66a0818109e6a684502d46275e4990a2fc346b
 SHA256SUMS sha256: adeb70888f3b32623be35b667c2b8b980edef3d2dd24b28890cc29d6e70e8ed5
+
+## Task 1: amendment paragraph 40, the candidate inputs rebuilt (2026-12-03)
+
+Blocker 2 above is taken up. Amendment paragraph 40 records the owner's words, typed in the executing session and relayed verbatim by the orchestrator: 「开始重建候选输入，上限 1.5」 (2026-12-03, about 11:37Z) and 「继续重建」 (2026-12-03, 11:38Z), in answer to the proposal to rebuild the formal export (a free read), the M10 vectors of the formal export (about USD 0.36, row E1) and the reranked lists of the default model and of M10 for the 266 answerable `dev` items (about USD 0.59, row E1), beside the plan's candidates step (about USD 0.16), about USD 1.11 in all. Paragraph 40 registers steps 3 (`rebuild-read`), 4 (`rebuild-vectors`) and 5 (`rebuild-rerank`) of label `XREV-V`, the label's step count 5, and the upload of the rebuilt inputs under `review/inputs/`. Steps 1 and 2 (the plan's candidates step) are not started by these words. Configs and `SHA256SUMS` are unchanged.
+
+gates commit: 6e9df8cca3222064b5fd14eb5b757a572281fae1
+gates file sha256: 3b67a2a8245c94669227aa67c4692fc153d6c2516853ae96c20a5efa8d869a67
+SHA256SUMS sha256: adeb70888f3b32623be35b667c2b8b980edef3d2dd24b28890cc29d6e70e8ed5
+
+The higher cap of the label, from the owner's dated word above (R0-5; the first cap line above stays):
+
+XREV-V cap approved: $1.50 (2026-12-03)
+
+XREV-V owner start: 2026-12-03
