@@ -21,6 +21,9 @@ from rag_sidecar.retrieval.rpc_client import (
     RetrievalRpcTransient,
     assert_loopback_url,
 )
+from rag_sidecar.retrieval.transform.group import NativeQueryTransformer
+from rag_sidecar.retrieval.transform.llm import FakeQueryLlm, FakeQueryLlmTable
+from rag_sidecar.retrieval.transform.protocol import CondenseInput
 from rag_sidecar.settings import SidecarSettings
 
 EDGE_URL = "http://127.0.0.1:54321"
@@ -218,11 +221,11 @@ def _settings(secret: str | None = SECRET) -> SidecarSettings:
     return SidecarSettings(secret=SecretStr(secret) if secret is not None else None)
 
 
-def _post(app, body: Any, headers: dict[str, str] | None = None) -> httpx.Response:
+def _post(app, body: Any, headers: dict[str, str] | None = None, path: str = PATH) -> httpx.Response:
     async def run():
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://worker") as http:
-            return await http.post(PATH, json=body, headers=headers or {})
+            return await http.post(path, json=body, headers=headers or {})
 
     return asyncio.run(run())
 
@@ -397,3 +400,147 @@ def test_worker_reply_never_carries_the_vector_or_tokens():
     response = _post(create_eval_app(_settings(), rpc_client=_mock_client(handler)), body, AUTH)
     assert "fixtureprobetoken" not in response.text
     assert "0.125" not in response.text
+
+
+# --- stage 3: the transform routes (plan 08-15), fake query LLM only ---
+
+CONDENSE_PATH = "/v1/eval/query/condense"
+GROUP_PATH = "/v1/eval/query/group"
+FIXTURE_FOLLOW_UP = "What accuracy does it have?"
+FIXTURE_STANDALONE = "What accuracy does the XR-5100 reference thermometer have?"
+FIXTURE_HISTORY = [
+    {"role": "user", "content": "Tell me about the XR-5100 reference thermometer."},
+    {"role": "assistant", "content": "The XR-5100 is a reference thermometer."},
+]
+
+
+def _fake(entries: list[dict[str, Any]]) -> FakeQueryLlm:
+    return FakeQueryLlm(FakeQueryLlmTable.model_validate({"version": 1, "entries": entries}))
+
+
+def _base(query: str = "probe question about refunds") -> dict[str, Any]:
+    return {"query": query, "language": "en", "protected_tokens": []}
+
+
+class _InFlight:
+    """A QueryLlm wrapper that counts calls running at the same time (D-04: the group runs its transforms concurrently)."""
+
+    def __init__(self, inner: FakeQueryLlm) -> None:
+        self._inner = inner
+        self.running = 0
+        self.peak = 0
+
+    @property
+    def model(self) -> str:
+        return self._inner.model
+
+    async def generate(self, request, output, timeout_s):
+        self.running += 1
+        self.peak = max(self.peak, self.running)
+        try:
+            await asyncio.sleep(0.05)
+            return await self._inner.generate(request, output, timeout_s)
+        finally:
+            self.running -= 1
+
+
+def test_condense_route_answers_the_default_fixture_table_without_any_setting():
+    # No injected model and no env: the worker builds the fake from the fixture table the harness reads.
+    body = {**_base(FIXTURE_FOLLOW_UP), "history": FIXTURE_HISTORY}
+    response = _post(create_eval_app(_settings()), body, AUTH, CONDENSE_PATH)
+    assert response.status_code == 200
+    reply = response.json()
+    assert reply["condense"]["outcome"] == "result"
+    assert reply["condense"]["result"]["standalone"] == FIXTURE_STANDALONE
+    assert reply["condense"]["result"]["pass_through"] is False
+
+
+def test_condense_route_equals_the_direct_python_condense():
+    body = {**_base(FIXTURE_FOLLOW_UP), "history": FIXTURE_HISTORY}
+    direct = asyncio.run(NativeQueryTransformer(FakeQueryLlm()).condense(CondenseInput.model_validate(body)))
+    response = _post(create_eval_app(_settings(), query_llm=FakeQueryLlm()), body, AUTH, CONDENSE_PATH)
+    assert response.json() == {"condense": {"outcome": "result", "result": direct.model_dump(mode="json")}}
+
+
+@pytest.mark.parametrize(("fail", "kind"), [("error", "error"), ("invalid", "invalid_output")])
+def test_condense_route_answers_the_llm_error_kind_and_no_text(fail: str, kind: str):
+    query = "fixture probe condense failure"
+    llm = _fake([{"transform": "condense", "query": query, "fail": fail}])
+    body = {**_base(query), "history": FIXTURE_HISTORY}
+    response = _post(create_eval_app(_settings(), query_llm=llm), body, AUTH, CONDENSE_PATH)
+    assert response.status_code == 200
+    assert response.json() == {"condense": {"outcome": "error", "error": {"transform": "condense", "kind": kind}}}
+    assert query not in response.text
+
+
+def test_group_route_runs_its_transforms_concurrently_and_answers_each_one():
+    query = "fixture probe group question"
+    llm = _InFlight(
+        _fake(
+            [
+                {"transform": "expand", "query": query, "output": {"queries": ["fixture probe variant one"]}},
+                {"transform": "decompose", "query": query, "output": {"questions": []}},
+            ]
+        )
+    )
+    body = {
+        "expand": {**_base(query), "max_items": 1},
+        "hyde": _base(query),
+        "decompose": _base(query),
+        "translate": {**_base(query), "targets": ["it"]},
+    }
+    response = _post(create_eval_app(_settings(), query_llm=llm), body, AUTH, GROUP_PATH)
+    assert response.status_code == 200
+    reply = response.json()
+    assert set(reply) == {"expand", "hyde", "decompose", "translate"}
+    assert all(outcome["outcome"] == "result" for outcome in reply.values())
+    assert [variant["text"] for variant in reply["expand"]["result"]["variants"]] == ["fixture probe variant one"]
+    assert llm.peak == 4
+
+
+def test_group_route_answers_only_the_transforms_the_call_carried():
+    query = "fixture probe single transform"
+    response = _post(create_eval_app(_settings(), query_llm=_fake([])), {"hyde": _base(query)}, AUTH, GROUP_PATH)
+    assert response.status_code == 200
+    reply = response.json()
+    assert set(reply) == {"hyde"}
+    assert reply["hyde"]["result"]["variant"]["text"] == query
+
+
+def test_group_route_reports_an_unsupported_input_per_transform_and_serves_the_others():
+    query = "fixture probe unsupported inputs"
+    body = {
+        "expand": {**_base(query), "max_items": 1},
+        "decompose": {**_base(query), "subq_filter_addendum": "fixture addendum"},
+        "translate": {**_base(query), "targets": ["it"], "glossary_lines": ["fixture => fixture"]},
+    }
+    response = _post(create_eval_app(_settings(), query_llm=_fake([])), body, AUTH, GROUP_PATH)
+    assert response.status_code == 200
+    reply = response.json()
+    assert reply["expand"]["outcome"] == "result"
+    assert reply["decompose"] == {"outcome": "error", "error": {"transform": "decompose", "kind": "unsupported"}}
+    assert reply["translate"] == {"outcome": "error", "error": {"transform": "translate", "kind": "unsupported"}}
+
+
+def test_group_route_maps_a_timed_out_call_to_aborted():
+    query = "fixture probe slow expand"
+    llm = _fake([{"transform": "expand", "query": query, "delay_ms": 2000}])
+    body = {"expand": {**_base(query), "max_items": 1, "budget_ms": 20}}
+    response = _post(create_eval_app(_settings(), query_llm=llm), body, AUTH, GROUP_PATH)
+    assert response.json() == {"expand": {"outcome": "error", "error": {"transform": "expand", "kind": "aborted"}}}
+
+
+def test_group_route_refuses_an_empty_call_and_unknown_fields_without_echoing_them():
+    app = create_eval_app(_settings(), query_llm=_fake([]))
+    assert _post(app, {}, AUTH, GROUP_PATH).json() == {"error": "invalid_request"}
+    probe = {"hyde": {**_base(), "fixture_echo_probe": "fixture-echo-probe"}}
+    response = _post(app, probe, AUTH, GROUP_PATH)
+    assert response.status_code == 422
+    assert response.json() == {"error": "invalid_request"}
+    assert "fixture-echo-probe" not in response.text
+
+
+@pytest.mark.parametrize("path", [CONDENSE_PATH, GROUP_PATH])
+def test_transform_routes_need_the_secret(path: str):
+    response = _post(create_eval_app(_settings(), query_llm=_fake([])), {"hyde": _base()}, None, path)
+    assert response.status_code == 401

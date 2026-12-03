@@ -1,7 +1,11 @@
-"""Eval-only loopback worker for the Phase 8 stage-1 retrieval core (D-14, D-31). main.py does not import it.
+"""Eval-only loopback worker for the Phase 8 stage-1 retrieval core (D-14, D-31) and the stage-3 query transforms (PYR-03, plan
+08-15). main.py does not import it.
 
 Building the app builds no RPC client and validates no URL: the client is built on the first retrieve-core request from the
 existing settings fields, or injected by the caller (who then owns and closes it).
+
+The transform routes reach a model only through the fake query LLM (D-29): built on the first transform request from the fixture
+table the harness also reads (eval/fixtures/query-llm/transforms.json), or injected by the caller. No HTTP model client exists here.
 
 Every error reply is a fixed body of codes (T-08-08): no handler echoes the request, a vector, tokens, chunk text or the key.
 """
@@ -24,8 +28,20 @@ from rag_sidecar.contracts import SidecarHealth
 from rag_sidecar.retrieval.args import UnsupportedArgumentError
 from rag_sidecar.retrieval.core import run_core
 from rag_sidecar.retrieval.models import CoreRequest
-from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient, RetrievalRpcError, RetrievalRpcTransient
+from rag_sidecar.retrieval.rpc_client import (
+    RetrievalRpcClient,
+    RetrievalRpcError,
+    RetrievalRpcTransient,
+)
 from rag_sidecar.retrieval.stages import StageFailed
+from rag_sidecar.retrieval.transform.group import NativeQueryTransformer
+from rag_sidecar.retrieval.transform.llm import FakeQueryLlm, QueryLlm
+from rag_sidecar.retrieval.transform.protocol import CondenseInput
+from rag_sidecar.retrieval.transform.wire import (
+    TransformGroupCall,
+    run_condense_call,
+    run_group_call,
+)
 from rag_sidecar.settings import SidecarSettings, load_settings
 
 RPC_NOT_CONFIGURED = {"error": "rpc_not_configured"}
@@ -70,9 +86,17 @@ async def _on_stage_failed(_request: Request, error: Exception) -> JSONResponse:
     return JSONResponse(status_code=500, content={"error": "stage_failed", "stage": error.name, "reason": error.reason})
 
 
-def create_eval_app(settings: SidecarSettings | None = None, *, rpc_client: RetrievalRpcClient | None = None) -> FastAPI:
+def create_eval_app(
+    settings: SidecarSettings | None = None, *, rpc_client: RetrievalRpcClient | None = None, query_llm: QueryLlm | None = None
+) -> FastAPI:
     resolved = settings or load_settings()
     built: list[RetrievalRpcClient] = []
+    transformers: list[NativeQueryTransformer] = []
+
+    def transformer() -> NativeQueryTransformer:
+        if not transformers:
+            transformers.append(NativeQueryTransformer(query_llm if query_llm is not None else FakeQueryLlm()))
+        return transformers[0]
 
     def client_or_none() -> RetrievalRpcClient | None:
         if rpc_client is not None:
@@ -118,6 +142,16 @@ def create_eval_app(settings: SidecarSettings | None = None, *, rpc_client: Retr
             return JSONResponse(status_code=503, content=RPC_NOT_CONFIGURED)
         result = await run_core(body, client)
         return JSONResponse(status_code=200, content=result.model_dump(mode="json"))
+
+    @app.post("/v1/eval/query/condense")
+    async def query_condense(body: CondenseInput) -> JSONResponse:
+        reply = await run_condense_call(body, transformer())
+        return JSONResponse(status_code=200, content=reply.model_dump(mode="json"))
+
+    @app.post("/v1/eval/query/group")
+    async def query_group(body: TransformGroupCall) -> JSONResponse:
+        reply = await run_group_call(body, transformer())
+        return JSONResponse(status_code=200, content=reply.to_wire())
 
     return app
 

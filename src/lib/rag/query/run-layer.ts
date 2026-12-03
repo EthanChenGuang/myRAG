@@ -592,8 +592,13 @@ let frameworkLoadFailureLogged = false;
  * The framework the router chose (voice is always native, D-22). LangChain is loaded with a dynamic import and its wait
  * and cold import time are traced as framework_import; if it cannot be loaded the request runs native, recorded skipped.
  */
-async function frameworkRuntime(framework: QueryFramework, model: string, collector: TraceCollector): Promise<QueryFrameworkRuntime> {
-  if (framework === 'llamaindex') return { transformer: getQueryTransformer('llamaindex'), searchDelegate: null, importMs: null };
+async function frameworkRuntime(
+  framework: QueryFramework,
+  model: string,
+  collector: TraceCollector,
+  profile: Profile,
+): Promise<QueryFrameworkRuntime> {
+  if (framework === 'llamaindex') return { transformer: getQueryTransformer('llamaindex', { profile, collector }), searchDelegate: null, importMs: null };
   const startedAt = collector.now();
   try {
     const runtime = await loadQueryFramework(framework, { model });
@@ -612,7 +617,7 @@ async function frameworkRuntime(framework: QueryFramework, model: string, collec
       frameworkLoadFailureLogged = true;
       console.warn('[Query Layer] The LangChain adapter could not be loaded; the request runs the native framework', { framework });
     }
-    return { transformer: getQueryTransformer('llamaindex'), searchDelegate: null, importMs: null };
+    return { transformer: getQueryTransformer('llamaindex', { profile, collector }), searchDelegate: null, importMs: null };
   }
 }
 
@@ -681,7 +686,7 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
     profile,
     embeddingProfileId,
   });
-  const runtime = await frameworkRuntime(route.framework, layer.model, collector);
+  const runtime = await frameworkRuntime(route.framework, layer.model, collector, profile);
   const transformer: QueryTransformer = runtime.transformer;
   const skipped: SkippedTransform[] = [];
   const skip = (transform: PlanTransform, reason: SkippedTransform['reason']) => {

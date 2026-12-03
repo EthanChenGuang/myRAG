@@ -4,6 +4,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { RetrievalCoreDelegate, RetrievalCoreReply } from '../../src/lib/rag/v2/python-core.ts';
+import type { PythonTransformCall } from '../../src/lib/rag/query/python-transformer.ts';
 import { buildChildEnv, killTree, resolvePythonLaunch } from './sidecar-worker.mts';
 
 // Phase 8 stage 1 (D-31): one long-lived Python retrieval worker per harness session, bound to 127.0.0.1, reaching the fixture
@@ -16,6 +17,8 @@ const HEALTH_POLL_MS = 100;
 const HEALTH_DEADLINE_MS = 30_000;
 const STDERR_TAIL_CHARS = 2_000;
 const RETRIEVE_CORE_PATH = '/v1/eval/retrieve-core';
+const QUERY_CONDENSE_PATH = '/v1/eval/query/condense';
+const QUERY_GROUP_PATH = '/v1/eval/query/group';
 const GUARDED_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
 /** The accounting file of a --python-retrieval run, written beside traces.jsonl; counts only. */
@@ -63,6 +66,10 @@ export interface PythonRetrievalWorker {
   /** Successful retrieve-core calls served so far. */
   calls(): number;
   delegate: RetrievalCoreDelegate;
+  /** Phase 8 stage 3: the worker's condense and group transform calls (fake query LLM only). */
+  transforms: PythonTransformCall;
+  /** Successful transform calls (condense and group) served so far. */
+  transformCalls(): number;
   close(): Promise<void>;
 }
 
@@ -230,7 +237,25 @@ export async function startPythonRetrievalWorker(options: {
     return reply;
   };
 
-  return { url, calls: () => served, delegate, close };
+  let transformServed = 0;
+  const post = async (pathName: string, body: unknown, signal: AbortSignal): Promise<unknown> => {
+    const response = await fetch(`${url}${pathName}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-sidecar-secret': secret },
+      body: JSON.stringify(body),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(requestTimeoutMs)]),
+    });
+    if (response.status !== 200) throw new PythonRetrievalWorkerError(response.status, await errorCode(response));
+    const reply: unknown = await response.json();
+    transformServed += 1;
+    return reply;
+  };
+  const transforms: PythonTransformCall = {
+    condense: (body, signal) => post(QUERY_CONDENSE_PATH, body, signal),
+    group: (body, signal) => post(QUERY_GROUP_PATH, body, signal),
+  };
+
+  return { url, calls: () => served, delegate, transforms, transformCalls: () => transformServed, close };
 }
 
 /** Installs the worker as RagDeps.retrievalCore and returns the restore function (the previous value, normally absent). */
@@ -240,5 +265,21 @@ export async function installPythonRetrieval(worker: Pick<PythonRetrievalWorker,
   depsModule.setRagDepsForTests({ retrievalCore: worker.delegate });
   return () => {
     depsModule.setRagDepsForTests({ retrievalCore: previous });
+  };
+}
+
+/**
+ * Phase 8 stage 3 (PYR-03): installs the Python transformer as RagDeps.queryTransformerOverride, so every eval request of the query
+ * layer rewrites through the worker (one adapter per request); returns the restore function (the previous value, normally absent).
+ */
+export async function installPythonTransforms(worker: Pick<PythonRetrievalWorker, 'transforms'>): Promise<() => void> {
+  const depsModule = await import('../../src/lib/rag/deps.ts');
+  const { createPythonEvalTransformer } = await import('../../src/lib/rag/query/python-transformer.ts');
+  const previous = depsModule.getRagDeps().queryTransformerOverride;
+  depsModule.setRagDepsForTests({
+    queryTransformerOverride: (request) => createPythonEvalTransformer(worker.transforms, request.collector ? { collector: request.collector } : {}),
+  });
+  return () => {
+    depsModule.setRagDepsForTests({ queryTransformerOverride: previous });
   };
 }
