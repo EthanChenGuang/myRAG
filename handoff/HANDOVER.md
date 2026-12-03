@@ -22,7 +22,7 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | 08.1 embedder screen (plans 21+23) | exec/08.1-embed-screen | 08f73686 | DONE: challenger none; $4.17 spent; merge with 08.1 train |
 | 08.1 medical re-import 35 files | exec/medical-reimport-35 | 0f0049ed | DONE: 226/228 ready; Micro since 22:23Z; 2 lease_expired files + debug ticket (Ray MapWorker leak, $0 projection refused, orphan batch 73c513af) — offer owner a free debug session |
 | Phase 8 Python retrieval | exec/08-python-retrieval | 2b8ec2dc | stage 3 (08-12 ts-computes, plain httpx) running, 08-13 in flight; handoff 08-HANDOFF.md; stops after 08-16 |
-| 05.4 injection defense L2 | exec/05.4 | 684fb4224 | owner typed 「run」 for plan 34 (~$0.05) 12-03 00:12Z; then 35+ |
+| 05.4 injection defense L2 | exec/05.4 | 7148065b2 | plan 34 live run in progress (exec/05.4-p34); handoff .continue-here.md; plan 35 checkpoint next |
 | 06 gap after 06-46 | exec/06-gap-46 | 78069b9d3 | 06-57/58/A-23/06-50 DONE; decompose stays_out (G2 fail, 06-54 rules over-correct); executor writing STATE/ROADMAP/HANDOFF; next: planner follow-up, 06-52 dub1 owner setup, 06-53/55/56 |
 | 06-46 measurement | exec/06-46 | d6d7c467 | done, SUMMARY only, not merged |
 | Medical golden review | plan/medical-golden-review | e1c27ce52 | re-plan 2 Anthropic + 1 other in session_01X342smtQ6TqwVKT8eeiFML (opus); then start executor for 25+26 ($0); paid steps need NEW Anthropic key (secure form) + owner start phrases |
