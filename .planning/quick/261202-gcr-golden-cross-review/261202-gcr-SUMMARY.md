@@ -157,6 +157,50 @@ Branch `quick/golden-cross-review`, from origin/main `7417cc15`. Commits:
 
 ## Code review
 
-_To be filled after review._
+**Review.** `261202-gcr-REVIEW.md` was written at head bc31261d, against plans 08.1-25, 08.1-26 and 08.1-24-P37-DRAFT. It has 22 findings: 1 critical, 11 warnings and 10 info. Its fix log maps each finding to its commit or deferral.
+
+**Fixed.** 15 findings were fixed, one commit each. Every fix has a regression test that was seen failing first. Nothing was sent to any provider.
+- `18c42a26` CR-01: decisions files merge in import order (`decisions-<sequence>-<hash12>.json`). A later skip never overrides an earlier decision. A refused file is never stored, so it no longer blocks `decide` and `assemble`.
+- `734dc83b` WR-01: a 401, 402 or 403 stops the run with exit 4 and its record is not written, so no attempt is counted. Exit 4 matches `credential-check`, as documented in `errors.py`. A judge run with requests and no verdict also exits 4.
+- `ac82e528` WR-02: `ReviewQueueEntry.packet_sha256` and `verdicts_sha256` are new contract fields (schemas, Zod and samples regenerated). A decision on an entry that changed since is stale and not applied.
+- `dc800385` WR-03: SDK errors on batch create, retrieve and results (judge and translator) are mapped to class name and status only. 401, 402, 403, 429, 5xx and connection errors exit 4; any other 4xx exits 2.
+- `b67bddd0` WR-04: a billed batch result whose packet is gone is still recorded and charged. Matched records are checked against their packet.
+- `22edb3da` WR-05: `<run>/.locks/` holds an `fcntl` lock per judge key (`judge`, `collect`), one for `translator` and one for `decisions`. A second holder exits 2.
+- `837629a5` WR-06: plain Anthropic requests reserve the system prompt at the 2x cache-write price.
+- `ddf46d49` WR-07: the second audit sample is drawn only while the first reads `second_sample`, and it is recorded in `audit-second.json` and kept by later `queue` runs.
+- `9fa250a2` WR-08: `--only-split` takes `dev` only and never contradicts a configured value. `ConsensusConfig.only_split` is `"dev"` or null (contract change, schemas and Zod regenerated).
+- `2f44bfc9` WR-09: the page shows only translations whose `source_sha256` is the current one.
+- `1858e22e` WR-10: no no_answer quota line when `no_answer` is not chosen (the unset prompt stays byte-identical). Drafted items of unchosen categories are rejected.
+- `a3154022` WR-11: the translator's recorded cost covers every `translations/*.jsonl`.
+- `ae484d40` IN-05: an empty second sample is read as (0, 0, 0), so the audit resolves.
+- `32869ce1` IN-06: the quote is marked on the raw text, also after the matcher's normalisation, and never inside an entity.
+- `2f0ba593` IN-10 (part): `<html lang="en">`.
+
+**Needs human verification.** WR-01, WR-02 and WR-07 change decision and exit logic. Their tests cover the cases listed in the review, but a person should confirm them before plan 08.1-27 uses the tool.
+
+**Deferred.** No behaviour changed for these; the reasons are in the fix log.
+- IN-01: prefix model check, as the plan states. Equality is not trivially compatible with dated ids.
+- IN-02: strict router schema. It cannot be verified without a router call; check it in the pilot.
+- IN-03: estimate prices and translator segments.
+- IN-04: translate prompt hash on the records.
+- IN-07: correction candidates shown and translated.
+- IN-08: owner decision.
+- IN-09: no fix required; measure in the pilot.
+- IN-10 (rest): provisional batch state before create, and `ANTHROPIC_LOG`.
+
+**Behaviour notes for the operator.**
+- `decide` reads only the files it stored itself.
+- A run directory gains `.locks/` and, after a second sample, `audit-second.json`.
+- `queue --second-sample` is refused unless the first audit asks for a second sample.
+- Queue files written before WR-02 no longer validate. No real run exists yet.
+
+**Gates after the fixes (head 2f0ba593).**
+- Eval suite (`tests/test_golden_review_*.py tests/test_draft_*.py`): 336 passed (299 before).
+- `ruff check src/rag_eval/golden_review`: clean.
+- `npm run gen:schemas`: no diff.
+- vitest `golden-review-contracts`: 18 passed.
+- Sidecar `-k "schema or contract"`: 1536 passed, 1 skipped.
+- `npx next typegen && npx tsc --noEmit`: 0 errors.
+- `check-language-literals`, `check-rag-boundary`, `check-zod-isolation` and `check-config`: ok.
 
 ## Self-Check: PASSED
