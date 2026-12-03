@@ -1,7 +1,13 @@
 """Exit codes of `python -m rag_eval.golden_review` and the exceptions that map to them.
 
-0 done; 2 invalid input or contract; 3 stopped at the budget; 4 a judge is unavailable under the provider policy (fail
-closed); 5 a prompt hash differs from the configuration; 6 a path is not private.
+0 done; 2 invalid input or contract; 3 stopped at the budget; 4 a judge or the translator cannot be served (fail
+closed): no endpoint under the provider policy, the provider refused the credential or the billing (401, 402 or 403:
+the run stops before the next request and that answer counts as no attempt of the item), or a judge run sent requests
+and got no verdict from any of them; 5 a prompt hash differs from the configuration; 6 a path is not private.
+
+Exit 4 is used for 401, 402 and 403 because `credential-check` already reports an unaccepted credential with exit 4,
+and because, like a missing endpoint, nothing the item holds can change the answer: the run is stopped and the next
+run starts every item with the attempts it had.
 """
 
 from pydantic import ValidationError
@@ -18,6 +24,7 @@ EXIT_BUDGET = 3
 EXIT_UNAVAILABLE = 4
 EXIT_PROMPT = 5
 EXIT_NOT_PRIVATE = 6
+STOP_RUN_STATUSES = frozenset({401, 402, 403})
 
 
 class JudgeUnavailable(RuntimeError):

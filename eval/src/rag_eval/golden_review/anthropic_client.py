@@ -45,7 +45,7 @@ from rag_eval.golden_review.credentials import (
     PROXY_PLACEHOLDER_KEY,
     assert_proxy_route,
 )
-from rag_eval.golden_review.errors import JudgeUnavailable
+from rag_eval.golden_review.errors import STOP_RUN_STATUSES, JudgeUnavailable
 from rag_eval.golden_review.openrouter_client import Attempt
 from rag_eval.golden_review.packets import render_packet
 from rag_eval.golden_review.store import InputError, read_json, write_json
@@ -251,6 +251,8 @@ class AnthropicJudge:
         except Exception as exc:  # noqa: BLE001 - every provider failure becomes an http record; no text is kept
             status = getattr(exc, "status_code", None)
             record = error_record(self.judge.key, packet, attempt, prompt_sha256)
+            if status in STOP_RUN_STATUSES:
+                return Attempt(record, retryable=False, stop_run=f"the provider refused the request ({status})")
             if not isinstance(status, int):
                 delay = min(BACKOFF_BASE_SECONDS * (2**attempt), MAX_BACKOFF_SECONDS)
                 return Attempt(record, retry_after=delay, billed_unknown=True)

@@ -5,7 +5,8 @@ that judge key (both rounds, every attempt, valid or not) is charged to the budg
 fewer than `max_attempts` attempts) run through `BudgetedCalls`: each call's estimate is reserved before it starts and the
 first one that does not fit stops the run (exit 3). An attempt's record is appended as it arrives and its cost charged at
 once; a retryable failure (429, 5xx, a dropped connection) is tried again after the shared back-off while attempts are
-left and the money spent and reserved stays within the limit. `policy_unavailable` stops the run at once (exit 4).
+left and the money spent and reserved stays within the limit. `policy_unavailable` stops the run at once (exit 4); so
+does an answer no item can change (401, 402, 403), whose record is not written, so it counts as no attempt.
 """
 
 import random
@@ -160,13 +161,16 @@ def run_judge(
         delay: float | None = None
         for attempt in range(attempts_before[packet.packet_sha256] + 1, max_attempts + 1):
             if stop.is_set():
-                raise JudgeUnavailable("stopped: another request found no endpoint under the provider policy")
+                raise JudgeUnavailable("stopped: another request of this run stopped it")
             if delay is not None:
                 if budget.overcommitted():
                     raise BudgetStop()
                 if delay > 0:
                     sleep(delay)
             sent = _send(client, packet, attempt, prompt_sha256)
+            if getattr(sent, "stop_run", None):
+                stop.set()
+                raise JudgeUnavailable(f"judge {key}: {sent.stop_run}; the run stopped and no attempt was counted")
             record = checked_record(sent.record, packet)
             if sent.billed_unknown:
                 record = record.model_copy(update={"cost_usd": cost_usd(estimate(packet), budget.price)})

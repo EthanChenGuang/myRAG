@@ -78,8 +78,10 @@ def answer(packet: dict, action: str = "ok", *, model: str = PINNED + "-20261101
         return httpx.Response(500, json={"error": {"code": 500, "message": "upstream error"}})
     if action == "400-policy":
         return httpx.Response(400, json={"error": {"code": 400, "message": "No endpoints found that can handle the requested parameters"}})
-    if action == "401":
-        return httpx.Response(401, json={"error": {"code": 401, "message": "no auth"}})
+    if action in ("401", "402", "403"):
+        return httpx.Response(int(action), json={"error": {"code": int(action), "message": "refused"}})
+    if action == "400":
+        return httpx.Response(400, json={"error": {"code": 400, "message": "bad request"}})
     if action == "404":
         return httpx.Response(404, json={"error": {"code": 404, "message": "No endpoints found matching your data policy"}})
     raise AssertionError(action)
@@ -219,7 +221,7 @@ def test_an_item_is_attempted_at_most_max_attempts_times_across_runs(private_run
     config = _config(tmp_path)
     count = len(_packets(run_dir))
     failing = Router(["500"] * 3)
-    assert _judge(monkeypatch, failing, run_dir, config, "--limit", "1", "--order-seed", "3") == 0
+    assert _judge(monkeypatch, failing, run_dir, config, "--limit", "1", "--order-seed", "3") == 4
     assert len(failing.requests) == 3
     item = _records(run_dir)[0].item_id
     assert [(record.attempt, record.error) for record in _records(run_dir)] == [(1, "http"), (2, "http"), (3, "http")]
@@ -250,13 +252,33 @@ def test_a_400_naming_no_endpoints_is_also_policy_unavailable(private_runs_root,
     assert len(router.requests) == 1
 
 
-def test_another_4xx_is_an_http_error_not_retried_in_the_run(private_runs_root, tmp_path, monkeypatch):
-    run_dir = _run_dir(private_runs_root, "router-401")
+def test_another_4xx_is_an_http_error_not_retried_in_the_run(private_runs_root, tmp_path, monkeypatch, capsys):
+    run_dir = _run_dir(private_runs_root, "router-400")
     count = len(_packets(run_dir))
-    router = Router(["401"] * count)
-    assert _judge(monkeypatch, router, run_dir, _config(tmp_path)) == 0
+    router = Router(["400"] * count)
+    # every request of the run failed and none produced a verdict: the command does not report success
+    assert _judge(monkeypatch, router, run_dir, _config(tmp_path)) == 4
     assert len(router.requests) == count
     assert {(record.attempt, record.error) for record in _records(run_dir)} == {(1, "http")}
+    assert "no verdict" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("status", ["401", "402", "403"])
+def test_an_auth_or_billing_answer_stops_the_run_with_exit_4_and_counts_no_attempt(status, private_runs_root, tmp_path, monkeypatch, capsys):
+    run_dir = _run_dir(private_runs_root, f"router-{status}")
+    count = len(_packets(run_dir))
+    config = _config(tmp_path)
+    for _ in range(4):
+        router = Router([status] * count)
+        assert _judge(monkeypatch, router, run_dir, config) == 4
+        assert len(router.requests) == 1
+    assert _records(run_dir) == []
+    err = capsys.readouterr().err
+    assert status in err and TEST_KEY not in err
+    later = Router()
+    assert _judge(monkeypatch, later, run_dir, config) == 0
+    assert len(later.requests) == count
+    assert {record.attempt for record in _records(run_dir)} == {1}
 
 
 # --- the budget ----------------------------------------------------------------------------------------------------

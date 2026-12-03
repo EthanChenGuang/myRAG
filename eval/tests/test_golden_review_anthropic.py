@@ -310,6 +310,25 @@ def test_batch_false_sends_plain_requests_with_the_same_body(private_runs_root, 
     _only_placeholder(factory)
 
 
+@pytest.mark.parametrize("status", [401, 402, 403])
+def test_plain_requests_stop_on_an_auth_or_billing_answer_without_counting_an_attempt(status, private_runs_root, tmp_path, monkeypatch, capsys):
+    run_dir = _run_dir(private_runs_root, f"anthropic-plain-{status}")
+    client = FakeAnthropic()
+
+    def refuse(**params):
+        client.plain.append(params)
+        raise StatusError(status)
+
+    client.messages.create = refuse
+    _install(monkeypatch, client)
+    config = _config(tmp_path, {"J-A": {"batch": False}})
+    for _ in range(4):
+        assert _judge(run_dir, config) == 4
+    assert len(client.plain) == 4
+    assert _records(run_dir) == []
+    assert str(status) in capsys.readouterr().err
+
+
 def test_two_anthropic_judges_have_their_own_batches_files_custom_ids_and_budgets(private_runs_root, tmp_path, monkeypatch):
     run_dir = _run_dir(private_runs_root, "anthropic-two", keys=("J-A", "J-B"))
     client = FakeAnthropic()

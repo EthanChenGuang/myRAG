@@ -34,6 +34,7 @@ from rag_eval.finetune.llm import (
     Usage,
     retry_delay_seconds,
 )
+from rag_eval.golden_review.errors import STOP_RUN_STATUSES
 from rag_eval.golden_review.packets import render_packet
 from rag_eval.judge.openai_route import OPENROUTER_BASE_URL
 
@@ -50,13 +51,15 @@ class Attempt:
     """One request: its record, whether another attempt can succeed and the seconds to wait before it, whether a failed
     request may have been billed (its estimate is then charged), and the router's own cost figure when it gave one. An
     unusable answer is tried again at once while attempts are left; an http error only when it is a 429, a 5xx or a
-    dropped connection."""
+    dropped connection. `stop_run` names an answer no item can change (401, 402, 403): the run stops before the next
+    request and the record is not written, so no attempt is counted."""
 
     record: JudgeRecord
     retryable: bool = True
     retry_after: float = 0.0
     billed_unknown: bool = False
     router_cost_usd: float | None = None
+    stop_run: str | None = None
 
 
 def provider_block(judge: ReviewJudge) -> dict[str, Any]:
@@ -189,6 +192,9 @@ class OpenRouterJudge:
         if status == 404 or (400 <= status < 500 and any(hint in _error_message(response) for hint in _POLICY_HINTS)):
             record = self._record(packet, attempt, prompt_sha256, error="policy_unavailable", cost_usd=0.0)
             return Attempt(record, retryable=False)
+        if status in STOP_RUN_STATUSES:
+            record = self._record(packet, attempt, prompt_sha256, error="http", cost_usd=0.0)
+            return Attempt(record, retryable=False, stop_run=f"the router refused the request ({status})")
         if status != 200:
             record = self._record(packet, attempt, prompt_sha256, error="http", cost_usd=0.0)
             delay = _retry_delay(response, attempt)
