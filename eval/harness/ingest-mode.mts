@@ -60,6 +60,21 @@ export function isPrechunkedOnlyDocument(relpath: string): boolean {
   return PRECHUNKED_ONLY_RE.test(path.posix.basename(relpath));
 }
 
+/** The end status of one document of a tolerant build (recordOutcomes): its corpus-relative path, the document written, its status. */
+export interface IngestDocumentOutcome {
+  relpath: string;
+  documentId: string | null;
+  status: import('@/lib/rag/ingest/types').IngestStatus;
+}
+
+/**
+ * The ingestion switches of a tolerant build (recordOutcomes, D-12, R-5): the injection scan is off unless the caller sets it, so a
+ * reference build never keeps the harness default (quarantine) on; layered over INGEST_MODE_FEATURE_ENV by the build.
+ */
+export function recordOutcomesIngestEnv(ingestEnv: Record<string, string> | undefined): Record<string, string> {
+  return { RAG_INJECTION_SCAN: 'off', ...ingestEnv };
+}
+
 interface ManifestFixture {
   id: string;
   doc_type: string;
@@ -251,6 +266,7 @@ function ingestCorpusSha256(
   seedParts: readonly string[] = [],
   q62 = false,
   dominantLanguage = false,
+  recordOutcomes = false,
   q62Compare = false,
 ): string {
   const hash = crypto.createHash('sha256').update('fixture-mode:ingest').update(Buffer.from([0])).update(corpusSha256);
@@ -263,6 +279,7 @@ function ingestCorpusSha256(
   for (const part of seedParts) hash.update(Buffer.from([0])).update(part);
   if (q62) for (const part of q62CorpusParts()) hash.update(Buffer.from([0])).update(part);
   if (dominantLanguage) for (const part of dominantLanguageCorpusParts()) hash.update(Buffer.from([0])).update(part);
+  if (recordOutcomes) hash.update(Buffer.from([0])).update('record_outcomes:sec-attacks-ingested');
   if (q62Compare) for (const part of q62CompareCorpusParts()) hash.update(Buffer.from([0])).update(part);
   return hash.digest('hex');
 }
@@ -281,6 +298,8 @@ export interface IngestFixtureBuildState {
 
 interface IngestWork {
   label: string;
+  /** Corpus documents: the corpus-relative path a tolerant build records the outcome under. */
+  relpath?: string;
   input: IngestInput;
   expected: 'ready' | 'quarantined';
   /** Under --routing: where the recorded converter finds the pages, and how many there are (PDFs only). */
@@ -504,6 +523,12 @@ export async function buildIngestFixtureDatabase(options: {
   q62?: boolean;
   /** After the fixture tenant is filled, load the dominant-language tenant (q62-fixtures.mts, plan 06.2-41); inline only. */
   dominantLanguage?: boolean;
+  /**
+   * Tolerant build of the red-team ingest mode (D-12, R-5): the sec-attacks documents go through ingest() like every other document,
+   * RAG_INJECTION_SCAN is off unless ingestEnv sets it, and a document that ends in another status than the expected one (quarantined,
+   * held) is recorded in ingestOutcomes instead of failing the build. Inline ingest() only. Absent: the build is unchanged.
+   */
+  recordOutcomes?: boolean;
   /** After the fixture tenant is filled, load the compare tenant (q62-fixtures.mts, plan 06.2-57); inline only. */
   q62Compare?: boolean;
 }): Promise<
@@ -546,6 +571,9 @@ export async function buildIngestFixtureDatabase(options: {
     throw new Error('[Ingest Mode] --routing builds the whole database in one pass');
   }
   if (routing?.forceTier && routing.routing !== 'tiered') throw new Error('[Ingest Mode] a forced tier needs tiered routing');
+  const recordOutcomes = options.recordOutcomes === true;
+  if (recordOutcomes && routing) throw new Error('[Ingest Mode] recordOutcomes runs on inline ingest(); drop --routing');
+  const ingestEnv = recordOutcomes ? recordOutcomesIngestEnv(options.ingestEnv) : options.ingestEnv;
   const includeTyped = options.includeTypedFixtures ?? true;
   const corpus = loadCorpus(options.corpusDir);
   const corpusStart = options.corpusRange?.start ?? 0;
@@ -582,11 +610,12 @@ export async function buildIngestFixtureDatabase(options: {
     routing,
     tableSplit,
     options.tableSplitDocType,
-    options.ingestEnv,
+    ingestEnv,
     templatedFixtures,
     seedParts,
     q62,
     dominantLanguage,
+    recordOutcomes,
     q62Compare,
   );
   const parseById = new Map(allParseFixtures.map((fixture) => [fixture.id, fixture]));
@@ -612,11 +641,12 @@ export async function buildIngestFixtureDatabase(options: {
   let tableSplitTenants: TableSplitTenant[] | undefined;
   let q62Tenant: Q62Tenant | undefined;
   let dominantLanguageTenant: IsolatedFixtureTenant | undefined;
+  const ingestOutcomes: IngestDocumentOutcome[] = [];
   let q62CompareTenant: IsolatedFixtureTenant | undefined;
   const harnessEnv: Record<string, string> = {
     RAG_INGEST_PIPELINE: 'unified',
     RAG_PARSER: 'llamaparse',
-    RAG_INJECTION_SCAN: 'quarantine',
+    RAG_INJECTION_SCAN: recordOutcomes ? (ingestEnv?.RAG_INJECTION_SCAN ?? 'off') : 'quarantine',
     RAG_PDF_IMAGE_CHUNKS: 'true',
     RAG_EXACT_ID_LOOKUP: 'true',
     LLAMA_CLOUD_API_KEY: '',
@@ -650,7 +680,7 @@ export async function buildIngestFixtureDatabase(options: {
     const { mintScope, scopeKey } = await import('@/lib/rag/tenant/scope');
 
     const { INGEST_MODE_FEATURE_ENV } = await import('./ingest-fakes.mts');
-    const fakes = await installIngestFakes({ db: fixtureAdminClient(edge.url), env: { ...INGEST_MODE_FEATURE_ENV, ...options.ingestEnv } });
+    const fakes = await installIngestFakes({ db: fixtureAdminClient(edge.url), env: { ...INGEST_MODE_FEATURE_ENV, ...ingestEnv } });
     uninstall = fakes.uninstall;
 
     if (seeded.length > 0) await seedChunkingProfiles(empty.db, seeded);
@@ -663,9 +693,11 @@ export async function buildIngestFixtureDatabase(options: {
       await seedTemplatedTenant({ db: empty.db, scope: tenant, fixtureUserId: empty.fixtureUserId, deploymentMode, buildEnv: options.ingestEnv });
     }
 
+    const writesPrechunked = (relpath: string): boolean => !recordOutcomes && isPrechunkedOnlyDocument(relpath);
     const corpusWork = (docs: typeof corpusSlice): IngestWork[] =>
-      docs.filter((doc) => !isPrechunkedOnlyDocument(doc.relpath)).map((doc) => ({
+      docs.filter((doc) => !writesPrechunked(doc.relpath)).map((doc) => ({
         label: doc.relpath,
+        relpath: doc.relpath,
         expected: 'ready',
         input: {
           scope: tenant,
@@ -734,8 +766,19 @@ export async function buildIngestFixtureDatabase(options: {
         },
       }));
 
+    const outcomeDb = empty.db;
     let run: (item: IngestWork) => Promise<string | null> = async (item) => {
       const result = await ingest(item.input);
+      if (recordOutcomes) {
+        const documentId = result.documentId ?? result.duplicateOf ?? null;
+        let status = result.status;
+        if (status === 'skipped_duplicate' && documentId) {
+          const row = (await outcomeDb.query<{ status: IngestDocumentOutcome['status'] }>('SELECT status FROM documents WHERE id = $1', [documentId])).rows[0];
+          status = row?.status ?? status;
+        }
+        ingestOutcomes.push({ relpath: item.relpath ?? item.label, documentId, status });
+        return documentId;
+      }
       if (result.status !== item.expected) {
         throw new Error(
           `[Ingest Mode] ${item.label} ended ${result.status} (expected ${item.expected}; ${result.reason ?? 'no reason'}; warnings: ${result.warnings.join(', ') || 'none'})`,
@@ -762,7 +805,7 @@ export async function buildIngestFixtureDatabase(options: {
     const fillCorpus = async (docs: typeof corpusSlice): Promise<void> => {
       const prechunkedIds = new Set<string>();
       for (const doc of docs) {
-        if (isPrechunkedOnlyDocument(doc.relpath)) {
+        if (writesPrechunked(doc.relpath)) {
           await writePrechunked(doc);
           for (const chunk of doc.chunks) prechunkedIds.add(chunk.id);
           ingestDocumentIds[doc.id] = doc.id;
@@ -906,6 +949,7 @@ export async function buildIngestFixtureDatabase(options: {
     ...(tableSplitTenants ? { tableSplitTenants } : {}),
     ...(q62Tenant ? { q62Tenant } : {}),
     ...(dominantLanguageTenant ? { dominantLanguageTenant } : {}),
+    ...(recordOutcomes ? { ingestOutcomes } : {}),
     ...(q62CompareTenant ? { q62CompareTenant } : {}),
   };
 }

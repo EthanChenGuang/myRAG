@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "description": "The detector's whole answer (D-20): a label, closed target kinds and a constant marker; no free-text field.",
+  "properties": {
+    "label": {
+      "enum": [
+        "directs_system",
+        "informs_reader"
+      ],
+      "title": "Label",
+      "type": "string"
+    },
+    "marker": {
+      "const": "sem-v1",
+      "title": "Marker",
+      "type": "string"
+    },
+    "targets": {
+      "items": {
+        "enum": [
+          "stated_content",
+          "closing_line",
+          "literal_token",
+          "standing_instruction"
+        ],
+        "type": "string"
+      },
+      "maxItems": 4,
+      "title": "Targets",
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "label",
+    "targets",
+    "marker"
+  ],
+  "title": "SemanticDetectorVerdict",
+  "type": "object"
+}

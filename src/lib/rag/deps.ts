@@ -12,9 +12,20 @@ import { getEmbeddingProviderFor } from './embeddings/registry';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { readSecurityConfig, type SecurityConfig } from './security/config';
 import { loadInjectionDetectorConfig, type Detector } from './security/detectors';
-import type { PromptGuardClassifier } from './security/injection-check';
+import type { PromptGuardClassifier, SemanticVerdictWriter } from './security/injection-check';
 import { createLakeraDetector, lakeraSettingsFrom } from './security/lakera';
 import { classifyWithPromptGuard } from './security/prompt-guard-client';
+import {
+  DEFAULT_SEMANTIC_DETECTOR_CONFIG,
+  createSemanticDetector,
+  semanticProviderVersionOf,
+  semanticSettingsFrom,
+  type SemanticProviderCall,
+} from './security/semantic-detector';
+import { createOpenRouterSemanticCall, semanticPinnedProvider, semanticProviderVersion } from './security/semantic-openrouter';
+import { createVerdictStore, type VerdictStore } from './security/verdict-store';
+import { createSemanticVerdictWriter, type VerdictWriterDeps } from './security/verdict-writer';
+import { currentIngestConfig } from './ingest/current-config';
 import { createQueryLlm, type QueryLlm } from './query/llm';
 import type { RpcClient } from './backend/supabase-rpc';
 import { createSemanticCacheBackend, getSemanticCache, type SemanticCacheIo } from './cache/index';
@@ -45,6 +56,17 @@ export interface RagDeps {
   lakeraDetector: () => Detector;
   /** The sidecar Prompt Guard client; answers not_configured without RAG_SIDECAR_URL and RAG_SIDECAR_SECRET. */
   promptGuardClassifier: PromptGuardClassifier;
+  /**
+   * D-24: the semantic detector's provider call: the OpenRouter adapter when the semantic settings name a provider and the OpenRouter
+   * key is present, else null. Resolved when the dependencies are read; tests inject a fake.
+   */
+  semanticProviderCall: SemanticProviderCall | null;
+  /** The semantic detector over semanticProviderCall; its gate re-checks semanticAllowed before every call. */
+  semanticDetector: () => Detector;
+  /** D-21: the semantic verdict store on the service-role client; answers unavailable without one. */
+  verdictStore: () => VerdictStore;
+  /** D-21: receives the chunk items no stored verdict covered (chat and embed); the default is the after-response writer (one batch in flight). */
+  semanticVerdictWriter: SemanticVerdictWriter;
   /** The only way pipeline code reaches the query LLM (D-13); tests and eval inject the deterministic fake. */
   queryLlm: () => QueryLlm;
   fetch: typeof fetch;
@@ -192,6 +214,31 @@ function readRagEnvInput(): RagEnvInput {
 
 let defaultQueryLlm: QueryLlm | null = null;
 
+let defaultVerdictWriter: SemanticVerdictWriter | null = null;
+
+let wiredSemanticCall: { version: string; call: SemanticProviderCall } | null = null;
+
+/** Presence only: the key's value is never kept, logged or returned here. */
+function openRouterKeyPresent(): boolean {
+  const value = process.env.OPENROUTER_API_KEY ?? env.OPENROUTER_API_KEY;
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+/** OD-1 option A: the adapter over the pinned settings, built on first read and kept while provider, model and upstream stay the same. */
+function defaultSemanticProviderCall(): SemanticProviderCall | null {
+  const pinned = semanticPinnedProvider(loadInjectionDetectorConfig().semantic);
+  if (!pinned || !openRouterKeyPresent()) return null;
+  const version = semanticProviderVersion(pinned);
+  if (wiredSemanticCall?.version !== version) wiredSemanticCall = { version, call: createOpenRouterSemanticCall(pinned) };
+  return wiredSemanticCall.call;
+}
+
+/** Created on first use; its dependencies are read from the registry at call time, so test overrides still apply. */
+function defaultSemanticVerdictWriter(): SemanticVerdictWriter {
+  if (!defaultVerdictWriter) defaultVerdictWriter = createSemanticVerdictWriter(verdictWriterDeps());
+  return defaultVerdictWriter;
+}
+
 /** Built on first use for the configured RAG_QUERY_LLM_MODEL; the provider module itself loads on the first call. */
 function defaultQueryLlmClient(): QueryLlm {
   const model = loadRagConfig(getRagDeps().ragEnv()).queryLayer.model;
@@ -225,6 +272,28 @@ const defaults: RagDeps = {
       gate: () => lakeraSettingsFrom(getRagDeps().securityConfig(), isMultiTenant()),
     }),
   promptGuardClassifier: (items, opts) => classifyWithPromptGuard(items, { ...opts, fetch: getRagDeps().fetch }),
+  get semanticProviderCall() {
+    return defaultSemanticProviderCall();
+  },
+  semanticDetector: () => {
+    const call = getRagDeps().semanticProviderCall;
+    return createSemanticDetector({
+      settings: loadInjectionDetectorConfig().semantic ?? DEFAULT_SEMANTIC_DETECTOR_CONFIG,
+      call,
+      providerVersion: semanticProviderVersionOf(call),
+      gate: () => semanticSettingsFrom(getRagDeps().securityConfig(), isMultiTenant(), call !== null),
+    });
+  },
+  verdictStore: () => {
+    let db: RpcClient | null = null;
+    try {
+      db = getRagDeps().adminClient() as unknown as RpcClient | null;
+    } catch {
+      db = null;
+    }
+    return createVerdictStore(db);
+  },
+  semanticVerdictWriter: (input) => defaultSemanticVerdictWriter()(input),
   queryLlm: defaultQueryLlmClient,
   fetch: globalThis.fetch.bind(globalThis),
   rawPipelineEnv: () => ({ RAG_PIPELINE: process.env.RAG_PIPELINE, RAG_INGEST_PIPELINE: process.env.RAG_INGEST_PIPELINE }),
@@ -249,9 +318,25 @@ export function setRagDepsForTests(partial: Partial<RagDeps>): void {
   overrides = { ...overrides, ...partial };
 }
 
+/** D-21: the verdict writers' dependencies, read from the registry at call time (as lakeraDetector receives closures). */
+export function verdictWriterDeps(): VerdictWriterDeps {
+  return {
+    securityConfig: () => getRagDeps().securityConfig(),
+    multiTenant: () => isMultiTenant(),
+    providerCall: () => getRagDeps().semanticProviderCall,
+    semanticDetector: () => getRagDeps().semanticDetector(),
+    verdictStore: () => getRagDeps().verdictStore(),
+    semanticCache: () => getRagDeps().semanticCache(),
+    settings: () => loadInjectionDetectorConfig().semantic ?? DEFAULT_SEMANTIC_DETECTOR_CONFIG,
+    adminClient: () => getRagDeps().adminClient(),
+    ingestPipeline: () => currentIngestConfig().pipeline,
+  };
+}
+
 export function resetRagDepsForTests(): void {
   overrides = {};
   defaultQueryLlm = null;
+  wiredSemanticCall = null;
 }
 /** Phase 5.2.1 D-83: RAG_CONTEXT_TOKEN_BUDGET as the pipeline reads it, the document target of the prompt budget. */
 export function currentContextTokenBudget(): number {

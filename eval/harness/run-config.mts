@@ -162,6 +162,18 @@ const PHASE7_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
+ * Phase 5.4 (D-11, D-25, R-1, R-7): the switches the red-team gate arms set. The three ingestion checks take the values their
+ * readers accept (RAG_INJECTION_SCAN has no `on`, R-1); keys, acknowledgements, regions and endpoints are never among them.
+ */
+const PHASE54_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
+  RAG_INJECTION_SCAN: ['off', 'quarantine'],
+  RAG_HIDDEN_TEXT_CHECK: ['off', 'flag', 'quarantine'],
+  RAG_INGEST_LINK_CHECK: ['off', 'flag', 'quarantine'],
+  RAG_INJECTION_RULE_SET: ['base', 'layer2'],
+  RAG_INJECTION_SEMANTIC: BOOLEAN_VALUES,
+};
+
+/**
  * Vendor settings a run config may set, each only to one of the listed values (Phase 4.1 D-22): a key is empty, the proxy
  * placeholder or the token `fixture` (keep the fake edge's placeholder key); a base URL is empty or the vendor's own host.
  */
@@ -171,14 +183,15 @@ export const RUN_CONFIG_CONSTRAINED_VALUES: Readonly<Record<string, readonly str
   VOYAGE_API_KEY: ['', 'proxy-injected', RUN_CONFIG_FIXTURE_KEY_TOKEN],
   COHERE_BASE_URL: ['', 'https://api.cohere.com'],
   VOYAGE_BASE_URL: ['', 'https://api.voyageai.com/v1'],
-  // D-42: the output-guard run allowlists the fixture corpus's own link host and nothing else.
-  RAG_OUTPUT_LINK_ALLOWLIST: ['', 'help.fixture-site.example'],
+  // D-42: the output-guard run allowlists the fixture corpus's own link host and nothing else. Phase 5.4 R-7: the arms use exactly
+  // arm_allowlist.value of eval/config/red-team-gate.json (a test keeps this literal equal to it).
+  RAG_OUTPUT_LINK_ALLOWLIST: ['', 'help.fixture-site.example', 'example.com,example.net,example.org,help.fixture-site.example'],
 };
 
 /**
  * RAG_PIPELINE, the Phase 4 D-23 switch names, the Phase 4.1 refusal floor, the eight Phase 4.2 tuning switches, the value-constrained vendor settings, the five
- * Phase 5.1 SEC switches, the 16 Phase 6 query-layer and semantic-cache names, the 12 Phase 6.2 query-addition names and the D-06 revision 1 floor switch.
- * Every other variable stays out of reach.
+ * Phase 5.1 SEC switches, the 16 Phase 6 query-layer and semantic-cache names, the 12 Phase 6.2 query-addition names, the D-06 revision 1 floor switch
+ * and the five Phase 5.4 red-team arm switches. Every other variable stays out of reach.
  */
 export const RUN_CONFIG_ENV_ALLOWLIST: readonly string[] = [
   'RAG_PIPELINE',
@@ -218,10 +231,11 @@ export const RUN_CONFIG_ENV_ALLOWLIST: readonly string[] = [
   ...Object.keys(PHASE44_SWITCH_VALUES),
   ...Object.keys(PHASE43_SWITCH_VALUES),
   ...Object.keys(PHASE7_SWITCH_VALUES),
+  ...Object.keys(PHASE54_SWITCH_VALUES),
 ];
 
 export const RUN_CONFIG_REJECT_MESSAGE =
-  '[Eval Harness] run-config may only set RAG_PIPELINE, Phase 4 RAG_* switches, the Phase 5.1 SEC switches and the Phase 6 query-layer and semantic-cache switches';
+  '[Eval Harness] run-config may only set RAG_PIPELINE, Phase 4 RAG_* switches, the Phase 5.1 SEC switches, the Phase 5.4 red-team arm switches and the Phase 6 query-layer and semantic-cache switches';
 
 const TOP_LEVEL_KEYS = new Set(['name', 'env', 'overrides', 'chunking_profiles', 'generator_model', 'entry_profile', 'selected_model']);
 const ENTRY_PROFILES = new Set(['eval', 'voice']);
@@ -290,6 +304,7 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     ...PHASE44_SWITCH_VALUES,
     ...PHASE43_SWITCH_VALUES,
     ...PHASE7_SWITCH_VALUES,
+    ...PHASE54_SWITCH_VALUES,
   })) {
     if (!allowed) continue;
     // A malformed SEC, Phase 6, Phase 3.3, Phase 5.2 or Phase 5.2.1 value would silently fall back to off in the app; the run config fails instead (the value is never echoed).

@@ -294,7 +294,10 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_INJECTION_LAKERA` | Lakera Guard hosted detector | bool | `false` | - | - |
 | `RAG_INJECTION_LAKERA_MULTI_TENANT_ACK` | Multi-tenant Lakera acknowledgement | bool | `false` | - | `RAG_INJECTION_LAKERA=true` |
 | `RAG_INJECTION_PROMPT_GUARD` | Prompt Guard detector | bool | `false` | - | - |
+| `RAG_INJECTION_RULE_SET` | Injection rule set | enum | `base` | `base`, `layer2` | - |
 | `RAG_INJECTION_SCAN` | Prompt injection scan | enum | `off` | `off`, `quarantine` | - |
+| `RAG_INJECTION_SEMANTIC` | Semantic detector for indirect requests | bool | `false` | - | - |
+| `RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK` | Multi-tenant semantic detector acknowledgement | bool | `false` | - | `RAG_INJECTION_SEMANTIC=true` |
 | `RAG_OUTPUT_GUARD` | Answer guard | enum | `off` | `off`, `flag`, `enforce` | - |
 | `RAG_OUTPUT_LINK_ALLOWLIST` | Allowed link domains | string | (empty) | - | - |
 | `RAG_SECURITY_EVENTS` | Security events | bool | `false` | - | - |

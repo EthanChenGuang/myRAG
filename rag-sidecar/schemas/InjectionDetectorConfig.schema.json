@@ -165,6 +165,72 @@
       "title": "PromptGuardConfig",
       "type": "object"
     },
+    "SemanticDetectorSettings": {
+      "additionalProperties": false,
+      "description": "Detector settings; provider, model and upstream pin the provider call and are all set or all left out (D-24).",
+      "properties": {
+        "after_response_batch_max": {
+          "maximum": 64,
+          "minimum": 1,
+          "title": "After Response Batch Max",
+          "type": "integer"
+        },
+        "concurrency": {
+          "maximum": 8,
+          "minimum": 1,
+          "title": "Concurrency",
+          "type": "integer"
+        },
+        "max_passage_chars": {
+          "maximum": 20000,
+          "minimum": 256,
+          "title": "Max Passage Chars",
+          "type": "integer"
+        },
+        "model": {
+          "pattern": "^[a-z0-9][a-z0-9._/:-]{0,127}$",
+          "title": "Model",
+          "type": "string"
+        },
+        "prompt_version": {
+          "pattern": "^[a-z0-9.-]{1,32}$",
+          "title": "Prompt Version",
+          "type": "string"
+        },
+        "provider": {
+          "const": "openrouter",
+          "title": "Provider",
+          "type": "string"
+        },
+        "publish_hook_timeout_ms": {
+          "maximum": 30000,
+          "minimum": 100,
+          "title": "Publish Hook Timeout Ms",
+          "type": "integer"
+        },
+        "timeout_ms": {
+          "maximum": 30000,
+          "minimum": 100,
+          "title": "Timeout Ms",
+          "type": "integer"
+        },
+        "upstream": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Upstream",
+          "type": "string"
+        }
+      },
+      "required": [
+        "timeout_ms",
+        "max_passage_chars",
+        "concurrency",
+        "prompt_version",
+        "publish_hook_timeout_ms",
+        "after_response_batch_max"
+      ],
+      "title": "SemanticDetectorSettings",
+      "type": "object"
+    },
     "VerdictCacheConfig": {
       "additionalProperties": false,
       "properties": {
@@ -204,6 +270,9 @@
       "default": 1,
       "title": "Schema Version",
       "type": "integer"
+    },
+    "semantic": {
+      "$ref": "#/$defs/SemanticDetectorSettings"
     },
     "version": {
       "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.[1-9][0-9]*$",

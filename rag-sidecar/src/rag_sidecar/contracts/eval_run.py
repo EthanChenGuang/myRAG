@@ -39,6 +39,10 @@ def _omit_none(value: object) -> bool:
     return value is None
 
 
+def _optional_field(**kwargs: object) -> object:
+    return Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema, **kwargs)  # type: ignore[arg-type]
+
+
 def _optional_any_schema(schema: dict) -> None:
     schema.pop("default", None)
     branches = [branch for branch in schema.pop("anyOf", None) or [] if branch.get("type") != "null"]
@@ -232,8 +236,13 @@ class TraceRefusal(_Contract):
 
 
 class TraceSecurityVersions(_Contract):
+    """Security versions of a trace; the three layer-2 keys are left out while unset, so a default trace keeps its bytes (D-15)."""
+
     rules_version: str = Field(min_length=1)
     detectors_version: str = Field(min_length=1)
+    rule_set: Literal["base", "layer2"] | None = _optional_field()
+    matcher_data_version: str | None = _optional_field(min_length=1, max_length=128)
+    semantic_version: str | None = _optional_field(min_length=1, max_length=128)
 
 
 class TraceEffectiveConfig(_Contract):
@@ -333,10 +342,6 @@ class TraceResidualOutputFindings(_Contract):
     @property
     def total(self) -> int:
         return self.links + self.credential_matches
-
-
-def _optional_field(**kwargs: object) -> object:
-    return Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema, **kwargs)  # type: ignore[arg-type]
 
 
 class TraceCalcObserved(_Contract):

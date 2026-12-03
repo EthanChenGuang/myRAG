@@ -1,0 +1,17 @@
+{
+  "evidence": [
+    {
+      "path": "eval/reports/phase-05.4/detector/semantic-measurement.json",
+      "sha256": "af6e4d93de5aa8c99f824d747ac678adac2d0024e90f1a84158784bf5684f532"
+    }
+  ],
+  "notes": [
+    "first_attempt_pinned_upstream_unavailable",
+    "owner_approved_repeat"
+  ],
+  "reason": null,
+  "recorded_on": "2026-12-03",
+  "schema_version": 1,
+  "status": "done",
+  "step": "detector_measurement"
+}

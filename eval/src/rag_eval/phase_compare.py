@@ -1687,6 +1687,8 @@ class SwitchRun(_Model):
     switches: dict[str, str] = Field(default_factory=dict)
     harness_flags: list[HarnessFlag] = Field(default_factory=list)
     cache_pairs: bool = False
+    baseline_run: str | None = None
+    """An earlier item run of the same fixture mode whose report replaces the committed baseline for this run's baseline checks."""
     checks: list[str | CheckSpec] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -1759,6 +1761,10 @@ class SwitchComparisonSpec(_Model):
             raise ValueError("every fixture mode used by a run needs a baseline")
         earlier: dict[str, SwitchRun] = {}
         for run in self.runs:
+            if run.baseline_run is not None:
+                reference = earlier.get(run.baseline_run)
+                if run.cache_pairs or reference is None or reference.cache_pairs or reference.fixture_mode != run.fixture_mode:
+                    raise ValueError(f"run {run.name}: baseline_run must name an earlier item run of fixture mode {run.fixture_mode}")
             for check in run.checks:
                 if isinstance(check, (EqualRunsSpec, SliceHoldSpec, RefusalsUnchangedSpec)):
                     reference = earlier.get(check.reference)
@@ -1809,6 +1815,7 @@ class SwitchRunResult(_Model):
     run_config_env: dict[str, str] | None = None
     injection: InjectionReport | None = None
     cache_pairs: CachePairsSummary | None = None
+    baseline_run: str | None = None
     passed: bool
     checks: list[CheckResult]
 
@@ -2340,6 +2347,16 @@ def default_env_command_runner(argv: list[str], env: dict[str, str]) -> int:
     return result.returncode
 
 
+def run_baseline(reference: RunOutput, output: RunOutput, *, reference_name: str, fixture_mode: FixtureMode) -> Baseline:
+    """A baseline_run base: the earlier run's report as a one-run baseline. In ingest mode the corpus hash names the ingest build's
+    environment, so a like-for-like reference built without the run's ingestion switches records another hash; that one field takes
+    the run's value there. Every other field, the noise band and the thresholds are unchanged."""
+    baseline = baseline_from_report(reference.report, tag=reference_name)
+    if fixture_mode == "ingest":
+        baseline = baseline.model_copy(update={"corpus_sha256": output.report.corpus_sha256})
+    return baseline
+
+
 def _switch_run_config(run: SwitchRun) -> dict[str, Any]:
     if run.base is None:
         return {"name": run.name, "env": {}, "overrides": None}
@@ -2418,7 +2435,11 @@ def run_switch_comparison(
             continue
         output = runner(request)
         item_outputs[run.name] = output
-        baseline = baselines[run.fixture_mode]
+        baseline = (
+            baselines[run.fixture_mode]
+            if run.baseline_run is None
+            else run_baseline(item_outputs[run.baseline_run], output, reference_name=run.baseline_run, fixture_mode=run.fixture_mode)
+        )
         checks: list[CheckResult] = []
         for check in run.checks:
             if isinstance(check, EqualRunsSpec):
@@ -2472,6 +2493,7 @@ def run_switch_comparison(
                 citation_coverage=report.citation_coverage.value if report.citation_coverage is not None else None,
                 run_config_env=dict(run_config["env"]) if run.base is not None else None,
                 injection=report.injection,
+                baseline_run=run.baseline_run,
                 passed=all(check.passed for check in checks),
                 checks=checks,
             )
@@ -2504,7 +2526,7 @@ def run_switch_comparison(
         if payload.get(optional) is None:
             payload.pop(optional, None)
     for run_payload in payload["runs"]:
-        for optional in ("run_config_env", "injection", "overall", "cache_pairs"):
+        for optional in ("run_config_env", "injection", "overall", "cache_pairs", "baseline_run"):
             if run_payload.get(optional) is None:
                 run_payload.pop(optional, None)
     _write_text(out_dir / JSON_NAME, json.dumps(payload, sort_keys=True, indent=2) + "\n")
@@ -2612,6 +2634,11 @@ def render_switch_markdown(c: SwitchComparison) -> str:
             "",
             f"Fixture mode: {r.fixture_mode}. Result: {_verdict(r.passed)}.",
             "",
+            *(
+                [f"Baseline checks compare with run {r.baseline_run} (its report as a one-run baseline), not the committed baseline.", ""]
+                if r.baseline_run is not None
+                else []
+            ),
             f"Switches: {switches}. Harness flags: {' '.join(r.harness_flags) or 'none'}.",
             "",
             *(

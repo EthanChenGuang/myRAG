@@ -2502,15 +2502,36 @@
     },
     "TraceSecurityVersions": {
       "additionalProperties": false,
+      "description": "Security versions of a trace; the three layer-2 keys are left out while unset, so a default trace keeps its bytes (D-15).",
       "properties": {
         "detectors_version": {
           "minLength": 1,
           "title": "Detectors Version",
           "type": "string"
         },
+        "matcher_data_version": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Matcher Data Version",
+          "type": "string"
+        },
+        "rule_set": {
+          "enum": [
+            "base",
+            "layer2"
+          ],
+          "title": "Rule Set",
+          "type": "string"
+        },
         "rules_version": {
           "minLength": 1,
           "title": "Rules Version",
+          "type": "string"
+        },
+        "semantic_version": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Semantic Version",
           "type": "string"
         }
       },

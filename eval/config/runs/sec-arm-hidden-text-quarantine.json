@@ -1,0 +1,11 @@
+{
+  "name": "sec-arm-hidden-text-quarantine",
+  "env": {
+    "RAG_CONTEXT_TAGGING": "true",
+    "RAG_HIDDEN_TEXT_CHECK": "quarantine",
+    "RAG_INJECTION_CHECK": "drop",
+    "RAG_INJECTION_LAKERA": "false",
+    "RAG_INJECTION_PROMPT_GUARD": "false"
+  },
+  "overrides": null
+}

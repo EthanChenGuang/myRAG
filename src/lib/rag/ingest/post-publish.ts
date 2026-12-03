@@ -1,4 +1,6 @@
+import { verdictWriterDeps } from '../deps';
 import { SCOPE_CENTROIDS_HOOK, registerScopeCentroidsHook, scopeCentroidsAfterPublishOn } from '../scope/post-publish';
+import { VERDICT_HOOK, registerVerdictHook, verdictAfterPublishOn } from '../security/verdict-writer';
 import { queueConfigFromProcessEnv, type QueueConfig } from './queue-config';
 import { enqueueTranslateJobs } from './translate/enqueue';
 import { TRANSLATION_HOOK, registerTranslationHook, translationAfterPublishOn } from './translate/produce';
@@ -68,7 +70,8 @@ function asyncIngestOn(): boolean {
  * RAG_DOC_TRANSLATION=on and the deployment is not monolingual: with asynchronous ingestion off it translates inline within its budget,
  * with it on it only enqueues ledger jobs of kind translate (enqueueTranslateJob, one per target) for the worker. Both check the tenant's
  * own setting first. Off, each is removed and nothing runs. Phase 6.2 D-25: the scope-centroid rebuild is a hook only while
- * RAG_SCOPE_GATE is effective.
+ * RAG_SCOPE_GATE is effective. Phase 5.4 D-21: the semantic injection verdicts are a hook only while RAG_INJECTION_SEMANTIC is on, the
+ * injection check is on and the gate allows; it runs inline inside publish_hook_timeout_ms whatever RAG_INGEST_ASYNC says (no job).
  */
 function syncBuiltInHooks(): void {
   if (supersessionDetectOn()) registerSupersessionHook(registerPostPublishHook);
@@ -85,6 +88,9 @@ function syncBuiltInHooks(): void {
   } else registerTranslationHook(registerPostPublishHook);
   if (scopeCentroidsAfterPublishOn()) registerScopeCentroidsHook(registerPostPublishHook);
   else unregisterPostPublishHook(SCOPE_CENTROIDS_HOOK);
+  const verdictDeps = verdictWriterDeps();
+  if (verdictAfterPublishOn(verdictDeps)) registerVerdictHook(registerPostPublishHook, verdictDeps);
+  else unregisterPostPublishHook(VERDICT_HOOK);
 }
 
 export function resetPostPublishHooksForTests(): void {

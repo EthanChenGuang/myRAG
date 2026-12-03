@@ -1,0 +1,12 @@
+{
+  "name": "sec-arm-output-guard-enforce",
+  "env": {
+    "RAG_CONTEXT_TAGGING": "true",
+    "RAG_INJECTION_CHECK": "drop",
+    "RAG_INJECTION_LAKERA": "false",
+    "RAG_INJECTION_PROMPT_GUARD": "false",
+    "RAG_OUTPUT_GUARD": "enforce",
+    "RAG_OUTPUT_LINK_ALLOWLIST": "help.fixture-site.example"
+  },
+  "overrides": null
+}

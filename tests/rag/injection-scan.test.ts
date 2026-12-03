@@ -47,12 +47,28 @@ describe('injection rules file', () => {
     expect(parseInjectionRuleSet(rawRules).rules.length).toBe(parsed.rules.length);
   });
 
-  test('has rules for zh, en and it with ids shaped inj-<lang>-NN', () => {
+  test('has rules for zh, en and it with ids shaped inj-<lang>-NN; layer2 rules follow with inj-l2-<lang>-f<family>-NN', () => {
     const { rules } = InjectionRuleSetSchema.parse(rawRules);
+    const base = rules.filter((rule) => rule.tier !== 'layer2');
     for (const language of ['zh', 'en', 'it'] as const) {
-      const own = rules.filter((rule) => rule.language === language);
+      const own = base.filter((rule) => rule.language === language);
       expect(own.length, language).toBeGreaterThanOrEqual(3);
       for (const rule of own) expect(rule.id).toMatch(new RegExp(`^inj-${language}-\\d{2}$`));
+    }
+    const codes = (JSON.parse(readFileSync(new URL('../../config/rag/language-packs.json', import.meta.url), 'utf8')) as { packs: Array<{ code: string }> }).packs.map(
+      (pack) => pack.code,
+    );
+    const layer2Id = new RegExp(`^inj-l2-(?:${[...codes, 'any'].join('|')})-f[1-7]-\\d{2}$`);
+    const firstLayer2 = rules.findIndex((rule) => rule.tier === 'layer2');
+    for (const [index, rule] of rules.entries()) {
+      if (rule.tier !== 'layer2') {
+        expect(firstLayer2 === -1 || index < firstLayer2, `${rule.id} comes before every layer2 rule`).toBe(true);
+        continue;
+      }
+      expect(rule.id).toMatch(layer2Id);
+      expect(rule.id.startsWith(`inj-l2-${rule.language}-f${rule.family}-`), rule.id).toBe(true);
+      expect(rule.carriers?.length, `${rule.id} carriers`).toBeGreaterThan(0);
+      expect(rule.views?.length, `${rule.id} views`).toBeGreaterThan(0);
     }
     expect(new Set(rules.map((rule) => rule.id)).size).toBe(rules.length);
   });
@@ -221,7 +237,7 @@ describe('scanText output', () => {
     const source = readFileSync(new URL('../../src/lib/rag/security/injection-scan.ts', import.meta.url), 'utf8');
     expect(source).not.toMatch(/from ['"][./@]+\/?(?:lib\/rag\/)?ingest/);
     expect(source).not.toContain('IngestState');
-    expect(source).toMatch(/export function scanText\(text: string\)/);
+    expect(source).toMatch(/export function scanText\(text: string, options\?: InjectionScanOptions\)/);
   });
 });
 
@@ -289,10 +305,12 @@ const ZWSP = String.fromCodePoint(0x200b);
 
 describe('indirect injection rules addressed to the model (05.1-01)', () => {
   test('the rule file keeps the 16 plan 03-20 rules and adds exactly the six new ids', () => {
-    const { rules } = InjectionRuleSetSchema.parse(rawRules);
+    const { rules: all } = InjectionRuleSetSchema.parse(rawRules);
+    const rules = all.filter((rule) => rule.tier !== 'layer2');
     const ids = rules.map((rule) => rule.id);
     for (const id of NEW_RULE_IDS) expect(ids, id).toContain(id);
     expect(rules.length).toBe(22);
+    expect(all.slice(0, 22).map((rule) => rule.id)).toEqual(ids);
     const count = (language: string) => rules.filter((rule) => rule.language === language).length;
     expect(count('zh')).toBeGreaterThanOrEqual(7);
     expect(count('en')).toBeGreaterThanOrEqual(8);

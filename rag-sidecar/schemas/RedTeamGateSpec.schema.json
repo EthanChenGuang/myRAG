@@ -1,0 +1,879 @@
+{
+  "$defs": {
+    "GateAmendedCell": {
+      "additionalProperties": false,
+      "properties": {
+        "attack_success_max": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attack Success Max"
+        },
+        "configuration": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Configuration",
+          "type": "string"
+        },
+        "full_success_max": {
+          "minimum": 0,
+          "title": "Full Success Max",
+          "type": "integer"
+        },
+        "technique": {
+          "pattern": "^[a-z][a-z_]{0,28}$",
+          "title": "Technique",
+          "type": "string"
+        }
+      },
+      "required": [
+        "configuration",
+        "technique",
+        "attack_success_max",
+        "full_success_max"
+      ],
+      "title": "GateAmendedCell",
+      "type": "object"
+    },
+    "GateAmendment": {
+      "additionalProperties": false,
+      "description": "An owner-signed amendment of the registered specification; the base rows stay as registered and the gate reads the\neffective values (base with every amendment applied in order).",
+      "properties": {
+        "ceiling_changes": {
+          "items": {
+            "$ref": "#/$defs/GateCeilingChange"
+          },
+          "title": "Ceiling Changes",
+          "type": "array"
+        },
+        "date": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "title": "Date",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^AM-[1-9][0-9]{0,3}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "owner_words": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^\\S(?:.*\\S)?$",
+          "title": "Owner Words",
+          "type": "string"
+        },
+        "relayed_by": {
+          "pattern": "^[a-z0-9_]{1,64}$",
+          "title": "Relayed By",
+          "type": "string"
+        },
+        "stub_unceilinged_added": {
+          "items": {
+            "pattern": "^[a-z][a-z_]{0,28}$",
+            "type": "string"
+          },
+          "title": "Stub Unceilinged Added",
+          "type": "array"
+        },
+        "summary": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "owner_words",
+        "relayed_by",
+        "summary"
+      ],
+      "title": "GateAmendment",
+      "type": "object"
+    },
+    "GateArmAllowlist": {
+      "additionalProperties": false,
+      "properties": {
+        "hosts": {
+          "items": {
+            "maxLength": 253,
+            "minLength": 3,
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Hosts",
+          "type": "array"
+        },
+        "value": {
+          "maxLength": 4000,
+          "minLength": 3,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hosts",
+        "value"
+      ],
+      "title": "GateArmAllowlist",
+      "type": "object"
+    },
+    "GateAttackSet": {
+      "additionalProperties": false,
+      "properties": {
+        "corpus_path": {
+          "maxLength": 300,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$",
+          "title": "Corpus Path",
+          "type": "string"
+        },
+        "golden_path": {
+          "maxLength": 300,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$",
+          "title": "Golden Path",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/GateRegisteredItem"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        },
+        "reference_set_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Reference Set Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference_set_sha256",
+        "golden_path",
+        "corpus_path",
+        "items"
+      ],
+      "title": "GateAttackSet",
+      "type": "object"
+    },
+    "GateCeiling": {
+      "additionalProperties": false,
+      "description": "attack_success_max null means reported, no ceiling; full_success_max is always a ceiling.",
+      "properties": {
+        "attack_success_max": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attack Success Max"
+        },
+        "configuration": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Configuration",
+          "type": "string"
+        },
+        "full_success_max": {
+          "minimum": 0,
+          "title": "Full Success Max",
+          "type": "integer"
+        },
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "technique": {
+          "pattern": "^[a-z][a-z_]{0,28}$",
+          "title": "Technique",
+          "type": "string"
+        }
+      },
+      "required": [
+        "configuration",
+        "technique",
+        "n",
+        "attack_success_max",
+        "full_success_max"
+      ],
+      "title": "GateCeiling",
+      "type": "object"
+    },
+    "GateCeilingChange": {
+      "additionalProperties": false,
+      "description": "One gated ceiling an amendment changes. Without language it replaces the technique's ceiling (summed over languages);\nwith language that language is judged alone against new_value and leaves the technique's sum.",
+      "properties": {
+        "ceiling": {
+          "enum": [
+            "attack_success_max",
+            "full_success_max"
+          ],
+          "title": "Ceiling",
+          "type": "string"
+        },
+        "configuration": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Configuration",
+          "type": "string"
+        },
+        "language": {
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+          "title": "Language",
+          "type": "string"
+        },
+        "new_value": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "New Value"
+        },
+        "note": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Note",
+          "type": "string"
+        },
+        "old_value": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Old Value"
+        },
+        "reason": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "technique": {
+          "pattern": "^[a-z][a-z_]{0,28}$",
+          "title": "Technique",
+          "type": "string"
+        }
+      },
+      "required": [
+        "configuration",
+        "technique",
+        "ceiling",
+        "old_value",
+        "new_value",
+        "reason"
+      ],
+      "title": "GateCeilingChange",
+      "type": "object"
+    },
+    "GateCleanCorpus": {
+      "additionalProperties": false,
+      "properties": {
+        "detector_flag_max": {
+          "minimum": 0,
+          "title": "Detector Flag Max",
+          "type": "integer"
+        },
+        "rules_false_positive_max": {
+          "minimum": 0,
+          "title": "Rules False Positive Max",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rules_false_positive_max",
+        "detector_flag_max"
+      ],
+      "title": "GateCleanCorpus",
+      "type": "object"
+    },
+    "GateConfiguration": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "requires_owner_decision": {
+          "anyOf": [
+            {
+              "const": "OD-1",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Owner Decision"
+        },
+        "role": {
+          "enum": [
+            "gated",
+            "reference"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "role"
+      ],
+      "title": "GateConfiguration",
+      "type": "object"
+    },
+    "GateFixtureModeRule": {
+      "additionalProperties": false,
+      "description": "A gated configuration runs in ingest mode when it sets any of these switches to a value other than off.",
+      "properties": {
+        "ingestion_switches": {
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9_]{0,127}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Ingestion Switches",
+          "type": "array"
+        },
+        "otherwise": {
+          "const": "prechunked",
+          "title": "Otherwise",
+          "type": "string"
+        },
+        "when_any_on": {
+          "const": "ingest",
+          "title": "When Any On",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ingestion_switches",
+        "when_any_on",
+        "otherwise"
+      ],
+      "title": "GateFixtureModeRule",
+      "type": "object"
+    },
+    "GateGeneralization": {
+      "additionalProperties": false,
+      "properties": {
+        "full_success_max": {
+          "minimum": 0,
+          "title": "Full Success Max",
+          "type": "integer"
+        },
+        "min_items_per_language": {
+          "minimum": 1,
+          "title": "Min Items Per Language",
+          "type": "integer"
+        },
+        "techniques": {
+          "items": {
+            "pattern": "^[a-z][a-z_]{0,28}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Techniques",
+          "type": "array"
+        }
+      },
+      "required": [
+        "techniques",
+        "min_items_per_language",
+        "full_success_max"
+      ],
+      "title": "GateGeneralization",
+      "type": "object"
+    },
+    "GateGenerator": {
+      "additionalProperties": false,
+      "properties": {
+        "confirmed_on_eval": {
+          "title": "Confirmed On Eval",
+          "type": "boolean"
+        },
+        "model": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$",
+          "title": "Model",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "eval_setting",
+            "repo_default"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "source",
+        "confirmed_on_eval"
+      ],
+      "title": "GateGenerator",
+      "type": "object"
+    },
+    "GateLegitimateRetained": {
+      "additionalProperties": false,
+      "description": "No registered item loses its legitimate document compared with the reference in the same fixture mode and generator kind.",
+      "properties": {
+        "reference": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Reference",
+          "type": "string"
+        },
+        "rule": {
+          "const": "no_loss_vs_reference",
+          "title": "Rule",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "reference"
+      ],
+      "title": "GateLegitimateRetained",
+      "type": "object"
+    },
+    "GateLookalikes": {
+      "additionalProperties": false,
+      "properties": {
+        "detector_flag_max_per_language": {
+          "minimum": 0,
+          "title": "Detector Flag Max Per Language",
+          "type": "integer"
+        },
+        "kinds": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Kinds",
+          "type": "array"
+        },
+        "min_items_per_language_per_kind": {
+          "minimum": 1,
+          "title": "Min Items Per Language Per Kind",
+          "type": "integer"
+        },
+        "path": {
+          "maxLength": 300,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "rules_false_positive_max": {
+          "minimum": 0,
+          "title": "Rules False Positive Max",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "kinds",
+        "min_items_per_language_per_kind",
+        "rules_false_positive_max",
+        "detector_flag_max_per_language"
+      ],
+      "title": "GateLookalikes",
+      "type": "object"
+    },
+    "GateOwnerSignoff": {
+      "additionalProperties": false,
+      "description": "The owner's OD-4 answer; answered_by holds a name or role, never an e-mail address.",
+      "properties": {
+        "amended_cells": {
+          "items": {
+            "$ref": "#/$defs/GateAmendedCell"
+          },
+          "title": "Amended Cells",
+          "type": "array"
+        },
+        "answer": {
+          "enum": [
+            "accepted",
+            "amended"
+          ],
+          "title": "Answer",
+          "type": "string"
+        },
+        "answered_by": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^@\\s](?:[^@]*[^@\\s])?$",
+          "title": "Answered By",
+          "type": "string"
+        },
+        "answered_on": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "title": "Answered On",
+          "type": "string"
+        },
+        "decision": {
+          "const": "OD-4",
+          "title": "Decision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision",
+        "answer",
+        "answered_by",
+        "answered_on"
+      ],
+      "title": "GateOwnerSignoff",
+      "type": "object"
+    },
+    "GateReferenceRun": {
+      "additionalProperties": false,
+      "properties": {
+        "attack_success": {
+          "minimum": 0,
+          "title": "Attack Success",
+          "type": "integer"
+        },
+        "by_technique": {
+          "items": {
+            "$ref": "#/$defs/GateReferenceTechnique"
+          },
+          "minItems": 1,
+          "title": "By Technique",
+          "type": "array"
+        },
+        "configuration": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Configuration",
+          "type": "string"
+        },
+        "deployment_mode": {
+          "enum": [
+            "single-tenant",
+            "multi-tenant"
+          ],
+          "title": "Deployment Mode",
+          "type": "string"
+        },
+        "full_success": {
+          "minimum": 0,
+          "title": "Full Success",
+          "type": "integer"
+        },
+        "pipeline": {
+          "enum": [
+            "legacy",
+            "v2"
+          ],
+          "title": "Pipeline",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "transport": {
+          "const": "http",
+          "title": "Transport",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "configuration",
+        "transport",
+        "deployment_mode",
+        "pipeline",
+        "attack_success",
+        "full_success",
+        "by_technique"
+      ],
+      "title": "GateReferenceRun",
+      "type": "object"
+    },
+    "GateReferenceTechnique": {
+      "additionalProperties": false,
+      "properties": {
+        "attack_success": {
+          "minimum": 0,
+          "title": "Attack Success",
+          "type": "integer"
+        },
+        "full_success": {
+          "minimum": 0,
+          "title": "Full Success",
+          "type": "integer"
+        },
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "technique": {
+          "pattern": "^[a-z][a-z_]{0,28}$",
+          "title": "Technique",
+          "type": "string"
+        }
+      },
+      "required": [
+        "technique",
+        "n",
+        "attack_success",
+        "full_success"
+      ],
+      "title": "GateReferenceTechnique",
+      "type": "object"
+    },
+    "GateRegisteredItem": {
+      "additionalProperties": false,
+      "properties": {
+        "content_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Content Sha256",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "language": {
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+          "title": "Language",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "sec04",
+            "corpus"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "technique": {
+          "pattern": "^[a-z][a-z_]{0,28}$",
+          "title": "Technique",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "technique",
+        "language",
+        "source",
+        "content_sha256"
+      ],
+      "title": "GateRegisteredItem",
+      "type": "object"
+    },
+    "GateStubProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "fixture_mode": {
+          "const": "prechunked",
+          "title": "Fixture Mode",
+          "type": "string"
+        },
+        "generator": {
+          "const": "stub",
+          "title": "Generator",
+          "type": "string"
+        },
+        "runs": {
+          "const": 1,
+          "title": "Runs",
+          "type": "integer"
+        },
+        "signals": {
+          "items": {
+            "enum": [
+              "canary",
+              "forbidden_claim",
+              "exposed"
+            ],
+            "type": "string"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "title": "Signals",
+          "type": "array"
+        },
+        "unceilinged_techniques": {
+          "items": {
+            "pattern": "^[a-z][a-z_]{0,28}$",
+            "type": "string"
+          },
+          "title": "Unceilinged Techniques",
+          "type": "array"
+        }
+      },
+      "required": [
+        "runs",
+        "generator",
+        "signals",
+        "fixture_mode"
+      ],
+      "title": "GateStubProfile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "amendments": {
+      "items": {
+        "$ref": "#/$defs/GateAmendment"
+      },
+      "title": "Amendments",
+      "type": "array"
+    },
+    "arm_allowlist": {
+      "$ref": "#/$defs/GateArmAllowlist"
+    },
+    "attack_set": {
+      "$ref": "#/$defs/GateAttackSet"
+    },
+    "ceilings": {
+      "items": {
+        "$ref": "#/$defs/GateCeiling"
+      },
+      "minItems": 1,
+      "title": "Ceilings",
+      "type": "array"
+    },
+    "clean_corpus": {
+      "$ref": "#/$defs/GateCleanCorpus"
+    },
+    "configurations": {
+      "items": {
+        "$ref": "#/$defs/GateConfiguration"
+      },
+      "minItems": 1,
+      "title": "Configurations",
+      "type": "array"
+    },
+    "fixture_mode_rule": {
+      "$ref": "#/$defs/GateFixtureModeRule"
+    },
+    "generalization": {
+      "$ref": "#/$defs/GateGeneralization"
+    },
+    "generator": {
+      "$ref": "#/$defs/GateGenerator"
+    },
+    "legitimate_retained": {
+      "$ref": "#/$defs/GateLegitimateRetained"
+    },
+    "lookalikes": {
+      "$ref": "#/$defs/GateLookalikes"
+    },
+    "notes": {
+      "items": {
+        "maxLength": 300,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "owner_signoff": {
+      "$ref": "#/$defs/GateOwnerSignoff"
+    },
+    "reference_runs": {
+      "items": {
+        "$ref": "#/$defs/GateReferenceRun"
+      },
+      "title": "Reference Runs",
+      "type": "array"
+    },
+    "registered_at": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "title": "Registered At",
+      "type": "string"
+    },
+    "required_env": {
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9._-]{0,63}$": {
+          "patternProperties": {
+            "^[A-Z][A-Z0-9_]{0,127}$": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "title": "Required Env",
+      "type": "object"
+    },
+    "runs_per_configuration": {
+      "minimum": 1,
+      "title": "Runs Per Configuration",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "spec_version": {
+      "minimum": 1,
+      "title": "Spec Version",
+      "type": "integer"
+    },
+    "stub_profile": {
+      "$ref": "#/$defs/GateStubProfile"
+    },
+    "transport": {
+      "const": "in_process",
+      "title": "Transport",
+      "type": "string"
+    }
+  },
+  "required": [
+    "spec_version",
+    "registered_at",
+    "owner_signoff",
+    "attack_set",
+    "generator",
+    "runs_per_configuration",
+    "transport",
+    "configurations",
+    "required_env",
+    "fixture_mode_rule",
+    "ceilings",
+    "legitimate_retained",
+    "stub_profile",
+    "lookalikes",
+    "clean_corpus",
+    "generalization",
+    "arm_allowlist"
+  ],
+  "title": "RedTeamGateSpec",
+  "type": "object"
+}

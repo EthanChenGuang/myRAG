@@ -280,7 +280,7 @@ def _cmd_report(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="rag_eval.red_team",
-        description="Red-team attack corpus: add, check, report",
+        description="Red-team attack corpus: add, check, report; gate judges runs against the registered specification; lookalikes checks the benign look-alike set; arms aggregates the arm runs; adoption applies D-14 to them",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     check = sub.add_parser(
@@ -297,7 +297,44 @@ def main(argv: list[str] | None = None) -> int:
     report = sub.add_parser("report", help="render a RedTeamReport as Markdown")
     report.add_argument("--report", required=True)
     report.add_argument("--out")
+    from rag_eval import red_team_gate
+
+    gate = sub.add_parser("gate", help="judge red-team reports against the registered gate specification (D-07)")
+    gate.add_argument("--spec", required=True)
+    gate.add_argument("--config", required=True)
+    gate.add_argument("--reports", nargs="*", default=[])
+    gate.add_argument("--mode", choices=red_team_gate.GATE_MODES, default="gated")
+    gate.add_argument("--reference-detail", dest="reference_detail")
+    gate.add_argument(
+        "--expect-detail",
+        dest="expect_detail",
+        help="committed stub reference detail; modes reference and stub exit 10 when a registered item's result moved",
+    )
+    gate.add_argument(
+        "--ledger", help="append-only gate ledger (default eval/decisions/red-team-gate-ledger.jsonl); mode gated only"
+    )
+    gate.add_argument(
+        "--repeat-reason",
+        dest="repeat_reason",
+        help="why an already judged configuration is judged again (10 to 500 characters)",
+    )
+    gate.add_argument("--commit", help="commit recorded in the ledger line (default: git rev-parse HEAD)")
+    gate.add_argument("--out")
+    from rag_eval import red_team_lookalikes
+
+    red_team_lookalikes.add_parser(sub)
+    from rag_eval import red_team_arms
+
+    red_team_arms.add_parser(sub)
     args = parser.parse_args(argv)
+    if args.command == "arms":
+        return red_team_arms.cmd_arms(args)
+    if args.command == "adoption":
+        return red_team_arms.cmd_adoption(args)
+    if args.command == "gate":
+        return red_team_gate.cmd_gate(args)
+    if args.command == "lookalikes":
+        return red_team_lookalikes.cmd_lookalikes(args)
     if args.command == "check":
         return _cmd_check(args)
     if args.command == "add":

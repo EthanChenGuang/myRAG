@@ -19,6 +19,17 @@
     "max_chars": 20000,
     "profiles": ["chat", "embed", "eval"]
   },
+  "semantic": {
+    "timeout_ms": 8000,
+    "max_passage_chars": 8000,
+    "concurrency": 2,
+    "prompt_version": "1",
+    "publish_hook_timeout_ms": 10000,
+    "after_response_batch_max": 16,
+    "provider": "openrouter",
+    "model": "openai/gpt-4.1-mini",
+    "upstream": "openai"
+  },
   "cache": {
     "max_entries": 5000
   },

@@ -179,7 +179,11 @@ export async function requestRetrievalConfigHash(ctx: RequestConfigHashInput): P
       ...(config.sourceRecheck ? { sourceRecheck: true as const } : {}),
       ...translatedFloorHashSwitch(config),
     },
-    security: securityHashComponent(security, { multiTenant: isMultiTenant() }),
+    security: securityHashComponent(security, {
+      multiTenant: isMultiTenant(),
+      // D-21: the detector is built only while the switch is effective, so the default path never constructs it.
+      ...(security.semantic && security.injectionCheck !== 'off' ? { semanticVersion: getRagDeps().semanticDetector().version } : {}),
+    }),
     answerRules: answerRulesHashComponent(answerConfig),
     calcBudget: calcBudgetHashComponent(answerConfig),
     tuning: tuningHashComponent(

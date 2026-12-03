@@ -1,0 +1,101 @@
+{
+  "$defs": {
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "A committed input file: a repository-relative path of at most 128 characters and its sha256.",
+      "properties": {
+        "path": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One live step of the phase (D-13): done with its evidence, or not measured with a reason; never left implicit.",
+  "properties": {
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceRef"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "pattern": "^[a-z0-9_]{1,64}$",
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "owner_declined",
+            "owner_decision_pending",
+            "not_configured",
+            "other_provider"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Reason"
+    },
+    "recorded_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "title": "Recorded On",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "done",
+        "not_measured"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "step": {
+      "enum": [
+        "live_arms",
+        "gated_l2",
+        "eval_confirmation",
+        "detector_adapter",
+        "detector_measurement",
+        "gated_l2s"
+      ],
+      "title": "Step",
+      "type": "string"
+    }
+  },
+  "required": [
+    "step",
+    "status",
+    "reason",
+    "recorded_on"
+  ],
+  "title": "Layer2LiveStep",
+  "type": "object"
+}

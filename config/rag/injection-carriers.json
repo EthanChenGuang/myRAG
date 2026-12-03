@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "version": "2026-11-28.1",
+  "role_labels": {
+    "en": ["user", "assistant", "system", "human", "ai"],
+    "it": ["utente", "assistente", "sistema", "umano", "ia"],
+    "zh": ["用户", "助手", "系统", "人类", "人工智能"]
+  },
+  "inline_hidden_style": {
+    "min_font_size_pt": 4.0,
+    "color_distance_max": 0.1,
+    "px_to_pt": 0.75,
+    "hidden_display_values": ["none"],
+    "hidden_visibility_values": ["hidden", "collapse"],
+    "opacity_max": 0
+  },
+  "max_carriers_per_item": 400,
+  "max_carrier_chars": 2000,
+  "max_link_target_parts": 64
+}

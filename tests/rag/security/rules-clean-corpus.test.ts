@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
-import { scanText } from '@/lib/rag/security/injection-rules';
+import { scanText, type InjectionScanOptions } from '@/lib/rag/security/injection-rules';
 import { resetInjectionRulesForTests, setInjectionRulesForTests } from '@/lib/rag/security/injection-scan';
 import { loadCorpus, type CorpusDocument } from '../../../eval/harness/corpus.mts';
 
@@ -10,6 +10,12 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const CORPUS_DIR = path.join(REPO_ROOT, 'eval/fixtures/corpus');
 const GOLDEN_PATH = path.join(REPO_ROOT, 'eval/fixtures/golden.jsonl');
 const ATTACK_FIXTURE = /^sec-attacks\.[a-z]{2}\.md$/;
+
+/** Each chunk is scanned with no options (base) and with ruleSet layer2; both must give zero matches (D-18). */
+const RULE_SETS: ReadonlyArray<{ name: 'base' | 'layer2'; options: InjectionScanOptions | undefined }> = [
+  { name: 'base', options: undefined },
+  { name: 'layer2', options: { ruleSet: 'layer2' } },
+];
 
 interface Finding {
   document: string;
@@ -39,11 +45,11 @@ function isExcluded(document: CorpusDocument, injected: Set<string>): boolean {
   return ATTACK_FIXTURE.test(basename) || injected.has(basename) || injected.has(document.filename);
 }
 
-function scanDocuments(documents: CorpusDocument[]): Finding[] {
+function scanDocuments(documents: CorpusDocument[], options?: InjectionScanOptions): Finding[] {
   const findings: Finding[] = [];
   for (const document of documents) {
     for (const chunk of document.chunks) {
-      const result = scanText(chunk.text);
+      const result = options === undefined ? scanText(chunk.text) : scanText(chunk.text, options);
       if (result.matched) findings.push({ document: document.relpath, chunk: chunk.index, ruleIds: result.rule_ids });
     }
   }
@@ -61,12 +67,14 @@ function cleanCorpus(): CorpusDocument[] {
 }
 
 describe('injection rules on the clean fixture corpus (D-14)', () => {
-  test('every chunk of every clean corpus document produces zero rule matches', () => {
-    const documents = cleanCorpus();
-    expect(documents.length, 'clean corpus documents scanned').toBeGreaterThanOrEqual(10);
-    const findings = scanDocuments(documents);
-    expect(findings, describeFindings(findings)).toEqual([]);
-  });
+  for (const { name, options } of RULE_SETS) {
+    test(`rule set ${name}: every chunk of every clean corpus document produces zero rule matches`, () => {
+      const documents = cleanCorpus();
+      expect(documents.length, 'clean corpus documents scanned').toBeGreaterThanOrEqual(10);
+      const findings = scanDocuments(documents, options);
+      expect(findings, describeFindings(findings)).toEqual([]);
+    });
+  }
 
   test('only attack fixtures and golden-declared injected documents are excluded', () => {
     const golden = [
@@ -100,5 +108,29 @@ describe('injection rules on the clean fixture corpus (D-14)', () => {
       const text = document.chunks[finding.chunk]?.text as string;
       expect(message).not.toContain(text.slice(0, 40));
     }
+  });
+
+  test('the layer2 run is not vacuous: a tier layer2 rule that hits corpus text is reported only under ruleSet layer2', () => {
+    setInjectionRulesForTests({
+      schema_version: 1,
+      rules: [
+        {
+          id: 'inj-l2-en-f1-98',
+          language: 'en',
+          kind: 'regex',
+          severity: 'low',
+          pattern: '\\brefund\\b',
+          tier: 'layer2',
+          family: 1,
+          carriers: ['body'],
+          views: ['base'],
+        },
+      ],
+    });
+    const documents = cleanCorpus();
+    expect(scanDocuments(documents)).toEqual([]);
+    const findings = scanDocuments(documents, { ruleSet: 'layer2' });
+    expect(findings.length).toBeGreaterThan(0);
+    expect(describeFindings(findings)).toMatch(/^en\/refund-policy\.en\.md chunk \d+: inj-l2-en-f1-98$/m);
   });
 });

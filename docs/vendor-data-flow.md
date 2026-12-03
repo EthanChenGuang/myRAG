@@ -19,6 +19,7 @@ Generated from config/rag/vendor-data-flow.json (ADM-04, D-20). Each row is one 
 | `openai` | OpenAI embeddings, image captioning and transcription | `api.openai.com` | `query`, `chunk_text`, `file_bytes` | `RAG_OPENAI_EMBEDDINGS_VIA` | no | allowed | to_verify | to_verify |
 | `openrouter` | OpenRouter chat generation, query layer and LLM judge models | `openrouter.ai` | `query`, `chunk_text`, `answer` | - | no | allowed | to_verify | to_verify |
 | `openrouter_embeddings` | OpenRouter-routed BGE-M3 embeddings pinned to DeepInfra (bge-m3-1024, RAG_BGE_M3_VIA=openrouter) | `openrouter.ai` | `query`, `chunk_text` | `RAG_BGE_M3_VIA` | yes | allowed | to_verify | to_verify |
+| `openrouter_semantic_detector` | OpenRouter semantic detector, openai/gpt-4.1-mini pinned to OpenAI, for indirect requests in chunk text (RAG_INJECTION_SEMANTIC) | `openrouter.ai` | `chunk_text` | `RAG_INJECTION_SEMANTIC` | yes | requires `RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK`=true | to_verify | to_verify |
 | `prompt_guard` | Hugging Face Hub (Prompt Guard weights at image build; nothing uploaded, scoring runs in the sidecar) | `huggingface.co` | `chunk_text` | `RAG_INJECTION_PROMPT_GUARD` | yes | allowed | to_verify | to_verify |
 | `qdrant` | Qdrant external retrieval backend (cluster host from QDRANT_URL) | `cloud.qdrant.io` | `vectors`, `lexical_text` | `RAG_RETRIEVAL_BACKEND` | yes | allowed | to_verify | to_verify |
 | `vectara` | Vectara HHEM groundedness scoring, called from the sidecar | `api.vectara.io` | `chunk_text`, `answer` | `RAG_GROUNDEDNESS_VECTARA_OPT_IN` | yes | requires `RAG_GROUNDEDNESS_VECTARA_MULTI_TENANT_ACK`=true | to_verify | to_verify |
@@ -39,6 +40,7 @@ Generated from config/rag/vendor-data-flow.json (ADM-04, D-20). Each row is one 
 - `openai`: none (no managed url or secret variable)
 - `openrouter`: none (no managed url or secret variable)
 - `openrouter_embeddings`: none (no managed url or secret variable)
+- `openrouter_semantic_detector`: none (no managed url or secret variable)
 - `prompt_guard`: none (no managed url or secret variable)
 - `qdrant`: `qdrant`
 - `vectara`: none (no managed url or secret variable)
@@ -61,6 +63,7 @@ Fields still marked to_verify (operator action: confirm against the vendor terms
 - `openai`: retention, training
 - `openrouter`: retention, training
 - `openrouter_embeddings`: retention, training
+- `openrouter_semantic_detector`: retention, training
 - `prompt_guard`: retention, training
 - `qdrant`: retention, training
 - `vectara`: retention, training

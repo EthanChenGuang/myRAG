@@ -338,7 +338,7 @@ function withDetectors<C extends ItemCandidate>(applied: InjectionApplied<C>, ru
 export async function runInjectionStage<C extends ItemCandidate>(input: InjectionStageInput<C>): Promise<InjectionStageRun<C>> {
   const { spec, items, mode } = input;
   const deps = getRagDeps();
-  const versions = injectionVersions(injectionDetectorsFor(input.profile, input.security));
+  const versions = injectionVersions(injectionDetectorsFor(input.profile, input.security), input.security.injectionRuleSet);
   // D-43/D-44: with RAG_SECURITY_EVENTS on, flagged items become events with their uploader; off, nothing below changes.
   const securityTenant = input.scope && securityEventsOn() ? scopeKey(input.scope) : null;
   const securityContext = securityTenant
@@ -359,7 +359,13 @@ export async function runInjectionStage<C extends ItemCandidate>(input: Injectio
     { ...spec, timeoutMs: spec.timeoutMs + INJECTION_STAGE_GUARD_MS },
     input.signal,
     async (stageSignal) => {
-      const verdicts = runInjectionCheck({ items, mode, ...(input.released ? { released: input.released } : {}) });
+      const verdicts = runInjectionCheck({
+        items,
+        mode,
+        ...(input.released ? { released: input.released } : {}),
+        ruleSet: input.security.injectionRuleSet,
+        profile: input.profile,
+      });
       const rulesApplied = apply(verdicts);
       held = rulesApplied;
       const detectors = await runInjectionDetectors({
@@ -373,6 +379,10 @@ export async function runInjectionStage<C extends ItemCandidate>(input: Injectio
         budgetMs: spec.timeoutMs,
         lakeraDetector: deps.lakeraDetector,
         promptGuardClassifier: deps.promptGuardClassifier,
+        semanticDetector: deps.semanticDetector,
+        verdictStore: deps.verdictStore,
+        semanticVerdictWriter: deps.semanticVerdictWriter,
+        semanticConfigured: deps.semanticProviderCall !== null,
       });
       const applied = withDetectors(detectors.verdicts === verdicts ? rulesApplied : apply(detectors.verdicts), detectors);
       held = applied;

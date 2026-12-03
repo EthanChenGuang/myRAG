@@ -1,0 +1,85 @@
+{
+  "additionalProperties": false,
+  "description": "One gated use of a configuration; a repeat names its reason (D-06, as TestSplitUse does).",
+  "properties": {
+    "commit": {
+      "pattern": "^[0-9a-f]{7,40}$",
+      "title": "Commit",
+      "type": "string"
+    },
+    "configuration": {
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+      "title": "Configuration",
+      "type": "string"
+    },
+    "outcome": {
+      "enum": [
+        "passed",
+        "ceiling_missed",
+        "set_mismatch",
+        "runs_mismatch",
+        "not_measured"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 10,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "repeat": {
+      "title": "Repeat",
+      "type": "boolean"
+    },
+    "run_config_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Run Config Sha256",
+      "type": "string"
+    },
+    "run_ids": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+        "type": "string"
+      },
+      "title": "Run Ids",
+      "type": "array"
+    },
+    "spec_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Spec Sha256",
+      "type": "string"
+    },
+    "spec_version": {
+      "minimum": 1,
+      "title": "Spec Version",
+      "type": "integer"
+    },
+    "used_at": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?)?$",
+      "title": "Used At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "spec_version",
+    "spec_sha256",
+    "configuration",
+    "run_config_sha256",
+    "commit",
+    "used_at",
+    "outcome",
+    "repeat"
+  ],
+  "title": "RedTeamGateLedgerLine",
+  "type": "object"
+}

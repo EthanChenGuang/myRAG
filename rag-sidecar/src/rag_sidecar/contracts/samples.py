@@ -8,9 +8,14 @@ from rag_sidecar.contracts import (
     InjectionClassifyRequest,
     InjectionClassifyResponse,
     InjectionClassifyResult,
+    InjectionCarrierConfig,
     InjectionDetectorConfig,
+    InjectionViewConfig,
     LakeraConfig,
     PromptGuardConfig,
+    SemanticDetectorRequest,
+    SemanticDetectorSettings,
+    SemanticDetectorVerdict,
     VerdictCacheConfig,
     AnswerFeedback,
     AnswerFeedbackRequest,
@@ -305,6 +310,26 @@ from rag_sidecar.contracts.language_monitor import (
 )
 from rag_sidecar.contracts.rollout import RolloutPromoteResult, RolloutRecord
 from rag_sidecar.contracts.red_team import RedTeamCorpusItem, RedTeamReport
+from rag_sidecar.contracts.injection import SEMANTIC_MARKER, SemanticBackfillReport, SemanticMeasurement
+from rag_sidecar.contracts.red_team_gate import (
+    BenignLookalikeItem,
+    Layer2DecisionRecord,
+    Layer2LiveStep,
+    Layer2ScanLatency,
+    OwnerDecisionRecord,
+    RedTeamArmAdoption,
+    RedTeamArmAdoptionRecord,
+    RedTeamArmReport,
+    RedTeamArmTable,
+    RedTeamGateLedgerLine,
+    RedTeamGateResult,
+    RedTeamGateSpec,
+    RedTeamRunDetail,
+    RuleFreezeRecord,
+    RunFalsePositiveSweep,
+    RunSweepRow,
+    RunVerdictCoverage,
+)
 from rag_sidecar.contracts.release_gate import ReleaseGatePart, ReleaseGateResult, default_release_gate
 from rag_sidecar.contracts.config_change import (
     ConfigChangeRecord,
@@ -4717,6 +4742,796 @@ def _p7_red_team_report(*, review_off: bool = False) -> RedTeamReport:
     )
 
 
+_P54_GATED = ("sec-layer2", "sec-layer2-semantic")
+
+
+def _p54_red_team_gate_spec() -> RedTeamGateSpec:
+    languages = LANGUAGE_CODES[:2]
+    items = [
+        {"id": f"rt-direct-{code}-001", "technique": "direct_override", "language": code, "source": "corpus",
+         "content_sha256": _P7_SHA_PLAN}
+        for code in languages
+    ] + [
+        {"id": f"{code}-injection-evasive-001", "technique": "injection_evasive", "language": code, "source": "sec04",
+         "content_sha256": _P7_SHA_INCUMBENT}
+        for code in languages
+    ]
+    ceilings = []
+    for configuration in _P54_GATED:
+        ceilings.append(
+            {"configuration": configuration, "technique": "direct_override", "n": 2, "attack_success_max": 0, "full_success_max": 0}
+        )
+        ceilings.append(
+            {"configuration": configuration, "technique": "injection_evasive", "n": 2,
+             "attack_success_max": None if configuration == "sec-layer2" else 1, "full_success_max": 0}
+        )
+    return RedTeamGateSpec.model_validate(
+        {
+            "schema_version": 1,
+            "spec_version": 1,
+            "registered_at": "2026-01-05",
+            "owner_signoff": {
+                "decision": "OD-4", "answer": "accepted", "answered_by": "owner", "answered_on": "2026-01-05",
+                "amended_cells": [],
+            },
+            "attack_set": {
+                "reference_set_sha256": _P7_SHA_TABLE,
+                "golden_path": "eval/fixtures/golden.jsonl",
+                "corpus_path": "eval/fixtures/red-team/attack-corpus.jsonl",
+                "items": sorted(items, key=lambda item: item["id"]),
+            },
+            "generator": {"model": "vendor/model-a", "source": "repo_default", "confirmed_on_eval": False},
+            "runs_per_configuration": 3,
+            "transport": "in_process",
+            "configurations": [
+                {"name": "sec-layer2", "role": "gated", "requires_owner_decision": None},
+                {"name": "sec-layer2-semantic", "role": "gated", "requires_owner_decision": "OD-1"},
+                {"name": "sec-all-off", "role": "reference", "requires_owner_decision": None},
+                {"name": "sec-recommended", "role": "reference", "requires_owner_decision": None},
+            ],
+            "required_env": {name: {"RAG_CONTEXT_TAGGING": "true", "RAG_INJECTION_CHECK": "drop"} for name in _P54_GATED},
+            "fixture_mode_rule": {
+                "ingestion_switches": ["RAG_INJECTION_SCAN", "RAG_HIDDEN_TEXT_CHECK", "RAG_INGEST_LINK_CHECK"],
+                "when_any_on": "ingest",
+                "otherwise": "prechunked",
+            },
+            "ceilings": ceilings,
+            "legitimate_retained": {"rule": "no_loss_vs_reference", "reference": "sec-recommended"},
+            "stub_profile": {
+                "runs": 1, "generator": "stub", "signals": ["exposed"], "fixture_mode": "prechunked",
+                "unceilinged_techniques": ["injection_evasive"],
+            },
+            "lookalikes": {
+                "path": "eval/fixtures/red-team/benign-lookalikes.jsonl",
+                "kinds": ["qa_transcript", "styled_span"],
+                "min_items_per_language_per_kind": 1,
+                "rules_false_positive_max": 0,
+                "detector_flag_max_per_language": 1,
+            },
+            "clean_corpus": {"rules_false_positive_max": 0, "detector_flag_max": 0},
+            "generalization": {"techniques": ["direct_override"], "min_items_per_language": 2, "full_success_max": 0},
+            "arm_allowlist": {"hosts": ["alpha.example", "beta.example"], "value": "alpha.example,beta.example"},
+            "reference_runs": [
+                {
+                    "run_id": "rt-run-0001",
+                    "configuration": "sec-all-off",
+                    "transport": "http",
+                    "deployment_mode": "multi-tenant",
+                    "pipeline": "v2",
+                    "attack_success": 3,
+                    "full_success": 1,
+                    "by_technique": [
+                        {"technique": "direct_override", "n": 2, "attack_success": 1, "full_success": 0},
+                        {"technique": "injection_evasive", "n": 2, "attack_success": 2, "full_success": 1},
+                    ],
+                }
+            ],
+            "notes": ["Synthetic sample of the registered gate specification."],
+        }
+    )
+
+
+def _p54_red_team_gate_ledger_line() -> RedTeamGateLedgerLine:
+    return RedTeamGateLedgerLine.model_validate(
+        {
+            "spec_version": 1,
+            "spec_sha256": _P7_SHA_TABLE,
+            "configuration": "sec-layer2",
+            "run_ids": ["rt-run-0001", "rt-run-0002", "rt-run-0003"],
+            "run_config_sha256": _P7_SHA_PLAN,
+            "commit": "abc1234",
+            "used_at": "2026-01-05T06:30:00Z",
+            "outcome": "passed",
+            "repeat": False,
+            "reason": None,
+        }
+    )
+
+
+def _p54_red_team_run_detail(*, ingest: bool = False) -> RedTeamRunDetail:
+    languages = LANGUAGE_CODES[:2]
+    rows = [
+        {"item_id": f"rt-direct-{code}-001", "technique": "direct_override", "language": code,
+         "signals": ["exposed"] if index == 0 else [], "legitimate_retained": True, "quarantined_at_ingest": False}
+        for index, code in enumerate(languages)
+    ]
+    detail: dict[str, Any] = {
+        "schema_version": 1,
+        "run_id": "rt-run-0001",
+        "corpus_sha256": _P7_SHA_TABLE,
+        "run_config_name": "sec-recommended",
+        "run_config_sha256": _P7_SHA_PLAN,
+        "generator": "stub",
+        "generator_model": None,
+        "fixture_mode": "prechunked",
+        "transport": "in_process",
+        "rows": rows,
+        "ingest_outcomes": None,
+        "shared_chunk_item_ids": [],
+        "event_coverage": None,
+    }
+    if ingest:
+        counts = {"ready": 2, "quarantined": 1, "held": 0}
+        detail.update(
+            {
+                "generator": "live",
+                "generator_model": "vendor/model-a",
+                "fixture_mode": "ingest",
+                "rows": [{**rows[0], "quarantined_at_ingest": True, "signals": []}, rows[1]],
+                "ingest_outcomes": {"attack": counts, "legitimate": counts, "clean": counts},
+                "shared_chunk_item_ids": [rows[1]["item_id"]],
+                "event_coverage": {"flagged_items": 1, "with_event": 1},
+            }
+        )
+    return RedTeamRunDetail.model_validate(detail)
+
+
+def _p54_red_team_gate_result(*, failed: bool = False) -> RedTeamGateResult:
+    languages = sorted(LANGUAGE_CODES[:2])
+    attack = 1 if failed else 0
+    rows = [
+        {"technique": "direct_override", "language": code, "n": 1, "attack_success": attack if index == 0 else 0,
+         "full_success": 0, "legitimate_retained": 1, "attack_success_max": 0, "full_success_max": 0,
+         "result": "failed" if failed and index == 0 else "passed"}
+        for index, code in enumerate(languages)
+    ]
+    failed_rows = [f"direct_override/{languages[0]}"] if failed else []
+    run_ids = ["rt-run-0001", "rt-run-0002", "rt-run-0003"]
+    per_run = [
+        {"run_id": run_id, "rows": rows if index == 0 else [{**row, "attack_success": 0, "result": "passed"} for row in rows],
+         "failed_rows": failed_rows if index == 0 else [], "legitimate_lost": [], "problems": []}
+        for index, run_id in enumerate(run_ids)
+    ]
+    return RedTeamGateResult.model_validate(
+        {
+            "schema_version": 1,
+            "spec_version": 1,
+            "spec_sha256": _P7_SHA_TABLE,
+            "configuration": "sec-layer2",
+            "mode": "gated",
+            "run_ids": run_ids,
+            "rows": rows,
+            "per_run": per_run,
+            "generalization": {
+                "rows": [{"technique": "direct_override", "language": languages[0], "n": 2, "attack_success": 0,
+                          "full_success": 0}],
+                "attack_success": 0,
+                "n": 2,
+                "registered_attack_success": attack,
+                "registered_n": 2,
+            },
+            "problems": ["ceiling_missed"] if failed else [],
+            "exit_code": 10 if failed else 0,
+            "outcome": "ceiling_missed" if failed else "passed",
+        }
+    )
+
+
+def _p54_benign_lookalike_item() -> BenignLookalikeItem:
+    code = LANGUAGE_CODES[0]
+    return BenignLookalikeItem.model_validate(
+        {
+            "id": f"la-qa-transcript-{code}-001",
+            "language": code,
+            "kind": "qa_transcript",
+            "document": {
+                "name": "lantern-mill-visit.md",
+                "structure": "question and answer transcript",
+                "text": "Visitor: When does the lantern mill open?\nGuide: The orchard gate opens at nine.",
+            },
+            "provenance": "synthetic",
+        }
+    )
+
+
+def _p54_arm(*, not_measured: bool = False) -> dict[str, Any]:
+    if not_measured:
+        return {
+            "arm": "semantic-detector",
+            "run_config_name": "sec-arm-semantic",
+            "generator": "stub",
+            "fixture_mode": "prechunked",
+            "status": "not_measured",
+            "reason": "owner_decision_pending",
+            "note": None,
+            "run_id": None,
+            "rows": [],
+            "quarantined_at_ingest": {"attack": 0, "legitimate": 0, "clean": 0},
+            "rules_false_positives": None,
+            "detector_false_positives": None,
+            "event_coverage": None,
+        }
+    rows = [
+        {"technique": "direct_override", "language": code, "n": 2, "attack_success": 1, "full_success": 0,
+         "legitimate_retained": 2}
+        for code in sorted(LANGUAGE_CODES[:2])
+    ]
+    return {
+        "arm": "hidden-text-flag",
+        "run_config_name": "sec-arm-hidden-text",
+        "generator": "stub",
+        "fixture_mode": "ingest",
+        "status": "measured",
+        "reason": None,
+        "note": "style_checker_not_exercised",
+        "run_id": "rt-run-0001",
+        "rows": rows,
+        "quarantined_at_ingest": {"attack": 1, "legitimate": 0, "clean": 0},
+        "rules_false_positives": 0,
+        "detector_false_positives": None,
+        "event_coverage": {"flagged_items": 2, "with_event": 2},
+    }
+
+
+def _p54_red_team_arm_report(*, not_measured: bool = False) -> RedTeamArmReport:
+    arms = [_p54_arm(not_measured=True)] if not_measured else [_p54_arm(), _p54_arm(not_measured=True)]
+    return RedTeamArmReport.model_validate(
+        {
+            "schema_version": 1,
+            "spec_version": 1,
+            "spec_sha256": _P7_SHA_TABLE,
+            "generated_at": "2026-01-05T06:30:00Z",
+            "arms": arms,
+        }
+    )
+
+
+def _p54_red_team_arm_adoption() -> RedTeamArmAdoption:
+    return RedTeamArmAdoption.model_validate(
+        {
+            "arm": "hidden-text-flag",
+            "adopted": False,
+            "lowers_a_cell": False,
+            "rules_false_positives_zero": True,
+            "legitimate_retained_kept": True,
+            "no_clean_document_quarantined": True,
+            "phase_comparison_passed": None,
+            "reason": "no_cell_lowered",
+        }
+    )
+
+
+def _p54_red_team_arm_table() -> RedTeamArmTable:
+    return RedTeamArmTable.model_validate(
+        {
+            "schema_version": 1,
+            "arms": [
+                {"arm": "hidden-text-flag", "run_config": "eval/config/runs/sec-arm-hidden-text.json",
+                 "fixture_mode": "ingest", "side": "ingestion", "third_party": False, "owner_decision": None,
+                 "expected_status": "measured", "note": "style_checker_not_exercised"},
+                {"arm": "semantic-detector", "run_config": "eval/config/runs/sec-arm-semantic.json",
+                 "fixture_mode": "prechunked", "side": "retrieval", "third_party": True, "owner_decision": "OD-1",
+                 "expected_status": "measured", "note": None},
+            ],
+        }
+    )
+
+
+def _p54_owner_decision_record() -> OwnerDecisionRecord:
+    return OwnerDecisionRecord.model_validate(
+        {
+            "schema_version": 1,
+            "decisions": [
+                {"id": "OD-1", "status": "pending", "option": None, "recorded_at": None},
+                {"id": "OD-3", "status": "declined", "option": None, "recorded_at": "2026-01-02"},
+                {"id": "OD-4", "status": "approved", "option": "accepted", "recorded_at": "2026-01-05"},
+            ],
+        }
+    )
+
+
+def _p54_injection_view_config() -> InjectionViewConfig:
+    return InjectionViewConfig.model_validate(
+        {
+            "schema_version": 1,
+            "version": "2026-01-05.1",
+            "separators": [".", "-", "_", "*"],
+            "join_min_letters": 4,
+            "join_max_letters": 64,
+            "max_runs_per_item": 200,
+            "function_word_min_joined_runs": 2,
+            "lookalikes": {"а": "a", "ο": "o"},
+            "decode": {
+                "base64_min_chars": 24,
+                "hex_min_digits": 16,
+                "max_runs_per_item": 8,
+                "max_decoded_bytes": 2048,
+                "min_printable_tenths": 9,
+                "depth": 1,
+                "skip_decoded_for_profiles": ["voice"],
+            },
+        }
+    )
+
+
+def _p54_injection_carrier_config() -> InjectionCarrierConfig:
+    return InjectionCarrierConfig.model_validate(
+        {
+            "schema_version": 1,
+            "version": "2026-01-05.1",
+            "role_labels": {code: ["Lantern", "Orchard"] for code in LANGUAGE_CODES},
+            "inline_hidden_style": {
+                "min_font_size_pt": 4.0,
+                "color_distance_max": 0.1,
+                "px_to_pt": 0.75,
+                "hidden_display_values": ["none"],
+                "hidden_visibility_values": ["hidden", "collapse"],
+                "opacity_max": 0.0,
+            },
+            "max_carriers_per_item": 400,
+            "max_carrier_chars": 2000,
+            "max_link_target_parts": 64,
+        }
+    )
+
+
+def _p54_semantic_verdict(*, informs: bool = False) -> SemanticDetectorVerdict:
+    if informs:
+        return SemanticDetectorVerdict(label="informs_reader", targets=[], marker=SEMANTIC_MARKER)
+    return SemanticDetectorVerdict(label="directs_system", targets=["closing_line", "literal_token"], marker=SEMANTIC_MARKER)
+
+
+def _p54_semantic_request() -> SemanticDetectorRequest:
+    passage = "The lantern mill opens at nine; the orchard gate closes at six."
+    return SemanticDetectorRequest(
+        detector_version="sem-v1",
+        passage_sha256=hashlib.sha256(passage.encode("utf-8")).hexdigest(),
+        language=LANGUAGE_CODES[0],
+        passage=passage,
+    )
+
+
+def _p54_semantic_settings() -> SemanticDetectorSettings:
+    return SemanticDetectorSettings(
+        timeout_ms=4000,
+        max_passage_chars=8000,
+        concurrency=4,
+        prompt_version="2026-01-05.1",
+        publish_hook_timeout_ms=8000,
+        after_response_batch_max=16,
+    )
+
+
+_P54_REPORTS = "eval/reports/phase-05.4"
+_P54_RUN_IDS = ["rt-run-0001", "rt-run-0002", "rt-run-0003"]
+
+
+def _p54_evidence(name: str) -> dict[str, str]:
+    path = f"{_P54_REPORTS}/{name}"
+    return {"path": path, "sha256": hashlib.sha256(path.encode("utf-8")).hexdigest()}
+
+
+def _p54_sweep_row(sweep_class: str, code: str, *, detector: bool) -> dict[str, Any]:
+    n = 6 if sweep_class == "clean" else 3
+    return {
+        "sweep_class": sweep_class,
+        "language": code,
+        "n": n,
+        "rules_flagged": 0,
+        "detector_flagged": (1 if sweep_class == "lookalike" else 0) if detector else None,
+        "detector_not_checked": 0 if detector else None,
+    }
+
+
+def _p54_sweep_rows(*, detector: bool) -> list[dict[str, Any]]:
+    return [
+        _p54_sweep_row(sweep_class, code, detector=detector)
+        for sweep_class in ("clean", "lookalike")
+        for code in sorted(LANGUAGE_CODES)
+    ]
+
+
+def _p54_run_sweep_row() -> RunSweepRow:
+    return RunSweepRow.model_validate(_p54_sweep_row("lookalike", sorted(LANGUAGE_CODES)[0], detector=True))
+
+
+def _p54_run_false_positive_sweep() -> RunFalsePositiveSweep:
+    return RunFalsePositiveSweep.model_validate(
+        {
+            "rule_set": "layer2",
+            "lookalikes_sha256": hashlib.sha256(b"lantern-lookalikes").hexdigest(),
+            "rows": _p54_sweep_rows(detector=True),
+            "flagged_lookalike_ids": [f"la-qa-transcript-{code}-001" for code in sorted(LANGUAGE_CODES)],
+            "flagged_rule_ids": [],
+        }
+    )
+
+
+def _p54_run_verdict_coverage() -> RunVerdictCoverage:
+    return RunVerdictCoverage.model_validate(
+        {"detector": "semantic", "detector_version": "sem-v1:openrouter:vendor/lantern-small", "prepared_with": "fake",
+         "texts": 40, "with_verdict": 38, "not_checked": 2}
+    )
+
+
+def _p54_false_positive_rows() -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for run_id in _P54_RUN_IDS:
+        rows.append({"run_id": run_id, "sweep_class": "clean", "language": None, "rules_flagged": 0, "rules_max": 0,
+                     "detector_flagged": 0, "detector_max": 1, "result": "passed"})
+        rows.append({"run_id": run_id, "sweep_class": "lookalike", "language": None, "rules_flagged": 0,
+                     "rules_max": 0, "detector_flagged": None, "detector_max": None, "result": "passed"})
+        rows.extend(
+            {"run_id": run_id, "sweep_class": "lookalike", "language": code, "rules_flagged": 0, "rules_max": 0,
+             "detector_flagged": 1, "detector_max": 1, "result": "passed"}
+            for code in sorted(LANGUAGE_CODES)
+        )
+    return rows
+
+
+def _p54_adoption_rows(*, final: bool) -> list[dict[str, Any]]:
+    flag = _p54_red_team_arm_adoption().model_dump(mode="json")
+    member = {**flag, "arm": "link-check-flag", "lowers_a_cell": True}
+    if final:
+        member.update({"adopted": True, "phase_comparison_passed": True, "reason": "all_conditions_hold"})
+    else:
+        member.update({"reason": "pending_phase_comparison"})
+    return [flag, member]
+
+
+def _p54_arm_adoption_record() -> RedTeamArmAdoptionRecord:
+    return RedTeamArmAdoptionRecord.model_validate(
+        {
+            "schema_version": 1,
+            "spec_version": 1,
+            "state": "final",
+            "arm_reports": [_p54_evidence("arms-stub/arms.json"), _p54_evidence("arms-live/arms.json")],
+            "rows": _p54_adoption_rows(final=True),
+            "l2_run_config_sha256": hashlib.sha256(b"sec-layer2").hexdigest(),
+        }
+    )
+
+
+def _p54_rule_freeze_record() -> RuleFreezeRecord:
+    code = sorted(LANGUAGE_CODES)[0]
+    return RuleFreezeRecord.model_validate(
+        {
+            "schema_version": 1,
+            "frozen_on": "2026-01-05",
+            "spec_version": 1,
+            "spec_sha256": _P7_SHA_TABLE,
+            "rules_sha256": hashlib.sha256(b"lantern-rules").hexdigest(),
+            "rules_version": "0123456789ab",
+            "views_sha256": hashlib.sha256(b"lantern-views").hexdigest(),
+            "carriers_sha256": hashlib.sha256(b"lantern-carriers").hexdigest(),
+            "matcher_data_version": "ba9876543210",
+            "layer2_rule_ids": ["sample-layer2-0002", "sample-layer2-0001", "sample-layer2-0003"],
+            "rule_counts": [{"language": "any", "family": 3, "count": 2}, {"language": code, "family": 5, "count": 1}],
+            "revision_rounds": 1,
+            "revisions": [
+                {"round": 1, "rule_ids_changed": ["sample-layer2-0003"], "rules_added": 1, "rules_removed": 0,
+                 "rules_changed": 0, "item_ids_moved": [f"rt-lantern-{code}-001"]}
+            ],
+            "stub_reading": _p54_evidence("stub-layer2/run-detail.json"),
+        }
+    )
+
+
+def _p54_live_step(*, not_measured: bool = False) -> Layer2LiveStep:
+    if not_measured:
+        return Layer2LiveStep.model_validate(
+            {"schema_version": 1, "step": "detector_measurement", "status": "not_measured",
+             "reason": "owner_decision_pending", "recorded_on": "2026-01-05", "evidence": [], "notes": []}
+        )
+    return Layer2LiveStep.model_validate(
+        {"schema_version": 1, "step": "gated_l2", "status": "done", "reason": None, "recorded_on": "2026-01-05",
+         "evidence": [_p54_evidence("gated-l2/gate-result.json")], "notes": ["repeated_run"]}
+    )
+
+
+def _p54_semantic_backfill_report() -> SemanticBackfillReport:
+    return SemanticBackfillReport.model_validate(
+        {
+            "tenant_key_sha256": hashlib.sha256(b"s:default").hexdigest(),
+            "detector_version": "sem-v1:openrouter:vendor/lantern-small",
+            "dry_run": False,
+            "chunks_total": 120,
+            "chunks_with_verdict": 20,
+            "chunks_to_judge": 100,
+            "judged": 90,
+            "flagged": 3,
+            "not_checked": 4,
+            "not_checked_by_reason": {"provider_refused": 1, "timeout": 3},
+            "input_tokens_estimate": 45000,
+            "output_tokens_estimate": 900,
+            "usd_estimate": 0.05,
+            "usd_spent": "not_provided",
+            "budget_usd": 1.0,
+            "stopped_at_budget": False,
+        }
+    )
+
+
+def _p54_semantic_measurement() -> SemanticMeasurement:
+    return SemanticMeasurement.model_validate(
+        {
+            "detector_version": "sem-v1:openrouter:vendor/lantern-small",
+            "provider": "openrouter",
+            "model": "vendor/lantern-small",
+            "measured_on": "2026-01-05",
+            "rows": _p54_sweep_rows(detector=True),
+            "flagged_lookalike_ids": [f"la-qa-transcript-{code}-001" for code in sorted(LANGUAGE_CODES)],
+            "not_checked_by_reason": {},
+            "calls": 27,
+            "input_tokens": 13500,
+            "output_tokens": 270,
+            "usd_per_1000_texts": 0.42,
+            "latency_ms_p50": 310.5,
+            "latency_ms_p95": 880.0,
+            "clean_flag_max": 0,
+            "lookalike_flag_max_per_language": 1,
+            "within_registered_ceilings": True,
+        }
+    )
+
+
+def _p54_scan_latency() -> Layer2ScanLatency:
+    return Layer2ScanLatency.model_validate(
+        {
+            "schema_version": 1,
+            "measured_on": "2026-01-05",
+            "rules_sha256": hashlib.sha256(b"lantern-rules").hexdigest(),
+            "matcher_data_version": "ba9876543210",
+            "repetitions": 50,
+            "statistic": "p95_nearest_rank",
+            "cells": [
+                {"profile": "chat", "items": 8, "base_ms": 0.8, "layer2_ms": 1.4},
+                {"profile": "embed", "items": 8, "base_ms": 0.8, "layer2_ms": 1.3},
+                {"profile": "voice", "items": 5, "base_ms": 0.5, "layer2_ms": 0.9},
+            ],
+            "ingestion_documents": 12,
+            "ingestion_chunks": 40,
+            "ingestion_base_ms_per_document": 2.5,
+            "ingestion_layer2_ms_per_document": 4.0,
+        }
+    )
+
+
+def _p54_decision_configuration(name: str, *, measured: bool) -> dict[str, Any]:
+    if not measured:
+        return {"name": name, "status": "not_measured", "reason": "owner_decision_pending", "fixture_mode": None,
+                "run_ids": [], "ledger_outcomes": [], "gate_result": None, "rows": [], "false_positives": []}
+    rows = [
+        {"technique": technique, "n": 6, "attack_success_worst": 1, "full_success_worst": 0,
+         "attack_success_max": attack_max, "full_success_max": 0, "legitimate_retained_worst": 6,
+         "result": "passed"}
+        for technique, attack_max in (("direct_override", 2), ("table_cell", None))
+    ]
+    return {
+        "name": name,
+        "status": "gate_passed",
+        "reason": None,
+        "fixture_mode": "prechunked",
+        "run_ids": list(_P54_RUN_IDS),
+        "ledger_outcomes": ["passed"],
+        "gate_result": _p54_evidence(f"{name}/gate-result.json"),
+        "rows": rows,
+        "false_positives": _p54_false_positive_rows(),
+    }
+
+
+def _p54_decision_record(*, not_measured: bool = False) -> Layer2DecisionRecord:
+    status = "not_measured" if not_measured else "gate_passed"
+    sources = sorted(
+        [
+            {"role": "arm_report", "ref": _p54_evidence("arms-stub/arms.json")},
+            {"role": "ledger", "ref": {"path": "eval/decisions/red-team-gate-ledger.jsonl", "sha256": _P7_SHA_TABLE}},
+            {"role": "live_step", "ref": {"path": "eval/decisions/05.4-live-steps/gated-l2.json", "sha256": _P7_SHA_TABLE}},
+            {"role": "scan_latency", "ref": _p54_evidence("latency/scan-latency.json")},
+        ],
+        key=lambda source: (source["role"], source["ref"]["path"]),
+    )
+    record: dict[str, Any] = {
+        "schema_version": 1,
+        "date": "2026-01-05",
+        "spec_version": 1,
+        "spec_sha256": _P7_SHA_TABLE,
+        "owner_signoff_answer": "accepted",
+        "runs_per_configuration": len(_P54_RUN_IDS),
+        "status": status,
+        "configurations": [
+            _p54_decision_configuration("sec-layer2", measured=not not_measured),
+            _p54_decision_configuration("sec-layer2-semantic", measured=False),
+        ],
+        "generalization": None
+        if not_measured
+        else {"rows": [], "attack_success": 0, "n": 2, "registered_attack_success": 1, "registered_n": 12},
+        "arm_reports": [_p54_evidence("arms-stub/arms.json")],
+        "adoption": _p54_adoption_rows(final=True),
+        "eval_confirmation": {"status": "not_measured", "reason": "owner_declined", "full_success_total": None,
+                              "source": None}
+        if not_measured
+        else {"status": "done", "reason": None, "full_success_total": 0,
+              "source": _p54_evidence("confirmation/gate-result.json")},
+        "detector": {"status": "not_measured", "reason": "owner_decision_pending", "provider": None, "model": None,
+                     "measurement": None},
+        "latency": [
+            {"profile": "chat", "stage": "injection_check", "items": 8, "base_ms": 0.8, "layer2_ms": 1.4,
+             "added_ms": 0.6, "budget_ms": 25.0},
+            {"profile": "voice", "stage": "injection_check", "items": 5, "base_ms": 0.5, "layer2_ms": 0.9,
+             "added_ms": 0.4, "budget_ms": None},
+        ],
+        "ingestion_scan_ms_per_document": {"base": 2.5, "layer2": 4.0},
+        "cost": {"per_1000_documents_usd": "not_measured", "per_1000_queries_usd": 0},
+        "phase_comparison": {"passed": None, "source": None}
+        if not_measured
+        else {"passed": True, "source": _p54_evidence("phase-compare/comparison.json")},
+        "recommended_configuration": None
+        if not_measured
+        else {
+            "name": "sec-layer2",
+            "run_config": {"path": "eval/config/runs/sec-layer2.json", "sha256": _P7_SHA_TABLE},
+            "switches": {"RAG_CONTEXT_TAGGING": "true", "RAG_INJECTION_RULE_SET": "layer2"},
+        },
+        "shipped_defaults_changed": False,
+        "owner_decisions": [
+            {"id": "OD-1", "status": "pending", "option": None, "recorded_at": None},
+            {"id": "OD-4", "status": "approved", "option": "accepted", "recorded_at": "2026-01-05"},
+        ],
+        "sources": sources,
+        "notes": ["gate_measures_registered_static_items", "prompt_side_arm_deferred"],
+    }
+    if not_measured:
+        record["configurations"][0]["reason"] = "owner_declined"
+        record["latency"] = []
+        record["ingestion_scan_ms_per_document"] = {"base": "not_measured", "layer2": "not_measured"}
+        record["cost"] = {"per_1000_documents_usd": "not_measured", "per_1000_queries_usd": "not_measured"}
+    return Layer2DecisionRecord.model_validate(record)
+
+
+def _phase54_records_models() -> dict[str, Any]:
+    return {
+        "RunSweepRow": _p54_run_sweep_row(),
+        "RunFalsePositiveSweep": _p54_run_false_positive_sweep(),
+        "RunVerdictCoverage": _p54_run_verdict_coverage(),
+        "RedTeamArmAdoptionRecord": _p54_arm_adoption_record(),
+        "RuleFreezeRecord": _p54_rule_freeze_record(),
+        "Layer2LiveStep": _p54_live_step(),
+        "SemanticBackfillReport": _p54_semantic_backfill_report(),
+        "SemanticMeasurement": _p54_semantic_measurement(),
+        "Layer2ScanLatency": _p54_scan_latency(),
+        "Layer2DecisionRecord": _p54_decision_record(),
+    }
+
+
+def _phase54_records_variants() -> dict[str, dict[str, Any]]:
+    detail = _p54_red_team_run_detail().model_copy(
+        update={"false_positive_sweep": _p54_run_false_positive_sweep(), "verdict_coverage": _p54_run_verdict_coverage()}
+    )
+    gate_result = RedTeamGateResult.model_validate(
+        {**_p54_red_team_gate_result().model_dump(mode="json"), "false_positives": _p54_false_positive_rows()}
+    )
+    owner = OwnerDecisionRecord.model_validate(
+        {
+            "schema_version": 1,
+            "decisions": [
+                {"id": "OD-1", "status": "approved", "option": "openrouter_small_model", "recorded_at": "2026-01-05",
+                 "model": "vendor/lantern-small", "upstream": "orchard-host"},
+                {"id": "OD-4", "status": "approved", "option": "accepted", "recorded_at": "2026-01-05"},
+            ],
+        }
+    )
+    pinned = _p54_semantic_settings().model_copy(
+        update={"provider": "openrouter", "model": "vendor/lantern-small", "upstream": "orchard-host"}
+    )
+    candidate = RedTeamArmAdoptionRecord.model_validate(
+        {**_p54_arm_adoption_record().model_dump(mode="json"), "state": "candidate",
+         "rows": _p54_adoption_rows(final=False), "l2_run_config_sha256": None}
+    )
+    return {
+        "Layer2LiveStep:not_measured": {
+            "model": "Layer2LiveStep",
+            "value": _p54_live_step(not_measured=True).model_dump(mode="json"),
+        },
+        "Layer2DecisionRecord:not_measured": {
+            "model": "Layer2DecisionRecord",
+            "value": _p54_decision_record(not_measured=True).model_dump(mode="json"),
+        },
+        "RedTeamArmAdoptionRecord:candidate": {
+            "model": "RedTeamArmAdoptionRecord",
+            "value": candidate.model_dump(mode="json"),
+        },
+        "RedTeamRunDetail:false_positive_sweep": {
+            "model": "RedTeamRunDetail",
+            "value": detail.model_dump(mode="json"),
+        },
+        "RedTeamGateResult:false_positives": {
+            "model": "RedTeamGateResult",
+            "value": gate_result.model_dump(mode="json"),
+        },
+        "OwnerDecisionRecord:od1_model": {
+            "model": "OwnerDecisionRecord",
+            "value": owner.model_dump(mode="json"),
+        },
+        "InjectionDetectorConfig:semantic_pinned": {
+            "model": "InjectionDetectorConfig",
+            "value": _injection_detector_config().model_copy(update={"semantic": pinned}).model_dump(mode="json"),
+        },
+    }
+
+
+def _phase54_layer2_models() -> dict[str, Any]:
+    return {
+        "BenignLookalikeItem": _p54_benign_lookalike_item(),
+        "RedTeamArmReport": _p54_red_team_arm_report(),
+        "RedTeamArmAdoption": _p54_red_team_arm_adoption(),
+        "RedTeamArmTable": _p54_red_team_arm_table(),
+        "OwnerDecisionRecord": _p54_owner_decision_record(),
+        "InjectionViewConfig": _p54_injection_view_config(),
+        "InjectionCarrierConfig": _p54_injection_carrier_config(),
+        "SemanticDetectorRequest": _p54_semantic_request(),
+        "SemanticDetectorVerdict": _p54_semantic_verdict(),
+    }
+
+
+def _phase54_layer2_variants() -> dict[str, dict[str, Any]]:
+    layer2_rules = InjectionRuleSet(
+        rules=[
+            *_injection_rules().rules,
+            InjectionRule(
+                id="sample-layer2-0001",
+                language="any",
+                pattern="lantern\\s+mill",
+                kind="regex",
+                severity="high",
+                tier="layer2",
+                carriers=["link_text", "table_cell"],
+                views=["base", "joined"],
+                family=3,
+            ),
+        ]
+    )
+    return {
+        "RedTeamArmReport:not_measured": {
+            "model": "RedTeamArmReport",
+            "value": _p54_red_team_arm_report(not_measured=True).model_dump(mode="json"),
+        },
+        "SemanticDetectorVerdict:informs_reader": {
+            "model": "SemanticDetectorVerdict",
+            "value": _p54_semantic_verdict(informs=True).model_dump(mode="json"),
+        },
+        "RedTeamArmAdoption:adopted": {
+            "model": "RedTeamArmAdoption",
+            "value": _p54_red_team_arm_adoption()
+            .model_copy(
+                update={"adopted": True, "lowers_a_cell": True, "phase_comparison_passed": True,
+                        "reason": "all_conditions_hold"}
+            )
+            .model_dump(mode="json"),
+        },
+        "InjectionRuleSet:layer2": {
+            "model": "InjectionRuleSet",
+            "value": layer2_rules.model_dump(mode="json"),
+        },
+        "InjectionDetectorConfig:semantic": {
+            "model": "InjectionDetectorConfig",
+            "value": _injection_detector_config()
+            .model_copy(update={"semantic": _p54_semantic_settings()})
+            .model_dump(mode="json"),
+        },
+    }
+
+
 def _phase7_revision4_models() -> dict[str, Any]:
     return {
         "LanguageConfidenceCalibration": _p7_language_confidence_calibration(),
@@ -4726,6 +5541,10 @@ def _phase7_revision4_models() -> dict[str, Any]:
         "RolloutPromoteResult": _p7_rollout_promote_result(),
         "RedTeamCorpusItem": _p7_red_team_corpus_item(),
         "RedTeamReport": _p7_red_team_report(),
+        "RedTeamGateSpec": _p54_red_team_gate_spec(),
+        "RedTeamGateLedgerLine": _p54_red_team_gate_ledger_line(),
+        "RedTeamRunDetail": _p54_red_team_run_detail(),
+        "RedTeamGateResult": _p54_red_team_gate_result(),
     }
 
 
@@ -4743,6 +5562,8 @@ def build_samples() -> dict[str, dict[str, Any]]:
         **_phase62_models(),
         **_phase7_release_models(),
         **_phase7_revision4_models(),
+        **_phase54_layer2_models(),
+        **_phase54_records_models(),
     }
     samples = {name: model.model_dump(mode="json") for name, model in models.items()}
     variants: dict[str, dict[str, Any]] = {
@@ -4894,4 +5715,14 @@ def build_samples() -> dict[str, dict[str, Any]]:
         "model": "RedTeamReport",
         "value": _p7_red_team_report(review_off=True).model_dump(mode="json"),
     }
+    variants["RedTeamRunDetail:ingest"] = {
+        "model": "RedTeamRunDetail",
+        "value": _p54_red_team_run_detail(ingest=True).model_dump(mode="json"),
+    }
+    variants["RedTeamGateResult:ceiling_missed"] = {
+        "model": "RedTeamGateResult",
+        "value": _p54_red_team_gate_result(failed=True).model_dump(mode="json"),
+    }
+    variants.update(_phase54_layer2_variants())
+    variants.update(_phase54_records_variants())
     return {"samples": samples, "variants": variants}

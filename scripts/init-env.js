@@ -885,6 +885,15 @@ LAKERA_GUARD_BASE_URL=
 # Multi-tenant only: set after the Lakera data-retention terms were recorded in live verification
 # Multi-tenant Lakera acknowledgement
 RAG_INJECTION_LAKERA_MULTI_TENANT_ACK=false
+# Injection rule set: base | layer2 (layer2 adds normalized views, carrier scanning and the layer-2 rules; existing documents are re-checked only by an admin-started rescan)
+# Injection rule set
+RAG_INJECTION_RULE_SET=base
+# Semantic detector for indirect requests (sends chunk text to the configured detector provider)
+# Semantic detector for indirect requests
+RAG_INJECTION_SEMANTIC=false
+# Multi-tenant only: set after the detector provider's data-retention terms were recorded
+# Multi-tenant semantic detector acknowledgement
+RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK=false
 # Tool results (web search, MCP) in the model context: off | tag | tag_and_flag
 # Tool result guard
 RAG_TOOL_RESULT_GUARD=off

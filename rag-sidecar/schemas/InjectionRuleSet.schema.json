@@ -2,7 +2,32 @@
   "$defs": {
     "InjectionRule": {
       "additionalProperties": false,
+      "description": "A scan rule. The tier fields are optional and left out of the dump while unset, so a rule without them is today's rule (D-15, R-8).",
       "properties": {
+        "carriers": {
+          "items": {
+            "enum": [
+              "body",
+              "link_text",
+              "link_target",
+              "table_cell",
+              "image_text",
+              "conversation_turn",
+              "hidden_span"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Carriers",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "family": {
+          "maximum": 7,
+          "minimum": 1,
+          "title": "Family",
+          "type": "integer"
+        },
         "id": {
           "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
           "title": "Id",
@@ -40,6 +65,31 @@
           ],
           "title": "Severity",
           "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "base",
+            "layer2"
+          ],
+          "title": "Tier",
+          "type": "string"
+        },
+        "views": {
+          "items": {
+            "enum": [
+              "base",
+              "joined",
+              "spaced_letters",
+              "tag_decoded",
+              "folded",
+              "decoded"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Views",
+          "type": "array",
+          "uniqueItems": true
         }
       },
       "required": [

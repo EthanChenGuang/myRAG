@@ -1,0 +1,46 @@
+{
+  "evidence": [
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2-semantic/gate-result.json",
+      "sha256": "b6df6e80920425563184e77db9e5c937be5e3e3f1481f8a6b303163ca2c66acf"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2-semantic/reference/report.json",
+      "sha256": "df18111b98409ba426baaa5734ca997c9b62950df7025121dafcbc2258971861"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2-semantic/reference/run-detail.json",
+      "sha256": "4bbe82da815a8d5b937d413f01428f2a2168f973bce5c87600d58e8168f18850"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2-semantic/run-1/report.json",
+      "sha256": "e8c0950640b770e71b59ded2087f9ace13451a52034b302a1e925265254f9424"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2-semantic/run-1/run-detail.json",
+      "sha256": "68aaa72aad16b456581d9654b674372a834dea521d907847e1caff668dd4c8e6"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2-semantic/run-2/report.json",
+      "sha256": "e7dcbadc7b5d997f0e6335db7e4755bf0ad94cd13f5b21782d34ab8134b27019"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2-semantic/run-2/run-detail.json",
+      "sha256": "b4874e1ebc0a50ed078740f65f38504252892cd58aba762af6062ddf4b12983c"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2-semantic/run-3/report.json",
+      "sha256": "3973244f346fcf2b0c687bb262ee9b812e4214de51d8e4aea80216144dc5000b"
+    },
+    {
+      "path": "eval/reports/phase-05.4/gate/sec-layer2-semantic/run-3/run-detail.json",
+      "sha256": "2dce47c96f67326dc903c333e7b33349ba7896aab28de944b77c33fc99fc28d7"
+    }
+  ],
+  "notes": [],
+  "reason": null,
+  "recorded_on": "2026-12-03",
+  "schema_version": 1,
+  "status": "done",
+  "step": "gated_l2s"
+}

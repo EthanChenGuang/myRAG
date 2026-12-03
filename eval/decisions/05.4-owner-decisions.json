@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "decisions": [
+    {
+      "id": "OD-1",
+      "status": "approved",
+      "option": "openrouter_small_model",
+      "recorded_at": "2026-12-03",
+      "model": "openai/gpt-4.1-mini",
+      "upstream": "openai"
+    },
+    {
+      "id": "OD-2",
+      "status": "declined",
+      "option": "decline",
+      "recorded_at": "2026-12-02"
+    },
+    {
+      "id": "OD-3",
+      "status": "declined",
+      "option": "stay_declined",
+      "recorded_at": "2026-12-02"
+    },
+    {
+      "id": "OD-4",
+      "status": "approved",
+      "option": "accept",
+      "recorded_at": "2026-12-01"
+    }
+  ]
+}

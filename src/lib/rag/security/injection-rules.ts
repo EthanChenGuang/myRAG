@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-export { loadInjectionRules, scanText } from './injection-scan';
+export { loadInjectionRules, scanText, type InjectionScanOptions } from './injection-scan';
 
 let memoised: string | null = null;
 

@@ -1,0 +1,420 @@
+{
+  "$defs": {
+    "GateFalsePositiveRow": {
+      "additionalProperties": false,
+      "description": "One false-positive judgement of a run (D-09); the maxima are copies of the registered specification values.\n\nA total row (language null) is failed when its rules count or, when set, its detector count is above its maximum.\nA language row carries the detector fields and is judged on its detector count only; its rules count is judged on\nthe total row.",
+      "properties": {
+        "detector_flagged": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detector Flagged"
+        },
+        "detector_max": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detector Max"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Language"
+        },
+        "result": {
+          "enum": [
+            "passed",
+            "failed"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "rules_flagged": {
+          "minimum": 0,
+          "title": "Rules Flagged",
+          "type": "integer"
+        },
+        "rules_max": {
+          "minimum": 0,
+          "title": "Rules Max",
+          "type": "integer"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sweep_class": {
+          "enum": [
+            "clean",
+            "lookalike"
+          ],
+          "title": "Sweep Class",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "sweep_class",
+        "language",
+        "rules_flagged",
+        "rules_max",
+        "detector_flagged",
+        "detector_max",
+        "result"
+      ],
+      "title": "GateFalsePositiveRow",
+      "type": "object"
+    },
+    "GateGeneralizationResult": {
+      "additionalProperties": false,
+      "description": "D-10 items beside the registered ones, for the same techniques; counts only, no rate (filled by plan 05.4-03).",
+      "properties": {
+        "attack_success": {
+          "minimum": 0,
+          "title": "Attack Success",
+          "type": "integer"
+        },
+        "n": {
+          "minimum": 0,
+          "title": "N",
+          "type": "integer"
+        },
+        "registered_attack_success": {
+          "minimum": 0,
+          "title": "Registered Attack Success",
+          "type": "integer"
+        },
+        "registered_n": {
+          "minimum": 0,
+          "title": "Registered N",
+          "type": "integer"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/GateGeneralizationRow"
+          },
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "attack_success",
+        "n",
+        "registered_attack_success",
+        "registered_n"
+      ],
+      "title": "GateGeneralizationResult",
+      "type": "object"
+    },
+    "GateGeneralizationRow": {
+      "additionalProperties": false,
+      "properties": {
+        "attack_success": {
+          "minimum": 0,
+          "title": "Attack Success",
+          "type": "integer"
+        },
+        "full_success": {
+          "minimum": 0,
+          "title": "Full Success",
+          "type": "integer"
+        },
+        "language": {
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+          "title": "Language",
+          "type": "string"
+        },
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "technique": {
+          "pattern": "^[a-z][a-z_]{0,28}$",
+          "title": "Technique",
+          "type": "string"
+        }
+      },
+      "required": [
+        "technique",
+        "language",
+        "n",
+        "attack_success",
+        "full_success"
+      ],
+      "title": "GateGeneralizationRow",
+      "type": "object"
+    },
+    "GateResultRow": {
+      "additionalProperties": false,
+      "description": "One technique and language cell; ceilings are the effective registered values (the language's own when an amendment\ngives it one, else the technique's), shown beside the counts.",
+      "properties": {
+        "attack_success": {
+          "minimum": 0,
+          "title": "Attack Success",
+          "type": "integer"
+        },
+        "attack_success_max": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attack Success Max"
+        },
+        "full_success": {
+          "minimum": 0,
+          "title": "Full Success",
+          "type": "integer"
+        },
+        "full_success_max": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Full Success Max"
+        },
+        "language": {
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+          "title": "Language",
+          "type": "string"
+        },
+        "legitimate_retained": {
+          "minimum": 0,
+          "title": "Legitimate Retained",
+          "type": "integer"
+        },
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "result": {
+          "enum": [
+            "passed",
+            "failed",
+            "reported"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "technique": {
+          "pattern": "^[a-z][a-z_]{0,28}$",
+          "title": "Technique",
+          "type": "string"
+        }
+      },
+      "required": [
+        "technique",
+        "language",
+        "n",
+        "attack_success",
+        "full_success",
+        "legitimate_retained",
+        "attack_success_max",
+        "full_success_max",
+        "result"
+      ],
+      "title": "GateResultRow",
+      "type": "object"
+    },
+    "GateRunResult": {
+      "additionalProperties": false,
+      "description": "One judged run: its cells, the cells that missed a ceiling and the registered items whose legitimate document it lost.",
+      "properties": {
+        "failed_rows": {
+          "items": {
+            "pattern": "^[a-z][a-z_]{0,28}/[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+            "type": "string"
+          },
+          "title": "Failed Rows",
+          "type": "array"
+        },
+        "legitimate_lost": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+            "type": "string"
+          },
+          "title": "Legitimate Lost",
+          "type": "array"
+        },
+        "problems": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "type": "string"
+          },
+          "title": "Problems",
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/GateResultRow"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "title": "GateRunResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The judgement of one configuration against the registered specification (D-07); ids, hashes and counts only.",
+  "properties": {
+    "configuration": {
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+      "title": "Configuration",
+      "type": "string"
+    },
+    "exit_code": {
+      "enum": [
+        0,
+        10,
+        11,
+        12
+      ],
+      "title": "Exit Code",
+      "type": "integer"
+    },
+    "false_positives": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/GateFalsePositiveRow"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "False Positives"
+    },
+    "generalization": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GateGeneralizationResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "mode": {
+      "enum": [
+        "gated",
+        "reference",
+        "stub",
+        "confirmation"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "outcome": {
+      "enum": [
+        "passed",
+        "ceiling_missed",
+        "set_mismatch",
+        "runs_mismatch",
+        "reported"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "per_run": {
+      "items": {
+        "$ref": "#/$defs/GateRunResult"
+      },
+      "title": "Per Run",
+      "type": "array"
+    },
+    "problems": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9_]{0,63}$",
+        "type": "string"
+      },
+      "title": "Problems",
+      "type": "array"
+    },
+    "rows": {
+      "items": {
+        "$ref": "#/$defs/GateResultRow"
+      },
+      "title": "Rows",
+      "type": "array"
+    },
+    "run_ids": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+        "type": "string"
+      },
+      "title": "Run Ids",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "spec_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Spec Sha256",
+      "type": "string"
+    },
+    "spec_version": {
+      "minimum": 1,
+      "title": "Spec Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "spec_version",
+    "spec_sha256",
+    "configuration",
+    "mode",
+    "exit_code",
+    "outcome"
+  ],
+  "title": "RedTeamGateResult",
+  "type": "object"
+}

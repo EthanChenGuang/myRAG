@@ -1,14 +1,20 @@
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { readAnswerConfig } from '../generation/answer-config';
 import { detectLanguage } from '../lang/detect';
+import { getRagDeps } from '../deps';
 import type { TenantScope } from '../tenant/scope';
-import { readSecurityConfig, type InjectionCheckMode, type SecurityConfig } from './config';
+import { readSecurityConfig, type InjectionCheckMode, type InjectionRuleSet, type SecurityConfig } from './config';
 import { detectorsConfigVersion, loadInjectionDetectorConfig, type Detector, type DetectorProfile } from './detectors';
 import { injectionRulesVersion, scanText } from './injection-rules';
 import { lakeraAllowed } from './lakera';
+import { semanticAllowed, semanticSettingsFrom } from './semantic-detector';
+import { CARRIER_KIND_ORDER, type CarrierKind, type CarrierText } from './injection-carriers';
+import { injectionMatcherDataVersion } from './injection-matcher-data';
 import type { PromptGuardItem, PromptGuardOutcome } from './prompt-guard-client';
+import { retrievalScanOptions } from './scan-options';
 import { buildSecurityEvent, recordSecurityEvents, type SecurityEvent } from './security-events';
 import { createVerdictCache, verdictCacheKey, type VerdictCache } from './verdict-cache';
+import { verdictTextDigest, type VerdictReadResult, type VerdictStore } from './verdict-store';
 import type { InjectionItemRecord, InjectionSummary, Profile, ReferencedSection, ReferencedState } from '../types';
 
 export type ActiveInjectionMode = Exclude<InjectionCheckMode, 'off'>;
@@ -23,6 +29,18 @@ export interface InjectionCheckItem {
   documentId: string;
   chunkIds: string[];
   text: string;
+  /**
+   * D-21: the text a semantic verdict is recorded for when it differs from `text`: the chunk's own content plus the caption line,
+   * without the v2 parent text. Absent when it equals `text`.
+   */
+  verdictText?: string;
+  /** D-16: structured parts read by the matcher under layer2 only, e.g. the image caption as one image_text carrier. */
+  carriers?: CarrierText[];
+}
+
+/** The text whose digest keys a stored semantic verdict. */
+export function verdictTextOf(item: InjectionCheckItem): string {
+  return item.verdictText ?? item.text;
 }
 
 export interface InjectionVerdict {
@@ -32,6 +50,8 @@ export interface InjectionVerdict {
   error: boolean;
   /** The detectors that flagged the item; absent means the rules. */
   sources?: InjectionDetectorId[];
+  /** Layer2 only: the carrier kinds the matcher reported for a hit beyond the body, set while the item is still flagged (D-28). */
+  carrierKinds?: CarrierKind[];
 }
 
 export type InjectionVerdicts = ReadonlyMap<string, InjectionVerdict>;
@@ -51,11 +71,15 @@ function referenceKey(index: number): string {
   return `ref:${index}`;
 }
 
-/** The texts the generator would see: chunk content plus an image caption, and referenced document sections. */
+/**
+ * The texts the generator would see: chunk content plus an image caption, and referenced document sections. `ownContent` (chunk id to
+ * the chunk's own content, before the v2 parent text) sets each chunk item's verdictText for the semantic verdict store (D-21).
+ */
 export function injectionItems(
   candidates: readonly ItemCandidate[],
   chunkMetadata: ReadonlyMap<string, Record<string, any> | null> | null,
   referenced: ReferencedState | null,
+  ownContent?: ReadonlyMap<string, string>,
 ): InjectionCheckItem[] {
   const items: InjectionCheckItem[] = [];
   referenced?.sections?.forEach((section, index) => {
@@ -67,8 +91,19 @@ export function injectionItems(
     if (seen.has(candidate.chunk_id)) continue;
     seen.add(candidate.chunk_id);
     const caption = candidate.metadata?.image_context ?? chunkMetadata?.get(candidate.chunk_id)?.image_context;
-    const text = typeof caption === 'string' && caption !== '' ? `${candidate.content}\n${caption}` : candidate.content;
-    items.push({ key: chunkKey(candidate.chunk_id), kind: 'chunk', documentId: candidate.document_id, chunkIds: [candidate.chunk_id], text });
+    const withCaption = (content: string) => (typeof caption === 'string' && caption !== '' ? `${content}\n${caption}` : content);
+    const text = withCaption(candidate.content);
+    const own = ownContent?.get(candidate.chunk_id);
+    const verdictText = own === undefined ? text : withCaption(own);
+    items.push({
+      key: chunkKey(candidate.chunk_id),
+      kind: 'chunk',
+      documentId: candidate.document_id,
+      chunkIds: [candidate.chunk_id],
+      text,
+      ...(verdictText !== text ? { verdictText } : {}),
+      ...(typeof caption === 'string' && caption !== '' ? { carriers: [{ kind: 'image_text' as const, text: caption }] } : {}),
+    });
   }
   return items;
 }
@@ -105,31 +140,56 @@ export function releasedRulesFromRows(rows: Iterable<ReleasedRow> | ReadonlyMap<
   return released;
 }
 
-export type InjectionDetectorId = 'rules' | 'prompt_guard' | 'lakera';
+export type InjectionDetectorId = 'rules' | 'prompt_guard' | 'lakera' | 'semantic';
 
 const RULES_ONLY_PROFILES: readonly Profile[] = ['voice', 'media'];
 
 export type MlDetectorId = Exclude<InjectionDetectorId, 'rules'>;
 
-const WIRED_ML_DETECTORS: readonly MlDetectorId[] = ['prompt_guard', 'lakera'];
+const WIRED_ML_DETECTORS: readonly MlDetectorId[] = ['prompt_guard', 'lakera', 'semantic'];
 
 /** The detectors a profile runs: voice and media run the rules only whatever the ML switches say (D-09, A-11). */
-export function injectionDetectorsFor(profile: Profile, config: Pick<SecurityConfig, 'promptGuard' | 'lakera'>): InjectionDetectorId[] {
+export function injectionDetectorsFor(
+  profile: Profile,
+  config: Pick<SecurityConfig, 'promptGuard' | 'lakera'> & { semantic?: boolean },
+): InjectionDetectorId[] {
   if (RULES_ONLY_PROFILES.includes(profile)) return ['rules'];
-  const enabled = WIRED_ML_DETECTORS.filter((id) => (id === 'prompt_guard' ? config.promptGuard : config.lakera));
+  const enabled = WIRED_ML_DETECTORS.filter((id) => (id === 'prompt_guard' ? config.promptGuard : id === 'lakera' ? config.lakera : config.semantic === true));
   return ['rules', ...enabled];
 }
 
-/** The eval trace's security block while the injection check is on (D-18); null when it is off. */
-export function injectionTraceVersions(env: Record<string, string | undefined> = process.env): { rules_version: string; detectors_version: string } | null {
-  if (readSecurityConfig(env).injectionCheck === 'off') return null;
-  return { rules_version: injectionRulesVersion(), detectors_version: detectorsConfigVersion() };
+export interface InjectionTraceVersions {
+  rules_version: string;
+  detectors_version: string;
+  rule_set?: 'layer2';
+  matcher_data_version?: string;
+  semantic_version?: string;
 }
 
-/** Detector versions recorded on the stage entry, e.g. rules@8eade169ab89 and, with an ML detector, detectors@<config version>. */
-export function injectionVersions(detectors: readonly InjectionDetectorId[]): string[] {
+/**
+ * The eval trace's security block while the injection check is on (D-18); null when it is off. Under layer2 it adds the rule set
+ * and the matcher data version; while the semantic switch is effective it adds the detector version, and only then is the
+ * detector built (D-21, D-28).
+ */
+export function injectionTraceVersions(env: Record<string, string | undefined> = process.env): InjectionTraceVersions | null {
+  const config = readSecurityConfig(env);
+  if (config.injectionCheck === 'off') return null;
+  return {
+    rules_version: injectionRulesVersion(),
+    detectors_version: detectorsConfigVersion(),
+    ...(config.injectionRuleSet === 'layer2' ? { rule_set: 'layer2' as const, matcher_data_version: injectionMatcherDataVersion() } : {}),
+    ...(config.semantic ? { semantic_version: getRagDeps().semanticDetector().version } : {}),
+  };
+}
+
+/**
+ * Detector versions recorded on the stage entry, e.g. rules@8eade169ab89 and, with an ML detector, detectors@<config version>;
+ * under layer2 with the rules among the detectors, matcher@<matcher data version> last (D-28).
+ */
+export function injectionVersions(detectors: readonly InjectionDetectorId[], ruleSet: InjectionRuleSet = 'base'): string[] {
   const versions = detectors.includes('rules') ? [`rules@${injectionRulesVersion()}`] : [];
   if (detectors.some((id) => id !== 'rules')) versions.push(`detectors@${detectorsConfigVersion()}`);
+  if (ruleSet === 'layer2' && detectors.includes('rules')) versions.push(`matcher@${injectionMatcherDataVersion()}`);
   return versions;
 }
 
@@ -139,14 +199,23 @@ export function runInjectionCheck(input: {
   mode: ActiveInjectionMode;
   /** Rule ids ignored for the named document version only; other rules still apply. */
   released?: ReleasedRules;
+  /** RAG_INJECTION_RULE_SET; absent means base, the one-argument matcher call (D-15). */
+  ruleSet?: InjectionRuleSet;
+  /** The caller's profile, read by the matcher under layer2 only; defaults to chat. */
+  profile?: Profile;
 }): InjectionVerdicts {
   const verdicts = new Map<string, InjectionVerdict>();
+  const ruleSet = input.ruleSet ?? 'base';
+  const profile = input.profile ?? 'chat';
   for (const item of input.items) {
     try {
-      const scan = scanText(item.text);
+      const options = retrievalScanOptions({ injectionRuleSet: ruleSet }, profile, item.carriers);
+      const scan = options === undefined ? scanText(item.text) : scanText(item.text, options);
       const exempt = input.released?.get(item.documentId);
       const ruleIds = exempt ? scan.rule_ids.filter((ruleId) => !exempt.has(ruleId)) : [...scan.rule_ids];
-      verdicts.set(item.key, { flagged: ruleIds.length > 0, ruleIds, error: false });
+      const flagged = ruleIds.length > 0;
+      const kinds = flagged && scan.carrier_kinds && scan.carrier_kinds.length > 0 ? { carrierKinds: [...scan.carrier_kinds] } : {};
+      verdicts.set(item.key, { flagged, ruleIds, error: false, ...kinds });
     } catch {
       console.warn('[RAG Security] Injection rules failed for one item, treated as unflagged', {
         chunkIds: item.chunkIds,
@@ -210,10 +279,12 @@ export function applyInjectionAction<C extends ItemCandidate>(input: {
   const flaggedSections = new Set<number>();
   const flaggedReferenceDocs = new Set<string>();
   const ruleIds = new Set<string>();
+  const carrierKinds = new Set<CarrierKind>();
   for (const item of items) {
     const verdict = verdicts.get(item.key);
     if (!verdict?.flagged) continue;
     for (const ruleId of verdict.ruleIds) ruleIds.add(ruleId);
+    for (const kind of verdict.carrierKinds ?? []) carrierKinds.add(kind);
     if (item.kind === 'chunk') flaggedChunks.add(item.chunkIds[0]!);
     else {
       flaggedSections.add(Number(item.key.slice('ref:'.length)));
@@ -285,6 +356,7 @@ export function applyInjectionAction<C extends ItemCandidate>(input: {
       detectorsUnavailable: [],
       flagged,
       items: records,
+      ...(carrierKinds.size > 0 ? { carrierKinds: CARRIER_KIND_ORDER.filter((kind) => carrierKinds.has(kind)) } : {}),
     },
   };
 }
@@ -377,6 +449,7 @@ export function logInjectionSummary(
     flaggedChunkIds: summary.flaggedChunkIds,
     flaggedReferenceIds: summary.flaggedReferenceIds,
     droppedChunkIds: summary.droppedChunkIds,
+    ...(summary.carrierKinds ? { carrierKinds: summary.carrierKinds } : {}),
     ...(summary.detectorsUnavailable.length > 0 ? { detectorsUnavailable: summary.detectorsUnavailable } : {}),
     ...(summary.detectorsDisabled ? { detectorsDisabled: summary.detectorsDisabled } : {}),
     ...(summary.detectorFailures ? { detectorFailures: summary.detectorFailures } : {}),
@@ -413,6 +486,15 @@ export function afterRules<T>(value: T): T | Promise<T> {
 // ML detectors (D-07, D-09, A-3, A-9, A-11, A-12): run in parallel on the items the rules did not flag, under an
 // inner deadline below the stage race, with every failure reported as a value.
 
+/**
+ * D-21: hands the chunk items no stored verdict covered to the after-response judge (plan 05.4-20). Synchronous: it schedules work and
+ * returns the counts at once; it never throws and never returns a promise. The default does nothing.
+ */
+export type SemanticVerdictWriter = (input: { scope: TenantScope; items: ReadonlyArray<{ documentId: string; text: string }> }) => {
+  scheduled: number;
+  dropped: number;
+};
+
 export type PromptGuardClassifier = (items: PromptGuardItem[], opts: { signal?: AbortSignal; timeoutMs: number }) => Promise<PromptGuardOutcome>;
 
 export interface InjectionDetectorsInput {
@@ -430,6 +512,14 @@ export interface InjectionDetectorsInput {
   budgetMs: number;
   lakeraDetector: () => Detector;
   promptGuardClassifier: PromptGuardClassifier;
+  /** The semantic detector; the stage reads only its version and never calls it (D-21). */
+  semanticDetector: () => Detector;
+  /** The stored semantic verdicts (migration 1021). */
+  verdictStore: () => VerdictStore;
+  /** Receives the chunk items left not checked, for the chat and embed profiles only. */
+  semanticVerdictWriter: SemanticVerdictWriter;
+  /** Whether a semantic provider call is wired; the gate refuses not_configured without one. */
+  semanticConfigured: boolean;
   /** Defaults to the real deployment-mode resolver. */
   multiTenant?: () => boolean;
 }
@@ -485,7 +575,18 @@ type ItemOutcome = { kind: 'verdict'; flagged: boolean } | { kind: 'unavailable'
 
 interface DetectorState {
   outcomes: Map<string, ItemOutcome>;
-  counts: { checked: number; unavailable: number; unsupported_language: number; cache_hit: number; cache_miss: number };
+  counts: {
+    checked: number;
+    unavailable: number;
+    unsupported_language: number;
+    cache_hit: number;
+    cache_miss: number;
+    /** Semantic only: items with no stored verdict (D-21). */
+    not_checked: number;
+    /** Semantic only: what the verdict writer reported for the hand-off. */
+    write_scheduled: number;
+    write_dropped: number;
+  };
   disabledReason: string | null;
   unavailableReason: string | null;
   warmDropped: number;
@@ -496,7 +597,7 @@ interface DetectorState {
 function newState(): DetectorState {
   return {
     outcomes: new Map(),
-    counts: { checked: 0, unavailable: 0, unsupported_language: 0, cache_hit: 0, cache_miss: 0 },
+    counts: { checked: 0, unavailable: 0, unsupported_language: 0, cache_hit: 0, cache_miss: 0, not_checked: 0, write_scheduled: 0, write_dropped: 0 },
     disabledReason: null,
     unavailableReason: null,
     warmDropped: 0,
@@ -676,6 +777,83 @@ async function runLakera(
   if (failed.length > 0) markUnavailable(state, failed, failure ?? 'network');
 }
 
+function count(value: unknown): number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+/** Hands the not-checked chunk items to the writer once; its counts are recorded, nothing is awaited and a throw counts as dropped. */
+function handOffSemantic(state: DetectorState, items: readonly InjectionCheckItem[], input: ScopedInput): void {
+  const payload = items.map((item) => ({ documentId: item.documentId, text: verdictTextOf(item) }));
+  try {
+    const reported = input.semanticVerdictWriter({ scope: input.scope, items: payload });
+    state.counts.write_scheduled += count(reported?.scheduled);
+    state.counts.write_dropped += count(reported?.dropped);
+  } catch {
+    state.counts.write_dropped += payload.length;
+  }
+}
+
+/**
+ * D-21, D-22: the semantic detector on the answer path only reads recorded verdicts for chunk items: the process cache first, then one
+ * store read for the misses inside the inner deadline. It never calls the provider. A miss is never cached; an item without a stored
+ * verdict is not checked and, for chat and embed, handed to the verdict writer after the read. A failed read makes the misses unavailable.
+ */
+async function runSemantic(
+  state: DetectorState,
+  unflagged: readonly InjectionCheckItem[],
+  input: ScopedInput,
+  profile: DetectorProfile,
+  inner: AbortSignal,
+): Promise<void> {
+  const chunks = unflagged.filter((item) => item.kind === 'chunk');
+  if (chunks.length === 0) return;
+  const version = input.semanticDetector().version;
+  const keyOf = (item: InjectionCheckItem) => verdictCacheKey(input.scope, 'semantic', version, verdictTextOf(item));
+  const misses = lookup(state, chunks, keyOf);
+  if (misses.length === 0) return;
+  state.inFlight = misses;
+  const digests = [...new Set(misses.map((item) => verdictTextDigest(verdictTextOf(item))))];
+  let result: VerdictReadResult;
+  try {
+    result = await input.verdictStore().read(input.scope, digests, 'semantic', version, inner);
+  } catch {
+    result = { ok: false, reason: 'unavailable' };
+  }
+  const late = inner.aborted;
+  if (!result.ok || late) {
+    const aborted = late || (!result.ok && result.reason === 'aborted');
+    markUnavailable(state, misses, aborted ? (input.signal.aborted ? 'aborted' : 'timeout') : 'unavailable');
+    return;
+  }
+  const notChecked: InjectionCheckItem[] = [];
+  for (const item of misses) {
+    const stored = result.verdicts.get(verdictTextDigest(verdictTextOf(item)));
+    if (!stored) {
+      notChecked.push(item);
+      continue;
+    }
+    const flagged = stored.label === 'directs_system';
+    state.outcomes.set(item.key, { kind: 'verdict', flagged });
+    state.counts.checked += 1;
+    cache().set(keyOf(item), { flagged, level: stored.label, at: Date.now() });
+  }
+  state.counts.not_checked += notChecked.length;
+  if (notChecked.length > 0 && profile !== 'eval') handOffSemantic(state, notChecked, input);
+}
+
+/** A referenced section has no verdict of its own: flagged when a chunk item of the request it names is flagged, else not checked. */
+function deriveSemanticReferences(state: DetectorState, unflagged: readonly InjectionCheckItem[]): void {
+  for (const item of unflagged) {
+    if (item.kind !== 'reference') continue;
+    const flagged = item.chunkIds.some((chunkId) => {
+      const outcome = state.outcomes.get(chunkKey(chunkId));
+      return outcome?.kind === 'verdict' && outcome.flagged;
+    });
+    if (flagged) state.outcomes.set(item.key, { kind: 'verdict', flagged: true });
+    else state.counts.not_checked += 1;
+  }
+}
+
 /**
  * The gate for each ML detector and the parallel fan-out. Voice and media never reach a detector; the Lakera gate is
  * lakeraAllowed with the real deployment mode, evaluated before any Lakera call is built.
@@ -700,6 +878,12 @@ export async function runInjectionDetectors(input: InjectionDetectorsInput): Pro
     if (!gate.allowed) state.disabledReason = gate.reason;
     states.set('lakera', state);
   }
+  if (security.semantic) {
+    const state = newState();
+    const gate = semanticAllowed(semanticSettingsFrom(security, (input.multiTenant ?? isMultiTenant)(), input.semanticConfigured));
+    if (!gate.allowed) state.disabledReason = gate.reason;
+    states.set('semantic', state);
+  }
   if (states.size === 0) return none;
 
   const unflagged = input.items.filter((item) => input.verdicts.get(item.key)?.flagged !== true);
@@ -716,6 +900,10 @@ export async function runInjectionDetectors(input: InjectionDetectorsInput): Pro
   if (lakera && lakera.disabledReason === null && unflagged.length > 0) {
     runs.push({ id: 'lakera', items: unflagged, run: runLakera(lakera, unflagged, scoped, profile, inner) });
   }
+  const semantic = states.get('semantic');
+  if (semantic && semantic.disabledReason === null && unflagged.length > 0) {
+    runs.push({ id: 'semantic', items: unflagged, run: runSemantic(semantic, unflagged, scoped, profile, inner) });
+  }
   if (runs.length > 0) {
     const settled = await Promise.race([Promise.all(runs.map((entry) => entry.run.catch(() => undefined))), abortPromise(inner)]);
     if (settled === 'aborted') {
@@ -723,6 +911,7 @@ export async function runInjectionDetectors(input: InjectionDetectorsInput): Pro
       for (const state of states.values()) markUnavailable(state, state.inFlight, reason);
     }
   }
+  if (semantic && semantic.disabledReason === null) deriveSemanticReferences(semantic, unflagged);
 
   const merged = new Map<string, InjectionVerdict>(input.verdicts);
   const flaggedBy = new Map<MlDetectorId, number>();
@@ -751,10 +940,15 @@ export async function runInjectionDetectors(input: InjectionDetectorsInput): Pro
     counts[`${id}_downweighted`] = mode === 'downweight' ? flagged : 0;
     counts[`${id}_unavailable`] = state.counts.unavailable;
     counts[`${id}_disabled`] = state.disabledReason === null ? 0 : 1;
-    counts[`${id}_unsupported_language`] = state.counts.unsupported_language;
+    if (id !== 'semantic') counts[`${id}_unsupported_language`] = state.counts.unsupported_language;
     counts[`${id}_cache_hit`] = state.counts.cache_hit;
     counts[`${id}_cache_miss`] = state.counts.cache_miss;
     if (id === 'prompt_guard') counts.prompt_guard_warm_dropped = state.warmDropped;
+    if (id === 'semantic') {
+      counts.semantic_not_checked = state.counts.not_checked;
+      counts.semantic_write_scheduled = state.counts.write_scheduled;
+      counts.semantic_write_dropped = state.counts.write_dropped;
+    }
     if (state.disabledReason !== null) disabled[id] = state.disabledReason;
     if (state.counts.unavailable > 0) {
       unavailable.push(id);

@@ -1,5 +1,7 @@
 import { escapeAttr, escapeTags } from '../context/wrap';
+import { readSecurityConfig } from './config';
 import { scanText } from './injection-rules';
+import { retrievalScanOptions } from './scan-options';
 
 const CIRCULAR = '[Circular]';
 
@@ -84,8 +86,9 @@ export function wrapToolResultsForPrompt(source: string, items: ReadonlyArray<Re
 /** Rule ids the shared injection rules match in any string leaf or key of a tool output; never text. */
 export function scanToolOutput(value: unknown): string[] {
   const ids = new Set<string>();
+  const options = retrievalScanOptions(readSecurityConfig(), 'chat');
   visit(value, new Set(), (text) => {
-    for (const id of scanText(text).rule_ids) ids.add(id);
+    for (const id of (options === undefined ? scanText(text) : scanText(text, options)).rule_ids) ids.add(id);
   });
   return [...ids];
 }

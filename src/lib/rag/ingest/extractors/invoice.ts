@@ -1,6 +1,7 @@
 import type { InvoiceFields } from '@/lib/rag-eval/contracts.generated';
 import { detectLanguage } from '../../lang/detect';
 import { scanText } from '../../security/injection-scan';
+import { ingestScanOptions } from '../../security/scan-options';
 import { ingestLexical, lexicalFieldsFor, type IngestLexical } from '../lexical-options';
 import { extractInvoice, fillInvoiceFields, InvoiceClientError } from '../invoice-client';
 import { IngestStageError, requireDocument, type StageContext } from '../types';
@@ -54,8 +55,9 @@ async function quarantineOnMatch(ctx: StageContext, documentId: string, fields: 
   const ruleIds = new Set<string>();
   const snippets: string[] = [];
   try {
+    const options = ingestScanOptions(ctx.config);
     for (const text of extractedStrings(fields)) {
-      const result = scanText(text);
+      const result = options === undefined ? scanText(text) : scanText(text, options);
       if (!result.matched) continue;
       for (const id of result.rule_ids) ruleIds.add(id);
       for (const snippet of result.snippets) if (snippets.length < MAX_SNIPPETS && !snippets.includes(snippet)) snippets.push(snippet);

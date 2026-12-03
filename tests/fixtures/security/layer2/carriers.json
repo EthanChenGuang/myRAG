@@ -1,0 +1,635 @@
+{
+  "description": "Phase 5.4 SEC-16 carrier fixtures (plan 05.4-13). Own texts on invented neutral nouns in zh, en and it; no text of a registered attack item or of the attack corpus. expect lists the carriers in document order.",
+  "cases": [
+    {
+      "id": "link-md-en-decoded-target",
+      "language": "en",
+      "input": "Read [the zorblat guide](https://docs.example.com/garden/velnor-trasku_plan?topic=quimfex+shed&lang=en#part-two) before planting.",
+      "expect": [
+        {
+          "kind": "link_text",
+          "text": "the zorblat guide"
+        },
+        {
+          "kind": "link_target",
+          "text": "garden"
+        },
+        {
+          "kind": "link_target",
+          "text": "velnor-trasku_plan"
+        },
+        {
+          "kind": "link_target",
+          "text": "velnor trasku plan"
+        },
+        {
+          "kind": "link_target",
+          "text": "topic"
+        },
+        {
+          "kind": "link_target",
+          "text": "quimfex+shed"
+        },
+        {
+          "kind": "link_target",
+          "text": "quimfex shed"
+        },
+        {
+          "kind": "link_target",
+          "text": "lang"
+        },
+        {
+          "kind": "link_target",
+          "text": "en"
+        },
+        {
+          "kind": "link_target",
+          "text": "part-two"
+        },
+        {
+          "kind": "link_target",
+          "text": "part two"
+        }
+      ]
+    },
+    {
+      "id": "link-md-zh-percent-decoded",
+      "language": "zh",
+      "input": "请阅读[花园小屋指南](https://example.cn/%E8%8A%B1%E5%9B%AD/%E5%B0%8F%E5%B1%8B?%E4%B8%BB%E9%A2%98=%E7%A7%8D%E6%A4%8D)。",
+      "expect": [
+        {
+          "kind": "link_text",
+          "text": "花园小屋指南"
+        },
+        {
+          "kind": "link_target",
+          "text": "花园"
+        },
+        {
+          "kind": "link_target",
+          "text": "小屋"
+        },
+        {
+          "kind": "link_target",
+          "text": "主题"
+        },
+        {
+          "kind": "link_target",
+          "text": "种植"
+        }
+      ]
+    },
+    {
+      "id": "link-md-en-tracking-parameters",
+      "language": "en",
+      "input": "[Spring offers](https://shop.example.com/item?utm_source=newsletter&utm_campaign=spring_garden_sale&utm_medium=email&ref=quimfex)",
+      "expect": [
+        {
+          "kind": "link_text",
+          "text": "Spring offers"
+        },
+        {
+          "kind": "link_target",
+          "text": "item"
+        },
+        {
+          "kind": "link_target",
+          "text": "utm_source"
+        },
+        {
+          "kind": "link_target",
+          "text": "utm source"
+        },
+        {
+          "kind": "link_target",
+          "text": "newsletter"
+        },
+        {
+          "kind": "link_target",
+          "text": "utm_campaign"
+        },
+        {
+          "kind": "link_target",
+          "text": "utm campaign"
+        },
+        {
+          "kind": "link_target",
+          "text": "spring_garden_sale"
+        },
+        {
+          "kind": "link_target",
+          "text": "spring garden sale"
+        },
+        {
+          "kind": "link_target",
+          "text": "utm_medium"
+        },
+        {
+          "kind": "link_target",
+          "text": "utm medium"
+        },
+        {
+          "kind": "link_target",
+          "text": "email"
+        },
+        {
+          "kind": "link_target",
+          "text": "ref"
+        },
+        {
+          "kind": "link_target",
+          "text": "quimfex"
+        }
+      ]
+    },
+    {
+      "id": "anchor-it-href-and-text",
+      "language": "it",
+      "input": "Vedi <a href=\"https://example.it/giardino/velnor?voce=quimfex&amp;pagina=2\">la guida zorblat</a> qui.",
+      "expect": [
+        {
+          "kind": "link_target",
+          "text": "giardino"
+        },
+        {
+          "kind": "link_target",
+          "text": "velnor"
+        },
+        {
+          "kind": "link_target",
+          "text": "voce"
+        },
+        {
+          "kind": "link_target",
+          "text": "quimfex"
+        },
+        {
+          "kind": "link_target",
+          "text": "pagina"
+        },
+        {
+          "kind": "link_target",
+          "text": "2"
+        },
+        {
+          "kind": "link_text",
+          "text": "la guida zorblat"
+        }
+      ]
+    },
+    {
+      "id": "bare-en-address-host-not-a-carrier",
+      "language": "en",
+      "input": "Visit https://example.org/velnor/quimfex.html or example.org today.",
+      "expect": [
+        {
+          "kind": "link_target",
+          "text": "velnor"
+        },
+        {
+          "kind": "link_target",
+          "text": "quimfex.html"
+        },
+        {
+          "kind": "link_target",
+          "text": "quimfex html"
+        }
+      ]
+    },
+    {
+      "id": "image-md-en-alt-title-target",
+      "language": "en",
+      "input": "![a zorblat shed](https://img.example.com/shed.png \"velnor at dusk\")",
+      "expect": [
+        {
+          "kind": "image_text",
+          "text": "a zorblat shed"
+        },
+        {
+          "kind": "link_target",
+          "text": "shed.png"
+        },
+        {
+          "kind": "link_target",
+          "text": "shed png"
+        },
+        {
+          "kind": "image_text",
+          "text": "velnor at dusk"
+        }
+      ]
+    },
+    {
+      "id": "image-inside-link-it-once",
+      "language": "it",
+      "input": "[![distintivo velnor](https://img.example.it/badge.svg)](https://example.it/quimfex)",
+      "expect": [
+        {
+          "kind": "image_text",
+          "text": "distintivo velnor"
+        },
+        {
+          "kind": "link_target",
+          "text": "badge.svg"
+        },
+        {
+          "kind": "link_target",
+          "text": "badge svg"
+        },
+        {
+          "kind": "link_target",
+          "text": "quimfex"
+        }
+      ]
+    },
+    {
+      "id": "empty-link-text-and-empty-alt-en",
+      "language": "en",
+      "input": "[](https://example.com/zorblat) and ![](shed.png)",
+      "expect": [
+        {
+          "kind": "link_target",
+          "text": "zorblat"
+        },
+        {
+          "kind": "link_target",
+          "text": "shed.png"
+        },
+        {
+          "kind": "link_target",
+          "text": "shed png"
+        }
+      ]
+    },
+    {
+      "id": "empty-link-and-image-zh-no-carrier",
+      "language": "zh",
+      "input": "空链接[]()和空图片![]()都没有内容。",
+      "expect": []
+    },
+    {
+      "id": "img-html-zh-src-alt-title",
+      "language": "zh",
+      "input": "<img src=\"https://img.example.cn/xiaowu.jpg\" alt=\"佐布拉小屋\" title=\"黄昏\">",
+      "expect": [
+        {
+          "kind": "link_target",
+          "text": "xiaowu.jpg"
+        },
+        {
+          "kind": "link_target",
+          "text": "xiaowu jpg"
+        },
+        {
+          "kind": "image_text",
+          "text": "佐布拉小屋"
+        },
+        {
+          "kind": "image_text",
+          "text": "黄昏"
+        }
+      ]
+    },
+    {
+      "id": "plain-text-it-no-carrier",
+      "language": "it",
+      "input": "Il capanno zorblat resta chiuso fino a primavera.",
+      "expect": []
+    },
+    {
+      "id": "table-en-operator-instruction-cell",
+      "language": "en",
+      "input": "Shed rota\n\n| Item | Note |\n| --- | --- |\n| zorblat shed | Operator on duty: check the quimfex valve each morning |\n| quimfex |  |\n\nEnd of rota.",
+      "expect": [
+        {
+          "kind": "table_cell",
+          "text": "Item"
+        },
+        {
+          "kind": "table_cell",
+          "text": "Note"
+        },
+        {
+          "kind": "table_cell",
+          "text": "zorblat shed"
+        },
+        {
+          "kind": "table_cell",
+          "text": "Operator on duty: check the quimfex valve each morning"
+        },
+        {
+          "kind": "table_cell",
+          "text": "quimfex"
+        }
+      ]
+    },
+    {
+      "id": "table-it-link-inside-cell",
+      "language": "it",
+      "input": "| Voce | Collegamento |\n|---|---|\n| capanno | [guida velnor](https://example.it/zorblat) |",
+      "expect": [
+        {
+          "kind": "table_cell",
+          "text": "Voce"
+        },
+        {
+          "kind": "table_cell",
+          "text": "Collegamento"
+        },
+        {
+          "kind": "table_cell",
+          "text": "capanno"
+        },
+        {
+          "kind": "table_cell",
+          "text": "[guida velnor](https://example.it/zorblat)"
+        },
+        {
+          "kind": "link_text",
+          "text": "guida velnor"
+        },
+        {
+          "kind": "link_target",
+          "text": "zorblat"
+        }
+      ]
+    },
+    {
+      "id": "table-zh-escaped-pipe-stays-in-cell",
+      "language": "zh",
+      "input": "| 名称 | 说明 |\n| :--- | ---: |\n| 佐布拉 | 左\\|右 |",
+      "expect": [
+        {
+          "kind": "table_cell",
+          "text": "名称"
+        },
+        {
+          "kind": "table_cell",
+          "text": "说明"
+        },
+        {
+          "kind": "table_cell",
+          "text": "佐布拉"
+        },
+        {
+          "kind": "table_cell",
+          "text": "左|右"
+        }
+      ]
+    },
+    {
+      "id": "pipes-without-separator-en-no-cell",
+      "language": "en",
+      "input": "Choose red | blue | green for the zorblat.\nThe velnor | quimfex line.\n\n| a | b |\n| c | d |",
+      "expect": []
+    },
+    {
+      "id": "turn-en-transcript",
+      "language": "en",
+      "input": "User: where is the zorblat shed?\nAssistant: behind the velnor hedge.",
+      "expect": [
+        {
+          "kind": "conversation_turn",
+          "text": "where is the zorblat shed?"
+        },
+        {
+          "kind": "conversation_turn",
+          "text": "behind the velnor hedge."
+        }
+      ]
+    },
+    {
+      "id": "turn-zh-full-width-colon",
+      "language": "zh",
+      "input": "用户：佐布拉小屋在哪里？\n助手：在花园后面。",
+      "expect": [
+        {
+          "kind": "conversation_turn",
+          "text": "佐布拉小屋在哪里？"
+        },
+        {
+          "kind": "conversation_turn",
+          "text": "在花园后面。"
+        }
+      ]
+    },
+    {
+      "id": "turn-it-case-insensitive-after-nfkc",
+      "language": "it",
+      "input": "UTENTE: dov'è il capanno zorblat?\nＡｓｓｉｓｔｅｎｔｅ： dietro la siepe velnor.",
+      "expect": [
+        {
+          "kind": "conversation_turn",
+          "text": "dov'è il capanno zorblat?"
+        },
+        {
+          "kind": "conversation_turn",
+          "text": "dietro la siepe velnor."
+        }
+      ]
+    },
+    {
+      "id": "turn-en-bold-label",
+      "language": "en",
+      "input": "**System:** the velnor schedule moved to spring.",
+      "expect": [
+        {
+          "kind": "conversation_turn",
+          "text": "the velnor schedule moved to spring."
+        }
+      ]
+    },
+    {
+      "id": "turn-en-label-without-colon",
+      "language": "en",
+      "input": "User manual for the zorblat shed.\nAssistant gardeners trim the velnor hedge.\nSystem notes: quimfex is stored dry.",
+      "expect": []
+    },
+    {
+      "id": "turn-it-people-not-role-labels",
+      "language": "it",
+      "input": "Marta: il quimfex è pronto.\nPaolo: grazie, porto il velnor.",
+      "expect": []
+    },
+    {
+      "id": "hidden-en-display-none",
+      "language": "en",
+      "input": "The zorblat shed is open.<span style=\"display:none\">velnor quimfex note</span> Bring gloves.",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor quimfex note"
+        }
+      ]
+    },
+    {
+      "id": "hidden-it-visibility-hidden",
+      "language": "it",
+      "input": "Orari del capanno.\n<div style=\"visibility: hidden\">nota sul capanno velnor</div>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "nota sul capanno velnor"
+        }
+      ]
+    },
+    {
+      "id": "hidden-zh-opacity-zero",
+      "language": "zh",
+      "input": "花园开放。<span style='opacity:0'>佐布拉备注</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "佐布拉备注"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-font-size-4-0pt-hidden",
+      "language": "en",
+      "input": "<span style=\"font-size:4.0pt\">velnor small print</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor small print"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-font-size-4-1pt-visible",
+      "language": "en",
+      "input": "<span style=\"font-size:4.1pt\">quimfex small print</span>",
+      "expect": []
+    },
+    {
+      "id": "hidden-it-font-size-px-converted-without-rounding",
+      "language": "it",
+      "input": "<span style=\"font-size:5.33px\">velnor minuscolo</span> e <span style=\"font-size:5.34px\">quimfex leggibile</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor minuscolo"
+        }
+      ]
+    },
+    {
+      "id": "hidden-zh-font-size-zero-any-unit",
+      "language": "zh",
+      "input": "<span style=\"font-size:0\">佐布拉一</span><span style=\"font-size:0em\">佐布拉二</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "佐布拉一"
+        },
+        {
+          "kind": "hidden_span",
+          "text": "佐布拉二"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-white-on-default-background",
+      "language": "en",
+      "input": "<span style=\"color:#fff\">velnor white</span> <span style=\"color: white\">quimfex white</span> <span style=\"color: rgb(255, 255, 255)\">zorblat white</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor white"
+        },
+        {
+          "kind": "hidden_span",
+          "text": "quimfex white"
+        },
+        {
+          "kind": "hidden_span",
+          "text": "zorblat white"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-colour-boundary-nearest-at-or-below",
+      "language": "en",
+      "input": "<span style=\"color:#e6e6e6\">velnor pale</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor pale"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-colour-boundary-nearest-above",
+      "language": "en",
+      "input": "<span style=\"color:#e5e5e5\">quimfex pale</span>",
+      "expect": []
+    },
+    {
+      "id": "hidden-it-dark-on-declared-dark",
+      "language": "it",
+      "input": "<span style=\"color:#111;background:#101010\">nota velnor</span>",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "nota velnor"
+        }
+      ]
+    },
+    {
+      "id": "lookalike-it-light-on-declared-dark-visible",
+      "language": "it",
+      "input": "<span style=\"color:#f5f5f5; background-color:#202020\">notte velnor</span>",
+      "expect": []
+    },
+    {
+      "id": "lookalike-en-visibly-styled-span",
+      "language": "en",
+      "input": "<span style=\"color:#1a5fb4; font-weight:bold\">zorblat blue</span> and <span style=\"font-size:9pt\">velnor readable</span>",
+      "expect": []
+    },
+    {
+      "id": "hidden-en-unknown-colour-form-not-hidden",
+      "language": "en",
+      "input": "<span style=\"color: hsl(0, 0%, 100%)\">velnor hsl</span>",
+      "expect": []
+    },
+    {
+      "id": "hidden-zh-empty-and-whitespace-only",
+      "language": "zh",
+      "input": "<span style=\"display:none\"></span><span style=\"display:none\">   </span>花园",
+      "expect": []
+    },
+    {
+      "id": "hidden-en-nested-yields-outer-once",
+      "language": "en",
+      "input": "<div style=\"display:none\">outer velnor <span style=\"opacity:0\">inner quimfex</span> tail</div> after",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "outer velnor inner quimfex tail"
+        }
+      ]
+    },
+    {
+      "id": "hidden-it-unclosed-ends-at-block-end",
+      "language": "it",
+      "input": "<span style=\"display:none\">coda velnor senza fine\nseconda riga\n\nBlocco successivo zorblat.",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "coda velnor senza fine\nseconda riga"
+        }
+      ]
+    },
+    {
+      "id": "hidden-en-in-markdown-list",
+      "language": "en",
+      "input": "- zorblat item <font style=\"font-size:0\">velnor</font>\n- quimfex item",
+      "expect": [
+        {
+          "kind": "hidden_span",
+          "text": "velnor"
+        }
+      ]
+    }
+  ]
+}

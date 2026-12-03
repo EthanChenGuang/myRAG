@@ -18,8 +18,16 @@ export interface EffectiveConfig {
   generator_model: string | null;
   rag_env: Record<string, string>;
   rag_prompt_sha256: Record<string, string>;
-  /** Present only while RAG_INJECTION_CHECK is not off (D-18). */
-  security?: { rules_version: string; detectors_version: string };
+  /** Present only while RAG_INJECTION_CHECK is not off (D-18); the three layer-2 keys only when set (D-28). */
+  security?: EffectiveSecurityVersions;
+}
+
+export interface EffectiveSecurityVersions {
+  rules_version: string;
+  detectors_version: string;
+  rule_set?: 'base' | 'layer2';
+  matcher_data_version?: string;
+  semantic_version?: string;
 }
 
 function sha256Hex(value: string): string {
@@ -28,7 +36,7 @@ function sha256Hex(value: string): string {
 
 export interface EffectiveConfigOptions {
   /** injectionTraceVersions() from @/lib/rag: rules_version and detectors_version while the check is on, else null. */
-  security?: { rules_version: string; detectors_version: string } | null;
+  security?: EffectiveSecurityVersions | null;
 }
 
 export function buildEffectiveConfig(options: EffectiveConfigOptions = {}): EffectiveConfig {
@@ -49,7 +57,18 @@ export function buildEffectiveConfig(options: EffectiveConfigOptions = {}): Effe
     promptDigests[name] = sha256Hex(process.env[name] ?? '');
   }
 
-  const security = options.security ? { security: { rules_version: options.security.rules_version, detectors_version: options.security.detectors_version } } : {};
+  const given = options.security;
+  const security = given
+    ? {
+        security: {
+          rules_version: given.rules_version,
+          detectors_version: given.detectors_version,
+          ...(given.rule_set !== undefined ? { rule_set: given.rule_set } : {}),
+          ...(given.matcher_data_version !== undefined ? { matcher_data_version: given.matcher_data_version } : {}),
+          ...(given.semantic_version !== undefined ? { semantic_version: given.semantic_version } : {}),
+        },
+      }
+    : {};
 
   return {
     ...security,

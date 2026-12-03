@@ -50,11 +50,23 @@ export interface FingerprintGroup {
   documents: number;
 }
 
+/** One current, ready document as the rescan count reads it: its doc type and its `metadata.security_rescan` object only. */
+export interface RescanStateRow {
+  id: string;
+  docType: string;
+  rescan: unknown;
+}
+
+/** One page of rescan states in id order, after `afterId` (null for the first page), limited to one tenant when a key is given. */
+export type ReadRescanStates = (input: { tenantKey: string | null; afterId: string | null; limit: number; signal?: AbortSignal }) => Promise<RescanStateRow[]>;
+
 export interface FingerprintReadOptions {
   db?: RpcClient | null;
   /** One tenant's documents; null or absent counts every tenant (deployment-wide settings). */
   tenantKey?: string | null;
   signal?: AbortSignal;
+  /** Test seam: the page reader of the rescan count (D-19, R-10); unset, one `documents` select per page on the service-role client. */
+  readRescanStates?: ReadRescanStates;
 }
 
 function toCount(value: unknown): number {
@@ -216,9 +228,104 @@ export function impactFromGroups(groups: readonly FingerprintGroup[], proposed: 
   });
 }
 
+/** The rule-set variable whose effect on stored documents the fingerprint cannot show (SEC-16): its count comes from the rescan records. */
+const RULE_SET_VARIABLE = 'RAG_INJECTION_RULE_SET';
+/** The rule set whose proposal is counted; going back to `base` removes checks and clears nothing. */
+const COUNTED_RULE_SET = 'layer2';
+export const RESCAN_STATE_PAGE_SIZE = 500;
+
+interface DocumentStatesSelect {
+  from(table: string): {
+    select(columns: string): DocumentStatesQuery;
+  };
+}
+
+interface DocumentStatesQuery extends PromiseLike<{ data: unknown; error: unknown }> {
+  eq(column: string, value: unknown): DocumentStatesQuery;
+  not(column: string, operator: string, value: unknown): DocumentStatesQuery;
+  gt(column: string, value: unknown): DocumentStatesQuery;
+  order(column: string, options: { ascending: boolean }): DocumentStatesQuery;
+  limit(count: number): DocumentStatesQuery;
+  abortSignal(signal: AbortSignal): DocumentStatesQuery;
+}
+
+/** The predicate of rag_rescan_candidates (current, ready, tenant key and lineage id present), read page by page in id order. */
+function defaultRescanStates(db: RpcClient): ReadRescanStates {
+  return async ({ tenantKey, afterId, limit, signal }) => {
+    const client = db as unknown as Partial<DocumentStatesSelect>;
+    if (typeof client.from !== 'function') throw new FingerprintImpactError('admin_client_unavailable');
+    let query = client
+      .from('documents')
+      .select('id, doc_type, security_rescan:metadata->security_rescan')
+      .eq('is_current', true)
+      .eq('status', 'ready')
+      .not('tenant_key', 'is', null)
+      .not('lineage_id', 'is', null);
+    if (tenantKey !== null) query = query.eq('tenant_key', tenantKey);
+    if (afterId !== null) query = query.gt('id', afterId);
+    query = query.order('id', { ascending: true }).limit(limit);
+    if (signal) query = query.abortSignal(signal);
+    const response = await query;
+    if (response.error) throw new FingerprintImpactError('rescan_states_failed');
+    return (Array.isArray(response.data) ? response.data : []).flatMap((row): RescanStateRow[] => {
+      if (row === null || typeof row !== 'object') return [];
+      const record = row as Record<string, unknown>;
+      if (typeof record.id !== 'string') return [];
+      return [{ id: record.id, docType: String(record.doc_type ?? 'general'), rescan: record.security_rescan ?? null }];
+    });
+  };
+}
+
+/**
+ * D-19 as adjusted by R-10: per doc type, the current, ready documents without a clean injection-rules record under the key the proposed
+ * rule set gives. Only the doc type and the `injection_rules` entry are kept; a failed read is an error, never a count of zero.
+ */
+async function countRescanDue(ruleSet: string, options: FingerprintReadOptions): Promise<Map<ImpactDocType, number>> {
+  const tenantKey = options.tenantKey ?? null;
+  if (tenantKey !== null && !isTenantKey(tenantKey)) throw new FingerprintImpactError('invalid_tenant_key');
+  let read = options.readRescanStates;
+  if (!read) {
+    const db = options.db === undefined ? (getIngestDeps().db() as RpcClient | null) : options.db;
+    if (!db) throw new FingerprintImpactError('admin_client_unavailable');
+    read = defaultRescanStates(db);
+  }
+  const { injectionRulesCheckKey, isRecordedClean } = await import('../../security/rescan');
+  const key = injectionRulesCheckKey(ruleSet);
+  const counts = new Map<ImpactDocType, number>(DOC_TYPES.map((docType) => [docType, 0]));
+  let afterId: string | null = null;
+  for (;;) {
+    let page: RescanStateRow[];
+    try {
+      page = await read({ tenantKey, afterId, limit: RESCAN_STATE_PAGE_SIZE, ...(options.signal ? { signal: options.signal } : {}) });
+    } catch (error) {
+      if (error instanceof FingerprintImpactError) throw error;
+      throw new FingerprintImpactError('rescan_states_failed');
+    }
+    for (const row of page) {
+      const entry = row.rescan !== null && typeof row.rescan === 'object' && !Array.isArray(row.rescan) ? { injection_rules: (row.rescan as Record<string, unknown>).injection_rules } : null;
+      if (isRecordedClean(entry, 'injection_rules', key)) continue;
+      const docType = toDocType(row.docType);
+      counts.set(docType, (counts.get(docType) ?? 0) + 1);
+    }
+    if (page.length < RESCAN_STATE_PAGE_SIZE) break;
+    const last = page[page.length - 1]?.id ?? null;
+    if (last === null || last === afterId) break;
+    afterId = last;
+  }
+  return counts;
+}
+
 /** POST /api/rag/admin/ingest-fingerprint/impact: how many stored documents the proposed values would leave on previous settings. */
 export async function computeFingerprintImpact(proposed: Record<string, string>, options: FingerprintReadOptions = {}): Promise<FingerprintImpact> {
-  return impactFromGroups(await loadFingerprintGroups(options), proposed);
+  const impact = impactFromGroups(await loadFingerprintGroups(options), proposed);
+  if (!Object.prototype.hasOwnProperty.call(proposed, RULE_SET_VARIABLE) || String(proposed[RULE_SET_VARIABLE]).trim() !== COUNTED_RULE_SET) return impact;
+  const due = await countRescanDue(COUNTED_RULE_SET, options);
+  return FingerprintImpactSchema.parse({
+    ...impact,
+    by_mechanism: impact.by_mechanism.map((row) =>
+      row.mechanism === 'rescan' ? { ...row, affected: Math.max(row.affected, due.get(row.doc_type) ?? 0) } : row,
+    ),
+  });
 }
 
 /** A setting the impact route accepts: a classified RAG_* variable of the env manifest (D-09). */

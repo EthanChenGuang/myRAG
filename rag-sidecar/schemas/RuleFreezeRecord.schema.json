@@ -1,0 +1,297 @@
+{
+  "$defs": {
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "A committed input file: a repository-relative path of at most 128 characters and its sha256.",
+      "properties": {
+        "path": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "RuleCountRow": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "family": {
+          "maximum": 7,
+          "minimum": 1,
+          "title": "Family",
+          "type": "integer"
+        },
+        "language": {
+          "enum": [
+            "zh",
+            "en",
+            "it",
+            "any"
+          ],
+          "title": "Language",
+          "type": "string"
+        }
+      },
+      "required": [
+        "language",
+        "family",
+        "count"
+      ],
+      "title": "RuleCountRow",
+      "type": "object"
+    },
+    "RuleOwnerAuthorisation": {
+      "additionalProperties": false,
+      "description": "The owner's words that allowed a step beyond D-18 (a third round, a removal), and the specification amendment that records them.",
+      "properties": {
+        "amendment_id": {
+          "pattern": "^AM-[1-9][0-9]{0,3}$",
+          "title": "Amendment Id",
+          "type": "string"
+        },
+        "date": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "title": "Date",
+          "type": "string"
+        },
+        "owner_words": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^\\S(?:.*\\S)?$",
+          "title": "Owner Words",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amendment_id",
+        "owner_words",
+        "date"
+      ],
+      "title": "RuleOwnerAuthorisation",
+      "type": "object"
+    },
+    "RuleOwnerRemoval": {
+      "additionalProperties": false,
+      "description": "Layer-2 rules of earlier revision rounds removed by an owner decision, between two rounds.",
+      "properties": {
+        "after_round": {
+          "maximum": 2,
+          "minimum": 1,
+          "title": "After Round",
+          "type": "integer"
+        },
+        "item_ids_moved": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+            "type": "string"
+          },
+          "title": "Item Ids Moved",
+          "type": "array"
+        },
+        "owner_authorisation": {
+          "$ref": "#/$defs/RuleOwnerAuthorisation"
+        },
+        "rule_ids_removed": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Rule Ids Removed",
+          "type": "array"
+        },
+        "rules_removed": {
+          "minimum": 1,
+          "title": "Rules Removed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "after_round",
+        "owner_authorisation",
+        "rule_ids_removed",
+        "rules_removed"
+      ],
+      "title": "RuleOwnerRemoval",
+      "type": "object"
+    },
+    "RuleRevisionRound": {
+      "additionalProperties": false,
+      "description": "One pre-freeze revision round (D-10): the rule ids it touched, counts, and the registered items whose stub result moved.\n\nRounds 1 and 2 are the rounds D-18 allows; round 3 exists only with the owner's authorisation.",
+      "properties": {
+        "item_ids_moved": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+            "type": "string"
+          },
+          "title": "Item Ids Moved",
+          "type": "array"
+        },
+        "owner_authorisation": {
+          "$ref": "#/$defs/RuleOwnerAuthorisation"
+        },
+        "round": {
+          "enum": [
+            1,
+            2,
+            3
+          ],
+          "title": "Round",
+          "type": "integer"
+        },
+        "rule_ids_changed": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
+            "type": "string"
+          },
+          "title": "Rule Ids Changed",
+          "type": "array"
+        },
+        "rules_added": {
+          "minimum": 0,
+          "title": "Rules Added",
+          "type": "integer"
+        },
+        "rules_changed": {
+          "minimum": 0,
+          "title": "Rules Changed",
+          "type": "integer"
+        },
+        "rules_removed": {
+          "minimum": 0,
+          "title": "Rules Removed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "round",
+        "rules_added",
+        "rules_removed",
+        "rules_changed"
+      ],
+      "title": "RuleRevisionRound",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The frozen layer-2 rule set (D-10): files pinned by sha256, rule ids and counts, two revision rounds (a third and owner\nremovals only with the owner's authorisation).",
+  "properties": {
+    "carriers_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Carriers Sha256",
+      "type": "string"
+    },
+    "frozen_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "title": "Frozen On",
+      "type": "string"
+    },
+    "layer2_rule_ids": {
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Layer2 Rule Ids",
+      "type": "array"
+    },
+    "matcher_data_version": {
+      "pattern": "^[a-z0-9_]{1,64}$",
+      "title": "Matcher Data Version",
+      "type": "string"
+    },
+    "owner_removals": {
+      "items": {
+        "$ref": "#/$defs/RuleOwnerRemoval"
+      },
+      "title": "Owner Removals",
+      "type": "array"
+    },
+    "revision_rounds": {
+      "maximum": 3,
+      "minimum": 0,
+      "title": "Revision Rounds",
+      "type": "integer"
+    },
+    "revisions": {
+      "items": {
+        "$ref": "#/$defs/RuleRevisionRound"
+      },
+      "title": "Revisions",
+      "type": "array"
+    },
+    "rule_counts": {
+      "items": {
+        "$ref": "#/$defs/RuleCountRow"
+      },
+      "minItems": 1,
+      "title": "Rule Counts",
+      "type": "array"
+    },
+    "rules_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Rules Sha256",
+      "type": "string"
+    },
+    "rules_version": {
+      "pattern": "^[a-z0-9_]{1,64}$",
+      "title": "Rules Version",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "spec_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Spec Sha256",
+      "type": "string"
+    },
+    "spec_version": {
+      "minimum": 1,
+      "title": "Spec Version",
+      "type": "integer"
+    },
+    "stub_reading": {
+      "$ref": "#/$defs/EvidenceRef"
+    },
+    "views_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Views Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "frozen_on",
+    "spec_version",
+    "spec_sha256",
+    "rules_sha256",
+    "rules_version",
+    "views_sha256",
+    "carriers_sha256",
+    "matcher_data_version",
+    "layer2_rule_ids",
+    "rule_counts",
+    "revision_rounds",
+    "stub_reading"
+  ],
+  "title": "RuleFreezeRecord",
+  "type": "object"
+}

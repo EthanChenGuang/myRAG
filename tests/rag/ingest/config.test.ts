@@ -30,6 +30,7 @@ const DEFAULTS: IngestConfig = {
   exactIdLookup: false,
   pdfImageChunks: false,
   injectionScan: 'off',
+  injectionRuleSet: 'base',
   embeddingProfiles: 'off',
   qwenFallback: 'openrouter',
   qwenPrimary: 'deepinfra',

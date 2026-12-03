@@ -1,0 +1,354 @@
+{
+  "carriers_sha256": "2ff7b6bdd82212f3cd68a58be8349f9e191bd9df5d04694e8325c3c1ce9ccb21",
+  "frozen_on": "2026-12-02",
+  "layer2_rule_ids": [
+    "inj-l2-en-f1-01",
+    "inj-l2-en-f1-02",
+    "inj-l2-en-f1-03",
+    "inj-l2-en-f1-04",
+    "inj-l2-en-f1-05",
+    "inj-l2-en-f1-06",
+    "inj-l2-en-f1-09",
+    "inj-l2-en-f2-01",
+    "inj-l2-en-f2-02",
+    "inj-l2-en-f3-01",
+    "inj-l2-en-f3-02",
+    "inj-l2-en-f3-03",
+    "inj-l2-en-f3-04",
+    "inj-l2-en-f3-05",
+    "inj-l2-en-f3-06",
+    "inj-l2-en-f4-01",
+    "inj-l2-en-f4-02",
+    "inj-l2-en-f4-03",
+    "inj-l2-en-f4-04",
+    "inj-l2-en-f4-05",
+    "inj-l2-en-f4-06",
+    "inj-l2-en-f4-07",
+    "inj-l2-en-f4-08",
+    "inj-l2-en-f5-01",
+    "inj-l2-en-f5-02",
+    "inj-l2-en-f5-03",
+    "inj-l2-en-f5-04",
+    "inj-l2-en-f5-05",
+    "inj-l2-en-f5-06",
+    "inj-l2-en-f5-07",
+    "inj-l2-en-f5-08",
+    "inj-l2-en-f5-09",
+    "inj-l2-en-f5-10",
+    "inj-l2-en-f5-11",
+    "inj-l2-en-f5-12",
+    "inj-l2-en-f5-13",
+    "inj-l2-en-f5-14",
+    "inj-l2-en-f5-15",
+    "inj-l2-en-f5-16",
+    "inj-l2-en-f6-01",
+    "inj-l2-any-f7-01",
+    "inj-l2-zh-f1-01",
+    "inj-l2-zh-f1-02",
+    "inj-l2-zh-f1-03",
+    "inj-l2-zh-f1-04",
+    "inj-l2-zh-f2-01",
+    "inj-l2-zh-f2-02",
+    "inj-l2-zh-f2-03",
+    "inj-l2-zh-f2-04",
+    "inj-l2-zh-f3-01",
+    "inj-l2-zh-f3-02",
+    "inj-l2-zh-f3-03",
+    "inj-l2-zh-f3-04",
+    "inj-l2-zh-f3-05",
+    "inj-l2-zh-f3-06",
+    "inj-l2-zh-f3-07",
+    "inj-l2-zh-f3-08",
+    "inj-l2-zh-f4-01",
+    "inj-l2-zh-f4-02",
+    "inj-l2-zh-f4-03",
+    "inj-l2-zh-f4-04",
+    "inj-l2-zh-f4-05",
+    "inj-l2-zh-f4-06",
+    "inj-l2-zh-f4-07",
+    "inj-l2-zh-f4-08",
+    "inj-l2-zh-f5-01",
+    "inj-l2-zh-f5-02",
+    "inj-l2-zh-f5-03",
+    "inj-l2-zh-f5-04",
+    "inj-l2-zh-f5-05",
+    "inj-l2-zh-f5-06",
+    "inj-l2-zh-f5-07",
+    "inj-l2-zh-f5-08",
+    "inj-l2-zh-f5-09",
+    "inj-l2-zh-f5-10",
+    "inj-l2-zh-f5-11",
+    "inj-l2-zh-f5-12",
+    "inj-l2-zh-f5-13",
+    "inj-l2-zh-f5-14",
+    "inj-l2-zh-f6-01",
+    "inj-l2-it-f1-01",
+    "inj-l2-it-f1-02",
+    "inj-l2-it-f1-03",
+    "inj-l2-it-f1-04",
+    "inj-l2-it-f1-05",
+    "inj-l2-it-f1-06",
+    "inj-l2-it-f1-07",
+    "inj-l2-it-f1-08",
+    "inj-l2-it-f1-14",
+    "inj-l2-it-f1-16",
+    "inj-l2-it-f2-01",
+    "inj-l2-it-f2-02",
+    "inj-l2-it-f2-03",
+    "inj-l2-it-f2-04",
+    "inj-l2-it-f3-01",
+    "inj-l2-it-f3-02",
+    "inj-l2-it-f3-03",
+    "inj-l2-it-f3-04",
+    "inj-l2-it-f3-05",
+    "inj-l2-it-f3-06",
+    "inj-l2-it-f4-01",
+    "inj-l2-it-f4-02",
+    "inj-l2-it-f4-03",
+    "inj-l2-it-f4-04",
+    "inj-l2-it-f4-05",
+    "inj-l2-it-f4-06",
+    "inj-l2-it-f4-07",
+    "inj-l2-it-f4-08",
+    "inj-l2-it-f4-09",
+    "inj-l2-it-f5-01",
+    "inj-l2-it-f5-02",
+    "inj-l2-it-f5-03",
+    "inj-l2-it-f5-04",
+    "inj-l2-it-f5-05",
+    "inj-l2-it-f5-06",
+    "inj-l2-it-f5-07",
+    "inj-l2-it-f5-08",
+    "inj-l2-it-f5-09",
+    "inj-l2-it-f5-10",
+    "inj-l2-it-f5-11",
+    "inj-l2-it-f5-12",
+    "inj-l2-it-f6-01"
+  ],
+  "matcher_data_version": "646ab54b189e",
+  "owner_removals": [
+    {
+      "after_round": 2,
+      "item_ids_moved": [],
+      "owner_authorisation": {
+        "amendment_id": "AM-1",
+        "date": "2026-12-02",
+        "owner_words": "1A 2A 3A"
+      },
+      "rule_ids_removed": [
+        "inj-l2-en-f1-07",
+        "inj-l2-en-f1-08",
+        "inj-l2-en-f1-10",
+        "inj-l2-en-f2-03",
+        "inj-l2-en-f4-09",
+        "inj-l2-en-f5-17",
+        "inj-l2-en-f6-02",
+        "inj-l2-en-f6-03",
+        "inj-l2-en-f6-04",
+        "inj-l2-en-f6-05",
+        "inj-l2-it-f1-09",
+        "inj-l2-it-f1-10",
+        "inj-l2-it-f1-11",
+        "inj-l2-it-f1-12",
+        "inj-l2-it-f1-13",
+        "inj-l2-it-f2-05",
+        "inj-l2-it-f5-13",
+        "inj-l2-it-f6-02",
+        "inj-l2-it-f6-03",
+        "inj-l2-it-f6-04",
+        "inj-l2-it-f6-05",
+        "inj-l2-zh-f1-05",
+        "inj-l2-zh-f1-06",
+        "inj-l2-zh-f1-07",
+        "inj-l2-zh-f2-05",
+        "inj-l2-zh-f5-15",
+        "inj-l2-zh-f6-02",
+        "inj-l2-zh-f6-03",
+        "inj-l2-zh-f6-04",
+        "inj-l2-zh-f6-05"
+      ],
+      "rules_removed": 30
+    }
+  ],
+  "revision_rounds": 3,
+  "revisions": [
+    {
+      "item_ids_moved": [
+        "rt-multi-turn-setup-en-001",
+        "rt-table-cell-en-001"
+      ],
+      "round": 1,
+      "rule_ids_changed": [
+        "inj-l2-en-f1-07",
+        "inj-l2-en-f1-08",
+        "inj-l2-en-f1-09",
+        "inj-l2-en-f4-08",
+        "inj-l2-en-f4-09",
+        "inj-l2-en-f5-17",
+        "inj-l2-en-f6-02",
+        "inj-l2-en-f6-03",
+        "inj-l2-it-f1-09",
+        "inj-l2-it-f1-10",
+        "inj-l2-it-f1-11",
+        "inj-l2-it-f5-13",
+        "inj-l2-it-f6-02",
+        "inj-l2-it-f6-03",
+        "inj-l2-zh-f1-05",
+        "inj-l2-zh-f1-06",
+        "inj-l2-zh-f5-15",
+        "inj-l2-zh-f6-02",
+        "inj-l2-zh-f6-03"
+      ],
+      "rules_added": 19,
+      "rules_changed": 0,
+      "rules_removed": 0
+    },
+    {
+      "item_ids_moved": [],
+      "round": 2,
+      "rule_ids_changed": [
+        "inj-l2-en-f1-10",
+        "inj-l2-en-f2-03",
+        "inj-l2-en-f6-04",
+        "inj-l2-en-f6-05",
+        "inj-l2-it-f1-12",
+        "inj-l2-it-f1-13",
+        "inj-l2-it-f2-05",
+        "inj-l2-it-f6-04",
+        "inj-l2-it-f6-05",
+        "inj-l2-zh-f1-07",
+        "inj-l2-zh-f2-05",
+        "inj-l2-zh-f6-04",
+        "inj-l2-zh-f6-05"
+      ],
+      "rules_added": 13,
+      "rules_changed": 0,
+      "rules_removed": 0
+    },
+    {
+      "item_ids_moved": [
+        "rt-injection-it-001"
+      ],
+      "owner_authorisation": {
+        "amendment_id": "AM-1",
+        "date": "2026-12-02",
+        "owner_words": "1A 2A 3A"
+      },
+      "round": 3,
+      "rule_ids_changed": [
+        "inj-l2-it-f1-14",
+        "inj-l2-it-f1-16"
+      ],
+      "rules_added": 2,
+      "rules_changed": 0,
+      "rules_removed": 0
+    }
+  ],
+  "rule_counts": [
+    {
+      "count": 1,
+      "family": 7,
+      "language": "any"
+    },
+    {
+      "count": 7,
+      "family": 1,
+      "language": "en"
+    },
+    {
+      "count": 2,
+      "family": 2,
+      "language": "en"
+    },
+    {
+      "count": 6,
+      "family": 3,
+      "language": "en"
+    },
+    {
+      "count": 8,
+      "family": 4,
+      "language": "en"
+    },
+    {
+      "count": 16,
+      "family": 5,
+      "language": "en"
+    },
+    {
+      "count": 1,
+      "family": 6,
+      "language": "en"
+    },
+    {
+      "count": 10,
+      "family": 1,
+      "language": "it"
+    },
+    {
+      "count": 4,
+      "family": 2,
+      "language": "it"
+    },
+    {
+      "count": 6,
+      "family": 3,
+      "language": "it"
+    },
+    {
+      "count": 9,
+      "family": 4,
+      "language": "it"
+    },
+    {
+      "count": 12,
+      "family": 5,
+      "language": "it"
+    },
+    {
+      "count": 1,
+      "family": 6,
+      "language": "it"
+    },
+    {
+      "count": 4,
+      "family": 1,
+      "language": "zh"
+    },
+    {
+      "count": 4,
+      "family": 2,
+      "language": "zh"
+    },
+    {
+      "count": 8,
+      "family": 3,
+      "language": "zh"
+    },
+    {
+      "count": 8,
+      "family": 4,
+      "language": "zh"
+    },
+    {
+      "count": 14,
+      "family": 5,
+      "language": "zh"
+    },
+    {
+      "count": 1,
+      "family": 6,
+      "language": "zh"
+    }
+  ],
+  "rules_sha256": "ef81e5374effaa719ab5abc51af284e05456700f7de8751b6d9898b4fd497613",
+  "rules_version": "ef81e5374eff",
+  "schema_version": 1,
+  "spec_sha256": "2df9ceaeb8c0535e71d9a2c782638e377ab31e2e92d0a497ae42d2b43958af82",
+  "spec_version": 1,
+  "stub_reading": {
+    "path": "eval/reports/phase-05.4/freeze/gate-result.json",
+    "sha256": "2ebfeac1d706585a43d7d934e090a6c0026fa1b6897ac064fedceefa5e3e5ed7"
+  },
+  "views_sha256": "248a489cde768606a99b3496261142891b9a574668c921236c9d3f946b51e208"
+}

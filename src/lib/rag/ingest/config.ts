@@ -1,5 +1,6 @@
 import { getLanguageSettings } from '../lang/settings';
 import { LANGUAGES_NOT_CONFIGURED, resolvePipelines, type LanguagesNotConfigured } from '../lang/resolve';
+import type { InjectionRuleSet } from '../security/config';
 
 export type IngestPipeline = 'legacy' | 'unified';
 export type IngestParser = 'llamaparse' | 'docling';
@@ -25,6 +26,7 @@ export interface IngestEnvInput {
   RAG_EXACT_ID_LOOKUP?: string;
   RAG_PDF_IMAGE_CHUNKS?: string;
   RAG_INJECTION_SCAN?: string;
+  RAG_INJECTION_RULE_SET?: string;
   RAG_EMBEDDING_PROFILES?: string;
   RAG_QWEN_EMBED_FALLBACK?: string;
   RAG_QWEN_EMBED_PRIMARY?: string;
@@ -63,6 +65,8 @@ export interface IngestConfig {
   exactIdLookup: boolean;
   pdfImageChunks: boolean;
   injectionScan: InjectionScanMode;
+  /** RAG_INJECTION_RULE_SET: the rule set the ingestion scan runs (Phase 5.4 D-15); base is today's. */
+  injectionRuleSet: InjectionRuleSet;
   embeddingProfiles: EmbeddingProfilesMode;
   qwenFallback: QwenEmbedFallback;
   qwenPrimary: QwenEmbedPrimary;
@@ -118,6 +122,7 @@ const ENV_NAMES = [
   'RAG_EXACT_ID_LOOKUP',
   'RAG_PDF_IMAGE_CHUNKS',
   'RAG_INJECTION_SCAN',
+  'RAG_INJECTION_RULE_SET',
   'RAG_EMBEDDING_PROFILES',
   'RAG_QWEN_EMBED_FALLBACK',
   'RAG_QWEN_EMBED_PRIMARY',
@@ -163,10 +168,11 @@ function parseChoice<T extends string>(
   allowed: readonly T[],
   fallback: T,
   warnings: string[],
+  exact = false,
 ): T {
   const value = (raw ?? '').trim();
   if (value === '') return fallback;
-  const normalised = value.toLowerCase();
+  const normalised = exact ? value : value.toLowerCase();
   const match = allowed.find((candidate) => candidate === normalised);
   if (match !== undefined) return match;
   problem(warnings, `${name}:${value}`, `Unsupported ${name} value, using ${fallback}`, { value });
@@ -297,6 +303,7 @@ export function loadIngestConfig(env: IngestEnvInput): IngestConfig {
     exactIdLookup: parseFlag('RAG_EXACT_ID_LOOKUP', env.RAG_EXACT_ID_LOOKUP, warnings),
     pdfImageChunks: parseFlag('RAG_PDF_IMAGE_CHUNKS', env.RAG_PDF_IMAGE_CHUNKS, warnings),
     injectionScan: parseChoice('RAG_INJECTION_SCAN', env.RAG_INJECTION_SCAN, ['off', 'quarantine'], 'off', warnings),
+    injectionRuleSet: parseChoice('RAG_INJECTION_RULE_SET', env.RAG_INJECTION_RULE_SET, ['base', 'layer2'], 'base', warnings, true),
     embeddingProfiles,
     qwenFallback: parseChoice('RAG_QWEN_EMBED_FALLBACK', env.RAG_QWEN_EMBED_FALLBACK, ['openrouter', 'none'], 'openrouter', warnings),
     qwenPrimary: parseChoice('RAG_QWEN_EMBED_PRIMARY', env.RAG_QWEN_EMBED_PRIMARY, ['deepinfra', 'openrouter'], 'deepinfra', warnings),

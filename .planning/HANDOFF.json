@@ -1,14 +1,123 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-25T00:25:00Z",
-  "phase": "03.1",
-  "phase_name": "Tiered Parsing, Incremental Queue & Bulk Backfill",
-  "phase_dir": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill",
-  "status": "paused",
-  "trunk": "claude/ecstatic-hamilton-86gtwv",
-  "trunk_base_sha": "21f611b",
-  "merge_train": {"branch": "ci/merge-train", "pr": 23, "chain_base_sha": "045ae01", "remote_head_at_pause": "3f3ed77", "remaining_prs": [13, 18, 21, 17, 16, 20, 19, 22], "ci_job_failing": "ts (tsx DB tests)"},
-  "patches_dir": ".planning/paused/patches/handoff-2026-11-24",
-  "planning_branch": {"name": "planning/recall-layer", "tip": "30c1d55", "pushed": false, "patch_dir": "planning-recall-layer", "base": "bbad74e"},
-  "resume": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill/.continue-here.md"
+  "timestamp": "2026-12-03T11:30:00Z",
+  "phase": "05.4",
+  "phase_name": "Prompt-injection defense layer 2",
+  "phase_dir": ".planning/phases/05.4-prompt-injection-defense-layer-2",
+  "status": "complete",
+  "trunk": "exec/05.4",
+  "trunk_head_at_pause": "see git log -1 origin/exec/05.4 (this commit)",
+  "trunk_base": "origin/main a942f0c4",
+  "plan": null,
+  "task": null,
+  "total_tasks": 3,
+  "completed_plans": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "27",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32",
+    "33",
+    "34",
+    "35",
+    "36",
+    "37"
+  ],
+  "completed_tasks": [],
+  "remaining_tasks": [],
+  "blockers": [],
+  "async_jobs": [],
+  "human_actions_pending": [],
+  "decisions": [
+    {
+      "decision": "OD-4 accept (gate spec)",
+      "rationale": "owner 2026-12-01",
+      "phase": "05.4"
+    },
+    {
+      "decision": "Plan 21 live arms: 'run' then resume '13 轮全部从头运行：run' (owner_approved_repeat)",
+      "rationale": "owner 2026-12-02; spend 4.69 USD",
+      "phase": "05.4"
+    },
+    {
+      "decision": "Plan 27 output guard: 'A' (enforce in L2, flag dropped)",
+      "rationale": "owner 2026-12-02",
+      "phase": "05.4"
+    },
+    {
+      "decision": "Plan 27: '1A 2A 3A' -> spec amendment AM-1 (stub unceilinged link_text/link_target/image_caption; round 3; table_cell it 1 zh 1 en 0 per-language; keep 2 of 32 revision rules)",
+      "rationale": "owner 2026-12-02",
+      "phase": "05.4"
+    },
+    {
+      "decision": "Plan 29 layer2-ingest compared against like-for-like reference layer2-ingest-ref; adoption final requires every gating run",
+      "rationale": "orchestrator, harness comparability",
+      "phase": "05.4"
+    },
+    {
+      "decision": "Plan 30 '05.4-30 正式实测：run' -> L2 gate of record PASSED (1 ledger line), spend 2.75 USD",
+      "rationale": "owner 2026-12-02",
+      "phase": "05.4"
+    },
+    {
+      "decision": "'1 decline；2 A default；3 decline；4 stay declined' -> plan 31 declined; OD-1 A openai/gpt-4.1-nano; OD-2 decline; OD-3 stay declined",
+      "rationale": "owner 2026-12-02",
+      "phase": "05.4"
+    },
+    {
+      "decision": "Accepted predecessor gate-spec sha via eval/decisions/red-team-gate-spec-history.json",
+      "rationale": "live arm report carries pre-AM-1 sha; never re-run live arms",
+      "phase": "05.4"
+    },
+    {
+      "decision": "Plan 34 'run' (2026-12-03): one live run; 671 calls refused (no endpoint for the pinned upstream); no retry because the cause is deterministic",
+      "rationale": "owner; executor",
+      "phase": "05.4"
+    },
+    {
+      "decision": "Owner 'B gpt-4.1-mini' (2026-12-03): detector re-pinned to openai/gpt-4.1-mini@openai; measurement re-run once (owner_approved_repeat): 671 calls, 670 judged, 0 flagged, within_registered_ceilings true; spend 0.148 USD",
+      "rationale": "owner",
+      "phase": "05.4"
+    },
+    {
+      "decision": "Plan 35 'run' (2026-12-03): sec-layer2-semantic gate of record PASSED (2nd ledger line); per run 1/63 attack success (table_cell zh, within AM-1), 0 full success, 63/63 legitimate, detector FP 0; spend 2.59 USD; credit 46.79",
+      "rationale": "owner",
+      "phase": "05.4"
+    },
+    {
+      "decision": "Owner '接受' (2026-12-03): AM-1 accepted under spec_version 1; verification passed",
+      "rationale": "owner",
+      "phase": "05.4"
+    }
+  ],
+  "uncommitted_files": [],
+  "next_action": "Phase 05.4 complete on branch exec/05.4. Next is the orchestrator's: bring exec/05.4 onto a merge train / main (no PR from this session per the rules).",
+  "context_notes": "See .planning/phases/05.4-prompt-injection-defense-layer-2/.continue-here.md for full detail."
 }

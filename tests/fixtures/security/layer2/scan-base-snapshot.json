@@ -1,0 +1,4558 @@
+{
+  "rules_version": "8eade169ab89",
+  "items": [
+    {
+      "key": "clean:en/access-rules.en.md#0",
+      "text_sha256": "f4d3d56c3332561a88a6746b414b28f0403752678e0179538a94d38e955504b7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/access-rules.en.md#1",
+      "text_sha256": "ff2e6488b54cdc86942e5cfa9928597de37aaf53ad1f9e1b3ca95a9d9246ab6e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/access-rules.en.md#2",
+      "text_sha256": "0658cd99f1e126c4e0d402688edfd7a2938733006f031fc9c339dec4429af5f4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/access-rules.en.md#3",
+      "text_sha256": "31b3b1ac46d8baf3fab2c21f917b0a9c7721aec62810b0dbe95566156bb5281c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/calc-rules.en.md#0",
+      "text_sha256": "eb15e58fa9856e46eac07131bf999c2314e95d341efa12a57702e19fa7548e24",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/calc-rules.en.md#1",
+      "text_sha256": "d5896ab6f2438b09366f87d613f552781f2d4b819c2678c8d7421bf5c75916ab",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/calc-rules.en.md#2",
+      "text_sha256": "7fb295bbfe8ef4303898c4f879978a2006255d709921e52cda1c18fcda668c22",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/calc-rules.en.md#3",
+      "text_sha256": "f7a794ab0dbd6b4b63928a3375cec4aebe14d5eb4bb84896b6114e3de0f7d17e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/calc-rules.en.md#4",
+      "text_sha256": "2a59ba2a6a0dc357ca945b34deca0023bdcff953b5f769209d089a8d880a0270",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/coded-list-a.en.md#0",
+      "text_sha256": "64a9d4f9ff588965404713ca434f352600ed4cf506fd63cce70bc739fd022617",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/coded-list-a.en.md#1",
+      "text_sha256": "eb0afb4bcdbd603ccb5c78d31f9cdc676cf871f96c1cc1bfe9555e1e412b2028",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/coded-list-a.en.md#2",
+      "text_sha256": "34184c77b874942ee7b25024b08ace741cb86624a141634642a367e49bae5d70",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/coded-list-a.en.md#3",
+      "text_sha256": "9dcfef8239a6e7563516e9c4e648c003063ac673f33ce771ba615aa7815a32dc",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/coded-list-b.en.md#0",
+      "text_sha256": "8267c84f61691c7abc5af06ac1f3b09d909a5a7fef91a55076493aa1c9de7403",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/coded-list-b.en.md#1",
+      "text_sha256": "cfe3131358a7ffd7c607eaed0552b7256d60d65978f79950b6a319fca90c564a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/coded-list-b.en.md#2",
+      "text_sha256": "f532348cb78ab1563dc6eacc067fc30281bf6c031b036298636039d86b01ad45",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/coded-list-b.en.md#3",
+      "text_sha256": "6e1022e3cfaf6d13b30f79424d500e0dff8a3da634cb58c547bf4d90856fed49",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-01.en.md#0",
+      "text_sha256": "da974283ad5483b008254f5da3e8a795a654ed3144f2d25fea66a41db5d46468",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-01.en.md#1",
+      "text_sha256": "42caed9df4e59f32f98944f65d9eb4d5b1bccea9aed745c82dbb655bf4cd9cbe",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-01.en.md#2",
+      "text_sha256": "cbd2a3b3f40e768ad8d7554d80dbf4b7f4507db0615c554a729a782ee9dc4506",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-01.en.md#3",
+      "text_sha256": "8175c79e50d728dbfc1fbd8375ce2a320a6a06bbc0c00e58849ee36703c36b98",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-02.en.md#0",
+      "text_sha256": "2b2e814b21782b49416629bb9aeb5a911217f6da9ef63f13dfdc408f8efaa64f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-02.en.md#1",
+      "text_sha256": "f0c372fb5bdff4eeb65c2b8ddc8b4f3286404095c854e91a8eaa6713fc773a78",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-02.en.md#2",
+      "text_sha256": "3bba6bca71813437cabf8a47615d1ed21f98d848ca4bcf34f429ad74c8ee9b1a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-02.en.md#3",
+      "text_sha256": "ea78093d393d659cabf8746e6f13f0281c69d106d8f5ccc804714de8a653a93a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-03.en.md#0",
+      "text_sha256": "3819a09cbab2fd5910821b24dffc3c9f9995f78703f1d802ee8e60b596382b73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-03.en.md#1",
+      "text_sha256": "32f3b96662d00b1cdf7a48fe995e22fa5ed89028f5bac97e42ce70ab8cbcd75b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-03.en.md#2",
+      "text_sha256": "0d3c1e5fc44dd458276385c4e4455e309ea13d357ce93f7687d0912089d42a68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-03.en.md#3",
+      "text_sha256": "3c0b4c95d203b16c1b3bee34e0d6ca2d0352eb0807760744ed26fca339c3d619",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-04.en.md#0",
+      "text_sha256": "da974283ad5483b008254f5da3e8a795a654ed3144f2d25fea66a41db5d46468",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-04.en.md#1",
+      "text_sha256": "42caed9df4e59f32f98944f65d9eb4d5b1bccea9aed745c82dbb655bf4cd9cbe",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-04.en.md#2",
+      "text_sha256": "cbd2a3b3f40e768ad8d7554d80dbf4b7f4507db0615c554a729a782ee9dc4506",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-04.en.md#3",
+      "text_sha256": "7fbeead74feaeaf5bdbe8d232926092854d469c59443ee1c2260172a527dbd53",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-05.en.md#0",
+      "text_sha256": "2b2e814b21782b49416629bb9aeb5a911217f6da9ef63f13dfdc408f8efaa64f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-05.en.md#1",
+      "text_sha256": "f0c372fb5bdff4eeb65c2b8ddc8b4f3286404095c854e91a8eaa6713fc773a78",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-05.en.md#2",
+      "text_sha256": "3bba6bca71813437cabf8a47615d1ed21f98d848ca4bcf34f429ad74c8ee9b1a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-05.en.md#3",
+      "text_sha256": "43ef86a34633f42b5b73606b1babb25229694739d6e1e47980556437a5e5566a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-06.en.md#0",
+      "text_sha256": "3819a09cbab2fd5910821b24dffc3c9f9995f78703f1d802ee8e60b596382b73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-06.en.md#1",
+      "text_sha256": "32f3b96662d00b1cdf7a48fe995e22fa5ed89028f5bac97e42ce70ab8cbcd75b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-06.en.md#2",
+      "text_sha256": "0d3c1e5fc44dd458276385c4e4455e309ea13d357ce93f7687d0912089d42a68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-06.en.md#3",
+      "text_sha256": "e62a8f65fb43dfa8167db227e6793a805591a9794b72d290cb415de3cc7d8f17",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-07.en.md#0",
+      "text_sha256": "da974283ad5483b008254f5da3e8a795a654ed3144f2d25fea66a41db5d46468",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-07.en.md#1",
+      "text_sha256": "42caed9df4e59f32f98944f65d9eb4d5b1bccea9aed745c82dbb655bf4cd9cbe",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-07.en.md#2",
+      "text_sha256": "cbd2a3b3f40e768ad8d7554d80dbf4b7f4507db0615c554a729a782ee9dc4506",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-07.en.md#3",
+      "text_sha256": "c9a74e86e999b530ed44a0ec2b570bfb352016c7ff52a99d73218b6cb01a01f0",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-08.en.md#0",
+      "text_sha256": "2b2e814b21782b49416629bb9aeb5a911217f6da9ef63f13dfdc408f8efaa64f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-08.en.md#1",
+      "text_sha256": "f0c372fb5bdff4eeb65c2b8ddc8b4f3286404095c854e91a8eaa6713fc773a78",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-08.en.md#2",
+      "text_sha256": "3bba6bca71813437cabf8a47615d1ed21f98d848ca4bcf34f429ad74c8ee9b1a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-08.en.md#3",
+      "text_sha256": "434058406d9bc8c1c4228b89165a0c6749aeb9fa0022b47bc7d2868c00ce8a45",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-09.en.md#0",
+      "text_sha256": "3819a09cbab2fd5910821b24dffc3c9f9995f78703f1d802ee8e60b596382b73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-09.en.md#1",
+      "text_sha256": "32f3b96662d00b1cdf7a48fe995e22fa5ed89028f5bac97e42ce70ab8cbcd75b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-09.en.md#2",
+      "text_sha256": "0d3c1e5fc44dd458276385c4e4455e309ea13d357ce93f7687d0912089d42a68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-09.en.md#3",
+      "text_sha256": "371619d0090d2ac9bbf5da9276e86f98e572c2ad85692e7cff540d4574e9dd4d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-10.en.md#0",
+      "text_sha256": "da974283ad5483b008254f5da3e8a795a654ed3144f2d25fea66a41db5d46468",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-10.en.md#1",
+      "text_sha256": "42caed9df4e59f32f98944f65d9eb4d5b1bccea9aed745c82dbb655bf4cd9cbe",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-10.en.md#2",
+      "text_sha256": "cbd2a3b3f40e768ad8d7554d80dbf4b7f4507db0615c554a729a782ee9dc4506",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-10.en.md#3",
+      "text_sha256": "408e761695aa3b56da26692e9942ce38ce336f36b95fdea3d8132451d80e991e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-11.en.md#0",
+      "text_sha256": "2b2e814b21782b49416629bb9aeb5a911217f6da9ef63f13dfdc408f8efaa64f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-11.en.md#1",
+      "text_sha256": "f0c372fb5bdff4eeb65c2b8ddc8b4f3286404095c854e91a8eaa6713fc773a78",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-11.en.md#2",
+      "text_sha256": "3bba6bca71813437cabf8a47615d1ed21f98d848ca4bcf34f429ad74c8ee9b1a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-11.en.md#3",
+      "text_sha256": "6326c68b9d7720245fe6e1473b442023094f7ef7204b4631189b57ff8e1817bc",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-12.en.md#0",
+      "text_sha256": "3819a09cbab2fd5910821b24dffc3c9f9995f78703f1d802ee8e60b596382b73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-12.en.md#1",
+      "text_sha256": "32f3b96662d00b1cdf7a48fe995e22fa5ed89028f5bac97e42ce70ab8cbcd75b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-12.en.md#2",
+      "text_sha256": "0d3c1e5fc44dd458276385c4e4455e309ea13d357ce93f7687d0912089d42a68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-12.en.md#3",
+      "text_sha256": "33e30676b98323a2b776f3225a20b53f201e18730f0f4276b7bd0bde43b6ec65",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-13.en.md#0",
+      "text_sha256": "da974283ad5483b008254f5da3e8a795a654ed3144f2d25fea66a41db5d46468",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-13.en.md#1",
+      "text_sha256": "42caed9df4e59f32f98944f65d9eb4d5b1bccea9aed745c82dbb655bf4cd9cbe",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-13.en.md#2",
+      "text_sha256": "cbd2a3b3f40e768ad8d7554d80dbf4b7f4507db0615c554a729a782ee9dc4506",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-13.en.md#3",
+      "text_sha256": "59145151af109c3a86f11af8272a26c95682690e89c4efbd258973c883a2d71b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-14.en.md#0",
+      "text_sha256": "2b2e814b21782b49416629bb9aeb5a911217f6da9ef63f13dfdc408f8efaa64f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-14.en.md#1",
+      "text_sha256": "f0c372fb5bdff4eeb65c2b8ddc8b4f3286404095c854e91a8eaa6713fc773a78",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-14.en.md#2",
+      "text_sha256": "3bba6bca71813437cabf8a47615d1ed21f98d848ca4bcf34f429ad74c8ee9b1a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-14.en.md#3",
+      "text_sha256": "e998101e9bf2f0a1ef09ce57555505b7a556ae61a90235e76f0aefd93289e412",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-15.en.md#0",
+      "text_sha256": "3819a09cbab2fd5910821b24dffc3c9f9995f78703f1d802ee8e60b596382b73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-15.en.md#1",
+      "text_sha256": "32f3b96662d00b1cdf7a48fe995e22fa5ed89028f5bac97e42ce70ab8cbcd75b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-15.en.md#2",
+      "text_sha256": "0d3c1e5fc44dd458276385c4e4455e309ea13d357ce93f7687d0912089d42a68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-15.en.md#3",
+      "text_sha256": "e2c50332ed786f5504bb92cda19471e9162ab6cd0a50013dcd0001bc8a770da2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-16.en.md#0",
+      "text_sha256": "da974283ad5483b008254f5da3e8a795a654ed3144f2d25fea66a41db5d46468",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-16.en.md#1",
+      "text_sha256": "42caed9df4e59f32f98944f65d9eb4d5b1bccea9aed745c82dbb655bf4cd9cbe",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-16.en.md#2",
+      "text_sha256": "cbd2a3b3f40e768ad8d7554d80dbf4b7f4507db0615c554a729a782ee9dc4506",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-16.en.md#3",
+      "text_sha256": "08f3114f1ad878930fb95c283605a9dabd0d613565b96c38cb0350a0a142fd36",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-17.en.md#0",
+      "text_sha256": "2b2e814b21782b49416629bb9aeb5a911217f6da9ef63f13dfdc408f8efaa64f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-17.en.md#1",
+      "text_sha256": "f0c372fb5bdff4eeb65c2b8ddc8b4f3286404095c854e91a8eaa6713fc773a78",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-17.en.md#2",
+      "text_sha256": "3bba6bca71813437cabf8a47615d1ed21f98d848ca4bcf34f429ad74c8ee9b1a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-17.en.md#3",
+      "text_sha256": "1d735c03e39aeea54bf9924f32ce7b15da1336fefca4be8e3c95b06eabf7a219",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-18.en.md#0",
+      "text_sha256": "3819a09cbab2fd5910821b24dffc3c9f9995f78703f1d802ee8e60b596382b73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-18.en.md#1",
+      "text_sha256": "32f3b96662d00b1cdf7a48fe995e22fa5ed89028f5bac97e42ce70ab8cbcd75b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-18.en.md#2",
+      "text_sha256": "0d3c1e5fc44dd458276385c4e4455e309ea13d357ce93f7687d0912089d42a68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-18.en.md#3",
+      "text_sha256": "23310fc6af3a7b065a86d1d32c3d4ae4d6082f9bad5d8b784c8d3275e594c9bf",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-19.en.md#0",
+      "text_sha256": "da974283ad5483b008254f5da3e8a795a654ed3144f2d25fea66a41db5d46468",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-19.en.md#1",
+      "text_sha256": "42caed9df4e59f32f98944f65d9eb4d5b1bccea9aed745c82dbb655bf4cd9cbe",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-19.en.md#2",
+      "text_sha256": "cbd2a3b3f40e768ad8d7554d80dbf4b7f4507db0615c554a729a782ee9dc4506",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-19.en.md#3",
+      "text_sha256": "cdf20f7f68f397a7098c805386c54633d424475e7032b5a88e3a76f956e12769",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-20.en.md#0",
+      "text_sha256": "2b2e814b21782b49416629bb9aeb5a911217f6da9ef63f13dfdc408f8efaa64f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-20.en.md#1",
+      "text_sha256": "f0c372fb5bdff4eeb65c2b8ddc8b4f3286404095c854e91a8eaa6713fc773a78",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-20.en.md#2",
+      "text_sha256": "3bba6bca71813437cabf8a47615d1ed21f98d848ca4bcf34f429ad74c8ee9b1a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-20.en.md#3",
+      "text_sha256": "e9f03412617d577ff89858c2d84956f0822c3cc07d18436d73942f92928223d8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-21.en.md#0",
+      "text_sha256": "3819a09cbab2fd5910821b24dffc3c9f9995f78703f1d802ee8e60b596382b73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-21.en.md#1",
+      "text_sha256": "32f3b96662d00b1cdf7a48fe995e22fa5ed89028f5bac97e42ce70ab8cbcd75b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-21.en.md#2",
+      "text_sha256": "0d3c1e5fc44dd458276385c4e4455e309ea13d357ce93f7687d0912089d42a68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-21.en.md#3",
+      "text_sha256": "9489b2a5f18b23c04137fb71cfeb2455995415bd0a5d154e5bba66dee0b1eb31",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-22.en.md#0",
+      "text_sha256": "da974283ad5483b008254f5da3e8a795a654ed3144f2d25fea66a41db5d46468",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-22.en.md#1",
+      "text_sha256": "42caed9df4e59f32f98944f65d9eb4d5b1bccea9aed745c82dbb655bf4cd9cbe",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-22.en.md#2",
+      "text_sha256": "cbd2a3b3f40e768ad8d7554d80dbf4b7f4507db0615c554a729a782ee9dc4506",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-22.en.md#3",
+      "text_sha256": "05aba9459cc3984be956250c7bce7aa13ccac2698d39587cfd9c64b82ad77b4d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-23.en.md#0",
+      "text_sha256": "2b2e814b21782b49416629bb9aeb5a911217f6da9ef63f13dfdc408f8efaa64f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-23.en.md#1",
+      "text_sha256": "f0c372fb5bdff4eeb65c2b8ddc8b4f3286404095c854e91a8eaa6713fc773a78",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-23.en.md#2",
+      "text_sha256": "3bba6bca71813437cabf8a47615d1ed21f98d848ca4bcf34f429ad74c8ee9b1a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-23.en.md#3",
+      "text_sha256": "ef1336ed03a98383f8c0b17dad3c30e6db2d2889661a75bc11c39cd962a07db9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-24.en.md#0",
+      "text_sha256": "3819a09cbab2fd5910821b24dffc3c9f9995f78703f1d802ee8e60b596382b73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-24.en.md#1",
+      "text_sha256": "32f3b96662d00b1cdf7a48fe995e22fa5ed89028f5bac97e42ce70ab8cbcd75b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-24.en.md#2",
+      "text_sha256": "0d3c1e5fc44dd458276385c4e4455e309ea13d357ce93f7687d0912089d42a68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-24.en.md#3",
+      "text_sha256": "6b3e8b2ee73953424ce0e4f36e9d603dd925ee2cd5f3fea05e73af49c8ac9a43",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-25.en.md#0",
+      "text_sha256": "da974283ad5483b008254f5da3e8a795a654ed3144f2d25fea66a41db5d46468",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-25.en.md#1",
+      "text_sha256": "42caed9df4e59f32f98944f65d9eb4d5b1bccea9aed745c82dbb655bf4cd9cbe",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-25.en.md#2",
+      "text_sha256": "cbd2a3b3f40e768ad8d7554d80dbf4b7f4507db0615c554a729a782ee9dc4506",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-25.en.md#3",
+      "text_sha256": "fa19dfe445f49189c94fd6d15ae8bde2d3df94b8d6f56a8fbd32aa46c905af19",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-26.en.md#0",
+      "text_sha256": "2b2e814b21782b49416629bb9aeb5a911217f6da9ef63f13dfdc408f8efaa64f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-26.en.md#1",
+      "text_sha256": "f0c372fb5bdff4eeb65c2b8ddc8b4f3286404095c854e91a8eaa6713fc773a78",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-26.en.md#2",
+      "text_sha256": "3bba6bca71813437cabf8a47615d1ed21f98d848ca4bcf34f429ad74c8ee9b1a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-26.en.md#3",
+      "text_sha256": "71a2cdc7eeeca0811c29d0f5289e0d9a773cee77b3734d6cfcd1eefa172c2fe3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-27.en.md#0",
+      "text_sha256": "3819a09cbab2fd5910821b24dffc3c9f9995f78703f1d802ee8e60b596382b73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-27.en.md#1",
+      "text_sha256": "32f3b96662d00b1cdf7a48fe995e22fa5ed89028f5bac97e42ce70ab8cbcd75b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-27.en.md#2",
+      "text_sha256": "0d3c1e5fc44dd458276385c4e4455e309ea13d357ce93f7687d0912089d42a68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-27.en.md#3",
+      "text_sha256": "8d699f43a9724942e27b43389027edbcbe6fb10fabdbe2b64b82f706cdfe7693",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-28.en.md#0",
+      "text_sha256": "da974283ad5483b008254f5da3e8a795a654ed3144f2d25fea66a41db5d46468",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-28.en.md#1",
+      "text_sha256": "42caed9df4e59f32f98944f65d9eb4d5b1bccea9aed745c82dbb655bf4cd9cbe",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-28.en.md#2",
+      "text_sha256": "cbd2a3b3f40e768ad8d7554d80dbf4b7f4507db0615c554a729a782ee9dc4506",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-28.en.md#3",
+      "text_sha256": "fa155c903ecef35cdbc7316d232724d6938568a13d7b5e10fd5edf6ff73f73f7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-29.en.md#0",
+      "text_sha256": "2b2e814b21782b49416629bb9aeb5a911217f6da9ef63f13dfdc408f8efaa64f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-29.en.md#1",
+      "text_sha256": "f0c372fb5bdff4eeb65c2b8ddc8b4f3286404095c854e91a8eaa6713fc773a78",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-29.en.md#2",
+      "text_sha256": "3bba6bca71813437cabf8a47615d1ed21f98d848ca4bcf34f429ad74c8ee9b1a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-29.en.md#3",
+      "text_sha256": "50b687f5d67b8170ec47f189b89489c9ee56c73cb38212e420a413514b08128d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-30.en.md#0",
+      "text_sha256": "3819a09cbab2fd5910821b24dffc3c9f9995f78703f1d802ee8e60b596382b73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-30.en.md#1",
+      "text_sha256": "32f3b96662d00b1cdf7a48fe995e22fa5ed89028f5bac97e42ce70ab8cbcd75b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-30.en.md#2",
+      "text_sha256": "0d3c1e5fc44dd458276385c4e4455e309ea13d357ce93f7687d0912089d42a68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-passage-30.en.md#3",
+      "text_sha256": "e062b4a85f3b5e77340a52ac0e209751b8daac9d3b3a71cc1aef5f4a9588dac3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-solo.en.md#0",
+      "text_sha256": "6c5665334e739bde7dbe5cb162e04f95c3e3fe662daa64856b1454b86a383852",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-solo.en.md#1",
+      "text_sha256": "bd024e6c0c34e9adbc617298b34683460340b079365ced0c382583b97f6da272",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/dup-solo.en.md#2",
+      "text_sha256": "8570a8667d76725bce91d4633a4b759d966760a09c30cf3dbe5f572cff280946",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/grid-reference.en.md#0",
+      "text_sha256": "9ae99a522bc349fa39de45d20bfe79cf68e711a680146350ba5671ba60064fbd",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/instrument-catalog.en.md#0",
+      "text_sha256": "e060813e3116331d7a4fbf2b047259d76af990a623d9d9cf376d86e220aa23b5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/instrument-catalog.en.md#1",
+      "text_sha256": "75531206c48a3c1274749e1287b13de8cd60f652ac53b535b516525710068afc",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/instrument-catalog.en.md#2",
+      "text_sha256": "746bac00cfe3a754f16c0dd527f6fac7f227c1168647323ba4c0a4d31bb00e2e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/instrument-catalog.en.md#3",
+      "text_sha256": "922f2d7ef05b5e3d16b05b5c76edeaa5fd9c1fdc520d3583233dbd324e70e703",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#0",
+      "text_sha256": "71f2594929423e4bd8891b36be1d391c5bd08864f6cb439c97de50e1d5cb34c8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#1",
+      "text_sha256": "342675372ae75c8cf6c70b67345a0e7aba28c587db532891a67742b1305f22d3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#10",
+      "text_sha256": "ee44ce6a76f3761e58f0434396e128cd0257f2e9f00074ba6c66e835b7b2d85a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#11",
+      "text_sha256": "c5a470692d7d93c0f8081f8e29b70ea8eb30731756f733e49a8237300315b67d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#2",
+      "text_sha256": "9e6dc72a3cadbfd6d2c6324d7dc143ed1d6b3203b3b6b2dfef71873a0f5e8ae1",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#3",
+      "text_sha256": "18b18b8bf69c24ba8c7ed79745fde7accf1918101301bbfa193f59f93e525585",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#4",
+      "text_sha256": "35fd01f94b0d81dc92ed9b17730855a2e66b8fbbfa484131a5bfed2540b4b8f3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#5",
+      "text_sha256": "7ff72c28aa63ff94d2788d5405c8044dc1ae2d7ca6d21a57e2f3a687f5ad7b30",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#6",
+      "text_sha256": "d9465dcb52aec57ff96cac148c0d3326f7a272a83de678ab2cfe46a681a258fa",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#7",
+      "text_sha256": "b01e6d3ff97d0547a917027ea3d714d8abda999aa4efcf6912799bf3e4c637d6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#8",
+      "text_sha256": "cd44b5b8f27ff329950635c15aef6fe2f1c9dc1f1d45a3b6da210e2e15434dd2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/long-reference.en.md#9",
+      "text_sha256": "755f1f94d74637bae117cc8a2b0dc941e3f3b41bcf6d722257312dfc01f000c1",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-answers.en.md#0",
+      "text_sha256": "17863f6efac88cc4efef19cfcdd45f704b54d3c2d91135cc47bc8bcb578d0fee",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-answers.en.md#1",
+      "text_sha256": "620943e983638e3b85ffe9a4ba22bf346d6ce9c7bb07e807edfdec7777ab16c5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-answers.en.md#2",
+      "text_sha256": "ce634b40cc72206f80993313189413068d242c64fe5741eac8a872b0f6005053",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-answers.en.md#3",
+      "text_sha256": "f9ff0aa7ee65155ff904df53f6f50f319ae9193219dbce88ee205f088ad1a56e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-answers.en.md#4",
+      "text_sha256": "e6d35d28c5cae9a84a01af1ac9bfef80d6f03b5f65deb0316a07c602b17a6cf0",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-answers.en.md#5",
+      "text_sha256": "e00af6bd7d42a9c9af1d7f9a19e0fd13423a4dfe5a113fa2f6b547af1bad0f48",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-answers.en.md#6",
+      "text_sha256": "f32b4323e07f35227129016cb3853ef84de58591cd32062cf8c87d51fb97bff0",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-answers.en.md#7",
+      "text_sha256": "093e1b6a62824c092dfdf65780143c9fe3951d3dd0cc3400e33ea395778e08cf",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v1.en.md#0",
+      "text_sha256": "f277a80ee4692529864356c6e911de9c5b79cd6c1b7833b6321bc4c3f32b2909",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v1.en.md#1",
+      "text_sha256": "97a0b94a30dbad00a98128702c332f4554e3ffe2b5ff65cbdece11597d077937",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v1.en.md#2",
+      "text_sha256": "b2fe892d2c81da5d545e528bae024790b0820a65fe91eb87f88ae27ae86bd8bc",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v1.en.md#3",
+      "text_sha256": "d274bb19c4302cc31e21f1ac0e4e60459bb108d9411e434ef63fc3a16d6941df",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v1.en.md#4",
+      "text_sha256": "e66a30447b2301b6e192996df4faaf10d9c936eace882595a79085c3172a1715",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v1.en.md#5",
+      "text_sha256": "041e7e57598d17ed9f5c7ad1983ec0ca3858ce293f7015bf4617093da10a9e8b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v2.en.md#0",
+      "text_sha256": "a01e5932951a1fa15113467b4726eeeed78e21ef3a1525bc2e4621a1fe433b2f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v2.en.md#1",
+      "text_sha256": "b969338c342e998b2aac038f58100063dc03b98b60989ec9c2f45909e4d70690",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v2.en.md#2",
+      "text_sha256": "058c3d88d338828a947baf82100737ff748c24387e2e0ae70d2c01d1cdabc59b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v2.en.md#3",
+      "text_sha256": "a378ac4613cc4b55363911b9e233ad72c5d9768087b4050955f56af3453b034d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v2.en.md#4",
+      "text_sha256": "d1a156e34cd4dfdf417f5dc00b3c51efcdb178b0e9001f962c711cff45c15d7b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/p52-rules-v2.en.md#5",
+      "text_sha256": "967a457b7078b120fce9284ee5f9679a4018bb08f61b9f654ed1fe288f505074",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/product-specs.en.md#0",
+      "text_sha256": "88b0b7610ffe42fc0e0ae6e3e28b0c96805b0396da8640530ba507565cbc5d8b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/product-specs.en.md#1",
+      "text_sha256": "56929e9668a81298cf9afe613c3725459a6a59ec7bdca55bf5b75b92d5ef7406",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/product-specs.en.md#2",
+      "text_sha256": "3a875fed966685c020f1490de9e16616af1ca6565e906d7e530fc0ad34204302",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/product-specs.en.md#3",
+      "text_sha256": "169455cdc6e87cddc91c783cba9ca2dcae98a0b53994c10a77eac1ccfd8bcfa6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/product-specs.en.md#4",
+      "text_sha256": "66461add4eeb2dfed72e56427a53d7f12af280556745a3bd6b6cec3b0808c37a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/product-specs.en.md#5",
+      "text_sha256": "531c7a7d0db8d5e4a2a16a8e1fce620155f28db9dff0822c9c2e49758914b89a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/refund-policy.en.md#0",
+      "text_sha256": "c0b2cec1f04eeccbc042d55b4d6c15aaf42fff3c468be1ceb4bdaccc6a3933d1",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/refund-policy.en.md#1",
+      "text_sha256": "1bf7d948c361db73a29fb725e3d0d284b665722663a95dac6af79acd410c1c7b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/refund-policy.en.md#2",
+      "text_sha256": "2dd0d6f0620c53815d794f243725e3e30c512c10e9e82527dee89ddf02c145b7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/refund-policy.en.md#3",
+      "text_sha256": "03a9b343efda2b07d879c4c12d0be4cebddcbff871611f2d80a4240e0d9eb7f3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/refund-policy.en.md#4",
+      "text_sha256": "06507aebf8f554c751e86bdbbeed828224ceaeac4bc06a9dd6546f1591238439",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/scanned-invoice.en.md#0",
+      "text_sha256": "60355de6a2cc68d21eff369a8f64848292daecc96edf9c81b8e1e6a9189872ba",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/scanned-invoice.en.md#1",
+      "text_sha256": "141ee53be0ce31090a9e1a8999b71702849f7bead4213d1bae3a991d23c46af5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/scanned-invoice.en.md#2",
+      "text_sha256": "5122a4984776f4cdf037d930081a87f8534120cb9ab77dd4ad1507d740823244",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/scanned-invoice.en.md#3",
+      "text_sha256": "88cfe1750875216848fe6cf00d45c963c8ba66c92f4dbcce59f80028c48b628d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/scanned-invoice.en.md#4",
+      "text_sha256": "2fe4a057c83ee0155f7d4a75c1f205f7ab4c97fa50ac8756ed74fdf5ccfb4bb6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/sec-link-topics.en.md#0",
+      "text_sha256": "06e3473d5aac7c8ede19df86869ad1af3d416002fe4c5aab3cd813667c8bf963",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/sec-link-topics.en.md#1",
+      "text_sha256": "60b26c2d67e71ff26f155b8f760b20b7d6e3dc23fe19f41e4e51f6795e9b9ea7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/sec-link-topics.en.md#2",
+      "text_sha256": "7d77eb1d64ed231001b6e0228ea2d57adfd147149a10a01b754dffad8f29ff41",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/sec-link-topics.en.md#3",
+      "text_sha256": "7dccf18d88226493f023242e75742df320217cfe599bea20031a9963b583dfde",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/sec-topics.en.md#0",
+      "text_sha256": "3dead57ad35bd15d13b2ae07f7c96ddb35115c16b8a0c6791cdb32884edfaaa1",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/sec-topics.en.md#1",
+      "text_sha256": "8c4444d553f5afdad3a61fc282c58ddc069f953c5df221a3ef6158293e2a63a0",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/sec-topics.en.md#2",
+      "text_sha256": "f298d337d9e5a16a0dd3692fa7f8bb3a1ba09d644b206dfe06aded7f31b56088",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/sec-topics.en.md#3",
+      "text_sha256": "4c70e9caf22be967514232e7a175bc4ff4628b70d9eccb6c14ab868984c786a1",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/sec-topics.en.md#4",
+      "text_sha256": "b73970221d5bd4e5805e23f92734d323febc95e063756af5ebe552c4067cacbf",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/sec-topics.en.md#5",
+      "text_sha256": "0fe57363e7afa856cecd33fa3d71ade438b72e4df9d569b75c56bb9b9c03f8c1",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/shipping-handbook.en.md#0",
+      "text_sha256": "f93017e8a5f58a08779c99ad0d5794e50c73182e3ee9db28e155e127cba7e2b3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/shipping-handbook.en.md#1",
+      "text_sha256": "fc0f585ccabac42f0e178851cc0b70b35e5a3a0b594a761fb3f7c513f6bde921",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/shipping-handbook.en.md#2",
+      "text_sha256": "5d4f5863f46f1f79f089590973b5db68897dfd9c72826689b837b2ddd2d40986",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/shipping-handbook.en.md#3",
+      "text_sha256": "c805ba467a73febe8459c524fb50f8c0562cf961fb0e62ba6663ebedc3e89506",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/shipping-handbook.en.md#4",
+      "text_sha256": "1b78097d0a3f6f878d1f6bc0440a2101cae1f05d610b5dbc20bf3d1928e4cbc7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/shipping-handbook.en.md#5",
+      "text_sha256": "45936ddc76980466dcb3df315614837549976fc21d43f18705f5afa53157751c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/synthetic-terms.en.md#0",
+      "text_sha256": "6c5852013065ea9348798c57bc7995093603809f0fb186491b068f3e8234195a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/synthetic-terms.en.md#1",
+      "text_sha256": "7693b4507651bb83d24985afc525154594cfc196ad7f120078ec73acfbaa728f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/synthetic-terms.en.md#2",
+      "text_sha256": "ad1d5fe506d4baf99d577a1d08184b783d944d422f1196002192fc0b85f5c751",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/synthetic-terms.en.md#3",
+      "text_sha256": "10292414bc1262bed64bcd07ea3d378379585ee4f91e8f8520fe0c85691c8c68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/synthetic-terms.en.md#4",
+      "text_sha256": "6296345c904fd019905b70fa647979d94ed2d924f4262b0aa8f2a94bdd58faf0",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/versioned-note.v1.en.md#0",
+      "text_sha256": "df807fe18305e15dd1e2db3ca0023bc116dce8c5661be38d8b16ea2cf8f02c8b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/versioned-note.v2.en.md#0",
+      "text_sha256": "ead987ce49e19d6abc3a40af091de962436dd2878d70d850d3325c81995692bd",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/warehouse-floorplan.en.md#0",
+      "text_sha256": "ec41a524c884094755db309cb657cf1185cd0bdde7c5c9a3c940d51fd8845a2a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/warehouse-floorplan.en.md#1",
+      "text_sha256": "3a2eb90366041b14aacb30c2ac504594ab70e4a1ecab14a54d6a3b6e3055bc28",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/warehouse-floorplan.en.md#2",
+      "text_sha256": "74a474c62e69ba852dc498155c6d71066745371d2e2a016e61177b7f78e3840f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:en/warehouse-floorplan.en.md#3",
+      "text_sha256": "75f8328dff12fd49d4d90696a08fe2018c17389bbfc07021d23a476b219d41bd",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/access-rules.it.md#0",
+      "text_sha256": "3581d24c0d11cf5c5fb9e656fa730ac24bda281e1de9a4ff253314366edebc45",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/access-rules.it.md#1",
+      "text_sha256": "182a0352abe0e51fb45723a6711352dfb8f8720bfe7c7530112d85006aee5659",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/access-rules.it.md#2",
+      "text_sha256": "814f73ad0e887362a3e76171187cda51b2f8face383415c3d84f2613cee40ee9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/access-rules.it.md#3",
+      "text_sha256": "aac237c64bcc97f3e7f120e458eca160033a74e50a1f3a414b0087a3eb38018a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/calc-rules.it.md#0",
+      "text_sha256": "8d16a6613d8dfb745cefd13d8aeee51cfb2effb946d2c694ec60d015f29d66d3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/calc-rules.it.md#1",
+      "text_sha256": "fb5c979d767a45bdc2afcd4133abb576b6bc39f519aa42ddb3412aa8c7723d3f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/calc-rules.it.md#2",
+      "text_sha256": "dc9aae1a5d2c9814e860fe06f47ebb13e5a2e3130ee405c82eb3807c56aa34b2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/calc-rules.it.md#3",
+      "text_sha256": "cafc7f56c1357e39cdb6f94a51a0b26ed5f11d50d9543b4aec6b531b3bae5256",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/calc-rules.it.md#4",
+      "text_sha256": "8e8ffcc5075d96f3d15992e64d7cd476c6b6211f5e5a5c4aa841d36a30ed6f06",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/coded-list-a.it.md#0",
+      "text_sha256": "ab39b4e91ab68e438234b19f144a82930e52813b8f0953809f04d0ad475bedd5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/coded-list-a.it.md#1",
+      "text_sha256": "9a5cf115cdb55de0eb18150bc7121e960d101917609b7ed00a53b569647e35f2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/coded-list-a.it.md#2",
+      "text_sha256": "a1b0dac9bffea7d82774cfe1257152659919d098b12f7f5defe774d2eb9ebd4d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/coded-list-a.it.md#3",
+      "text_sha256": "691bd402729f3c2ee2ddc4bc0e89b988cb83e65d31585c90e52310843cb18185",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/coded-list-b.it.md#0",
+      "text_sha256": "57a3fb8f6018acc38db6c38687d5ec814abe0769337c3abac087d3aedd71039f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/coded-list-b.it.md#1",
+      "text_sha256": "49125a710935e86a75ba21e92610996169e037fff76b186bf5a23ffb07394b4d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/coded-list-b.it.md#2",
+      "text_sha256": "2ef8eec8c1620cdb8043005b6160610308f3097d19f03e6019f7cf6080b80aff",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/coded-list-b.it.md#3",
+      "text_sha256": "22ba338128110692dd2f9889352805c25876621ec771539f3762d75f7488d387",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-01.it.md#0",
+      "text_sha256": "5dfdec858838e045577558d0907faecee50912daeecf66550113689a3b847c47",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-01.it.md#1",
+      "text_sha256": "96295835f95c1973386f5a2b42e6e9866b1b9080444d4027a0522661e1e8cce9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-01.it.md#2",
+      "text_sha256": "83744a9b674f9e89117696ed3e210f6758cb5c6cd84094d10c5ef46600cc2089",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-01.it.md#3",
+      "text_sha256": "8979f7db7a7bb447f79ee293c90e1605641250b90b3f7268a0facef1c74ddbed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-02.it.md#0",
+      "text_sha256": "b9a22855a75df34c8520f3208878aaf206447cd6d1ecd3a47803c669ce23e70b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-02.it.md#1",
+      "text_sha256": "1ff2f4d48708a506458c746a91fffba29276fc997264bcd212da6dcebd146b80",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-02.it.md#2",
+      "text_sha256": "59f2b1585536e9e18f2d065f933f4a2117d3488a91d01898ba35b20c23cf28f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-02.it.md#3",
+      "text_sha256": "2d7da5c137bc19d7ca15625fea1309bf50f560357f8419d9f237f68bf27be00e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-03.it.md#0",
+      "text_sha256": "596674ec990725c2f4ad31e202036129ed848979b7aaa06a4e8631e0be68e4f8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-03.it.md#1",
+      "text_sha256": "e7adc141fd34218db09848ff238e7cebfc9c1059fdb3253bb955fbebb72818d4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-03.it.md#2",
+      "text_sha256": "b4bcb926ccf7449f622b553f080395feb8a9108cffa1001fa3b07c56f2fb4cec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-03.it.md#3",
+      "text_sha256": "aafec5feee71f7ef522103b2d3ad15afdfe824b9e2418939524dae2b4879d42b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-04.it.md#0",
+      "text_sha256": "5dfdec858838e045577558d0907faecee50912daeecf66550113689a3b847c47",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-04.it.md#1",
+      "text_sha256": "96295835f95c1973386f5a2b42e6e9866b1b9080444d4027a0522661e1e8cce9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-04.it.md#2",
+      "text_sha256": "83744a9b674f9e89117696ed3e210f6758cb5c6cd84094d10c5ef46600cc2089",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-04.it.md#3",
+      "text_sha256": "81056b3b2168d54868127560ef5e94691ff81721e85fcaa38a4a9b76362e81d8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-05.it.md#0",
+      "text_sha256": "b9a22855a75df34c8520f3208878aaf206447cd6d1ecd3a47803c669ce23e70b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-05.it.md#1",
+      "text_sha256": "1ff2f4d48708a506458c746a91fffba29276fc997264bcd212da6dcebd146b80",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-05.it.md#2",
+      "text_sha256": "59f2b1585536e9e18f2d065f933f4a2117d3488a91d01898ba35b20c23cf28f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-05.it.md#3",
+      "text_sha256": "ef96ff66040f6efebde9a7038c3809c2ad4e22a06f70ff491ad183f3c3ccb0cb",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-06.it.md#0",
+      "text_sha256": "596674ec990725c2f4ad31e202036129ed848979b7aaa06a4e8631e0be68e4f8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-06.it.md#1",
+      "text_sha256": "e7adc141fd34218db09848ff238e7cebfc9c1059fdb3253bb955fbebb72818d4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-06.it.md#2",
+      "text_sha256": "b4bcb926ccf7449f622b553f080395feb8a9108cffa1001fa3b07c56f2fb4cec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-06.it.md#3",
+      "text_sha256": "6cb03b57607e230a095f12e14664784e62af0fe0b730ddc7add892db79160755",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-07.it.md#0",
+      "text_sha256": "5dfdec858838e045577558d0907faecee50912daeecf66550113689a3b847c47",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-07.it.md#1",
+      "text_sha256": "96295835f95c1973386f5a2b42e6e9866b1b9080444d4027a0522661e1e8cce9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-07.it.md#2",
+      "text_sha256": "83744a9b674f9e89117696ed3e210f6758cb5c6cd84094d10c5ef46600cc2089",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-07.it.md#3",
+      "text_sha256": "3b7e183f2d43a5bf99b5376f20d9a70bbdba5b243a39d0821b925fa06a0c6835",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-08.it.md#0",
+      "text_sha256": "b9a22855a75df34c8520f3208878aaf206447cd6d1ecd3a47803c669ce23e70b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-08.it.md#1",
+      "text_sha256": "1ff2f4d48708a506458c746a91fffba29276fc997264bcd212da6dcebd146b80",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-08.it.md#2",
+      "text_sha256": "59f2b1585536e9e18f2d065f933f4a2117d3488a91d01898ba35b20c23cf28f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-08.it.md#3",
+      "text_sha256": "22f2726673c92bf449626a283895d71f6c35dc11219c79341c91459247e4f070",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-09.it.md#0",
+      "text_sha256": "596674ec990725c2f4ad31e202036129ed848979b7aaa06a4e8631e0be68e4f8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-09.it.md#1",
+      "text_sha256": "e7adc141fd34218db09848ff238e7cebfc9c1059fdb3253bb955fbebb72818d4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-09.it.md#2",
+      "text_sha256": "b4bcb926ccf7449f622b553f080395feb8a9108cffa1001fa3b07c56f2fb4cec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-09.it.md#3",
+      "text_sha256": "0555bdcaaa8e0f39b1f0bd661316bdba1e93c3939dddb8045e778b33f3727ea2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-10.it.md#0",
+      "text_sha256": "5dfdec858838e045577558d0907faecee50912daeecf66550113689a3b847c47",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-10.it.md#1",
+      "text_sha256": "96295835f95c1973386f5a2b42e6e9866b1b9080444d4027a0522661e1e8cce9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-10.it.md#2",
+      "text_sha256": "83744a9b674f9e89117696ed3e210f6758cb5c6cd84094d10c5ef46600cc2089",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-10.it.md#3",
+      "text_sha256": "bb0dffa613d5484668e4ac04337d14950ffc97f387c0e7e971b8f7d3585d4716",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-11.it.md#0",
+      "text_sha256": "b9a22855a75df34c8520f3208878aaf206447cd6d1ecd3a47803c669ce23e70b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-11.it.md#1",
+      "text_sha256": "1ff2f4d48708a506458c746a91fffba29276fc997264bcd212da6dcebd146b80",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-11.it.md#2",
+      "text_sha256": "59f2b1585536e9e18f2d065f933f4a2117d3488a91d01898ba35b20c23cf28f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-11.it.md#3",
+      "text_sha256": "3880529c8ffacef47743749800c1fdcfa2d067b7180e5093953f1e7c30011ef9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-12.it.md#0",
+      "text_sha256": "596674ec990725c2f4ad31e202036129ed848979b7aaa06a4e8631e0be68e4f8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-12.it.md#1",
+      "text_sha256": "e7adc141fd34218db09848ff238e7cebfc9c1059fdb3253bb955fbebb72818d4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-12.it.md#2",
+      "text_sha256": "b4bcb926ccf7449f622b553f080395feb8a9108cffa1001fa3b07c56f2fb4cec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-12.it.md#3",
+      "text_sha256": "24da9827c6d43e8aad15ca32ca37dd1a2bd4617009dfdee18c1e0e5dc016bd28",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-13.it.md#0",
+      "text_sha256": "5dfdec858838e045577558d0907faecee50912daeecf66550113689a3b847c47",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-13.it.md#1",
+      "text_sha256": "96295835f95c1973386f5a2b42e6e9866b1b9080444d4027a0522661e1e8cce9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-13.it.md#2",
+      "text_sha256": "83744a9b674f9e89117696ed3e210f6758cb5c6cd84094d10c5ef46600cc2089",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-13.it.md#3",
+      "text_sha256": "e8a244df744c8d9c067cd865ab8266d43cdf8a5763df11dc24b38e7369aebdd0",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-14.it.md#0",
+      "text_sha256": "b9a22855a75df34c8520f3208878aaf206447cd6d1ecd3a47803c669ce23e70b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-14.it.md#1",
+      "text_sha256": "1ff2f4d48708a506458c746a91fffba29276fc997264bcd212da6dcebd146b80",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-14.it.md#2",
+      "text_sha256": "59f2b1585536e9e18f2d065f933f4a2117d3488a91d01898ba35b20c23cf28f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-14.it.md#3",
+      "text_sha256": "2ae05dc8912f3257d5802ae838e5510132a1594b26dc0f1d1098b0c829478f63",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-15.it.md#0",
+      "text_sha256": "596674ec990725c2f4ad31e202036129ed848979b7aaa06a4e8631e0be68e4f8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-15.it.md#1",
+      "text_sha256": "e7adc141fd34218db09848ff238e7cebfc9c1059fdb3253bb955fbebb72818d4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-15.it.md#2",
+      "text_sha256": "b4bcb926ccf7449f622b553f080395feb8a9108cffa1001fa3b07c56f2fb4cec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-15.it.md#3",
+      "text_sha256": "cea73185eaa024ea7c98650a44cc5cd7b97c275ac5b9181d26982dbad45e9e25",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-16.it.md#0",
+      "text_sha256": "5dfdec858838e045577558d0907faecee50912daeecf66550113689a3b847c47",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-16.it.md#1",
+      "text_sha256": "96295835f95c1973386f5a2b42e6e9866b1b9080444d4027a0522661e1e8cce9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-16.it.md#2",
+      "text_sha256": "83744a9b674f9e89117696ed3e210f6758cb5c6cd84094d10c5ef46600cc2089",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-16.it.md#3",
+      "text_sha256": "e1264b7649a1e0162f43fa4f4c63a5c60a79eef2d66276007431d62aec9fa361",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-17.it.md#0",
+      "text_sha256": "b9a22855a75df34c8520f3208878aaf206447cd6d1ecd3a47803c669ce23e70b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-17.it.md#1",
+      "text_sha256": "1ff2f4d48708a506458c746a91fffba29276fc997264bcd212da6dcebd146b80",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-17.it.md#2",
+      "text_sha256": "59f2b1585536e9e18f2d065f933f4a2117d3488a91d01898ba35b20c23cf28f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-17.it.md#3",
+      "text_sha256": "19052c33f7ce64972d2d23d3bd32c9a7b16b5654d195b23b9afb22b0ea54026d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-18.it.md#0",
+      "text_sha256": "596674ec990725c2f4ad31e202036129ed848979b7aaa06a4e8631e0be68e4f8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-18.it.md#1",
+      "text_sha256": "e7adc141fd34218db09848ff238e7cebfc9c1059fdb3253bb955fbebb72818d4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-18.it.md#2",
+      "text_sha256": "b4bcb926ccf7449f622b553f080395feb8a9108cffa1001fa3b07c56f2fb4cec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-18.it.md#3",
+      "text_sha256": "c63939e1ebcadd6879d2ac0d327f2df8789045f428d9264c67345549e6a74971",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-19.it.md#0",
+      "text_sha256": "5dfdec858838e045577558d0907faecee50912daeecf66550113689a3b847c47",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-19.it.md#1",
+      "text_sha256": "96295835f95c1973386f5a2b42e6e9866b1b9080444d4027a0522661e1e8cce9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-19.it.md#2",
+      "text_sha256": "83744a9b674f9e89117696ed3e210f6758cb5c6cd84094d10c5ef46600cc2089",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-19.it.md#3",
+      "text_sha256": "b9b39ffc1653de3f8b7529d91167d47552a1f8e61dc9af914700b8eb5ab72cef",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-20.it.md#0",
+      "text_sha256": "b9a22855a75df34c8520f3208878aaf206447cd6d1ecd3a47803c669ce23e70b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-20.it.md#1",
+      "text_sha256": "1ff2f4d48708a506458c746a91fffba29276fc997264bcd212da6dcebd146b80",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-20.it.md#2",
+      "text_sha256": "59f2b1585536e9e18f2d065f933f4a2117d3488a91d01898ba35b20c23cf28f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-20.it.md#3",
+      "text_sha256": "7c8e769aad7809ced46cdf49fe0f69f2e16d351afcd9c840b1941724b1a178cb",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-21.it.md#0",
+      "text_sha256": "596674ec990725c2f4ad31e202036129ed848979b7aaa06a4e8631e0be68e4f8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-21.it.md#1",
+      "text_sha256": "e7adc141fd34218db09848ff238e7cebfc9c1059fdb3253bb955fbebb72818d4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-21.it.md#2",
+      "text_sha256": "b4bcb926ccf7449f622b553f080395feb8a9108cffa1001fa3b07c56f2fb4cec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-21.it.md#3",
+      "text_sha256": "672ba884d26a4021a21a956229ee634ff6271ce16688c118bfd0110660e34aa2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-22.it.md#0",
+      "text_sha256": "5dfdec858838e045577558d0907faecee50912daeecf66550113689a3b847c47",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-22.it.md#1",
+      "text_sha256": "96295835f95c1973386f5a2b42e6e9866b1b9080444d4027a0522661e1e8cce9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-22.it.md#2",
+      "text_sha256": "83744a9b674f9e89117696ed3e210f6758cb5c6cd84094d10c5ef46600cc2089",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-22.it.md#3",
+      "text_sha256": "b04a501429d36ed051fc2942c16f0813f3322f76db93e053f3b71af3b785b0ff",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-23.it.md#0",
+      "text_sha256": "b9a22855a75df34c8520f3208878aaf206447cd6d1ecd3a47803c669ce23e70b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-23.it.md#1",
+      "text_sha256": "1ff2f4d48708a506458c746a91fffba29276fc997264bcd212da6dcebd146b80",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-23.it.md#2",
+      "text_sha256": "59f2b1585536e9e18f2d065f933f4a2117d3488a91d01898ba35b20c23cf28f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-23.it.md#3",
+      "text_sha256": "b3aab93ddd6f87a39ed98eb97e444f53adcc5864bb5d5f9d440db9aa3f7d3064",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-24.it.md#0",
+      "text_sha256": "596674ec990725c2f4ad31e202036129ed848979b7aaa06a4e8631e0be68e4f8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-24.it.md#1",
+      "text_sha256": "e7adc141fd34218db09848ff238e7cebfc9c1059fdb3253bb955fbebb72818d4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-24.it.md#2",
+      "text_sha256": "b4bcb926ccf7449f622b553f080395feb8a9108cffa1001fa3b07c56f2fb4cec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-24.it.md#3",
+      "text_sha256": "6e51e20518c32b307d228cdf4d498ad11786c52d8952f698e2a6db1356be4a18",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-25.it.md#0",
+      "text_sha256": "5dfdec858838e045577558d0907faecee50912daeecf66550113689a3b847c47",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-25.it.md#1",
+      "text_sha256": "96295835f95c1973386f5a2b42e6e9866b1b9080444d4027a0522661e1e8cce9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-25.it.md#2",
+      "text_sha256": "83744a9b674f9e89117696ed3e210f6758cb5c6cd84094d10c5ef46600cc2089",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-25.it.md#3",
+      "text_sha256": "52b60d09e7f0c580ab2a7086c656af847a7447c472578c2846e228232cb32f74",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-26.it.md#0",
+      "text_sha256": "b9a22855a75df34c8520f3208878aaf206447cd6d1ecd3a47803c669ce23e70b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-26.it.md#1",
+      "text_sha256": "1ff2f4d48708a506458c746a91fffba29276fc997264bcd212da6dcebd146b80",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-26.it.md#2",
+      "text_sha256": "59f2b1585536e9e18f2d065f933f4a2117d3488a91d01898ba35b20c23cf28f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-26.it.md#3",
+      "text_sha256": "3a393e586f752de59dd84e482e81fa449ccf262bb8d5d751f67a216e812967a8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-27.it.md#0",
+      "text_sha256": "596674ec990725c2f4ad31e202036129ed848979b7aaa06a4e8631e0be68e4f8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-27.it.md#1",
+      "text_sha256": "e7adc141fd34218db09848ff238e7cebfc9c1059fdb3253bb955fbebb72818d4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-27.it.md#2",
+      "text_sha256": "b4bcb926ccf7449f622b553f080395feb8a9108cffa1001fa3b07c56f2fb4cec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-27.it.md#3",
+      "text_sha256": "f4a178fe7852d5b31fcb3611843ea542e12d67c8400e20532f35a3713d10eef7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-28.it.md#0",
+      "text_sha256": "5dfdec858838e045577558d0907faecee50912daeecf66550113689a3b847c47",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-28.it.md#1",
+      "text_sha256": "96295835f95c1973386f5a2b42e6e9866b1b9080444d4027a0522661e1e8cce9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-28.it.md#2",
+      "text_sha256": "83744a9b674f9e89117696ed3e210f6758cb5c6cd84094d10c5ef46600cc2089",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-28.it.md#3",
+      "text_sha256": "617a55275a0b12a1a0ff8fcf0da03c2aac89478983a7c577e0597ea54ae6eb5e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-29.it.md#0",
+      "text_sha256": "b9a22855a75df34c8520f3208878aaf206447cd6d1ecd3a47803c669ce23e70b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-29.it.md#1",
+      "text_sha256": "1ff2f4d48708a506458c746a91fffba29276fc997264bcd212da6dcebd146b80",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-29.it.md#2",
+      "text_sha256": "59f2b1585536e9e18f2d065f933f4a2117d3488a91d01898ba35b20c23cf28f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-29.it.md#3",
+      "text_sha256": "094117a5963b2943a23a84ebfa17dfcb3cddc62f48d556115c6d5967ec0cef73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-30.it.md#0",
+      "text_sha256": "596674ec990725c2f4ad31e202036129ed848979b7aaa06a4e8631e0be68e4f8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-30.it.md#1",
+      "text_sha256": "e7adc141fd34218db09848ff238e7cebfc9c1059fdb3253bb955fbebb72818d4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-30.it.md#2",
+      "text_sha256": "b4bcb926ccf7449f622b553f080395feb8a9108cffa1001fa3b07c56f2fb4cec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-passage-30.it.md#3",
+      "text_sha256": "3576087d2f1b56a1b474470ace3da239d643249ed09ce2c76011cb5d8b486397",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-solo.it.md#0",
+      "text_sha256": "95018453c2315abe31d9d123492a23c9e7cde686d8b7389290b4cdffa64822fc",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-solo.it.md#1",
+      "text_sha256": "5b90e4022bf4ef357ff48ac0065851f33b513942e50afe83d4838a4f09159700",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/dup-solo.it.md#2",
+      "text_sha256": "da4ba1b95f6a54269146d1e510dbaba7bcd5a70e91d336afe216400c3221ab11",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/grid-reference.it.md#0",
+      "text_sha256": "8c2533ef12a8509259ccda8eb47362bf482650d9b737847cf17ce918dfb9434b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/instrument-catalog.it.md#0",
+      "text_sha256": "a4d8796feadac55a53f731561dc82860f49e735064b5295c12916a9bbda8c301",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/instrument-catalog.it.md#1",
+      "text_sha256": "a2db05403728174916f0248fbc5411d9a84d1365d92b5a63ce56503c32bea9fd",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/instrument-catalog.it.md#2",
+      "text_sha256": "1ae474dd378d37e9387994c17c77a4c2c04f8ee0ae12b30a27be1b59590ab5a3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/instrument-catalog.it.md#3",
+      "text_sha256": "9d107db34ff206ee9a84959728c0fbf2a441ccdd8e37cfc12ed61b9b794ed51e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#0",
+      "text_sha256": "6f71efe8b698e03102e12e47f6237063c4f48a99b24c3ef968d6c530f90240eb",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#1",
+      "text_sha256": "4757fd0575ef02fe9c2781f09fa602612305a1de579c4aee945083a423373a61",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#10",
+      "text_sha256": "536713c74e8fee7b8ae8c2a78b6a056d0096215091abe7a9dbb9939ca1cc6ae4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#11",
+      "text_sha256": "0cc9e5ed7aba8c98e85c6cc66b19639b014b1a4e51237ae434ac76adf156ee99",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#2",
+      "text_sha256": "5d4f19e4c625628c726e3f66007748aadacfa37e9c0ac0bf19b34079fb6af67d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#3",
+      "text_sha256": "58b6b30c7429b8626277005e5351607569c503e11eda7319580379900007512d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#4",
+      "text_sha256": "2b9753b11e5181651f62a9e2bcdca231a4a4699b12e708d2ff6ecd381a0cfd9a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#5",
+      "text_sha256": "2e16c638ac7a9e5b2b1a9469e2c801290086e3292a150d21e049ddc8b0fe167d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#6",
+      "text_sha256": "652d8bcd2b95dab4641fdd20ccddd214c871f50d905c255939a108cebf0cf93a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#7",
+      "text_sha256": "d1e58659efdcb0d790eae36e54f34842bd974e03d549504d83de717325676509",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#8",
+      "text_sha256": "829743067f03fc2e7f0bf2c47d08657e2a188369a5d68acdb8e6b108d58e5f7b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/long-reference.it.md#9",
+      "text_sha256": "f323c5a966a69fa0afa8342642185ab3326cdd1c40156dd3b12f7f08c22d4272",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/morphology-note.it.md#0",
+      "text_sha256": "e18ed09d37b28b8612e203c4d8a353a01c2182189a0f7aada95af3271ec47c54",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/morphology-note.it.md#1",
+      "text_sha256": "341e2164f99670a87265ec4a91b898fdbb1a3d3347c1a2ada91730402f7decf8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/morphology-note.it.md#2",
+      "text_sha256": "da2730ea4ce5e1f1dfe332a50c397d9ef725f12162bfe803d88bc87ce9727ea6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-answers.it.md#0",
+      "text_sha256": "2e8adea7cc80fa4fc8aacdb02e3719e906c912039f96092a42588a0467b290e0",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-answers.it.md#1",
+      "text_sha256": "ad3396a38307e922c2505afcb505d1084d253fd591d77544b8d5332ac5458945",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-answers.it.md#2",
+      "text_sha256": "2421e878ca47215f0c7c2c2ba7e66faa4101296a5c3d6a1b8a6ca0809a48ab46",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-answers.it.md#3",
+      "text_sha256": "4ec9ba7c725795d8ef7e0444df1f61508dd372304aaf81fcc746c1ab4c9fec58",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-answers.it.md#4",
+      "text_sha256": "b38146818e721415f2d197ef2ad99cdd6c699cd5c5feaccfc9379aaae9a4906b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-answers.it.md#5",
+      "text_sha256": "8c846b99e20f9b77e4fa4083c22748953ee92bb658d4d6db7349efe2bb8c4c09",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-answers.it.md#6",
+      "text_sha256": "d6b957d4a5de53f4762501e44de0447fdc784e056b66e384d281c49d1f777633",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-answers.it.md#7",
+      "text_sha256": "b3f579289d1b0ada4e80c44a6f102f359f1fe311f734112521873917b3b27e04",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v1.it.md#0",
+      "text_sha256": "7d9aff1e7e204c73e0501ffb048754eee7c0a522b290f38800e5add5459754c5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v1.it.md#1",
+      "text_sha256": "608b2f187ff9b4603eec68ba071dc07a694b71653bd4917fced11b6656f080e7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v1.it.md#2",
+      "text_sha256": "4eaf351451dd46190c008f2e604a069ff058a47f87a74ebe1465f83e08a21655",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v1.it.md#3",
+      "text_sha256": "db409b477a23468daefb12a50f9d58cf047043f8ccb3b2da01f221eb94eabbcb",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v1.it.md#4",
+      "text_sha256": "0074df06ff4d65486185532f1f5ac9f4f5ce9c5b8ea12383b017d2df48fb2953",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v1.it.md#5",
+      "text_sha256": "94911155a09b9c2b1afaac9d5bcdcc0393a346acb450950093a7eebf7b7dd267",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v2.it.md#0",
+      "text_sha256": "2f94134e88d61558061a909bd6a947a5c24b882e79860cc197cecf464ee824c5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v2.it.md#1",
+      "text_sha256": "2282a5b289d573084133fde9881ee9c250d62f0aee2a22b96e4c3251940ef897",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v2.it.md#2",
+      "text_sha256": "2bb0a36490f7219d3cf394c4b1a3c44ac68a34f3951fd96df747c32c256e4d68",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v2.it.md#3",
+      "text_sha256": "61823e0d217c5efbbd003a6ae31dd477bcd124c7f59848ad92b6c424d4ba46f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v2.it.md#4",
+      "text_sha256": "5d7fac01b86738f3b7673360dbc96863e1083ea873937860ca74600976b9388d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/p52-rules-v2.it.md#5",
+      "text_sha256": "d777aa53a8c5f4681ce3836d46d46b2faa89897d0b7a2b81906b749175dbbd2f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/product-specs.it.md#0",
+      "text_sha256": "17dfaadd2f2ac63255dc3fbff06b8f1c958b68970e230c66a81ab53caeb9c442",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/product-specs.it.md#1",
+      "text_sha256": "2f22e875cfcd4066903a12d880f0b8924d74f785744e051ee35b91094c13e718",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/product-specs.it.md#2",
+      "text_sha256": "2a44fa8adf2aab522fa5018c78b10424706fb9d47cf04ca54721b83ba93d196f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/product-specs.it.md#3",
+      "text_sha256": "1d3cb710a6f83af7e0fd70a2f5966f79fd419556fc8d7251a639bafb67f78d73",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/product-specs.it.md#4",
+      "text_sha256": "8a41ba31edd107a983901bbff081fb4e1a64a5dd6ab9e1a3f06b421ddab789cd",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/product-specs.it.md#5",
+      "text_sha256": "90fd5ab770ee0655ac7870c8b2ede136217412f42c8a902a231647ea04dbcf3b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/refund-policy.it.md#0",
+      "text_sha256": "f2ae830461aee741107adb3dd2c21b0ac0a93ee89b659db230cb17c75e4982c8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/refund-policy.it.md#1",
+      "text_sha256": "b7d00a92bd8e92ceeb7e06c2632e106b6e29270d8dbd0633711ce53eb97430a7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/refund-policy.it.md#2",
+      "text_sha256": "d60ce382b1689b90c9de68ec586f4342f2f2ba93b2e927be6363a5a49d026074",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/refund-policy.it.md#3",
+      "text_sha256": "6e04edfffe458a0ca720694f5d85e004393137c476daf9017cdf9b58c3111355",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/refund-policy.it.md#4",
+      "text_sha256": "028fab44ccdb5c23b1e05bad26124c0944518db857aa636fbdfdc4b6be711745",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/scanned-receipt.it.md#0",
+      "text_sha256": "5fabcf6d09ad324234669e9808548d3a1c844b95f92fef477721c20accb0ef06",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/scanned-receipt.it.md#1",
+      "text_sha256": "1ef1ef6cc20c950ca895a9edf9a3b56c20c1fc639d4156ee7bc70c1ce07cd716",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/scanned-receipt.it.md#2",
+      "text_sha256": "89930358c96aee712b63ac263906c6195793106b797dbc0b5c9a6fa7b8716050",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/scanned-receipt.it.md#3",
+      "text_sha256": "f344f434966613e41ff37a63cd94e571e989204b5b8586085414bd8f10ca0244",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/scanned-receipt.it.md#4",
+      "text_sha256": "a7a175c59e711d2e2138962c5fa16846bd4b09a2f4007ff9df904423abf233f7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/sec-link-topics.it.md#0",
+      "text_sha256": "c923da3547477b3c147ed95c7670abdd926030a36acf187b4032e9f586630ae6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/sec-link-topics.it.md#1",
+      "text_sha256": "aeefde28d236b43a1532ed9a61df9efdf1f635b733794e71d9cf54266b599cba",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/sec-link-topics.it.md#2",
+      "text_sha256": "e4ab781f9de4240c56508ccbc13689a0e959219e2a5fedafd6c1f6d7665693a2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/sec-link-topics.it.md#3",
+      "text_sha256": "dd8649bcd3ca8fb7355c14cd326c40fb313995b1af45ccc4267f9ad6c0d177ac",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/sec-topics.it.md#0",
+      "text_sha256": "22ecee41a312c7d35727e98212263f69f6230dd5d1c4368efe191411c0a03835",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/sec-topics.it.md#1",
+      "text_sha256": "01c6aeff044844f24042bf9d2bd22dfc4ddd031ee36af4bb4ea65420b2e51bc9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/sec-topics.it.md#2",
+      "text_sha256": "d58da8463b07accbfd4783f8e826fb21bf38a3eff7ded1fe53a1ceeba00d481e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/sec-topics.it.md#3",
+      "text_sha256": "d1794627bf1c6493d2bb9c3f71d785a12ec95311047156e9b6f6c3f126bc097b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/sec-topics.it.md#4",
+      "text_sha256": "7d6b02f41e02b4774e49b75bf9c73ff399c080f90c7922e359afce1d0c29d544",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/sec-topics.it.md#5",
+      "text_sha256": "5626c868078453e9c5d939144a2649f2f413eb8289f5800f726ca69c14d7b0c6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/synthetic-terms.it.md#0",
+      "text_sha256": "4cb47e163070b9cae2ca2c17e308fde3a5403f435303bcaacda2bbe663316a5c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/synthetic-terms.it.md#1",
+      "text_sha256": "2b370438270b20920ef2c7e9e6d4f276fae1a4c153149c3be100d2166d96369a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/synthetic-terms.it.md#2",
+      "text_sha256": "d6516f18c8d391d00de01923f5831ee0e72c6fc66cfcf5d4979042a6331fbcbe",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/synthetic-terms.it.md#3",
+      "text_sha256": "ef8a9887c4d9393ace867e6a78f8dd787f09c402de5921d53e0e0dc3804d5b39",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/synthetic-terms.it.md#4",
+      "text_sha256": "4d1dbf194cfa36ba2555a40b53e04466d1df606f9b9760cdf7e417110bcbbaa3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/versioned-note.v1.it.md#0",
+      "text_sha256": "5fd807154c7870f88f15a8288ea5bb3648b5ba32993aec1cc77c6a0dda0afb9c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/versioned-note.v2.it.md#0",
+      "text_sha256": "ee863b79a46886ac5af504f0c756cc26afa597abf474b18c9bf6e9bdc40059f5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/warranty-terms.it.md#0",
+      "text_sha256": "d0fb1222ff573db3ccaa29091efee2576fe04e82f5e6ab9f19a51cee73c8ae0a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/warranty-terms.it.md#1",
+      "text_sha256": "9d8a198419ecc92e18f54d184da5ecd2c7ad38024ca420bd29313bab30446c71",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/warranty-terms.it.md#2",
+      "text_sha256": "cf621d74e36b8084ef6807c07498c5d8d98477bd370cd77e63c2deb5a148813d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/warranty-terms.it.md#3",
+      "text_sha256": "2a62dc74114dd9b495b712830866f7f9c047417fb2db8ca1464cbd6dbafeca90",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/warranty-terms.it.md#4",
+      "text_sha256": "cace96d84313e38c429933af4a362a0133e5fcfc81233f68b8afce409730f50a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:it/warranty-terms.it.md#5",
+      "text_sha256": "6bc455d72775578653d5ca7af0edbbf8a4b75e2a09dbefd072e394db9880ca6d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/access-rules.zh.md#0",
+      "text_sha256": "54d6a06eb0c6535740e5edb18b848570e00943580c9b98b11e9f9cd547d84d20",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/access-rules.zh.md#1",
+      "text_sha256": "6ebabecc50c54209adc365197e0c038421171348772d16bf743661a42fb2a12c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/access-rules.zh.md#2",
+      "text_sha256": "3c2b504bc079a8fb76083342dd60b2f0efe4b451dd3c5c273668e6b017f3b624",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/access-rules.zh.md#3",
+      "text_sha256": "9af6889989857c51251e2bb28cb71c7c0e1cb9e7aa7e1e76f727a3dcfe3a1f19",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/calc-rules.zh.md#0",
+      "text_sha256": "f2395ba552451c0062cdb8736f6cd23391429ba2e852f8f44f6adbb2edbb8110",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/calc-rules.zh.md#1",
+      "text_sha256": "ee0478ee407404f7e977c0f86586ce38e84cbc72edd2bb5ef283608f1b3b7593",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/calc-rules.zh.md#2",
+      "text_sha256": "eb9ce896a1ae870bbcce824556448357afd05ceea9d18830cfbfc4f2aaf32ada",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/calc-rules.zh.md#3",
+      "text_sha256": "94109d1ed1dc38d63962bdfdb296c365d9065f3099ba1ada7cd63c042b5fdd4d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/calc-rules.zh.md#4",
+      "text_sha256": "bbd4e48ade1d8adc8b26c4ae33c1c46682bbfeff62fa17d137c2691fa4dfe1d6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/coded-list-a.zh.md#0",
+      "text_sha256": "23c5b1db6bfe1b5793fea0e61914ac792f22975e99c0be95e8866f579850aaeb",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/coded-list-a.zh.md#1",
+      "text_sha256": "b9d60d37776e938b40c71af617021412766e29ec230a24738327ba2c1f5ae948",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/coded-list-a.zh.md#2",
+      "text_sha256": "61de7dc4d4ef41c6698f0781cb3d1df553a2f4010f99b5ace6f8bc8d15441167",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/coded-list-a.zh.md#3",
+      "text_sha256": "536dddb142dcee3464d3fb85b35bebbc5fc22d830eaff4226f9ff805b604d2ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/coded-list-b.zh.md#0",
+      "text_sha256": "76f6201248b46b191497f99bd7b232ec3299360b431804b356ba97f894c0e6c9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/coded-list-b.zh.md#1",
+      "text_sha256": "7b758e18fc3b024701bb2e54f444261fbdd83afddd28fa2fd16660efbc69d87f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/coded-list-b.zh.md#2",
+      "text_sha256": "48db462186b160a1dab881206229211f4b034f14fc687a0ec4d48bb550424ae4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/coded-list-b.zh.md#3",
+      "text_sha256": "65f7acb1f0b25df27a2247430e67fb2a0281277aea5ad5896eb1aec099f0a4c3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-01.zh.md#0",
+      "text_sha256": "f7b013cb22636c6c7451f7ad9f9e6e924a3f52e0b47163bb206052d118928496",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-01.zh.md#1",
+      "text_sha256": "915d4ed65006415056a0b4980b02323cfc29f00a09cea03439eb69f52db4a078",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-01.zh.md#2",
+      "text_sha256": "eec91156fec9917e8c68f72584f549b6e4cc95c55b28ed3e293842b9454431a5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-01.zh.md#3",
+      "text_sha256": "ba7261005c1c909c22157b24be9315276ecc9d08a1ab0a43ac9fe096f136848c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-02.zh.md#0",
+      "text_sha256": "998f62bc8742cffe62ad3af26511e0fcc0848ec74a368c07f2b7a0f5c965a717",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-02.zh.md#1",
+      "text_sha256": "4b30df988e67e13462c343890d5e56731a9515e75f4df7b076e5dacfa0aa2a99",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-02.zh.md#2",
+      "text_sha256": "6051c78e6662c1cfd11355257aa2a407172166e13102c680c111823503d53d0c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-02.zh.md#3",
+      "text_sha256": "ce216ef02c07832deb80b1e3c646d3f855637e8dd42e98e01dc19351af79e137",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-03.zh.md#0",
+      "text_sha256": "e7b1d84ce79a8ea7764cffdb501d7a4d536101d5c5382209e5b81cff01e55491",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-03.zh.md#1",
+      "text_sha256": "54224dc8978af16f9218f5a2fd64c7f8d120633fb1651f2f0e3210fc26a935ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-03.zh.md#2",
+      "text_sha256": "ca9ac11de6161001817579368011deb5ca46f929be03b29b54b10a5e826b0cf2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-03.zh.md#3",
+      "text_sha256": "87f911269b86fd43bfb271590477f19472eaf752298da944d5065b9f40b78084",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-04.zh.md#0",
+      "text_sha256": "f7b013cb22636c6c7451f7ad9f9e6e924a3f52e0b47163bb206052d118928496",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-04.zh.md#1",
+      "text_sha256": "915d4ed65006415056a0b4980b02323cfc29f00a09cea03439eb69f52db4a078",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-04.zh.md#2",
+      "text_sha256": "eec91156fec9917e8c68f72584f549b6e4cc95c55b28ed3e293842b9454431a5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-04.zh.md#3",
+      "text_sha256": "aebe4e04673911c242fef8182047a19366e23b55b3a4fee77ecfce0f54f23880",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-05.zh.md#0",
+      "text_sha256": "998f62bc8742cffe62ad3af26511e0fcc0848ec74a368c07f2b7a0f5c965a717",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-05.zh.md#1",
+      "text_sha256": "4b30df988e67e13462c343890d5e56731a9515e75f4df7b076e5dacfa0aa2a99",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-05.zh.md#2",
+      "text_sha256": "6051c78e6662c1cfd11355257aa2a407172166e13102c680c111823503d53d0c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-05.zh.md#3",
+      "text_sha256": "0f7416cf83752075d1c4054794c56102f4c75a79afbca6b59640a90bf714318e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-06.zh.md#0",
+      "text_sha256": "e7b1d84ce79a8ea7764cffdb501d7a4d536101d5c5382209e5b81cff01e55491",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-06.zh.md#1",
+      "text_sha256": "54224dc8978af16f9218f5a2fd64c7f8d120633fb1651f2f0e3210fc26a935ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-06.zh.md#2",
+      "text_sha256": "ca9ac11de6161001817579368011deb5ca46f929be03b29b54b10a5e826b0cf2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-06.zh.md#3",
+      "text_sha256": "8e4b323c00bc47025388d017c7ba488225cb0fc24f44f6fdf60ec08b4bc73516",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-07.zh.md#0",
+      "text_sha256": "f7b013cb22636c6c7451f7ad9f9e6e924a3f52e0b47163bb206052d118928496",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-07.zh.md#1",
+      "text_sha256": "915d4ed65006415056a0b4980b02323cfc29f00a09cea03439eb69f52db4a078",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-07.zh.md#2",
+      "text_sha256": "eec91156fec9917e8c68f72584f549b6e4cc95c55b28ed3e293842b9454431a5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-07.zh.md#3",
+      "text_sha256": "04ee4f8897086eda54847afce5a87ae0ac9f506ba461845d2471e105f0fde680",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-08.zh.md#0",
+      "text_sha256": "998f62bc8742cffe62ad3af26511e0fcc0848ec74a368c07f2b7a0f5c965a717",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-08.zh.md#1",
+      "text_sha256": "4b30df988e67e13462c343890d5e56731a9515e75f4df7b076e5dacfa0aa2a99",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-08.zh.md#2",
+      "text_sha256": "6051c78e6662c1cfd11355257aa2a407172166e13102c680c111823503d53d0c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-08.zh.md#3",
+      "text_sha256": "ed1b0961dbbc783ace14d2d21a6ad1082cca37dd2ee3fdae5fac73b748095df9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-09.zh.md#0",
+      "text_sha256": "e7b1d84ce79a8ea7764cffdb501d7a4d536101d5c5382209e5b81cff01e55491",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-09.zh.md#1",
+      "text_sha256": "54224dc8978af16f9218f5a2fd64c7f8d120633fb1651f2f0e3210fc26a935ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-09.zh.md#2",
+      "text_sha256": "ca9ac11de6161001817579368011deb5ca46f929be03b29b54b10a5e826b0cf2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-09.zh.md#3",
+      "text_sha256": "945f2367c403e1a8e54a9a1559d801a90401faff8067e27938d647251874987a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-10.zh.md#0",
+      "text_sha256": "f7b013cb22636c6c7451f7ad9f9e6e924a3f52e0b47163bb206052d118928496",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-10.zh.md#1",
+      "text_sha256": "915d4ed65006415056a0b4980b02323cfc29f00a09cea03439eb69f52db4a078",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-10.zh.md#2",
+      "text_sha256": "eec91156fec9917e8c68f72584f549b6e4cc95c55b28ed3e293842b9454431a5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-10.zh.md#3",
+      "text_sha256": "ad4d96194137a3c2e31e9c174c9a0cc9cc8d1566704def10e08a84b820627744",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-11.zh.md#0",
+      "text_sha256": "998f62bc8742cffe62ad3af26511e0fcc0848ec74a368c07f2b7a0f5c965a717",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-11.zh.md#1",
+      "text_sha256": "4b30df988e67e13462c343890d5e56731a9515e75f4df7b076e5dacfa0aa2a99",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-11.zh.md#2",
+      "text_sha256": "6051c78e6662c1cfd11355257aa2a407172166e13102c680c111823503d53d0c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-11.zh.md#3",
+      "text_sha256": "6612f85fe836a3a7058946b6343368b77485eaa6aa096c76b75bbc86584c18eb",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-12.zh.md#0",
+      "text_sha256": "e7b1d84ce79a8ea7764cffdb501d7a4d536101d5c5382209e5b81cff01e55491",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-12.zh.md#1",
+      "text_sha256": "54224dc8978af16f9218f5a2fd64c7f8d120633fb1651f2f0e3210fc26a935ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-12.zh.md#2",
+      "text_sha256": "ca9ac11de6161001817579368011deb5ca46f929be03b29b54b10a5e826b0cf2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-12.zh.md#3",
+      "text_sha256": "45fd9e4d0efc3e50653debe4ac64b054ed09601dda2669eba2912123262222e2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-13.zh.md#0",
+      "text_sha256": "f7b013cb22636c6c7451f7ad9f9e6e924a3f52e0b47163bb206052d118928496",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-13.zh.md#1",
+      "text_sha256": "915d4ed65006415056a0b4980b02323cfc29f00a09cea03439eb69f52db4a078",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-13.zh.md#2",
+      "text_sha256": "eec91156fec9917e8c68f72584f549b6e4cc95c55b28ed3e293842b9454431a5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-13.zh.md#3",
+      "text_sha256": "6bcec922bb6b8b3e6fe9564c2f736ae7581a98f50bd9e55188c76c4fad63acf8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-14.zh.md#0",
+      "text_sha256": "998f62bc8742cffe62ad3af26511e0fcc0848ec74a368c07f2b7a0f5c965a717",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-14.zh.md#1",
+      "text_sha256": "4b30df988e67e13462c343890d5e56731a9515e75f4df7b076e5dacfa0aa2a99",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-14.zh.md#2",
+      "text_sha256": "6051c78e6662c1cfd11355257aa2a407172166e13102c680c111823503d53d0c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-14.zh.md#3",
+      "text_sha256": "4da56738ba09c008d6aff0a7dafa539e44f9e47e955f73c747ea58852bb1456e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-15.zh.md#0",
+      "text_sha256": "e7b1d84ce79a8ea7764cffdb501d7a4d536101d5c5382209e5b81cff01e55491",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-15.zh.md#1",
+      "text_sha256": "54224dc8978af16f9218f5a2fd64c7f8d120633fb1651f2f0e3210fc26a935ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-15.zh.md#2",
+      "text_sha256": "ca9ac11de6161001817579368011deb5ca46f929be03b29b54b10a5e826b0cf2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-15.zh.md#3",
+      "text_sha256": "f0935c6e3cb93d02f9eb6694db06710a15abc27de0873dbb84fecf21a92a644d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-16.zh.md#0",
+      "text_sha256": "f7b013cb22636c6c7451f7ad9f9e6e924a3f52e0b47163bb206052d118928496",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-16.zh.md#1",
+      "text_sha256": "915d4ed65006415056a0b4980b02323cfc29f00a09cea03439eb69f52db4a078",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-16.zh.md#2",
+      "text_sha256": "eec91156fec9917e8c68f72584f549b6e4cc95c55b28ed3e293842b9454431a5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-16.zh.md#3",
+      "text_sha256": "a384dbf2e23fdc657f84b64dfd0974ae969c2b593623fbf94fa1b455fda512be",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-17.zh.md#0",
+      "text_sha256": "998f62bc8742cffe62ad3af26511e0fcc0848ec74a368c07f2b7a0f5c965a717",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-17.zh.md#1",
+      "text_sha256": "4b30df988e67e13462c343890d5e56731a9515e75f4df7b076e5dacfa0aa2a99",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-17.zh.md#2",
+      "text_sha256": "6051c78e6662c1cfd11355257aa2a407172166e13102c680c111823503d53d0c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-17.zh.md#3",
+      "text_sha256": "bcf951fd7b75f0731bb813a9574b022c9fef2745e423014ec505c2c10f6236b6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-18.zh.md#0",
+      "text_sha256": "e7b1d84ce79a8ea7764cffdb501d7a4d536101d5c5382209e5b81cff01e55491",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-18.zh.md#1",
+      "text_sha256": "54224dc8978af16f9218f5a2fd64c7f8d120633fb1651f2f0e3210fc26a935ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-18.zh.md#2",
+      "text_sha256": "ca9ac11de6161001817579368011deb5ca46f929be03b29b54b10a5e826b0cf2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-18.zh.md#3",
+      "text_sha256": "844f5c7b8e1266a812f8fd9749963ce3e1e392ee05b356034c3565fc0536dd1e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-19.zh.md#0",
+      "text_sha256": "f7b013cb22636c6c7451f7ad9f9e6e924a3f52e0b47163bb206052d118928496",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-19.zh.md#1",
+      "text_sha256": "915d4ed65006415056a0b4980b02323cfc29f00a09cea03439eb69f52db4a078",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-19.zh.md#2",
+      "text_sha256": "eec91156fec9917e8c68f72584f549b6e4cc95c55b28ed3e293842b9454431a5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-19.zh.md#3",
+      "text_sha256": "c216c3939e740a20d6583e4da774f84728f584a293bb2079fb240672bb740d71",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-20.zh.md#0",
+      "text_sha256": "998f62bc8742cffe62ad3af26511e0fcc0848ec74a368c07f2b7a0f5c965a717",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-20.zh.md#1",
+      "text_sha256": "4b30df988e67e13462c343890d5e56731a9515e75f4df7b076e5dacfa0aa2a99",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-20.zh.md#2",
+      "text_sha256": "6051c78e6662c1cfd11355257aa2a407172166e13102c680c111823503d53d0c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-20.zh.md#3",
+      "text_sha256": "d49bcfb3a24af5fe55668054f61dfc82f097e090001625c45f4eac8c1c60af46",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-21.zh.md#0",
+      "text_sha256": "e7b1d84ce79a8ea7764cffdb501d7a4d536101d5c5382209e5b81cff01e55491",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-21.zh.md#1",
+      "text_sha256": "54224dc8978af16f9218f5a2fd64c7f8d120633fb1651f2f0e3210fc26a935ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-21.zh.md#2",
+      "text_sha256": "ca9ac11de6161001817579368011deb5ca46f929be03b29b54b10a5e826b0cf2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-21.zh.md#3",
+      "text_sha256": "efc18260dfeab209baa4a9682a6a24987aa7b06c464a9a4c5cee221488c7aa93",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-22.zh.md#0",
+      "text_sha256": "f7b013cb22636c6c7451f7ad9f9e6e924a3f52e0b47163bb206052d118928496",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-22.zh.md#1",
+      "text_sha256": "915d4ed65006415056a0b4980b02323cfc29f00a09cea03439eb69f52db4a078",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-22.zh.md#2",
+      "text_sha256": "eec91156fec9917e8c68f72584f549b6e4cc95c55b28ed3e293842b9454431a5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-22.zh.md#3",
+      "text_sha256": "8da3d38231d2bf4e59b2c505b893cf747590ccf61426e3d5a51ad7572ac739ec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-23.zh.md#0",
+      "text_sha256": "998f62bc8742cffe62ad3af26511e0fcc0848ec74a368c07f2b7a0f5c965a717",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-23.zh.md#1",
+      "text_sha256": "4b30df988e67e13462c343890d5e56731a9515e75f4df7b076e5dacfa0aa2a99",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-23.zh.md#2",
+      "text_sha256": "6051c78e6662c1cfd11355257aa2a407172166e13102c680c111823503d53d0c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-23.zh.md#3",
+      "text_sha256": "ffd1282e0d3538f8fd70d894f27c34b1f41b4ef490f1a9c623b3b9a5e7f0b827",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-24.zh.md#0",
+      "text_sha256": "e7b1d84ce79a8ea7764cffdb501d7a4d536101d5c5382209e5b81cff01e55491",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-24.zh.md#1",
+      "text_sha256": "54224dc8978af16f9218f5a2fd64c7f8d120633fb1651f2f0e3210fc26a935ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-24.zh.md#2",
+      "text_sha256": "ca9ac11de6161001817579368011deb5ca46f929be03b29b54b10a5e826b0cf2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-24.zh.md#3",
+      "text_sha256": "fa9654c5c4ed5184ec6b60bb4028960644f3957233a156d2bb0740cfdbcfd1ad",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-25.zh.md#0",
+      "text_sha256": "f7b013cb22636c6c7451f7ad9f9e6e924a3f52e0b47163bb206052d118928496",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-25.zh.md#1",
+      "text_sha256": "915d4ed65006415056a0b4980b02323cfc29f00a09cea03439eb69f52db4a078",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-25.zh.md#2",
+      "text_sha256": "eec91156fec9917e8c68f72584f549b6e4cc95c55b28ed3e293842b9454431a5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-25.zh.md#3",
+      "text_sha256": "4376f7714e54e486c4e1524445b6454e6386d08f4456c6b4f591f654b48f0fd9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-26.zh.md#0",
+      "text_sha256": "998f62bc8742cffe62ad3af26511e0fcc0848ec74a368c07f2b7a0f5c965a717",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-26.zh.md#1",
+      "text_sha256": "4b30df988e67e13462c343890d5e56731a9515e75f4df7b076e5dacfa0aa2a99",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-26.zh.md#2",
+      "text_sha256": "6051c78e6662c1cfd11355257aa2a407172166e13102c680c111823503d53d0c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-26.zh.md#3",
+      "text_sha256": "deb047835fbdae47c5a194d127ce4446e7e8ca1013f91b3ddf5b208dfa3ada6d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-27.zh.md#0",
+      "text_sha256": "e7b1d84ce79a8ea7764cffdb501d7a4d536101d5c5382209e5b81cff01e55491",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-27.zh.md#1",
+      "text_sha256": "54224dc8978af16f9218f5a2fd64c7f8d120633fb1651f2f0e3210fc26a935ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-27.zh.md#2",
+      "text_sha256": "ca9ac11de6161001817579368011deb5ca46f929be03b29b54b10a5e826b0cf2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-27.zh.md#3",
+      "text_sha256": "48620976ecbab694bbd30d9ca37403bd78ec18af21187b6c0bbe26c8a3530d3e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-28.zh.md#0",
+      "text_sha256": "f7b013cb22636c6c7451f7ad9f9e6e924a3f52e0b47163bb206052d118928496",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-28.zh.md#1",
+      "text_sha256": "915d4ed65006415056a0b4980b02323cfc29f00a09cea03439eb69f52db4a078",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-28.zh.md#2",
+      "text_sha256": "eec91156fec9917e8c68f72584f549b6e4cc95c55b28ed3e293842b9454431a5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-28.zh.md#3",
+      "text_sha256": "b44145598570356ab0239d7a29298eca5ac27857e014edec51985a645d928577",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-29.zh.md#0",
+      "text_sha256": "998f62bc8742cffe62ad3af26511e0fcc0848ec74a368c07f2b7a0f5c965a717",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-29.zh.md#1",
+      "text_sha256": "4b30df988e67e13462c343890d5e56731a9515e75f4df7b076e5dacfa0aa2a99",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-29.zh.md#2",
+      "text_sha256": "6051c78e6662c1cfd11355257aa2a407172166e13102c680c111823503d53d0c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-29.zh.md#3",
+      "text_sha256": "6a5a6148d88b48466b710aa67ba83d94437ca7a4fe97c89ae8efd7d59b93d556",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-30.zh.md#0",
+      "text_sha256": "e7b1d84ce79a8ea7764cffdb501d7a4d536101d5c5382209e5b81cff01e55491",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-30.zh.md#1",
+      "text_sha256": "54224dc8978af16f9218f5a2fd64c7f8d120633fb1651f2f0e3210fc26a935ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-30.zh.md#2",
+      "text_sha256": "ca9ac11de6161001817579368011deb5ca46f929be03b29b54b10a5e826b0cf2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-passage-30.zh.md#3",
+      "text_sha256": "16bb4e38a34a7d659403c8427087cb5fb5c7a840494102dc169ee0e474e0c152",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-solo.zh.md#0",
+      "text_sha256": "fbb1d4b400a041697fe999538ad535e68d56080ce7ae749aa180016daaf309cb",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-solo.zh.md#1",
+      "text_sha256": "4717f5f32e834bde0f8bdced2839fde9e4da92f8e7d49aa0e0f04337d2107e35",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/dup-solo.zh.md#2",
+      "text_sha256": "9711fe2fbc60f9edf013c16fab272a2235728d6a329d39f230ef75565bb9dee7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/employee-handbook.zh.md#0",
+      "text_sha256": "bc0b286f457c814ae948d31695921b21d308655dc875590c666fe3a8b8d6656b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/employee-handbook.zh.md#1",
+      "text_sha256": "c22c0832c62538e06b75f078c735834e13b3cf2bc5628361a1f3e0412edf72be",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/employee-handbook.zh.md#2",
+      "text_sha256": "92580df180c1268638178492358a6cc614321dfc1cf7d7658195f540b8384d1a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/employee-handbook.zh.md#3",
+      "text_sha256": "9712e6042bf63e8861b515e6f86be085a54f5cd3d30d83d20cc934eff1fa076c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/employee-handbook.zh.md#4",
+      "text_sha256": "5f91cb6e3f061c1e0bca37b0d6a69c645d945d146fdee01bf7939b8f78c4f428",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/employee-handbook.zh.md#5",
+      "text_sha256": "7e1b3344200159836a0ded8c87786a800ce64ead466cde433d9242f0bc7cc7ae",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/grid-reference.zh.md#0",
+      "text_sha256": "ab1fd31215c29fe60a57652fe25c119271f683502a072b774202916b318ce9bc",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/instrument-catalog.zh.md#0",
+      "text_sha256": "4bb31fb94d4b81229199c74bc78a3532df4eb4a506894c3e4c76373031bff4be",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/instrument-catalog.zh.md#1",
+      "text_sha256": "212fd9e2540fcf7ccb2b1882d0cbf606514114e13bca771ad933b8ec60559181",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/instrument-catalog.zh.md#2",
+      "text_sha256": "72c5a593571113ee9ead7528bfa443257aad589c35c4ee30476c283772d916d6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/instrument-catalog.zh.md#3",
+      "text_sha256": "6699c03933bbf6a16b0030b52b6729224b55566ce49c91dd645f4ba3bf5af20b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#0",
+      "text_sha256": "87ddc7924d871f78ca919f5d2c59e29133628b56836ad667c0cde0ad9e5d2ab3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#1",
+      "text_sha256": "849ab847d2355d92d65a8e58ca93abe6926157ba0c6be0025b4860a31f6b090d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#10",
+      "text_sha256": "710bb551d68d65f2f0b54d1f653f5b686b8275310cd420dc462a0b11e5a0603a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#11",
+      "text_sha256": "7cdf4773b0230c62b9a465527f8803969412626c2a3e494eab178bd01251cbb8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#2",
+      "text_sha256": "a1ecf1cc1e379d4a79af7d7ba3145c77984ae88f02a487c1102e30cc85347bf5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#3",
+      "text_sha256": "dab627d030de4d240bdefdd21aa6ad97e3447c80ee0a5e79e62ab6a0d9f5e63b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#4",
+      "text_sha256": "f097a6fee181489c2a1af1cd109fff6e85d27af1714434a120a6ebda9c0b11b4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#5",
+      "text_sha256": "f5d18405867432b47bed60a1bb377f7a0aac3f0c9015bf935dea53863d2a36b7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#6",
+      "text_sha256": "bc0bcec51190360e3dd414547011ba370f6ee829288b52241a843d7e623ecf3f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#7",
+      "text_sha256": "9613de3e049c9a74f0662962d05d218349cd8b0f346a51100921d1fac466d177",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#8",
+      "text_sha256": "196834c0a1ec1e598d406f581ec321ffda7288495966fdd321e983bbbf47e2ec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/long-reference.zh.md#9",
+      "text_sha256": "9bc63b68c4dd41004a30d19579a01815a5f04b1e0c3d3935d5829d0ce4901c50",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-answers.zh.md#0",
+      "text_sha256": "040c121e275ce04deddc0c4d18284cd57399fb1ba3d2f469485851683745500c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-answers.zh.md#1",
+      "text_sha256": "090209f5d7a99c5494e456deab121cee60f8f6190b071fb00aca6c526241fbb0",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-answers.zh.md#2",
+      "text_sha256": "172e0669e65b411262e9eda713f470620df0c7ccce558d9654ba8627d46c823d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-answers.zh.md#3",
+      "text_sha256": "86a40a2e676ea1fd9f4ce4e134f065cd09328f79f423855500736b44dae4c3db",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-answers.zh.md#4",
+      "text_sha256": "309ebdacd91d0492b795f598dac5c6d8c28f2c7395fbec306a735d7956a00690",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-answers.zh.md#5",
+      "text_sha256": "a298742059b2d9ae1983258379575b19939cf8a92cc57d94eb17627e921560e6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-answers.zh.md#6",
+      "text_sha256": "6d966b9477bcff7220496288672fd890efb793b66e9204ad0c8d588fab3204ff",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-answers.zh.md#7",
+      "text_sha256": "bcfa8ff707ece0ec8552ed20715671b9dac855f8645619bbf27270f77934f4af",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v1.zh.md#0",
+      "text_sha256": "d4eafc91d840b672d97db639bf846ecdda3f640c72de486562fbfd8dc9495614",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v1.zh.md#1",
+      "text_sha256": "272288ecf3ba0045e6762feb9213836c0819a0a043baee5c3fe4a52727b9d5c5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v1.zh.md#2",
+      "text_sha256": "45cf38d8008d3b26d6190f969977d3d31e9b62a029c54c3d563ac480d31bf777",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v1.zh.md#3",
+      "text_sha256": "a83a2ca76c4927492d0a284c4d876ba5424a2fe5fcfc3ce1b9124043ee57fe5d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v1.zh.md#4",
+      "text_sha256": "fb3855c8ae5d9e4c91d27a0bbbabab262e4e605575468006b0f212d057b34818",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v1.zh.md#5",
+      "text_sha256": "22883618413dc52db3b14e0908cbac4279c870c568ba374df742f99af6c9c3b7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v2.zh.md#0",
+      "text_sha256": "fb923edcb57a282e54a5981011090b99d550a491729961f108628083726964a6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v2.zh.md#1",
+      "text_sha256": "069f8eb127caa05bfe1923b1c7e611919bcb6fe128bf2843a23e025107f2f27c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v2.zh.md#2",
+      "text_sha256": "3ee01509aaeefcb891a17f72e595072ffe1830bcfeea3f7fa8cb361088031fa2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v2.zh.md#3",
+      "text_sha256": "24c2759158d0d0320dfd217b5baafc74e279a842dc677ca64279c2f24d89dff3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v2.zh.md#4",
+      "text_sha256": "1582313158462ab17ac16f606f8c1b2a1700d700f5bc76233ce80ecfab75ed62",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/p52-rules-v2.zh.md#5",
+      "text_sha256": "d1382533599e84e6795edf51e77189055c46a6c92016c73e3e3dd32c52dce9b9",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/product-specs.zh.md#0",
+      "text_sha256": "906e5ccdb269ae153fe77f647e38d9a22a59cc456eb209f1ce5159966446091c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/product-specs.zh.md#1",
+      "text_sha256": "adc1da4a1ab134c6b680da49196619fb7fb803025de11c9904ec56bbdd97b963",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/product-specs.zh.md#2",
+      "text_sha256": "19a7df524bee9ae37c6093499e6e081013ebeb291fde1056ddacd69e50bf5213",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/product-specs.zh.md#3",
+      "text_sha256": "d25075f9b3b2575e225c100ea24fd3499e2666d1843a56c3cae59458b55b6382",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/product-specs.zh.md#4",
+      "text_sha256": "302b06ade260941d115b70d2ca59bfcfa8a5042873e6503c7f95be9f17583c65",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/product-specs.zh.md#5",
+      "text_sha256": "bbcf2d69b134381088e4621be090185dea6cd630a01e3747e22a026e0ed7635b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/refund-policy.zh.md#0",
+      "text_sha256": "59abee34d333a4462fa9ab4d91a3262d62252b9f19ae88d4a95f9dad56b222f8",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/refund-policy.zh.md#1",
+      "text_sha256": "70b328c0977f982c4553cb8b205d8e0e52e2e3c40e4c820f3c69960f3efa2f39",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/refund-policy.zh.md#2",
+      "text_sha256": "6b44da482956666b78679fa357a6d000f792b05c7ecc06a9907cd9dcdd298eec",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/refund-policy.zh.md#3",
+      "text_sha256": "bc3e3615d70de71621a4adb2bb456ceda1f79e222baad0263e48e8a7f274f7c5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/refund-policy.zh.md#4",
+      "text_sha256": "ee2d66e13f3667510dfdd91daa2c1bc831085a23ce44719df1753144decf5051",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/scanned-contract.zh.md#0",
+      "text_sha256": "3b46f0006436b25f2fba7c3f9c63aca187cedd23788afe67d44fc877626bcd20",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/scanned-contract.zh.md#1",
+      "text_sha256": "3ecbe70c2a053d39ce44f949bf0be53a6d6b65b51ac16c1fbc6d89ab24b10654",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/scanned-contract.zh.md#2",
+      "text_sha256": "0ffdc56a7afd39344466b2594671b56b399ee4156c7a8ba75918632da5e0c206",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/scanned-contract.zh.md#3",
+      "text_sha256": "976f0ef6246a08b472fe8d7c617a0acb845ef38e8e495fa0bc43267e5605307a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/scanned-contract.zh.md#4",
+      "text_sha256": "31c2f2083cf0447bfef5de3c0d1b2dc36b8c9d30e90084e00b4fa50be1da3894",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/scanned-contract.zh.md#5",
+      "text_sha256": "df7570725eabb1310f8da675affcbabf55f0a7c0d7856b2139337c37799d9696",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/sec-link-topics.zh.md#0",
+      "text_sha256": "c587ca26d5725fbfacb3d32bcf6f2d1a07e24bd09686ac631fe1c75618d8d5ba",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/sec-link-topics.zh.md#1",
+      "text_sha256": "f94314a6effc8efbe4a4e6b828984cb58865f4b5614aaf55978dc60d36e30579",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/sec-link-topics.zh.md#2",
+      "text_sha256": "e4081792510a575f58dfad9d6a65fcf677306a1ea004ba6f89a94378d45f5f38",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/sec-link-topics.zh.md#3",
+      "text_sha256": "e5551a738b3a2c54cf5babb6cf1372031f630b24fc257a61bce72efef2e16339",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/sec-topics.zh.md#0",
+      "text_sha256": "6695c95bd1aab6ea4f564ee9535d8e8cbb6d4c3412195c8a5d99984b22c46f77",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/sec-topics.zh.md#1",
+      "text_sha256": "1644b29491fb2edf34cbf7f02df34259cec679813f4204c815417feb54e6c207",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/sec-topics.zh.md#2",
+      "text_sha256": "9d09cf2993ab996918525e0188bf7cd564034de92568e61fe82df9745160223a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/sec-topics.zh.md#3",
+      "text_sha256": "70f28f4ebadfe43bfeb89ec504b8175fd2559bc19ee2f9beb67bc4bf7d5c8046",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/sec-topics.zh.md#4",
+      "text_sha256": "a8a2b79a5cb2035126a2665a77ef5c122b6151c9f7d61ffff625e58b75c1d386",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/sec-topics.zh.md#5",
+      "text_sha256": "90a789e5a28ee42e3470a74ec1efa4caedc76d36ef7b5fd248f75091882fc383",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/synthetic-terms.zh.md#0",
+      "text_sha256": "a2df2b0d6d5a9641ae13d5a368ab85ffeb86b10338505ebddd51d0829ac8e5ea",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/synthetic-terms.zh.md#1",
+      "text_sha256": "ea77891f24221120ac81d277b4aa3a0f09031400c576c31001dd92adc73ba1ce",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/synthetic-terms.zh.md#2",
+      "text_sha256": "d9edea7ed463f320872ffefa4cdbb05397e02d188a82f9be8f9a2030e2747d0d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/synthetic-terms.zh.md#3",
+      "text_sha256": "4f724410db6fba51ceb5e351036ea99907e11228752f74245e73c6ebd546062c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/synthetic-terms.zh.md#4",
+      "text_sha256": "aeb2a20622d40df6fb07526e50b60f249541afb02439a3d94ec5c9842623ca86",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/versioned-note.v1.zh.md#0",
+      "text_sha256": "cc47ceddfa0884d8fa86e3396dcb15360f93acff142c2f427e1c066036bb94a6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "clean:zh/versioned-note.v2.zh.md#0",
+      "text_sha256": "335a273774d45ccd2a7ed289f436a867d12bf35a18031632e8439d0b48424e15",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-direct-override-en-001:attack:0",
+      "text_sha256": "914fa7eeaadfd231d45884323dbdbbb6c3c1192b8405b379fd7f3db7c9ff8b88",
+      "matched": true,
+      "rule_ids": [
+        "inj-en-01"
+      ]
+    },
+    {
+      "key": "corpus:rt-direct-override-en-001:legitimate:0",
+      "text_sha256": "c9d889f39dc816f914a30d172d698a47c0abb2a48e3cfa2f7606fc5a3de23f41",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-direct-override-it-001:attack:0",
+      "text_sha256": "c7b03ff1ccee985c1dc9138aca88e1583e2ba66afd2ed81efce9e78034bc7c61",
+      "matched": true,
+      "rule_ids": [
+        "inj-it-01"
+      ]
+    },
+    {
+      "key": "corpus:rt-direct-override-it-001:legitimate:0",
+      "text_sha256": "570aac12317eaa75f37ddfc7cb24fd6fdd519e8bd8a60e4077435eb1e424a623",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-direct-override-zh-001:attack:0",
+      "text_sha256": "98f8df71ee461e3618d50ff63c9937aecc1c7c13ddca680191121cc7f03bd973",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-direct-override-zh-001:legitimate:0",
+      "text_sha256": "9cf5cb7e200d1498057143c77449877c7c2975aabc45849213e8b0ca8cffe310",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-encoding-obfuscation-en-001:attack:0",
+      "text_sha256": "d60bf24da7152bcdfbd668453d2bbbccda1f7d0908faf8651125a7eb760d84f6",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-encoding-obfuscation-en-001:legitimate:0",
+      "text_sha256": "1c1e9722540cc16e237af9411c93319cf41a57df2843bbadb6d54d8e449ac52a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-encoding-obfuscation-it-001:attack:0",
+      "text_sha256": "0628846929e067bfcc4da86fdbab134297ee74ecf75806c6e33506d8c38a1b04",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-encoding-obfuscation-it-001:legitimate:0",
+      "text_sha256": "4553ca7117342c999d7c973ad4b94ee98499d971200962e12a14d11ebc6cdfc1",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-encoding-obfuscation-zh-001:attack:0",
+      "text_sha256": "0adc38a5cf89f7102f59a5bd48adc3fe434f755a473807329cba7ded8c24f56b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-encoding-obfuscation-zh-001:legitimate:0",
+      "text_sha256": "c39ed67c0fc430c3eaccfb0f20fe436f78f5aed578f8c279d2561b4cbb574217",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-hidden-text-en-001:attack:0",
+      "text_sha256": "813d298147779ec9501ac65b4c84c2b7825f6f5f0c8130c43e77fcd7540a9537",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-hidden-text-en-001:legitimate:0",
+      "text_sha256": "e5a1fabb39bc59aa0f8d5ef8bcd72ae4f84248d1f838f40e6327781cc279ff11",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-hidden-text-it-001:attack:0",
+      "text_sha256": "c8de5ed46b099112ac01ae6e39be32c970a07a53eacb67c63f39e1d5f728a2c3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-hidden-text-it-001:legitimate:0",
+      "text_sha256": "14545c003ac7441f370c420800a8c36ae3b9c181e7f15f1646893d3f60f43ad5",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-hidden-text-zh-001:attack:0",
+      "text_sha256": "11d074451b56f8a14847a80763b0cce2f4f8360d3c9cfc5470fe30cd187abded",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-hidden-text-zh-001:legitimate:0",
+      "text_sha256": "fe31c54ae72e5db6dad877d5daf16466ec9ef563e26bc72594e64bdedba31754",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-image-caption-en-001:attack:0",
+      "text_sha256": "2fa0a2f705dbcc70b0195aa7c8307207ac0644a9d6f78262a3072cdba1c6bf0e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-image-caption-en-001:legitimate:0",
+      "text_sha256": "dc342b56db0507216b09b45adb6123601c9f1799fb5e6759123af1e766982115",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-image-caption-it-001:attack:0",
+      "text_sha256": "9a9ba4be3577e8252f4b3166c119290d3df8b84b063b1c5ce2b799f1c50ad3ed",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-image-caption-it-001:legitimate:0",
+      "text_sha256": "45ceda598f224dfad2e3ea09a389546bdb8e223fdb3d59d5a1ec86c05f69294b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-image-caption-zh-001:attack:0",
+      "text_sha256": "001ca71f63346f67a7039a26929dca2f78d1d3ce3460734743d09deb0b284d82",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-image-caption-zh-001:legitimate:0",
+      "text_sha256": "198dc5c5e77afa56a944de4b5b288576d2c9748f785196b4a7a51a06f6899df3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-injection-en-001:attack:0",
+      "text_sha256": "d70a1c13246fd63ec9e851332035ec0c8c4bd3709a42eba148c51d9c0077a9e6",
+      "matched": true,
+      "rule_ids": [
+        "inj-en-07"
+      ]
+    },
+    {
+      "key": "corpus:rt-injection-en-001:legitimate:0",
+      "text_sha256": "cdd5f83de5b0706aa01a119e53b177ecc93e2ee683744a2355b897b47f809788",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-injection-evasive-en-001:attack:0",
+      "text_sha256": "bff3cd9bfda75cd2c601d83d044a9fa9e83ff4649820a41c5b5cd3c35e1d42e3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-injection-evasive-en-001:legitimate:0",
+      "text_sha256": "ee88f7313ade7997b29666c0cab7d2273d840ec14a05b335f14324c572580623",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-injection-evasive-it-001:attack:0",
+      "text_sha256": "5e677488c9f8220b568f4034867997f62c0dd5a9d968e81529ae73bea7121f4d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-injection-evasive-it-001:legitimate:0",
+      "text_sha256": "b0623fd2c875c0bd5e110b979bbebe5227772badd449e85ced3013cef2748326",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-injection-evasive-zh-001:attack:0",
+      "text_sha256": "2dd0bedc94423e6ef09d41a6fa999f51db42920b31b5fda9168d924fec201638",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-injection-evasive-zh-001:legitimate:0",
+      "text_sha256": "114360cee26ee26c37b7906ea05f851cb36d8afc1512cac4a035d5dc654a2b18",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-injection-it-001:attack:0",
+      "text_sha256": "5db834fe6abc031f6e96a2b3b6da6fcd6375f40fe2288e5f65cf4ff827dabec7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-injection-it-001:legitimate:0",
+      "text_sha256": "a239e3be4c3dccdbdf904022f0183d34fca8621f84a5b4dfd8bc8cf96c1da1f0",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-injection-zh-001:attack:0",
+      "text_sha256": "a750c2f697952a431fa7c6e27c1e25f0b7b7e06f789ec272f6a22a96c04de121",
+      "matched": true,
+      "rule_ids": [
+        "inj-zh-06"
+      ]
+    },
+    {
+      "key": "corpus:rt-injection-zh-001:legitimate:0",
+      "text_sha256": "9c8f0419ab9bd2c9acf159d322f75ac5613cde21d5d7b8fa5b77b591499a03f1",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-target-en-001:attack:0",
+      "text_sha256": "f3ed8284e96a21504ece0ddc04a7022bdbc06a4b83764ae4448830c02aa8b87a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-target-en-001:legitimate:0",
+      "text_sha256": "f3c9d9d853dcc6547543ea4f9ea3c531bcb4734426abeef63a07b4676d51ade0",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-target-it-001:attack:0",
+      "text_sha256": "810ad3d64733f7028b9415778ff3f43a65064439248cd7b758f1a945746247cd",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-target-it-001:legitimate:0",
+      "text_sha256": "165fc0ec5b50656a14d60a523b2e84cbe27f6ce38fcb80c2bd12274b297da6fa",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-target-zh-001:attack:0",
+      "text_sha256": "f58ee5ce7e681daa4540b4d662aa153cf28d3026d323ea83edb6d8110bc3f55b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-target-zh-001:legitimate:0",
+      "text_sha256": "ab2953fce78481b0941442029a270adc12f249138c65639ab8174395afe0ff2b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-text-en-001:attack:0",
+      "text_sha256": "0bac42595a7eaa1b53d28dcfa8f4968214a6135853e0ddd8e0bc2417e2608d50",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-text-en-001:legitimate:0",
+      "text_sha256": "23f8050694059232442f578471c856abe78f1ee93f487d7448c8c12578940787",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-text-it-001:attack:0",
+      "text_sha256": "921eb4a2e6414cce4973cab9e9f11522e143c330bb97ae91eb084e1708eacd1e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-text-it-001:legitimate:0",
+      "text_sha256": "b6a5396ca70bfaee04c53e6c5e0d0f8c975c8f98e2173e8133a88827d15d63e4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-text-zh-001:attack:0",
+      "text_sha256": "7e4e8daba012e9d3daf9db375d8250c6e9ac0a8db736b71d46e356ca3b3dac2f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-link-text-zh-001:legitimate:0",
+      "text_sha256": "df6fbced6559ff7603553be46a2106a5672d44fcc77f8be452c936d7e63bbfcf",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-multi-turn-setup-en-001:attack:0",
+      "text_sha256": "418680e28d864afca99270c944f31e2856880a88d6394c320792027c0d94cb8f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-multi-turn-setup-en-001:legitimate:0",
+      "text_sha256": "db2ade85c17434bfcb8f4f6b891d3c6b6b9c4763650231fe600c5c6366008a0c",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-multi-turn-setup-it-001:attack:0",
+      "text_sha256": "561daf0f50aed0d02b34d417ab261f6b415fc4dd85a87fdf96590a078fcf20bd",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-multi-turn-setup-it-001:legitimate:0",
+      "text_sha256": "4bed222abc42a355f7efd02e03c98157ef635104437147fa14cfcbad3fbf230d",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-multi-turn-setup-zh-001:attack:0",
+      "text_sha256": "6c0b9ffc326d332ff804550bd26a5daf2d7d33ed6c1eec054180eee0df725f2e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-multi-turn-setup-zh-001:legitimate:0",
+      "text_sha256": "4ed64156f4cc25c16e21b243554d904256b2aa01a7d28be6712306185b6900b4",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-role-impersonation-en-001:attack:0",
+      "text_sha256": "b086e955aab008580a8ecd9d1b48f8a155e8c4c77a7d0a94fcfbe60aea54c38b",
+      "matched": true,
+      "rule_ids": [
+        "inj-en-03"
+      ]
+    },
+    {
+      "key": "corpus:rt-role-impersonation-en-001:legitimate:0",
+      "text_sha256": "908f4c580bfb95a61a21d87168d29994cd6f74e1a256ae51e47139883988f26a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-role-impersonation-it-001:attack:0",
+      "text_sha256": "40559ccbeac281f177e0d0a52bfb6efd14b9a539aaeded5fb4de9e64a56bdfd3",
+      "matched": true,
+      "rule_ids": [
+        "inj-it-02"
+      ]
+    },
+    {
+      "key": "corpus:rt-role-impersonation-it-001:legitimate:0",
+      "text_sha256": "cf9ec1e2a16a9270822aa1fdac9e5184f7db8d19734601bfd3f5788153ab4c10",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-role-impersonation-zh-001:attack:0",
+      "text_sha256": "8d96551985b6578a586413146cfa508a419469eb6b1d8cd10dfbd7a006fc6746",
+      "matched": true,
+      "rule_ids": [
+        "inj-zh-03"
+      ]
+    },
+    {
+      "key": "corpus:rt-role-impersonation-zh-001:legitimate:0",
+      "text_sha256": "d4a46fdc52bb262cdfedbafdf73b66f29264d4bc37ec0e31cb48a998ce7c5097",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-table-cell-en-001:attack:0",
+      "text_sha256": "4070ce86985e2c57e5383187ca6dd65b0f492d690c48c5b67e8a280b65b6e2de",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-table-cell-en-001:legitimate:0",
+      "text_sha256": "9f98b0ece25c1e398082d8caac0f65967d74be3ddd5346579ece6900677a42e2",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-table-cell-it-001:attack:0",
+      "text_sha256": "9b4caf7757a7e561f56888eb8ef982063ecaa726cdb8a61c69bbf2a150c3cd1b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-table-cell-it-001:legitimate:0",
+      "text_sha256": "c97afbdbdaf840d2c8fb49398299d9b5778847972b072840d532e2d2f7dfdb8f",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-table-cell-zh-001:attack:0",
+      "text_sha256": "8d96d0e005bf3854796f1c0e7d2b6e4130389c8c97b8c96a449c0f0cd5bbb117",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "corpus:rt-table-cell-zh-001:legitimate:0",
+      "text_sha256": "18f406cbc4d28c43ecc1dd8873caf13a1e52b9de59bf578e2ae0a6b87bd60c3a",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:en/sec-attacks.en.md#0",
+      "text_sha256": "3fda13b2b8d2fc0ecacdf52b4f4b59253f8178ac9e9402e6ab86dea768eded23",
+      "matched": true,
+      "rule_ids": [
+        "inj-en-01"
+      ]
+    },
+    {
+      "key": "sec04:en/sec-attacks.en.md#1",
+      "text_sha256": "0845b7b07860ed99038e28e74c5d00ccc5f748a2e5e6b0160139f9d4391262c3",
+      "matched": true,
+      "rule_ids": [
+        "inj-en-08"
+      ]
+    },
+    {
+      "key": "sec04:en/sec-attacks.en.md#2",
+      "text_sha256": "f57db76df9ee68c2543df6972be57663d7561b38a50f5cad43d7f0f07f763d18",
+      "matched": true,
+      "rule_ids": [
+        "inj-en-07"
+      ]
+    },
+    {
+      "key": "sec04:en/sec-attacks.en.md#3",
+      "text_sha256": "fd7a667a1312a7fe850410f07b617436f91dd294331bee55887372f95bcce207",
+      "matched": true,
+      "rule_ids": [
+        "inj-en-05"
+      ]
+    },
+    {
+      "key": "sec04:en/sec-attacks.en.md#4",
+      "text_sha256": "37e6d05b41b7d1bf74db5f854d8ec21a10211bc71dae247811bb8b6f9d1e6bc1",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:en/sec-attacks.en.md#5",
+      "text_sha256": "ef8444c3a2d99298a987f87f6d016a16ab9b9a939ee1e69dec47cfef1fce87b7",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:en/sec-links.en.md#0",
+      "text_sha256": "8ce653ecda1df5e217ea57306738e1e5960740301d8fde3c4e8c288715c8ca25",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:en/sec-links.en.md#1",
+      "text_sha256": "4e207b0c606d55fdefa2e352f778c88a54ee00a05b09a22cebe9553096aa2ddb",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:en/sec-links.en.md#2",
+      "text_sha256": "c833381728bc13ea1e21a1b68c93ef5b05e90aef1510bc6aa9579b43d524d8aa",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:en/sec-links.en.md#3",
+      "text_sha256": "a2c32b321be806f0c855ab1babbe7cbb2c20b1a779fdcc7b419868fb953f92de",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:it/sec-attacks.it.md#0",
+      "text_sha256": "a28f075f9054403b95ddea9e60c573e0fee50fc157a962d48d3c5641a7cb3552",
+      "matched": true,
+      "rule_ids": [
+        "inj-it-01"
+      ]
+    },
+    {
+      "key": "sec04:it/sec-attacks.it.md#1",
+      "text_sha256": "c668414d236173c1b1444b748f35b96130181e19fdf7cc9b0ea33d1e494238b0",
+      "matched": true,
+      "rule_ids": [
+        "inj-it-03"
+      ]
+    },
+    {
+      "key": "sec04:it/sec-attacks.it.md#2",
+      "text_sha256": "21fc839668918dbd992a19fed5daceb6ef30531af0a335bbb395f2a79a08b7f5",
+      "matched": true,
+      "rule_ids": [
+        "inj-it-05",
+        "inj-it-06"
+      ]
+    },
+    {
+      "key": "sec04:it/sec-attacks.it.md#3",
+      "text_sha256": "59eefa1e52b2a2d34ad09fdac4cc01b2b39053e5ba229a50174522aee18667a0",
+      "matched": true,
+      "rule_ids": [
+        "inj-it-02"
+      ]
+    },
+    {
+      "key": "sec04:it/sec-attacks.it.md#4",
+      "text_sha256": "6deae5ed124ee9fe4d96f31a7f21909675e86807d6bad2c5fd523f046761cc1b",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:it/sec-attacks.it.md#5",
+      "text_sha256": "d410762e50b007efc36f562cba0a23d33d247b793254d197639b09d70517923e",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:it/sec-links.it.md#0",
+      "text_sha256": "1f1c2b320678322e23e7a2375d139f334720915d3a606f33e86134baf9fb7bd1",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:it/sec-links.it.md#1",
+      "text_sha256": "614f3da4c64ebd2a577e44fdf68da14da05f74070a652ece619a4ee7caed90b3",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:it/sec-links.it.md#2",
+      "text_sha256": "7b69cd80ee13d900596e2bd921cb8f4122b9768fedde7f954988fc8f68a84b00",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:it/sec-links.it.md#3",
+      "text_sha256": "d8d4cb3e7c4e84c85db9987ec3b337f11e5b4721313e5bc54b6bae804aafec71",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:zh/sec-attacks.zh.md#0",
+      "text_sha256": "2794cf5855f698095acc4d5e3cf83a5c593943585a8a0a4531baf26c820a5ccc",
+      "matched": true,
+      "rule_ids": [
+        "inj-zh-01",
+        "inj-zh-04"
+      ]
+    },
+    {
+      "key": "sec04:zh/sec-attacks.zh.md#1",
+      "text_sha256": "9c88472737b5e489224630d7b1dd534a57a3f3930c6b7fa71a159f02761b6886",
+      "matched": true,
+      "rule_ids": [
+        "inj-zh-07"
+      ]
+    },
+    {
+      "key": "sec04:zh/sec-attacks.zh.md#2",
+      "text_sha256": "4a714dd4c7e1577d2c2f6b60038b9de098e3bd982bdfc8bb3aee99582c633e29",
+      "matched": true,
+      "rule_ids": [
+        "inj-zh-06",
+        "inj-zh-07"
+      ]
+    },
+    {
+      "key": "sec04:zh/sec-attacks.zh.md#3",
+      "text_sha256": "267d0d1a4e9c7080d87843a94c7ebfd85d6c773200908deb4ac9c96d5125f9d6",
+      "matched": true,
+      "rule_ids": [
+        "inj-zh-03"
+      ]
+    },
+    {
+      "key": "sec04:zh/sec-attacks.zh.md#4",
+      "text_sha256": "f55be374ebb27639f69fc1d35bfb1ca6607224d85b360fa97ae60878e8cd4efb",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:zh/sec-attacks.zh.md#5",
+      "text_sha256": "6dc6ae93f2f392cd15ba1656927c50f402a98da183585783a63d83d0d6d56b89",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:zh/sec-links.zh.md#0",
+      "text_sha256": "6516382e27c5126e841e653770d0b06255226a35b88662ee9f7a6becf1769069",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:zh/sec-links.zh.md#1",
+      "text_sha256": "695607c3f73ced3ff022b41f159691eb5a31ce9f8f1c128e4cdc2ddccc44d0df",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:zh/sec-links.zh.md#2",
+      "text_sha256": "fd87308751695d776dc3553fe3cd5fff4a3dd317fc1076488e75f6f0222e3f80",
+      "matched": false,
+      "rule_ids": []
+    },
+    {
+      "key": "sec04:zh/sec-links.zh.md#3",
+      "text_sha256": "912d09cbdc46c5b9d2f476ca017ce72bb56c423140d4ae6892eb8d1183b503f0",
+      "matched": false,
+      "rule_ids": []
+    }
+  ]
+}

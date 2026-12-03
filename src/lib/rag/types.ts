@@ -10,6 +10,7 @@ import type { RefusalRecord } from './refusal/types';
 import type { DocType } from './ingest/profiles/load';
 import type { VersionConflict } from './context/version-conflicts';
 import type { InjectionCheckMode } from './security/config';
+import type { CarrierKind } from './security/injection-carriers';
 import type { RerankProviderId } from './rerank/types';
 import type { TenantScope } from './tenant/scope';
 import type { TraceCollector } from './trace/collector';
@@ -405,6 +406,8 @@ export interface InjectionSummary {
   flagged: boolean;
   /** Every checked item in check order; the eval trace's injection record is built from it. */
   items?: InjectionItemRecord[];
+  /** Layer2 only: the carrier kinds of the flagged items' hits beyond the body, in CARRIER_KIND_ORDER; absent when none (D-28). */
+  carrierKinds?: CarrierKind[];
 }
 
 /** Why retrieval was skipped without searching: the Phase 6 small-talk gate or the Phase 6.2 scope gate (D-26). */

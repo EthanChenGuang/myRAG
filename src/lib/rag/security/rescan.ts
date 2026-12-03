@@ -8,13 +8,17 @@ import { getObjectStore } from '../ingest/object-store';
 import { hiddenTextReason, mergedReport, untrustedLinkReason } from '../ingest/stages/scan-injection';
 import { isTenantKey } from '../ingest/writer';
 import { hiddenTextMimeType, removeHiddenSpans, requestHiddenTextReport } from './hidden-text';
+import { releasedRulesFromRows } from './injection-check';
+import { injectionMatcherDataVersion } from './injection-matcher-data';
+import { injectionRulesVersion, scanText } from './injection-rules';
 import { parseLinkAllowlist } from './link-allowlist';
 import { checkLinks, linkCheckerVersion, loadLinkRules } from './link-check';
-import { mergeQuarantineMetadata, type QuarantineReason } from './quarantine-reasons';
+import { injectionRuleReason, mergeQuarantineMetadata, type QuarantineReason } from './quarantine-reasons';
+import { ingestScanOptions } from './scan-options';
 import { findZeroWidth, loadHiddenTextRules, stripZeroWidth } from './zero-width';
 
-export type RescanCheck = 'hidden_text' | 'links';
-export const RESCAN_CHECKS: readonly RescanCheck[] = ['hidden_text', 'links'];
+export type RescanCheck = 'hidden_text' | 'links' | 'injection_rules';
+export const RESCAN_CHECKS: readonly RescanCheck[] = ['hidden_text', 'links', 'injection_rules'];
 
 export interface RescanInput {
   check: RescanCheck;
@@ -24,11 +28,22 @@ export interface RescanInput {
   dryRun?: boolean;
 }
 
+/** `id, metadata` of one document, as the service-role client reads it. */
+export interface RescanDocumentRow {
+  id: string;
+  metadata: Record<string, unknown> | null;
+}
+
+/** Reads `id, metadata` of the given documents of one tenant; throws when the read fails. */
+export type ReadRescanDocumentRows = (input: { tenantKey: string; ids: readonly string[]; signal: AbortSignal }) => Promise<RescanDocumentRow[]>;
+
 export interface RescanDeps {
   db?: RpcClient | null;
   env?: IngestEnvInput;
   signal?: AbortSignal;
   pageSize?: number;
+  /** injection_rules only: the document rows of released candidates (their released rule ids and quarantine object). */
+  readDocumentRows?: ReadRescanDocumentRows;
 }
 
 export interface RescanReport {
@@ -123,16 +138,33 @@ function candidateOf(row: Row): Candidate | null {
   };
 }
 
+/**
+ * D-19: the key a clean injection-rules result is recorded under. A change of the rule set, of the rule file or of the matcher data gives
+ * another key, so every document is due again.
+ */
+export function injectionRulesCheckKey(ruleSet: string, versions?: { rules?: string; matcherData?: string }): string {
+  const rules = versions?.rules ?? injectionRulesVersion();
+  const matcherData = versions?.matcherData ?? injectionMatcherDataVersion();
+  return `injection-rules/${ruleSet}/${rules}/${matcherData}`;
+}
+
+/** Whether a document's `metadata.security_rescan` records the check clean under this key. */
+export function isRecordedClean(rescan: unknown, check: RescanCheck, key: string): boolean {
+  if (rescan === null || typeof rescan !== 'object' || Array.isArray(rescan)) return false;
+  const entry = (rescan as Row)[check];
+  return entry !== null && typeof entry === 'object' && (entry as Row).key === key && (entry as Row).outcome === 'clean';
+}
+
 /** The key a clean result is recorded under: a change of the rules (or, for links, of the allowlist) makes every document due again. */
 function checkKey(check: RescanCheck, config: IngestConfig): string {
   if (check === 'hidden_text') return `hidden-text/${loadHiddenTextRules().rules_version}`;
+  if (check === 'injection_rules') return injectionRulesCheckKey(config.injectionRuleSet);
   const allowlist = [...parseLinkAllowlist(config.outputLinkAllowlist, config.siteUrl)].sort().join(',');
   return `${linkCheckerVersion(loadLinkRules())}/${createHash('sha256').update(allowlist).digest('hex').slice(0, 16)}`;
 }
 
 function recordedClean(candidate: Candidate, check: RescanCheck, key: string): boolean {
-  const entry = candidate.rescan[check];
-  return entry !== null && typeof entry === 'object' && (entry as Row).key === key && (entry as Row).outcome === 'clean';
+  return isRecordedClean(candidate.rescan, check, key);
 }
 
 function artifactContext(candidate: Candidate, signal: AbortSignal): ArtifactContext {
@@ -258,6 +290,115 @@ async function evaluateLinks(
   return { found: true, quarantine: true, fields: quarantineFields(reason ? [reason] : [], { link_check: result }, rescanEntry('quarantined')) };
 }
 
+/** What an admin's release of this version reviewed: its released rule ids and its quarantine object (D-18). */
+interface ReleasedVersion {
+  ruleIds: ReadonlySet<string>;
+  quarantine: unknown;
+}
+
+/**
+ * D-19: the injection rules of the scan_injection stage (scanText on the stored parse text with ingestScanOptions of the ingest
+ * configuration) on a published version. Rule ids an admin released on this version are dropped (D-18); an empty text is clean. A hit
+ * quarantines the version with the injection-rule reason; its quarantine object is merged with the version's earlier one, so the earlier
+ * rule ids stay and a later release covers both. Snippets are stored, never logged.
+ */
+async function evaluateInjectionRules(
+  candidate: Candidate,
+  config: IngestConfig,
+  released: ReleasedVersion | null,
+  rescanEntry: (outcome: string) => Record<string, unknown>,
+  signal: AbortSignal,
+): Promise<Evaluation> {
+  const parse = await parseOutput(candidate, signal);
+  const options = ingestScanOptions(config);
+  const result = options === undefined ? scanText(parse.text) : scanText(parse.text, options);
+  const ruleIds = result.rule_ids.filter((id) => !(released?.ruleIds.has(id) ?? false));
+  if (ruleIds.length === 0) return { found: false, quarantine: false, fields: { metadata: { security_rescan: rescanEntry('clean') } } };
+  const reason = injectionRuleReason(ruleIds);
+  const quarantine = mergeQuarantineMetadata(released?.quarantine ?? null, {
+    reasons: reason ? [reason] : [],
+    ruleIds,
+    snippets: result.snippets,
+    quarantinedAt: new Date().toISOString(),
+  });
+  return {
+    found: true,
+    quarantine: true,
+    fields: { status: 'quarantined', metadata: { quarantine: { ...quarantine, origin: 'rescan' }, security_rescan: rescanEntry('quarantined') } },
+  };
+}
+
+interface DocumentSelect {
+  from(table: string): {
+    select(columns: string): {
+      in(column: string, values: readonly string[]): {
+        eq(column: string, value: string): { abortSignal(signal: AbortSignal): PromiseLike<{ data: unknown; error: unknown }> };
+      };
+    };
+  };
+}
+
+/** The default reader: one `documents` select of `id, metadata` on the service-role client, filtered by the ids and the tenant key. */
+function defaultDocumentRows(db: RpcClient): ReadRescanDocumentRows {
+  return async ({ tenantKey, ids, signal }) => {
+    const client = db as unknown as Partial<DocumentSelect>;
+    if (typeof client.from !== 'function') throw new Error('document read unavailable');
+    const response = await client.from('documents').select('id, metadata').in('id', ids).eq('tenant_key', tenantKey).abortSignal(signal);
+    if (response.error) throw new Error('document read failed');
+    return (Array.isArray(response.data) ? response.data : []).flatMap((row): RescanDocumentRow[] => {
+      if (row === null || typeof row !== 'object') return [];
+      const record = row as Row;
+      if (typeof record.id !== 'string') return [];
+      const metadata = record.metadata !== null && typeof record.metadata === 'object' && !Array.isArray(record.metadata) ? (record.metadata as Record<string, unknown>) : null;
+      return [{ id: record.id, metadata }];
+    });
+  };
+}
+
+/**
+ * The released versions of one page (injection_rules): their rows are read per tenant, each candidate under its own tenant key, and
+ * turned into released rule ids with the function retrieval uses. A candidate whose read failed, or whose row did not come back, is
+ * unavailable; it is never treated as unreleased.
+ */
+async function releasedVersionsOf(
+  candidates: readonly Candidate[],
+  read: ReadRescanDocumentRows,
+  signal: AbortSignal,
+): Promise<{ released: Map<string, ReleasedVersion>; unavailable: Set<string> }> {
+  const released = new Map<string, ReleasedVersion>();
+  const unavailable = new Set<string>();
+  const byTenant = new Map<string, string[]>();
+  for (const candidate of candidates) {
+    if (!candidate.released) continue;
+    const ids = byTenant.get(candidate.tenantKey) ?? [];
+    ids.push(candidate.id);
+    byTenant.set(candidate.tenantKey, ids);
+  }
+  for (const [tenantKey, ids] of byTenant) {
+    let rows: RescanDocumentRow[];
+    try {
+      rows = await read({ tenantKey, ids, signal });
+    } catch (error) {
+      if (signal.aborted) throw error;
+      for (const id of ids) unavailable.add(id);
+      continue;
+    }
+    const wanted = new Set(ids);
+    const own = rows.filter((row) => wanted.has(row.id));
+    const ruleIds = releasedRulesFromRows(own);
+    const byId = new Map(own.map((row) => [row.id, row]));
+    for (const id of ids) {
+      const row = byId.get(id);
+      if (!row) {
+        unavailable.add(id);
+        continue;
+      }
+      released.set(id, { ruleIds: ruleIds.get(id) ?? new Set<string>(), quarantine: row.metadata?.quarantine ?? null });
+    }
+  }
+  return { released, unavailable };
+}
+
 /**
  * D-47: re-runs one security check on the current, ready documents (all tenants, or one), only when called. It reads each version's stored
  * parse output and, for PDF and Word, its stored original, runs the same check functions as the scan_injection stage and writes through
@@ -274,13 +415,14 @@ export async function rescanDocuments(input: RescanInput, deps: RescanDeps = {})
   const tenantKey = input.tenantKey ?? null;
   if (tenantKey !== null && !isTenantKey(tenantKey)) return { ok: false, reason: 'invalid_tenant' };
   const config = loadIngestConfig(deps.env ?? getIngestDeps().ingestEnv());
-  const mode = input.check === 'hidden_text' ? config.hiddenTextCheck : config.ingestLinkCheck;
+  const mode = input.check === 'hidden_text' ? config.hiddenTextCheck : input.check === 'links' ? config.ingestLinkCheck : config.injectionScan;
   if (mode === 'off') return { ok: false, reason: 'check_off' };
   const db = deps.db === undefined ? getIngestDeps().db() : deps.db;
   if (!db) return { ok: false, reason: 'unavailable' };
   const signal = deps.signal ?? new AbortController().signal;
   const pageSize = deps.pageSize ?? DEFAULT_PAGE;
   const dryRun = input.dryRun === true;
+  const readDocumentRows = deps.readDocumentRows ?? defaultDocumentRows(db);
 
   let key: string;
   try {
@@ -296,22 +438,32 @@ export async function rescanDocuments(input: RescanInput, deps: RescanDeps = {})
     let after: string | null = null;
     for (;;) {
       const rows = await rpc(db, 'rag_rescan_candidates', { p_tenant_key: tenantKey, p_after: after, p_limit: pageSize }, signal);
+      // D-18: for injection_rules a released version is not skipped as a whole; only its released rule ids are.
+      const releases =
+        input.check === 'injection_rules'
+          ? await releasedVersionsOf(
+              rows.map(candidateOf).filter((candidate): candidate is Candidate => candidate !== null && !recordedClean(candidate, input.check, key)),
+              readDocumentRows,
+              signal,
+            )
+          : null;
       for (const row of rows) {
         const candidate = candidateOf(row);
         if (!candidate) continue;
         after = candidate.id;
         report.checked += 1;
-        const reviewed = candidate.released && candidate.releasedKinds.includes(input.check === 'hidden_text' ? 'hidden_text' : 'untrusted_link');
+        const reviewed =
+          input.check !== 'injection_rules' && candidate.released && candidate.releasedKinds.includes(input.check === 'hidden_text' ? 'hidden_text' : 'untrusted_link');
         if (recordedClean(candidate, input.check, key) || reviewed) {
           report.skipped += 1;
           continue;
         }
         let evaluation: Evaluation | 'unavailable';
         try {
-          evaluation =
-            input.check === 'hidden_text'
-              ? await evaluateHiddenText(candidate, config, rescanEntry(candidate), signal)
-              : await evaluateLinks(candidate, config, db, rescanEntry(candidate), signal);
+          if (releases?.unavailable.has(candidate.id)) evaluation = 'unavailable';
+          else if (input.check === 'hidden_text') evaluation = await evaluateHiddenText(candidate, config, rescanEntry(candidate), signal);
+          else if (input.check === 'links') evaluation = await evaluateLinks(candidate, config, db, rescanEntry(candidate), signal);
+          else evaluation = await evaluateInjectionRules(candidate, config, releases?.released.get(candidate.id) ?? null, rescanEntry(candidate), signal);
         } catch (error) {
           if (signal.aborted || error instanceof RescanRpcError) throw error;
           evaluation = 'unavailable';

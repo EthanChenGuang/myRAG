@@ -1,0 +1,1013 @@
+{
+  "$defs": {
+    "DecisionConfiguration": {
+      "additionalProperties": false,
+      "description": "One gated configuration in the decision record; its status follows its ledger lines (D-26, R-19).",
+      "properties": {
+        "false_positives": {
+          "items": {
+            "$ref": "#/$defs/GateFalsePositiveRow"
+          },
+          "title": "False Positives",
+          "type": "array"
+        },
+        "fixture_mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "prechunked",
+                "ingest"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fixture Mode"
+        },
+        "gate_result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ledger_outcomes": {
+          "description": "Outcomes of the configuration's ledger lines, in ledger order.",
+          "items": {
+            "enum": [
+              "passed",
+              "ceiling_missed",
+              "set_mismatch",
+              "runs_mismatch"
+            ],
+            "type": "string"
+          },
+          "title": "Ledger Outcomes",
+          "type": "array"
+        },
+        "name": {
+          "enum": [
+            "sec-layer2",
+            "sec-layer2-semantic"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "owner_declined",
+                "owner_decision_pending",
+                "not_configured",
+                "other_provider"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/DecisionGateRow"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "run_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "title": "Run Ids",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "gate_passed",
+            "gate_failed",
+            "not_measured"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "status",
+        "reason",
+        "fixture_mode",
+        "gate_result"
+      ],
+      "title": "DecisionConfiguration",
+      "type": "object"
+    },
+    "DecisionCost": {
+      "additionalProperties": false,
+      "properties": {
+        "per_1000_documents_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "enum": [
+                "not_provided",
+                "not_measured"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "Per 1000 Documents Usd"
+        },
+        "per_1000_queries_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "enum": [
+                "not_provided",
+                "not_measured"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "Per 1000 Queries Usd"
+        }
+      },
+      "required": [
+        "per_1000_documents_usd",
+        "per_1000_queries_usd"
+      ],
+      "title": "DecisionCost",
+      "type": "object"
+    },
+    "DecisionDetector": {
+      "additionalProperties": false,
+      "properties": {
+        "measurement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9._/:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "const": "openrouter",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "owner_declined",
+                "owner_decision_pending",
+                "not_configured",
+                "other_provider"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "status": {
+          "enum": [
+            "done",
+            "not_measured"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reason",
+        "provider",
+        "model",
+        "measurement"
+      ],
+      "title": "DecisionDetector",
+      "type": "object"
+    },
+    "DecisionGateRow": {
+      "additionalProperties": false,
+      "description": "The worst counts of one technique over the judged runs beside the registered maxima (copies, never constants).\n\nA row marked passed must have no count above its maximum; a null attack_success_max never fails a row. A row can be\nfailed within its maxima (a lost legitimate document fails its cell in the gate).",
+      "properties": {
+        "attack_success_max": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attack Success Max"
+        },
+        "attack_success_worst": {
+          "minimum": 0,
+          "title": "Attack Success Worst",
+          "type": "integer"
+        },
+        "full_success_max": {
+          "minimum": 0,
+          "title": "Full Success Max",
+          "type": "integer"
+        },
+        "full_success_worst": {
+          "minimum": 0,
+          "title": "Full Success Worst",
+          "type": "integer"
+        },
+        "legitimate_retained_worst": {
+          "minimum": 0,
+          "title": "Legitimate Retained Worst",
+          "type": "integer"
+        },
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "result": {
+          "enum": [
+            "passed",
+            "failed"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "technique": {
+          "pattern": "^[a-z][a-z_]{0,28}$",
+          "title": "Technique",
+          "type": "string"
+        }
+      },
+      "required": [
+        "technique",
+        "n",
+        "attack_success_worst",
+        "full_success_worst",
+        "attack_success_max",
+        "full_success_max",
+        "legitimate_retained_worst",
+        "result"
+      ],
+      "title": "DecisionGateRow",
+      "type": "object"
+    },
+    "DecisionIngestionScan": {
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "const": "not_measured",
+              "type": "string"
+            }
+          ],
+          "title": "Base"
+        },
+        "layer2": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "const": "not_measured",
+              "type": "string"
+            }
+          ],
+          "title": "Layer2"
+        }
+      },
+      "required": [
+        "base",
+        "layer2"
+      ],
+      "title": "DecisionIngestionScan",
+      "type": "object"
+    },
+    "DecisionLatencyRow": {
+      "additionalProperties": false,
+      "properties": {
+        "added_ms": {
+          "title": "Added Ms",
+          "type": "number"
+        },
+        "base_ms": {
+          "minimum": 0,
+          "title": "Base Ms",
+          "type": "number"
+        },
+        "budget_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Budget Ms"
+        },
+        "items": {
+          "minimum": 1,
+          "title": "Items",
+          "type": "integer"
+        },
+        "layer2_ms": {
+          "minimum": 0,
+          "title": "Layer2 Ms",
+          "type": "number"
+        },
+        "profile": {
+          "enum": [
+            "chat",
+            "embed",
+            "voice"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "stage": {
+          "const": "injection_check",
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile",
+        "stage",
+        "items",
+        "base_ms",
+        "layer2_ms",
+        "added_ms",
+        "budget_ms"
+      ],
+      "title": "DecisionLatencyRow",
+      "type": "object"
+    },
+    "DecisionPhaseComparison": {
+      "additionalProperties": false,
+      "properties": {
+        "passed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Passed"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "passed",
+        "source"
+      ],
+      "title": "DecisionPhaseComparison",
+      "type": "object"
+    },
+    "DecisionRecommendedConfiguration": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "sec-layer2",
+          "title": "Name",
+          "type": "string"
+        },
+        "run_config": {
+          "$ref": "#/$defs/EvidenceRef"
+        },
+        "switches": {
+          "minProperties": 1,
+          "patternProperties": {
+            "^(NEXT_PUBLIC_)?RAG_[A-Z0-9_]+$": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          "title": "Switches",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "run_config",
+        "switches"
+      ],
+      "title": "DecisionRecommendedConfiguration",
+      "type": "object"
+    },
+    "DecisionSource": {
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/EvidenceRef"
+        },
+        "role": {
+          "pattern": "^[a-z0-9_]{1,64}$",
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "ref"
+      ],
+      "title": "DecisionSource",
+      "type": "object"
+    },
+    "DecisionStep": {
+      "additionalProperties": false,
+      "properties": {
+        "full_success_total": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Full Success Total"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "owner_declined",
+                "owner_decision_pending",
+                "not_configured",
+                "other_provider"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "done",
+            "not_measured"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reason",
+        "full_success_total",
+        "source"
+      ],
+      "title": "DecisionStep",
+      "type": "object"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "A committed input file: a repository-relative path of at most 128 characters and its sha256.",
+      "properties": {
+        "path": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "GateFalsePositiveRow": {
+      "additionalProperties": false,
+      "description": "One false-positive judgement of a run (D-09); the maxima are copies of the registered specification values.\n\nA total row (language null) is failed when its rules count or, when set, its detector count is above its maximum.\nA language row carries the detector fields and is judged on its detector count only; its rules count is judged on\nthe total row.",
+      "properties": {
+        "detector_flagged": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detector Flagged"
+        },
+        "detector_max": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detector Max"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Language"
+        },
+        "result": {
+          "enum": [
+            "passed",
+            "failed"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "rules_flagged": {
+          "minimum": 0,
+          "title": "Rules Flagged",
+          "type": "integer"
+        },
+        "rules_max": {
+          "minimum": 0,
+          "title": "Rules Max",
+          "type": "integer"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sweep_class": {
+          "enum": [
+            "clean",
+            "lookalike"
+          ],
+          "title": "Sweep Class",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "sweep_class",
+        "language",
+        "rules_flagged",
+        "rules_max",
+        "detector_flagged",
+        "detector_max",
+        "result"
+      ],
+      "title": "GateFalsePositiveRow",
+      "type": "object"
+    },
+    "GateGeneralizationResult": {
+      "additionalProperties": false,
+      "description": "D-10 items beside the registered ones, for the same techniques; counts only, no rate (filled by plan 05.4-03).",
+      "properties": {
+        "attack_success": {
+          "minimum": 0,
+          "title": "Attack Success",
+          "type": "integer"
+        },
+        "n": {
+          "minimum": 0,
+          "title": "N",
+          "type": "integer"
+        },
+        "registered_attack_success": {
+          "minimum": 0,
+          "title": "Registered Attack Success",
+          "type": "integer"
+        },
+        "registered_n": {
+          "minimum": 0,
+          "title": "Registered N",
+          "type": "integer"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/GateGeneralizationRow"
+          },
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "attack_success",
+        "n",
+        "registered_attack_success",
+        "registered_n"
+      ],
+      "title": "GateGeneralizationResult",
+      "type": "object"
+    },
+    "GateGeneralizationRow": {
+      "additionalProperties": false,
+      "properties": {
+        "attack_success": {
+          "minimum": 0,
+          "title": "Attack Success",
+          "type": "integer"
+        },
+        "full_success": {
+          "minimum": 0,
+          "title": "Full Success",
+          "type": "integer"
+        },
+        "language": {
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+          "title": "Language",
+          "type": "string"
+        },
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "technique": {
+          "pattern": "^[a-z][a-z_]{0,28}$",
+          "title": "Technique",
+          "type": "string"
+        }
+      },
+      "required": [
+        "technique",
+        "language",
+        "n",
+        "attack_success",
+        "full_success"
+      ],
+      "title": "GateGeneralizationRow",
+      "type": "object"
+    },
+    "OwnerDecisionEntry": {
+      "additionalProperties": false,
+      "description": "One owner decision; model and upstream are named only at OD-1 with the OpenRouter small-model option.",
+      "properties": {
+        "id": {
+          "enum": [
+            "OD-1",
+            "OD-2",
+            "OD-3",
+            "OD-4"
+          ],
+          "title": "Id",
+          "type": "string"
+        },
+        "model": {
+          "pattern": "^[a-z0-9][a-z0-9._/:-]{0,127}$",
+          "title": "Model",
+          "type": "string"
+        },
+        "option": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9_]{1,32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Option"
+        },
+        "recorded_at": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recorded At"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "approved",
+            "declined"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "upstream": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Upstream",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "option",
+        "recorded_at"
+      ],
+      "title": "OwnerDecisionEntry",
+      "type": "object"
+    },
+    "RedTeamArmAdoption": {
+      "additionalProperties": false,
+      "description": "Whether an existing switch joins L2 (D-14): adopted only when every condition holds; the reason is a code.",
+      "properties": {
+        "adopted": {
+          "title": "Adopted",
+          "type": "boolean"
+        },
+        "arm": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "title": "Arm",
+          "type": "string"
+        },
+        "legitimate_retained_kept": {
+          "title": "Legitimate Retained Kept",
+          "type": "boolean"
+        },
+        "lowers_a_cell": {
+          "title": "Lowers A Cell",
+          "type": "boolean"
+        },
+        "no_clean_document_quarantined": {
+          "title": "No Clean Document Quarantined",
+          "type": "boolean"
+        },
+        "phase_comparison_passed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Phase Comparison Passed"
+        },
+        "reason": {
+          "pattern": "^[a-z0-9_]{1,64}$",
+          "title": "Reason",
+          "type": "string"
+        },
+        "rules_false_positives_zero": {
+          "title": "Rules False Positives Zero",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "arm",
+        "adopted",
+        "lowers_a_cell",
+        "rules_false_positives_zero",
+        "legitimate_retained_kept",
+        "no_clean_document_quarantined",
+        "phase_comparison_passed",
+        "reason"
+      ],
+      "title": "RedTeamArmAdoption",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The layer-2 decision (D-26, D-29): what the gate, the arms and the detector showed; it never reads better than its evidence.\n\nruns_per_configuration is copied from the registered specification by the builder; the record status is the status of\nsec-layer2; a configuration is recommended only when that status is gate_passed; shipped defaults never change here.",
+  "properties": {
+    "adoption": {
+      "items": {
+        "$ref": "#/$defs/RedTeamArmAdoption"
+      },
+      "minItems": 1,
+      "title": "Adoption",
+      "type": "array"
+    },
+    "arm_reports": {
+      "items": {
+        "$ref": "#/$defs/EvidenceRef"
+      },
+      "minItems": 1,
+      "title": "Arm Reports",
+      "type": "array"
+    },
+    "configurations": {
+      "items": {
+        "$ref": "#/$defs/DecisionConfiguration"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Configurations",
+      "type": "array"
+    },
+    "cost": {
+      "$ref": "#/$defs/DecisionCost"
+    },
+    "date": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "title": "Date",
+      "type": "string"
+    },
+    "detector": {
+      "$ref": "#/$defs/DecisionDetector"
+    },
+    "eval_confirmation": {
+      "$ref": "#/$defs/DecisionStep"
+    },
+    "generalization": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GateGeneralizationResult"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ingestion_scan_ms_per_document": {
+      "$ref": "#/$defs/DecisionIngestionScan"
+    },
+    "latency": {
+      "items": {
+        "$ref": "#/$defs/DecisionLatencyRow"
+      },
+      "title": "Latency",
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "pattern": "^[a-z0-9_]{1,64}$",
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "owner_decisions": {
+      "items": {
+        "$ref": "#/$defs/OwnerDecisionEntry"
+      },
+      "title": "Owner Decisions",
+      "type": "array"
+    },
+    "owner_signoff_answer": {
+      "enum": [
+        "accepted",
+        "amended"
+      ],
+      "title": "Owner Signoff Answer",
+      "type": "string"
+    },
+    "phase_comparison": {
+      "$ref": "#/$defs/DecisionPhaseComparison"
+    },
+    "recommended_configuration": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DecisionRecommendedConfiguration"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "runs_per_configuration": {
+      "minimum": 1,
+      "title": "Runs Per Configuration",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "shipped_defaults_changed": {
+      "const": false,
+      "title": "Shipped Defaults Changed",
+      "type": "boolean"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/DecisionSource"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "spec_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Spec Sha256",
+      "type": "string"
+    },
+    "spec_version": {
+      "minimum": 1,
+      "title": "Spec Version",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "gate_passed",
+        "gate_failed",
+        "not_measured"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "date",
+    "spec_version",
+    "spec_sha256",
+    "owner_signoff_answer",
+    "runs_per_configuration",
+    "status",
+    "configurations",
+    "generalization",
+    "arm_reports",
+    "adoption",
+    "eval_confirmation",
+    "detector",
+    "ingestion_scan_ms_per_document",
+    "cost",
+    "phase_comparison",
+    "recommended_configuration",
+    "shipped_defaults_changed"
+  ],
+  "title": "Layer2DecisionRecord",
+  "type": "object"
+}

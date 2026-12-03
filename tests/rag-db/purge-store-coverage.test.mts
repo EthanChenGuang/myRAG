@@ -129,6 +129,18 @@ for (const mode of MODES) {
       assert.equal(byRelation.get('rag_review_items')?.store_id, 'review_items');
     });
 
+    test('rag_injection_verdicts (no document, chunk or lineage column, so the catalog walk cannot find it) is listed as a purge step', async () => {
+      assert.ok(!(await referencingTables(db)).includes('rag_injection_verdicts'), 'the verdict store has no document reference by design');
+      const row = (await inventory(db)).find((entry) => entry.relation === 'rag_injection_verdicts');
+      assert.equal(row?.handling, 'purge_step');
+      assert.equal(row?.store_id, 'injection_verdicts');
+      assert.match(row?.reason ?? '', /rag_purge_hook_injection_verdicts/);
+      const hook = await db.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM pg_proc WHERE oid = to_regprocedure('public.rag_purge_hook_injection_verdicts(text,uuid,uuid[])')",
+      );
+      assert.equal(hook.rows[0]?.n, 1, 'the hook the inventory names exists');
+    });
+
     test('every cascade relation that exists has an ON DELETE CASCADE foreign key to a purged store', async () => {
       const cascades = (await inventory(db)).filter((row) => row.handling === 'cascade').map((row) => row.relation);
       const result = await db.query<{ relation: string }>(

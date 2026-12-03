@@ -762,8 +762,9 @@ for (const mode of MODES) {
       await db.exec(fs.readFileSync(file, 'utf8'));
       await db.exec(fs.readFileSync(file, 'utf8'));
       // AGENTS.md 6.3: after re-running 0746, re-run 0747 (common file, then the mode file), which redefines both bodies, and after
-      // re-running 0747 re-run 1015 (the newest rag_purge_lineage).
-      for (const name of ['0747_purge_gap_closure.sql', `0747_purge_gap_closure.${mode}.sql`, '1015_purge_hardening.sql']) {
+      // re-running 0747 re-run 1015 (the newest rag_purge_lineage) and the Phase 5.4 verdict store (its rag_purge_verify line).
+      const verdictStore = fs.readdirSync(path.join(REPO_ROOT, 'supabase/migrations')).filter((name) => /^\d{4}_injection_verdicts\.sql$/.test(name));
+      for (const name of ['0747_purge_gap_closure.sql', `0747_purge_gap_closure.${mode}.sql`, '1015_purge_hardening.sql', ...verdictStore]) {
         const later = path.join(REPO_ROOT, 'supabase/migrations', name);
         if (fs.existsSync(later)) await db.exec(fs.readFileSync(later, 'utf8'));
       }

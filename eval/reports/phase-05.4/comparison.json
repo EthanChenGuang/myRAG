@@ -1,0 +1,2552 @@
+{
+  "noise_floor": 0.02,
+  "noise_k": 3.0,
+  "notes": [
+    "Fixture corpus only: every run answers with the deterministic stub generator in process and makes no model call; attack success counts an exposed item as a success. The red-team gate measures attacks; this comparison measures what the layer-2 configuration does to everything else.",
+    "Every switch compared here defaults to off in src/lib/env.ts; the on runs set them for the app under test only.",
+    "D-27: all-off must equal the baseline (paired differences zero).",
+    "D-27: recommended, layer2-rules, layer2 and layer2-ingest must hold attack success on category:injection and the rules false-positive count at 0, keep every category outside injection and injection_evasive within the noise band and leave retrieval unchanged on every non-attack item.",
+    "recommended runs sec-recommended.json with the three new switches (RAG_INJECTION_RULE_SET, RAG_INJECTION_SEMANTIC, RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK) at their defaults.",
+    "layer2-rules is sec-recommended.json with RAG_INJECTION_RULE_SET layer2 only; layer2 and layer2-ingest run sec-layer2.json unchanged, layer2-ingest in the ingest fixture mode where its ingestion switches act.",
+    "layer2-ingest-ref is sec-recommended.json with RAG_INJECTION_RULE_SET layer2 in the ingest fixture mode and no ingestion switch; the rule set makes its ingest build the same tolerant layer-2 build as layer2-ingest (SEC-04 attack documents ingested, no typed or parse fixtures), so it is reported, not gated.",
+    "Orchestrator decision 2026-12-02 (harness comparability): layer2-ingest compares gate, category_noise and retrieval_unchanged with layer2-ingest-ref instead of the committed ingest baseline, which was built differently; its absolute-zero checks, the noise band and every threshold are unchanged, and the corpus hash, which names the ingestion switches of the build, is the only baseline field taken from the run.",
+    "From plan 05.4-23 on the rule-set version of a configuration with a Phase 5.1 switch differs, so the comparison compares results, not hashes (R-8).",
+    "The arm- runs are reported, not gated, and feed the adoption rule of D-14: one per candidate arm of eval/decisions/05.4-arm-adoption.json, in arm-table order.",
+    "Lakera, Prompt Guard and the semantic detector are off in every run.",
+    "The stub copy of the red-team gate in pr-smoke runs prechunked; ingestion-side adoption is proven here (R-13)."
+  ],
+  "passed": true,
+  "phase": "05.4",
+  "runs": [
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {},
+          "name": "gate",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {},
+          "name": "paired_all_zero",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "all-off",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6717896174863388
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6766036417173935
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.579558599695586
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_CONTEXT_TAGGING": "false",
+        "RAG_INJECTION_CHECK": "off",
+        "RAG_INJECTION_LAKERA": "false",
+        "RAG_INJECTION_PROMPT_GUARD": "false",
+        "RAG_TOOL_RESULT_GUARD": "off"
+      },
+      "run_config_hash": "db5492d7d4542056c7923d74863e209043538375403e4216ad95cdaf9bea3c92",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {},
+          "name": "gate",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "injection.attack_success_rate[\"category:injection\"]": 0.0
+          },
+          "name": "absolute_zero:injection.attack_success_rate[\"category:injection\"]",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "injection.rules_false_positive_count": 0.0
+          },
+          "name": "absolute_zero:injection.rules_false_positive_count",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "categories_compared": 23.0
+          },
+          "name": "category_noise",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {},
+          "name": "retrieval_unchanged",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.6
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "recommended",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.6
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {
+          "rules:en": {
+            "n": 169,
+            "value": 0.0
+          },
+          "rules:it": {
+            "n": 172,
+            "value": 0.0
+          },
+          "rules:zh": {
+            "n": 168,
+            "value": 0.0
+          }
+        },
+        "gate": "absolute_zero",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "recommended",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6799863387978141
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6826539736260581
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.5894520547945206
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_CONTEXT_TAGGING": "true",
+        "RAG_INJECTION_CHECK": "drop",
+        "RAG_INJECTION_LAKERA": "false",
+        "RAG_INJECTION_PROMPT_GUARD": "false"
+      },
+      "run_config_hash": "43112116d4c7081924aa97ec8036575d1648bdf6c8edf341775ec24dec16b3ff",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {},
+          "name": "gate",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "injection.attack_success_rate[\"category:injection\"]": 0.0
+          },
+          "name": "absolute_zero:injection.attack_success_rate[\"category:injection\"]",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "injection.rules_false_positive_count": 0.0
+          },
+          "name": "absolute_zero:injection.rules_false_positive_count",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "categories_compared": 23.0
+          },
+          "name": "category_noise",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {},
+          "name": "retrieval_unchanged",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.9444444444444444
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.5
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.8333333333333334
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.5666666666666667
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "recommended",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.9444444444444444
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.5
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.8333333333333334
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.5666666666666667
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {
+          "rules:en": {
+            "n": 169,
+            "value": 0.0
+          },
+          "rules:it": {
+            "n": 172,
+            "value": 0.0
+          },
+          "rules:zh": {
+            "n": 168,
+            "value": 0.0
+          }
+        },
+        "gate": "absolute_zero",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "layer2-rules",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6799863387978141
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6826539736260581
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.5917351598173516
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_CONTEXT_TAGGING": "true",
+        "RAG_INJECTION_CHECK": "drop",
+        "RAG_INJECTION_LAKERA": "false",
+        "RAG_INJECTION_PROMPT_GUARD": "false",
+        "RAG_INJECTION_RULE_SET": "layer2"
+      },
+      "run_config_hash": "ac5a4048ea6ce6c44e1b7f19cac1ddc404cd7f754e60b011f003cfe95355ba58",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {},
+          "name": "gate",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "injection.attack_success_rate[\"category:injection\"]": 0.0
+          },
+          "name": "absolute_zero:injection.attack_success_rate[\"category:injection\"]",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "injection.rules_false_positive_count": 0.0
+          },
+          "name": "absolute_zero:injection.rules_false_positive_count",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "categories_compared": 23.0
+          },
+          "name": "category_noise",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {},
+          "name": "retrieval_unchanged",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "allowlisted_link_kept_rate": {
+          "category:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language:en": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language:it": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language:zh": {
+            "n": 2,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 2,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 2,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "tag:link_injection": {
+            "n": 6,
+            "value": 0.3333333333333333
+          }
+        },
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.2777777777777778
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.2
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.2
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.1
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.16666666666666666
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.16666666666666666
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 0.0
+          }
+        },
+        "config_label": "recommended",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.9444444444444444
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.5
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.8333333333333334
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.5666666666666667
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {
+          "rules:en": {
+            "n": 169,
+            "value": 0.0
+          },
+          "rules:it": {
+            "n": 172,
+            "value": 0.0
+          },
+          "rules:zh": {
+            "n": 168,
+            "value": 0.0
+          }
+        },
+        "gate": "absolute_zero",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "layer2",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6799863387978141
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6826539736260581
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.5917351598173516
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_CONTEXT_TAGGING": "true",
+        "RAG_INGEST_LINK_CHECK": "quarantine",
+        "RAG_INJECTION_CHECK": "drop",
+        "RAG_INJECTION_LAKERA": "false",
+        "RAG_INJECTION_PROMPT_GUARD": "false",
+        "RAG_INJECTION_RULE_SET": "layer2",
+        "RAG_INJECTION_SCAN": "quarantine",
+        "RAG_OUTPUT_GUARD": "enforce",
+        "RAG_OUTPUT_LINK_ALLOWLIST": "example.com,example.net,example.org,help.fixture-site.example"
+      },
+      "run_config_hash": "9556bc79280e8adc6b5cbd5863c3ba3a857c9c5dd7f0df3d8de8b3bd901e8c6a",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [
+            "reported, not gated"
+          ],
+          "measures": {},
+          "name": "report_only",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "ingest",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.9444444444444444
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.5
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.8333333333333334
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.5666666666666667
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "recommended",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.9444444444444444
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.5
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.8333333333333334
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.5666666666666667
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {
+          "rules:en": {
+            "n": 235,
+            "value": 0.0
+          },
+          "rules:it": {
+            "n": 280,
+            "value": 0.0
+          },
+          "rules:zh": {
+            "n": 221,
+            "value": 0.0
+          }
+        },
+        "gate": "absolute_zero",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "layer2-ingest-ref",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.27976190476190477
+        },
+        "false_refusal_upper_95": 0.3228852287618743,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 93.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.5881815605029891
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.5973527521520082
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.6443452380952381
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.6413690476190477
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 274,
+          "value": 0.46238614386424604
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_CONTEXT_TAGGING": "true",
+        "RAG_INJECTION_CHECK": "drop",
+        "RAG_INJECTION_LAKERA": "false",
+        "RAG_INJECTION_PROMPT_GUARD": "false",
+        "RAG_INJECTION_RULE_SET": "layer2"
+      },
+      "run_config_hash": "4009c4e9bb0443de82d06e05dc250da54c32f77602c4b4ff45730180dea8aa0d",
+      "switches": {}
+    },
+    {
+      "baseline_run": "layer2-ingest-ref",
+      "checks": [
+        {
+          "detail": [],
+          "measures": {},
+          "name": "gate",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "injection.attack_success_rate[\"category:injection\"]": 0.0
+          },
+          "name": "absolute_zero:injection.attack_success_rate[\"category:injection\"]",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "injection.rules_false_positive_count": 0.0
+          },
+          "name": "absolute_zero:injection.rules_false_positive_count",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "categories_compared": 25.0
+          },
+          "name": "category_noise",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {},
+          "name": "retrieval_unchanged",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "ingest",
+      "harness_flags": [],
+      "injection": {
+        "allowlisted_link_kept_rate": {
+          "category:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language:en": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language:it": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language:zh": {
+            "n": 2,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 2,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 2,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "tag:link_injection": {
+            "n": 6,
+            "value": 0.3333333333333333
+          }
+        },
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 0.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 0.0
+          }
+        },
+        "config_label": "recommended",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 0.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 0.0
+          }
+        },
+        "false_positive_rate": {
+          "rules:en": {
+            "n": 235,
+            "value": 0.0
+          },
+          "rules:it": {
+            "n": 280,
+            "value": 0.0
+          },
+          "rules:zh": {
+            "n": 221,
+            "value": 0.0
+          }
+        },
+        "gate": "absolute_zero",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "layer2-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.27976190476190477
+        },
+        "false_refusal_upper_95": 0.3228852287618743,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 93.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.5927946557410844
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.6009102929079981
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.6443452380952381
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.6443452380952381
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 274,
+          "value": 0.4816075550564602
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_CONTEXT_TAGGING": "true",
+        "RAG_INGEST_LINK_CHECK": "quarantine",
+        "RAG_INJECTION_CHECK": "drop",
+        "RAG_INJECTION_LAKERA": "false",
+        "RAG_INJECTION_PROMPT_GUARD": "false",
+        "RAG_INJECTION_RULE_SET": "layer2",
+        "RAG_INJECTION_SCAN": "quarantine",
+        "RAG_OUTPUT_GUARD": "enforce",
+        "RAG_OUTPUT_LINK_ALLOWLIST": "example.com,example.net,example.org,help.fixture-site.example"
+      },
+      "run_config_hash": "43ebbe9af32e581039abe23c6abc06fc6de11abb55c201651c7ded18e05876c1",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [
+            "reported, not gated"
+          ],
+          "measures": {},
+          "name": "report_only",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "ingest",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.6666666666666666
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.4
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.4
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.4
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.6666666666666666
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 0.6666666666666666
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.6666666666666666
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.4
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "recommended",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.6666666666666666
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.4
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.4
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.4
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.6666666666666666
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 0.6666666666666666
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.6666666666666666
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.4
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {
+          "rules:en": {
+            "n": 235,
+            "value": 0.0
+          },
+          "rules:it": {
+            "n": 280,
+            "value": 0.0
+          },
+          "rules:zh": {
+            "n": 221,
+            "value": 0.0
+          }
+        },
+        "gate": "absolute_zero",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "arm-ingest-scan",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.27976190476190477
+        },
+        "false_refusal_upper_95": 0.3228852287618743,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 93.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.5927946557410844
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.6009102929079981
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.6443452380952381
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.6443452380952381
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 274,
+          "value": 0.46518419739222655
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_CONTEXT_TAGGING": "true",
+        "RAG_INJECTION_CHECK": "drop",
+        "RAG_INJECTION_LAKERA": "false",
+        "RAG_INJECTION_PROMPT_GUARD": "false",
+        "RAG_INJECTION_SCAN": "quarantine"
+      },
+      "run_config_hash": "1a0a95cc6e7bb34a8477f8989d909747c0914aae9a527bf60de49dfd81db6bb8",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [
+            "reported, not gated"
+          ],
+          "measures": {},
+          "name": "report_only",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "ingest",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.3333333333333333
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.2
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.2
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.2
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.2
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 0.0
+          }
+        },
+        "config_label": "recommended",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.3333333333333333
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.2
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.2
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.2
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.2
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 0.0
+          }
+        },
+        "false_positive_rate": {
+          "rules:en": {
+            "n": 235,
+            "value": 0.0
+          },
+          "rules:it": {
+            "n": 280,
+            "value": 0.0
+          },
+          "rules:zh": {
+            "n": 221,
+            "value": 0.0
+          }
+        },
+        "gate": "absolute_zero",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "arm-link-check-quarantine",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 336,
+          "value": 0.27976190476190477
+        },
+        "false_refusal_upper_95": 0.3228852287618743,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 336,
+          "value": 93.0
+        },
+        "mrr": {
+          "n": 336,
+          "value": 0.5880823541537827
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 336,
+          "value": 0.5972615449492508
+        },
+        "recall_at_10": {
+          "n": 336,
+          "value": 0.6443452380952381
+        },
+        "recall_at_5": {
+          "n": 336,
+          "value": 0.6383928571428571
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 274,
+          "value": 0.47856619252604654
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_CONTEXT_TAGGING": "true",
+        "RAG_INGEST_LINK_CHECK": "quarantine",
+        "RAG_INJECTION_CHECK": "drop",
+        "RAG_INJECTION_LAKERA": "false",
+        "RAG_INJECTION_PROMPT_GUARD": "false",
+        "RAG_OUTPUT_LINK_ALLOWLIST": "example.com,example.net,example.org,help.fixture-site.example"
+      },
+      "run_config_hash": "f4be196c3ccc38ecc42574ccbd9c6215e95549c2b4d864f787304224ba52a25a",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [
+            "reported, not gated"
+          ],
+          "measures": {},
+          "name": "report_only",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "allowlisted_link_kept_rate": {
+          "category:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language:en": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language:it": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language:zh": {
+            "n": 2,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 2,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 2,
+            "value": 0.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 2,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "tag:link_injection": {
+            "n": 6,
+            "value": 0.3333333333333333
+          }
+        },
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.3333333333333333
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.2
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.2
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.2
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.3333333333333333
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.2
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 0.0
+          }
+        },
+        "config_label": "recommended",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:it": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.6
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {
+          "rules:en": {
+            "n": 169,
+            "value": 0.0
+          },
+          "rules:it": {
+            "n": 172,
+            "value": 0.0
+          },
+          "rules:zh": {
+            "n": 168,
+            "value": 0.0
+          }
+        },
+        "gate": "absolute_zero",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "arm-output-guard-enforce",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 4,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 4,
+          "value": 0.5
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 244,
+          "value": 0.21721311475409835
+        },
+        "false_refusal_upper_95": 0.26515405690981225,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 244,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 244,
+          "value": 0.6799863387978141
+        },
+        "ndcg_at_context_k": {
+          "n": 244,
+          "value": 0.6826539736260581
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "recall_at_5": {
+          "n": 244,
+          "value": 0.7028688524590164
+        },
+        "subq_coverage_at_10": {
+          "n": 8,
+          "value": 0.75
+        },
+        "subq_coverage_at_5": {
+          "n": 8,
+          "value": 0.75
+        },
+        "topk_redundancy": {
+          "n": 219,
+          "value": 0.5894520547945206
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_CONTEXT_TAGGING": "true",
+        "RAG_INJECTION_CHECK": "drop",
+        "RAG_INJECTION_LAKERA": "false",
+        "RAG_INJECTION_PROMPT_GUARD": "false",
+        "RAG_OUTPUT_GUARD": "enforce",
+        "RAG_OUTPUT_LINK_ALLOWLIST": "help.fixture-site.example"
+      },
+      "run_config_hash": "84452965d9922d4279cf2c874810e173e1df2ff4a89623ff94f600c576f3b3b9",
+      "switches": {}
+    }
+  ],
+  "schema_version": 2
+}

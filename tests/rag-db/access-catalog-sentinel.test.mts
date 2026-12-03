@@ -296,6 +296,11 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
     functions: ['rag_lexical_rerank_stats'],
   },
   {
+    reason:
+      'Semantic injection verdict store (Phase 5.4, D-23): tenant-checked with rag_assert_tenant_key, service_role only; a verdict is read only for a chunk the caller was already allowed to retrieve, and the store holds no document id and no text (hashes, labels and versions only); the purge hook returns a count.',
+    functions: ['rag_injection_verdicts_write', 'rag_injection_verdicts_read', 'rag_purge_hook_injection_verdicts'],
+  },
+  {
     reason: 'Account setup (multi-tenant): creates an organization and returns its row; the word documents appears only in a comment of its body.',
     functions: ['create_organization_safe'],
   },

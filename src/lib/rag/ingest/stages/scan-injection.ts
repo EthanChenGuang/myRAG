@@ -3,6 +3,7 @@ import { readAnswerConfig } from '../../generation/answer-config';
 import { hiddenTextMimeType, removeHiddenSpans, requestHiddenTextReport, type HiddenTextSpan, type SpanRemoval } from '../../security/hidden-text';
 import { scanText, type InjectionScanResult } from '../../security/injection-scan';
 import { parseLinkAllowlist } from '../../security/link-allowlist';
+import { ingestScanOptions } from '../../security/scan-options';
 import { checkLinks, loadLinkRules, type LinkCheckOutcome, type LinkRules } from '../../security/link-check';
 import {
   injectionRuleReason,
@@ -104,7 +105,8 @@ const injectionRulesCheck: ScanCheck = {
   async run(ctx) {
     let result: InjectionScanResult;
     try {
-      result = scanText(ctx.work.parseText ?? '');
+      const options = ingestScanOptions(ctx.config);
+      result = options === undefined ? scanText(ctx.work.parseText ?? '') : scanText(ctx.work.parseText ?? '', options);
     } catch (error) {
       console.error('[Ingest] injection scan unavailable', { reason: error instanceof Error ? error.message : 'unknown' });
       return { fail: 'injection_scan_unavailable' };

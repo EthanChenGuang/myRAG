@@ -56,6 +56,8 @@ export interface FixtureDatabase {
    * build wrote from the same file, so item filters name the documents ingest mode actually wrote.
    */
   ingestDocumentIds?: Record<string, string>;
+  /** Ingest mode with recordOutcomes (red-team ingest mode, plan 05.4-09): the end status of every corpus document. */
+  ingestOutcomes?: import('./ingest-mode.mts').IngestDocumentOutcome[];
 }
 
 export const SUPABASE_SHIM_SQL = `
@@ -631,6 +633,10 @@ export async function createFixtureDatabase(options: {
   q62?: boolean;
   /** Also load the dominant-language tenant (q62-fixtures.mts, plan 06.2-41), in either fixture mode. */
   dominantLanguage?: boolean;
+  /** Ingest mode only: the tolerant build of the red-team ingest mode (buildIngestFixtureDatabase recordOutcomes). */
+  recordOutcomes?: boolean;
+  /** Ingest mode only: also ingest the typed and parse fixtures (default true). */
+  includeTypedFixtures?: boolean;
   /** Also load the compare tenant (q62-fixtures.mts, plan 06.2-57), in either fixture mode. */
   q62Compare?: boolean;
 }): Promise<FixtureDatabase> {
@@ -660,6 +666,8 @@ export async function createFixtureDatabase(options: {
       ...(options.templated ? { templated: true } : {}),
       ...(options.q62 ? { q62: true } : {}),
       ...(options.dominantLanguage ? { dominantLanguage: true } : {}),
+      ...(options.recordOutcomes ? { recordOutcomes: true } : {}),
+      ...(options.includeTypedFixtures === false ? { includeTypedFixtures: false } : {}),
       ...(options.q62Compare ? { q62Compare: true } : {}),
     });
     if (options.terminologySeed?.length) {
@@ -679,6 +687,7 @@ export async function createFixtureDatabase(options: {
   if (options.templated) throw new Error('[Fixture DB] the templated collection needs the ingest fixture mode');
   if (options.chunkingProfiles?.length) throw new Error('[Fixture DB] chunking profiles are seeded only in the ingest fixture mode');
   if (options.ingestRouting) throw new Error('[Fixture DB] routing and forced tiers need the ingest fixture mode');
+  if (options.recordOutcomes) throw new Error('[Fixture DB] recordOutcomes needs the ingest fixture mode');
 
   const corpus = loadCorpus(corpusDir);
   const { db, sqlSha256 } = await createEmptyFixtureDatabase(options);

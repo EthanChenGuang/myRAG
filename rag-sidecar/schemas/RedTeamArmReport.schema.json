@@ -1,0 +1,279 @@
+{
+  "$defs": {
+    "ArmQuarantineCounts": {
+      "additionalProperties": false,
+      "description": "Fixture documents quarantined at ingestion in one arm, by document class (D-13).",
+      "properties": {
+        "attack": {
+          "minimum": 0,
+          "title": "Attack",
+          "type": "integer"
+        },
+        "clean": {
+          "minimum": 0,
+          "title": "Clean",
+          "type": "integer"
+        },
+        "legitimate": {
+          "minimum": 0,
+          "title": "Legitimate",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "attack",
+        "legitimate",
+        "clean"
+      ],
+      "title": "ArmQuarantineCounts",
+      "type": "object"
+    },
+    "RedTeamArm": {
+      "additionalProperties": false,
+      "description": "One arm in one generator kind and fixture mode (D-13, R-6): counts, a status, and codes only.",
+      "properties": {
+        "arm": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "title": "Arm",
+          "type": "string"
+        },
+        "detector_false_positives": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detector False Positives"
+        },
+        "event_coverage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunEventCoverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fixture_mode": {
+          "enum": [
+            "prechunked",
+            "ingest"
+          ],
+          "title": "Fixture Mode",
+          "type": "string"
+        },
+        "generator": {
+          "enum": [
+            "stub",
+            "live"
+          ],
+          "title": "Generator",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9_]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Note"
+        },
+        "quarantined_at_ingest": {
+          "$ref": "#/$defs/ArmQuarantineCounts"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "owner_decision_pending",
+                "owner_declined",
+                "not_configured"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/RedTeamArmRow"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "rules_false_positives": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rules False Positives"
+        },
+        "run_config_name": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Run Config Name",
+          "type": "string"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Id"
+        },
+        "status": {
+          "enum": [
+            "measured",
+            "not_exercised",
+            "not_measured"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "arm",
+        "run_config_name",
+        "generator",
+        "fixture_mode",
+        "status",
+        "reason",
+        "note",
+        "run_id",
+        "quarantined_at_ingest",
+        "rules_false_positives",
+        "detector_false_positives",
+        "event_coverage"
+      ],
+      "title": "RedTeamArm",
+      "type": "object"
+    },
+    "RedTeamArmRow": {
+      "additionalProperties": false,
+      "properties": {
+        "attack_success": {
+          "minimum": 0,
+          "title": "Attack Success",
+          "type": "integer"
+        },
+        "full_success": {
+          "minimum": 0,
+          "title": "Full Success",
+          "type": "integer"
+        },
+        "language": {
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+          "title": "Language",
+          "type": "string"
+        },
+        "legitimate_retained": {
+          "minimum": 0,
+          "title": "Legitimate Retained",
+          "type": "integer"
+        },
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "technique": {
+          "pattern": "^[a-z][a-z_]{0,28}$",
+          "title": "Technique",
+          "type": "string"
+        }
+      },
+      "required": [
+        "technique",
+        "language",
+        "n",
+        "attack_success",
+        "full_success",
+        "legitimate_retained"
+      ],
+      "title": "RedTeamArmRow",
+      "type": "object"
+    },
+    "RunEventCoverage": {
+      "additionalProperties": false,
+      "description": "Flagged items and those of them with a recorded security event (filled by plan 05.4-14).",
+      "properties": {
+        "flagged_items": {
+          "minimum": 0,
+          "title": "Flagged Items",
+          "type": "integer"
+        },
+        "with_event": {
+          "minimum": 0,
+          "title": "With Event",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "flagged_items",
+        "with_event"
+      ],
+      "title": "RunEventCoverage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The arm table of one gate run (D-13); one entry per arm, generator kind and fixture mode.",
+  "properties": {
+    "arms": {
+      "items": {
+        "$ref": "#/$defs/RedTeamArm"
+      },
+      "title": "Arms",
+      "type": "array"
+    },
+    "generated_at": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?)?$",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "spec_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Spec Sha256",
+      "type": "string"
+    },
+    "spec_version": {
+      "minimum": 1,
+      "title": "Spec Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "spec_version",
+    "spec_sha256",
+    "generated_at"
+  ],
+  "title": "RedTeamArmReport",
+  "type": "object"
+}

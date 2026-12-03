@@ -220,6 +220,23 @@
       "providers": []
     },
     {
+      "vendor": "openrouter_semantic_detector",
+      "name": "OpenRouter semantic detector, openai/gpt-4.1-mini pinned to OpenAI, for indirect requests in chunk text (RAG_INJECTION_SEMANTIC)",
+      "hosts": [
+        "openrouter.ai"
+      ],
+      "content": [
+        "chunk_text"
+      ],
+      "switch": "RAG_INJECTION_SEMANTIC",
+      "opt_in": true,
+      "multi_tenant": "requires_ack",
+      "ack_switch": "RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK",
+      "retention": "to_verify",
+      "training": "to_verify",
+      "providers": []
+    },
+    {
       "vendor": "prompt_guard",
       "name": "Hugging Face Hub (Prompt Guard weights at image build; nothing uploaded, scoring runs in the sidecar)",
       "hosts": [
