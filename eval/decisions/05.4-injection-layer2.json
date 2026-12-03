@@ -1066,7 +1066,7 @@
     {
       "ref": {
         "path": "eval/decisions/05.4-live-steps/live-arms.json",
-        "sha256": "056de52754fc711a633145179832b9b95ccc91e59f25340b50b5305218df592d"
+        "sha256": "31bda3effd4dfd5d7e1894ff52ab7b06415d39fd6fb206cb7e0e299235e81bdf"
       },
       "role": "live_step"
     },
