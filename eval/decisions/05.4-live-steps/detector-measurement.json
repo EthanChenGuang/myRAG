@@ -1,0 +1,11 @@
+{
+  "evidence": [],
+  "notes": [
+    "pinned_upstream_unavailable"
+  ],
+  "reason": "not_configured",
+  "recorded_on": "2026-12-03",
+  "schema_version": 1,
+  "status": "not_measured",
+  "step": "detector_measurement"
+}
