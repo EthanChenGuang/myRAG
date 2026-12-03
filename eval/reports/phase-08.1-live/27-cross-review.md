@@ -155,3 +155,11 @@ The command stopped before writing anything, with a validation error of the pack
 A check in memory only, with the tool's own `prepare` and those 27 sections cut at 512 characters (nothing written; not a run of the registered tool): items 320 (156 of the other split), packets 307, mechanical 13 (quote not found 13, near duplicate 0), and 54 packets without stored lists (the 54 no-answer `dev` items), pools served `default`, `m10`, `lexical`.
 
 The tool must change before the packets can be written: a product path under `eval/` or `rag-sidecar/` changes, which needs a commit on the tool's trunk branch and a gates paragraph that picks it (R0-9, as paragraph 39 did). That is a decision this session may not take; task 1 stops here. Label `XREV-V` actual lines: USD 0.94 of the cap USD 1.50.
+
+## Task 1: amendment paragraph 42 (2026-12-03)
+
+The refusal above is resolved. Amendment paragraph 42 (decided by the executing session on 2026-12-03 as a mechanical tool fix at $0.00, as paragraph 39; no rule changed) names one more commit of the review tool picked from `quick/golden-cross-review`: `c10fe58c` as `5d933f7b`. It changes one file under the paths of R0-9, `eval/src/rag_eval/golden_review/packets.py` (a passage's joined section path longer than the contract's 512 characters is cut deterministically, leading parts replaced by an ellipsis, the last heading kept; the contract is unchanged), and the tool's test `eval/tests/test_golden_review_packets.py`. Configs and `SHA256SUMS` are unchanged. The tool's tests on this branch with the pick: 383 passed; `ruff check` of the package passes. With this pick the tool commits on the branch are 30 (28 of paragraph 38, 1 of paragraph 39, 1 of paragraph 42). Paragraph 42 also registers the line `candidate scripts commit:` for the candidates step's script change.
+
+gates commit: 406273613a1dff7fbfe2d43495052592f4846db9
+gates file sha256: 1f73a32112fcfec2c3e228d0d9eeb3d56cb1eefe9a089d32796684769f90d58e
+SHA256SUMS sha256: adeb70888f3b32623be35b667c2b8b980edef3d2dd24b28890cc29d6e70e8ed5
