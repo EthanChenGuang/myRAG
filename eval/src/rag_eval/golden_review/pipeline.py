@@ -46,7 +46,12 @@ from rag_eval.golden_review.ledger import (
     with_line_hash,
 )
 from rag_eval.golden_review.packets import build_fix_packet, prepare
-from rag_eval.golden_review.queue_page import PAGE_NAME, render_page, write_page
+from rag_eval.golden_review.queue_page import (
+    PAGE_NAME,
+    render_page,
+    translations_for_page,
+    write_page,
+)
 from rag_eval.golden_review.store import (
     InputError,
     read_json,
@@ -160,7 +165,10 @@ def run_queue(run_dir: Path, config: GoldenReviewConfig, *, second_sample: bool 
     queue = build_queue(rows, strata, corrections, config.consensus, second_sample=second_sample)
     write_json(Path(run_dir) / QUEUE, queue)
     write_json(Path(run_dir) / QUEUE_VERSIONS / f"{queue.queue_sha256}.json", queue)
-    write_page(Path(run_dir) / PAGE_NAME, render_page(queue, packets, selected))
+    from rag_eval.golden_review.translate import latest_translations
+
+    translations = translations_for_page(latest_translations(run_dir, config.translator.target_languages))
+    write_page(Path(run_dir) / PAGE_NAME, render_page(queue, packets, selected, translations))
     return queue
 
 
