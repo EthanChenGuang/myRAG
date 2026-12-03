@@ -14,7 +14,6 @@ from rag_sidecar.contracts.golden_review import (
     AgreementCounts,
     ConsensusConfig,
     ConsensusRecord,
-    FixReference,
     GoldenReviewConfig,
     JudgeRecord,
     JudgeSummary,
@@ -36,7 +35,6 @@ from rag_eval.golden_review.consensus import (
     independent_keys,
     pair_agreement,
 )
-from rag_eval.golden_review.judges import select_record
 from rag_eval.matching import chunk_matches_span
 
 REJECTING_CHOICES = frozenset({"drop", "fix"})
@@ -314,21 +312,3 @@ def build_report(
         reviewed_sha256=reviewed_sha256,
     )
 
-
-def latest_by_judge(
-    records: Mapping[str, Sequence[JudgeRecord]], packet: ReviewPacket, prompt_sha256: str
-) -> dict[str, JudgeRecord | None]:
-    from rag_eval.golden_review.judges import matching_records
-
-    return {
-        key: select_record(matching_records(rows, packet, key, prompt_sha256)) for key, rows in records.items()
-    }
-
-
-def decisions_by_item(decisions: Sequence[OwnerDecision]) -> dict[str, OwnerDecision]:
-    return {decision.item_id: decision for decision in decisions}
-
-
-def fix_reference(decision: OwnerDecision) -> FixReference:
-    assert decision.fix is not None
-    return decision.fix
