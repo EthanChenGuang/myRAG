@@ -15,8 +15,8 @@ run starts every item with the attempts it had.
 from pydantic import ValidationError
 
 from rag_eval.draft.writer import PrivatePathError
-from rag_eval.finetune.budget import BudgetStop, BudgetUnenforceable
 from rag_eval.golden_io import UnsafeWriteTarget
+from rag_eval.golden_review.budget import BudgetStop, BudgetUnenforceable
 from rag_eval.golden_review.config import ConfigError, PromptMismatch
 from rag_eval.golden_review.store import InputError
 

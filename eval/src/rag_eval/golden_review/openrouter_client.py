@@ -27,13 +27,13 @@ from rag_sidecar.contracts.golden_review import (
     ReviewPacket,
 )
 
-from rag_eval.finetune.budget import cost_usd
 from rag_eval.finetune.llm import (
     BACKOFF_BASE_SECONDS,
     MAX_BACKOFF_SECONDS,
     Usage,
     retry_delay_seconds,
 )
+from rag_eval.golden_review.budget import cost_usd
 from rag_eval.golden_review.errors import STOP_RUN_STATUSES
 from rag_eval.golden_review.packets import render_packet
 from rag_eval.judge.openai_route import OPENROUTER_BASE_URL
