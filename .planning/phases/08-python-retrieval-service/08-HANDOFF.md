@@ -1,6 +1,6 @@
 # Phase 8 handoff (executor session for exec/08-python-retrieval)
 
-Updated: 2026-12-03 (stage-3 review fixed; 08-16 dispatched). Update this file after every plan, checkpoint or ~30 min of work, and commit and push it at once.
+Updated: 2026-12-03 (stage 3 done; stopped before 08-17). Update this file after every plan, checkpoint or ~30 min of work, and commit and push it at once.
 
 ## Where things stand
 
@@ -15,7 +15,7 @@ Updated: 2026-12-03 (stage-3 review fixed; 08-16 dispatched). Update this file a
   - Gate PASS: 7 command groups, re-run comparison 571/0.
   - The owner accepted it on 2026-12-02.
   - Evidence: `eval/reports/phase-08/stage-2/`. Report: `08-STAGE-2-REPORT.md`. Review: `08-STAGE-2-REVIEW.md`; WR-01 to WR-04 are fixed and WR-02 is confirmed by the owner.
-- **Stage 3 (08-12 to 08-16): in progress.**
+- **Stage 3 (08-12 to 08-16): done.**
   - 08-12: done. The owner chose `ts-computes` and `plain-httpx`, with no package (see `08-12-SUMMARY.md` and the decision log in `08-CONTEXT.md`).
   - 08-13: DONE (status complete). Python `condense` matches TS on 27 shared cases.
     - `HttpQueryLlm` is deferred to stage 4 by the owner, 2026-12-03 (option c; see the decision log in `08-CONTEXT.md`).
@@ -23,7 +23,8 @@ Updated: 2026-12-03 (stage-3 review fixed; 08-16 dispatched). Update this file a
   - 08-14: DONE (536b0aca). Four transforms plus the concurrent group equal TS on 78 shared cases.
   - 08-15: DONE (f4c8b9d9; resumed after a container restart). With the Python transformer, the stage-3 comparison into eval/out shows 571 items compared, 0 differing, 202 rewritten.
   - Stage-3 review (584ea428): 0 BLOCKER, 3 WARNING, 5 INFO. WR-01 to WR-03 are fixed (1c7b35ee, 6036cffd, 9fdd78c1; table ead342c0). Stage-3 comparison into eval/out: PASS, 571 items, 0 differing.
-  - NEXT: 08-16 (wave 12, gate and Chinese report), dispatched. STOP after 08-16 and report to the orchestrator.
+  - 08-16: DONE. Stage-3 gate PASS: 8 command groups exit 0; query-plan comparison 571 items, 0 differing; stage-1 re-check 571/0. Report: `08-STAGE-3-REPORT.md`.
+- **STOPPED at the end of stage 3.** Next is 08-17 (and 08-19). Both need the owner's go-ahead, and the owner confirms the end of stage 3 at their first task. Any vendor page, paid call or live touch needs the owner's own words in the executor session.
 
 ## Exact next steps
 
