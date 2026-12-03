@@ -298,6 +298,29 @@ instead of a dumps-and-reparse round trip, or document that lone surrogates are 
 **Fix:** In a `--python-transforms` run, write the TS fake's llamaindex call count beside the existing counts, and fail when it
 is not 0.
 
+## Fix status (2026-12-03, gsd-code-fixer)
+
+| Finding | Status | Commit | What changed |
+| ------- | ------ | ------ | ------------ |
+| WR-01 | fixed | 1c7b35ee | The worker client counts failed calls: a non-200, a transport error or a timeout. The caller's own abort is not counted; it is the transform's skip, as in the native arm. The adapter reports refused replies, unsupported inputs and fake-LLM error outcomes separately. `python-transforms.json` adds `worker_failures`, `unsupported` and `transform_errors`. The run fails when `worker_failures` or `unsupported` is above 0; `transform_errors` is recorded only. A refused 200 moves from `worker_calls` to `worker_failures`. Neither condense nor a group call records `python_transform` on an error-only reply. |
+| WR-02 | fixed | 6036cffd | `PostCheckLimits.max_sub_questions` is `Field(default=4, ge=0)`, as in the QueryParams contract. The TS side has no schema for the limits, only a type. New TS-recorded vectors with `max_sub_questions: 0`: condense, expand, decompose, and decompose with completeness. TS keeps no sub-question, records a `cap` skip and renders "at most 0 item(s)"; Python matches. Also added: a wire test for both routes (a negative value still gets 422) and an end-to-end equality test on `en-compound-005` with `query_params.max_sub_questions: 0`. |
+| WR-03 | fixed (option: one call per transform, always) | 9fdd78c1 | The adapter no longer batches. Each parallel transform makes its own one-transform group call, aborted by its own stage signal. Why this option: every eval rewrite stage already has a finite timeout (`QUERY_EVAL`: 60000 ms each; translate 60000 under the layer), lowered by `stage_timeouts_ms` or `RAG_STAGE_TIMEOUTS`. So "split whenever a timeout is set" means "always". Separate calls need no budget on the wire, no change to the RagDeps seam and no list of timeout sources to refuse, and they keep the native skip semantics. Tests: the reviewer's scenario end to end (`stage_timeouts_ms.expand: 600` with the fixture HyDE 2000 ms delay probe: before the fix, expand was skipped `timeout` in the Python arm only; now expand is `ok` in both arms and the plans are equal). Two seam tests check that a slow sibling never holds a result and that one transform's abort cancels only its own call. The group route still accepts one to four transforms. |
+| IN-01 to IN-05 | not addressed | - | Out of scope for this pass (INFO). IN-05's open item on group batching is moot after WR-03. |
+
+Checks after the three fixes (fixtures and the fake query LLM only):
+
+| Check | Result |
+| ----- | ------ |
+| `npx vitest run tests/eval-python-transforms.test.ts tests/rag/query tests/rag/v2 tests/eval-python-arm.test.ts` | 116 files, 2099 passed |
+| full sidecar `uv run --locked --extra chunking --extra preflight --extra hidden-text pytest -q` | 3626 passed, 13 skipped |
+| `node scripts/ci/check-rag-boundary.mjs`; `node --test scripts/tests/check-rag-boundary.node-test.mjs` | ok, 3195 files; 99 pass, 0 fail |
+| `npx next typegen && npx tsc --noEmit -p tsconfig.json`; `npm run typecheck:new` | 0 errors; no type errors |
+| default smoke `npm run test-rag -- --out eval/out/smoke-wr3 --gates-report-only false_refusal_rate`; `jq -e '.paired.all_zero == true'` | exit 0, gate PASS (9 skipped), absolute gate PASS, `all_zero` true |
+| stage-3 `phase_compare --spec eval/config/phase8-stage3-comparison.json --out eval/out/phase-08-stage3-wr` | PASS: equal_runs 571 compared, 0 differing; equal_retrieval 571 compared, 0 differing, 202 requiring the marker, 0 without it, 0 reference traces with it. `python-transforms.json`: worker_calls 212, worker_failures 0, unsupported 0, transform_errors 0, python_traces 202 |
+| `pgrep -af eval_app` at the end | empty |
+
+`worker_calls` is 212, not 202, because a request that routes several parallel transforms now makes one call for each. `eval/src` was not touched, so `uv run --directory eval pytest -q` was not rerun.
+
 ---
 
 _Reviewed: 2026-12-03_
