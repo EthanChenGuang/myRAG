@@ -84,6 +84,35 @@ def test_the_drafter_sends_the_narrowed_prompt(tmp_path):
     assert f"- {NAMES[0]}:" not in client.calls[0]["system"]
 
 
+def test_without_no_answer_the_prompt_asks_for_no_no_answer_items():
+    config = load_draft_config()
+    quota = "no_answer questions whose answer is not in the workspace"
+    assert quota in _system_prompt(config.languages)
+    assert quota in _system_prompt(config.languages, ["general", "no_answer"])
+    assert quota not in _system_prompt(config.languages, ["general", "table"])
+    assert "no_answer" not in _system_prompt(config.languages, ["general", "table"])
+
+
+def test_drafted_items_of_a_category_not_chosen_are_rejected(tmp_path):
+    config = load_draft_config(_write_config(tmp_path, claude_categories=["general", "table"]))
+    language = config.languages[0]
+    items = [
+        {"question": "Which colour is the kettle?", "language": language, "category": "general", "answerable": True,
+         "expected_answer": "Blue.", "gold_evidence": [{"document": "kettle.md", "section": "", "quote": "The kettle is blue"}]},
+        {"question": "Who painted the moon?", "language": language, "category": "no_answer", "answerable": False},
+    ]  # fmt: skip
+    client = StubClaude()
+    client.messages = SimpleNamespace(
+        create=lambda **kwargs: SimpleNamespace(
+            stop_reason="tool_use", content=[SimpleNamespace(type="tool_use", name=TOOL_NAME, input={"items": items})]
+        )
+    )
+    docs = DirectoryWorkspaceSource(CORPUS).documents()[:1]
+    outcome = draft_with_claude(docs, 2, config.languages, client, config)
+    assert [entry.proposal.category for entry in outcome.entries] == ["general"]
+    assert "claude item in a category that was not requested" in outcome.rejected
+
+
 # --- --proxy-credential ------------------------------------------------------------------------------------------
 
 
