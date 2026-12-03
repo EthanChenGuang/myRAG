@@ -16,9 +16,11 @@ Branch `quick/golden-cross-review`, cut from origin/main `7417cc15`. Plans copie
 
 - Plan 08.1-26 task 3: full `queue_page.py` (hash-pinned CSP, translations side by side, button-only controls, localStorage under the queue hash, pure `exportDecisions` between marker comments), `pipeline.run_queue` passes translations, `DraftConfig.claude_categories` (byte-identical prompt when unset), `--proxy-credential` on the draft command, tests `test_golden_review_queue_page.py` (9) and `test_draft_categories.py` (10), one AGENTS.md scripts row, `deferred-items.md` (pre-existing ruff findings in draft/ragas_drafter.py and writer.py, ragas-only test, verify glob), and `261202-gcr-SUMMARY.md` covering both plans.
 
+- Code review done (`261202-gcr-REVIEW.md`, head bc31261d): 1 critical, 11 warnings, 10 info.
+
 ## In flight
-- Nothing. Plans 08.1-25 and 08.1-26 are complete.
+- Review fixes (gsd-code-fixer): CR-01, WR-01..WR-11, IN-05, IN-06, IN-10 (`<html lang>`), one commit per finding with a regression test, pushed as they land. IN-01/02/03/04/07/08/09 and the rest of IN-10 are deferred (fix log in the REVIEW.md).
 
 ## Exact next step
-- Code review of the branch (`/gsd-code-review` or the orchestrator's reviewer), then fill the "Code review" section of `261202-gcr-SUMMARY.md`. No PR or merge without the owner's word.
+- Continue the review fixes in finding order; then the final gates, the fix log in `261202-gcr-REVIEW.md` and the "Code review" section of `261202-gcr-SUMMARY.md`. No PR or merge without the owner's word.
 - Branch head: see `git log -1` (this file is committed with each task).

@@ -1,9 +1,10 @@
 """The run directory and its commands. A run directory (private) holds `packets.jsonl`, `prepare.json`,
-`verdicts/<judge key>.jsonl`, `consensus.jsonl`, `queue.json`, `owner-queue.html`, `decisions/*.json`,
+`verdicts/<judge key>.jsonl`, `consensus.jsonl`, `queue.json`, `owner-queue.html`, `decisions/decisions-<n>-<hash>.json`,
 `fixes/packets.jsonl`, `fixes/verdicts/<judge key>.jsonl`, `ledger.jsonl`, `report.json` and the reviewed file. Every
 command is idempotent: a packet with a valid record of a judge is never sent to that judge again."""
 
 import hashlib
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -66,6 +67,7 @@ CONSENSUS = "consensus.jsonl"
 QUEUE = "queue.json"
 QUEUE_VERSIONS = "queues"
 DECISIONS_DIR = "decisions"
+STORED_DECISIONS = re.compile(r"^decisions-(\d{4,})-[0-9a-f]{12}\.json$")
 FIX_PACKETS = Path("fixes") / "packets.jsonl"
 LEDGER = "ledger.jsonl"
 REPORT = "report.json"
@@ -209,20 +211,33 @@ def queue_version(run_dir: Path, queue_sha256: str) -> ReviewQueue:
     return read_json(path, ReviewQueue)
 
 
-def merged_decisions(run_dir: Path, queue: ReviewQueue, selected) -> dict[str, OwnerDecision]:
-    """Every decisions file of the run, in name order, each checked against the queue version it was made on; only
-    items of the current queue count. A later file may decide an item that an earlier one skipped or left out; a
+def stored_decisions(run_dir: Path) -> list[Path]:
+    """The decisions files `decide` stored, in import order (`decisions-<sequence>-<hash12>.json`); any other file in
+    the directory is not the tool's and is not read."""
+    directory = Path(run_dir) / DECISIONS_DIR
+    if not directory.is_dir():
+        return []
+    found = [(int(match.group(1)), path) for path in directory.iterdir() if (match := STORED_DECISIONS.fullmatch(path.name))]
+    return [path for _, path in sorted(found)]
+
+
+def _merge(
+    run_dir: Path, queue: ReviewQueue, selected, files: Sequence[OwnerDecisionFile]
+) -> dict[str, OwnerDecision]:
+    """Decisions files in import order, each checked against the queue version it was made on; only items of the current
+    queue count. A `skip` never overrides an earlier decision, a later decision replaces an earlier `skip`, and a
     different choice for an item already decided is refused, so an item is never fixed twice."""
     merged: dict[str, OwnerDecision] = {}
     counts = _corrections_count(selected)
     current = {entry.item_id for entry in queue.entries}
-    directory = Path(run_dir) / DECISIONS_DIR
-    for path in sorted(directory.glob("*.json")) if directory.is_dir() else []:
-        file = read_json(path, OwnerDecisionFile)
+    for file in files:
         for decision in import_decisions(queue_version(run_dir, file.queue_sha256), file, counts):
             if decision.item_id not in current:
                 continue
             earlier = merged.get(decision.item_id)
+            if decision.choice == "skip":
+                merged.setdefault(decision.item_id, decision)
+                continue
             if earlier is not None and earlier.choice != "skip" and (earlier.choice, earlier.fix) != (decision.choice, decision.fix):
                 raise DecisionsRefused("two decisions files decide one item differently")
             if earlier is None or earlier.choice == "skip":
@@ -230,18 +245,34 @@ def merged_decisions(run_dir: Path, queue: ReviewQueue, selected) -> dict[str, O
     return merged
 
 
+def merged_decisions(run_dir: Path, queue: ReviewQueue, selected) -> dict[str, OwnerDecision]:
+    """Every decisions file `decide` stored, merged in import order (see `_merge`)."""
+    return _merge(run_dir, queue, selected, [read_json(path, OwnerDecisionFile) for path in stored_decisions(run_dir)])
+
+
 def store_decisions(run_dir: Path, decisions_path: Path, selected) -> Path:
+    """Validates a decisions file and stores it after the ones already imported. The merge with them is checked before
+    anything is written, so a refused file leaves the run directory as it was; a file already stored is not stored
+    twice."""
     raw = Path(decisions_path).read_bytes()
     try:
-        sha = OwnerDecisionFile.model_validate_json(raw).queue_sha256
+        file = OwnerDecisionFile.model_validate_json(raw)
     except ValueError:
         raise DecisionsRefused("the decisions file is not a valid OwnerDecisionFile") from None
-    import_decisions(queue_version(run_dir, sha), raw, _corrections_count(selected))
-    directory = Path(run_dir) / DECISIONS_DIR
-    source = Path(decisions_path).resolve()
-    if source.parent == directory.resolve():
-        return source
-    target = directory / f"decisions-{hashlib.sha256(raw).hexdigest()[:12]}.json"
+    import_decisions(queue_version(run_dir, file.queue_sha256), file, _corrections_count(selected))
+    digest = hashlib.sha256(raw).hexdigest()
+    stored = stored_decisions(run_dir)
+    earlier: list[OwnerDecisionFile] = []
+    for path in stored:
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() == digest:
+            return path
+        earlier.append(OwnerDecisionFile.model_validate_json(data))
+    queue_file = Path(run_dir) / QUEUE
+    if queue_file.exists():
+        _merge(run_dir, read_json(queue_file, ReviewQueue), selected, [*earlier, file])
+    sequence = int(STORED_DECISIONS.fullmatch(stored[-1].name).group(1)) + 1 if stored else 1
+    target = Path(run_dir) / DECISIONS_DIR / f"decisions-{sequence:04d}-{digest[:12]}.json"
     write_private_atomic(target, raw)
     return target
 
