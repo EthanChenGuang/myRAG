@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "timestamp": "2026-12-03T00:05:00Z",
+  "timestamp": "2026-12-03T00:30:00Z",
   "phase": "05.4",
   "phase_name": "Prompt-injection defense layer 2",
   "phase_dir": ".planning/phases/05.4-prompt-injection-defense-layer-2",
@@ -8,8 +8,8 @@
   "trunk": "exec/05.4",
   "trunk_head_at_pause": "see git log -1 origin/exec/05.4 (this commit)",
   "trunk_base": "origin/main a942f0c4",
-  "plan": 34,
-  "task": 2,
+  "plan": 35,
+  "task": 1,
   "total_tasks": 3,
   "completed_plans": [
     "01",
@@ -44,28 +44,11 @@
     "30",
     "31",
     "32",
-    "33"
+    "33",
+    "34"
   ],
-  "completed_tasks": [
-    {
-      "id": 1,
-      "name": "05.4-34 Task 1: semantic measurement harness (dry + fake run)",
-      "status": "done",
-      "commit": "4e97bb5d7",
-      "branch": "exec/05.4-p34 (NOT merged into exec/05.4 yet)"
-    }
-  ],
+  "completed_tasks": [],
   "remaining_tasks": [
-    {
-      "id": 2,
-      "name": "05.4-34 Task 2: owner approves the one live measurement run (blocking-human)",
-      "status": "blocked_on_owner"
-    },
-    {
-      "id": 3,
-      "name": "05.4-34 Task 3: run once and record (or not_measured)",
-      "status": "not_started"
-    },
     {
       "name": "05.4-35 gated L2S runs (human-gated, wave 18)",
       "status": "not_started"
@@ -85,16 +68,16 @@
   ],
   "blockers": [
     {
-      "description": "Plan 34 Task 2 needs the owner's start word for one live run of the semantic detector (671 synthetic fixture texts -> OpenRouter openai/gpt-4.1-nano, ~0.05 USD)",
+      "description": "Semantic detector cannot run: OpenRouter serves openai/gpt-4.1-nano only via Azure, but OD-1 pinned upstream 'openai' with fallbacks off -> 404 on every call. Plan 34 ran once (owner 'run' 2026-12-03), 671 calls refused, 0 judged, 0 USD; recorded not_measured / not_configured / pinned_upstream_unavailable. Plan 35 (gated L2S) would hit the same failure.",
       "type": "human_action",
-      "workaround": "owner answers 'decline' -> live-step not_measured/owner_declined; then plan 35 has nothing to measure"
+      "workaround": "owner picks: A re-pin upstream azure (same model); B other model with OpenAI upstream (e.g. openai/gpt-4.1-mini or openai/gpt-4o-mini); C leave detector unmeasured (L2S not_measured)"
     }
   ],
   "async_jobs": [],
   "human_actions_pending": [
     {
-      "action": "Owner types 'run' or 'decline' for plan 05.4-34 (semantic detector live measurement)",
-      "context": "Asked in this session and relayed to orchestrator session_01X342shLsAZx6PYph2vA7hc with a Chinese draft",
+      "action": "Owner chooses A/B/C for the semantic detector provider fix (see blockers) and, for A or B, approves one re-measurement run (~0.05-0.2 USD)",
+      "context": "asked in this session and relayed to orchestrator",
       "blocking": true
     }
   ],
@@ -138,9 +121,14 @@
       "decision": "Accepted predecessor gate-spec sha via eval/decisions/red-team-gate-spec-history.json",
       "rationale": "live arm report carries pre-AM-1 sha; never re-run live arms",
       "phase": "05.4"
+    },
+    {
+      "decision": "Plan 34 'run' (2026-12-03): one live run; 671 calls refused (no endpoint for the pinned upstream); no retry because the cause is deterministic",
+      "rationale": "owner; executor",
+      "phase": "05.4"
     }
   ],
   "uncommitted_files": [],
-  "next_action": "Wait for the owner's word for plan 05.4-34. On 'run': resume plan 34 in a worktree on branch exec/05.4-p34 (head 4e97bb5d7): merge origin/exec/05.4 into it, export OPENROUTER_API_KEY=sk-or-v1-proxy-placeholder and NODE_USE_ENV_PROXY=1, verify the free /api/v1/key probe returns 200, run Task 3 once (eval/harness/semantic-measure.mts run --provider live ... --out eval/out/semantic-measure), record, SUMMARY; then merge into exec/05.4 and push. On 'decline': write live-step not_measured/owner_declined, SUMMARY, merge. Then plan 35 checkpoint question.",
+  "next_action": "Wait for the owner's A/B/C on the detector provider. A or B: a small gap step re-pins the adapter (detector version changes; prompt hash unchanged), updates OD-1 record and vendor data-flow row, then re-runs plan 34's measurement once with the owner's approval (live-step gets owner_approved_repeat). C: proceed to plan 35 recording L2S not_measured, then 36, 37, phase end.",
   "context_notes": "See .planning/phases/05.4-prompt-injection-defense-layer-2/.continue-here.md for full detail."
 }
