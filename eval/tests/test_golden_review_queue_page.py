@@ -277,3 +277,192 @@ def test_the_html_element_names_the_interface_language(run):
     run_dir, _ = run
     page = _page(run_dir)
     assert re.search(r'<html lang="[a-z]{2,3}" data-queue="[0-9a-f]{64}">', page)
+
+
+# --- IN-08: the judges' output stays hidden on every item until the owner's first choice on it ----------------------
+
+VOID_TAGS = {"meta", "br", "hr", "img", "input", "link", "wbr"}
+JUDGE_KEYS = ("J-A", "J-B", "J-G")
+
+
+class Visibility(HTMLParser):
+    """Per item: the text a reader sees before any script runs, the text inside a hidden reveal region, the choice
+    buttons, and how many reveal and veil elements the item holds."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack: list[tuple[str, bool]] = []
+        self.items: list[dict] = []
+
+    def _hidden(self) -> bool:
+        return bool(self.stack) and self.stack[-1][1]
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "section" and "data-item" in attributes:
+            self.items.append({"id": attributes["data-item"], "visible": "", "veiled": "", "buttons": [], "reveal": 0, "veil": 0})
+        item = self.items[-1] if self.items else None
+        hidden = self._hidden() or ("data-reveal" in attributes and "hidden" in attributes)
+        if item is not None and "data-reveal" in attributes:
+            assert "hidden" in attributes, ("a reveal element is not hidden in the markup", tag, attributes)
+            item["reveal"] += 1
+        if item is not None and "data-veil" in attributes:
+            assert "hidden" not in attributes
+            item["veil"] += 1
+        if item is not None and tag == "button" and "data-choice" in attributes:
+            item["buttons"].append(attributes)
+        if tag not in VOID_TAGS:
+            self.stack.append((tag, hidden))
+
+    def handle_endtag(self, tag):
+        while self.stack:
+            if self.stack.pop()[0] == tag:
+                break
+
+    def handle_data(self, data):
+        if not self.items or not self.stack or self.stack[-1][0] in ("script", "style"):
+            return
+        self.items[-1]["veiled" if self._hidden() else "visible"] += data
+
+
+def _visibility(page: str) -> list[dict]:
+    parser = Visibility()
+    parser.feed(page)
+    return parser.items
+
+
+def test_no_judge_output_is_visible_on_any_item_before_a_choice_audit_items_included(run):
+    run_dir, _ = run
+    queue = ReviewQueue.model_validate_json((run_dir / "queue.json").read_bytes())
+    items = _visibility(_page(run_dir))
+    assert [item["id"] for item in items] == [entry.item_id for entry in queue.entries]
+    assert any(entry.audit is not None for entry in queue.entries), "the fixture queue holds no audit item"
+    for item in items:
+        for word in (*JUDGE_KEYS, "Judges", "Correction", "Candidates a judge named", *queue_page.CRITERIA):
+            assert word not in item["visible"], (item["id"], word)
+        for verdict in ("accept", "reject"):
+            assert not re.search(rf":\s*{verdict}\b", item["visible"]), (item["id"], verdict)
+        assert "Judges" in item["veiled"] and any(key in item["veiled"] for key in JUDGE_KEYS)
+        assert "evidence_supports" in item["veiled"] or "no_candidate_answers" in item["veiled"]
+        assert item["veil"] == 1 and "after your first choice" in item["visible"]
+        shown = [button for button in item["buttons"] if "hidden" not in button]
+        assert sorted(button["data-choice"] for button in shown) == ["accept", "drop", "skip"]
+        assert all("data-reveal" in button for button in item["buttons"] if button["data-choice"] == "fix")
+    fixes = [button for item in items for button in item["buttons"] if button["data-choice"] == "fix"]
+    assert fixes, "the fixture offers no correction"
+
+
+def test_the_csp_pins_the_hashes_of_the_page_script_and_style_as_written(run):
+    run_dir, _ = run
+    page = _page(run_dir)
+    script = re.search(r"<script>(.*)</script>", page, re.DOTALL).group(1)
+    style = re.search(r"<style>(.*)</style>", page, re.DOTALL).group(1)
+    policy = queue_page.content_security_policy()
+    assert f"script-src {queue_page._csp_hash(script)};" in policy
+    assert f"style-src {queue_page._csp_hash(style)};" in policy
+    assert queue_page._e(policy) in page
+    assert "[data-reveal]" in script and "[data-reveal][hidden]" in style
+
+
+DOM_HARNESS = r"""
+const spec = JSON.parse(process.argv[1]);
+const store = Object.assign({}, spec.store);
+const handlers = [];
+function element(attrs, extra) {
+  return Object.assign({
+    attrs: Object.assign({}, attrs),
+    hidden: Object.prototype.hasOwnProperty.call(attrs, "hidden"),
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null; },
+    setAttribute(name, value) { this.attrs[name] = String(value); },
+    hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attrs, name); },
+  }, extra || {});
+}
+const items = spec.items.map(function (item) {
+  const section = element({ "data-item": item.id }, { hidden: false });
+  const judges = element({ "data-reveal": "", hidden: "" });
+  const veil = element({ "data-veil": "" });
+  const buttons = item.buttons.map(function (attrs) {
+    const button = element(attrs);
+    button.closest = function (selector) { return selector === ".item" ? section : button; };
+    return button;
+  });
+  const reveals = [judges].concat(buttons.filter(function (button) { return button.hasAttribute("data-reveal"); }));
+  section.querySelectorAll = function (selector) {
+    if (selector === "[data-reveal]") return reveals;
+    if (selector === "[data-veil]") return [veil];
+    if (selector === "button[data-choice]") return buttons;
+    throw new Error("unexpected selector " + selector);
+  };
+  section.querySelector = function () { return { focus: function () {} }; };
+  section.buttons = buttons;
+  section.reveals = reveals;
+  section.veil = veil;
+  return section;
+});
+globalThis.localStorage = {
+  getItem: function (key) { return key in store ? store[key] : null; },
+  setItem: function (key, value) { store[key] = value; },
+};
+globalThis.navigator = {};
+globalThis.document = {
+  documentElement: { classList: { add: function () {} }, getAttribute: function () { return spec.queue; } },
+  querySelectorAll: function () { return items; },
+  getElementById: function () { return { textContent: "", hidden: true }; },
+  addEventListener: function (type, handler) { handlers.push(handler); },
+};
+function snapshot() {
+  return items.map(function (section) {
+    return {
+      revealed: section.reveals.every(function (node) { return node.hidden === false; }),
+      veiled: section.reveals.every(function (node) { return node.hidden === true; }),
+      veil_shown: section.veil.hidden === false,
+    };
+  });
+}
+new Function(spec.script)();
+const out = { before: snapshot(), after: [] };
+for (const click of spec.clicks) {
+  const button = items[click[0]].buttons.find(function (b) { return b.getAttribute("data-choice") === click[1]; });
+  handlers.forEach(function (handler) { handler({ target: button }); });
+  out.after.push(snapshot());
+}
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def _run_page_script(page: str, clicks: list[tuple[int, str]], store: dict[str, str] | None = None) -> dict:
+    script = re.search(r"<script>(.*)</script>", page, re.DOTALL).group(1)
+    queue = re.search(r'data-queue="([0-9a-f]{64})"', page).group(1)
+    items = [{"id": item["id"], "buttons": item["buttons"]} for item in _visibility(page)]
+    spec = {"script": script, "queue": queue, "items": items, "clicks": clicks, "store": store or {}}
+    done = subprocess.run(["node", "-e", DOM_HARNESS, json.dumps(spec)], capture_output=True, text=True, timeout=60, check=True)
+    return json.loads(done.stdout)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is needed to run the page's script")
+def test_a_choice_reveals_the_judges_of_that_item_only(run):
+    run_dir, _ = run
+    page = _page(run_dir)
+    queue = ReviewQueue.model_validate_json((run_dir / "queue.json").read_bytes())
+    audit = next(index for index, entry in enumerate(queue.entries) if entry.audit is not None)
+    plain = next(index for index, entry in enumerate(queue.entries) if entry.audit is None)
+    out = _run_page_script(page, [(audit, "accept"), (plain, "skip")])
+    assert all(item["veiled"] and item["veil_shown"] for item in out["before"])
+    first, second = out["after"]
+    assert first[audit]["revealed"] and not first[audit]["veil_shown"]
+    assert all(item["veiled"] for index, item in enumerate(first) if index != audit)
+    assert second[plain]["revealed"] and second[audit]["revealed"]
+    assert all(item["veiled"] for index, item in enumerate(second) if index not in (audit, plain))
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is needed to run the page's script")
+def test_a_choice_restored_from_local_storage_shows_the_judges_of_that_item(run):
+    run_dir, _ = run
+    page = _page(run_dir)
+    queue = ReviewQueue.model_validate_json((run_dir / "queue.json").read_bytes())
+    restored = queue.entries[-1].item_id
+    saved = {"state": {restored: {"choice": "drop", "fix": None, "decided_at": "2026-12-03T10:00:00.000Z"}}, "current": 0}
+    store = {f"golden-review:{queue.queue_sha256}": json.dumps(saved)}
+    out = _run_page_script(page, [], store)
+    assert [index for index, item in enumerate(out["before"]) if item["revealed"]] == [len(queue.entries) - 1]
+    assert all(item["veiled"] for item in out["before"][:-1])

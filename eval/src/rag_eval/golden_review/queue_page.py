@@ -4,7 +4,9 @@ The page holds its data inline and makes no network request: one meta Content-Se
 page's own script and style, by their SHA-256 (no network source, no other origin, no form action). Every item text is
 escaped. Each item shows the original question, expected answer and evidence passages (the quote marked), their machine
 translations side by side, each judge's criteria and reasons, the candidates a judge named, and the proposed corrections
-as choices. Every control is a button (accept, drop, skip, one button per correction, previous, next, export, copy);
+as choices. Everything the judges wrote (verdicts, criteria, reasons, named candidates, corrections and their buttons) is
+hidden on every item until the owner's first choice on that item, so no item, an audit item included, can be recognised
+by its verdicts before the owner has judged it; a choice restored from local storage shows them. Every control is a button (accept, drop, skip, one button per correction, previous, next, export, copy);
 there is no form field and nothing editable. Progress is kept in the browser's local storage under the queue hash. The
 export downloads `decisions-<first eight characters of the queue hash>.json` (ids, choices and times only), the same
 text the copy button puts on the clipboard; `decide` validates it against the queue. The export function is pure and
@@ -32,6 +34,7 @@ from rag_eval.golden_io import write_private_atomic
 
 PAGE_NAME = "owner-queue.html"
 PAGE_LANGUAGE = "en"  # the page's own labels and buttons; item texts and translations carry their own lang attribute
+VEIL_NOTE = "The judges' verdicts, reasons and corrections appear after your first choice on this item."
 CRITERIA = ("evidence_supports", "evidence_complete", "no_candidate_answers", "natural_question")
 Translations = Mapping[str, Mapping[str, Mapping[str, str]]]
 
@@ -62,6 +65,7 @@ button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
 .status{margin:.25rem 0}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.5rem}
 .js .item[hidden]{display:none}
+[data-reveal][hidden],[data-veil][hidden]{display:none}
 @media (min-width:64rem){main{max-width:76rem}.pair{grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))}}
 """.strip()
 
@@ -106,6 +110,9 @@ function exportDecisions(queueSha, order, state) {
     items.forEach(function (el, index) {
       el.hidden = index !== current;
       const entry = state[el.getAttribute("data-item")];
+      const revealed = !!entry && ["accept", "drop", "skip", "fix"].includes(entry.choice);
+      el.querySelectorAll("[data-reveal]").forEach(function (node) { node.hidden = !revealed; });
+      el.querySelectorAll("[data-veil]").forEach(function (node) { node.hidden = revealed; });
       el.querySelectorAll("button[data-choice]").forEach(function (button) {
         let pressed = !!entry && entry.choice === button.getAttribute("data-choice");
         if (pressed && entry.choice === "fix") {
@@ -242,8 +249,10 @@ def _passage(passage: PacketPassage, item_id: str, translations: Translations, l
     return out
 
 
-def _choice_button(choice: str, label: str, **data: str) -> str:
+def _choice_button(choice: str, label: str, *, reveal: bool = False, **data: str) -> str:
     extra = "".join(f' data-{name}="{_e(value)}"' for name, value in data.items())
+    if reveal:
+        extra += " data-reveal hidden"
     return f'<button type="button" data-action="{_e(choice)}" data-choice="{_e(choice)}"{extra} aria-pressed="false">{_e(label)}</button>'
 
 
@@ -273,7 +282,7 @@ def _judges(packet: ReviewPacket, records: Mapping[str, JudgeRecord | None], tra
             parts.append(f"<p>Correction {_e(key)} {index + 1}: {_e(correction.kind)} {_e(target)}</p>")
             parts.append(_texts("correction", _e(text), f"{key}.fix{index}", packet.item_id, translations, packet.language))
             fixes.append(
-                _choice_button("fix", f"Fix with {key} correction {index + 1} ({correction.kind})", judge=key, index=str(index))
+                _choice_button("fix", f"Fix with {key} correction {index + 1} ({correction.kind})", reveal=True, judge=key, index=str(index))
             )
     candidates = {passage.label: passage for passage in packet.candidates}
     shown = [candidates[label] for label in named if label in candidates]
@@ -299,7 +308,8 @@ def _item(
         parts.append("<h3>Evidence</h3>")
         parts.extend(_passage(passage, item_id, translations, language) for passage in packet.evidence)
     judges, fixes = _judges(packet, records, translations)
-    parts.append(judges)
+    parts.append(f'<p class="muted" data-veil>{_e(VEIL_NOTE)}</p>')
+    parts.append(f'<div class="judges" data-reveal hidden>{judges}</div>')
     parts.append('<div class="controls" role="group" aria-label="Decision">')
     parts.append(_choice_button("accept", "Accept"))
     parts.append(_choice_button("drop", "Drop"))
