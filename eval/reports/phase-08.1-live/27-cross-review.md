@@ -127,3 +127,7 @@ The rebuilt file equals the formal export byte for byte; it is the export in for
 XREV-V step 4 estimate: $0.46 (model call; e1; items=7407; certain; no site change; run=rebuild-vectors)
 
 Basis: the local count of `embed_pass.py --mode h1-formal --labels M10 --dry-count` on the rebuilt export against the restored H1 vectors: 7407 distinct texts of the formal export without an M10 vector, 2896992 cl100k tokens, times the research table unit price of `voyage-4-large` (0.12 US dollars per million tokens, read 2026-11-28, within seven days), 0.3476, plus 30 percent, rounded up to the cent; the count equals MEMORY step 10's. The command runs with `--estimate 0.46 --cap 1.50 --actual-so-far 0.00`; with step 5 (about 0.77 with its margin, paragraph 40) and the plan's candidates step (0.16) the label stays inside USD 1.50. Sent: public corpus chunk text only, to row E1.
+
+XREV-V step 4 actual: $0.36
+
+The actual is the provider usage reported on each of the 116 calls (7407 texts, 2959109 tokens) times the unit price, 0.3551 US dollars, inside the estimate and the cap. The 7407 new M10 vectors (sha256 of the uncompressed file `0ecdfc5cb4198cebae98af6c422489985bd71e243ea6eace8efd86a080213d3b`) are kept privately beside the restored H1 vectors; with them every chunk of the formal export and every one of the 266 answerable `dev` questions has an M10 vector. Each call is a line of `operations-08.1-27.md`. Label `XREV-V` actual lines so far: USD 0.36.
