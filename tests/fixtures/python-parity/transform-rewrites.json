@@ -3851,5 +3851,1867 @@
         }
       }
     }
+  ],
+  "groups": [
+    {
+      "name": "group-comparison-decompose-only",
+      "input": {
+        "query": "A 和 B 有什么区别？",
+        "fake": {
+          "overlay": [
+            {
+              "transform": "decompose",
+              "query": "A 和 B 有什么区别？",
+              "output": {
+                "questions": [
+                  "A 是什么？",
+                  "B 是什么？"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "ts_computed": {
+        "gate": {
+          "rewrite": true,
+          "transforms": [
+            "decompose"
+          ],
+          "reasons": [
+            "R3_COMPARISON"
+          ],
+          "lang": "zh",
+          "protected_tokens": [],
+          "skip_retrieval": false
+        },
+        "routed": [
+          "decompose"
+        ],
+        "limits": {
+          "variant_max_chars": 500,
+          "variant_max_ratio": 4,
+          "max_sub_questions": 4
+        },
+        "max_llm_variants": 2,
+        "max_translations": 2,
+        "budgets": {
+          "condense": 600,
+          "expand": 700,
+          "hyde": 900,
+          "decompose": 800,
+          "translate": 1000
+        },
+        "group_deadline": {
+          "query_budget_ms": 1200,
+          "cache_timeout_ms": 0,
+          "elapsed_before_ms": 0,
+          "group_deadline_ms": 900
+        },
+        "history_fallback": true,
+        "skipped_before": [
+          {
+            "transform": "translate",
+            "reason": "error"
+          }
+        ],
+        "standalone_inputs": {
+          "A 和 B 有什么区别？": {
+            "required_terms": []
+          }
+        }
+      },
+      "expected": {
+        "plan": {
+          "original": "A 和 B 有什么区别？",
+          "standalone": "A 和 B 有什么区别？",
+          "language": "zh",
+          "gate": {
+            "rewrite": true,
+            "transforms": [
+              "decompose"
+            ],
+            "reasons": [
+              "R3_COMPARISON"
+            ],
+            "lang": "zh",
+            "protected_tokens": [],
+            "skip_retrieval": false
+          },
+          "date_range": null,
+          "variants": [
+            {
+              "text": "A 和 B 有什么区别？",
+              "language": "zh",
+              "kind": "original",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "A 是什么？",
+              "language": "zh",
+              "kind": "sub_question",
+              "sub_question_index": 0,
+              "protected_ok": true
+            },
+            {
+              "text": "B 是什么？",
+              "language": "zh",
+              "kind": "sub_question",
+              "sub_question_index": 1,
+              "protected_ok": true
+            }
+          ],
+          "sub_questions": [
+            "A 是什么？",
+            "B 是什么？"
+          ],
+          "skipped": [
+            {
+              "transform": "translate",
+              "reason": "error"
+            }
+          ],
+          "framework": "llamaindex",
+          "completeness": {
+            "required_count": 0,
+            "missing_count": 0,
+            "action": "ok"
+          }
+        },
+        "stages": [
+          {
+            "name": "decompose",
+            "status": "ok",
+            "reason": null
+          }
+        ],
+        "llm_calls": [
+          "decompose|A 和 B 有什么区别？"
+        ]
+      }
+    },
+    {
+      "name": "group-short-keyword-expand-and-hyde",
+      "input": {
+        "query": "gateway logs",
+        "fake": {
+          "overlay": [
+            {
+              "transform": "expand",
+              "query": "gateway logs",
+              "output": {
+                "queries": [
+                  "gateway log files",
+                  "gateway logs",
+                  "gateway log rotation"
+                ]
+              }
+            },
+            {
+              "transform": "hyde",
+              "query": "gateway logs",
+              "output": {
+                "passage": "The gateway writes its logs to a rotating file."
+              }
+            }
+          ]
+        },
+        "env": {
+          "RAG_QUERY_HYDE": "true"
+        }
+      },
+      "ts_computed": {
+        "gate": {
+          "rewrite": true,
+          "transforms": [
+            "expand"
+          ],
+          "reasons": [
+            "R0_TOO_SHORT",
+            "R9_KEYWORDS"
+          ],
+          "lang": "en",
+          "protected_tokens": [],
+          "skip_retrieval": false
+        },
+        "routed": [
+          "expand",
+          "hyde"
+        ],
+        "limits": {
+          "variant_max_chars": 500,
+          "variant_max_ratio": 4,
+          "max_sub_questions": 4
+        },
+        "max_llm_variants": 2,
+        "max_translations": 2,
+        "budgets": {
+          "condense": 600,
+          "expand": 700,
+          "hyde": 900,
+          "decompose": 800,
+          "translate": 1000
+        },
+        "group_deadline": {
+          "query_budget_ms": 1200,
+          "cache_timeout_ms": 0,
+          "elapsed_before_ms": 0,
+          "group_deadline_ms": 900
+        },
+        "history_fallback": true,
+        "skipped_before": [
+          {
+            "transform": "translate",
+            "reason": "error"
+          }
+        ],
+        "standalone_inputs": {
+          "gateway logs": {
+            "required_terms": []
+          }
+        }
+      },
+      "expected": {
+        "plan": {
+          "original": "gateway logs",
+          "standalone": "gateway logs",
+          "language": "en",
+          "gate": {
+            "rewrite": true,
+            "transforms": [
+              "expand"
+            ],
+            "reasons": [
+              "R0_TOO_SHORT",
+              "R9_KEYWORDS"
+            ],
+            "lang": "en",
+            "protected_tokens": [],
+            "skip_retrieval": false
+          },
+          "date_range": null,
+          "variants": [
+            {
+              "text": "gateway logs",
+              "language": "en",
+              "kind": "original",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "gateway log files",
+              "language": "en",
+              "kind": "expanded",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "The gateway writes its logs to a rotating file.",
+              "language": "en",
+              "kind": "hyde",
+              "sub_question_index": null,
+              "protected_ok": true
+            }
+          ],
+          "sub_questions": [],
+          "skipped": [
+            {
+              "transform": "translate",
+              "reason": "error"
+            },
+            {
+              "transform": "expand",
+              "reason": "cap"
+            }
+          ],
+          "framework": "llamaindex"
+        },
+        "stages": [
+          {
+            "name": "expand",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "hyde",
+            "status": "ok",
+            "reason": null
+          }
+        ],
+        "llm_calls": [
+          "expand|gateway logs",
+          "hyde|gateway logs"
+        ]
+      }
+    },
+    {
+      "name": "group-follow-up-condensed-then-parallel",
+      "input": {
+        "query": "Compare it with the alpha module",
+        "fake": {
+          "overlay": [
+            {
+              "transform": "condense",
+              "query": "Compare it with the alpha module",
+              "output": {
+                "standalone": "Compare the sample gateway service with the alpha module",
+                "unchanged": false,
+                "language": null
+              }
+            },
+            {
+              "transform": "expand",
+              "query": "Compare the sample gateway service with the alpha module",
+              "output": {
+                "queries": [
+                  "gateway versus alpha module"
+                ]
+              }
+            },
+            {
+              "transform": "hyde",
+              "query": "Compare the sample gateway service with the alpha module",
+              "output": {
+                "passage": "The sample gateway service and the alpha module differ in routing."
+              }
+            },
+            {
+              "transform": "decompose",
+              "query": "Compare the sample gateway service with the alpha module",
+              "output": {
+                "questions": [
+                  "What is the sample gateway service?",
+                  "What is the alpha module?"
+                ]
+              }
+            }
+          ]
+        },
+        "history": [
+          {
+            "role": "user",
+            "content": "Tell me about the sample gateway service."
+          },
+          {
+            "role": "assistant",
+            "content": "The sample gateway service routes synthetic requests between modules."
+          }
+        ],
+        "env": {
+          "RAG_QUERY_HYDE": "true"
+        }
+      },
+      "ts_computed": {
+        "gate": {
+          "rewrite": true,
+          "transforms": [
+            "condense_history",
+            "decompose",
+            "expand"
+          ],
+          "reasons": [
+            "R1_PRONOUN",
+            "R3_COMPARISON",
+            "R9_KEYWORDS"
+          ],
+          "lang": "en",
+          "protected_tokens": [],
+          "skip_retrieval": false
+        },
+        "routed": [
+          "condense",
+          "expand",
+          "hyde",
+          "decompose"
+        ],
+        "limits": {
+          "variant_max_chars": 500,
+          "variant_max_ratio": 4,
+          "max_sub_questions": 4
+        },
+        "max_llm_variants": 2,
+        "max_translations": 2,
+        "budgets": {
+          "condense": 600,
+          "expand": 700,
+          "hyde": 900,
+          "decompose": 800,
+          "translate": 1000
+        },
+        "group_deadline": {
+          "query_budget_ms": 1200,
+          "cache_timeout_ms": 0,
+          "elapsed_before_ms": 0,
+          "group_deadline_ms": 900
+        },
+        "history_fallback": true,
+        "skipped_before": [
+          {
+            "transform": "translate",
+            "reason": "error"
+          }
+        ],
+        "standalone_inputs": {
+          "Compare the sample gateway service with the alpha module": {
+            "required_terms": []
+          }
+        }
+      },
+      "expected": {
+        "plan": {
+          "original": "Compare it with the alpha module",
+          "standalone": "Compare the sample gateway service with the alpha module",
+          "language": "en",
+          "gate": {
+            "rewrite": true,
+            "transforms": [
+              "condense_history",
+              "decompose",
+              "expand"
+            ],
+            "reasons": [
+              "R1_PRONOUN",
+              "R3_COMPARISON",
+              "R9_KEYWORDS"
+            ],
+            "lang": "en",
+            "protected_tokens": [],
+            "skip_retrieval": false
+          },
+          "date_range": null,
+          "variants": [
+            {
+              "text": "Compare it with the alpha module",
+              "language": "en",
+              "kind": "original",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "Compare the sample gateway service with the alpha module",
+              "language": "en",
+              "kind": "condensed",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "The sample gateway service and the alpha module differ in routing.",
+              "language": "en",
+              "kind": "hyde",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "What is the sample gateway service?",
+              "language": "en",
+              "kind": "sub_question",
+              "sub_question_index": 0,
+              "protected_ok": true
+            },
+            {
+              "text": "What is the alpha module?",
+              "language": "en",
+              "kind": "sub_question",
+              "sub_question_index": 1,
+              "protected_ok": true
+            }
+          ],
+          "sub_questions": [
+            "What is the sample gateway service?",
+            "What is the alpha module?"
+          ],
+          "skipped": [
+            {
+              "transform": "translate",
+              "reason": "error"
+            },
+            {
+              "transform": "expand",
+              "reason": "cap"
+            }
+          ],
+          "framework": "llamaindex",
+          "completeness": {
+            "required_count": 0,
+            "missing_count": 0,
+            "action": "ok"
+          }
+        },
+        "stages": [
+          {
+            "name": "condense",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "hyde",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "decompose",
+            "status": "ok",
+            "reason": null
+          }
+        ],
+        "llm_calls": [
+          "condense|Compare it with the alpha module",
+          "decompose|Compare the sample gateway service with the alpha module",
+          "hyde|Compare the sample gateway service with the alpha module"
+        ]
+      }
+    },
+    {
+      "name": "group-delays-expand-slowest",
+      "input": {
+        "query": "Compare it with the alpha module",
+        "fake": {
+          "overlay": [
+            {
+              "transform": "condense",
+              "query": "Compare it with the alpha module",
+              "output": {
+                "standalone": "Compare it with the alpha module",
+                "unchanged": true,
+                "language": null
+              }
+            },
+            {
+              "transform": "expand",
+              "query": "Compare it with the alpha module",
+              "delay_ms": 300,
+              "output": {
+                "queries": [
+                  "alpha module comparison"
+                ]
+              }
+            },
+            {
+              "transform": "hyde",
+              "query": "Compare it with the alpha module",
+              "delay_ms": 150,
+              "output": {
+                "passage": "The alpha module is compared with the gateway."
+              }
+            },
+            {
+              "transform": "decompose",
+              "query": "Compare it with the alpha module",
+              "delay_ms": 10,
+              "output": {
+                "questions": [
+                  "What is it?",
+                  "What is the alpha module?"
+                ]
+              }
+            }
+          ]
+        },
+        "history": [
+          {
+            "role": "user",
+            "content": "Tell me about the sample gateway service."
+          },
+          {
+            "role": "assistant",
+            "content": "The sample gateway service routes synthetic requests between modules."
+          }
+        ],
+        "env": {
+          "RAG_QUERY_HYDE": "true"
+        }
+      },
+      "ts_computed": {
+        "gate": {
+          "rewrite": true,
+          "transforms": [
+            "condense_history",
+            "decompose",
+            "expand"
+          ],
+          "reasons": [
+            "R1_PRONOUN",
+            "R3_COMPARISON",
+            "R9_KEYWORDS"
+          ],
+          "lang": "en",
+          "protected_tokens": [],
+          "skip_retrieval": false
+        },
+        "routed": [
+          "condense",
+          "expand",
+          "hyde",
+          "decompose"
+        ],
+        "limits": {
+          "variant_max_chars": 500,
+          "variant_max_ratio": 4,
+          "max_sub_questions": 4
+        },
+        "max_llm_variants": 2,
+        "max_translations": 2,
+        "budgets": {
+          "condense": 600,
+          "expand": 700,
+          "hyde": 900,
+          "decompose": 800,
+          "translate": 1000
+        },
+        "group_deadline": {
+          "query_budget_ms": 1200,
+          "cache_timeout_ms": 0,
+          "elapsed_before_ms": 0,
+          "group_deadline_ms": 900
+        },
+        "history_fallback": true,
+        "skipped_before": [
+          {
+            "transform": "translate",
+            "reason": "error"
+          }
+        ],
+        "standalone_inputs": {
+          "Compare it with the alpha module": {
+            "required_terms": []
+          }
+        }
+      },
+      "expected": {
+        "plan": {
+          "original": "Compare it with the alpha module",
+          "standalone": "Compare it with the alpha module",
+          "language": "en",
+          "gate": {
+            "rewrite": true,
+            "transforms": [
+              "condense_history",
+              "decompose",
+              "expand"
+            ],
+            "reasons": [
+              "R1_PRONOUN",
+              "R3_COMPARISON",
+              "R9_KEYWORDS"
+            ],
+            "lang": "en",
+            "protected_tokens": [],
+            "skip_retrieval": false
+          },
+          "date_range": null,
+          "variants": [
+            {
+              "text": "Compare it with the alpha module",
+              "language": "en",
+              "kind": "original",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "alpha module comparison",
+              "language": "en",
+              "kind": "expanded",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "The alpha module is compared with the gateway.",
+              "language": "en",
+              "kind": "hyde",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "What is it?",
+              "language": "en",
+              "kind": "sub_question",
+              "sub_question_index": 0,
+              "protected_ok": true
+            },
+            {
+              "text": "What is the alpha module?",
+              "language": "en",
+              "kind": "sub_question",
+              "sub_question_index": 1,
+              "protected_ok": true
+            }
+          ],
+          "sub_questions": [
+            "What is it?",
+            "What is the alpha module?"
+          ],
+          "skipped": [
+            {
+              "transform": "translate",
+              "reason": "error"
+            }
+          ],
+          "framework": "llamaindex",
+          "completeness": {
+            "required_count": 0,
+            "missing_count": 0,
+            "action": "ok"
+          }
+        },
+        "stages": [
+          {
+            "name": "condense",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "decompose",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "hyde",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "expand",
+            "status": "ok",
+            "reason": null
+          }
+        ],
+        "llm_calls": [
+          "condense|Compare it with the alpha module",
+          "decompose|Compare it with the alpha module",
+          "expand|Compare it with the alpha module",
+          "hyde|Compare it with the alpha module"
+        ]
+      }
+    },
+    {
+      "name": "group-delays-reversed-decompose-slowest",
+      "input": {
+        "query": "Compare it with the alpha module",
+        "fake": {
+          "overlay": [
+            {
+              "transform": "condense",
+              "query": "Compare it with the alpha module",
+              "output": {
+                "standalone": "Compare it with the alpha module",
+                "unchanged": true,
+                "language": null
+              }
+            },
+            {
+              "transform": "expand",
+              "query": "Compare it with the alpha module",
+              "delay_ms": 10,
+              "output": {
+                "queries": [
+                  "alpha module comparison"
+                ]
+              }
+            },
+            {
+              "transform": "hyde",
+              "query": "Compare it with the alpha module",
+              "delay_ms": 150,
+              "output": {
+                "passage": "The alpha module is compared with the gateway."
+              }
+            },
+            {
+              "transform": "decompose",
+              "query": "Compare it with the alpha module",
+              "delay_ms": 300,
+              "output": {
+                "questions": [
+                  "What is it?",
+                  "What is the alpha module?"
+                ]
+              }
+            }
+          ]
+        },
+        "history": [
+          {
+            "role": "user",
+            "content": "Tell me about the sample gateway service."
+          },
+          {
+            "role": "assistant",
+            "content": "The sample gateway service routes synthetic requests between modules."
+          }
+        ],
+        "env": {
+          "RAG_QUERY_HYDE": "true"
+        }
+      },
+      "ts_computed": {
+        "gate": {
+          "rewrite": true,
+          "transforms": [
+            "condense_history",
+            "decompose",
+            "expand"
+          ],
+          "reasons": [
+            "R1_PRONOUN",
+            "R3_COMPARISON",
+            "R9_KEYWORDS"
+          ],
+          "lang": "en",
+          "protected_tokens": [],
+          "skip_retrieval": false
+        },
+        "routed": [
+          "condense",
+          "expand",
+          "hyde",
+          "decompose"
+        ],
+        "limits": {
+          "variant_max_chars": 500,
+          "variant_max_ratio": 4,
+          "max_sub_questions": 4
+        },
+        "max_llm_variants": 2,
+        "max_translations": 2,
+        "budgets": {
+          "condense": 600,
+          "expand": 700,
+          "hyde": 900,
+          "decompose": 800,
+          "translate": 1000
+        },
+        "group_deadline": {
+          "query_budget_ms": 1200,
+          "cache_timeout_ms": 0,
+          "elapsed_before_ms": 0,
+          "group_deadline_ms": 900
+        },
+        "history_fallback": true,
+        "skipped_before": [
+          {
+            "transform": "translate",
+            "reason": "error"
+          }
+        ],
+        "standalone_inputs": {
+          "Compare it with the alpha module": {
+            "required_terms": []
+          }
+        }
+      },
+      "expected": {
+        "plan": {
+          "original": "Compare it with the alpha module",
+          "standalone": "Compare it with the alpha module",
+          "language": "en",
+          "gate": {
+            "rewrite": true,
+            "transforms": [
+              "condense_history",
+              "decompose",
+              "expand"
+            ],
+            "reasons": [
+              "R1_PRONOUN",
+              "R3_COMPARISON",
+              "R9_KEYWORDS"
+            ],
+            "lang": "en",
+            "protected_tokens": [],
+            "skip_retrieval": false
+          },
+          "date_range": null,
+          "variants": [
+            {
+              "text": "Compare it with the alpha module",
+              "language": "en",
+              "kind": "original",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "alpha module comparison",
+              "language": "en",
+              "kind": "expanded",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "The alpha module is compared with the gateway.",
+              "language": "en",
+              "kind": "hyde",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "What is it?",
+              "language": "en",
+              "kind": "sub_question",
+              "sub_question_index": 0,
+              "protected_ok": true
+            },
+            {
+              "text": "What is the alpha module?",
+              "language": "en",
+              "kind": "sub_question",
+              "sub_question_index": 1,
+              "protected_ok": true
+            }
+          ],
+          "sub_questions": [
+            "What is it?",
+            "What is the alpha module?"
+          ],
+          "skipped": [
+            {
+              "transform": "translate",
+              "reason": "error"
+            }
+          ],
+          "framework": "llamaindex",
+          "completeness": {
+            "required_count": 0,
+            "missing_count": 0,
+            "action": "ok"
+          }
+        },
+        "stages": [
+          {
+            "name": "condense",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "expand",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "hyde",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "decompose",
+            "status": "ok",
+            "reason": null
+          }
+        ],
+        "llm_calls": [
+          "condense|Compare it with the alpha module",
+          "decompose|Compare it with the alpha module",
+          "expand|Compare it with the alpha module",
+          "hyde|Compare it with the alpha module"
+        ]
+      }
+    },
+    {
+      "name": "group-deadline-cuts-three-slow-transforms",
+      "input": {
+        "query": "Compare it with the alpha module",
+        "fake": {
+          "overlay": [
+            {
+              "transform": "condense",
+              "query": "Compare it with the alpha module",
+              "output": {
+                "standalone": "Compare it with the alpha module",
+                "unchanged": true,
+                "language": null
+              },
+              "delay_ms": 550
+            },
+            {
+              "transform": "expand",
+              "query": "Compare it with the alpha module",
+              "delay_ms": 5000,
+              "output": {
+                "queries": [
+                  "synthetic expansion"
+                ]
+              }
+            },
+            {
+              "transform": "hyde",
+              "query": "Compare it with the alpha module",
+              "delay_ms": 5000,
+              "output": {
+                "passage": "A synthetic passage."
+              }
+            },
+            {
+              "transform": "decompose",
+              "query": "Compare it with the alpha module",
+              "delay_ms": 5000,
+              "output": {
+                "questions": [
+                  "synthetic part one",
+                  "synthetic part two"
+                ]
+              }
+            }
+          ]
+        },
+        "history": [
+          {
+            "role": "user",
+            "content": "Tell me about the sample gateway service."
+          },
+          {
+            "role": "assistant",
+            "content": "The sample gateway service routes synthetic requests between modules."
+          }
+        ],
+        "env": {
+          "RAG_QUERY_HYDE": "true"
+        }
+      },
+      "ts_computed": {
+        "gate": {
+          "rewrite": true,
+          "transforms": [
+            "condense_history",
+            "decompose",
+            "expand"
+          ],
+          "reasons": [
+            "R1_PRONOUN",
+            "R3_COMPARISON",
+            "R9_KEYWORDS"
+          ],
+          "lang": "en",
+          "protected_tokens": [],
+          "skip_retrieval": false
+        },
+        "routed": [
+          "condense",
+          "expand",
+          "hyde",
+          "decompose"
+        ],
+        "limits": {
+          "variant_max_chars": 500,
+          "variant_max_ratio": 4,
+          "max_sub_questions": 4
+        },
+        "max_llm_variants": 2,
+        "max_translations": 2,
+        "budgets": {
+          "condense": 600,
+          "expand": 700,
+          "hyde": 900,
+          "decompose": 800,
+          "translate": 1000
+        },
+        "group_deadline": {
+          "query_budget_ms": 1200,
+          "cache_timeout_ms": 0,
+          "elapsed_before_ms": 0,
+          "group_deadline_ms": 900
+        },
+        "history_fallback": true,
+        "skipped_before": [
+          {
+            "transform": "translate",
+            "reason": "error"
+          }
+        ],
+        "standalone_inputs": {
+          "Compare it with the alpha module": {
+            "required_terms": []
+          }
+        }
+      },
+      "expected": {
+        "plan": {
+          "original": "Compare it with the alpha module",
+          "standalone": "Compare it with the alpha module",
+          "language": "en",
+          "gate": {
+            "rewrite": true,
+            "transforms": [
+              "condense_history",
+              "decompose",
+              "expand"
+            ],
+            "reasons": [
+              "R1_PRONOUN",
+              "R3_COMPARISON",
+              "R9_KEYWORDS"
+            ],
+            "lang": "en",
+            "protected_tokens": [],
+            "skip_retrieval": false
+          },
+          "date_range": null,
+          "variants": [
+            {
+              "text": "Compare it with the alpha module",
+              "language": "en",
+              "kind": "original",
+              "sub_question_index": null,
+              "protected_ok": true
+            }
+          ],
+          "sub_questions": [],
+          "skipped": [
+            {
+              "transform": "translate",
+              "reason": "error"
+            },
+            {
+              "transform": "expand",
+              "reason": "timeout"
+            },
+            {
+              "transform": "hyde",
+              "reason": "timeout"
+            },
+            {
+              "transform": "decompose",
+              "reason": "timeout"
+            }
+          ],
+          "framework": "llamaindex"
+        },
+        "stages": [
+          {
+            "name": "condense",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "expand",
+            "status": "skipped",
+            "reason": "timeout"
+          },
+          {
+            "name": "hyde",
+            "status": "skipped",
+            "reason": "timeout"
+          },
+          {
+            "name": "decompose",
+            "status": "skipped",
+            "reason": "timeout"
+          }
+        ],
+        "llm_calls": [
+          "condense|Compare it with the alpha module",
+          "decompose|Compare it with the alpha module",
+          "expand|Compare it with the alpha module",
+          "hyde|Compare it with the alpha module"
+        ]
+      }
+    },
+    {
+      "name": "group-expand-error-siblings-complete",
+      "input": {
+        "query": "Compare it with the alpha module",
+        "fake": {
+          "overlay": [
+            {
+              "transform": "condense",
+              "query": "Compare it with the alpha module",
+              "output": {
+                "standalone": "Compare it with the alpha module",
+                "unchanged": true,
+                "language": null
+              }
+            },
+            {
+              "transform": "expand",
+              "query": "Compare it with the alpha module",
+              "fail": "error"
+            },
+            {
+              "transform": "hyde",
+              "query": "Compare it with the alpha module",
+              "output": {
+                "passage": "The alpha module is compared with the gateway."
+              }
+            },
+            {
+              "transform": "decompose",
+              "query": "Compare it with the alpha module",
+              "output": {
+                "questions": [
+                  "What is it?",
+                  "What is the alpha module?"
+                ]
+              }
+            }
+          ]
+        },
+        "history": [
+          {
+            "role": "user",
+            "content": "Tell me about the sample gateway service."
+          },
+          {
+            "role": "assistant",
+            "content": "The sample gateway service routes synthetic requests between modules."
+          }
+        ],
+        "env": {
+          "RAG_QUERY_HYDE": "true"
+        }
+      },
+      "ts_computed": {
+        "gate": {
+          "rewrite": true,
+          "transforms": [
+            "condense_history",
+            "decompose",
+            "expand"
+          ],
+          "reasons": [
+            "R1_PRONOUN",
+            "R3_COMPARISON",
+            "R9_KEYWORDS"
+          ],
+          "lang": "en",
+          "protected_tokens": [],
+          "skip_retrieval": false
+        },
+        "routed": [
+          "condense",
+          "expand",
+          "hyde",
+          "decompose"
+        ],
+        "limits": {
+          "variant_max_chars": 500,
+          "variant_max_ratio": 4,
+          "max_sub_questions": 4
+        },
+        "max_llm_variants": 2,
+        "max_translations": 2,
+        "budgets": {
+          "condense": 600,
+          "expand": 700,
+          "hyde": 900,
+          "decompose": 800,
+          "translate": 1000
+        },
+        "group_deadline": {
+          "query_budget_ms": 1200,
+          "cache_timeout_ms": 0,
+          "elapsed_before_ms": 0,
+          "group_deadline_ms": 900
+        },
+        "history_fallback": true,
+        "skipped_before": [
+          {
+            "transform": "translate",
+            "reason": "error"
+          }
+        ],
+        "standalone_inputs": {
+          "Compare it with the alpha module": {
+            "required_terms": []
+          }
+        }
+      },
+      "expected": {
+        "plan": {
+          "original": "Compare it with the alpha module",
+          "standalone": "Compare it with the alpha module",
+          "language": "en",
+          "gate": {
+            "rewrite": true,
+            "transforms": [
+              "condense_history",
+              "decompose",
+              "expand"
+            ],
+            "reasons": [
+              "R1_PRONOUN",
+              "R3_COMPARISON",
+              "R9_KEYWORDS"
+            ],
+            "lang": "en",
+            "protected_tokens": [],
+            "skip_retrieval": false
+          },
+          "date_range": null,
+          "variants": [
+            {
+              "text": "Compare it with the alpha module",
+              "language": "en",
+              "kind": "original",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "The alpha module is compared with the gateway.",
+              "language": "en",
+              "kind": "hyde",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "What is it?",
+              "language": "en",
+              "kind": "sub_question",
+              "sub_question_index": 0,
+              "protected_ok": true
+            },
+            {
+              "text": "What is the alpha module?",
+              "language": "en",
+              "kind": "sub_question",
+              "sub_question_index": 1,
+              "protected_ok": true
+            }
+          ],
+          "sub_questions": [
+            "What is it?",
+            "What is the alpha module?"
+          ],
+          "skipped": [
+            {
+              "transform": "translate",
+              "reason": "error"
+            },
+            {
+              "transform": "expand",
+              "reason": "error"
+            }
+          ],
+          "framework": "llamaindex",
+          "completeness": {
+            "required_count": 0,
+            "missing_count": 0,
+            "action": "ok"
+          }
+        },
+        "stages": [
+          {
+            "name": "condense",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "expand",
+            "status": "skipped",
+            "reason": "failed"
+          },
+          {
+            "name": "hyde",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "decompose",
+            "status": "ok",
+            "reason": null
+          }
+        ],
+        "llm_calls": [
+          "condense|Compare it with the alpha module",
+          "decompose|Compare it with the alpha module",
+          "expand|Compare it with the alpha module",
+          "hyde|Compare it with the alpha module"
+        ]
+      }
+    },
+    {
+      "name": "group-hyde-timeout-siblings-complete",
+      "input": {
+        "query": "Compare it with the alpha module",
+        "fake": {
+          "overlay": [
+            {
+              "transform": "condense",
+              "query": "Compare it with the alpha module",
+              "output": {
+                "standalone": "Compare it with the alpha module",
+                "unchanged": true,
+                "language": null
+              }
+            },
+            {
+              "transform": "expand",
+              "query": "Compare it with the alpha module",
+              "output": {
+                "queries": [
+                  "alpha module comparison"
+                ]
+              }
+            },
+            {
+              "transform": "hyde",
+              "query": "Compare it with the alpha module",
+              "delay_ms": 5000,
+              "output": {
+                "passage": "late"
+              }
+            },
+            {
+              "transform": "decompose",
+              "query": "Compare it with the alpha module",
+              "output": {
+                "questions": [
+                  "What is it?",
+                  "What is the alpha module?"
+                ]
+              }
+            }
+          ]
+        },
+        "history": [
+          {
+            "role": "user",
+            "content": "Tell me about the sample gateway service."
+          },
+          {
+            "role": "assistant",
+            "content": "The sample gateway service routes synthetic requests between modules."
+          }
+        ],
+        "env": {
+          "RAG_QUERY_HYDE": "true"
+        }
+      },
+      "ts_computed": {
+        "gate": {
+          "rewrite": true,
+          "transforms": [
+            "condense_history",
+            "decompose",
+            "expand"
+          ],
+          "reasons": [
+            "R1_PRONOUN",
+            "R3_COMPARISON",
+            "R9_KEYWORDS"
+          ],
+          "lang": "en",
+          "protected_tokens": [],
+          "skip_retrieval": false
+        },
+        "routed": [
+          "condense",
+          "expand",
+          "hyde",
+          "decompose"
+        ],
+        "limits": {
+          "variant_max_chars": 500,
+          "variant_max_ratio": 4,
+          "max_sub_questions": 4
+        },
+        "max_llm_variants": 2,
+        "max_translations": 2,
+        "budgets": {
+          "condense": 600,
+          "expand": 700,
+          "hyde": 900,
+          "decompose": 800,
+          "translate": 1000
+        },
+        "group_deadline": {
+          "query_budget_ms": 1200,
+          "cache_timeout_ms": 0,
+          "elapsed_before_ms": 0,
+          "group_deadline_ms": 900
+        },
+        "history_fallback": true,
+        "skipped_before": [
+          {
+            "transform": "translate",
+            "reason": "error"
+          }
+        ],
+        "standalone_inputs": {
+          "Compare it with the alpha module": {
+            "required_terms": []
+          }
+        }
+      },
+      "expected": {
+        "plan": {
+          "original": "Compare it with the alpha module",
+          "standalone": "Compare it with the alpha module",
+          "language": "en",
+          "gate": {
+            "rewrite": true,
+            "transforms": [
+              "condense_history",
+              "decompose",
+              "expand"
+            ],
+            "reasons": [
+              "R1_PRONOUN",
+              "R3_COMPARISON",
+              "R9_KEYWORDS"
+            ],
+            "lang": "en",
+            "protected_tokens": [],
+            "skip_retrieval": false
+          },
+          "date_range": null,
+          "variants": [
+            {
+              "text": "Compare it with the alpha module",
+              "language": "en",
+              "kind": "original",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "alpha module comparison",
+              "language": "en",
+              "kind": "expanded",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "What is it?",
+              "language": "en",
+              "kind": "sub_question",
+              "sub_question_index": 0,
+              "protected_ok": true
+            },
+            {
+              "text": "What is the alpha module?",
+              "language": "en",
+              "kind": "sub_question",
+              "sub_question_index": 1,
+              "protected_ok": true
+            }
+          ],
+          "sub_questions": [
+            "What is it?",
+            "What is the alpha module?"
+          ],
+          "skipped": [
+            {
+              "transform": "translate",
+              "reason": "error"
+            },
+            {
+              "transform": "hyde",
+              "reason": "timeout"
+            }
+          ],
+          "framework": "llamaindex",
+          "completeness": {
+            "required_count": 0,
+            "missing_count": 0,
+            "action": "ok"
+          }
+        },
+        "stages": [
+          {
+            "name": "condense",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "expand",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "decompose",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "hyde",
+            "status": "skipped",
+            "reason": "timeout"
+          }
+        ],
+        "llm_calls": [
+          "condense|Compare it with the alpha module",
+          "decompose|Compare it with the alpha module",
+          "expand|Compare it with the alpha module",
+          "hyde|Compare it with the alpha module"
+        ]
+      }
+    },
+    {
+      "name": "group-condense-timeout-history-fallback",
+      "input": {
+        "query": "What changed in it?",
+        "fake": {
+          "overlay": [
+            {
+              "transform": "condense",
+              "query": "What changed in it?",
+              "delay_ms": 5000,
+              "output": {
+                "standalone": "x",
+                "unchanged": false,
+                "language": null
+              }
+            }
+          ]
+        },
+        "history": [
+          {
+            "role": "user",
+            "content": "Tell me about the sample gateway service."
+          },
+          {
+            "role": "assistant",
+            "content": "The sample gateway service routes synthetic requests between modules."
+          }
+        ]
+      },
+      "ts_computed": {
+        "gate": {
+          "rewrite": true,
+          "transforms": [
+            "condense_history"
+          ],
+          "reasons": [
+            "R1_PRONOUN"
+          ],
+          "lang": "en",
+          "protected_tokens": [],
+          "skip_retrieval": false
+        },
+        "routed": [
+          "condense"
+        ],
+        "limits": {
+          "variant_max_chars": 500,
+          "variant_max_ratio": 4,
+          "max_sub_questions": 4
+        },
+        "max_llm_variants": 2,
+        "max_translations": 2,
+        "budgets": {
+          "condense": 600,
+          "expand": 700,
+          "hyde": 900,
+          "decompose": 800,
+          "translate": 1000
+        },
+        "group_deadline": {
+          "query_budget_ms": 1200,
+          "cache_timeout_ms": 0,
+          "elapsed_before_ms": 0,
+          "group_deadline_ms": 900
+        },
+        "history_fallback": true,
+        "skipped_before": [
+          {
+            "transform": "translate",
+            "reason": "error"
+          }
+        ],
+        "standalone_inputs": {
+          "What changed in it?": {
+            "required_terms": []
+          }
+        }
+      },
+      "expected": {
+        "plan": {
+          "original": "What changed in it?",
+          "standalone": "What changed in it?",
+          "language": "en",
+          "gate": {
+            "rewrite": true,
+            "transforms": [
+              "condense_history"
+            ],
+            "reasons": [
+              "R1_PRONOUN"
+            ],
+            "lang": "en",
+            "protected_tokens": [],
+            "skip_retrieval": false
+          },
+          "date_range": null,
+          "variants": [
+            {
+              "text": "What changed in it?",
+              "language": "en",
+              "kind": "original",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "Tell me about the sample gateway service.\nWhat changed in it?",
+              "language": "en",
+              "kind": "history_fallback",
+              "sub_question_index": null,
+              "protected_ok": true
+            }
+          ],
+          "sub_questions": [],
+          "skipped": [
+            {
+              "transform": "translate",
+              "reason": "error"
+            },
+            {
+              "transform": "condense_history",
+              "reason": "timeout"
+            }
+          ],
+          "framework": "llamaindex"
+        },
+        "stages": [
+          {
+            "name": "condense",
+            "status": "skipped",
+            "reason": "timeout"
+          }
+        ],
+        "llm_calls": [
+          "condense|What changed in it?"
+        ]
+      }
+    },
+    {
+      "name": "group-variant-equal-to-original-and-duplicate-across-transforms",
+      "input": {
+        "query": "gateway logs",
+        "fake": {
+          "overlay": [
+            {
+              "transform": "expand",
+              "query": "gateway logs",
+              "output": {
+                "queries": [
+                  "Gateway Logs",
+                  "gateway log files"
+                ]
+              }
+            },
+            {
+              "transform": "hyde",
+              "query": "gateway logs",
+              "output": {
+                "passage": "gateway log files"
+              }
+            }
+          ]
+        },
+        "env": {
+          "RAG_QUERY_HYDE": "true"
+        }
+      },
+      "ts_computed": {
+        "gate": {
+          "rewrite": true,
+          "transforms": [
+            "expand"
+          ],
+          "reasons": [
+            "R0_TOO_SHORT",
+            "R9_KEYWORDS"
+          ],
+          "lang": "en",
+          "protected_tokens": [],
+          "skip_retrieval": false
+        },
+        "routed": [
+          "expand",
+          "hyde"
+        ],
+        "limits": {
+          "variant_max_chars": 500,
+          "variant_max_ratio": 4,
+          "max_sub_questions": 4
+        },
+        "max_llm_variants": 2,
+        "max_translations": 2,
+        "budgets": {
+          "condense": 600,
+          "expand": 700,
+          "hyde": 900,
+          "decompose": 800,
+          "translate": 1000
+        },
+        "group_deadline": {
+          "query_budget_ms": 1200,
+          "cache_timeout_ms": 0,
+          "elapsed_before_ms": 0,
+          "group_deadline_ms": 900
+        },
+        "history_fallback": true,
+        "skipped_before": [
+          {
+            "transform": "translate",
+            "reason": "error"
+          }
+        ],
+        "standalone_inputs": {
+          "gateway logs": {
+            "required_terms": []
+          }
+        }
+      },
+      "expected": {
+        "plan": {
+          "original": "gateway logs",
+          "standalone": "gateway logs",
+          "language": "en",
+          "gate": {
+            "rewrite": true,
+            "transforms": [
+              "expand"
+            ],
+            "reasons": [
+              "R0_TOO_SHORT",
+              "R9_KEYWORDS"
+            ],
+            "lang": "en",
+            "protected_tokens": [],
+            "skip_retrieval": false
+          },
+          "date_range": null,
+          "variants": [
+            {
+              "text": "gateway logs",
+              "language": "en",
+              "kind": "original",
+              "sub_question_index": null,
+              "protected_ok": true
+            },
+            {
+              "text": "gateway log files",
+              "language": "en",
+              "kind": "expanded",
+              "sub_question_index": null,
+              "protected_ok": true
+            }
+          ],
+          "sub_questions": [],
+          "skipped": [
+            {
+              "transform": "translate",
+              "reason": "error"
+            }
+          ],
+          "framework": "llamaindex"
+        },
+        "stages": [
+          {
+            "name": "expand",
+            "status": "ok",
+            "reason": null
+          },
+          {
+            "name": "hyde",
+            "status": "ok",
+            "reason": null
+          }
+        ],
+        "llm_calls": [
+          "expand|gateway logs",
+          "hyde|gateway logs"
+        ]
+      }
+    }
   ]
 }

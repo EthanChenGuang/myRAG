@@ -12,7 +12,12 @@ import { setRagDepsForTests } from '@/lib/rag/deps';
 import { QueryLlmError, type QueryLlm, type QueryLlmRequest } from '@/lib/rag/query/llm';
 import { renderTerminologyAddendum, type TerminologyGlossaryEntry } from '@/lib/rag/query/prompts/render';
 import type { Lang } from '@/lib/rag/query/rewrite-gate';
+import { loadRagConfig, PROFILE_STAGE_DEFAULTS, resetRagConfigForTests } from '@/lib/rag/config';
 import { collectRequiredTerms, type RequiredTerm } from '@/lib/rag/query/completeness';
+import { effectiveQueryParams } from '@/lib/rag/query/query-params';
+import { runQueryLayer } from '@/lib/rag/query/run-layer';
+import { mintScope } from '@/lib/rag/tenant/scope';
+import { createTraceCollector } from '@/lib/rag/trace/collector';
 import { getQueryTransformer, type CondenseResult } from '@/lib/rag/query/transformer';
 import type { HistoryTurn } from '@/lib/rag/types';
 import { uninstallDeps } from '../helpers/pipeline-fakes';
@@ -238,8 +243,14 @@ interface RewriteCase {
   expected: RewriteExpected | null;
 }
 
-const rewriteVectors = JSON.parse(fs.readFileSync(REWRITE_FILE, 'utf8')) as { description: string; cases: RewriteCase[] };
+const rewriteVectors = JSON.parse(fs.readFileSync(REWRITE_FILE, 'utf8')) as { description: string; cases: RewriteCase[]; groups: GroupCase[] };
 const rewriteRecorded: RewriteCase[] = [];
+const groupRecorded: GroupCase[] = [];
+
+afterAll(() => {
+  if (!RECORD) return;
+  fs.writeFileSync(REWRITE_FILE, `${JSON.stringify({ ...rewriteVectors, cases: rewriteRecorded, groups: groupRecorded }, null, 2)}\n`);
+});
 
 function limitsOf(limits: WireLimits | undefined) {
   return limits
@@ -346,11 +357,6 @@ describe('python parity: expand, hyde, decompose and translate (PYR-03, D-19)', 
     vi.restoreAllMocks();
   });
 
-  afterAll(() => {
-    if (!RECORD) return;
-    fs.writeFileSync(REWRITE_FILE, `${JSON.stringify({ ...rewriteVectors, cases: rewriteRecorded }, null, 2)}\n`);
-  });
-
   it('covers every transform with unique case names, a zh and an it input each', () => {
     const names = rewriteVectors.cases.map((testCase) => testCase.name);
     expect(new Set(names).size).toBe(names.length);
@@ -378,4 +384,108 @@ describe('python parity: expand, hyde, decompose and translate (PYR-03, D-19)', 
     expect(actual.ts_computed).toStrictEqual(testCase.ts_computed);
     expect(actual.expected).toStrictEqual(testCase.expected);
   });
+});
+
+// PYR-03, D-04: the transform group. Each case runs the TS `runQueryLayer` (chat profile, real timers, the shared fake query
+// LLM); `ts_computed` holds what TS hands Python (gate, routed transforms, budgets, params, inputs per standalone query) and
+// `expected` the plan, the transform stage statuses and the model calls.
+
+const GROUP_STAGES = ['condense', 'expand', 'hyde', 'decompose', 'translate'] as const;
+const groupScope = mintScope('single', null, null);
+
+interface GroupCaseInput {
+  query: string;
+  history?: HistoryTurn[];
+  env?: Record<string, string>;
+  fake: { overlay: FakeQueryLlmEntry[] };
+}
+
+interface GroupCase {
+  name: string;
+  input: GroupCaseInput;
+  ts_computed: Record<string, unknown> | null;
+  expected: Record<string, unknown> | null;
+}
+
+async function runGroup(input: GroupCaseInput): Promise<{ ts_computed: Record<string, unknown>; expected: Record<string, unknown> }> {
+  const fake = createFakeQueryLlm({ table: { version: 1, entries: input.fake.overlay } });
+  setRagDepsForTests({ queryLlm: () => fake });
+  resetRagConfigForTests();
+  const config = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'false', RAG_RERANKER: 'none', RAG_QUERY_LAYER: 'true', ...(input.env ?? {}) });
+  const collector = createTraceCollector({ profile: 'chat', tenantKey: 's:default' });
+  const signal = new AbortController().signal;
+  const out = await runQueryLayer({
+    input: { scope: groupScope, query: input.query, profile: 'chat', signal, ...(input.history ? { history: input.history } : {}) },
+    config,
+    profile: 'chat',
+    signal,
+    collector,
+    stageOverrides: undefined,
+  });
+  const plan = out.plan!;
+  const stages = collector.stages().filter((row) => (GROUP_STAGES as readonly string[]).includes(row.name));
+  const routed = GROUP_STAGES.filter(
+    (name) => stages.some((row) => row.name === name && row.status !== 'disabled') || (plan.skipped ?? []).some((entry) => entry.transform === name && entry.reason === 'cap'),
+  );
+  const params = effectiveQueryParams('chat');
+  const budgets = PROFILE_STAGE_DEFAULTS.chat;
+  const standaloneInputs: Record<string, unknown> = {};
+  if (config.queryAdditions.effective.completeness) {
+    const terms = collectRequiredTerms(plan.standalone, { protectedTokens: plan.gate.protected_tokens, reasons: plan.gate.reasons as never });
+    standaloneInputs[plan.standalone] = { required_terms: terms.map((term) => ({ cls: term.cls, surface: term.surface, forms: [...term.forms], verbatim: term.verbatim })) };
+  } else {
+    standaloneInputs[plan.standalone] = {};
+  }
+  const { language_detection: _detection, ...planOut } = plan as typeof plan & { language_detection?: unknown };
+  return {
+    ts_computed: {
+      gate: plan.gate,
+      routed,
+      limits: { variant_max_chars: params.variant_max_chars, variant_max_ratio: params.variant_max_ratio, max_sub_questions: params.max_sub_questions },
+      max_llm_variants: params.max_llm_variants,
+      max_translations: params.max_translations,
+      budgets: Object.fromEntries(GROUP_STAGES.map((name) => [name, budgets[name] ?? null])),
+      group_deadline: { query_budget_ms: params.query_budget_ms?.chat ?? 1200, cache_timeout_ms: 0, elapsed_before_ms: 0, group_deadline_ms: params.group_deadline_ms },
+      history_fallback: config.queryAdditions.effective.historyFallback,
+      // Translate skips TS records before the group (no KB shares, or translate off for the profile) when translate never ran.
+      skipped_before: (plan.skipped ?? []).filter((entry) => entry.transform === 'translate' && !stages.some((row) => row.name === 'translate')),
+      standalone_inputs: standaloneInputs,
+    },
+    expected: {
+      plan: planOut,
+      stages: stages.map((row) => ({ name: row.name, status: row.status, reason: row.reason ?? null })),
+      llm_calls: fake.calls.map((call) => `${call.transform}|${call.input}`).sort(),
+    },
+  };
+}
+
+describe('python parity: the transform group (PYR-03, D-04)', () => {
+  beforeEach(() => {
+    uninstallDeps();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    uninstallDeps();
+    resetRagConfigForTests();
+    vi.restoreAllMocks();
+  });
+
+  it('holds the group cases with unique names', () => {
+    const names = (rewriteVectors.groups ?? []).map((testCase) => testCase.name);
+    expect(names.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it.each((rewriteVectors.groups ?? []).map((testCase) => [testCase.name, testCase] as const))('%s', async (_name, testCase) => {
+    const actual = await runGroup(testCase.input);
+    if (RECORD) {
+      groupRecorded.push({ name: testCase.name, input: testCase.input, ts_computed: actual.ts_computed, expected: actual.expected });
+      return;
+    }
+    expect(testCase.expected, `${testCase.name} has no expected value; rerun with UPDATE_PARITY_VECTORS=1`).not.toBeNull();
+    expect(actual.ts_computed).toStrictEqual(testCase.ts_computed);
+    expect(actual.expected).toStrictEqual(testCase.expected);
+  }, 15000);
 });
