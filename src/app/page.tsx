@@ -12,6 +12,7 @@ import { useModel, AVAILABLE_MODELS } from '@/components/providers/model-provide
 import { useRouter } from 'next/navigation';
 import { Header } from '@/components/ui/header';
 import { isBlankAssistantMessage, isBlankContent } from '@/lib/chat/blank-message';
+import { createStreamCommitScheduler } from '@/lib/chat/stream-commit-scheduler';
 import { cn } from '@/lib/utils';
 import { Sidebar } from '@/components/ui/sidebar';
 import { useChatStore } from '@/lib/chat-store';
@@ -1923,6 +1924,7 @@ export default function Home() {
           }
         };
         const toolCallNameById = new Map<string, string>();
+        const textCommits = createStreamCommitScheduler(commitStreamingMessage);
 
         const updateStreamingText = (text: string) => {
           streamingContentRef.current = text;
@@ -1937,7 +1939,7 @@ export default function Home() {
           } else {
             streamingMessage.content = text;
           }
-          commitStreamingMessage();
+          textCommits.request();
         };
 
         const applyDocumentReferencesFromMetadata = (documents: any[]) => {
@@ -2366,6 +2368,7 @@ export default function Home() {
             break;
           }
         }
+        textCommits.flush();
 
         // After stream completes, manually trigger the onFinish logic
         // since we're not using the useChat hook's built-in streaming
