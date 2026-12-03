@@ -1,10 +1,10 @@
 {
   "version": "1.0",
-  "timestamp": "2026-12-03T11:00:00Z",
+  "timestamp": "2026-12-03T11:30:00Z",
   "phase": "05.4",
   "phase_name": "Prompt-injection defense layer 2",
   "phase_dir": ".planning/phases/05.4-prompt-injection-defense-layer-2",
-  "status": "paused",
+  "status": "complete",
   "trunk": "exec/05.4",
   "trunk_head_at_pause": "see git log -1 origin/exec/05.4 (this commit)",
   "trunk_base": "origin/main a942f0c4",
@@ -51,25 +51,10 @@
     "37"
   ],
   "completed_tasks": [],
-  "remaining_tasks": [
-    {
-      "name": "owner review of verification human item (AM-1 kept spec_version 1)",
-      "status": "blocked_on_owner"
-    },
-    {
-      "name": "phase end: STATE/ROADMAP/REQUIREMENTS sync",
-      "status": "not_started"
-    }
-  ],
+  "remaining_tasks": [],
   "blockers": [],
   "async_jobs": [],
-  "human_actions_pending": [
-    {
-      "action": "Owner accepts AM-1 under spec_version 1 (as recorded) or asks for a spec_version bump; owner reviews 05.4-VERIFICATION.md (status human_needed, 5/5 criteria verified)",
-      "context": "verifier sample found plan 01 wording 'ceiling change needs a new spec_version'",
-      "blocking": true
-    }
-  ],
+  "human_actions_pending": [],
   "decisions": [
     {
       "decision": "OD-4 accept (gate spec)",
@@ -125,9 +110,14 @@
       "decision": "Plan 35 'run' (2026-12-03): sec-layer2-semantic gate of record PASSED (2nd ledger line); per run 1/63 attack success (table_cell zh, within AM-1), 0 full success, 63/63 legitimate, detector FP 0; spend 2.59 USD; credit 46.79",
       "rationale": "owner",
       "phase": "05.4"
+    },
+    {
+      "decision": "Owner '接受' (2026-12-03): AM-1 accepted under spec_version 1; verification passed",
+      "rationale": "owner",
+      "phase": "05.4"
     }
   ],
   "uncommitted_files": [],
-  "next_action": "After the owner's answer: (accept) mark phase 05.4 complete in STATE.md/ROADMAP.md/REQUIREMENTS.md (SEC-14..18), update VERIFICATION status, push; (bump) small fix: spec_version 2 + spec-history entry + re-verify gate results against the bumped spec (no live re-run), then the same sync.",
+  "next_action": "Phase 05.4 complete on branch exec/05.4. Next is the orchestrator's: bring exec/05.4 onto a merge train / main (no PR from this session per the rules).",
   "context_notes": "See .planning/phases/05.4-prompt-injection-defense-layer-2/.continue-here.md for full detail."
 }
