@@ -1,8 +1,10 @@
 """PYR-03, D-04, D-19: the eval worker's transform wire (plan 08-15). Bodies and replies of `POST /v1/eval/query/condense` and
 `POST /v1/eval/query/group`, and the two runners behind them.
 
-The TS adapter (src/lib/rag/query/python-transformer.ts) keeps the TS `QueryTransformer` contract: condense is one call, and the
-four parallel transforms of one request share one group call, which runs them concurrently here (`asyncio.gather`). Each transform
+The TS adapter (src/lib/rag/query/python-transformer.ts) keeps the TS `QueryTransformer` contract: condense is one call, and each
+parallel transform is its own one-transform group call (stage-3 WR-03), so every transform settles and times out on its own as it does
+natively; the worker serves those calls concurrently. A group call may carry up to four transforms, run here concurrently
+(`asyncio.gather`). Each transform
 answers its own result or the error the TS transform would throw: a `QueryLlmError` keeps its kind, an input this port does not
 serve (`UnsupportedTransformInput`) is `unsupported`. Any other exception is not mapped: it fails the call, so a bug never turns into
 a skip. Nothing here logs or echoes query text.

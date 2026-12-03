@@ -85,26 +85,27 @@ describe('Python transformer arm (stage 3 tracer)', () => {
     await prepared?.close();
   });
 
-  async function serve(itemId: string, extraOptions: Record<string, unknown> = {}): Promise<Trace> {
+  async function post(body: Record<string, unknown>): Promise<Trace> {
     const session = prepared!;
-    const item = golden.get(itemId)!;
     const response = await session.POST(
       new NextRequest(`http://localhost${ROUTE_PATH}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-rag-eval-secret': session.secret },
-        body: JSON.stringify({
-          schema_version: 1,
-          query: item.question,
-          conversation: item.conversation ?? [],
-          rag_mode: 'strict',
-          web_search: false,
-          options: { ...itemRequestOptions({}, item as never), ...extraOptions },
-          item_id: item.id,
-        }),
+        body: JSON.stringify({ schema_version: 1, rag_mode: 'strict', web_search: false, ...body }),
       }),
     );
     expect(response.status).toBe(200);
     return (await response.json()) as Trace;
+  }
+
+  async function serve(itemId: string, extraOptions: Record<string, unknown> = {}): Promise<Trace> {
+    const item = golden.get(itemId)!;
+    return post({
+      query: item.question,
+      conversation: item.conversation ?? [],
+      options: { ...itemRequestOptions({}, item as never), ...extraOptions },
+      item_id: item.id,
+    });
   }
 
   async function bothArms(itemId: string, extraOptions: Record<string, unknown> = {}): Promise<{ ts: Trace; py: Trace; workerCalls: number }> {
@@ -173,6 +174,27 @@ describe('Python transformer arm (stage 3 tracer)', () => {
     expect((ts.query_plan!.variants ?? []).map((variant) => variant.kind)).not.toContain('sub_question');
     expect(prepared!.edge.errors).toHaveLength(0);
   });
+
+  test('stage-3 WR-03: a slow HyDE never times out expand under its own stage timeout; expand is ok in both arms', async () => {
+    // The reviewer's scenario: stage_timeouts_ms.expand 600 and the fixture HyDE delay probe (delay_ms 2000, no HyDE timeout).
+    const body = {
+      query: 'synthetic hyde delay probe',
+      conversation: [],
+      options: { query_transforms: { hyde: true }, stage_timeouts_ms: { expand: 600 } },
+    };
+    await post(body);
+    const ts = await post(body);
+    const restore = await installPythonTransforms(worker!);
+    let py: Trace;
+    try {
+      py = await post(body);
+    } finally {
+      restore();
+    }
+    expect(ts.stage_status).toMatchObject({ expand: 'ok', hyde: 'ok' });
+    expectEqualArms(ts, py);
+    expect(prepared!.edge.errors).toHaveLength(0);
+  }, 60_000);
 
   test('without the installed override the trace carries no marker and the worker serves nothing', async () => {
     const before = worker!.transformCalls();

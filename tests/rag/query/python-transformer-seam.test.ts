@@ -20,7 +20,7 @@ import type { Profile, StageOverrides } from '@/lib/rag/types';
 import { uninstallDeps } from '../helpers/pipeline-fakes';
 
 // Phase 8 stage 3 (PYR-03, T-08-34, T-08-35): the eval-only transformer seam is inert by default, reachable only for profile
-// eval, shares one worker group call per request and never falls back to the native transformer.
+// eval, makes one worker call per transform (stage-3 WR-03) and never falls back to the native transformer.
 
 const scope = mintScope('single', null, null);
 const NOW = Date.parse('2026-06-15T12:00:00Z');
@@ -181,8 +181,8 @@ describe('the eval-only Python transformer seam', () => {
     const { out, stage } = await runLayer('eval');
 
     expect(factory).toHaveBeenCalledTimes(1);
-    expect(call.groups).toHaveLength(1);
-    expect(Object.keys(call.groups[0]!).sort()).toEqual([...PARALLEL].sort());
+    // One call per transform, each carrying only its own transform.
+    expect(call.groups.map((body) => Object.keys(body)).sort()).toEqual(PARALLEL.map((name) => [name]).sort());
     expect(fake.calls).toEqual([]);
     for (const name of PARALLEL) {
       expect(stage(name)?.status).toBe('skipped');
@@ -191,12 +191,12 @@ describe('the eval-only Python transformer seam', () => {
     expect(out.variants.map((row) => row.kind)).toEqual(['original']);
     expect(stage(PYTHON_TRANSFORM_STAGE)).toBeUndefined();
 
-    // All four transforms of one group share the failure; none answers natively.
+    // Each of the four transforms fails on its own call; none answers natively.
     const direct = fakeCall(async () => {
       throw new Error('worker answered 500');
     });
     const settled = await Promise.allSettled(callAllFour(createPythonEvalTransformer(direct)));
-    expect(direct.groups).toHaveLength(1);
+    expect(direct.groups).toHaveLength(4);
     expect(settled.map((row) => row.status)).toEqual(['rejected', 'rejected', 'rejected', 'rejected']);
     expect(fake.calls).toEqual([]);
   });
@@ -241,27 +241,60 @@ describe('the eval-only Python transformer seam', () => {
     ).rejects.toBeInstanceOf(PythonTransformReplyError);
   });
 
-  it('four concurrent method calls of one request produce exactly one group call', async () => {
-    const call = fakeCall(async () => OK_GROUP_REPLY);
+  it('stage-3 WR-03: each parallel transform is its own worker call, so a slow sibling never holds its result', async () => {
+    const pending: Array<() => void> = [];
+    // HyDE's call settles only when released; the others answer at once.
+    const call = fakeCall(async (body) => {
+      const name = Object.keys(body)[0] as keyof typeof OK_GROUP_REPLY;
+      const reply = { [name]: OK_GROUP_REPLY[name] };
+      if (name !== 'hyde') return reply;
+      return new Promise((resolve) => pending.push(() => resolve(reply)));
+    });
     const collector = createTraceCollector({ profile: 'eval', tenantKey: 's:default' });
     const transformer = createPythonEvalTransformer(call, { collector });
-    const [expand, hyde, decompose, translate] = await Promise.all(callAllFour(transformer));
+    const [expandP, hydeP, decomposeP, translateP] = callAllFour(transformer);
+    let hydeSettled = false;
+    void hydeP.then(() => {
+      hydeSettled = true;
+    });
 
-    expect(call.groups).toHaveLength(1);
-    expect(Object.keys(call.groups[0]!).sort()).toEqual(['decompose', 'expand', 'hyde', 'translate']);
-    expect(call.groups[0]!.translate).toEqual({ query: SHORT_EN, language: 'en', protected_tokens: [], targets: ['it'] });
+    const [expand, decompose, translate] = await Promise.all([expandP, decomposeP, translateP]);
+    expect(hydeSettled).toBe(false);
     expect(expand.variants.map((row) => row.text)).toEqual(['synthetic expansion one']);
-    expect(hyde.variant?.text).toBe('A synthetic passage.');
     expect(decompose.variants.map((row) => row.subQuestionIndex)).toEqual([0]);
     expect(translate.variants).toEqual([{ kind: 'translated', language: 'it', text: 'registri del gateway' }]);
-    const markers = collector.stages().filter((row) => row.name === PYTHON_TRANSFORM_STAGE);
-    expect(markers).toHaveLength(1);
-    expect(markers[0]).toMatchObject({ status: 'ok', counts: { group_transforms: 4 } });
+    expect(call.groups.map((body) => Object.keys(body)).sort()).toEqual([['decompose'], ['expand'], ['hyde'], ['translate']]);
+    expect(call.groups.find((body) => body.translate)).toEqual({ translate: { query: SHORT_EN, language: 'en', protected_tokens: [], targets: ['it'] } });
 
-    // A transform called again after its group was sent starts a new group.
-    await transformer.hyde(directInputs().hyde).catch(() => undefined);
-    expect(call.groups).toHaveLength(2);
+    expect(pending).toHaveLength(1);
+    pending[0]!();
+    expect((await hydeP).variant?.text).toBe('A synthetic passage.');
+    const markers = collector.stages().filter((row) => row.name === PYTHON_TRANSFORM_STAGE);
+    expect(markers).toHaveLength(4);
+    for (const marker of markers) expect(marker).toMatchObject({ status: 'ok', counts: { group_transforms: 1 } });
   });
+
+  it('stage-3 WR-03: a transform\'s own abort cancels only its own call', async () => {
+    const signals: AbortSignal[] = [];
+    const call: PythonTransformCall = {
+      condense: async () => ({}),
+      group: (body, signal) => {
+        signals.push(signal);
+        const name = Object.keys(body)[0] as keyof typeof OK_GROUP_REPLY;
+        if (name !== 'hyde') return Promise.resolve({ [name]: OK_GROUP_REPLY[name] });
+        return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+      },
+    };
+    const transformer = createPythonEvalTransformer(call);
+    const hydeAbort = new AbortController();
+    const inputs = directInputs();
+    const hyde = transformer.hyde({ ...inputs.hyde, signal: hydeAbort.signal });
+    const expand = transformer.expand(inputs.expand);
+    await expect(expand).resolves.toMatchObject({ variants: [{ text: 'synthetic expansion one' }] });
+    hydeAbort.abort(new DOMException('stage timeout', 'TimeoutError'));
+    await expect(hyde).rejects.toMatchObject({ name: 'TimeoutError' });
+    expect(signals.filter((signal) => signal.aborted)).toHaveLength(1);
+  }, 5_000);
 
   it('an input this port does not serve is refused before any worker call', async () => {
     const call = fakeCall(async () => OK_GROUP_REPLY);

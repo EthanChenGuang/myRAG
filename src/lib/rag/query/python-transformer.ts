@@ -19,10 +19,11 @@ import type {
   TranslateResult,
 } from './transformer';
 
-// Phase 8 stage 3 (PYR-03, D-19, D-04, D-34): an eval-only QueryTransformer whose rewrites run in the loopback Python worker. condense
-// is one worker call; expand, HyDE, decompose and translate of one request share one group call, which Python runs concurrently.
+// Phase 8 stage 3 (PYR-03, D-19, D-04, D-34): an eval-only QueryTransformer whose rewrites run in the loopback Python worker. Each
+// transform is one worker call: condense on its own route, expand, HyDE, decompose and translate each as a one-transform group call.
+// runQueryLayer starts the parallel ones together, so they run concurrently in the worker, and each settles on its own, as natively.
 // TS keeps the gate, the protected tokens, the glossary and terminology reads, budgets, plan and trace, and sends what it computed.
-// There is no fallback to the native transformer: a failed or malformed worker reply fails each transform that waited on it.
+// There is no fallback to the native transformer: a failed or malformed worker reply fails the transform that made the call.
 
 /** The stage marker an eval trace carries for each worker call that served a transform (status ok only). */
 export const PYTHON_TRANSFORM_STAGE = 'python_transform';
@@ -260,45 +261,17 @@ const READERS = {
   translate: translateResult,
 } as const;
 
-interface Member {
-  resolve(value: unknown): void;
-  reject(error: unknown): void;
-  signal: AbortSignal;
-}
-
-interface GroupBatch {
-  body: PythonGroupBody;
-  members: Partial<Record<ParallelName, Member>>;
-}
-
-/** Aborts once every signal has aborted, so the shared call stops only when no transform still waits on it. */
-function whenAllAborted(signals: readonly AbortSignal[]): AbortSignal {
-  const controller = new AbortController();
-  let left = signals.filter((signal) => !signal.aborted).length;
-  if (left === 0) controller.abort();
-  for (const signal of signals) {
-    if (signal.aborted) continue;
-    signal.addEventListener(
-      'abort',
-      () => {
-        left -= 1;
-        if (left === 0) controller.abort();
-      },
-      { once: true },
-    );
-  }
-  return controller.signal;
-}
-
 /**
- * The transformer of one eval request (RagDeps.queryTransformerOverride builds one per request). The parallel transforms called in
- * the same turn of the event loop join one group call, sent once those calls are in (setImmediate); a transform called again, or
- * called after its group was sent, starts a new group. Each worker call that served at least one result records one
- * `python_transform` marker (ok); an error-only reply records none.
+ * The transformer of one eval request (RagDeps.queryTransformerOverride builds one per request). Each worker call that served a
+ * result records one `python_transform` marker (ok); an error reply records none.
+ *
+ * Stage-3 WR-03: every transform makes its own call, aborted by its own stage signal. A shared group call would hold each transform
+ * until the slowest one answered, so one slow transform would time out its siblings, and every eval rewrite stage has a finite
+ * timeout (60 s by default, less through stage_timeouts_ms or RAG_STAGE_TIMEOUTS). Separate calls need no budget on the wire and no
+ * list of timeout sources, and they keep the native skip semantics.
  */
 export function createPythonEvalTransformer(call: PythonTransformCall, request: { collector?: TraceCollector } = {}): QueryTransformer {
   const { collector } = request;
-  let open: GroupBatch | null = null;
   const report = (event: PythonTransformReport) => call.report?.(event);
   const unsupported = (transform: QueryLlmTransform) => {
     report('unsupported');
@@ -309,49 +282,18 @@ export function createPythonEvalTransformer(call: PythonTransformCall, request: 
     if (collector) collector.record({ name: PYTHON_TRANSFORM_STAGE, status: 'ok', startedAt, endedAt: collector.now(), counts });
   };
 
-  async function dispatch(batch: GroupBatch): Promise<void> {
-    const names = PARALLEL.filter((name) => batch.members[name] !== undefined);
-    const members = names.map((name) => batch.members[name]!);
-    const failAll = (error: unknown) => {
-      for (const member of members) member.reject(error);
-    };
+  async function single<T>(name: ParallelName, body: NonNullable<PythonGroupBody[ParallelName]>, signal: AbortSignal): Promise<T> {
     const startedAt = collector?.now() ?? 0;
-    let raw: unknown;
-    try {
-      raw = await call.group(batch.body, whenAllAborted(members.map((member) => member.signal)));
-    } catch (error) {
-      failAll(error);
-      return;
-    }
+    const raw = await call.group({ [name]: body }, signal);
     const parsed = PythonGroupReplySchema.safeParse(raw);
-    if (!parsed.success || PARALLEL.some((name) => (parsed.data[name] !== undefined) !== names.includes(name))) {
+    if (!parsed.success || PARALLEL.some((other) => (parsed.data[other] !== undefined) !== (other === name))) {
       report('reply_refused');
-      failAll(new PythonTransformReplyError('group'));
-      return;
+      throw new PythonTransformReplyError('group');
     }
-    if (names.some((name) => parsed.data[name]!.outcome === 'result')) mark(startedAt, { group_transforms: names.length });
-    for (const name of names) {
-      const answer = parsed.data[name]!;
-      const member = batch.members[name]!;
-      if (answer.outcome === 'error') member.reject(thrown(answer, report));
-      else member.resolve((READERS[name] as (value: unknown) => unknown)(answer.result));
-    }
-  }
-
-  function join<T>(name: ParallelName, body: NonNullable<PythonGroupBody[ParallelName]>, signal: AbortSignal): Promise<T> {
-    if (!open || open.members[name]) {
-      const batch: GroupBatch = { body: {}, members: {} };
-      open = batch;
-      setImmediate(() => {
-        if (open === batch) open = null;
-        void dispatch(batch);
-      });
-    }
-    const batch: GroupBatch = open;
-    (batch.body as Record<string, unknown>)[name] = body;
-    return new Promise<T>((resolve, reject) => {
-      batch.members[name] = { resolve: resolve as (value: unknown) => void, reject, signal };
-    });
+    const answer = parsed.data[name]!;
+    if (answer.outcome === 'error') throw thrown(answer, report);
+    mark(startedAt, { group_transforms: 1 });
+    return (READERS[name] as (value: unknown) => unknown)(answer.result) as T;
   }
 
   return {
@@ -377,11 +319,11 @@ export function createPythonEvalTransformer(call: PythonTransformCall, request: 
     },
     expand(input: TransformExpandInput): Promise<ExpandResult> {
       const body: PythonExpandBody = { ...baseWire(input), max_items: input.maxItems, glossary_protected: [...(input.glossaryProtected ?? [])] };
-      return join<ExpandResult>('expand', body, input.signal);
+      return single<ExpandResult>('expand', body, input.signal);
     },
     hyde(input: TransformHydeInput): Promise<HydeResult> {
       const body: PythonHydeBody = { ...baseWire(input), terminology_addendum: input.terminology ? renderTerminologyAddendum(input.terminology) : '' };
-      return join<HydeResult>('hyde', body, input.signal);
+      return single<HydeResult>('hyde', body, input.signal);
     },
     decompose(input: TransformDecomposeInput): Promise<DecomposeResult> {
       if (input.subqFilters) return unsupported('decompose');
@@ -392,7 +334,7 @@ export function createPythonEvalTransformer(call: PythonTransformCall, request: 
           ? { required_terms: input.requiredTerms.map((term) => ({ cls: term.cls, surface: term.surface, forms: [...term.forms], verbatim: term.verbatim })) }
           : {}),
       };
-      return join<DecomposeResult>('decompose', body, input.signal);
+      return single<DecomposeResult>('decompose', body, input.signal);
     },
     translate(input: TransformTranslateInput): Promise<TranslateResult> {
       if (input.glossary) return unsupported('translate');
@@ -401,7 +343,7 @@ export function createPythonEvalTransformer(call: PythonTransformCall, request: 
         targets: [...input.targets],
         ...(input.maxItems !== undefined ? { max_items: input.maxItems } : {}),
       };
-      return join<TranslateResult>('translate', body, input.signal);
+      return single<TranslateResult>('translate', body, input.signal);
     },
   };
 }
