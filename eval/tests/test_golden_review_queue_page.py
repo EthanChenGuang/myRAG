@@ -252,3 +252,19 @@ def test_a_translation_of_another_source_text_is_not_shown(private_runs_root, tm
     page = _page(run_dir)
     assert "CURRENT-TEXT-FIRST" in page
     assert "STALE-TEXT-FIRST" not in page and "STALE-TEXT-SECOND" not in page
+
+
+# --- IN-06: the quote is marked on the raw text, also when it matches only after normalisation ---------------------
+
+
+def test_the_mark_never_lands_inside_an_html_entity():
+    marked = queue_page._marked('A "fine" quote & more', "quot")
+    assert "&<mark>" not in marked and "<mark>amp" not in marked
+    assert marked == 'A &quot;fine&quot; <mark>quot</mark>e &amp; more'
+
+
+def test_a_quote_that_matches_only_after_normalisation_is_marked():
+    text = 'The Brass  lantern,\nholds "three" wicks.'
+    marked = queue_page._marked(text, "brass lantern holds three")
+    assert marked == 'The <mark>Brass  lantern,\nholds &quot;three</mark>&quot; wicks.'
+    assert queue_page._marked("nothing here", "absent words") == "nothing here"

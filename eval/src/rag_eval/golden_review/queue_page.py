@@ -17,6 +17,7 @@ and tap size: a single column that widens on a large screen, light and dark by t
 import base64
 import hashlib
 import html
+import unicodedata
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -177,13 +178,45 @@ def content_security_policy() -> str:
     )
 
 
+def _folded(text: str) -> tuple[str, list[tuple[int, int]]]:
+    """`text` folded as `rag_eval.matching.normalize_text` folds it (NFKC, casefold, no whitespace, no punctuation),
+    one base character and its combining marks at a time, with the raw slice each folded character came from."""
+    chars: list[str] = []
+    owners: list[tuple[int, int]] = []
+    start = 0
+    while start < len(text):
+        end = start + 1
+        while end < len(text) and unicodedata.category(text[end]).startswith("M"):
+            end += 1
+        for char in unicodedata.normalize("NFKC", text[start:end]).casefold():
+            if not char.isspace() and not unicodedata.category(char).startswith("P"):
+                chars.append(char)
+                owners.append((start, end))
+        start = end
+    return "".join(chars), owners
+
+
+def _quote_span(text: str, quote: str) -> tuple[int, int] | None:
+    """Where the quote sits in the raw text: verbatim first, else as the matcher finds it after normalisation."""
+    position = text.find(quote)
+    if position >= 0:
+        return position, position + len(quote)
+    folded, owners = _folded(text)
+    needle = _folded(quote)[0]
+    found = folded.find(needle) if needle else -1
+    if found < 0:
+        return None
+    return owners[found][0], owners[found + len(needle) - 1][1]
+
+
 def _marked(text: str, quote: str | None) -> str:
-    body = _e(text)
-    if quote:
-        escaped = _e(quote)
-        if escaped in body:
-            body = body.replace(escaped, f"<mark>{escaped}</mark>", 1)
-    return body
+    """The text escaped, with the quote marked; the match is found on the raw text and the three slices are escaped
+    separately, so a mark never lands inside an HTML entity."""
+    span = _quote_span(text, quote) if quote else None
+    if span is None:
+        return _e(text)
+    start, end = span
+    return f"{_e(text[:start])}<mark>{_e(text[start:end])}</mark>{_e(text[end:])}"
 
 
 def _texts(label: str, original_html: str, segment: str, item_id: str, translations: Translations, language: str | None) -> str:
