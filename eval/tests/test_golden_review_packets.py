@@ -449,3 +449,57 @@ def test_no_command_prints_a_question_an_answer_a_quote_or_a_passage(private_run
     assert "[Golden Review]" in text
     for fragment in _fixture_texts():
         assert fragment not in text
+
+
+# --- WR-08: only dev items are reviewed; the option narrows an unset configuration and never contradicts it ---------
+
+
+def _prepare_argv(inputs, run_dir: Path, config: Path, *extra: str) -> list[str]:
+    return [
+        "prepare",
+        "--golden", str(inputs["golden"]),
+        "--chunks", str(inputs["chunks"]),
+        "--lists", *(f"{label}={path}" for label, path in inputs["lists"]),
+        "--lexical", str(inputs["lexical"]),
+        "--config", str(config),
+        "--out", str(run_dir),
+        *extra,
+    ]  # fmt: skip
+
+
+def _split_config(tmp_path: Path, only_split) -> Path:
+    data = json.loads((FIXTURE_DIR / "config.json").read_text(encoding="utf-8"))
+    data["consensus"]["only_split"] = only_split
+    path = tmp_path / f"split-{only_split}.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return path
+
+
+def test_prepare_refuses_only_split_test_and_writes_nothing(inputs, tmp_path, private_runs_root):
+    run_dir = private_runs_root / "review" / "split-test"
+    assert cli.main(_prepare_argv(inputs, run_dir, FIXTURE_DIR / "config.json", "--only-split", "test")) == 2
+    assert not (run_dir / "packets.jsonl").exists()
+    assert cli.main(_prepare_argv(inputs, run_dir, _split_config(tmp_path, None), "--only-split", "test")) == 2
+    assert not (run_dir / "packets.jsonl").exists()
+
+
+def test_a_configuration_naming_another_split_than_dev_is_refused(inputs, tmp_path, private_runs_root):
+    run_dir = private_runs_root / "review" / "split-config-test"
+    assert cli.main(_prepare_argv(inputs, run_dir, _split_config(tmp_path, "test"))) == 2
+    assert not (run_dir / "packets.jsonl").exists()
+
+
+def test_only_split_dev_narrows_an_unset_configuration(inputs, tmp_path, private_runs_root):
+    run_dir = private_runs_root / "review" / "split-narrow"
+    assert cli.main(_prepare_argv(inputs, run_dir, _split_config(tmp_path, None), "--only-split", "dev")) == 0
+    report = PrepareReport.model_validate_json((run_dir / "prepare.json").read_bytes())
+    assert report.only_split == "dev" and report.other_split == 1
+
+
+def test_an_option_that_contradicts_the_configured_split_is_refused(monkeypatch):
+    from types import SimpleNamespace
+
+    configured = SimpleNamespace(consensus=SimpleNamespace(only_split="dev"))
+    with pytest.raises(cli.InputError):
+        cli._only_split(configured, "other")
+    assert cli._only_split(configured, "dev") is configured

@@ -155,10 +155,13 @@ class AuditStrata(_Contract):
 
 
 class ConsensusConfig(_Contract):
+    """`only_split` is `dev` or unset: an item labelled `test` is a reserve and gets no packet, no verdict and no place
+    on the owner's page."""
+
     rule: ConsensusRule
     min_valid_verdicts: int = Field(ge=2)
     max_attempts: int = Field(ge=1, le=10)
-    only_split: Split | None
+    only_split: Literal["dev"] | None
     audit_strata: AuditStrata
     audit_seed: int = Field(ge=0)
     audit_needed: Count
