@@ -91,3 +91,9 @@ The step made 34 read pages of the export, nine downloads of `memory/vectors.v1/
 The export did not rebuild. The script of MEMORY step 9, unchanged with `--expect-max 32524`, stopped after page 34 because the eval tenant now holds more rows than the bound, and kept nothing. The count reads made to say why: the eval tenant now holds 34436 current, ready chunks of 1015 current, ready documents, against 32524 of 982 in the formal export; 32 of the documents were created on 2026-12-02 after 16:00Z, after MEMORY step 9 ran, and the chunks of the documents created before 12:00Z that day are 32567, so a filter on creation time does not give back the formal export either (43 chunks more; read the same with the chunks' own creation time before 14:00Z). The export in force cannot be read again from the database as registered.
 
 Per paragraph 40, steps 4 and 5 are not made and the task stops here. Label `XREV-V` actual lines so far: USD 0.00 (step 3). No packet exists; the lines `packets (stored lists): …` and `items without stored lists: …` are not written.
+
+## Task 2: the key step (XREV-A step 1, a free read)
+
+The tool's free credential check (the model list) ran on 2026-12-03 at 11:38Z through the variable route of G24-5 as amended by paragraph 37, with no other Anthropic key variable set; it reported an organization id ending f56e72 and 14 models, cost USD 0.00. The owner compared it with the console of the new account and answered in the executing session on 2026-12-03 at about 14:35Z: 「组织号尾号对上了，可以做 Claude 评判」.
+
+anthropic credential check: organization ends f56e72 confirmed by the owner (2026-12-03)
