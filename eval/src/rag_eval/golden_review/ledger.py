@@ -248,13 +248,21 @@ def audit_tally(
 
 
 def keep_audit(
-    queue: ReviewQueue | None, decisions: Mapping[str, OwnerDecision], consensus: ConsensusConfig, *, first_only: bool = False
+    queue: ReviewQueue | None,
+    decisions: Mapping[str, OwnerDecision],
+    consensus: ConsensusConfig,
+    *,
+    first_only: bool = False,
+    second_requested: bool = False,
 ) -> AuditResult:
-    """The keep audit; with `first_only` the first sample alone (what decides whether a second sample is drawn)."""
+    """The keep audit; with `first_only` the first sample alone (what decides whether a second sample is drawn). Once a
+    second sample was drawn (`second_requested`) it is read, also when it is empty because the first sample already
+    showed every kept item, so the outcome resolves instead of staying `second_sample`."""
     entries = queue.entries if queue is not None else []
     first = [entry for entry in entries if entry.audit == "keep" and not entry.second_sample]
     second = [entry for entry in entries if entry.audit == "keep" and entry.second_sample]
-    second_tally = audit_tally(second, decisions, REJECTING_CHOICES) if second and not first_only else None
+    read_second = (bool(second) or second_requested) and not first_only
+    second_tally = audit_tally(second, decisions, REJECTING_CHOICES) if read_second else None
     return audit_outcome(*audit_tally(first, decisions, REJECTING_CHOICES), consensus, second_tally)
 
 
@@ -267,6 +275,8 @@ def build_report(
     queue: ReviewQueue | None,
     decisions: Mapping[str, OwnerDecision],
     reviewed_sha256: str | None,
+    *,
+    second_requested: bool = False,
 ) -> ReviewReport:
     counts = StatusCounts(**{status: sum(1 for entry in ledger if entry.status == status) for status in StatusCounts.model_fields})
     judged = [row for row in consensus_rows if row.consensus_class != "mechanical_drop"]
@@ -311,7 +321,7 @@ def build_report(
     pairs, correlated = pair_agreement(overall, config.judges, config.consensus.correlation_kappa_margin)
     entries = queue.entries if queue is not None else []
     drops = [entry for entry in entries if entry.audit == "drop"]
-    audit = keep_audit(queue, decisions, config.consensus)
+    audit = keep_audit(queue, decisions, config.consensus, second_requested=second_requested)
     drop_audit = drop_audit_outcome(*audit_tally(drops, decisions, {"accept"}), config.consensus)
     return ReviewReport(
         items=len(ledger),
