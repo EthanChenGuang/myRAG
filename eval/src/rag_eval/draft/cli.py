@@ -14,7 +14,11 @@ from rag_eval.draft.paraphrase import (
     paraphrase_items,
 )
 from rag_eval.draft.ragas_drafter import GenerateFn, draft_with_ragas
-from rag_eval.draft.sources import DirectoryWorkspaceSource, SupabaseWorkspaceSource, WorkspaceDocument
+from rag_eval.draft.sources import (
+    DirectoryWorkspaceSource,
+    SupabaseWorkspaceSource,
+    WorkspaceDocument,
+)
 from rag_eval.draft.verify import index_documents, verify_proposal
 from rag_eval.draft.writer import (
     DEFAULT_MANIFEST,
@@ -24,9 +28,16 @@ from rag_eval.draft.writer import (
     write_drafted_items,
 )
 from rag_eval.golden_io import load_golden
+from rag_eval.golden_review.credentials import (
+    PROVIDER_BASE_URL,
+    PROXY_PLACEHOLDER_KEY,
+    CredentialRouteError,
+    assert_proxy_route,
+)
 from rag_eval.paths import resolve_cli_path
 
 EXIT_OK, EXIT_INPUT, EXIT_KEYS, EXIT_PRIVATE = 0, 2, 3, 6
+PROXY_CLIENT_FACTORY: Any = None
 _QUOTED = re.compile(r"'[^']*'")
 
 
@@ -46,7 +57,23 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-ragas", action="store_true")
     parser.add_argument("--split-manifest", help="split manifest path inside eval/golden/private/")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
+    parser.add_argument(
+        "--proxy-credential",
+        action="store_true",
+        help="build the Claude client with the proxy placeholder key (the environment's network proxy injects the credential); "
+        "refuses to start while an Anthropic key variable is set",
+    )
     return parser
+
+
+def _proxy_claude_client() -> Any:
+    """The Claude client of proxy mode: the route check first, then the placeholder key and the provider's address."""
+    assert_proxy_route()
+    if PROXY_CLIENT_FACTORY is not None:
+        return PROXY_CLIENT_FACTORY(api_key=PROXY_PLACEHOLDER_KEY, base_url=PROVIDER_BASE_URL)
+    import anthropic
+
+    return anthropic.Anthropic(api_key=PROXY_PLACEHOLDER_KEY, base_url=PROVIDER_BASE_URL)
 
 
 def _load_source(args: argparse.Namespace) -> list[WorkspaceDocument] | int:
@@ -205,6 +232,12 @@ def main(
         print("no documents found in the workspace", file=sys.stderr)
         return EXIT_INPUT
 
+    if use_claude and claude_client is None and args.proxy_credential:
+        try:
+            claude_client = _proxy_claude_client()
+        except CredentialRouteError as exc:
+            print(str(exc), file=sys.stderr)
+            return EXIT_KEYS
     if use_claude and claude_client is None and not os.environ.get("ANTHROPIC_API_KEY"):
         print("ANTHROPIC_API_KEY is not set (use --no-claude to skip Claude drafting)", file=sys.stderr)
         return EXIT_KEYS

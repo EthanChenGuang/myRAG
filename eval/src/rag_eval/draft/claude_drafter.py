@@ -1,7 +1,8 @@
 import html
 import math
 import sys
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from pydantic import ValidationError
 from rag_sidecar.contracts.golden import DraftedItemBatch, DraftedItemProposal
@@ -23,8 +24,10 @@ CATEGORY_SHARES = (
 )
 
 
-def _system_prompt(languages: Sequence[str]) -> str:
-    categories = "\n".join(f"- {name}: {meaning}" for name, meaning in CATEGORY_SHARES)
+def _system_prompt(languages: Sequence[str], categories_chosen: Sequence[str] | None = None) -> str:
+    """The drafter's system prompt; with `categories_chosen` (DraftConfig.claude_categories) only those are listed."""
+    shares = CATEGORY_SHARES if categories_chosen is None else [(n, m) for n, m in CATEGORY_SHARES if n in categories_chosen]
+    categories = "\n".join(f"- {name}: {meaning}" for name, meaning in shares)
     return f"""You draft evaluation questions for a retrieval-augmented question answering system. A person will review every item you submit.
 
 You are given documents split into numbered chunks. Call the {TOOL_NAME} tool once with the items you draft.
@@ -133,7 +136,7 @@ def draft_with_claude(
         "description": "Submit the drafted golden-set items for this batch of documents.",
         "input_schema": DraftedItemBatch.model_json_schema(),
     }
-    system = _system_prompt(languages)
+    system = _system_prompt(languages, config.claude_categories)
     calls = [
         (units, part)
         for units, count in zip(batches, _split_counts(n, len(batches)))
