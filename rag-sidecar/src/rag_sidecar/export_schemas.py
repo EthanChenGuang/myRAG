@@ -207,6 +207,18 @@ from rag_sidecar.contracts.calc import CalcCheck, CalcLimits, CalcRequest, CalcR
 from rag_sidecar.contracts.prompt_budget import PromptBudgetConfig, PromptBudgetTrace, TokenizerCalibration
 from rag_sidecar.contracts.scope_gate import ScopeGateCalibration, ScopeGateResult
 from rag_sidecar.contracts.golden_lifecycle import GoldenSetManifest
+from rag_sidecar.contracts.golden_review import (
+    ConsensusRecord,
+    GoldenReviewConfig,
+    JudgeRecord,
+    JudgeVerdict,
+    OwnerDecisionFile,
+    PrepareReport,
+    ReviewLedgerEntry,
+    ReviewPacket,
+    ReviewQueue,
+    ReviewReport,
+)
 from rag_sidecar.contracts.quality_gates import AbsoluteGateResult, CompositionResult, QualityGates
 from rag_sidecar.contracts.monitor import (
     DriftReport,
@@ -525,6 +537,16 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (RolloutPromoteResult, "serialization"),
     (RedTeamCorpusItem, "validation"),
     (RedTeamReport, "serialization"),
+    (GoldenReviewConfig, "validation"),
+    (ReviewPacket, "serialization"),
+    (JudgeVerdict, "validation"),
+    (JudgeRecord, "serialization"),
+    (ConsensusRecord, "serialization"),
+    (ReviewQueue, "serialization"),
+    (OwnerDecisionFile, "validation"),
+    (ReviewLedgerEntry, "serialization"),
+    (ReviewReport, "serialization"),
+    (PrepareReport, "serialization"),
 ]
 
 

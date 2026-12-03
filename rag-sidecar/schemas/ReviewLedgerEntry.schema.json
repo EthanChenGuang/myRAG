@@ -1,0 +1,149 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "audit": {
+      "anyOf": [
+        {
+          "enum": [
+            "keep",
+            "drop"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Audit"
+    },
+    "consensus_class": {
+      "enum": [
+        "consensus_keep",
+        "consensus_drop",
+        "owner_queue",
+        "mechanical_drop"
+      ],
+      "title": "Consensus Class",
+      "type": "string"
+    },
+    "correction_judge": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correction Judge"
+    },
+    "correction_kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "evidence_add",
+            "evidence_replace",
+            "expected_answer",
+            "question_wording"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correction Kind"
+    },
+    "correction_pools": {
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+        "type": "string"
+      },
+      "title": "Correction Pools",
+      "type": "array"
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "enum": [
+            "accept",
+            "drop",
+            "skip",
+            "fix"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Decision"
+    },
+    "item_id": {
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+      "title": "Item Id",
+      "type": "string"
+    },
+    "line_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Line Sha256"
+    },
+    "mechanical_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "quote_not_found",
+            "near_duplicate"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mechanical Reason"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "kept_consensus",
+        "kept_owner",
+        "kept_fixed",
+        "dropped_consensus",
+        "dropped_owner",
+        "dropped_fix_failed",
+        "undecided",
+        "mechanical_drop"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "item_id",
+    "status",
+    "consensus_class"
+  ],
+  "title": "ReviewLedgerEntry",
+  "type": "object"
+}

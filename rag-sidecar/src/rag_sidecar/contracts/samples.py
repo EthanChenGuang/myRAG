@@ -4729,6 +4729,281 @@ def _phase7_revision4_models() -> dict[str, Any]:
     }
 
 
+def _gr_verdict(*, no_answer: bool = False):
+    from rag_sidecar.contracts import golden_review as gr
+
+    def criterion(value: str) -> "gr.CriterionJudgement":
+        return gr.CriterionJudgement(value=value, reason="The passage states the count the question asks for.")
+
+    if no_answer:
+        return gr.JudgeVerdict(
+            evidence_supports=criterion("not_applicable"),
+            evidence_complete=criterion("not_applicable"),
+            no_candidate_answers=criterion("yes"),
+            natural_question=criterion("yes"),
+            overall="accept",
+        )
+    return gr.JudgeVerdict(
+        evidence_supports=criterion("yes"),
+        evidence_complete=criterion("no"),
+        no_candidate_answers=criterion("not_applicable"),
+        natural_question=criterion("yes"),
+        also_answers=["C2"],
+        conflicts=["C1"],
+        overall="reject",
+        proposed_corrections=[
+            gr.ProposedCorrection(kind="evidence_add", candidate="C2", quote="the lantern holds three wicks"),
+            gr.ProposedCorrection(kind="expected_answer", text="Three wicks."),
+        ],
+    )
+
+
+def _golden_review_models() -> dict[str, Any]:
+    from rag_sidecar.contracts import golden_review as gr
+    from rag_sidecar.contracts.finetune import TokenPrice
+
+    sha = hashlib.sha256(b"golden-review-sample").hexdigest()
+    price = TokenPrice(input_usd_per_mtok=1.0, output_usd_per_mtok=5.0)
+    judges = [
+        gr.ReviewJudge(
+            key="J-A",
+            vendor="vendor-a",
+            route="anthropic_direct",
+            model="model-a-large",
+            price=price,
+            budget_usd=10.0,
+            max_output_tokens=8000,
+            reasoning_effort="high",
+            batch=True,
+        ),
+        gr.ReviewJudge(
+            key="J-B",
+            vendor="vendor-a",
+            route="anthropic_direct",
+            model="model-a-medium",
+            price=price,
+            budget_usd=5.0,
+            max_output_tokens=8000,
+            reasoning_effort="high",
+            batch=True,
+        ),
+        gr.ReviewJudge(
+            key="J-G",
+            vendor="vendor-g",
+            route="openrouter",
+            model="vendor-g/model-g",
+            price=price,
+            budget_usd=5.0,
+            max_output_tokens=8000,
+            reasoning_effort="high",
+            temperature=0.0,
+            seed=7,
+            provider_order=["vendor-g"],
+            data_collection="deny",
+            allow_fallbacks=False,
+            require_parameters=True,
+            zdr=False,
+        ),
+    ]
+    consensus = gr.ConsensusConfig(
+        rule="unanimous",
+        min_valid_verdicts=3,
+        max_attempts=3,
+        only_split="dev",
+        audit_strata=gr.AuditStrata(no_answer=10, multi_span=10, other=20),
+        audit_seed=20261202,
+        audit_needed=30,
+        audit_pass_share=0.05,
+        audit_second_share=0.125,
+        audit_second_size=40,
+        audit_second_needed=60,
+        audit_second_pass_share=0.075,
+        drop_audit_size=10,
+        drop_audit_needed=8,
+        drop_audit_fail_share=0.3,
+        uncounted_proposer_on_fix=True,
+        drafter_vendor="vendor-a",
+        min_independent_accepts=1,
+        correlation_kappa_margin=0.2,
+    )
+    config = gr.GoldenReviewConfig(
+        judges=judges,
+        prompts=gr.PromptPins(version="gr-v1", judge_system_sha256=sha, rubric_sha256=sha, translate_system_sha256=sha),
+        candidates=gr.CandidateRule(pool_top_k=5, lexical_top_k=3, cap=8),
+        consensus=consensus,
+        translator=gr.TranslatorConfig(
+            route="anthropic_direct",
+            model="model-a-medium",
+            price=price,
+            budget_usd=2.0,
+            max_output_tokens=4000,
+            target_languages=[LANGUAGE_CODES[0]],
+        ),
+    )
+    fields = {
+        "item_id": "rv-sample-001",
+        "kind": "answerable",
+        "language": LANGUAGE_CODES[0],
+        "question": "How many wicks does the brass lantern hold?",
+        "expected_answer": "Three wicks.",
+        "evidence": [
+            gr.PacketPassage(
+                label="E1",
+                chunk_id="chunk-a1",
+                document="lantern-guide.md",
+                section="Lantern",
+                text="The brass lantern holds three wicks.",
+                quote="The brass lantern holds three wicks",
+            ).model_dump(mode="json")
+        ],
+        "candidates": [
+            gr.PacketPassage(
+                label="C1",
+                chunk_id="chunk-a2",
+                document="lantern-guide.md",
+                text="A spare lantern holds two wicks.",
+                pools=["pool-a", "lexical"],
+            ).model_dump(mode="json"),
+            gr.PacketPassage(
+                label="C2", chunk_id="chunk-a3", document="lantern-guide.md", text="Yes, the lantern holds three wicks.", pools=["pool-b"]
+            ).model_dump(mode="json"),
+        ],
+        "pools_served": ["pool-a", "pool-b", "lexical"],
+        "round": "first",
+        "fix": None,
+        "schema_version": 1,
+    }
+    packet = gr.ReviewPacket.model_validate({**fields, "packet_sha256": gr.packet_digest(fields)})
+    record = gr.JudgeRecord(
+        item_id="rv-sample-001",
+        judge_key="J-A",
+        model="model-a-large",
+        prompt_sha256=sha,
+        packet_sha256=packet.packet_sha256,
+        attempt=1,
+        verdict=_gr_verdict(),
+        usage=gr.JudgeUsage(input_tokens=1200, output_tokens=300, cache_read_tokens=800),
+        cost_usd=0.0027,
+    )
+    consensus_row = gr.ConsensusRecord(
+        item_id="rv-sample-001",
+        consensus_class="owner_queue",
+        rule="unanimous",
+        packet_sha256=packet.packet_sha256,
+        outcomes=[
+            gr.JudgeOutcome(judge="J-A", outcome="reject"),
+            gr.JudgeOutcome(judge="J-B", outcome="accept"),
+            gr.JudgeOutcome(judge="J-G", outcome="truncated"),
+        ],
+        accepts=1,
+        rejects=1,
+        valid=2,
+        independent_accepts=0,
+        gap="truncated",
+    )
+    entries = [
+        gr.ReviewQueueEntry(item_id="rv-sample-002", audit="keep", accepts=3),
+        gr.ReviewQueueEntry(
+            item_id="rv-sample-001",
+            accepts=1,
+            corrections=[gr.QueueCorrection(judge="J-A", index=0, kind="evidence_add")],
+        ),
+    ]
+    queue = gr.ReviewQueue(
+        queue_sha256=gr.queue_digest([entry.model_dump(mode="json") for entry in entries]), entries=entries
+    )
+    decisions = gr.OwnerDecisionFile(
+        queue_sha256=queue.queue_sha256,
+        decisions=[
+            gr.OwnerDecision(item_id="rv-sample-002", choice="accept", decided_at="2026-12-02T10:00:00Z"),
+            gr.OwnerDecision(item_id="rv-sample-001", choice="fix", fix=gr.FixReference(judge="J-A", index=0)),
+        ],
+    )
+    ledger = gr.ReviewLedgerEntry(
+        item_id="rv-sample-001",
+        status="kept_fixed",
+        consensus_class="owner_queue",
+        decision="fix",
+        correction_judge="J-A",
+        correction_kind="evidence_add",
+        correction_pools=["pool-b"],
+        line_sha256=sha,
+    )
+    report = gr.ReviewReport(
+        items=2,
+        counts=gr.StatusCounts(kept_consensus=1, kept_fixed=1),
+        agreement=gr.AgreementCounts(all_accept=1, incomplete=1),
+        judges=[
+            gr.JudgeSummary(
+                key="J-A",
+                vendor="vendor-a",
+                model="model-a-large",
+                valid=2,
+                errors=0,
+                accept_rate=0.5,
+                others_accept_rate_mean=0.75,
+                input_tokens=2400,
+                output_tokens=600,
+                cost_usd=0.0054,
+            )
+        ],
+        pairs=[gr.PairAgreement(a="J-A", b="J-B", same_vendor=True, items=1, agreement=1.0, kappa=None)],
+        same_vendor_correlated=None,
+        audit=gr.AuditResult(outcome="pass", rejected=0, decided=1, shown=1, needed=1, wilson_low=0.0, wilson_high=0.79),
+        drop_audit=gr.DropAuditResult(outcome="empty", accepted=0, decided=0, shown=0, needed=0),
+        reviewed_items=2,
+        reviewed_sha256=sha,
+    )
+    prepare = gr.PrepareReport(
+        golden_sha256=sha,
+        chunks_sha256=sha,
+        only_split="dev",
+        items=3,
+        other_split=1,
+        packets=2,
+        quote_not_found=1,
+        near_duplicate=0,
+        pools=["pool-a", "pool-b", "lexical"],
+        mechanical=[
+            gr.ConsensusRecord(
+                item_id="rv-sample-003", consensus_class="mechanical_drop", rule="unanimous", mechanical_reason="quote_not_found"
+            )
+        ],
+    )
+    return {
+        "GoldenReviewConfig": config,
+        "ReviewPacket": packet,
+        "JudgeVerdict": _gr_verdict(),
+        "JudgeRecord": record,
+        "ConsensusRecord": consensus_row,
+        "ReviewQueue": queue,
+        "OwnerDecisionFile": decisions,
+        "ReviewLedgerEntry": ledger,
+        "ReviewReport": report,
+        "PrepareReport": prepare,
+    }
+
+
+def _golden_review_variants() -> dict[str, dict[str, Any]]:
+    from rag_sidecar.contracts import golden_review as gr
+
+    sha = hashlib.sha256(b"golden-review-sample").hexdigest()
+    return {
+        "JudgeVerdict:no_answer_accept": {"model": "JudgeVerdict", "value": _gr_verdict(no_answer=True).model_dump(mode="json")},
+        "JudgeRecord:error": {
+            "model": "JudgeRecord",
+            "value": gr.JudgeRecord(
+                item_id="rv-sample-001",
+                judge_key="J-G",
+                prompt_sha256=sha,
+                packet_sha256=sha,
+                attempt=3,
+                error="policy_unavailable",
+            ).model_dump(mode="json"),
+        },
+    }
+
+
 def build_samples() -> dict[str, dict[str, Any]]:
     models = {
         **_models(),
@@ -4743,6 +5018,7 @@ def build_samples() -> dict[str, dict[str, Any]]:
         **_phase62_models(),
         **_phase7_release_models(),
         **_phase7_revision4_models(),
+        **_golden_review_models(),
     }
     samples = {name: model.model_dump(mode="json") for name, model in models.items()}
     variants: dict[str, dict[str, Any]] = {
@@ -4890,6 +5166,7 @@ def build_samples() -> dict[str, dict[str, Any]]:
         "model": "RolloutPromoteResult",
         "value": _p7_rollout_promote_result(refused=True).model_dump(mode="json"),
     }
+    variants.update(_golden_review_variants())
     variants["RedTeamReport:review_off"] = {
         "model": "RedTeamReport",
         "value": _p7_red_team_report(review_off=True).model_dump(mode="json"),

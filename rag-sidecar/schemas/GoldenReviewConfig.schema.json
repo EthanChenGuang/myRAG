@@ -1,0 +1,532 @@
+{
+  "$defs": {
+    "AuditStrata": {
+      "additionalProperties": false,
+      "description": "Sizes of the stratified audit sample of kept items.",
+      "properties": {
+        "multi_span": {
+          "minimum": 0,
+          "title": "Multi Span",
+          "type": "integer"
+        },
+        "no_answer": {
+          "minimum": 0,
+          "title": "No Answer",
+          "type": "integer"
+        },
+        "other": {
+          "minimum": 0,
+          "title": "Other",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "no_answer",
+        "multi_span",
+        "other"
+      ],
+      "title": "AuditStrata",
+      "type": "object"
+    },
+    "CandidateRule": {
+      "additionalProperties": false,
+      "properties": {
+        "cap": {
+          "maximum": 20,
+          "minimum": 0,
+          "title": "Cap",
+          "type": "integer"
+        },
+        "lexical_top_k": {
+          "maximum": 50,
+          "minimum": 0,
+          "title": "Lexical Top K",
+          "type": "integer"
+        },
+        "pool_top_k": {
+          "maximum": 50,
+          "minimum": 0,
+          "title": "Pool Top K",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pool_top_k",
+        "lexical_top_k",
+        "cap"
+      ],
+      "title": "CandidateRule",
+      "type": "object"
+    },
+    "ConsensusConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "audit_needed": {
+          "minimum": 0,
+          "title": "Audit Needed",
+          "type": "integer"
+        },
+        "audit_pass_share": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Audit Pass Share",
+          "type": "number"
+        },
+        "audit_second_needed": {
+          "minimum": 0,
+          "title": "Audit Second Needed",
+          "type": "integer"
+        },
+        "audit_second_pass_share": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Audit Second Pass Share",
+          "type": "number"
+        },
+        "audit_second_share": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Audit Second Share",
+          "type": "number"
+        },
+        "audit_second_size": {
+          "minimum": 0,
+          "title": "Audit Second Size",
+          "type": "integer"
+        },
+        "audit_seed": {
+          "minimum": 0,
+          "title": "Audit Seed",
+          "type": "integer"
+        },
+        "audit_strata": {
+          "$ref": "#/$defs/AuditStrata"
+        },
+        "correlation_kappa_margin": {
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Correlation Kappa Margin",
+          "type": "number"
+        },
+        "drafter_vendor": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+          "title": "Drafter Vendor",
+          "type": "string"
+        },
+        "drop_audit_fail_share": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Drop Audit Fail Share",
+          "type": "number"
+        },
+        "drop_audit_needed": {
+          "minimum": 0,
+          "title": "Drop Audit Needed",
+          "type": "integer"
+        },
+        "drop_audit_size": {
+          "minimum": 0,
+          "title": "Drop Audit Size",
+          "type": "integer"
+        },
+        "max_attempts": {
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Max Attempts",
+          "type": "integer"
+        },
+        "min_independent_accepts": {
+          "minimum": 1,
+          "title": "Min Independent Accepts",
+          "type": "integer"
+        },
+        "min_valid_verdicts": {
+          "minimum": 2,
+          "title": "Min Valid Verdicts",
+          "type": "integer"
+        },
+        "only_split": {
+          "anyOf": [
+            {
+              "enum": [
+                "dev",
+                "test"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Only Split"
+        },
+        "rule": {
+          "enum": [
+            "unanimous",
+            "two_of_three"
+          ],
+          "title": "Rule",
+          "type": "string"
+        },
+        "uncounted_proposer_on_fix": {
+          "title": "Uncounted Proposer On Fix",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "rule",
+        "min_valid_verdicts",
+        "max_attempts",
+        "only_split",
+        "audit_strata",
+        "audit_seed",
+        "audit_needed",
+        "audit_pass_share",
+        "audit_second_share",
+        "audit_second_size",
+        "audit_second_needed",
+        "audit_second_pass_share",
+        "drop_audit_size",
+        "drop_audit_needed",
+        "drop_audit_fail_share",
+        "uncounted_proposer_on_fix",
+        "drafter_vendor",
+        "min_independent_accepts",
+        "correlation_kappa_margin"
+      ],
+      "title": "ConsensusConfig",
+      "type": "object"
+    },
+    "PromptPins": {
+      "additionalProperties": false,
+      "description": "The prompt version and the SHA-256 of each prompt file of the tool; a difference stops the tool (exit 5).",
+      "properties": {
+        "judge_system_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Judge System Sha256",
+          "type": "string"
+        },
+        "rubric_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Rubric Sha256",
+          "type": "string"
+        },
+        "translate_system_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Translate System Sha256",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,31}$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "judge_system_sha256",
+        "rubric_sha256",
+        "translate_system_sha256"
+      ],
+      "title": "PromptPins",
+      "type": "object"
+    },
+    "ReviewJudge": {
+      "additionalProperties": false,
+      "description": "One judge of the panel; router fields are set exactly for route openrouter and fix the provider policy.",
+      "properties": {
+        "allow_fallbacks": {
+          "anyOf": [
+            {
+              "const": false,
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allow Fallbacks"
+        },
+        "batch": {
+          "default": false,
+          "title": "Batch",
+          "type": "boolean"
+        },
+        "budget_usd": {
+          "minimum": 0,
+          "title": "Budget Usd",
+          "type": "number"
+        },
+        "data_collection": {
+          "anyOf": [
+            {
+              "const": "deny",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Collection"
+        },
+        "key": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "max_output_tokens": {
+          "maximum": 200000,
+          "minimum": 1,
+          "title": "Max Output Tokens",
+          "type": "integer"
+        },
+        "model": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$",
+          "title": "Model",
+          "type": "string"
+        },
+        "price": {
+          "$ref": "#/$defs/TokenPrice"
+        },
+        "provider_order": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$",
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Provider Order",
+          "type": "array"
+        },
+        "reasoning_effort": {
+          "enum": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "title": "Reasoning Effort",
+          "type": "string"
+        },
+        "require_parameters": {
+          "anyOf": [
+            {
+              "const": true,
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Require Parameters"
+        },
+        "route": {
+          "enum": [
+            "anthropic_direct",
+            "openrouter"
+          ],
+          "title": "Route",
+          "type": "string"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seed"
+        },
+        "temperature": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temperature"
+        },
+        "vendor": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+          "title": "Vendor",
+          "type": "string"
+        },
+        "zdr": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Zdr"
+        }
+      },
+      "required": [
+        "key",
+        "vendor",
+        "route",
+        "model",
+        "price",
+        "budget_usd",
+        "max_output_tokens",
+        "reasoning_effort"
+      ],
+      "title": "ReviewJudge",
+      "type": "object"
+    },
+    "TokenPrice": {
+      "additionalProperties": false,
+      "properties": {
+        "input_usd_per_mtok": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Usd Per Mtok"
+        },
+        "output_usd_per_mtok": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Usd Per Mtok"
+        }
+      },
+      "title": "TokenPrice",
+      "type": "object"
+    },
+    "TranslatorConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "budget_usd": {
+          "minimum": 0,
+          "title": "Budget Usd",
+          "type": "number"
+        },
+        "max_output_tokens": {
+          "maximum": 200000,
+          "minimum": 1,
+          "title": "Max Output Tokens",
+          "type": "integer"
+        },
+        "model": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$",
+          "title": "Model",
+          "type": "string"
+        },
+        "price": {
+          "$ref": "#/$defs/TokenPrice"
+        },
+        "route": {
+          "enum": [
+            "anthropic_direct",
+            "openrouter"
+          ],
+          "title": "Route",
+          "type": "string"
+        },
+        "target_languages": {
+          "items": {
+            "enum": [
+              "zh",
+              "en",
+              "it"
+            ],
+            "type": "string"
+          },
+          "title": "Target Languages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "route",
+        "model",
+        "price",
+        "budget_usd",
+        "max_output_tokens"
+      ],
+      "title": "TranslatorConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "candidates": {
+      "$ref": "#/$defs/CandidateRule"
+    },
+    "consensus": {
+      "$ref": "#/$defs/ConsensusConfig"
+    },
+    "judges": {
+      "items": {
+        "$ref": "#/$defs/ReviewJudge"
+      },
+      "minItems": 3,
+      "title": "Judges",
+      "type": "array"
+    },
+    "max_concurrency": {
+      "default": 1,
+      "maximum": 32,
+      "minimum": 1,
+      "title": "Max Concurrency",
+      "type": "integer"
+    },
+    "near_duplicate_threshold": {
+      "default": 0.85,
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "title": "Near Duplicate Threshold",
+      "type": "number"
+    },
+    "prompts": {
+      "$ref": "#/$defs/PromptPins"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "translator": {
+      "$ref": "#/$defs/TranslatorConfig"
+    }
+  },
+  "required": [
+    "judges",
+    "prompts",
+    "candidates",
+    "consensus",
+    "translator"
+  ],
+  "title": "GoldenReviewConfig",
+  "type": "object"
+}

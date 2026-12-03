@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "QueueCorrection": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "exclusiveMaximum": 2,
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "judge": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
+          "title": "Judge",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "evidence_add",
+            "evidence_replace",
+            "expected_answer",
+            "question_wording"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "judge",
+        "index",
+        "kind"
+      ],
+      "title": "QueueCorrection",
+      "type": "object"
+    },
+    "ReviewQueueEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "accepts": {
+          "minimum": 0,
+          "title": "Accepts",
+          "type": "integer"
+        },
+        "audit": {
+          "anyOf": [
+            {
+              "enum": [
+                "keep",
+                "drop"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audit"
+        },
+        "corrections": {
+          "items": {
+            "$ref": "#/$defs/QueueCorrection"
+          },
+          "title": "Corrections",
+          "type": "array"
+        },
+        "item_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "second_sample": {
+          "default": false,
+          "title": "Second Sample",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "item_id",
+        "accepts"
+      ],
+      "title": "ReviewQueueEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The owner's page in order: audit items first, then the queue from most accepts to fewest, ties by item id.",
+  "properties": {
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/ReviewQueueEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+    },
+    "queue_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Queue Sha256",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "queue_sha256",
+    "entries"
+  ],
+  "title": "ReviewQueue",
+  "type": "object"
+}
