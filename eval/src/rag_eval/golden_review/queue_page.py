@@ -31,6 +31,7 @@ from rag_sidecar.contracts.golden_review import (
 from rag_eval.golden_io import write_private_atomic
 
 PAGE_NAME = "owner-queue.html"
+PAGE_LANGUAGE = "en"  # the page's own labels and buttons; item texts and translations carry their own lang attribute
 CRITERIA = ("evidence_supports", "evidence_complete", "no_candidate_answers", "natural_question")
 Translations = Mapping[str, Mapping[str, Mapping[str, str]]]
 
@@ -320,7 +321,7 @@ def render_page(
     entries: Sequence = [entry for entry in queue.entries if entry.item_id in packets]
     head = (
         "<!doctype html>"
-        f'<html data-queue="{_e(sha)}"><head><meta charset="utf-8">'
+        f'<html lang="{PAGE_LANGUAGE}" data-queue="{_e(sha)}"><head><meta charset="utf-8">'
         f'<meta http-equiv="Content-Security-Policy" content="{_e(content_security_policy())}">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="referrer" content="no-referrer">'

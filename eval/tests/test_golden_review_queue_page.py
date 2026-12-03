@@ -268,3 +268,12 @@ def test_a_quote_that_matches_only_after_normalisation_is_marked():
     marked = queue_page._marked(text, "brass lantern holds three")
     assert marked == 'The <mark>Brass  lantern,\nholds &quot;three</mark>&quot; wicks.'
     assert queue_page._marked("nothing here", "absent words") == "nothing here"
+
+
+# --- IN-10: the page names the language of its own interface text ---------------------------------------------------
+
+
+def test_the_html_element_names_the_interface_language(run):
+    run_dir, _ = run
+    page = _page(run_dir)
+    assert re.search(r'<html lang="[a-z]{2,3}" data-queue="[0-9a-f]{64}">', page)
