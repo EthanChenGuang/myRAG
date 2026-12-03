@@ -1,0 +1,33 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-03T23:19:00Z",
+  "phase": "debug:ios-send-button",
+  "phase_name": "iOS send button with keyboard open",
+  "phase_dir": ".planning/debug",
+  "branch": "fix/ios-send-button",
+  "pr": 179,
+  "plan": null,
+  "task": 4,
+  "total_tasks": 4,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": 1, "name": "first-tap touchend send without rect geometry; hover-only tooltips", "status": "done", "commit": "8a10501f"},
+    {"id": 2, "name": "Edge/Firefox iOS keyboard address-bar clearance (48px)", "status": "done", "commit": "35097869"},
+    {"id": 3, "name": "clearance raised to 88px from owner screenshot 23:27", "status": "done", "commit": "463e802f"}
+  ],
+  "remaining_tasks": [
+    {"id": 4, "name": "merge PR #179 when CI green, deploy, owner device check", "status": "not_started"}
+  ],
+  "blockers": [],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "Owner device check in Edge (Wispr Flow) and Safari after deploy", "context": "emulation cannot reproduce Edge's docked address bar", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "fixed 88px clearance for EdgiOS/FxiOS while a text field is focused", "rationale": "pan-aware value can fail when Edge overstates the viewport while panned", "phase": "debug:ios-send-button"},
+    {"decision": "Chrome for iOS unchanged", "rationale": "no evidence of a docked bar above the keyboard", "phase": "debug:ios-send-button"}
+  ],
+  "uncommitted_files": [],
+  "next_action": "Check CI on PR #179, merge when green, deploy, request owner check (see .planning/debug/ios-send-button-continue-here.md)",
+  "context_notes": "Handoff files are debug-scoped (not .planning/HANDOFF.json) to avoid colliding with other branches' handoffs."
+}
