@@ -85,3 +85,9 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - 2026-12-03 07:38Z PROD 0927 confirmation timed out 2nd time; PROD 0927 fully absent (no partial). Owner should type in migration session and click Allow within ~3 min (option a). Orchestrator does no DB work (rule).
 - 2026-12-03 OWNER DECISIONS (verbatim, orchestrator session): 「评判模型按推荐」「同意 E11、E13 用于评测，不送客户数据」「批准上限：XREV-A 45，XREV-R 15，XREV-V 1，RETEST 3」 → C-X3 judges Fable 5.2 + Opus 5.5 + gemini-3.1-pro-preview; C-X4 egress E11/E13 eval only; C-X5 caps. Still open: C-X1 (route/¶37), C-X2 (unanimity rule), C-X6 (review page in private bucket), 320-dev scope, IN-08; env var removal; new key.
 - 2026-12-03 ~09:45Z owner deleted FT_ANTHROPIC_API_KEY env var; ANTHROPIC_BASE_URL not found in settings (platform-set, host api.anthropic.com). Asked golden executor to check docs: does a saved api.anthropic.com credential get injected into Claude Code sessions' own traffic (billing risk)? Propose dedicated environment and/or pre-measurement G24-5 amendment (child process env -u). No key step until owner agrees.
+
+## 2026-12-03 09:41Z — golden review key route (from executor session_01X342skw25oLyQpPshYix8z, commit 975037d6)
+- Network secrets cannot be saved for api.anthropic.com → G24-5 request_credential route impossible.
+- Env "myRAG" has variable ANTHROPIC_API_KEY (likely OLD key) — must stay unused. ANTHROPIC_BASE_URL platform-set.
+- Recommended: dedicated personal environment, new key in ONE variable GOLDEN_REVIEW_ANTHROPIC_KEY; tool reads only that; pre-measurement G24-5 amendment + small credentials.py change. Owner deletes var/env after last call.
+- WAITING: owner answers in the executor session. No key until route agreed.
