@@ -1,0 +1,43 @@
+{
+  "schema_version": 2,
+  "phase": "08",
+  "noise": "eval/config/noise.json",
+  "baselines": {
+    "prechunked": "eval/baselines/fixture-baseline.json",
+    "ingest": "eval/baselines/fixture-ingest-baseline.json"
+  },
+  "fixture_note": "Fixture corpus and the fake query LLM only (prechunked, D-29): both arms read the same fixture table eval/fixtures/query-llm/transforms.json. The stage-3 gate is the two equality checks.",
+  "notes": [
+    "Phase 8 stage 3 (PYR-03, D-19, D-04, D-34): python-transforms runs the same base run config as query-layer-llamaindex with the harness flag --python-transforms, so condense and the parallel transforms (expand, HyDE, decompose, translate) run in the loopback Python worker behind the TS QueryTransformer contract, while TS keeps the gate, the protected tokens, budgets, the plan, embeddings, retrieval and context. Each item's result and whole trace, query_plan included, must equal query-layer-llamaindex exactly.",
+    "python_transform is the adapter's stage marker: it is ok on every python-transforms trace whose query was rewritten (a condense, expand, hyde, decompose or translate stage ok) and absent from every query-layer-llamaindex trace; items the gate does not rewrite make no worker call and carry no marker.",
+    "min_items 50 is a floor against an accidentally filtered run, far below the fixture golden set's size; the exact counts are in the equal_retrieval measures."
+  ],
+  "runs": [
+    {
+      "name": "query-layer-llamaindex",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/query-layer-llamaindex.json",
+      "checks": ["report_only"]
+    },
+    {
+      "name": "python-transforms",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/query-layer-llamaindex.json",
+      "harness_flags": ["--python-transforms"],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "query-layer-llamaindex"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "query-layer-llamaindex",
+          "ignore_stages": ["python_transform"],
+          "require_stages": ["python_transform"],
+          "require_when": ["condense", "expand", "hyde", "decompose", "translate"],
+          "min_items": 50
+        }
+      ]
+    }
+  ]
+}

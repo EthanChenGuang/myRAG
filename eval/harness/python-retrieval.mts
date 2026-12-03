@@ -61,6 +61,58 @@ export function pythonRetrievalAccountingProblem(accounting: PythonRetrievalAcco
   return null;
 }
 
+/** The accounting file of a --python-transforms run (Phase 8 stage 3), written beside traces.jsonl; counts only. */
+export const PYTHON_TRANSFORMS_ACCOUNTING_FILE = 'python-transforms.json';
+
+/** The query-layer stages a transformer call serves; a trace where one of them is ok rewrote its query. */
+export const REWRITE_STAGES = ['condense', 'expand', 'hyde', 'decompose', 'translate'] as const;
+
+/**
+ * The counts of python-transforms.json; the run fails unless worker_calls > 0, python_traces > 0, worker_calls >= python_traces
+ * and rewrite_without_python === 0.
+ */
+export interface PythonTransformsAccounting {
+  /** condense and group calls the worker answered with 200. */
+  worker_calls: number;
+  /** traces whose stage_status.python_transform is ok. */
+  python_traces: number;
+  /** traces with a rewrite stage ok. */
+  rewrite_traces: number;
+  /** traces with a rewrite stage ok and no python_transform ok (served by another transformer). */
+  rewrite_without_python: number;
+}
+
+/** Counts the traces of a --python-transforms run; worker_calls comes from the worker. */
+export function pythonTransformsAccounting(
+  workerCalls: number,
+  traces: Iterable<{ stage_status?: Record<string, string> | undefined }>,
+): PythonTransformsAccounting {
+  let pythonTraces = 0;
+  let rewriteTraces = 0;
+  let rewriteWithoutPython = 0;
+  for (const trace of traces) {
+    const status = trace.stage_status ?? {};
+    const python = status.python_transform === 'ok';
+    const rewrote = REWRITE_STAGES.some((stage) => status[stage] === 'ok');
+    if (python) pythonTraces += 1;
+    if (rewrote) rewriteTraces += 1;
+    if (rewrote && !python) rewriteWithoutPython += 1;
+  }
+  return { worker_calls: workerCalls, python_traces: pythonTraces, rewrite_traces: rewriteTraces, rewrite_without_python: rewriteWithoutPython };
+}
+
+/** The reason the accounting fails the run, or null when the worker served every rewrite. */
+export function pythonTransformsAccountingProblem(accounting: PythonTransformsAccounting): string | null {
+  if (accounting.worker_calls === 0) return 'the Python worker served no transform call';
+  if (accounting.python_traces === 0) return 'no trace carries python_transform ok';
+  // Each python_transform marker records a call the worker answered, so a trace cannot carry one without a call.
+  if (accounting.worker_calls < accounting.python_traces) {
+    return `worker_calls ${accounting.worker_calls} < python_traces ${accounting.python_traces}`;
+  }
+  if (accounting.rewrite_without_python > 0) return `${accounting.rewrite_without_python} trace(s) rewrote without python_transform`;
+  return null;
+}
+
 export interface PythonRetrievalWorker {
   url: string;
   /** Successful retrieve-core calls served so far. */

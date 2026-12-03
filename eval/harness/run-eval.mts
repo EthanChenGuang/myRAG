@@ -172,6 +172,8 @@ export interface InProcessEval {
   fakeQueryLlm?: import('./fake-query-llm.mts').FakeQueryLlm;
   /** Phase 8 stage 1: set when the session serves retrieval through the loopback Python worker (prepareInProcessEval.pythonRetrieval). */
   pythonRetrieval?: { calls(): number };
+  /** Phase 8 stage 3: set when the session rewrites queries through the loopback Python worker (prepareInProcessEval.pythonTransforms). */
+  pythonTransforms?: { calls(): number };
   /** D-36: set when the run's effective lexical scoring is bm25 and the fixture tenants' statistics were rebuilt. */
   lexicalStats?: import('./pglite-supabase.mts').RunLexicalStatsReport;
   /** D-06: the backend the session serves and its index settings (pgvector unless an external backend was prepared). */
@@ -245,6 +247,12 @@ export interface RunEvalOptions {
    * fails unless the worker served every trace that searched (python-retrieval.json beside traces.jsonl).
    */
   pythonRetrieval?: boolean;
+  /**
+   * Phase 8 stage 3 (PYR-03): the query transforms of every eval request are served by the loopback Python worker behind the TS
+   * QueryTransformer contract (fake query LLM only); in-process runs only. The run fails unless the worker served a transform call
+   * and every trace that rewrote its query carries python_transform ok (python-transforms.json beside traces.jsonl).
+   */
+  pythonTransforms?: boolean;
 }
 
 export interface RunEvalResult {
@@ -459,6 +467,8 @@ export async function prepareInProcessEval(options: {
   evalNow?: string | null;
   /** Phase 8 stage 1: start one Python retrieval worker on this session's edge and install it as RagDeps.retrievalCore. */
   pythonRetrieval?: boolean;
+  /** Phase 8 stage 3: install the same worker (started if needed) as RagDeps.queryTransformerOverride (fake query LLM only). */
+  pythonTransforms?: boolean;
   /** Eval tests only: the edge keeps the parsed RPC argument bodies in memory (FakeEdgeOptions.recordRpcArgs). */
   recordRpcArgs?: boolean;
 }): Promise<InProcessEval> {
@@ -822,6 +832,7 @@ export async function prepareInProcessEval(options: {
     close: async () => {
       await externalBackends?.close();
       restoreQueryLlm?.();
+      restorePythonTransforms?.();
       restorePythonRetrieval?.();
       await pythonWorker?.close();
       translatorModule?.resetTranslatorForTests();
@@ -842,7 +853,8 @@ export async function prepareInProcessEval(options: {
   // before the edge closes.
   let pythonWorker: import('./python-retrieval.mts').PythonRetrievalWorker | undefined;
   let restorePythonRetrieval: (() => void) | undefined;
-  if (options.pythonRetrieval) {
+  let restorePythonTransforms: (() => void) | undefined;
+  if (options.pythonRetrieval || options.pythonTransforms) {
     try {
       const python = await import('./python-retrieval.mts');
       const worker = await python.startPythonRetrievalWorker({
@@ -850,8 +862,14 @@ export async function prepareInProcessEval(options: {
         serviceKey: fixtureProcessEnv(startedEdge.url).SUPABASE_SERVICE_ROLE_KEY as string,
       });
       pythonWorker = worker;
-      restorePythonRetrieval = await python.installPythonRetrieval(worker);
-      session.pythonRetrieval = { calls: () => worker.calls() };
+      if (options.pythonRetrieval) {
+        restorePythonRetrieval = await python.installPythonRetrieval(worker);
+        session.pythonRetrieval = { calls: () => worker.calls() };
+      }
+      if (options.pythonTransforms) {
+        restorePythonTransforms = await python.installPythonTransforms(worker);
+        session.pythonTransforms = { calls: () => worker.transformCalls() };
+      }
     } catch (error) {
       await session.close().catch(() => undefined);
       throw error;
@@ -1090,6 +1108,12 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   if (pythonRetrieval && retainInProcess && !retainInProcess.pythonRetrieval) {
     throw new Error('[Eval Harness] --python-retrieval needs a session prepared with pythonRetrieval');
   }
+  const pythonTransforms = options.pythonTransforms === true;
+  if (pythonTransforms && baseUrl) throw new Error('[Eval Harness] --python-transforms applies to in-process runs only; omit --base-url');
+  if (pythonTransforms && cachePairs) throw new Error('[Eval Harness] --python-transforms measures the item run; it cannot be combined with cache pairs');
+  if (pythonTransforms && retainInProcess && !retainInProcess.pythonTransforms) {
+    throw new Error('[Eval Harness] --python-transforms needs a session prepared with pythonTransforms');
+  }
   // Phase 6.2 D-16: the voice entry measures retrieval only (the voice agent answers), so the default in-process answers are dropped.
   const voiceEntry = runConfig?.entryProfile === 'voice';
   if (voiceEntry && (resolved.includeAnswer || options.cachePairs || runConfig?.generatorModel !== undefined)) {
@@ -1247,6 +1271,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           ...(externalBackend ? { externalBackends: [externalBackend] } : {}),
           ...(externalBackend && options.externalBackendTestHooks ? { externalBackendTestHooks: options.externalBackendTestHooks } : {}),
           ...(pythonRetrieval ? { pythonRetrieval: true } : {}),
+          ...(pythonTransforms ? { pythonTransforms: true } : {}),
         });
         inProcess = prepared;
       }
@@ -1344,6 +1369,8 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     }
     const pythonCallsBefore = inProcess?.pythonRetrieval?.calls() ?? 0;
     const pythonStageStatus: Array<{ stage_status?: Record<string, string> }> = [];
+    const pythonTransformCallsBefore = inProcess?.pythonTransforms?.calls() ?? 0;
+    const pythonTransformStatus: Array<{ stage_status?: Record<string, string> }> = [];
     // Routing by category: the other items first, exactly as before, then each table_split item against its tenant, then the q62 items
     // (scoped_compound, glossary, version_compare, tagged off_domain) against the q62 tenant, then the items tagged dominant_language
     // against the dominant-language tenant (plan 06.2-41), then the items tagged q62_compare against the compare tenant (plan 06.2-57).
@@ -1434,6 +1461,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         }
       }
       if (pythonRetrieval) pythonStageStatus.push({ stage_status: trace.stage_status });
+      if (pythonTransforms) pythonTransformStatus.push({ stage_status: trace.stage_status });
       fs.appendFileSync(tracesPath, `${JSON.stringify(trace)}\n`);
     }
 
@@ -1456,6 +1484,16 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         fs.writeFileSync(path.join(outDir, python.PYTHON_RETRIEVAL_ACCOUNTING_FILE), `${JSON.stringify(accounting, null, 2)}\n`);
         const problem = python.pythonRetrievalAccountingProblem(accounting);
         if (problem) throw new Error(`[Eval Harness] python retrieval accounting mismatch: ${problem}`);
+      }
+      // Phase 8 stage 3: no vacuous pass; the worker must have served transform calls and every trace that rewrote its query must
+      // carry python_transform (the adapter has no fallback, so a rewrite without it was served by another transformer).
+      if (pythonTransforms) {
+        const python = await import('./python-retrieval.mts');
+        const workerCalls = (inProcess.pythonTransforms?.calls() ?? 0) - pythonTransformCallsBefore;
+        const accounting = python.pythonTransformsAccounting(workerCalls, pythonTransformStatus);
+        fs.writeFileSync(path.join(outDir, python.PYTHON_TRANSFORMS_ACCOUNTING_FILE), `${JSON.stringify(accounting, null, 2)}\n`);
+        const problem = python.pythonTransformsAccountingProblem(accounting);
+        if (problem) throw new Error(`[Eval Harness] python transforms accounting mismatch: ${problem}`);
       }
       // The overlap and tie files measure the BM25 lexical leg; a ts_rank_cd run with tenant rerank statistics (04.4-22) has none.
       const bm25Stats = inProcess.lexicalStats?.scoring === 'bm25';

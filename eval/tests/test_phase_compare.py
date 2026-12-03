@@ -2247,3 +2247,163 @@ def test_run_switch_comparison_dispatches_the_phase8_stage1_checks(tmp_path: Pat
         spec, tmp_path / "ts", runner=_switch_runner({"v2-all-off": reference, "python-dense": reference}, {})
     )
     assert served_by_ts.passed is False
+
+
+# ---------- Phase 8 stage 3 (PYR-03, plan 08-15): --python-transforms, equal_retrieval require_when and the stage-3 spec
+
+PT_STAGE = "python_transform"
+REWRITE_STAGES = ["condense", "expand", "hyde", "decompose", "translate"]
+REWRITTEN = ("zh-general-001", "it-general-001")
+
+
+def _rewritten(output: RunOutput, items: tuple[str, ...] = REWRITTEN) -> RunOutput:
+    """The query-layer reference: the named items rewrote their query (condense ok)."""
+    for item in items:
+        output = _retrace(output, item, stage_status={**_trace_of(output, item).stage_status, "condense": "ok"})
+    return output
+
+
+def _pt_arm(output: RunOutput, items: tuple[str, ...] = REWRITTEN) -> RunOutput:
+    """The Python-transforms arm: the marker on the rewritten items only, as the adapter records it."""
+    for item in items:
+        trace = _trace_of(output, item)
+        output = _retrace(
+            output,
+            item,
+            stage_status={**trace.stage_status, PT_STAGE: "ok"},
+            stage_counts={**trace.stage_counts, PT_STAGE: {"condense": 1.0}},
+        )
+    return output
+
+
+def _pt_er(**options) -> EqualRetrievalSpec:
+    return EqualRetrievalSpec(
+        kind="equal_retrieval",
+        reference="query-layer-llamaindex",
+        ignore_stages=[PT_STAGE],
+        require_stages=[PT_STAGE],
+        require_when=REWRITE_STAGES,
+        **options,
+    )
+
+
+def test_switch_spec_accepts_the_python_transforms_flag():
+    spec = SwitchComparisonSpec.model_validate(_harness_spec(["--python-transforms"]))
+    assert spec.runs[0].harness_flags == ["--python-transforms"]
+    with pytest.raises(ValueError):
+        SwitchComparisonSpec.model_validate(_harness_spec(["--python-transforms", "--python-transforms"]))
+
+
+def test_default_runner_ends_the_harness_argv_with_the_python_transforms_flag(tmp_path: Path):
+    output = _output()
+    seen: list[list[str]] = []
+
+    def spawner(argv, cwd, env=None):
+        seen.append(argv)
+        out = Path(argv[argv.index("--out") + 1])
+        (out / "report.json").write_text(output.report.model_dump_json(), encoding="utf-8")
+        (out / "traces.jsonl").write_text("\n".join(t.model_dump_json() for t in output.traces) + "\n", encoding="utf-8")
+        golden_path = tmp_path / "golden.jsonl"
+        write_golden(golden_path, GOLDEN)
+        (out / "run.json").write_text(_manifest().model_copy(update={"golden_path": str(golden_path)}).model_dump_json(), encoding="utf-8")
+        return type("Done", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+
+    request = RunRequest(
+        name="python-transforms",
+        run_config={"name": "python-transforms", "env": {"RAG_PIPELINE": "v2", "RAG_QUERY_LAYER": "true"}, "overrides": None},
+        fixture_mode="prechunked",
+        out_dir=tmp_path / "run",
+        harness_flags=("--python-transforms",),
+    )
+    default_runner(request, spawner=spawner)
+    assert seen[0][-1] == "--python-transforms"
+
+
+def test_equal_retrieval_require_when_needs_the_marker_only_on_rewritten_traces():
+    reference = _rewritten(_staged())
+    result = equal_retrieval_check(_pt_arm(reference), reference, check=_pt_er())
+    assert result.passed is True, result.detail
+    assert result.measures["items_requiring_stage"] == len(REWRITTEN)
+    assert result.measures["items_without_required_stage"] == 0
+    # Without require_when the same arm fails: the items the gate did not rewrite carry no marker.
+    every = equal_retrieval_check(_pt_arm(reference), reference, check=_pt_er().model_copy(update={"require_when": []}))
+    assert every.passed is False and "items_requiring_stage" not in every.measures
+
+
+def test_equal_retrieval_require_when_fails_a_rewrite_served_without_the_marker():
+    reference = _rewritten(_staged())
+    arm = _pt_arm(reference, items=REWRITTEN[:1])
+    result = equal_retrieval_check(arm, reference, check=_pt_er())
+    assert result.passed is False
+    assert f"stage {PT_STAGE} is not ok on 1 trace(s) of this run: {REWRITTEN[1]}" in result.detail
+    # A reference that carries the marker (served by Python too) fails as well.
+    carried = equal_retrieval_check(_pt_arm(reference), _pt_arm(reference), check=_pt_er())
+    assert carried.passed is False and any("is present on" in line for line in carried.detail)
+
+
+def test_equal_retrieval_require_when_is_never_vacuous():
+    plain = _staged()
+    result = equal_retrieval_check(plain, plain, check=_pt_er())
+    assert result.passed is False
+    assert any(line.startswith("no trace of this run has a require_when stage ok") for line in result.detail)
+    assert result.measures["items_requiring_stage"] == 0
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"require_when": ["condense"]},
+        {"require_when": ["condense"], "require_stages": [PT_STAGE], "ignore_stages": [PT_STAGE, "condense"]},
+        {"require_when": [PT_STAGE], "require_stages": [PT_STAGE], "ignore_stages": [PT_STAGE]},
+        {"require_when": ["condense", "condense"], "require_stages": [PT_STAGE], "ignore_stages": [PT_STAGE]},
+    ],
+)
+def test_equal_retrieval_require_when_is_validated(options):
+    with pytest.raises(ValueError):
+        EqualRetrievalSpec(kind="equal_retrieval", reference="query-layer-llamaindex", **options)
+
+
+SPEC8_STAGE3 = REPO_ROOT / "eval" / "config" / "phase8-stage3-comparison.json"
+
+
+def test_committed_phase8_stage3_spec_selects_the_python_transformer_by_harness_flag():
+    spec = SwitchComparisonSpec.model_validate_json(SPEC8_STAGE3.read_text(encoding="utf-8"))
+    assert spec.phase == "08"
+    assert [run.name for run in spec.runs] == ["query-layer-llamaindex", "python-transforms"]
+    reference, arm = spec.runs
+    for run in spec.runs:
+        assert run.fixture_mode == "prechunked" and run.base == "eval/config/runs/query-layer-llamaindex.json"
+        assert run.switches == {} and run.env == {}
+    assert reference.harness_flags == [] and arm.harness_flags == ["--python-transforms"]
+    assert reference.checks == ["report_only"]
+    assert [check.kind for check in arm.checks] == ["equal_runs", "equal_retrieval"]
+    equal_runs, equal_retrieval = arm.checks
+    assert equal_runs.reference == "query-layer-llamaindex" and equal_retrieval.reference == "query-layer-llamaindex"
+    assert equal_retrieval.ignore_stages == [PT_STAGE] and equal_retrieval.require_stages == [PT_STAGE]
+    assert equal_retrieval.require_when == REWRITE_STAGES
+    assert equal_retrieval.min_items == 50
+    base = json.loads((REPO_ROOT / reference.base).read_text(encoding="utf-8"))
+    assert base["env"] == {"RAG_PIPELINE": "v2", "RAG_QUERY_LAYER": "true"}
+    raw = json.loads(SPEC8_STAGE3.read_text(encoding="utf-8"))
+    assert not {"summary", "verdicts", "commands"} & set(raw)
+    assert raw["baselines"] == json.loads(SPEC6.read_text(encoding="utf-8"))["baselines"]
+
+
+def test_run_switch_comparison_dispatches_the_phase8_stage3_checks(tmp_path: Path):
+    raw = json.loads(SPEC8_STAGE3.read_text(encoding="utf-8"))
+    raw["runs"][1]["checks"][1]["min_items"] = len(GOLDEN)
+    spec = SwitchComparisonSpec.model_validate(raw)
+    reference = _rewritten(_staged())
+    seen: dict = {}
+    outputs = {"query-layer-llamaindex": reference, "python-transforms": _pt_arm(reference)}
+    result = run_switch_comparison(spec, tmp_path / "out", runner=_switch_runner(outputs, seen))
+    assert result.passed is True, result.model_dump_json(indent=2)
+    assert list(seen["python-transforms"].harness_flags) == ["--python-transforms"]
+    assert list(seen["query-layer-llamaindex"].harness_flags) == []
+    checks = {check.name: check for check in next(run for run in result.runs if run.name == "python-transforms").checks}
+    measures = checks["equal_retrieval:query-layer-llamaindex"].measures
+    assert measures["items_compared"] == len(GOLDEN) and measures["items_requiring_stage"] == len(REWRITTEN)
+    served_by_ts = run_switch_comparison(
+        spec, tmp_path / "ts", runner=_switch_runner({"query-layer-llamaindex": reference, "python-transforms": reference}, {})
+    )
+    assert served_by_ts.passed is False

@@ -1439,7 +1439,7 @@ def render_markdown(c: PhaseComparison) -> str:
 
 SWITCH_NAME = re.compile(r"^(NEXT_PUBLIC_)?RAG_[A-Z0-9_]+$")
 SECRET_PART = re.compile(r"(KEY|SECRET|TOKEN|PASSWORD|CREDENTIAL)S?(_|$)")
-HarnessFlag = Literal["--citations", "--groundedness", "--python-retrieval"]
+HarnessFlag = Literal["--citations", "--groundedness", "--python-retrieval", "--python-transforms"]
 BuiltinCheck = Literal["paired_all_zero", "retrieval_unchanged", "no_slice_drop", "citation_validity", "gate", "report_only"]
 BUILTIN_CHECKS: tuple[str, ...] = (
     "paired_all_zero",
@@ -1599,17 +1599,24 @@ class EqualRetrievalSpec(_Model):
     """D-16, D-32: item by item, this run's whole RagTrace equals that of an earlier item run on the same data, scores included,
     with no tolerance; only EQUAL_RETRIEVAL_EXCLUDED_FIELDS and the `ignore_stages` keys of stage_status and stage_counts are
     left out. Never vacuous: a missing trace fails, fewer than `min_items` compared items fail, and each `require_stages`
-    stage must be `ok` on every trace of this run and absent from every trace of the reference (which runtime served)."""
+    stage must be `ok` on every trace of this run and absent from every trace of the reference (which runtime served).
+    With `require_when` (Phase 8 stage 3), the required stages must be `ok` on every trace of this run where one of those stages
+    is `ok` (the traces whose query was rewritten), and at least one trace of this run must be such a trace."""
 
     kind: Literal["equal_retrieval"]
     reference: str
     ignore_stages: list[str] = Field(default_factory=list)
     require_stages: list[str] = Field(default_factory=list)
+    require_when: list[str] = Field(default_factory=list)
     min_items: int = Field(default=1, ge=1)
 
     @model_validator(mode="after")
     def _stages(self) -> EqualRetrievalSpec:
-        for what, stages in (("ignore_stages", self.ignore_stages), ("require_stages", self.require_stages)):
+        for what, stages in (
+            ("ignore_stages", self.ignore_stages),
+            ("require_stages", self.require_stages),
+            ("require_when", self.require_when),
+        ):
             if any(not stage for stage in stages) or len(set(stages)) != len(stages):
                 raise ValueError(f"equal_retrieval {what}: stage names must be non-empty and unique")
         unignored = sorted(set(self.require_stages) - set(self.ignore_stages))
@@ -1617,6 +1624,11 @@ class EqualRetrievalSpec(_Model):
             raise ValueError(
                 f"equal_retrieval: required stage(s) {', '.join(unignored)} must also be ignored (the reference never carries them)"
             )
+        if self.require_when and not self.require_stages:
+            raise ValueError("equal_retrieval: require_when narrows require_stages; name the required stage(s)")
+        overlap = sorted(set(self.require_when) & (set(self.require_stages) | set(self.ignore_stages)))
+        if overlap:
+            raise ValueError(f"equal_retrieval: require_when stage(s) {', '.join(overlap)} must be compared, not required or ignored")
         return self
 
     @property
@@ -2358,10 +2370,15 @@ def equal_retrieval_check(output: RunOutput, reference_output: RunOutput, *, che
         detail.append(f"{compared} item(s) compared, below min_items {check.min_items}")
     without_required: list[str] = []
     reference_with_required: list[str] = []
+    subject = [
+        trace
+        for trace in output.traces
+        if not check.require_when or any(trace.stage_status.get(stage) == "ok" for stage in check.require_when)
+    ]
+    if check.require_when and output.traces and not subject:
+        detail.append(f"no trace of this run has a require_when stage ok ({', '.join(check.require_when)})")
     for stage in check.require_stages:
-        lacking = sorted(
-            trace.item_id or "<no item id>" for trace in output.traces if trace.stage_status.get(stage) != "ok"
-        )
+        lacking = sorted(trace.item_id or "<no item id>" for trace in subject if trace.stage_status.get(stage) != "ok")
         if lacking:
             detail.append(f"stage {stage} is not ok on {len(lacking)} trace(s) of this run: {', '.join(lacking)}")
         carrying = sorted(trace.item_id or "<no item id>" for trace in reference_output.traces if _carries_stage(trace, stage))
@@ -2371,18 +2388,16 @@ def equal_retrieval_check(output: RunOutput, reference_output: RunOutput, *, che
         reference_with_required.extend(carrying)
     if check.require_stages and not output.traces:
         detail.append("this run has no trace to prove the required stage(s)")
-    return CheckResult(
-        name=name,
-        passed=not detail,
-        detail=detail,
-        measures={
-            "items_compared": float(compared),
-            "items_differing": float(len(differing)),
-            "items_missing_trace": float(len(missing)),
-            "items_without_required_stage": float(len(set(without_required))),
-            "reference_items_with_required_stage": float(len(set(reference_with_required))),
-        },
-    )
+    measures = {
+        "items_compared": float(compared),
+        "items_differing": float(len(differing)),
+        "items_missing_trace": float(len(missing)),
+        "items_without_required_stage": float(len(set(without_required))),
+        "reference_items_with_required_stage": float(len(set(reference_with_required))),
+    }
+    if check.require_when:
+        measures["items_requiring_stage"] = float(len(subject))
+    return CheckResult(name=name, passed=not detail, detail=detail, measures=measures)
 
 
 def _hold_noise(noise: NoiseConfig) -> NoiseConfig:
