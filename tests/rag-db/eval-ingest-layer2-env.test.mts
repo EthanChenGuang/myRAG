@@ -150,16 +150,23 @@ describe('layer2IngestBuild (pure, D-27, R-13)', () => {
 
   test('a rule-set-only configuration reaches the ingest build: the build config reads injectionRuleSet layer2', async () => {
     process.env.OPENAI_API_KEY ||= 'placeholder-openai-key';
-    const { INGEST_MODE_FEATURE_ENV } = await import('../../eval/harness/ingest-fakes.mts');
-    const { loadIngestConfig } = await import('../../src/lib/rag/ingest/config.ts');
-    const { buildEnv, recordOutcomes } = ingestBuildFor({ runConfigEnv: secRecommendedWith({ RAG_INJECTION_RULE_SET: 'layer2' }), fixtureMode: 'ingest' });
-    assert.equal(recordOutcomes, true);
-    assert.equal(buildEnv?.RAG_INJECTION_RULE_SET, 'layer2');
-    // The composition buildIngestFixtureDatabase hands to the ingest dependencies under recordOutcomes.
-    const config = loadIngestConfig({ ...INGEST_MODE_FEATURE_ENV, ...recordOutcomesIngestEnv(buildEnv) });
-    assert.equal(config.injectionRuleSet, 'layer2');
-    const reference = loadIngestConfig({ ...INGEST_MODE_FEATURE_ENV, ...recordOutcomesIngestEnv(undefined) });
-    assert.equal(reference.injectionRuleSet, 'base');
+    // src/lib/env.ts requires the service-role key on the server; the pr-smoke ts-db job sets none (placeholder, restored after).
+    const hadServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY !== undefined;
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'placeholder-service-role-key';
+    try {
+      const { INGEST_MODE_FEATURE_ENV } = await import('../../eval/harness/ingest-fakes.mts');
+      const { loadIngestConfig } = await import('../../src/lib/rag/ingest/config.ts');
+      const { buildEnv, recordOutcomes } = ingestBuildFor({ runConfigEnv: secRecommendedWith({ RAG_INJECTION_RULE_SET: 'layer2' }), fixtureMode: 'ingest' });
+      assert.equal(recordOutcomes, true);
+      assert.equal(buildEnv?.RAG_INJECTION_RULE_SET, 'layer2');
+      // The composition buildIngestFixtureDatabase hands to the ingest dependencies under recordOutcomes.
+      const config = loadIngestConfig({ ...INGEST_MODE_FEATURE_ENV, ...recordOutcomesIngestEnv(buildEnv) });
+      assert.equal(config.injectionRuleSet, 'layer2');
+      const reference = loadIngestConfig({ ...INGEST_MODE_FEATURE_ENV, ...recordOutcomesIngestEnv(undefined) });
+      assert.equal(reference.injectionRuleSet, 'base');
+    } finally {
+      if (!hadServiceRoleKey) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    }
   });
 });
 
