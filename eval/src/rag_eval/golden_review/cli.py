@@ -1,7 +1,8 @@
 """python -m rag_eval.golden_review <command>: review a machine-drafted golden file with several judges and a person.
 
-Commands: prepare, estimate, judge, translate, consensus, queue, decide, assemble, report, run (`translate` and the
-Anthropic route of `judge` parse their options and exit 2 until plan 08.1-26 task 2 adds the batch client). Output is counts, ids, hashes, tokens and
+Commands: prepare, estimate, judge, collect, translate, consensus, queue, decide, assemble, report, run,
+credential-check. The router judge reads OPENROUTER_API_KEY; every Anthropic client is built with the proxy placeholder
+key (credentials.py) and a set Anthropic key variable stops the command. Output is counts, ids, hashes, tokens and
 dollars; no item text. Every output path must be a git-ignored private path (exit 6). Exit codes: see errors.py.
 """
 
@@ -15,6 +16,7 @@ from typing import Any
 
 from rag_sidecar.contracts.golden_review import (
     GoldenReviewConfig,
+    JudgeRecord,
     ReviewJudge,
     ReviewPacket,
     ReviewReport,
@@ -22,7 +24,14 @@ from rag_sidecar.contracts.golden_review import (
 
 from rag_eval.draft import writer
 from rag_eval.finetune.llm import Usage
-from rag_eval.golden_review import dispatch, estimate, openrouter_client, pipeline
+from rag_eval.golden_review import (
+    anthropic_client,
+    dispatch,
+    estimate,
+    openrouter_client,
+    pipeline,
+    translate,
+)
 from rag_eval.golden_review.config import (
     DEFAULT_CONFIG,
     check_prompts,
@@ -30,21 +39,24 @@ from rag_eval.golden_review.config import (
     judge_system_text,
     load_config,
 )
+from rag_eval.golden_review.credentials import assert_proxy_route
 from rag_eval.golden_review.errors import (
     EXIT_BUDGET,
     EXIT_INVALID,
     EXIT_OK,
-    NotAvailable,
     exit_code_for,
     message_for,
 )
 from rag_eval.golden_review.fixture import run_fixture
-from rag_eval.golden_review.store import InputError, read_json
+from rag_eval.golden_review.judges import checked_record, verdict_path
+from rag_eval.golden_review.store import InputError, append_jsonl, read_json, read_jsonl
 from rag_eval.paths import resolve_cli_path
 
 PREFIX = "[Golden Review]"
 ROUTER_TRANSPORT: Any = None
+ANTHROPIC_CLIENT_FACTORY: Any = None
 SLEEP: Callable[[float], None] = time.sleep
+CLOCK: Callable[[], float] = time.monotonic
 
 
 class _Parser(argparse.ArgumentParser):
@@ -122,17 +134,6 @@ def cmd_estimate(argv: list[str]) -> int:
     return EXIT_OK
 
 
-def _not_available(command: str, parser: argparse.ArgumentParser) -> Callable[[list[str]], int]:
-    """A command of plan 08.1-26: its options are parsed and its run directory checked, then it stops with exit 2."""
-
-    def handler(argv: list[str]) -> int:
-        args = parser.parse_args(argv)
-        _run_dir(args.run)
-        raise NotAvailable(f"{command}: not available in this build")
-
-    return handler
-
-
 def _judge_parser() -> argparse.ArgumentParser:
     parser = _parser("judge")
     parser.add_argument("--run", required=True)
@@ -184,22 +185,13 @@ def _print_judge_run(key: str, run: dispatch.JudgeRun, budget) -> None:
     )
 
 
-def cmd_judge(argv: list[str]) -> int:
-    args = _judge_parser().parse_args(argv)
-    run_dir = _run_dir(args.run)
-    config = _config(args)
-    judge = _judge_of(config, args.judge)
-    limit = _judge_limit(judge, args.budget_usd)
-    if args.limit is not None and args.limit < 1:
-        raise InputError("--limit takes a positive count")
-    round_ = "fix" if args.fixes else "first"
-    budget = dispatch.judge_budget(run_dir, judge, limit)
-    if judge.route != "openrouter":
-        raise NotAvailable(f"judge {judge.key}: route {judge.route} is not available in this build")
-    packets = dispatch.seeded_order(pipeline.load_packets(run_dir, round_, missing_ok=args.fixes), args.order_seed)
-    client = _router_client(judge)
+def _anthropic_client() -> Any:
+    return anthropic_client.build_client(ANTHROPIC_CLIENT_FACTORY)
+
+
+def _run_plain(args, run_dir, config, judge, budget, packets, client) -> dispatch.JudgeRun:
     try:
-        run = dispatch.run_judge(
+        return dispatch.run_judge(
             packets,
             client,
             run_dir,
@@ -212,11 +204,178 @@ def cmd_judge(argv: list[str]) -> int:
             sleep=SLEEP,
         )
     finally:
-        client.close()
+        close = getattr(client, "close", None)
+        if close is not None and isinstance(client, openrouter_client.OpenRouterJudge):
+            close()
+
+
+def _batch_estimate(judge: ReviewJudge, packet: ReviewPacket) -> float:
+    system = estimate.prompt_tokens(estimate.JUDGE_PROMPTS)
+    return anthropic_client.estimate_cost(system, estimate.packet_tokens(packet), judge.max_output_tokens, judge.price, batch=True)
+
+
+def _packets_by_hash(run_dir: Path) -> dict[tuple[str, str], ReviewPacket]:
+    packets = [*pipeline.load_packets(run_dir), *pipeline.load_packets(run_dir, "fix", missing_ok=True)]
+    return {(packet.round, packet.packet_sha256): packet for packet in packets}
+
+
+def _collect_judge(run_dir: Path, judge: ReviewJudge, client: Any) -> tuple[int, int, int, int]:
+    """Collects every ended open batch of the judge: (records, verdicts, errors, batches still open)."""
+    packets = _packets_by_hash(run_dir)
+    records = verdicts = errors = still_open = 0
+    for state in anthropic_client.open_batches(run_dir, judge.key):
+        if not anthropic_client.batch_ended(client, state.batch_id):
+            still_open += 1
+            continue
+        for record in anthropic_client.collect_judge_batch(client, state, judge, packets):
+            path = verdict_path(run_dir, judge.key, record.round)
+            done = {(r.item_id, r.packet_sha256, r.attempt) for r in read_jsonl(path, JudgeRecord, missing_ok=True)}
+            if (record.item_id, record.packet_sha256, record.attempt) in done:
+                continue
+            record = checked_record(record, packets[(record.round, record.packet_sha256)])
+            append_jsonl(path, record)
+            records += 1
+            verdicts += record.verdict is not None
+            errors += record.verdict is None
+        anthropic_client.mark_collected(run_dir, state)
+    return records, verdicts, errors, still_open
+
+
+def _judge_batch(args, run_dir: Path, config: GoldenReviewConfig, judge: ReviewJudge, limit: float, packets) -> int:
+    open_states = anthropic_client.open_batches(run_dir, judge.key)
+    budget = dispatch.DollarBudget(limit, judge.price)
+    budget.prior_usd = dispatch.recorded_cost(run_dir, judge) + sum(state.reserved_usd for state in open_states)
+    in_flight = frozenset((item.round, item.packet_sha256 or "") for state in open_states for item in state.items)
+    prompt = judge_prompt_sha256(config)
+    pending = dispatch.pending_packets(packets, run_dir, judge.key, prompt, config.consensus.max_attempts, in_flight=in_flight)
+    if args.limit is not None:
+        pending = pending[: args.limit]
+    fits: list[tuple[ReviewPacket, int, float]] = []
+    for packet, attempts in pending:
+        reserved = _batch_estimate(judge, packet)
+        if not budget.reserve_usd(reserved):
+            break
+        fits.append((packet, attempts + 1, reserved))
+    left = len(pending) - len(fits)
+    if fits:
+        client = _anthropic_client()
+        entries = anthropic_client.judge_batch_entries(judge, fits, judge_system_text())
+        state = anthropic_client.submit_batch(client, run_dir, owner=judge.key, kind="judge", prompt_sha256=prompt, entries=entries)
+        reserved = sum(entry[2] for entry in fits)
+        print(f"{PREFIX} judge {judge.key}: batch {state.batch_id} submitted items={len(fits)} reserved usd={reserved:.4f}")
+        if not args.no_wait:
+            anthropic_client.wait_for_batch(client, state.batch_id, sleep=SLEEP)
+            records, verdicts, errors, still_open = _collect_judge(run_dir, judge, client)
+            print(f"{PREFIX} judge {judge.key}: collected records={records} verdicts={verdicts} errors={errors} open batches={still_open}")
+    spent = dispatch.recorded_cost(run_dir, judge)
+    print(
+        f"{PREFIX} judge {judge.key}: submitted={len(fits)} left={left} recorded usd={spent:.4f} "
+        f"reserved open usd={sum(s.reserved_usd for s in anthropic_client.open_batches(run_dir, judge.key)):.4f} "
+        f"limit usd={budget.limit_usd:.4f}"
+    )
+    if left:
+        print(f"{PREFIX} judge {judge.key}: stopped at the budget, items left={left}", file=sys.stderr)
+        return EXIT_BUDGET
+    return EXIT_OK
+
+
+def cmd_judge(argv: list[str]) -> int:
+    args = _judge_parser().parse_args(argv)
+    run_dir = _run_dir(args.run)
+    config = _config(args)
+    judge = _judge_of(config, args.judge)
+    if judge.route == "anthropic_direct":
+        assert_proxy_route()
+        anthropic_client.check_anthropic_judge(judge)
+    limit = _judge_limit(judge, args.budget_usd)
+    if args.limit is not None and args.limit < 1:
+        raise InputError("--limit takes a positive count")
+    round_ = "fix" if args.fixes else "first"
+    dispatch.DollarBudget(limit, judge.price)  # refuses null prices (exit 2) before anything else happens
+    packets = dispatch.seeded_order(pipeline.load_packets(run_dir, round_, missing_ok=args.fixes), args.order_seed)
+    if judge.route == "anthropic_direct" and judge.batch:
+        return _judge_batch(args, run_dir, config, judge, limit, packets)
+    budget = dispatch.judge_budget(run_dir, judge, limit)
+    if judge.route == "openrouter":
+        client: Any = _router_client(judge)
+    else:
+        client = _LazyAnthropicJudge(judge)
+    run = _run_plain(args, run_dir, config, judge, budget, packets, client)
     _print_judge_run(judge.key, run, budget)
     if run.budget_stopped:
         print(f"{PREFIX} judge {judge.key}: stopped at the budget, items left={run.left}", file=sys.stderr)
         return EXIT_BUDGET
+    return EXIT_OK
+
+
+class _LazyAnthropicJudge:
+    """Builds the SDK client at the first request, so a run with nothing to send builds none."""
+
+    def __init__(self, judge: ReviewJudge):
+        self.judge = judge
+        self._inner: anthropic_client.AnthropicJudge | None = None
+
+    def send(self, packet: ReviewPacket, *, attempt: int, prompt_sha256: str):
+        if self._inner is None:
+            self._inner = anthropic_client.AnthropicJudge(self.judge, client=_anthropic_client(), system_prompt=judge_system_text())
+        return self._inner.send(packet, attempt=attempt, prompt_sha256=prompt_sha256)
+
+
+def cmd_collect(argv: list[str]) -> int:
+    parser = _parser("collect")
+    parser.add_argument("--run", required=True)
+    parser.add_argument("--config", default=str(DEFAULT_CONFIG))
+    parser.add_argument("--judge", required=True)
+    args = parser.parse_args(argv)
+    run_dir = _run_dir(args.run)
+    config = _config(args)
+    judge = _judge_of(config, args.judge)
+    if judge.route != "anthropic_direct":
+        raise InputError(f"judge {judge.key} sends no batches; there is nothing to collect")
+    assert_proxy_route()
+    if not anthropic_client.open_batches(run_dir, judge.key):
+        print(f"{PREFIX} collect {judge.key}: no open batch")
+        return EXIT_OK
+    records, verdicts, errors, still_open = _collect_judge(run_dir, judge, _anthropic_client())
+    print(
+        f"{PREFIX} collect {judge.key}: records={records} verdicts={verdicts} errors={errors} open batches={still_open} "
+        f"recorded usd={dispatch.recorded_cost(run_dir, judge):.4f}"
+    )
+    return EXIT_OK
+
+
+def cmd_translate(argv: list[str]) -> int:
+    args = _translate_parser().parse_args(argv)
+    run_dir = _run_dir(args.run)
+    config = _config(args)
+    translator = config.translator
+    if translator.route == "anthropic_direct":
+        assert_proxy_route()
+    limit = translator.budget_usd
+    if args.budget_usd is not None:
+        if args.budget_usd < 0 or args.budget_usd > translator.budget_usd:
+            raise InputError(f"--budget-usd may only lower the translator's configured limit of {translator.budget_usd:.4f} USD")
+        limit = args.budget_usd
+    run, budget = translate.run_translate(run_dir, config, limit_usd=limit, client_factory=_anthropic_client, no_wait=args.no_wait, sleep=SLEEP)
+    print(
+        f"{PREFIX} translate: collected={run.collected} translated={run.translated} errors={run.errors} "
+        f"submitted={run.submitted} left={run.left} open batches={run.open_batches} "
+        f"recorded usd={translate.recorded_cost(run_dir, translator):.4f} limit usd={budget.limit_usd:.4f}"
+    )
+    if run.budget_stopped:
+        print(f"{PREFIX} translate: stopped at the budget, items left={run.left}", file=sys.stderr)
+        return EXIT_BUDGET
+    return EXIT_OK
+
+
+def cmd_credential_check(argv: list[str]) -> int:
+    parser = _parser("credential-check")
+    parser.parse_args(argv)
+    assert_proxy_route()
+    client = _anthropic_client()
+    check = anthropic_client.credential_check(client, sleep=SLEEP, clock=CLOCK)
+    for line in anthropic_client.credential_lines(check):
+        print(f"{PREFIX} {line}")
     return EXIT_OK
 
 
@@ -308,7 +467,9 @@ COMMANDS: dict[str, Callable[[list[str]], int]] = {
     "prepare": cmd_prepare,
     "estimate": cmd_estimate,
     "judge": cmd_judge,
-    "translate": _not_available("translate", _translate_parser()),
+    "collect": cmd_collect,
+    "translate": cmd_translate,
+    "credential-check": cmd_credential_check,
     "consensus": cmd_consensus,
     "queue": cmd_queue,
     "decide": cmd_decide,

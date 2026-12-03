@@ -46,21 +46,53 @@ def recorded_cost(run_dir: Path, judge: ReviewJudge) -> float:
     return total
 
 
-def judge_budget(run_dir: Path, judge: ReviewJudge, limit_usd: float) -> Budget:
-    budget = Budget(limit_usd, judge.price)
-    budget.prior_usd = recorded_cost(run_dir, judge)
+class DollarBudget(Budget):
+    """A Budget that also reserves and charges amounts in dollars (batch prices and cache tokens do not fit a Usage)."""
+
+    def reserve_usd(self, amount: float) -> bool:
+        with self._lock:
+            if self.cumulative_usd + self.reserved_usd + amount > self.limit_usd:
+                return False
+            self.reserved_usd += amount
+            return True
+
+    def release_usd(self, amount: float) -> None:
+        with self._lock:
+            self.reserved_usd = max(0.0, self.reserved_usd - amount)
+            if self.reserved_usd < 1e-12:
+                self.reserved_usd = 0.0
+
+    def charge_usd(self, amount: float) -> None:
+        with self._lock:
+            self.spent_usd += max(0.0, amount)
+
+
+def judge_budget(run_dir: Path, judge: ReviewJudge, limit_usd: float, *, open_reserved_usd: float = 0.0) -> DollarBudget:
+    """The judge's budget, first charged with what its records in the run directory cost and with the reservations of
+    its batches that are still open."""
+    budget = DollarBudget(limit_usd, judge.price)
+    budget.prior_usd = recorded_cost(run_dir, judge) + open_reserved_usd
     return budget
 
 
 def pending_packets(
-    packets: Sequence[ReviewPacket], run_dir: Path, judge_key: str, prompt_sha256: str, max_attempts: int
+    packets: Sequence[ReviewPacket],
+    run_dir: Path,
+    judge_key: str,
+    prompt_sha256: str,
+    max_attempts: int,
+    *,
+    in_flight: frozenset[tuple[str, str]] = frozenset(),
 ) -> list[tuple[ReviewPacket, int]]:
-    """Packets still to send with the attempts already recorded for each."""
+    """Packets still to send with the attempts already recorded for each; (round, packet hash) pairs of an open batch
+    are not pending."""
     by_round: dict[str, list[JudgeRecord]] = {}
     out: list[tuple[ReviewPacket, int]] = []
     for packet in packets:
         if packet.round not in by_round:
             by_round[packet.round] = load_records(run_dir, judge_key, packet.round)
+        if (packet.round, packet.packet_sha256) in in_flight:
+            continue
         existing = matching_records(by_round[packet.round], packet, judge_key, prompt_sha256)
         if any(record.verdict is not None for record in existing) or len(existing) >= max_attempts:
             continue
@@ -108,7 +140,7 @@ def run_judge(
     prompt_sha256: str,
     *,
     max_attempts: int,
-    budget: Budget,
+    budget: DollarBudget,
     estimate: Callable[[ReviewPacket], Usage],
     max_concurrency: int = 1,
     limit: int | None = None,
@@ -136,9 +168,8 @@ def run_judge(
                     sleep(delay)
             sent = _send(client, packet, attempt, prompt_sha256)
             record = checked_record(sent.record, packet)
-            charge = estimate(packet) if sent.billed_unknown else Usage(record.usage.input_tokens, record.usage.output_tokens)
             if sent.billed_unknown:
-                record = record.model_copy(update={"cost_usd": cost_usd(charge, budget.price)})
+                record = record.model_copy(update={"cost_usd": cost_usd(estimate(packet), budget.price)})
             with lock:
                 append_jsonl(path, record)
                 if sent.router_cost_usd is not None:
@@ -151,7 +182,7 @@ def run_judge(
                     result.verdicts += 1
                 else:
                     result.errors += 1
-            budget.charge(charge, "failed_call" if sent.billed_unknown else "call")
+            budget.charge_usd(record.cost_usd or 0.0)
             if record.error == "policy_unavailable":
                 stop.set()
                 raise JudgeUnavailable(f"judge {key}: no endpoint under the provider policy; nothing was sent another way")
