@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "timestamp": "2026-12-03T08:20:00Z",
+  "timestamp": "2026-12-03T11:00:00Z",
   "phase": "05.4",
   "phase_name": "Prompt-injection defense layer 2",
   "phase_dir": ".planning/phases/05.4-prompt-injection-defense-layer-2",
@@ -8,8 +8,8 @@
   "trunk": "exec/05.4",
   "trunk_head_at_pause": "see git log -1 origin/exec/05.4 (this commit)",
   "trunk_base": "origin/main a942f0c4",
-  "plan": 37,
-  "task": 1,
+  "plan": null,
+  "task": null,
   "total_tasks": 3,
   "completed_plans": [
     "01",
@@ -47,22 +47,29 @@
     "33",
     "34",
     "35",
-    "36"
+    "36",
+    "37"
   ],
   "completed_tasks": [],
   "remaining_tasks": [
     {
-      "name": "05.4-37 docs, AGENTS.md, closing gates",
-      "status": "in_progress"
+      "name": "owner review of verification human item (AM-1 kept spec_version 1)",
+      "status": "blocked_on_owner"
     },
     {
-      "name": "phase end: STATE/ROADMAP/REQUIREMENTS sync, verification",
+      "name": "phase end: STATE/ROADMAP/REQUIREMENTS sync",
       "status": "not_started"
     }
   ],
   "blockers": [],
   "async_jobs": [],
-  "human_actions_pending": [],
+  "human_actions_pending": [
+    {
+      "action": "Owner accepts AM-1 under spec_version 1 (as recorded) or asks for a spec_version bump; owner reviews 05.4-VERIFICATION.md (status human_needed, 5/5 criteria verified)",
+      "context": "verifier sample found plan 01 wording 'ceiling change needs a new spec_version'",
+      "blocking": true
+    }
+  ],
   "decisions": [
     {
       "decision": "OD-4 accept (gate spec)",
@@ -121,6 +128,6 @@
     }
   ],
   "uncommitted_files": [],
-  "next_action": "Plan 37 (autonomous) then phase end.",
+  "next_action": "After the owner's answer: (accept) mark phase 05.4 complete in STATE.md/ROADMAP.md/REQUIREMENTS.md (SEC-14..18), update VERIFICATION status, push; (bump) small fix: spec_version 2 + spec-history entry + re-verify gate results against the bumped spec (no live re-run), then the same sync.",
   "context_notes": "See .planning/phases/05.4-prompt-injection-defense-layer-2/.continue-here.md for full detail."
 }

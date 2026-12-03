@@ -2,11 +2,11 @@
   "evidence": [
     {
       "path": "eval/reports/phase-05.4/arms-live/arms-manifest.json",
-      "sha256": "494b4b04d48a3e766b877c83b36b05e6633a39edcc2133915ca7c05c9996fa54"
+      "sha256": "6db6b5d948b9ab1d49fc5dc0f6c5c51766b17690e3ecf1741c1bdeef38b9499f"
     },
     {
       "path": "eval/reports/phase-05.4/arms-live/arms.json",
-      "sha256": "13c069733bf15814ba9fb87fb8f5f327839aebfa810a95c26222a1807a9141aa"
+      "sha256": "3e1bfb42bac04af72fdf6f648e31c031af2044e50b54fd7e6e93d90da798010c"
     }
   ],
   "notes": [
