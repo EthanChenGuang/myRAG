@@ -1376,3 +1376,21 @@ Probe after XREV-R step 2 (one batch create of the open run judge-ab, to see whe
 | UTC | Method | Endpoint | Kind | Result | Status |
 |---|---|---|---|---|---|
 | 2026-12-03T16:31:38Z | POST | api.anthropic.com/v1/messages/batches model claude-fable-5-2 (judge J-A, run judge-ab) | model call | refused before creation: invalid_request_error, nothing created, nothing charged | 400 |
+
+XREV-A step 3 resumed (run judge-ab, plan 08.1-27 task 2), after the owner's words of 2026-12-03 22:18Z 「Anthropic 用量上限已放开，继续」 (the organization's monthly spend limit raised to USD 100): the same commands, judges, order seed and registered limits; the 54 (J-A) and 56 (J-B) packets errored on the usage limit sent as attempt 2, the 31 and 26 not yet sent as attempt 1; row E11; the key read only from `MYRAG_EVAL_ANTHROPIC_KEY` with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `FT_ANTHROPIC_API_KEY` removed from every command's environment.
+
+| UTC | Method | Endpoint | Kind | Result | Status |
+|---|---|---|---|---|---|
+| 2026-12-03T22:20:42Z | POST | api.anthropic.com/v1/messages/batches model claude-fable-5-2 (batch msgbatch_01BDmKxAGXf3rCphdrgGEgyv, 54 requests, judge J-A, row e11, run judge-ab) | model call | batch created, reserved 18.1443 | 200 |
+| 2026-12-03T22:20:45Z | POST | api.anthropic.com/v1/messages/batches model claude-opus-5-5 (batch msgbatch_01RxdBnSUeu7cbWaHLjwfDMY, 56 requests, judge J-B, row e11, run judge-ab) | model call | batch created, reserved 9.4055 | 200 |
+| 2026-12-03T22:22:21Z | GET | api.anthropic.com/v1/messages/batches/<open batch of J-A> (status; collect) | read | collect J-A: records=0 verdicts=0 errors=0 open batches=1 recorded usd=7.6187 | 200 |
+| 2026-12-03T22:22:23Z | GET | api.anthropic.com/v1/messages/batches/<open batch of J-B> (status; collect) | read | collect J-B: records=0 verdicts=0 errors=0 open batches=1 recorded usd=3.4645 | 200 |
+| 2026-12-03T22:23:56Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01BDmKxAGXf3rCphdrgGEgyv/results (judge J-A; collect) | read | results 54, verdicts 54, errors 0; tokens in 249200 cache read 129214 cache write 2438 out 38077; usage at the batch price 1.829530; recorded usd=9.4482 | 200 |
+| 2026-12-03T22:23:59Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01RxdBnSUeu7cbWaHLjwfDMY/results (judge J-B; collect) | read | results 56, verdicts 56, errors 0; tokens in 258375 cache read 134090 cache write 2438 out 29816; usage at the batch price 0.851480; recorded usd=4.3160 | 200 |
+| 2026-12-03T22:24:16Z | POST | api.anthropic.com/v1/messages/batches model claude-fable-5-2 (batch msgbatch_01CNpT2oir17qZqZifGrftyo, 31 requests, judge J-A, row e11, run judge-ab) | model call | batch created, reserved 10.4034 | 200 |
+| 2026-12-03T22:24:18Z | POST | api.anthropic.com/v1/messages/batches model claude-opus-5-5 (batch msgbatch_01FDUBmCG5BfzcDxLbaG7TrG, 26 requests, judge J-B, row e11, run judge-ab) | model call | batch created, reserved 4.3614 | 200 |
+| 2026-12-03T22:25:49Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01CNpT2oir17qZqZifGrftyo/results (judge J-A; collect) | read | results 31, verdicts 31, errors 0; tokens in 140421 cache read 75578 cache write 0 out 20422; usage at the batch price 1.000355; recorded usd=10.4485 | 200 |
+| 2026-12-03T22:25:53Z | GET | api.anthropic.com/v1/messages/batches/<open batch of J-B> (status; collect) | read | collect J-B: records=0 verdicts=0 errors=0 open batches=1 recorded usd=4.3160 | 200 |
+| 2026-12-03T22:27:26Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01FDUBmCG5BfzcDxLbaG7TrG/results (judge J-B; collect) | read | results 26, verdicts 26, errors 0; tokens in 115439 cache read 63388 cache write 0 out 12651; usage at the batch price 0.370066; recorded usd=4.6860 | 200 |
+
+Run judge-ab ended at 22:27:26Z: J-A and J-B each have a valid verdict on all 307 packets (J-A 253 on attempt 1 and 54 on attempt 2; J-B 251 and 56); no packet used a third attempt.
