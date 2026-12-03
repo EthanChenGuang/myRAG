@@ -249,7 +249,12 @@ def _fixture_run(private_runs_root, name: str) -> Path:
 
 
 def _snapshot(root: Path) -> dict[str, bytes]:
-    return {path.relative_to(root).as_posix(): path.read_bytes() for path in sorted(root.rglob("*")) if path.is_file()}
+    """The run directory's files; the lock files under `.locks/` are control files, not output."""
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in sorted(root.rglob("*"))
+        if path.is_file() and not path.relative_to(root).as_posix().startswith(".locks/")
+    }
 
 
 def _priced(config, input_price: float | None = 3.0, output_price: float | None = 15.0):

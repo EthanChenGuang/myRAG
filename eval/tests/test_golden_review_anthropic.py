@@ -612,3 +612,25 @@ def test_a_stored_verdict_is_checked_against_the_packet_it_matches(private_runs_
     )
     (matched,) = matching_records([record], packet, "J-A", "a" * 64)
     assert matched.verdict is None and matched.error == "invalid_output"
+
+
+def test_collect_translate_and_decide_take_their_lock(private_runs_root, tmp_path, monkeypatch, capsys):
+    from rag_eval.golden_review.store import run_lock
+
+    run_dir = _run_dir(private_runs_root, "anthropic-locks")
+    client = FakeAnthropic(polls=10**6)
+    _install(monkeypatch, client)
+    config = _config(tmp_path)
+    assert _judge(run_dir, config, "J-A", "--no-wait") == 0
+    with run_lock(run_dir, "J-A"):
+        assert cli.main(["collect", "--run", str(run_dir), "--config", str(config), "--judge", "J-A"]) == 2
+        assert _judge(run_dir, config, "J-A") == 2
+        assert capsys.readouterr().err.count("J-A lock") == 2
+    with run_lock(run_dir, "translator"):
+        assert cli.main(["translate", "--run", str(run_dir), "--config", str(_translate_config(tmp_path))]) == 2
+    assert len(client.batches_created) == 1
+    with run_lock(run_dir, "decisions"):
+        argv = ["decide", "--run", str(run_dir), "--config", str(config), "--golden", str(run_dir / "golden.jsonl"), "--decisions", str(run_dir / "x.json")]
+        capsys.readouterr()
+        assert cli.main(argv) == 2
+        assert "decisions lock" in capsys.readouterr().err

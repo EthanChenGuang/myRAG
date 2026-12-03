@@ -50,10 +50,17 @@ from rag_eval.golden_review.errors import (
 )
 from rag_eval.golden_review.fixture import run_fixture
 from rag_eval.golden_review.judges import checked_record, verdict_path
-from rag_eval.golden_review.store import InputError, append_jsonl, read_json, read_jsonl
+from rag_eval.golden_review.store import (
+    InputError,
+    append_jsonl,
+    read_json,
+    read_jsonl,
+    run_lock,
+)
 from rag_eval.paths import resolve_cli_path
 
 PREFIX = "[Golden Review]"
+DECISIONS_LOCK = "decisions"
 ROUTER_TRANSPORT: Any = None
 ANTHROPIC_CLIENT_FACTORY: Any = None
 SLEEP: Callable[[float], None] = time.sleep
@@ -287,6 +294,11 @@ def cmd_judge(argv: list[str]) -> int:
     run_dir = _run_dir(args.run)
     config = _config(args)
     judge = _judge_of(config, args.judge)
+    with run_lock(run_dir, judge.key):
+        return _cmd_judge(args, run_dir, config, judge)
+
+
+def _cmd_judge(args, run_dir: Path, config: GoldenReviewConfig, judge: ReviewJudge) -> int:
     if judge.route == "anthropic_direct":
         assert_proxy_route()
         anthropic_client.check_anthropic_judge(judge)
@@ -339,10 +351,11 @@ def cmd_collect(argv: list[str]) -> int:
     if judge.route != "anthropic_direct":
         raise InputError(f"judge {judge.key} sends no batches; there is nothing to collect")
     assert_proxy_route()
-    if not anthropic_client.open_batches(run_dir, judge.key):
-        print(f"{PREFIX} collect {judge.key}: no open batch")
-        return EXIT_OK
-    records, verdicts, errors, still_open = _collect_judge(run_dir, judge, _anthropic_client())
+    with run_lock(run_dir, judge.key):
+        if not anthropic_client.open_batches(run_dir, judge.key):
+            print(f"{PREFIX} collect {judge.key}: no open batch")
+            return EXIT_OK
+        records, verdicts, errors, still_open = _collect_judge(run_dir, judge, _anthropic_client())
     print(
         f"{PREFIX} collect {judge.key}: records={records} verdicts={verdicts} errors={errors} open batches={still_open} "
         f"recorded usd={dispatch.recorded_cost(run_dir, judge):.4f}"
@@ -362,7 +375,10 @@ def cmd_translate(argv: list[str]) -> int:
         if args.budget_usd < 0 or args.budget_usd > translator.budget_usd:
             raise InputError(f"--budget-usd may only lower the translator's configured limit of {translator.budget_usd:.4f} USD")
         limit = args.budget_usd
-    run, budget = translate.run_translate(run_dir, config, limit_usd=limit, client_factory=_anthropic_client, no_wait=args.no_wait, sleep=SLEEP)
+    with run_lock(run_dir, translate.OWNER):
+        run, budget = translate.run_translate(
+            run_dir, config, limit_usd=limit, client_factory=_anthropic_client, no_wait=args.no_wait, sleep=SLEEP
+        )
     print(
         f"{PREFIX} translate: collected={run.collected} translated={run.translated} errors={run.errors} "
         f"submitted={run.submitted} left={run.left} open batches={run.open_batches} "
@@ -429,7 +445,8 @@ def cmd_decide(argv: list[str]) -> int:
     parser.add_argument("--decisions", required=True)
     args = parser.parse_args(argv)
     run_dir = _run_dir(args.run)
-    plan = pipeline.run_decide(run_dir, _config(args), resolve_cli_path(args.golden), resolve_cli_path(args.decisions))
+    with run_lock(run_dir, DECISIONS_LOCK):
+        plan = pipeline.run_decide(run_dir, _config(args), resolve_cli_path(args.golden), resolve_cli_path(args.decisions))
     refused = sum(1 for result in plan.results.values() if result.applied is None)
     print(
         f"{PREFIX} decide: fixes={len(plan.results)} fix packets={len(plan.packets)} refused fixes={refused} "

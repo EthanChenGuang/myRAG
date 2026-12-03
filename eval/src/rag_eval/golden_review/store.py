@@ -1,8 +1,10 @@
 """Private run-directory files: JSON and JSON Lines validated by a contract model, written 0600 and atomically."""
 
+import fcntl
 import json
 import os
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
@@ -12,6 +14,35 @@ from rag_eval.golden_io import write_private_atomic
 
 class InputError(ValueError):
     """An input file is missing, unreadable or does not validate; the message names the file and never its text."""
+
+
+LOCKS_DIR = ".locks"
+
+
+class RunLocked(InputError):
+    """Another command holds this lock of the run directory (exit 2)."""
+
+
+@contextmanager
+def run_lock(run_dir: Path, name: str) -> Iterator[None]:
+    """An exclusive, non-blocking lock on `<run>/.locks/<name>.lock` for the life of the block (one per judge key, one
+    for the translator, one for the decisions), released when the process ends, also on SIGKILL; as
+    `rag_eval.finetune.budget.bundle_lock` does for a bundle. Two commands of one key cannot both read the same prior
+    spend and send the same pending packets."""
+    path = Path(run_dir) / LOCKS_DIR / f"{name}.lock"
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RunLocked(f"another command holds the {name} lock of this run directory") from None
+        try:
+            yield
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
 
 
 def dump_line(model: BaseModel) -> str:
