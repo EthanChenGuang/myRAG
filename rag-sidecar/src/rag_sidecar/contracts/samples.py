@@ -4902,10 +4902,12 @@ def _golden_review_models() -> dict[str, Any]:
         gap="truncated",
     )
     entries = [
-        gr.ReviewQueueEntry(item_id="rv-sample-002", audit="keep", accepts=3),
+        gr.ReviewQueueEntry(item_id="rv-sample-002", audit="keep", accepts=3, packet_sha256=sha, verdicts_sha256=sha),
         gr.ReviewQueueEntry(
             item_id="rv-sample-001",
             accepts=1,
+            packet_sha256=packet.packet_sha256,
+            verdicts_sha256=gr.canonical_sha256({"J-A": record.verdict.model_dump(mode="json")}),
             corrections=[gr.QueueCorrection(judge="J-A", index=0, kind="evidence_add")],
         ),
     ]

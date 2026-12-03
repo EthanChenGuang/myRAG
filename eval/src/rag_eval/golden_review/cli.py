@@ -429,7 +429,10 @@ def cmd_decide(argv: list[str]) -> int:
     run_dir = _run_dir(args.run)
     plan = pipeline.run_decide(run_dir, _config(args), resolve_cli_path(args.golden), resolve_cli_path(args.decisions))
     refused = sum(1 for result in plan.results.values() if result.applied is None)
-    print(f"{PREFIX} decide: fixes={len(plan.results)} fix packets={len(plan.packets)} refused fixes={refused}")
+    print(
+        f"{PREFIX} decide: fixes={len(plan.results)} fix packets={len(plan.packets)} refused fixes={refused} "
+        f"stale decisions={plan.stale}"
+    )
     return EXIT_OK
 
 

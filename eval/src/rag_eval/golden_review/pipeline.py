@@ -26,7 +26,7 @@ from rag_sidecar.contracts.golden_review import (
 
 from rag_eval.golden_io import write_private_atomic
 from rag_eval.golden_review.config import judge_prompt_sha256
-from rag_eval.golden_review.consensus import build_queue, classify
+from rag_eval.golden_review.consensus import build_queue, classify, verdicts_digest
 from rag_eval.golden_review.judges import (
     ReviewJudgeClient,
     judge_packets,
@@ -164,7 +164,8 @@ def run_queue(run_dir: Path, config: GoldenReviewConfig, *, second_sample: bool 
         if found:
             corrections[item_id] = found
     strata = {item_id: stratum(packet) for item_id, packet in packets.items()}
-    queue = build_queue(rows, strata, corrections, config.consensus, second_sample=second_sample)
+    digests = {item_id: verdicts_digest(per_judge) for item_id, per_judge in selected.items()}
+    queue = build_queue(rows, strata, corrections, config.consensus, second_sample=second_sample, verdicts=digests)
     write_json(Path(run_dir) / QUEUE, queue)
     write_json(Path(run_dir) / QUEUE_VERSIONS / f"{queue.queue_sha256}.json", queue)
     from rag_eval.golden_review.translate import latest_translations
@@ -221,18 +222,30 @@ def stored_decisions(run_dir: Path) -> list[Path]:
     return [path for _, path in sorted(found)]
 
 
-def _merge(
-    run_dir: Path, queue: ReviewQueue, selected, files: Sequence[OwnerDecisionFile]
-) -> dict[str, OwnerDecision]:
+@dataclass
+class Merged:
+    decisions: dict[str, OwnerDecision]
+    stale: list[str]
+
+
+def _merge(run_dir: Path, queue: ReviewQueue, selected, files: Sequence[OwnerDecisionFile]) -> Merged:
     """Decisions files in import order, each checked against the queue version it was made on; only items of the current
-    queue count. A `skip` never overrides an earlier decision, a later decision replaces an earlier `skip`, and a
-    different choice for an item already decided is refused, so an item is never fixed twice."""
+    queue count, and only while their entry (packet, verdicts, corrections) is the one the decision was made on: a
+    decision on an entry that changed since is stale and not applied. A `skip` never overrides an earlier decision, a
+    later decision replaces an earlier `skip`, and a different choice for an item already decided is refused, so an
+    item is never fixed twice."""
     merged: dict[str, OwnerDecision] = {}
+    stale: list[str] = []
     counts = _corrections_count(selected)
-    current = {entry.item_id for entry in queue.entries}
+    current = {entry.item_id: entry for entry in queue.entries}
     for file in files:
-        for decision in import_decisions(queue_version(run_dir, file.queue_sha256), file, counts):
+        version = queue_version(run_dir, file.queue_sha256)
+        shown = {entry.item_id: entry for entry in version.entries}
+        for decision in import_decisions(version, file, counts):
             if decision.item_id not in current:
+                continue
+            if shown[decision.item_id].content() != current[decision.item_id].content():
+                stale.append(decision.item_id)
                 continue
             earlier = merged.get(decision.item_id)
             if decision.choice == "skip":
@@ -242,12 +255,16 @@ def _merge(
                 raise DecisionsRefused("two decisions files decide one item differently")
             if earlier is None or earlier.choice == "skip":
                 merged[decision.item_id] = decision
-    return merged
+    return Merged(decisions=merged, stale=sorted(set(stale) - set(merged)))
+
+
+def merged_state(run_dir: Path, queue: ReviewQueue, selected) -> Merged:
+    """Every decisions file `decide` stored, merged in import order (see `_merge`)."""
+    return _merge(run_dir, queue, selected, [read_json(path, OwnerDecisionFile) for path in stored_decisions(run_dir)])
 
 
 def merged_decisions(run_dir: Path, queue: ReviewQueue, selected) -> dict[str, OwnerDecision]:
-    """Every decisions file `decide` stored, merged in import order (see `_merge`)."""
-    return _merge(run_dir, queue, selected, [read_json(path, OwnerDecisionFile) for path in stored_decisions(run_dir)])
+    return merged_state(run_dir, queue, selected).decisions
 
 
 def store_decisions(run_dir: Path, decisions_path: Path, selected) -> Path:
@@ -281,6 +298,7 @@ def store_decisions(run_dir: Path, decisions_path: Path, selected) -> Path:
 class FixPlan:
     results: dict[str, FixResult]
     packets: list[ReviewPacket]
+    stale: int = 0
 
 
 def plan_fixes(
@@ -326,6 +344,8 @@ def run_decide(run_dir: Path, config: GoldenReviewConfig, golden: Path, decision
     store_decisions(run_dir, decisions_path, selected)
     _order, _lines, items, packets, selected, queue, decisions = _review_state(run_dir, config, golden)
     plan = plan_fixes(queue, decisions, items, packets, selected)
+    if queue is not None:
+        plan.stale = len(merged_state(run_dir, queue, selected).stale)
     write_jsonl(packets_path(run_dir, "fix"), plan.packets)
     return plan
 

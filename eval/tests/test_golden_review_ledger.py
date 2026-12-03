@@ -44,9 +44,9 @@ def _queue(*entries: ReviewQueueEntry) -> ReviewQueue:
 
 
 QUEUE = _queue(
-    ReviewQueueEntry(item_id="rv-item-001", audit="keep", accepts=3),
-    ReviewQueueEntry(item_id="rv-item-002", accepts=2),
-    ReviewQueueEntry(item_id="rv-item-003", accepts=1),
+    ReviewQueueEntry(item_id="rv-item-001", audit="keep", accepts=3, packet_sha256=SHA, verdicts_sha256=SHA),
+    ReviewQueueEntry(item_id="rv-item-002", accepts=2, packet_sha256=SHA, verdicts_sha256=SHA),
+    ReviewQueueEntry(item_id="rv-item-003", accepts=1, packet_sha256=SHA, verdicts_sha256=SHA),
 )
 CORRECTIONS = {"rv-item-002": {"J-A": 1, "J-B": 0}, "rv-item-003": {"J-G": 2}}
 
@@ -208,13 +208,13 @@ def test_settle_statuses():
         "rv-m-001": _consensus("rv-m-001", "mechanical_drop"),
     }
     queue = _queue(
-        ReviewQueueEntry(item_id="rv-k-001", audit="keep", accepts=3),
-        ReviewQueueEntry(item_id="rv-k-002", audit="keep", accepts=3),
-        ReviewQueueEntry(item_id="rv-d-001", audit="drop", accepts=0),
-        ReviewQueueEntry(item_id="rv-q-001", accepts=2),
-        ReviewQueueEntry(item_id="rv-q-002", accepts=2),
-        ReviewQueueEntry(item_id="rv-q-003", accepts=1),
-        ReviewQueueEntry(item_id="rv-q-004", accepts=0),
+        ReviewQueueEntry(item_id="rv-k-001", audit="keep", accepts=3, packet_sha256=SHA, verdicts_sha256=SHA),
+        ReviewQueueEntry(item_id="rv-k-002", audit="keep", accepts=3, packet_sha256=SHA, verdicts_sha256=SHA),
+        ReviewQueueEntry(item_id="rv-d-001", audit="drop", accepts=0, packet_sha256=SHA, verdicts_sha256=SHA),
+        ReviewQueueEntry(item_id="rv-q-001", accepts=2, packet_sha256=SHA, verdicts_sha256=SHA),
+        ReviewQueueEntry(item_id="rv-q-002", accepts=2, packet_sha256=SHA, verdicts_sha256=SHA),
+        ReviewQueueEntry(item_id="rv-q-003", accepts=1, packet_sha256=SHA, verdicts_sha256=SHA),
+        ReviewQueueEntry(item_id="rv-q-004", accepts=0, packet_sha256=SHA, verdicts_sha256=SHA),
     )
     fix = FixReference(judge="J-A", index=0)
     decisions = {
@@ -427,3 +427,58 @@ def test_a_refused_decisions_file_is_not_stored_and_does_not_block_a_later_decid
     assert len(list((run_dir / "decisions").glob("*.json"))) == 1
     assert _merged(run_dir, source)[item].choice == "accept"
     pipeline.run_assemble(run_dir, CONFIG, source, run_dir / "reviewed.jsonl")
+
+
+# --- WR-02: the queue hash binds the packet and the judges' verdicts shown on the page --------------------------------
+
+
+def test_the_queue_hash_changes_with_the_packet_or_a_verdict_shown():
+    from rag_eval.golden_review.consensus import build_queue
+
+    def row(packet: str) -> ConsensusRecord:
+        return ConsensusRecord(item_id="rv-x-001", consensus_class="owner_queue", rule="unanimous", packet_sha256=packet, accepts=2, rejects=1, valid=3)
+
+    corrections = {"rv-x-001": []}
+    strata = {"rv-x-001": "other"}
+    base = build_queue([row("a" * 64)], strata, corrections, CONFIG.consensus, verdicts={"rv-x-001": "c" * 64})
+    other_packet = build_queue([row("b" * 64)], strata, corrections, CONFIG.consensus, verdicts={"rv-x-001": "c" * 64})
+    other_verdicts = build_queue([row("a" * 64)], strata, corrections, CONFIG.consensus, verdicts={"rv-x-001": "d" * 64})
+    assert len({base.queue_sha256, other_packet.queue_sha256, other_verdicts.queue_sha256}) == 3
+    assert base.entries[0].packet_sha256 == "a" * 64 and base.entries[0].verdicts_sha256 == "c" * 64
+
+
+def test_a_decision_on_an_entry_whose_verdicts_changed_since_is_not_applied(private_runs_root, tmp_path):
+    from rag_sidecar.contracts.golden_review import JudgeRecord
+
+    from rag_eval.golden_review.judges import verdict_path
+
+    run_dir = private_runs_root / "review" / "stale-decision"
+    source = _source(run_dir)
+    first, _ = _through_queue(run_dir, source)
+    fix = OwnerDecisionFile(
+        queue_sha256=first.queue_sha256,
+        decisions=[OwnerDecision(item_id="rv-fixture-005", choice="fix", fix=FixReference(judge="J-A", index=0))],
+    )
+    (tmp_path / "fix.json").write_text(fix.model_dump_json(), encoding="utf-8")
+    pipeline.run_decide(run_dir, CONFIG, source, tmp_path / "fix.json")
+    # J-A judges item 005 again (a later attempt) with other reasons: the page would now show other text
+    path = verdict_path(run_dir, "J-A")
+    rows = [JudgeRecord.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    old = next(record for record in rows if record.item_id == "rv-fixture-005")
+    criterion = old.verdict.evidence_supports.model_copy(update={"reason": "another reason"})
+    newer = old.model_copy(update={"attempt": old.attempt + 1, "verdict": old.verdict.model_copy(update={"evidence_supports": criterion})})
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(newer.model_dump_json() + "\n")
+    pipeline.run_consensus(run_dir, CONFIG)
+    second = pipeline.run_queue(run_dir, CONFIG)
+    assert second.queue_sha256 != first.queue_sha256
+    assert "rv-fixture-005" not in _merged(run_dir, source)
+    selected = pipeline._review_state(run_dir, CONFIG, source)[4]
+    assert pipeline.merged_state(run_dir, second, selected).stale == ["rv-fixture-005"]
+    unchanged = [entry.item_id for entry in second.entries if entry.item_id != "rv-fixture-005"]
+    assert unchanged
+    drop = OwnerDecisionFile(queue_sha256=second.queue_sha256, decisions=[OwnerDecision(item_id="rv-fixture-005", choice="drop")])
+    (tmp_path / "drop.json").write_text(drop.model_dump_json(), encoding="utf-8")
+    plan = pipeline.run_decide(run_dir, CONFIG, source, tmp_path / "drop.json")
+    assert _merged(run_dir, source)["rv-fixture-005"].choice == "drop"
+    assert plan.stale == 0

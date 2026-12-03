@@ -5,6 +5,7 @@ import math
 import random
 from collections.abc import Mapping, Sequence
 from itertools import combinations
+from typing import Any
 
 from rag_sidecar.contracts.golden_review import (
     AuditResult,
@@ -19,6 +20,7 @@ from rag_sidecar.contracts.golden_review import (
     ReviewJudge,
     ReviewQueue,
     ReviewQueueEntry,
+    canonical_sha256,
     queue_digest,
 )
 
@@ -125,6 +127,22 @@ def queue_order(entries: Sequence[ReviewQueueEntry]) -> list[ReviewQueueEntry]:
     return [*audit, *queue]
 
 
+def verdicts_digest(records: Mapping[str, JudgeRecord | None]) -> str:
+    """The canonical SHA-256 of what the page shows of each judge: its selected verdict, or its error kind."""
+    shown: dict[str, Any] = {}
+    for key, record in sorted(records.items()):
+        if record is None:
+            shown[key] = None
+        elif record.verdict is not None:
+            shown[key] = record.verdict.model_dump(mode="json")
+        else:
+            shown[key] = {"error": record.error}
+    return canonical_sha256(shown)
+
+
+EMPTY_VERDICTS_SHA256 = canonical_sha256({})
+
+
 def build_queue(
     consensus_rows: Sequence[ConsensusRecord],
     strata: Mapping[str, str],
@@ -132,28 +150,34 @@ def build_queue(
     config: ConsensusConfig,
     *,
     second_sample: bool = False,
+    verdicts: Mapping[str, str] | None = None,
 ) -> ReviewQueue:
-    """The owner's queue: the keep audit, the drop audit and every owner-queue item, in queue order."""
+    """The owner's queue: the keep audit, the drop audit and every owner-queue item, in queue order. Each entry carries
+    its packet hash and `verdicts` (item id to `verdicts_digest`), so the queue hash changes with the page's content."""
+    verdicts = verdicts or {}
     keep = {row.item_id: strata[row.item_id] for row in consensus_rows if row.consensus_class == "consensus_keep"}
     drops = [row.item_id for row in consensus_rows if row.consensus_class == "consensus_drop"]
-    accepts = {row.item_id: row.accepts for row in consensus_rows}
+    rows = {row.item_id: row for row in consensus_rows}
     first = draw_audit(keep, config.audit_strata, config.audit_seed)
     second = draw_second_audit(sorted(keep), first, config.audit_second_size, config.audit_seed) if second_sample else []
     drop_audit = draw_drop_audit(drops, config.drop_audit_size, config.audit_seed)
-    entries: list[ReviewQueueEntry] = []
-    for item_id in first:
-        entries.append(ReviewQueueEntry(item_id=item_id, audit="keep", accepts=accepts[item_id], corrections=corrections.get(item_id, [])))
-    for item_id in second:
-        entries.append(
-            ReviewQueueEntry(
-                item_id=item_id, audit="keep", second_sample=True, accepts=accepts[item_id], corrections=corrections.get(item_id, [])
-            )
+
+    def entry(item_id: str, **fields: Any) -> ReviewQueueEntry:
+        row = rows[item_id]
+        return ReviewQueueEntry(
+            item_id=item_id,
+            accepts=row.accepts,
+            packet_sha256=row.packet_sha256,
+            verdicts_sha256=verdicts.get(item_id, EMPTY_VERDICTS_SHA256),
+            corrections=corrections.get(item_id, []),
+            **fields,
         )
-    for item_id in drop_audit:
-        entries.append(ReviewQueueEntry(item_id=item_id, audit="drop", accepts=accepts[item_id], corrections=corrections.get(item_id, [])))
-    for row in consensus_rows:
-        if row.consensus_class == "owner_queue":
-            entries.append(ReviewQueueEntry(item_id=row.item_id, accepts=row.accepts, corrections=corrections.get(row.item_id, [])))
+
+    entries: list[ReviewQueueEntry] = []
+    entries.extend(entry(item_id, audit="keep") for item_id in first)
+    entries.extend(entry(item_id, audit="keep", second_sample=True) for item_id in second)
+    entries.extend(entry(item_id, audit="drop") for item_id in drop_audit)
+    entries.extend(entry(row.item_id) for row in consensus_rows if row.consensus_class == "owner_queue")
     ordered = queue_order(entries)
     return ReviewQueue(
         queue_sha256=queue_digest([entry.model_dump(mode="json") for entry in ordered]), entries=ordered

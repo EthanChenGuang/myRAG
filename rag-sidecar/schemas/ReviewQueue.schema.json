@@ -35,6 +35,7 @@
     },
     "ReviewQueueEntry": {
       "additionalProperties": false,
+      "description": "One item on the owner's page. `packet_sha256` and `verdicts_sha256` (the canonical SHA-256 of each judge's\nselected verdict or error kind: criteria, reasons and corrections) bind the entry, and so the queue hash, to the text\nthe page shows; a decision made on another queue version counts only while its entry is unchanged.",
       "properties": {
         "accepts": {
           "minimum": 0,
@@ -69,15 +70,27 @@
           "title": "Item Id",
           "type": "string"
         },
+        "packet_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Packet Sha256",
+          "type": "string"
+        },
         "second_sample": {
           "default": false,
           "title": "Second Sample",
           "type": "boolean"
+        },
+        "verdicts_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Verdicts Sha256",
+          "type": "string"
         }
       },
       "required": [
         "item_id",
-        "accepts"
+        "accepts",
+        "packet_sha256",
+        "verdicts_sha256"
       ],
       "title": "ReviewQueueEntry",
       "type": "object"
