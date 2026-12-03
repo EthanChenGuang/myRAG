@@ -1,6 +1,6 @@
 # Phase 8 handoff (executor session for exec/08-python-retrieval)
 
-Updated: 2026-12-03 (08-14 done; 08-15 dispatched). Update this file after every plan, checkpoint or ~30 min of work, and commit and push it at once.
+Updated: 2026-12-03 (08-15 done; stage-3 review next). Update this file after every plan, checkpoint or ~30 min of work, and commit and push it at once.
 
 ## Where things stand
 
@@ -21,7 +21,8 @@ Updated: 2026-12-03 (08-14 done; 08-15 dispatched). Update this file after every
     - `HttpQueryLlm` is deferred to stage 4 by the owner, 2026-12-03 (option c; see the decision log in `08-CONTEXT.md`).
     - The boundary rule is unchanged, and the tree is clean.
   - 08-14: DONE (536b0aca). Four transforms plus the concurrent group equal TS on 78 shared cases.
-  - 08-15 (wave 11) and 08-16 (wave 12, the gate and Chinese report): pending; 08-15 has been dispatched.
+  - 08-15: DONE (f4c8b9d9; resumed after a container restart). With the Python transformer, the stage-3 comparison into eval/out shows 571 items compared, 0 differing, 202 rewritten.
+  - NEXT: stage-3 code review (opus) over `git diff beda01e2..HEAD -- . ':!.planning'`, which touches production `src/lib/rag/query/run-layer.ts`; fix blockers; then 08-16 (wave 12, gate and Chinese report). STOP after 08-16.
 
 ## Exact next steps
 
