@@ -7,6 +7,7 @@ dollars; no item text. Every output path must be a git-ignored private path (exi
 """
 
 import argparse
+import math
 import os
 import sys
 import time
@@ -181,7 +182,12 @@ def _router_client(judge: ReviewJudge) -> openrouter_client.OpenRouterJudge:
 
 
 def _call_estimate(judge: ReviewJudge) -> Callable[[ReviewPacket], Usage]:
+    """One request's reservation as a Usage. On route anthropic_direct the system block carries a 1h cache marker and
+    can be charged as a cache write (2x the input price, `anthropic_client.usage_cost`), so its tokens are counted that
+    many times: the reservation is never below what the request can cost."""
     system = estimate.prompt_tokens(estimate.JUDGE_PROMPTS)
+    if judge.route == "anthropic_direct":
+        system = math.ceil(system * anthropic_client.CACHE_WRITE_1H_MULTIPLIER)
     return lambda packet: Usage(system + estimate.packet_tokens(packet), judge.max_output_tokens)
 
 
