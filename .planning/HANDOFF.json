@@ -1,14 +1,42 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-25T00:25:00Z",
-  "phase": "03.1",
-  "phase_name": "Tiered Parsing, Incremental Queue & Bulk Backfill",
-  "phase_dir": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill",
+  "timestamp": "2026-12-03T23:19:05Z",
+  "phase": "08.1",
+  "phase_name": "medical-site-tuning (golden cross-review, plans 08.1-24 and 08.1-27)",
+  "phase_dir": ".planning/proposed/v6.0-domain-sites/phases/08.1-medical-site-tuning",
+  "branch": "plan/medical-golden-review",
+  "plan": 27,
+  "task": 3,
+  "total_tasks": 3,
   "status": "paused",
-  "trunk": "claude/ecstatic-hamilton-86gtwv",
-  "trunk_base_sha": "21f611b",
-  "merge_train": {"branch": "ci/merge-train", "pr": 23, "chain_base_sha": "045ae01", "remote_head_at_pause": "3f3ed77", "remaining_prs": [13, 18, 21, 17, 16, 20, 19, 22], "ci_job_failing": "ts (tsx DB tests)"},
-  "patches_dir": ".planning/paused/patches/handoff-2026-11-24",
-  "planning_branch": {"name": "planning/recall-layer", "tip": "30c1d55", "pushed": false, "patch_dir": "planning-recall-layer", "base": "bbad74e"},
-  "resume": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill/.continue-here.md"
+  "completed_tasks": [
+    {"id": "24-1", "name": "Owner answers C-X1..C-X6", "status": "done", "commit": "86d1028f"},
+    {"id": "24-2", "name": "Paragraph 37, egress E11/E13, context D-57", "status": "done", "commit": "16b26848"},
+    {"id": "27-1", "name": "Paragraph 38 config, export rebuild, packets", "status": "done", "commit": "2b98f27b"},
+    {"id": "27-2", "name": "Credential, candidates, pilot, three judges, consensus, owner page", "status": "done", "commit": "ccfccb4a"}
+  ],
+  "remaining_tasks": [
+    {"id": "27-3", "name": "Owner decisions, fix round, golden v1r, measured rates", "status": "not_started"},
+    {"id": "C-X7", "name": "Owner go/no-go on enlargement (plan 08.1-28)", "status": "not_started"},
+    {"id": "29", "name": "Embedder re-test (RETEST cap 3.00)", "status": "not_started"}
+  ],
+  "blockers": [
+    {"description": "Owner reviews owner-queue-0ab4ad79.html and returns decisions-ee6a7241.json", "type": "human_action", "workaround": "none"}
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "Download eval-artifacts/medical/phase-08.1/review/owner-queue-0ab4ad79.html (Supabase project fsgaeysipkukqoocgzbx, own login), decide >=30 of 40 keep-audit and all 5 drop-audit items, export decisions-ee6a7241.json to medical/phase-08.1/review/decisions/ or paste it, state minutes", "context": "plan 08.1-27 task 3", "blocking": true},
+    {"action": "Type 「Claude 后台显示本次花费 __ 美元」 with the console figure for the round", "context": "tool-computed credit 17.66", "blocking": true},
+    {"action": "Go/no-go on enlargement (C-X7)", "context": "after task 3", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Judges claude-fable-5-2, claude-opus-5-5, google/gemini-3.1-pro-preview; rule U; 320 dev only; verdicts masked; translator effort medium", "rationale": "owner 2026-12-03", "phase": "08.1"},
+    {"decision": "Anthropic key only from env var MYRAG_EVAL_ANTHROPIC_KEY (shared $200 credit)", "rationale": "platform stores no network secret for Anthropic hosts", "phase": "08.1"},
+    {"decision": "Caps XREV-A 45, XREV-R 15, XREV-V 1.50, RETEST 3", "rationale": "owner 2026-12-03", "phase": "08.1"}
+  ],
+  "spend_usd": {"XREV-A": 17.67, "XREV-R": 5.80, "XREV-V": 1.07, "RETEST": 0.00},
+  "uncommitted_files": [],
+  "previous_handoff_note": "This file replaced the phase 03.1 handoff of 2026-11-25 on this branch only; that content is in git history (aeb68f6e).",
+  "next_action": "Restore the run directory from review/run-v1/run-v1-20261203.tar.gz if the container is new; wait for the owner's decisions file and console reading; then plan 08.1-27 task 3.",
+  "context_notes": "Full detail in .planning/proposed/v6.0-domain-sites/phases/08.1-medical-site-tuning/.continue-here.md and 08.1-24-HANDOFF.md."
 }

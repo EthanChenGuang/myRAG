@@ -1423,3 +1423,4 @@ Upload of the owner's page (plan 08.1-27 task 2; upload rule of R0-11, owner dec
 | UTC | Method | Object | sha256 | Status |
 |---|---|---|---|---|
 | 2026-12-03T22:41:00Z | POST | eval-artifacts/medical/phase-08.1/review/owner-queue-0ab4ad79.html | 0ab4ad79bf1b1bcf1873906ab39f8f9728c68d79fbeaa8b4daa69ec4f1fd567c | 200 |
+| 2026-12-03T23:20:01Z | POST | eval-artifacts/medical/phase-08.1/review/run-v1/run-v1-20261203.tar.gz | 0687cf6ccda09dba552e8992c4f253725c0f7a0440487b1a926630163e12cb5e | 200 |
