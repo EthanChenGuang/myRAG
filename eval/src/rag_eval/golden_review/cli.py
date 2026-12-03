@@ -101,6 +101,19 @@ def _print_report(report: ReviewReport) -> None:
         print(f"{PREFIX} {line}")
 
 
+def _only_split(config: GoldenReviewConfig, option: str | None) -> GoldenReviewConfig:
+    """`--only-split` may narrow an unset `consensus.only_split`; it never contradicts a configured one. Only items
+    labelled `dev` are reviewed, so the option takes `dev` alone (and the contract allows `dev` or unset)."""
+    if option is None:
+        return config
+    configured = config.consensus.only_split
+    if configured is not None:
+        if configured != option:
+            raise InputError(f"--only-split {option} contradicts the configured only_split {configured}")
+        return config
+    return config.model_copy(update={"consensus": config.consensus.model_copy(update={"only_split": option})})
+
+
 def cmd_prepare(argv: list[str]) -> int:
     parser = _parser("prepare")
     parser.add_argument("--golden", required=True)
@@ -109,13 +122,11 @@ def cmd_prepare(argv: list[str]) -> int:
     parser.add_argument("--lexical")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG))
     parser.add_argument("--out", required=True)
-    parser.add_argument("--only-split", choices=["dev", "test"])
+    parser.add_argument("--only-split", choices=["dev"])
     parser.add_argument("--near-dup-against", nargs="+", default=[])
     args = parser.parse_args(argv)
     run_dir = _run_dir(args.out)
-    config = _config(args)
-    if args.only_split is not None:
-        config = config.model_copy(update={"consensus": config.consensus.model_copy(update={"only_split": args.only_split})})
+    config = _only_split(_config(args), args.only_split)
     report = pipeline.run_prepare(
         run_dir,
         resolve_cli_path(args.golden),

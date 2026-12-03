@@ -60,6 +60,7 @@
     },
     "ConsensusConfig": {
       "additionalProperties": false,
+      "description": "`only_split` is `dev` or unset: an item labelled `test` is a reserve and gets no packet, no verdict and no place\non the owner's page.",
       "properties": {
         "audit_needed": {
           "minimum": 0,
@@ -148,10 +149,7 @@
         "only_split": {
           "anyOf": [
             {
-              "enum": [
-                "dev",
-                "test"
-              ],
+              "const": "dev",
               "type": "string"
             },
             {
