@@ -52,3 +52,15 @@ Steps:
 - Reading: real-model evidence is thin (9 answers, Chinese only, no Italian) and points the wrong way: the strategy was chosen, so context blocks were attached, yet no valid marker was kept. Possible causes (unverified, no answer text read): the model ignored the instruction; the answers were "not in the documents" answers; markers were removed before parsing. Invalid rate 0 is therefore not evidence of correct citing.
 - Consequence for the plan: S2 (paid eval) is now required, not optional, and must report citation coverage per question; add pass rule R6: coverage on answerable questions > 0 and reviewed. Before S2, a $0 step S1b: read the code path from model output to the marker parser on the strict chat path to rule out markers being stripped before parsing.
 - S1b (free code read, 2026-12-03): on the strict chat path the instruction is appended to the final system prompt (route.ts:3188, after `{{context}}` substitution) and the marker parser sees raw text deltas through `experimental_transform` (route.ts:4474, transforms.ts pass-through). No place found where markers are stripped before parsing. Inconclusive: the static read does not explain 0/9; the paid eval (S2, with per-question coverage) is the way to find out. Not read: the 9 answers' text (privacy); a free follow-up is the owner opening those 2 chats on myrag.laoxiang.app and looking whether `[S1]`-style chips appear.
+
+## 7. S3 post-go-live check (owner agreed 「同意」 2026-12-03, relayed by the orchestrator)
+Owner sets `RAG_CITATIONS=true` (Production only) on rag-med and redeploys. Then:
+1. Owner, signed in on https://rag-med.laoxiang.app, new chat (not ghost/incognito), asks:
+   - `Quanto si lega l'ondansetron alle proteine plasmatiche?`
+   - `Irbesartan viene rimosso con l'emodialisi?`
+   - `Qual è la dose di Ceftazidima Biopharma nei bambini sotto i 40 kg?`
+   A citation chip is a small round orange superscript number (1, 2, …) right after a sentence (`src/components/ui/citation-chip.tsx`); clicking it opens the sources panel on that document. No raw `[S1]` text should be visible.
+2. Session, $0 read-only on fsgaeysipkukqoocgzbx (counts only, no text):
+   `select citation_strategy, count(*) n, count(*) filter (where jsonb_array_length(citations)>0) with_cit, coalesce(sum(invalid_citations),0) invalid from public.rag_answer_records where created_at > now() - interval '2 hours' group by 1;`
+   Pass: ≥ 2 of the 3 rows with citations, invalid 0.
+3. Rollback (owner) if no chip appears or the check fails: Vercel → rag-med → Settings → Environment Variables → `RAG_CITATIONS` → ⋯ → Remove; Deployments → latest Production → ⋯ → Redeploy. Then the session investigates the web chat path (production main site showed the same symptom: 0/9 cited).
