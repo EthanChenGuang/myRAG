@@ -9,6 +9,10 @@ the earlier files, or of an item of this file that got a packet before it, is a 
 
 Chunk export rows: `id` (or `chunk_id`), `document_id`, `text`, and optionally `document` (the file key) and
 `section_path`. Run file rows: `{"item": <id>, "ids": [<chunk ids, best first>]}`. Nothing here prints a text.
+
+A joined section path longer than the contract's limit (`DOCUMENT_KEY_MAX`) is cut to it by `fit_section`: the leading
+parts are dropped and replaced by an ellipsis, so the most specific heading stays; a last part that is longer than the
+limit on its own keeps its end. The cut is deterministic and changes no match: quotes are found in chunk texts only.
 """
 
 import hashlib
@@ -19,6 +23,7 @@ from pathlib import Path
 
 from rag_sidecar.contracts.golden import GoldenItem, GoldSpan
 from rag_sidecar.contracts.golden_review import (
+    DOCUMENT_KEY_MAX,
     ConsensusRecord,
     FixReference,
     GoldenReviewConfig,
@@ -35,6 +40,19 @@ from rag_eval.near_dup import jaccard
 
 LEXICAL_POOL = "lexical"
 SECTION_JOIN = " > "
+SECTION_ELLIPSIS = "\u2026"
+
+
+def fit_section(parts: Sequence[str], limit: int = DOCUMENT_KEY_MAX) -> str:
+    """The section path joined with ` > `, cut to `limit` characters by dropping leading parts (most specific kept)."""
+    joined = SECTION_JOIN.join(parts)
+    if len(joined) <= limit:
+        return joined
+    for start in range(1, len(parts)):
+        tail = SECTION_ELLIPSIS + SECTION_JOIN + SECTION_JOIN.join(parts[start:])
+        if len(tail) <= limit:
+            return tail
+    return SECTION_ELLIPSIS + parts[-1][-(limit - len(SECTION_ELLIPSIS)) :]
 
 
 @dataclass(frozen=True)
@@ -78,7 +96,7 @@ def load_chunks(path: Path) -> ChunkIndex:
             raise InputError(f"{Path(path).name}: row {number} needs id, document_id and text")
         document = row.get("document")
         section_path = row.get("section_path") or []
-        section = SECTION_JOIN.join(str(part) for part in section_path) if isinstance(section_path, list) else ""
+        section = fit_section([str(part) for part in section_path]) if isinstance(section_path, list) else ""
         chunks.append(
             ExportChunk(
                 id=chunk_id,

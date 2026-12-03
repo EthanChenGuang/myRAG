@@ -4,13 +4,23 @@ import json
 from pathlib import Path
 
 import pytest
-from rag_sidecar.contracts.golden_review import JudgeRecord, PrepareReport, ReviewPacket
+from rag_sidecar.contracts.golden_review import (
+    DOCUMENT_KEY_MAX,
+    JudgeRecord,
+    PrepareReport,
+    ReviewPacket,
+)
 
 from rag_eval.golden_review import cli, credentials, pipeline
 from rag_eval.golden_review import estimate as review_estimate
 from rag_eval.golden_review.config import load_config
 from rag_eval.golden_review.fixture import FIXTURE_DIR, LANGUAGE_TOKEN, fixture_language
-from rag_eval.golden_review.packets import prepare
+from rag_eval.golden_review.packets import (
+    SECTION_ELLIPSIS,
+    SECTION_JOIN,
+    fit_section,
+    prepare,
+)
 
 CONFIG = load_config(FIXTURE_DIR / "config.json")
 LANGUAGE = fixture_language()
@@ -135,6 +145,34 @@ def test_candidates_are_the_union_in_pool_order_without_evidence_chunks_or_repea
     ]
     assert packet.pools_served == ["p1", "p2", "lexical"]
     assert {"k-a1", "k-a2"}.isdisjoint(p.chunk_id for p in packet.candidates)
+
+
+def test_a_section_path_longer_than_the_contract_limit_is_cut_and_the_packets_are_written(inputs, tmp_path):
+    parts = [f"Heading {number:03d} " + "x" * 40 for number in range(20)]
+    assert len(SECTION_JOIN.join(parts)) > DOCUMENT_KEY_MAX
+    rows = [
+        {"id": cid, "document_id": did, "document": doc, "section_path": parts if cid == "k-c1" else ["Part"], "text": text}
+        for cid, did, doc, text in CHUNKS
+    ]
+    inputs = {**inputs, "chunks": _jsonl(tmp_path / "long-chunks.jsonl", rows)}
+    first = _prepared(inputs)
+    second = _prepared(inputs)
+    passage = next(p for p in _by_id(first.packets)["it-001"].candidates if p.chunk_id == "k-c1")
+    assert len(passage.section) <= DOCUMENT_KEY_MAX
+    assert passage.section.startswith(SECTION_ELLIPSIS + SECTION_JOIN)
+    assert passage.section.endswith(SECTION_JOIN + parts[-1])
+    assert [p.packet_sha256 for p in first.packets] == [p.packet_sha256 for p in second.packets]
+    assert first.report.quote_not_found == 1
+
+
+def test_fit_section_keeps_a_short_path_and_cuts_one_long_part_at_its_start():
+    assert fit_section(["A", "B"]) == "A > B"
+    assert fit_section([]) == ""
+    assert fit_section(["x" * DOCUMENT_KEY_MAX]) == "x" * DOCUMENT_KEY_MAX
+    long_part = "y" * 600 + "END"
+    cut = fit_section(["Top", long_part])
+    assert len(cut) == DOCUMENT_KEY_MAX and cut.startswith(SECTION_ELLIPSIS) and cut.endswith("END")
+    assert fit_section(["a" * 300, "b" * 300], limit=320) == SECTION_ELLIPSIS + SECTION_JOIN + "b" * 300
 
 
 def test_candidates_are_cut_at_the_cap(inputs):
