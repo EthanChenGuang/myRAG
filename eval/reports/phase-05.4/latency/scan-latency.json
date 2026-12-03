@@ -1,0 +1,50 @@
+{
+  "cells": [
+    {
+      "base_ms": 0.5188,
+      "items": 8,
+      "layer2_ms": 1.8301,
+      "profile": "chat"
+    },
+    {
+      "base_ms": 0.62,
+      "items": 25,
+      "layer2_ms": 3.1911,
+      "profile": "chat"
+    },
+    {
+      "base_ms": 0.3418,
+      "items": 8,
+      "layer2_ms": 1.1452,
+      "profile": "embed"
+    },
+    {
+      "base_ms": 0.6011,
+      "items": 25,
+      "layer2_ms": 3.261,
+      "profile": "embed"
+    },
+    {
+      "base_ms": 0.2987,
+      "items": 8,
+      "layer2_ms": 1.0636,
+      "profile": "voice"
+    },
+    {
+      "base_ms": 0.5904,
+      "items": 25,
+      "layer2_ms": 2.0604,
+      "profile": "voice"
+    }
+  ],
+  "ingestion_base_ms_per_document": 0.1732,
+  "ingestion_chunks": 626,
+  "ingestion_documents": 146,
+  "ingestion_layer2_ms_per_document": 0.7379,
+  "matcher_data_version": "646ab54b189e",
+  "measured_on": "2026-12-03",
+  "repetitions": 6,
+  "rules_sha256": "ef81e5374effaa719ab5abc51af284e05456700f7de8751b6d9898b4fd497613",
+  "schema_version": 1,
+  "statistic": "p95_nearest_rank"
+}
