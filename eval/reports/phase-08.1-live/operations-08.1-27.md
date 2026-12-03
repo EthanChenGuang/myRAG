@@ -1394,3 +1394,32 @@ XREV-A step 3 resumed (run judge-ab, plan 08.1-27 task 2), after the owner's wor
 | 2026-12-03T22:27:26Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01FDUBmCG5BfzcDxLbaG7TrG/results (judge J-B; collect) | read | results 26, verdicts 26, errors 0; tokens in 115439 cache read 63388 cache write 0 out 12651; usage at the batch price 0.370066; recorded usd=4.6860 | 200 |
 
 Run judge-ab ended at 22:27:26Z: J-A and J-B each have a valid verdict on all 307 packets (J-A 253 on attempt 1 and 54 on attempt 2; J-B 251 and 56); no packet used a third attempt.
+
+XREV-A step 4 (run translate, plan 08.1-27 task 2), started by the owner on 2026-12-03 (「开始翻译分歧题并上传审阅页」): translator `claude-opus-5-5`, effort medium, Message Batches (`--no-wait`), the 73 queue entries in `zh` and `en`, each batch cut by the tool to what fits under the translator's cumulative limit of 5.00, the same command about every 90 seconds; row E11; the key read only from `MYRAG_EVAL_ANTHROPIC_KEY` with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `FT_ANTHROPIC_API_KEY` removed from every command's environment.
+
+| UTC | Method | Endpoint | Kind | Result | Status |
+|---|---|---|---|---|---|
+| 2026-12-03T22:30:20Z | POST | api.anthropic.com/v1/messages/batches model claude-opus-5-5 (batch msgbatch_013jxpLmoKBp9g134DsjRUUq, 58 requests, translator, row e11, run translate) | model call | batch created, reserved 4.9255 | 200 |
+| 2026-12-03T22:31:51Z | GET | api.anthropic.com/v1/messages/batches/<open batch of the translator> (status; translate) | read | collected 0, open batches 1, recorded usd 0.0000 | 200 |
+| 2026-12-03T22:33:24Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_013jxpLmoKBp9g134DsjRUUq/results (translator; translate) | read | results 58, translated 58, errors 0; tokens in 91829 cache read 33060 cache write 580 out 81627; usage at the batch price 1.008860; recorded usd 1.0089 | 200 |
+| 2026-12-03T22:33:27Z | POST | api.anthropic.com/v1/messages/batches model claude-opus-5-5 (batch msgbatch_01Aej3qPSMs9xgCQ4KDGPKoU, 47 requests, translator, row e11, run translate) | model call | batch created, reserved 3.9158 | 200 |
+| 2026-12-03T22:34:58Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01Aej3qPSMs9xgCQ4KDGPKoU/results (translator; translate) | read | results 47, translated 47, errors 0; tokens in 79497 cache read 27260 cache write 0 out 69374; usage at the batch price 0.858186; recorded usd 1.8670 | 200 |
+| 2026-12-03T22:35:01Z | POST | api.anthropic.com/v1/messages/batches model claude-opus-5-5 (batch msgbatch_01F2uLzouQcqFDvoobzBEvF8, 38 requests, translator, row e11, run translate) | model call | batch created, reserved 3.1258 | 200 |
+| 2026-12-03T22:36:32Z | GET | api.anthropic.com/v1/messages/batches/<open batch of the translator> (status; translate) | read | collected 0, open batches 1, recorded usd 1.8670 | 200 |
+| 2026-12-03T22:38:05Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01F2uLzouQcqFDvoobzBEvF8/results (translator; translate) | read | results 38, translated 38, errors 0; tokens in 57875 cache read 22040 cache write 0 out 50080; usage at the batch price 0.620958; recorded usd 2.4880 | 200 |
+| 2026-12-03T22:38:08Z | POST | api.anthropic.com/v1/messages/batches model claude-opus-5-5 (batch msgbatch_0111F3dK9rA5CpikUvrMkvNy, 3 requests, translator, row e11, run translate) | model call | batch created, reserved 0.2449 | 200 |
+| 2026-12-03T22:39:38Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_0111F3dK9rA5CpikUvrMkvNy/results (translator; translate) | read | results 3, translated 3, errors 0; tokens in 3059 cache read 1740 cache write 0 out 2745; usage at the batch price 0.033916; recorded usd 2.5219 | 200 |
+
+Run translate ended at 22:39:38Z: 146 of 146 translations valid (73 entries, `zh` and `en`), each on its first attempt.
+
+Upload of the owner's page (plan 08.1-27 task 2; upload rule of R0-11, owner decision D-46, G27-10, the owner's word of checkpoint C-X6), after a listing of the review prefix (read call):
+
+- 2026-12-03T22:40:48Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/ (read call, nothing written), status 200
+- 2026-12-03T22:40:48Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/ (read call, nothing written), status 200
+- 2026-12-03T22:40:49Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/formal-export/ (read call, nothing written), status 200
+- 2026-12-03T22:40:49Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/lists/ (read call, nothing written), status 200
+- 2026-12-03T22:40:49Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/ (read call, nothing written), status 200
+
+| UTC | Method | Object | sha256 | Status |
+|---|---|---|---|---|
+| 2026-12-03T22:41:00Z | POST | eval-artifacts/medical/phase-08.1/review/owner-queue-0ab4ad79.html | 0ab4ad79bf1b1bcf1873906ab39f8f9728c68d79fbeaa8b4daa69ec4f1fd567c | 200 |
