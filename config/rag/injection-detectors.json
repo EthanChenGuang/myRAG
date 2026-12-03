@@ -27,7 +27,7 @@
     "publish_hook_timeout_ms": 10000,
     "after_response_batch_max": 16,
     "provider": "openrouter",
-    "model": "openai/gpt-4.1-nano",
+    "model": "openai/gpt-4.1-mini",
     "upstream": "openai"
   },
   "cache": {

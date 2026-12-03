@@ -221,7 +221,7 @@
     },
     {
       "vendor": "openrouter_semantic_detector",
-      "name": "OpenRouter semantic detector for indirect requests in retrieved chunk text (RAG_INJECTION_SEMANTIC)",
+      "name": "OpenRouter semantic detector, openai/gpt-4.1-mini pinned to OpenAI, for indirect requests in chunk text (RAG_INJECTION_SEMANTIC)",
       "hosts": [
         "openrouter.ai"
       ],

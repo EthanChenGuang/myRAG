@@ -5,8 +5,9 @@
       "id": "OD-1",
       "status": "approved",
       "option": "openrouter_small_model",
-      "recorded_at": "2026-12-02",
-      "model": "openai/gpt-4.1-nano"
+      "recorded_at": "2026-12-03",
+      "model": "openai/gpt-4.1-mini",
+      "upstream": "openai"
     },
     {
       "id": "OD-2",
