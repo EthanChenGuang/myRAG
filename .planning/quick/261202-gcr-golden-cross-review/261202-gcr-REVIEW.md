@@ -250,7 +250,7 @@ Fixed on 2026-12-03 by gsd-code-fixer on `quick/golden-cross-review` (from head 
 | IN-03 | deferred | none | The estimate numbers are not changed (the batch overstatement is conservative). The translator segments and the stale-translation count in `estimate` belong with this finding. |
 | IN-04 | deferred | none | Needs a `prompt_sha256` field on the local `TranslationRecord` and matching in `_pending` and `latest_translations`. This is a behaviour change, left for a follow-up. |
 | IN-07 | deferred | none | Showing and translating a correction's candidate passage changes the page and the translator segments. This is a behaviour change, left for a follow-up. |
-| IN-08 | deferred | none | Owner decision: hiding verdicts on audit items is a tension between G27-6 and G27-7. |
+| IN-08 | fixed (owner decision 2026-12-03: mask) | `fada237a` | On every item, the judges' verdicts, criteria, reasons, named candidates, corrections and fix buttons are hidden until the owner's first choice on that item (any choice, `skip` included); a choice restored from localStorage shows them. `exportDecisions` is unchanged and pure; the CSP hashes follow the new script and style. Audit items still come first in queue order (contract), which this does not change. |
 | IN-09 | deferred | none | No fix required. Measure `cache_creation_input_tokens` in the pilot. |
 | IN-10 (provisional batch state, `ANTHROPIC_LOG`) | deferred | none | Both are behaviour changes (a state file before `create`, and refusing or forcing SDK logging), left for a follow-up. |
 
@@ -266,6 +266,11 @@ Gates after the fixes (head 2f0ba593):
   - CR-01: skip then accept is accepted; after a refused file the decisions directory holds one file and the good file re-runs.
   - WR-01: router 401 gives exit codes `[4, 4, 4, 4]`, 4 requests and 0 records.
   - WR-02: the queue hash differs for different packets.
+
+Follow-ups on 2026-12-03 (owner decisions), in an isolated worktree of the branch, fake transports only:
+- `8431d6de` credential route: the Anthropic key is read only from `MYRAG_EVAL_ANTHROPIC_KEY` (the proxy-placeholder route is gone; the platform cannot store network secrets for api.anthropic.com). Missing or empty key, a present `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN`/`FT_ANTHROPIC_API_KEY`, or `ANTHROPIC_BASE_URL` other than `https://api.anthropic.com` (trailing slash allowed) exit 2; the drafter flag is now `--eval-anthropic-key`.
+- `fada237a` IN-08 as above.
+- Gates: `uv run --extra review --extra draft pytest -q tests/test_golden_review_*.py tests/test_draft_*.py` 373 passed; `uv run ruff check src/rag_eval/golden_review` clean; no contract change.
 
 ---
 
