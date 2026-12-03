@@ -1416,3 +1416,4 @@ Signatures were NOT covered by this; they are asked for separately.
 
 - 2026-12-03 22:12Z: chip layout (smkeGFjEBtFM2w8XPF) DONE, head 4b7f1b50. PR #178 opened, waiting for CI; merge on green, then owner redeploys rag-med.
 - 2026-12-03 22:15Z: iOS send button (smfrYamxkMmd4X4TU3) DONE, head 8a10501f. PR #179 opened, waiting for CI; merge on green. Owner then redeploys and runs the 1-minute iPhone check.
+- 2026-12-03 22:17Z: latency debug (siwbFfVx3rDuHFedU4) DONE, head 74e4a7524, spend ~$0.21. PR #180 (client stream throttle) opened. Owner decisions queued: medical default model Sonnet vs Opus 5.5; pgvector cold-search fix; "searching..." status stream; drop MCP system messages under strict RAG.
