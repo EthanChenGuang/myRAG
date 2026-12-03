@@ -1,14 +1,44 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-25T00:25:00Z",
-  "phase": "03.1",
-  "phase_name": "Tiered Parsing, Incremental Queue & Bulk Backfill",
-  "phase_dir": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill",
+  "timestamp": "2026-12-03T23:19:06.772Z",
+  "phase": "08",
+  "phase_name": "Python Retrieval Service",
+  "phase_dir": ".planning/phases/08-python-retrieval-service",
+  "plan": 17,
+  "task": 1,
+  "total_tasks": null,
   "status": "paused",
-  "trunk": "claude/ecstatic-hamilton-86gtwv",
-  "trunk_base_sha": "21f611b",
-  "merge_train": {"branch": "ci/merge-train", "pr": 23, "chain_base_sha": "045ae01", "remote_head_at_pause": "3f3ed77", "remaining_prs": [13, 18, 21, 17, 16, 20, 19, 22], "ci_job_failing": "ts (tsx DB tests)"},
-  "patches_dir": ".planning/paused/patches/handoff-2026-11-24",
-  "planning_branch": {"name": "planning/recall-layer", "tip": "30c1d55", "pushed": false, "patch_dir": "planning-recall-layer", "base": "bbad74e"},
-  "resume": ".planning/phases/03.1-tiered-parsing-incremental-queue-bulk-backfill/.continue-here.md"
+  "reason": "account handover requested by the owner (usage nearly exhausted); stopped at a clean point, nothing in flight",
+  "branch": "exec/08-python-retrieval",
+  "branch_base": "plan/python-retrieval @ 358d870f",
+  "head_at_pause": "see `git log -1 origin/exec/08-python-retrieval` (this file is committed in that head)",
+  "previous_handoff": "the earlier .planning/HANDOFF.json (phase 03.1, 2026-11-25) is in git history, last changed at a3eec5bc",
+  "orchestrator_session": "session_01X342shLsAZx6PYph2vA7hc",
+  "completed_tasks": [
+    {"id": "08-01..08-06", "name": "Stage 1: Python dense retrieval core, eval seam, harness arm, parity vectors, gate", "status": "done", "commit": "40bf7c81", "evidence": "eval/reports/phase-08/stage-1/ (571 items, 0 differing); owner approved 2026-12-02"},
+    {"id": "08-07..08-11", "name": "Stage 2: retrieve contracts, signed tenant token (body-hash), boundary rules, gate", "status": "done", "commit": "99ed0044", "evidence": "eval/reports/phase-08/stage-2/ (571/0); owner accepted 2026-12-02"},
+    {"id": "08-12..08-16", "name": "Stage 3: Python query transformer (5 transforms + group), harness arm, gate", "status": "done", "commit": "441ec78b", "evidence": "eval/reports/phase-08/stage-3/ (571/0, 202 rewritten); report 08-STAGE-3-REPORT.md"}
+  ],
+  "remaining_tasks": [
+    {"id": "08-17", "name": "Before stage 4, part 1: owner go-ahead, read the unknown region, verify host candidates on vendor pages, build the latency probe", "status": "not_started"},
+    {"id": "08-19", "name": "Stage-4 owner decision checkpoint (wave 13, after 08-16)", "status": "not_started"},
+    {"id": "08-18, 08-20..08-31", "name": "Rest of stage 4 (host probe, retrieval core and service) and stage 5 (live latency, ship_check)", "status": "not_started"}
+  ],
+  "blockers": [],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "The owner confirms the end of stage 3 and gives the go-ahead for stage 4 at the first task of 08-17 (and 08-19), after seeing the stage-3 gate result and 08-STAGE-3-REPORT.md", "context": "blocking-human checkpoint in the plan; D-27/D-28", "blocking": true},
+    {"action": "Any vendor-page read, paid call, deploy or live-system touch in stage 4 needs the owner's own start words typed in the executor session", "context": "orchestrator rule; D-29 cost approval", "blocking": true}
+  ],
+  "decisions": [
+    {"decision": "D-31 hybrid arm: 「同意阶段 1 按混合方式做」", "rationale": "owner, 2026-12-02", "phase": "08"},
+    {"decision": "Stage 1 approved: \"approved\"", "rationale": "owner, executor session, 2026-12-02", "phase": "08"},
+    {"decision": "08-07 token option body-hash; fix gitignore: 「令牌绑定整个请求体；修 gitignore」", "rationale": "owner, 2026-12-02", "phase": "08"},
+    {"decision": "Stage 2 accepted; token claim rules (WR-02) confirmed; 08-12 ts-computes + plain-httpx: 「阶段 2 通过；确认令牌租户规则；阶段 3：TS 保留、纯 httpx」", "rationale": "owner, 2026-12-02", "phase": "08"},
+    {"decision": "HttpQueryLlm deferred to stage 4 (option c), boundary rule unchanged: 「选 c：真实模型客户端推迟到阶段 4；同意删除那两处未提交的测试改动；继续 08-14」", "rationale": "owner, executor session, 2026-12-03", "phase": "08"}
+  ],
+  "uncommitted_files": [],
+  "secrets_by_name_only": ["RAG_RETRIEVE_TOKEN_SECRET (stage-4 name fixed by the boundary rules; not yet created, no value exists anywhere)"],
+  "next_action": "Run /gsd-resume-work, read .planning/phases/08-python-retrieval-service/.continue-here.md and 08-HANDOFF.md, then run 08-17 Task 1. It is a blocking owner checkpoint: show the stage-3 gate result and report first, and do not proceed without the owner's answer.",
+  "context_notes": "Stages 1-3 are fixture-only and cost $0. All work is committed and pushed. Sub-agent git push is blocked by session permissions, so the executor pushes after each report. Use opus for all agents (Fable is unavailable until 2026-12-08 07:00Z). STATE.md and state.json are touched only by 9f7ffa77. PYR-01/02/03 completion and roadmap progress are left to the orchestrator at merge."
 }
