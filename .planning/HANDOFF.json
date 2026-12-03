@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "timestamp": "2026-12-03T00:30:00Z",
+  "timestamp": "2026-12-03T01:10:00Z",
   "phase": "05.4",
   "phase_name": "Prompt-injection defense layer 2",
   "phase_dir": ".planning/phases/05.4-prompt-injection-defense-layer-2",
@@ -66,18 +66,12 @@
       "status": "not_started"
     }
   ],
-  "blockers": [
-    {
-      "description": "Semantic detector cannot run: OpenRouter serves openai/gpt-4.1-nano only via Azure, but OD-1 pinned upstream 'openai' with fallbacks off -> 404 on every call. Plan 34 ran once (owner 'run' 2026-12-03), 671 calls refused, 0 judged, 0 USD; recorded not_measured / not_configured / pinned_upstream_unavailable. Plan 35 (gated L2S) would hit the same failure.",
-      "type": "human_action",
-      "workaround": "owner picks: A re-pin upstream azure (same model); B other model with OpenAI upstream (e.g. openai/gpt-4.1-mini or openai/gpt-4o-mini); C leave detector unmeasured (L2S not_measured)"
-    }
-  ],
+  "blockers": [],
   "async_jobs": [],
   "human_actions_pending": [
     {
-      "action": "Owner chooses A/B/C for the semantic detector provider fix (see blockers) and, for A or B, approves one re-measurement run (~0.05-0.2 USD)",
-      "context": "asked in this session and relayed to orchestrator",
+      "action": "Plan 05.4-35 Task 2: owner 'run' / 'decline' for the one gated use of sec-layer2-semantic (4 live runs + 3 detector verdict preparations + 1 judgement)",
+      "context": "Task 1 (prepare-verdicts + stub proof) runs first; question then goes to the owner",
       "blocking": true
     }
   ],
@@ -126,9 +120,14 @@
       "decision": "Plan 34 'run' (2026-12-03): one live run; 671 calls refused (no endpoint for the pinned upstream); no retry because the cause is deterministic",
       "rationale": "owner; executor",
       "phase": "05.4"
+    },
+    {
+      "decision": "Owner 'B gpt-4.1-mini' (2026-12-03): detector re-pinned to openai/gpt-4.1-mini@openai; measurement re-run once (owner_approved_repeat): 671 calls, 670 judged, 0 flagged, within_registered_ceilings true; spend 0.148 USD",
+      "rationale": "owner",
+      "phase": "05.4"
     }
   ],
   "uncommitted_files": [],
-  "next_action": "Wait for the owner's A/B/C on the detector provider. A or B: a small gap step re-pins the adapter (detector version changes; prompt hash unchanged), updates OD-1 record and vendor data-flow row, then re-runs plan 34's measurement once with the owner's approval (live-step gets owner_approved_repeat). C: proceed to plan 35 recording L2S not_measured, then 36, 37, phase end.",
+  "next_action": "Plan 05.4-35: run Task 1 (stub proof, no network) in a worktree from exec/05.4, then ask the owner the Task 2 question (run/decline) with run count and cost; on 'run' do Task 3 with OPENROUTER_API_KEY placeholder + NODE_USE_ENV_PROXY=1 and the $15 credit floor. Then 36, 37, phase end.",
   "context_notes": "See .planning/phases/05.4-prompt-injection-defense-layer-2/.continue-here.md for full detail."
 }
