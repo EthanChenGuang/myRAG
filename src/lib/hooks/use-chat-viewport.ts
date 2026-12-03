@@ -6,11 +6,13 @@ import { useEffect, type RefObject } from 'react';
 export const KEYBOARD_MIN_INSET_PX = 80;
 
 /**
- * iOS browsers other than Safari (Edge, Firefox) dock a compact address bar above the keyboard and draw it over
- * the page without shrinking the visual viewport, so no viewport API reports it. While a text field is focused
- * there, the dock keeps this much extra clearance so the composer's bottom row (send button) stays tappable.
+ * iOS browsers other than Safari (Edge, Firefox) dock a compact address bar above the keyboard and can report a
+ * visual viewport that still includes it (owner screenshots, Edge + tall keyboard: the dock landed up to ~75 pt
+ * below the bar's top edge, depending on whether iOS had panned the page). No viewport API exposes the bar, so
+ * while a text field is focused there the dock keeps this much extra clearance and the toolbar row (send button)
+ * stays above the bar in every state; the cost is a gap above the bar in states where nothing was hidden.
  */
-export const IOS_KEYBOARD_CHROME_PX = 48;
+export const IOS_KEYBOARD_CHROME_PX = 88;
 const IOS_DOCKED_BAR_BROWSER = /\b(EdgiOS|FxiOS)\//;
 
 export function keyboardChromeClearance(userAgent: string, editableFocused: boolean): number {

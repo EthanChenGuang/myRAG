@@ -79,6 +79,32 @@ Owner check (Edge, iPhone): tap "Ask anything", paste a question; with the keybo
 the whole toolbar row including the round send button must sit fully above Edge's address bar; tap send
 once: it sends. Repeat with the system keyboard, then quickly in Safari (no gap above the keyboard there).
 
+## Round 3: owner screenshots 23:26 (empty) and 23:27 (3-line paste), Edge + Wispr Flow, pre-fix build
+Measured from the PNG/JPEG (3x; web view starts at 48 pt, Edge bar top at 383 pt, autofill bar 402-484,
+keyboard from 484):
+- 23:26, empty: send bottom 364 = 383 - 19, the dock's own gap, so the dock bottom sat exactly at the bar.
+  The 349-383 band is page area (the toolbar buttons are drawn whole across it), not Edge chrome.
+  The page was panned (header off screen).
+- 23:27, 3 lines: card top 286 and last text line ~381 give a dock bottom of ~458 pt (emulated geometry
+  for the same text: card top = dock bottom - 173, last line = dock bottom - 77), i.e. 75 pt below the bar's
+  top edge. The page was not panned (header in place). The whole toolbar row was hidden.
+So the amount Edge's reported viewport overstates the visible area varies by state (0 to ~75 pt). 48 px
+was not enough for 23:27 (send would end at 391, under the bar).
+
+Change: `IOS_KEYBOARD_CHROME_PX` 48 → 88, still only while a text field is focused in Edge/Firefox for
+iOS. I tried a pan-aware value (88 minus visualViewport.offsetTop) and rejected it: if Edge overstates the
+height while the page is also panned, it would hide the row again; a fixed value has no failure case.
+
+Emulation (iPhone, dark, same 3-line Italian text):
+- 23:27 model (true visible bottom 383, Edge reports 458, no pan): card 197-362, send 307-351: card bottom
+  21 pt and send bottom 32 pt above the bar.
+- 23:26 model (reported = true = 383): send bottom 276, a ~107 pt gap above the bar (cosmetic, accepted).
+- Safari (383): unchanged, padding 8 px, card bottom 375, send bottom 364.
+Tests: `tests/ui/` 129 files pass; tsc clean; ESLint clean on changed TS.
+
+Owner acceptance (Edge, Wispr Flow): paste the 3-line question; the whole toolbar row including send is
+above Edge's address bar and one tap sends. Safari: no extra gap above the keyboard.
+
 ## Design skills
 web-design-guidelines on the touched file: touch targets keep `touch-action: manipulation` and
 `aria-label`; hover-only affordances are now gated on `(hover: hover)` (guideline: no hover-dependent

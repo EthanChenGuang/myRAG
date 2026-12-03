@@ -13,6 +13,10 @@ describe('composer clearance for the address bar some iOS browsers dock above th
     expect(keyboardChromeClearance(ua('EdgiOS/131.0.2903.92'), false)).toBe(0);
   });
 
+  it('is large enough for the worst owner screenshot (dock 75 pt below the bar, plus margin)', () => {
+    expect(IOS_KEYBOARD_CHROME_PX).toBeGreaterThanOrEqual(83);
+  });
+
   it('leaves Safari and Chrome for iOS as they are', () => {
     expect(keyboardChromeClearance(ua('Version/18.5'), true)).toBe(0);
     expect(keyboardChromeClearance(ua('CriOS/131.0.6778.73'), true)).toBe(0);
