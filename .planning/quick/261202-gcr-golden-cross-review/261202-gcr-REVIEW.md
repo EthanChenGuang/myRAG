@@ -223,6 +223,50 @@ Reproduced with a MockTransport that answers 401: four `judge` runs give exit co
 - Add `lang="en"` to `<html>`.
 - Refuse `ANTHROPIC_LOG`, or force SDK logging off in `build_client`.
 
+
+## Fix log
+
+Fixed on 2026-12-03 by gsd-code-fixer on `quick/golden-cross-review` (from head bc31261d), in the main checkout (`workflow.use_worktrees: false`). One commit per finding, each with a regression test written first and seen failing. Every test uses fake transports; no network call, no key value read, `credential-check` not run against the API. All gates were run in the main checkout and are reproducible from the branch head.
+
+| Finding | Outcome | Commit | What changed |
+|---------|---------|--------|--------------|
+| CR-01 | fixed | `18c42a26` | `decide` stores files as `decisions-<sequence>-<hash12>.json` and merges them in import order. A later `skip` never overrides an earlier decision, and a later decision replaces an earlier `skip`. The merge is checked before the file is written, so a refused file leaves the run directory unchanged. A file already stored is not stored twice. Files placed in `decisions/` by hand are not read. |
+| WR-01 | fixed (requires human verification) | `734dc83b` | A 401, 402 or 403 (router, or plain Anthropic requests) stops the run before the next request with exit 4, and its record is not written, so no attempt is counted. Exit 4 was chosen because `credential-check` already uses it for an unaccepted credential, and because the item cannot change the answer (documented in `errors.py`). A judge run that sent requests and got no verdict at all also exits 4 instead of 0. Two existing tests changed expectation accordingly: the per-item 4xx test now uses 400, and the 3x500 single-item run expects 4. |
+| WR-02 | fixed (requires human verification) | `ac82e528` | Contract: `ReviewQueueEntry` gains the required `packet_sha256` and `verdicts_sha256` (canonical SHA-256 of each judge's selected verdict or error kind, with reasons and corrections). A decision made on an older queue version counts only while its entry (packet, verdicts, corrections) is unchanged; otherwise it is stale and not applied, and `decide` prints `stale decisions=<n>`. Schemas, Zod and samples were regenerated. |
+| WR-03 | fixed | `dc800385` | `messages.batches.create`, `retrieve` and `results` go through `provider_call`. An `anthropic.APIError` becomes a tool error that names only the call, the class and the status code. 401, 402, 403, 429, 5xx and connection errors exit 4; any other 4xx exits 2. The translator shares these calls. |
+| WR-04 | fixed | `b67bddd0` | `collect_judge_batch` records every submitted item, including one whose packet is gone, under the packet hash it was sent with and charged from its usage. `matching_records` now checks each matched record against its packet. |
+| WR-05 | fixed | `22edb3da` | An exclusive, non-blocking `fcntl` lock is held for the life of the command: `judge`/`collect` on `<run>/.locks/<judge key>.lock`, `translate` on `translator.lock`, `decide` on `decisions.lock`. A second holder exits 2 (`RunLocked`). Different judge keys still run side by side. |
+| WR-06 | fixed | `837629a5` | The plain-route reservation counts the system tokens at the 1h cache-write multiplier (2x) on `anthropic_direct`, so it is never below the worst-case charge. The `billed_unknown` charge follows the same estimate. |
+| WR-07 | fixed (requires human verification) | `ddf46d49` | `queue --second-sample` draws only while the first sample reads `second_sample` on the current queue (exit 2 otherwise, nothing written). It records the drawn ids in `audit-second.json`, and every later `queue` shows that sample, with or without the flag. |
+| WR-08 | fixed | `9fa250a2` | `--only-split` accepts `dev` only and may only narrow an unset configuration; a contradiction exits 2. Contract: `ConsensusConfig.only_split` is `"dev"` or null, so a config naming `test` is refused at load. Schemas and Zod were regenerated. |
+| WR-09 | fixed | `2f44bfc9` | `latest_translations` takes the current `source_sha256` of each item, and `run_queue` passes it. A stale translation is never shown; an item without a current one shows none. |
+| WR-10 | fixed | `1858e22e` | The no_answer quota line is sent only when the option is unset or names `no_answer` (the unset prompt stays byte-identical). Drafted items of a category not chosen are rejected with a counted reason. |
+| WR-11 | fixed | `a3154022` | `translate.recorded_cost` adds up every `translations/*.jsonl`, whatever languages are configured. |
+| IN-05 | fixed | `ae484d40` | Once `audit-second.json` exists, the report reads the second sample even when it is empty (0, 0, 0), so the outcome resolves. |
+| IN-06 | fixed | `32869ce1` | The quote is located on the raw text, verbatim first and otherwise folded as `rag_eval.matching` folds it, and the three slices are escaped separately. A mark therefore never lands inside an entity, and quotes that match only after normalisation are marked. |
+| IN-10 (`lang`) | fixed | `2f0ba593` | `<html lang="en">` for the page's own interface text. |
+| IN-01 | deferred | none | The plan (08.1-26) states "does not begin with the pinned id", and the code follows it. Equality is not trivially compatible: the provider can answer with a dated id. A suffix rule (`-<date>`) would still accept `claude-opus-5` against `claude-opus-5-5`. Fixing it needs an accepted-suffix pattern in the configuration, a decision for the gates paragraph. |
+| IN-02 | deferred | none | A strict-compatible router schema cannot be verified without a call to the router ($0, no network). Behaviour is unchanged. If every request is refused, the run now ends with exit 4 (WR-01) instead of silently using up attempts. Check in the pilot. |
+| IN-03 | deferred | none | The estimate numbers are not changed (the batch overstatement is conservative). The translator segments and the stale-translation count in `estimate` belong with this finding. |
+| IN-04 | deferred | none | Needs a `prompt_sha256` field on the local `TranslationRecord` and matching in `_pending` and `latest_translations`. This is a behaviour change, left for a follow-up. |
+| IN-07 | deferred | none | Showing and translating a correction's candidate passage changes the page and the translator segments. This is a behaviour change, left for a follow-up. |
+| IN-08 | deferred | none | Owner decision: hiding verdicts on audit items is a tension between G27-6 and G27-7. |
+| IN-09 | deferred | none | No fix required. Measure `cache_creation_input_tokens` in the pilot. |
+| IN-10 (provisional batch state, `ANTHROPIC_LOG`) | deferred | none | Both are behaviour changes (a state file before `create`, and refusing or forcing SDK logging), left for a follow-up. |
+
+Gates after the fixes (head 2f0ba593):
+- `cd eval && uv run --extra review --extra draft pytest -q tests/test_golden_review_*.py tests/test_draft_*.py`: 336 passed (299 before; 37 new or changed tests).
+- `uv run --directory eval ruff check src/rag_eval/golden_review`: clean.
+- `npm run gen:schemas`, then `git diff --exit-code -- rag-sidecar/schemas src/lib/rag-eval/contracts.generated.ts tests/fixtures/contracts/samples.json`: no diff.
+- `npx vitest run tests/rag/golden-review-contracts.test.ts`: 18 passed.
+- `uv run --directory rag-sidecar pytest -q tests -k "schema or contract"`: 1536 passed, 1 skipped.
+- `npx next typegen && npx tsc --noEmit -p tsconfig.json`: 0 errors.
+- `check-language-literals`, `check-rag-boundary`, `check-zod-isolation` and `check-config`: all ok.
+- The review's scratch reproduction now gives:
+  - CR-01: skip then accept is accepted; after a refused file the decisions directory holds one file and the good file re-runs.
+  - WR-01: router 401 gives exit codes `[4, 4, 4, 4]`, 4 requests and 0 records.
+  - WR-02: the queue hash differs for different packets.
+
 ---
 
 _Reviewed: 2026-12-03_

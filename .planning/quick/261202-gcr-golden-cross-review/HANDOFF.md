@@ -18,9 +18,11 @@ Branch `quick/golden-cross-review`, cut from origin/main `7417cc15`. Plans copie
 
 - Code review done (`261202-gcr-REVIEW.md`, head bc31261d): 1 critical, 11 warnings, 10 info.
 
+- Review fixes (gsd-code-fixer, 2026-12-03): CR-01, WR-01..WR-11, IN-05, IN-06 and the `<html lang>` part of IN-10 fixed, one commit each (18c42a26 .. 2f0ba593), each with a regression test, all pushed. Contract changes: `ReviewQueueEntry.packet_sha256`/`verdicts_sha256`, `ConsensusConfig.only_split` dev or null (schemas, Zod, samples regenerated). Deferred with reasons: IN-01, IN-02, IN-03, IN-04, IN-07, IN-08 (owner decision), IN-09, rest of IN-10. Fix log in `261202-gcr-REVIEW.md`; "Code review" section of `261202-gcr-SUMMARY.md` filled. Gates green: 336 eval tests, vitest 18, sidecar 1536 + 1 skipped, tsc 0, CI scripts ok.
+
 ## In flight
-- Review fixes (gsd-code-fixer): CR-01, WR-01..WR-11, IN-05, IN-06, IN-10 (`<html lang>`), one commit per finding with a regression test, pushed as they land. IN-01/02/03/04/07/08/09 and the rest of IN-10 are deferred (fix log in the REVIEW.md).
+- Nothing.
 
 ## Exact next step
-- Continue the review fixes in finding order; then the final gates, the fix log in `261202-gcr-REVIEW.md` and the "Code review" section of `261202-gcr-SUMMARY.md`. No PR or merge without the owner's word.
+- Human check of the logic fixes WR-01, WR-02 and WR-07 (exit/decision semantics), then the owner's word on IN-08 and on whether IN-01/IN-02 wait for the pilot. No PR or merge without the owner's word.
 - Branch head: see `git log -1` (this file is committed with each task).
