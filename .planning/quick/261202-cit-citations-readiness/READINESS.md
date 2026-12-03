@@ -71,3 +71,9 @@ Owner sets `RAG_CITATIONS=true` (Production only) on rag-med and redeploys. Then
 - DB (read-only): personal space u:e99adde7 has 0 documents / 0 chunks; the owner is member of "Medical Team 1" (org 83d6f698, where the eval ran) and owner of org "personal" (8ebe29e6). rag_answer_records last 2 h: 0.
 - Root cause: the chat was sent from the personal workspace, not "Medical Team 1". Rollback not warranted. Retry the three questions after switching the workspace to "Medical Team 1".
 - Side note: a signed-in medical user whose default workspace is personal gets "information not available" for every question; a product/UX question for later (default workspace on the medical site).
+
+## 9. S3 retry in "Medical Team 1" (2026-12-03 ~21:58Z)
+- Owner screenshot (relayed): Q1 (ondansetron) answered "70%–76%" with three orange chips 1 2 3.
+- DB (read-only, since 21:55Z): 1 answer record — chunk-alias, strict, it, claude-sonnet-4.5; 1/1 with citations (3), invalid 0.
+- Pre-registered pass for S3 is ≥ 2 of 3 cited with invalid 0: 1 of 3 so far; Q2 and Q3 pending, then re-run the count.
+- Follow-up (UX, not blocking): on a narrow (mobile-Safari-like) width the chip group wrapped onto its own line, leaving a large gap mid-sentence ("range di" … "legame proteico…"). Component `src/components/ui/citation-chip.tsx` (inline `<sup>` + `inline-flex` button) and marker rendering in `src/lib/chat/citation-markers.ts` / `src/components/ui/chat-message.tsx`.
