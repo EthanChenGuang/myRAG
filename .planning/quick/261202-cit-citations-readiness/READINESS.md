@@ -44,3 +44,10 @@ Steps:
 - S2 (paid, small): medical eval route `/api/internal/rag/run` on a preview deploy of current main with RAG_CITATIONS=true (preview target only), golden set off vs on. Estimate: 2 runs x N questions x one generation; at ~50 Italian questions and a small model about $0.10–0.50 OpenRouter, plus embeddings < $0.01. Start phrase: 「开始医疗站引用评估（付费）」
 - S3 (owner, $0): if S2 passes R1–R4, in Vercel → rag-med → Settings → Environment Variables add `RAG_CITATIONS` = `true`, target Production (leave RAG_CLAUDE_CITATIONS, RAG_GROUNDEDNESS, RAG_ANSWER_FEEDBACK unset), then redeploy production from current main. Rollback: delete the variable (or set false) and redeploy.
 - S4 ($0): after 24 h, read-only count of medical rag_answer_records invalid_citations > 0 (expect 0).
+
+## 6. S1 result — production rag_answer_records (read-only, owner approved 2026-12-03)
+- Table on ppvywaxrycaxrtrrditl matches AGENTS.md: RLS on, policy select_own `user_id = auth.uid()`, authenticated SELECT only (no INSERT), anon none.
+- 9 rows, 2026-11-27 → 2026-11-29, one user, 2 chats, model `anthropic/claude-sonnet-4.5`, strategy `chunk-alias`, mode strict, answer language zh.
+- **Rows with at least one citation: 0 of 9.** invalid_citations sum 0 (the model wrote no markers at all, or none survived parsing). Citations arrays are empty (not null); no review reasons; checks empty.
+- Reading: real-model evidence is thin (9 answers, Chinese only, no Italian) and points the wrong way: the strategy was chosen, so context blocks were attached, yet no valid marker was kept. Possible causes (unverified, no answer text read): the model ignored the instruction; the answers were "not in the documents" answers; markers were removed before parsing. Invalid rate 0 is therefore not evidence of correct citing.
+- Consequence for the plan: S2 (paid eval) is now required, not optional, and must report citation coverage per question; add pass rule R6: coverage on answerable questions > 0 and reviewed. Before S2, a $0 step S1b: read the code path from model output to the marker parser on the strict chat path to rule out markers being stripped before parsing.
