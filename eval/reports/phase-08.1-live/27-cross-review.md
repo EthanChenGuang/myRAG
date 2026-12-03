@@ -79,3 +79,15 @@ The higher cap of the label, from the owner's dated word above (R0-5; the first 
 XREV-V cap approved: $1.50 (2026-12-03)
 
 XREV-V owner start: 2026-12-03
+
+XREV-V step 3 estimate: $0.00 (read; supabase; items=42; certain; read-only; run=rebuild-read)
+
+Basis: reads of the medical database and of the private bucket cost nothing (R0-11 case (a)). The items are the 33 read pages of the formal export (MEMORY step 9 read 32524 chunks in 33 pages) and nine objects of `memory/vectors.v1/` (the six parts of `M10.jsonl.gz`, `default-q.jsonl.gz`, `SHA256SUMS` and `README.txt`).
+
+XREV-V step 3 actual: $0.00
+
+The step made 34 read pages of the export, nine downloads of `memory/vectors.v1/` and nine count reads, each a line of `operations-08.1-27.md`, between 11:48Z and 11:55Z on 2026-12-03; nothing was written and nothing was sent to a third party. The nine downloads match the hashes of their upload rows in `operations-08.1-08.md`; joined, `M10.jsonl` (25039 document and 266 question vectors) and `default-q.jsonl` (266 question vectors) match the uncompressed hashes of `memory/vectors.v1/README.txt`, in the git-ignored `eval/golden/private/medical/review/v1/input/memory/`.
+
+The export did not rebuild. The script of MEMORY step 9, unchanged with `--expect-max 32524`, stopped after page 34 because the eval tenant now holds more rows than the bound, and kept nothing. The count reads made to say why: the eval tenant now holds 34436 current, ready chunks of 1015 current, ready documents, against 32524 of 982 in the formal export; 32 of the documents were created on 2026-12-02 after 16:00Z, after MEMORY step 9 ran, and the chunks of the documents created before 12:00Z that day are 32567, so a filter on creation time does not give back the formal export either (43 chunks more; read the same with the chunks' own creation time before 14:00Z). The export in force cannot be read again from the database as registered.
+
+Per paragraph 40, steps 4 and 5 are not made and the task stops here. Label `XREV-V` actual lines so far: USD 0.00 (step 3). No packet exists; the lines `packets (stored lists): …` and `items without stored lists: …` are not written.
