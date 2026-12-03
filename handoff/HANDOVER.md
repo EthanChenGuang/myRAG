@@ -22,7 +22,7 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | 08.1 embedder screen (plans 21+23) | exec/08.1-embed-screen | 08f73686 | DONE: challenger none; $4.17 spent; merge with 08.1 train |
 | 08.1 medical re-import 35 files | exec/medical-reimport-35 | 0f0049ed | DONE: 226/228 ready; Micro since 22:23Z; 2 lease_expired files + debug ticket (Ray MapWorker leak, $0 projection refused, orphan batch 73c513af) — offer owner a free debug session |
 | Phase 8 Python retrieval | exec/08-python-retrieval | dcb0be03 | stage 3 DONE (gate PASS); waits owner for 08-17/08-19 |
-| 05.4 injection defense L2 | exec/05.4 | f530a14a4 | plan 35 L2S PASSED ($2.59); 36, 37, phase end running ($0); then merge train |
+| 05.4 injection defense L2 | exec/05.4 | 3dffcae64 | PHASE COMPLETE; merging main in, then PR |
 | 06 gap after 06-46 | exec/06-gap-46 | 78069b9d3 | 06-57/58/A-23/06-50 DONE; decompose stays_out (G2 fail, 06-54 rules over-correct); executor writing STATE/ROADMAP/HANDOFF; next: planner follow-up, 06-52 dub1 owner setup, 06-53/55/56 |
 | 06-46 measurement | exec/06-46 | d6d7c467 | done, SUMMARY only, not merged |
 | Medical golden review | plan/medical-golden-review 7577ed9 + quick/golden-cross-review 9908ace7 | — | C-X3/4/5 decided; executor session_01X342skw25oLyQpPshYix8z asks C-X1/2/6 + IN-08; needs env var removal + new key |
