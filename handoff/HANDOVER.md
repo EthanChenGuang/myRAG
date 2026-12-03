@@ -25,12 +25,12 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | 05.4 injection defense L2 | exec/05.4 | 7148065b2 | plan 34 live run in progress (exec/05.4-p34); handoff .continue-here.md; plan 35 checkpoint next |
 | 06 gap after 06-46 | exec/06-gap-46 | 78069b9d3 | 06-57/58/A-23/06-50 DONE; decompose stays_out (G2 fail, 06-54 rules over-correct); executor writing STATE/ROADMAP/HANDOFF; next: planner follow-up, 06-52 dub1 owner setup, 06-53/55/56 |
 | 06-46 measurement | exec/06-46 | d6d7c467 | done, SUMMARY only, not merged |
-| Medical golden review | plan/medical-golden-review | e1c27ce52 | re-plan 2 Anthropic + 1 other in session_01X342smtQ6TqwVKT8eeiFML (opus); then start executor for 25+26 ($0); paid steps need NEW Anthropic key (secure form) + owner start phrases |
+| Medical golden review | plan/medical-golden-review + quick/golden-cross-review | 7577ed9 | re-plan done (2 Claude + Gemini; plan 27 ~$46, cash ~$12); executor 25+26 session_01X342sih2A5LJasdz1uueFV ($0); owner C-X1..C-X6 + new key pending |
 | Citations readiness | ops/citations-readiness | 3a9a2902 | DONE: PROD already on; medical plan S1-S4 awaits owner |
 | Parent-child status | ops/parent-child-status | 6b407926 | env done (all off); DB reads pending owner approval/medical access |
 | Docling sidecar prod | plan/docling-sidecar-prod | (new) | planning session_01X342shFirg6m2sotUspwTY (opus); owner decides host/monthly budget/sites |
 | Docling Q&A | — | session_01X342skJ556Dzour8845yfu | owner talks there directly |
-| Migrations 0428/0927/1018 | — | session_01X342si6DPCrLn3LhoP7naW | owner approved prompt 12-03; re-check then apply medical, PROD 0927 after compat check |
+| Migrations 0428/0927/1018 | — | session_01X342si6DPCrLn3LhoP7naW | owner typed approval in-session 12-03 00:07Z; applying |
 | Medical latency | ops/medical-latency | 237094c4 | closed |
 
 main = 7417cc15 (train 62). Unmerged branches above need a merge train (CI green, merge commit) before STATE.md/ROADMAP.md on main are current; branches deliberately do not update STATE.md.
