@@ -393,3 +393,23 @@ def test_an_unknown_judge_key_is_exit_2(private_runs_root, tmp_path, monkeypatch
     monkeypatch.setenv(openrouter_client.KEY_ENV, TEST_KEY)
     argv = ["judge", "--run", str(run_dir), "--config", str(_config(tmp_path)), "--judge", "J-Z"]
     assert cli.main(argv) == 2
+
+
+# --- WR-05: one command per judge key and run directory at a time -------------------------------------------------
+
+
+def test_a_judge_run_holding_the_key_blocks_a_second_one_for_that_key_only(private_runs_root, tmp_path, monkeypatch, capsys):
+    from rag_eval.golden_review.store import run_lock
+
+    run_dir = _run_dir(private_runs_root, "router-lock")
+    config = _config(tmp_path)
+    router = Router()
+    with run_lock(run_dir, ROUTER_JUDGE):
+        assert _judge(monkeypatch, router, run_dir, config) == 2
+        assert router.requests == []
+        assert "lock" in capsys.readouterr().err
+        with run_lock(run_dir, "J-A"):
+            pass
+    with run_lock(run_dir, "J-A"):
+        assert _judge(monkeypatch, router, run_dir, config) == 0
+    assert len(router.requests) == len(_packets(run_dir))
