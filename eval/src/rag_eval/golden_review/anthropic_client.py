@@ -217,8 +217,17 @@ def read_message(message: Any, pinned_model: str) -> Outcome:
     return Outcome(usage, model, text=text)
 
 
+@dataclass(frozen=True)
+class Target:
+    """What a record names of its packet: the item, the round and the packet hash (also when the packet is gone)."""
+
+    item_id: str
+    round: str
+    packet_sha256: str
+
+
 def judge_record(
-    message: Any, *, judge: ReviewJudge, packet: ReviewPacket, attempt: int, prompt_sha256: str, batch: bool
+    message: Any, *, judge: ReviewJudge, packet: ReviewPacket | Target, attempt: int, prompt_sha256: str, batch: bool
 ) -> JudgeRecord:
     outcome = read_message(message, judge.model)
     fields: dict[str, Any] = {
@@ -244,7 +253,7 @@ def judge_record(
         return JudgeRecord(**{**fields, "model": None}, verdict=verdict)
 
 
-def error_record(judge_key: str, packet: ReviewPacket, attempt: int, prompt_sha256: str, cost: float = 0.0) -> JudgeRecord:
+def error_record(judge_key: str, packet: ReviewPacket | Target, attempt: int, prompt_sha256: str, cost: float = 0.0) -> JudgeRecord:
     return JudgeRecord(
         item_id=packet.item_id,
         judge_key=judge_key,
@@ -431,13 +440,17 @@ def collect_judge_batch(
     client: Any, state: BatchState, judge: ReviewJudge, packets: Mapping[tuple[str, str], ReviewPacket]
 ) -> list[JudgeRecord]:
     """One record per submitted item: a verdict, or refusal, truncated, model_mismatch, invalid_output, or http for an
-    errored, canceled, expired or missing result; each charged at the batch price from its usage."""
+    errored, canceled, expired or missing result; each charged at the batch price from its usage. An item whose packet
+    is no longer among the run's packets (prepare ran again while the batch was open) is recorded all the same, under
+    the packet hash it was sent with, so its cost stays in the judge's cumulative spend."""
     results = batch_results(client, state)
     records: list[JudgeRecord] = []
     for item in state.items:
-        packet = packets.get((item.round, item.packet_sha256 or ""))
+        packet: ReviewPacket | Target | None = packets.get((item.round, item.packet_sha256 or ""))
         if packet is None:
-            continue
+            if item.packet_sha256 is None:
+                raise InputError("a judge batch item names no packet hash")
+            packet = Target(item_id=item.item_id, round=item.round, packet_sha256=item.packet_sha256)
         message = succeeded_message(results.get(item.custom_id))
         if message is None:
             records.append(error_record(judge.key, packet, item.attempt, state.prompt_sha256))

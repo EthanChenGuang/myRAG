@@ -60,8 +60,10 @@ def checked_record(record: JudgeRecord, packet: ReviewPacket) -> JudgeRecord:
 def matching_records(
     records: Iterable[JudgeRecord], packet: ReviewPacket, judge_key: str, prompt_sha256: str
 ) -> list[JudgeRecord]:
+    """The records of this judge on this packet, each checked against it (`checked_record`): a verdict stored while its
+    packet was not at hand is checked when it is matched."""
     return [
-        record
+        checked_record(record, packet)
         for record in records
         if record.item_id == packet.item_id
         and record.judge_key == judge_key
