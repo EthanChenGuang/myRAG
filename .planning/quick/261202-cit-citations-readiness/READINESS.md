@@ -77,3 +77,11 @@ Owner sets `RAG_CITATIONS=true` (Production only) on rag-med and redeploys. Then
 - DB (read-only, since 21:55Z): 1 answer record — chunk-alias, strict, it, claude-sonnet-4.5; 1/1 with citations (3), invalid 0.
 - Pre-registered pass for S3 is ≥ 2 of 3 cited with invalid 0: 1 of 3 so far; Q2 and Q3 pending, then re-run the count.
 - Follow-up (UX, not blocking): on a narrow (mobile-Safari-like) width the chip group wrapped onto its own line, leaving a large gap mid-sentence ("range di" … "legame proteico…"). Component `src/components/ui/citation-chip.tsx` (inline `<sup>` + `inline-flex` button) and marker rendering in `src/lib/chat/citation-markers.ts` / `src/components/ui/chat-message.tsx`.
+
+## 10. S3 PASSED — citations live on rag-med (2026-12-03 ~22:00Z)
+- DB (read-only, since 21:55Z): 2 answer records, both chunk-alias / strict / it, 2/2 with citations (3 and 6), invalid 0. Models: claude-sonnet-4.5 (Q1), claude-opus-5.5 (Q2). Owner screenshots match. Pre-registered ≥ 2 of 3 met; Q3 optional.
+- State: `RAG_CITATIONS=true` on rag-med Production only; RAG_CLAUDE_CITATIONS, RAG_GROUNDEDNESS, RAG_ANSWER_FEEDBACK unset. Rollback = remove the variable + redeploy.
+- S4 (24 h, $0, read-only), run on or after 2026-12-04T22:00Z:
+  `select model_id, answer_language, count(*) n, count(*) filter (where jsonb_array_length(citations)>0) with_cit, coalesce(sum(invalid_citations),0) invalid, count(*) filter (where invalid_citations>0) rows_invalid from public.rag_answer_records where created_at > '2026-12-03T21:55:00Z' group by 1,2;`
+  plus Vercel runtime errors for rag-med /api/chat since go-live. Pass: invalid = 0 and no new citation-related errors; report the cited share (answers without citations are allowed, e.g. general replies). Fail on any invalid citation or a citation error → owner rolls back.
+- Open follow-ups: chip line-wrap on narrow screens (§9, task card offered); default workspace on the medical site (§8); main site myrag 0/9 cited (S1) still unexplained — the eval and rag-med show the model and parser work, so look at those 2 chats (possibly turns without usable context).
