@@ -131,3 +131,9 @@ Basis: the local count of `embed_pass.py --mode h1-formal --labels M10 --dry-cou
 XREV-V step 4 actual: $0.36
 
 The actual is the provider usage reported on each of the 116 calls (7407 texts, 2959109 tokens) times the unit price, 0.3551 US dollars, inside the estimate and the cap. The 7407 new M10 vectors (sha256 of the uncompressed file `0ecdfc5cb4198cebae98af6c422489985bd71e243ea6eace8efd86a080213d3b`) are kept privately beside the restored H1 vectors; with them every chunk of the formal export and every one of the 266 answerable `dev` questions has an M10 vector. Each call is a line of `operations-08.1-27.md`. Label `XREV-V` actual lines so far: USD 0.36.
+
+The fused pools of the default model and of M10 for the 266 answerable `dev` items were built locally by `pools.py` unchanged on the rebuilt export (BM25 and one dense ranking, 200 per leg, reciprocal rank fusion k 60, 100 kept; private pools file sha256 `f0a25d0d3c6c6c516b0edbcbe4f7c05a3b6345d4e13c80c96cb4ad488f805809`). Their recalls equal the in-memory record's formal H1 numbers: default recall at 50 0.883 and at 100 0.897, M10 0.908 and 0.921, M10 against default +0.024 [+0.004, +0.047].
+
+XREV-V step 5 estimate: $0.75 (model call; e1; items=532; certain; no site change; run=rebuild-rerank)
+
+Basis: the local count of `rerank.py --dry-count` on these pools: 532 requests (266 items, the default and M10 pools, `rerank-3` at depth 50, 26600 chunks), 11504053 cl100k tokens, times the research table unit price of `rerank-3` (0.05 US dollars per million tokens, read 2026-11-28, within seven days), 0.5752, plus 30 percent, rounded up to the cent. The command runs with `--estimate 0.75 --cap 1.50 --actual-so-far 0.36`; 0.36 + 0.75 + 0.16 for the plan's candidates step is 1.27, inside USD 1.50. Sent: each drafted question of the 266 answerable `dev` items and the text of the first 50 public corpus chunks of its pool, to row E1.
