@@ -28,9 +28,9 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | Medical golden review | plan/medical-golden-review + quick/golden-cross-review | 7577ed9 | re-plan done (2 Claude + Gemini; plan 27 ~$46, cash ~$12); executor 25+26 session_01X342sih2A5LJasdz1uueFV ($0); owner C-X1..C-X6 + new key pending |
 | Citations readiness | ops/citations-readiness | 3a9a2902 | DONE: PROD already on; medical plan S1-S4 awaits owner |
 | Parent-child status | ops/parent-child-status | 6b407926 | env done (all off); DB reads pending owner approval/medical access |
-| Docling sidecar prod | plan/docling-sidecar-prod | (new) | planning session_01X342shFirg6m2sotUspwTY (opus); owner decides host/monthly budget/sites |
+| Docling sidecar prod | plan/docling-sidecar-prod | — | session_01X342shFirg6m2sotUspwTY blocked on permission prompt since 23:58Z (owner) |
 | Docling Q&A | — | session_01X342skJ556Dzour8845yfu | owner talks there directly |
-| Migrations 0428/0927/1018 | — | session_01X342si6DPCrLn3LhoP7naW | owner typed approval in-session 12-03 00:07Z; applying |
+| Migrations 0428/0927/1018 | — | session_01X342si6DPCrLn3LhoP7naW | medical applied; PROD 0927 waits on Supabase Execute Sql prompt (owner click) |
 | Medical latency | ops/medical-latency | 237094c4 | closed |
 
 main = 7417cc15 (train 62). Unmerged branches above need a merge train (CI green, merge commit) before STATE.md/ROADMAP.md on main are current; branches deliberately do not update STATE.md.
