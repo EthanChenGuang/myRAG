@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from rag_sidecar.contracts.golden_review import JudgeRecord, PrepareReport, ReviewPacket
 
-from rag_eval.golden_review import cli, pipeline
+from rag_eval.golden_review import cli, credentials, pipeline
 from rag_eval.golden_review import estimate as review_estimate
 from rag_eval.golden_review.config import load_config
 from rag_eval.golden_review.fixture import FIXTURE_DIR, LANGUAGE_TOKEN, fixture_language
@@ -367,18 +367,24 @@ def test_prepare_decide_assemble_and_run_refuse_a_non_private_path(inputs, priva
     assert not outside.exists()
 
 
+def _no_client(**kwargs):
+    raise AssertionError("a client was built although nothing was pending")
+
+
 @pytest.mark.parametrize("command", ["judge", "translate"])
-def test_judge_and_translate_are_not_available_in_this_build(command, private_runs_root, capsys):
-    run_dir = _fixture_run(private_runs_root, f"stub-{command}")
+def test_judge_and_translate_with_nothing_pending_build_no_client_and_write_nothing(command, private_runs_root, monkeypatch, capsys):
+    for name in credentials.REFUSED_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(cli, "ANTHROPIC_CLIENT_FACTORY", _no_client)
+    run_dir = _fixture_run(private_runs_root, f"idle-{command}")
     before = _snapshot(run_dir)
     capsys.readouterr()
     argv = [command, "--run", str(run_dir), "--config", str(FIXTURE_DIR / "config.json")]
     if command == "judge":
         argv += ["--judge", "J-A", "--budget-usd", "0", "--limit", "20", "--order-seed", "7", "--fixes"]
     else:
-        argv += ["--budget-usd", "1", "--no-wait"]
-    assert cli.main(argv) == 2
-    assert "not available in this build" in capsys.readouterr().err
+        argv += ["--budget-usd", "0", "--no-wait"]
+    assert cli.main(argv) == 0
     assert _snapshot(run_dir) == before
 
 
@@ -395,7 +401,10 @@ def _fixture_texts() -> list[str]:
     return texts
 
 
-def test_no_command_prints_a_question_an_answer_a_quote_or_a_passage(private_runs_root, capfd, caplog):
+def test_no_command_prints_a_question_an_answer_a_quote_or_a_passage(private_runs_root, capfd, caplog, monkeypatch):
+    for name in credentials.REFUSED_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(cli, "ANTHROPIC_CLIENT_FACTORY", _no_client)
     config = str(FIXTURE_DIR / "config.json")
     run_dir = private_runs_root / "review" / "output-grep"
     other = private_runs_root / "review" / "output-grep-prepare"
@@ -425,8 +434,9 @@ def test_no_command_prints_a_question_an_answer_a_quote_or_a_passage(private_run
     run(["report", "--run", str(run_dir)], 0)
     run(["estimate", "--run", str(run_dir), "--config", config], 0)
     run(["estimate", "--run", str(other), "--config", config], 0)
-    run(["judge", "--run", str(run_dir), "--config", config, "--judge", "J-A"], 2)
-    run(["translate", "--run", str(run_dir), "--config", config], 2)
+    run(["judge", "--run", str(run_dir), "--config", config, "--judge", "J-A"], 0)
+    run(["translate", "--run", str(run_dir), "--config", config], 0)
+    run(["collect", "--run", str(run_dir), "--config", config, "--judge", "J-A"], 0)
     run(["prepare", "--golden", str(run_dir / "packets.jsonl"), "--chunks", str(FIXTURE_DIR / "chunks.jsonl"), "--out", str(other)], 2)
     outputs.append(caplog.text)
 

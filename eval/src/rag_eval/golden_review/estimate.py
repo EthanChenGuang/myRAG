@@ -5,7 +5,7 @@ judging loop), their input tokens (the two judge prompt files and the rendered p
 an output-token assumption per call and the dollars at the configured price. The assumption is the judge's
 `max_output_tokens` until the run directory holds records of that judge with a verdict; then it is their mean output
 tokens, rounded up. The translator is counted once per queue item (every packet while no queue exists) and target
-language, with its `max_output_tokens` per call. A null price gives tokens and no dollars.
+language still without a valid translation, with its measured mean output tokens or else its `max_output_tokens` per call. A null price gives tokens and no dollars.
 """
 
 import math
@@ -116,6 +116,10 @@ def _translation_tokens(packet: ReviewPacket) -> int:
 
 
 def translator_line(run_dir: Path, config: GoldenReviewConfig) -> EstimateLine:
+    """Calls still to make (queue item and target language without a valid translation); the output assumption is the
+    measured mean once translations exist, else `max_output_tokens`."""
+    from rag_eval.golden_review import translate
+
     translator = config.translator
     packets = {packet.item_id: packet for packet in pipeline.load_packets(run_dir)}
     queue_file = Path(run_dir) / pipeline.QUEUE
@@ -123,26 +127,34 @@ def translator_line(run_dir: Path, config: GoldenReviewConfig) -> EstimateLine:
         items = [packets[entry.item_id] for entry in read_json(queue_file, ReviewQueue).entries if entry.item_id in packets]
     else:
         items = list(packets.values())
-    targets = len(translator.target_languages)
+    done = translate.latest_translations(run_dir, translator.target_languages)
     system = prompt_tokens((TRANSLATE_PROMPT,))
-    calls = len(items) * targets
-    input_tokens = targets * sum(system + _translation_tokens(packet) for packet in items)
-    output_tokens = translator.max_output_tokens * calls
+    measured = [
+        record.usage.output_tokens
+        for language in translator.target_languages
+        for record in translate.load_translations(run_dir, language)
+        if record.segments is not None
+    ]
+    per_call = math.ceil(sum(measured) / len(measured)) if measured else translator.max_output_tokens
+    pending = [(packet, language) for language in translator.target_languages for packet in items if packet.item_id not in done[language]]
+    calls = len(pending)
+    input_tokens = sum(system + _translation_tokens(packet) for packet, _ in pending)
+    output_tokens = per_call * calls
     return EstimateLine(
         name=TRANSLATOR,
         kind="translator",
         model=translator.model,
-        batch=False,
+        batch=True,
         items=len(items),
-        pending=len(items),
+        pending=len({packet.item_id for packet, _ in pending}),
         calls=calls,
         input_tokens=input_tokens,
-        output_tokens_per_item=translator.max_output_tokens,
-        output_source="config",
-        measured_records=0,
+        output_tokens_per_item=per_call,
+        output_source="measured" if measured else "config",
+        measured_records=len(measured),
         output_tokens=output_tokens,
         cost_usd=cost_usd(Usage(input_tokens, output_tokens), translator.price),
-        spent_usd=None,
+        spent_usd=translate.recorded_cost(run_dir, translator),
     )
 
 
@@ -159,7 +171,7 @@ def estimate_lines(lines: list[EstimateLine]) -> list[str]:
     out: list[str] = []
     for line in lines:
         head = f"estimate: {line.kind} {line.name}" if line.kind == "judge" else f"estimate: {line.kind}"
-        spent = "" if line.kind == "translator" else f" spent usd={'unknown' if line.spent_usd is None else f'{line.spent_usd:.4f}'}"
+        spent = f" spent usd={'unknown' if line.spent_usd is None else f'{line.spent_usd:.4f}'}"
         out.append(
             f"{head} model={line.model} batch={'yes' if line.batch else 'no'} items={line.items} pending={line.pending} "
             f"calls={line.calls} input tokens={line.input_tokens} output tokens={line.output_tokens} "
