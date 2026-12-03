@@ -87,15 +87,9 @@ function glueChildren(children: HastNode[]): HastNode[] {
     if (lead) out.splice(out.length - 1, 1, ...lead.keep);
     const tail = takeTail(children[end + 1]);
 
-    if (group.length === 1) {
-      const parts = [...(lead ? [lead.lead] : []), group[0], ...(tail ? [tail.tail] : [])];
-      out.push(parts.length > 1 ? glue(parts) : group[0]);
-    } else {
-      out.push(lead ? glue([lead.lead, group[0]]) : group[0]);
-      out.push(...group.slice(1, -1));
-      const last = group[group.length - 1];
-      out.push(tail ? glue([last, tail.tail]) : last);
-    }
+    const parts = [...(lead ? [lead.lead] : []), ...group, ...(tail ? [tail.tail] : [])];
+    if (parts.length > group.length) out.push(glue(parts));
+    else out.push(...group);
 
     i = end + 1;
     if (tail) {
@@ -114,9 +108,9 @@ function walk(node: HastNode): void {
 }
 
 /**
- * Rehype plugin for citation-aware answers: keeps the first chip of a `#cite-S<k>` group on the same line as the word
- * before it (and closing punctuation on the line of the last chip), so a chip group never opens a line on its own.
- * Chips inside a group can still wrap between each other.
+ * Rehype plugin for citation-aware answers: wraps the word before a `#cite-S<k>` chip group, the group and closing
+ * punctuation right after it in one no-wrap span, so a chip group never opens a line and a full stop never follows it
+ * onto the next line. A group with neither a word before it nor punctuation after it is left to `groupCitationChips`.
  */
 export function rehypeCitationGlue() {
   return (tree: HastNode) => {

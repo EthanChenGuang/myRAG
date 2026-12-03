@@ -52,11 +52,11 @@ function md(text: string, glue = true): string {
 const GLUE_OPEN = '<span class="whitespace-nowrap" data-citation-glue="true">';
 
 describe('rehypeCitationGlue', () => {
-  test('the first chip of a group is glued to the word before it, the last one to closing punctuation', () => {
+  test('a chip group is glued to the word before it', () => {
     const html = md('Il farmaco ha un range di [S1][S2][S3] legame proteico.');
     expect(html).toBe(
-      `<p>Il farmaco ha un range ${GLUE_OPEN}di<sup data-chip="#cite-S1">1</sup></span>` +
-        '<sup data-chip="#cite-S2">2</sup><sup data-chip="#cite-S3">3</sup> legame proteico.</p>',
+      `<p>Il farmaco ha un range ${GLUE_OPEN}di<sup data-chip="#cite-S1">1</sup>` +
+        '<sup data-chip="#cite-S2">2</sup><sup data-chip="#cite-S3">3</sup></span> legame proteico.</p>',
     );
   });
 
@@ -66,10 +66,14 @@ describe('rehypeCitationGlue', () => {
     );
   });
 
-  test('a group ending a sentence glues the last chip to its punctuation and leaves inner chips breakable', () => {
-    const html = md('Dose massima [S1][S2][S3]. Altro testo.');
-    expect(html).toContain(`${GLUE_OPEN}massima<sup data-chip="#cite-S1">1</sup></span><sup data-chip="#cite-S2">2</sup>`);
-    expect(html).toContain(`${GLUE_OPEN}<sup data-chip="#cite-S3">3</sup>.</span> Altro testo.`);
+  test('a group ending a sentence keeps the word, every chip and the full stop together', () => {
+    expect(md('Dose massima [S1][S2][S3]. Altro testo.')).toContain(
+      `${GLUE_OPEN}massima<sup data-chip="#cite-S1">1</sup><sup data-chip="#cite-S2">2</sup><sup data-chip="#cite-S3">3</sup>.</span> Altro testo.`,
+    );
+  });
+
+  test('a group with no word before it and no punctuation after it is left unwrapped', () => {
+    expect(md('Valore **molto alto** [S1][S2] e altro')).not.toContain('data-citation-glue');
   });
 
   test('a whitespace-free inline element before the chip is glued whole; a longer one is left alone', () => {
@@ -116,7 +120,7 @@ describe('ChatMessage glues citation chips only for citation-aware answers', () 
       citationStrategy: 'chunk-alias',
       citations: [citation(1, 'S1'), citation(2, 'S2'), citation(3, 'S3')],
     });
-    expect(html).toMatch(/<span class="whitespace-nowrap" data-citation-glue="true">di<sup[^>]*><button[^>]*data-citation-chip="1"/);
+    expect(html).toMatch(/<span class="whitespace-nowrap" data-citation-glue="true">di(?:<sup[^>]*><button[^>]*data-citation-chip="\d"[^>]*>\d<\/button><\/sup>){3}<\/span> legame/);
     for (const n of [1, 2, 3]) expect(html).toMatch(new RegExp(`data-citation-chip="${n}"[^>]*aria-label="[^"]+${n}"`));
   });
 
