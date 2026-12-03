@@ -39,3 +39,21 @@ LIVE-27 step 1 estimate: $0.00 (read; supabase; items=2; certain; read-only; run
 
 Basis: reads of the private bucket cost nothing (R0-11 case (a)). The two objects known from the operations logs of plans 08.1-02 and 08.1-08 are golden v1 (`golden/golden-v1.jsonl`, the inventory's file) and its conversion with document ids (`golden/golden-v1.goldenitem.jsonl`); listings of the prefix decide whether the export in force (the formal export of 32524 chunks) and the lists and pools of MEMORY step 11 are in the bucket, and any further object read is counted in the actual's paragraph.
 
+LIVE-27 step 1 actual: $0.00
+
+The step made 45 listings of the prefix (822 objects) and two downloads, each a line of `operations-08.1-27.md`, between 10:12:15Z and 10:12:39Z on 2026-12-03, into the git-ignored `eval/golden/private/medical/review/v1/input/`. Golden v1 (`golden/golden-v1.jsonl`) hashes to the inventory's value; its conversion with document ids (`golden/golden-v1.goldenitem.jsonl`, the file the tool reads) hashes to the value of the operations log of plan 08.1-08.
+
+golden v1 sha256: a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f
+golden v1 conversion sha256: a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0
+golden v1 tool labels: dev=320 (answerable 266, no-answer 54) test=156 (answerable 141, no-answer 15); provenance claude_draft and review status draft on all 476
+
+Not in the bucket, read from the listing: the export in force (the formal export of MEMORY step 9, 32524 chunks, sha256 `00a34a5bc6136ec2ee1f33947f237f222926f144e31503daa4bc282d85f6c1f1`), the fused pools and the reranked lists of MEMORY step 11, and the vectors MEMORY step 10 added for the formal export. The in-memory record says they were kept privately on the disk of the session that made them; no upload row of any operations log names them, and `memory/` holds only the first export (`chunks.v1/`, 25039 chunks), the H1 vectors (`vectors.v1/`) and the H1 scripts. They are not on this session's disk.
+
+## Task 1: where the task stopped (2026-12-03)
+
+Two blockers, each needing a decision this session may not take; nothing was improvised around them and no money was spent.
+
+1. **The picked tool does not run on this branch.** It imports `BudgetStop` from `eval/src/rag_eval/finetune/budget.py` and builds its cumulative judge limit (G24-6) on trunk's `Budget` (`prior_usd`, `cumulative_usd`); this branch's module has neither (trunk's fine-tune review fixes `a6f6b2be0` and `7dc456199`, merged with `ec351e39e`, were not taken by paragraphs 24, 26 and 32). Every command of the tool stops at import, so `prepare` writes no packet and `estimate` counts nothing. Paragraph 38 states it. The decision, which trunk commits or files to take and that plan 08.1-15 runs none of the fine-tune tools again under them, is the owner's or the orchestrator's, by a gates paragraph before the packets are written.
+2. **The export in force and the lists of step 11 are not in the private bucket** (above). The packets need the export in force (the evidence chunk of each quote and the candidate passages) and the definition "Candidate passages" reuses the lists of step 11. Rebuilding the export is a free read of the database (the script of MEMORY step 9 is on the scripts branch); rebuilding the reranked lists of the default model and M10 is paid (rerank requests of row E1, about USD 0.59 for the two pools at step 11's measured cost) and the vectors of the formal export for M10 are paid too (row E1). Which of these is made, under which label and cap, is the owner's decision; the plan names none of them.
+
+Not written, because they need the packets: the lines `packets (stored lists): …` and `items without stored lists: …`, the token counts of `estimate`, and the estimate lines of the steps of task 2. The sheets of the owner steps hold the planning figures at the day's prices, marked as such (`eval/out/phase-08.1/sheets/27-*.md`, git-ignored). The pilot at those figures (20 items, the planning note's 5,400 input and 2,000 output tokens a judged item, prices read 2026-12-03): J-A 1.23, J-B 0.62, J-G 0.70 US dollars, 2.55 in all (1.85 of it from the credit), `uncertain`.
