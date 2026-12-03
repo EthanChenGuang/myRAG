@@ -1,0 +1,7 @@
+{
+  "rv-fixture-001": {"choice": "accept"},
+  "rv-fixture-002": {"choice": "accept"},
+  "rv-fixture-003": {"choice": "drop"},
+  "rv-fixture-004": {"choice": "accept"},
+  "rv-fixture-005": {"choice": "fix", "judge": "J-A", "index": 0}
+}

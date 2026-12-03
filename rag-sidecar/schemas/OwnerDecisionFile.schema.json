@@ -1,0 +1,105 @@
+{
+  "$defs": {
+    "FixReference": {
+      "additionalProperties": false,
+      "description": "The owner's choice of one proposed correction: the judge that proposed it and its index in that verdict.",
+      "properties": {
+        "index": {
+          "exclusiveMaximum": 2,
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "judge": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
+          "title": "Judge",
+          "type": "string"
+        }
+      },
+      "required": [
+        "judge",
+        "index"
+      ],
+      "title": "FixReference",
+      "type": "object"
+    },
+    "OwnerDecision": {
+      "additionalProperties": false,
+      "description": "Ids, a choice and an optional time; no text field. A fix names the judge and the index of the correction.",
+      "properties": {
+        "choice": {
+          "enum": [
+            "accept",
+            "drop",
+            "skip",
+            "fix"
+          ],
+          "title": "Choice",
+          "type": "string"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?(Z|[+-]\\d{2}:\\d{2})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decided At"
+        },
+        "fix": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "item_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+          "title": "Item Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "choice"
+      ],
+      "title": "OwnerDecision",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "decisions": {
+      "items": {
+        "$ref": "#/$defs/OwnerDecision"
+      },
+      "title": "Decisions",
+      "type": "array"
+    },
+    "queue_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Queue Sha256",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "queue_sha256",
+    "decisions"
+  ],
+  "title": "OwnerDecisionFile",
+  "type": "object"
+}

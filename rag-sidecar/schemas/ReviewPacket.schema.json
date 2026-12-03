@@ -1,0 +1,194 @@
+{
+  "$defs": {
+    "FixReference": {
+      "additionalProperties": false,
+      "description": "The owner's choice of one proposed correction: the judge that proposed it and its index in that verdict.",
+      "properties": {
+        "index": {
+          "exclusiveMaximum": 2,
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "judge": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
+          "title": "Judge",
+          "type": "string"
+        }
+      },
+      "required": [
+        "judge",
+        "index"
+      ],
+      "title": "FixReference",
+      "type": "object"
+    },
+    "PacketPassage": {
+      "additionalProperties": false,
+      "description": "An evidence passage (label E<n>, with the quote it holds) or a candidate passage (label C<n>, with its pools).",
+      "properties": {
+        "chunk_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "document": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Document",
+          "type": "string"
+        },
+        "label": {
+          "pattern": "^[EC][1-9][0-9]?$",
+          "title": "Label",
+          "type": "string"
+        },
+        "pools": {
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+            "type": "string"
+          },
+          "title": "Pools",
+          "type": "array"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quote"
+        },
+        "section": {
+          "default": "",
+          "maxLength": 512,
+          "title": "Section",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "chunk_id",
+        "document",
+        "text"
+      ],
+      "title": "PacketPassage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What a judge receives for one item and nothing else; the hash covers every other field.",
+  "properties": {
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/PacketPassage"
+      },
+      "maxItems": 20,
+      "title": "Candidates",
+      "type": "array"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/PacketPassage"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "expected_answer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expected Answer"
+    },
+    "fix": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FixReference"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "item_id": {
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+      "title": "Item Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "answerable",
+        "no_answer"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "zh",
+        "en",
+        "it"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "packet_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Packet Sha256",
+      "type": "string"
+    },
+    "pools_served": {
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+        "type": "string"
+      },
+      "title": "Pools Served",
+      "type": "array"
+    },
+    "question": {
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+    },
+    "round": {
+      "default": "first",
+      "enum": [
+        "first",
+        "fix"
+      ],
+      "title": "Round",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "item_id",
+    "kind",
+    "language",
+    "question",
+    "packet_sha256"
+  ],
+  "title": "ReviewPacket",
+  "type": "object"
+}

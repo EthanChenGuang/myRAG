@@ -1,0 +1,16 @@
+{
+  "first": {
+    "rv-fixture-001": {"J-A": "accept", "J-B": "accept", "J-G": "accept"},
+    "rv-fixture-002": {"J-A": "accept", "J-B": "accept", "J-G": "accept"},
+    "rv-fixture-003": {"J-A": "reject", "J-B": "reject", "J-G": "reject"},
+    "rv-fixture-004": {"J-A": "accept", "J-B": "accept", "J-G": "reject"},
+    "rv-fixture-005": {
+      "J-A": {"overall": "reject", "corrections": [{"kind": "evidence_add", "candidate": "C1", "quote": "A second porcelain teapot, kept in the hall, also pours four cups"}]},
+      "J-B": "accept",
+      "J-G": "reject"
+    }
+  },
+  "fix": {
+    "rv-fixture-005": {"J-A": "accept", "J-B": "accept", "J-G": "accept"}
+  }
+}

@@ -4,9 +4,11 @@ Branch `quick/golden-cross-review`, cut from origin/main `7417cc15`. Plans copie
 
 ## Done
 - Branch created; plan copies committed.
+- Plan 08.1-25 task 1 (tracer): contracts `rag-sidecar/src/rag_sidecar/contracts/golden_review.py` (GoldenReviewConfig, ReviewJudge, ReviewPacket, JudgeVerdict, JudgeRecord, ConsensusRecord, ReviewQueue, OwnerDecisionFile, ReviewLedgerEntry, ReviewReport, PrepareReport), registered in `export_schemas.py` with samples; schemas, Zod and samples regenerated; vitest `tests/rag/golden-review-contracts.test.ts`. Package `eval/src/rag_eval/golden_review/` (config, store, packets, judges with FakeJudge, consensus, ledger, queue_page minimal, pipeline, fixture, errors, cli) and prompts; `eval/config/golden-review.json` (null prices, zero budgets); fixture `eval/tests/fixtures/golden_review/`; `eval/tests/test_golden_review_e2e.py` (7 tests).
 
 ## In flight
-- Plan 08.1-25 task 1 (executor, opus).
+- Plan 08.1-25 task 2: consensus rule tests (both rules, 27-triple independence, pair agreement, audit draw/outcome, import refusals, fix round, only_split).
 
 ## Exact next step
-- Execute 08.1-25 tasks 1..3, then 08.1-26 tasks 1..3, then code review (opus) + fixes, verification, SUMMARY `261202-gcr-SUMMARY.md`, report to orchestrator session_01X342shLsAZx6PYph2vA7hc.
+- Write `eval/tests/test_golden_review_consensus.py` and `eval/tests/test_golden_review_ledger.py` from task 2's behaviour list, fix what fails, then task 3 (prepare CLI options, near-dup, estimate, output-grep test), then 08.1-26.
+- Branch head: see `git log -1` (this file is committed with task 1).
