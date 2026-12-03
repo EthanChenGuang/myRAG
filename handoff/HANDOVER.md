@@ -25,7 +25,7 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | 05.4 injection defense L2 | exec/05.4 | f530a14a4 | plan 35 L2S PASSED ($2.59); 36, 37, phase end running ($0); then merge train |
 | 06 gap after 06-46 | exec/06-gap-46 | 78069b9d3 | 06-57/58/A-23/06-50 DONE; decompose stays_out (G2 fail, 06-54 rules over-correct); executor writing STATE/ROADMAP/HANDOFF; next: planner follow-up, 06-52 dub1 owner setup, 06-53/55/56 |
 | 06-46 measurement | exec/06-46 | d6d7c467 | done, SUMMARY only, not merged |
-| Medical golden review | plan/medical-golden-review 7577ed9 + quick/golden-cross-review 9908ace7 | — | 25+26 DONE ($0); before 27: owner C-X decisions, new key via form, remove FT_ANTHROPIC_API_KEY + ANTHROPIC_BASE_URL from env, IN-08 |
+| Medical golden review | plan/medical-golden-review 7577ed9 + quick/golden-cross-review 9908ace7 | — | C-X3/4/5 decided; executor session_01X342skw25oLyQpPshYix8z asks C-X1/2/6 + IN-08; needs env var removal + new key |
 | Citations readiness | ops/citations-readiness | 3a9a2902 | DONE: PROD already on; medical plan S1-S4 awaits owner |
 | Parent-child status | ops/parent-child-status | 6b407926 | env done (all off); DB reads pending owner approval/medical access |
 | Docling sidecar prod | plan/docling-sidecar-prod | — | session_01X342shFirg6m2sotUspwTY blocked on permission prompt since 23:58Z (owner) |
