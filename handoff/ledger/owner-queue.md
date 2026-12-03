@@ -91,3 +91,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - Env "myRAG" has variable ANTHROPIC_API_KEY (likely OLD key) — must stay unused. ANTHROPIC_BASE_URL platform-set.
 - Recommended: dedicated personal environment, new key in ONE variable GOLDEN_REVIEW_ANTHROPIC_KEY; tool reads only that; pre-measurement G24-5 amendment + small credentials.py change. Owner deletes var/env after last call.
 - WAITING: owner answers in the executor session. No key until route agreed.
+- 2026-12-03 owner (own words, my session): 「其他会话如果用到 Anthropic API key 的话，也可以用这 $200 的额度。」 → new key = shared $200 budget for all myRAG sessions. Recommended variable name MYRAG_EVAL_ANTHROPIC_KEY in env "myRAG" (non-standard name so no SDK/CLI auto-picks it). Each session logs its spend in its handoff. Relayed to golden executor.

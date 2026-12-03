@@ -48,3 +48,4 @@ Fable over limit until 2026-12-08 07:00Z; owner rule: use opus meanwhile, back t
 
 ## Owner checkpoints coming
 Golden review: owner approve re-estimated plan 27 + caps + new key; 06-52 dub1 probe setup (throwaway repo, $1 key, Vercel project); 05.4-34 spend; Phase 8 08-11 stop; embedder final table → site-path confirmation plan (after Phase 9 req 5, 19); medical eval endpoint OFF after 08.1.
+- **Anthropic key budget**: new key = shared $200 for all sessions (owner 12-03); proposed var MYRAG_EVAL_ANTHROPIC_KEY in env myRAG; old ANTHROPIC_API_KEY unused; each session logs spend.
