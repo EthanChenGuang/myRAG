@@ -15,9 +15,14 @@ from typing import Any, Protocol
 import httpx
 
 from rag_sidecar.contracts.queue import IngestionJob
-from rag_sidecar.ingest.ledger_client import LedgerError, LeaseLost, Transient
+from rag_sidecar.ingest.ledger_client import LedgerError, Transient, fail_job_bounded
 from rag_sidecar.ingest.pool import PoolCrashed
-from rag_sidecar.ingest.process_job import TERMINAL_SUCCESS, JobOutcome, WorkerDeps, process_job
+from rag_sidecar.ingest.process_job import (
+    TERMINAL_SUCCESS,
+    JobOutcome,
+    WorkerDeps,
+    process_job,
+)
 from rag_sidecar.parse.converter import ConversionError
 
 logger = logging.getLogger(__name__)
@@ -223,12 +228,9 @@ class IngestWorker:
             await self._finish_outcome(job, outcome)
         except Exception as exc:  # noqa: BLE001
             error_class, retryable = classify_ingest_error(exc)
-            try:
-                row = await self.ledger.fail(job.id, self._worker_id, error_class=error_class, retryable=retryable)
-                if row.status == "failed":
-                    logger.info("[Ingest Alert] job_id=%s error_class=%s", job.id, error_class)
-            except LeaseLost:
-                pass
+            await fail_job_bounded(
+                self.ledger, job.id, self._worker_id, error_class=error_class, retryable=retryable, sleep=self.sleep
+            )
         finally:
             beat.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -272,11 +274,6 @@ class IngestWorker:
             return
         if outcome.error_class:
             retryable = outcome.error_class not in _PERMANENT
-            try:
-                row = await self.ledger.fail(
-                    job.id, self._worker_id, error_class=outcome.error_class, retryable=retryable
-                )
-                if row.status == "failed":
-                    logger.info("[Ingest Alert] job_id=%s error_class=%s", job.id, outcome.error_class)
-            except LeaseLost:
-                pass
+            await fail_job_bounded(
+                self.ledger, job.id, self._worker_id, error_class=outcome.error_class, retryable=retryable, sleep=self.sleep
+            )

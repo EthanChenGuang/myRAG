@@ -60,7 +60,6 @@ DIGITS = 6
 
 VOICE_TRANSLATE = "RAG_QUERY_VOICE_TRANSFORMS:translate"
 SUBQ_TARGETS = ("category:scoped_compound", "category:version_compare")
-REQUIRED_TARGET = "category:scoped_compound"
 SUBQ_FAMILIES = (
     ("all_evidence_recall_at_5", "all_evidence_recall_at_10"),
     ("subq_coverage_at_5", "subq_coverage_at_10"),
@@ -130,7 +129,22 @@ SWITCHES: tuple[tuple[str, str, str, Rule], ...] = (
     (FLOOR_TRANSLATED, FLOOR_ARM, "single-pass", "floor_translated"),
 )
 SWITCH_NAMES: tuple[str, ...] = tuple(name for name, *_ in SWITCHES)
-KNOWN_ARMS = frozenset(arm for _, arm, reference, _ in SWITCHES for arm in (arm, reference)) | {FLOOR_PRECAL_ARM, VOICE_FLOOR_ARM}
+# 06.2-49 (06.2-49-GATES.md section C): (candidate, reference) on the version-scope arms decide; (guard candidate, guard
+# reference) on the base arms only guard against regressions.
+LETTER_B = "letter_b"
+SUBQ_VS_PAIRS: dict[str, tuple[str, str, str, str]] = {
+    "RAG_QUERY_DECOMPOSE": ("vs-decompose", "vs-single-pass", "decompose", "single-pass"),
+    "RAG_QUERY_DECOMPOSE_COMPLETENESS": ("vs-completeness", "vs-decompose", "completeness", "decompose"),
+    "RAG_QUERY_SUBQ_FILTERS": ("vs-subq-filters", "vs-completeness", "subq-filters", "completeness"),
+    LETTER_B: ("vs-completeness", "vs-single-pass", "completeness", "single-pass"),
+}
+SUBQ_VS_INFO_PAIR = ("vs-subq-filters", "vs-single-pass")
+GUARD_PREFIX = "base:"
+KNOWN_ARMS = (
+    frozenset(arm for _, arm, reference, _ in SWITCHES for arm in (arm, reference))
+    | {FLOOR_PRECAL_ARM, VOICE_FLOOR_ARM}
+    | {arm for pair in SUBQ_VS_PAIRS.values() for arm in pair}
+)
 
 
 class QueryAdditionsError(RuntimeError):
@@ -234,6 +248,8 @@ class SwitchReport(_Model):
     improved_slices: list[str]
     regressions: list[str]
     notes: str
+    guard_arm: str | None = None
+    guard_reference_arm: str | None = None
 
 
 class QueryAdditionsReport(_Model):
@@ -267,6 +283,11 @@ NOTES = [
         "confident detector; report-only."
     ),
     "Fixture numbers prove the wiring and the rules; the live comparison is an operator run.",
+    (
+        "Sub-question entries and letter b (rule subq_vs, 06.2-49-GATES.md section C): decided on the version-scope arm pair "
+        "with both targets at gated n >= 10, improved on both families with a gain beyond the band; regressions on the base "
+        "guard pair (prefix base:) also block."
+    ),
 ]
 
 
@@ -599,19 +620,77 @@ def _improved(candidate: ArmSummary, reference: ArmSummary, slice_name: str, met
     return seen and better
 
 
-def _subq_rule(candidate: ArmSummary, reference: ArmSummary, noise: NoiseConfig) -> tuple[bool, list[str], list[str], str]:
-    present = [
-        target
-        for target in SUBQ_TARGETS
-        if any(candidate.slices.get(target, {}).get(m) is not None and reference.slices.get(target, {}).get(m) is not None for family in SUBQ_FAMILIES for m in family)
-    ]
-    improved = [target for target in present if all(_improved(candidate, reference, target, family, noise) for family in SUBQ_FAMILIES)]
-    drops = regressions(candidate, reference, noise)
-    notes = [f"targets measured: {', '.join(present) or 'none'}"]
-    if REQUIRED_TARGET not in present:
-        notes.append(f"{REQUIRED_TARGET} not measured in both arms")
-    eligible = REQUIRED_TARGET in present and set(improved) == set(present) and not drops
+def _target_n(arm: ArmSummary, target: str) -> int:
+    """Gated items of a target slice: the smallest scored count over the sub-question metrics (0 when the slice is absent)."""
+    return min(arm.slice_n.get(target, {}).get(metric, 0) for family in SUBQ_FAMILIES for metric in family)
+
+
+def _beyond_band(candidate: ArmSummary, reference: ArmSummary, target: str, family: Iterable[str], noise: NoiseConfig) -> bool:
+    """At least one metric of the family gains strictly more than the band (a gain equal to the band does not count)."""
+    band = _band(noise)
+    for metric in family:
+        cand = candidate.slices.get(target, {}).get(metric)
+        ref = reference.slices.get(target, {}).get(metric)
+        if cand is None or ref is None:
+            continue
+        delta = round(cand - ref, DIGITS)
+        gain = delta if noise.metrics.get(metric, "higher") == "higher" else -delta
+        if gain > band:
+            return True
+    return False
+
+
+def _subq_vs_rule(
+    candidate: ArmSummary | None,
+    reference: ArmSummary | None,
+    guard_candidate: ArmSummary | None,
+    guard_reference: ArmSummary | None,
+    noise: NoiseConfig,
+    names: tuple[str, str, str, str] | None = None,
+) -> tuple[bool, list[str], list[str], str]:
+    """Rule subq_vs (06.2-49-GATES.md section C): both targets measured with at least MIN_GATE_N gated items in both
+    version-scope arms, improved on both families with a gain beyond the band on each, no regression on the version-scope
+    pair or on the base guard pair."""
+    arms_given = (candidate, reference, guard_candidate, guard_reference)
+    labels = names or tuple(arm.name if arm is not None else "?" for arm in arms_given)
+    pair = f"{ARM_PREFIX}{labels[0]} vs {ARM_PREFIX}{labels[1]}"
+    guard = f"{ARM_PREFIX}{labels[2]} vs {ARM_PREFIX}{labels[3]}"
+    head = f"pair {pair}; guard {guard}"
+    missing = [f"{ARM_PREFIX}{label}" for label, arm in zip(labels, arms_given, strict=True) if arm is None]
+    if missing:
+        return False, [], [], f"not_measured: arm {', '.join(missing)} missing; {head}"
+    assert candidate is not None and reference is not None and guard_candidate is not None and guard_reference is not None
+    sizes = {target: (_target_n(candidate, target), _target_n(reference, target)) for target in SUBQ_TARGETS}
+    size_note = ", ".join(f"{target} n={c}/{r}" for target, (c, r) in sizes.items())
+    unmeasured = [f"{target} n={min(c, r)} < min_gate_n {MIN_GATE_N}" for target, (c, r) in sizes.items() if min(c, r) < MIN_GATE_N]
+    improved = [target for target in SUBQ_TARGETS if all(_improved(candidate, reference, target, family, noise) for family in SUBQ_FAMILIES)]
+    flat = [target for target in improved if not all(_beyond_band(candidate, reference, target, family, noise) for family in SUBQ_FAMILIES)]
+    drops = regressions(candidate, reference, noise) + [GUARD_PREFIX + name for name in regressions(guard_candidate, guard_reference, noise)]
+    below = []
+    for name in drops:
+        own = name.removeprefix(GUARD_PREFIX)
+        cand_arm, ref_arm = (guard_candidate, guard_reference) if name.startswith(GUARD_PREFIX) else (candidate, reference)
+        slice_name, metric = own.rsplit(":", 1)
+        n = min(cand_arm.slice_n.get(slice_name, {}).get(metric, 0), ref_arm.slice_n.get(slice_name, {}).get(metric, 0))
+        if n < MIN_GATE_N:
+            below.append(f"{name} (n={n})")
+    notes = [f"{head}; {size_note}"]
+    if unmeasured:
+        notes.insert(0, f"not_measured: {'; '.join(unmeasured)}")
+    not_improved = [target for target in SUBQ_TARGETS if target not in improved]
+    if not_improved:
+        notes.append(f"not improved on both families: {', '.join(not_improved)}")
+    if flat:
+        notes.append(f"gain not beyond the band {_band(noise):g} on a family: {', '.join(flat)}")
+    if below:
+        notes.append(f"regressions below min_gate_n (still blocking): {', '.join(below)}")
+    eligible = not unmeasured and not not_improved and not flat and not drops
     return eligible, improved, drops, "; ".join(notes)
+
+
+def _subq_vs_for(key: str, arms: Mapping[str, ArmSummary], noise: NoiseConfig) -> tuple[bool, list[str], list[str], str]:
+    names = SUBQ_VS_PAIRS[key]
+    return _subq_vs_rule(*(arms.get(name) for name in names), noise, names=names)
 
 
 def _changed_slices(candidate: ArmSummary, reference: ArmSummary, noise: NoiseConfig) -> list[str]:
@@ -640,8 +719,6 @@ def _decide_switch(
     off_equal: tuple[bool, str],
 ) -> tuple[bool, list[str], list[str], str]:
     band = _band(noise)
-    if rule == "subq":
-        return _subq_rule(candidate, reference, noise)
     if rule == "glossary":
         drops = regressions(candidate, reference, noise)
         passed, evidence = _tests_passed(tests, "c")
@@ -809,6 +886,23 @@ def decide(
         if rule == "floor_translated":
             switches.append(floor_translated_switch(arms, noise, translated_floor))
             continue
+        if rule == "subq":
+            vs_arm, vs_reference, guard_arm, guard_reference = SUBQ_VS_PAIRS[name]
+            eligible, improved, drops, notes = _subq_vs_for(name, arms, noise)
+            switches.append(
+                SwitchReport(
+                    name=name,
+                    arm=vs_arm,
+                    reference_arm=vs_reference,
+                    eligible=eligible,
+                    improved_slices=improved,
+                    regressions=drops,
+                    notes=notes[:2000],
+                    guard_arm=guard_arm,
+                    guard_reference_arm=guard_reference,
+                )
+            )
+            continue
         candidate, reference = arms.get(arm), arms.get(reference_arm)
         if candidate is None or reference is None:
             missing = [f"{ARM_PREFIX}{a}" for a, s in ((arm, candidate), (reference_arm, reference)) if s is None]
@@ -823,12 +917,15 @@ def decide(
         checks.append(D31CheckEntry(letter=letter, passed=passed, evidence=evidence[:2000]))  # type: ignore[arg-type]
 
     add("a", off_equal[0], off_equal[1])
-    single, completeness = arms.get("single-pass"), arms.get("completeness")
-    if single is None or completeness is None:
-        add("b", False, "single-pass or completeness arm missing")
+    ok, improved, drops, note = _subq_vs_for(LETTER_B, arms, noise)
+    info_cand, info_ref = (arms.get(name) for name in SUBQ_VS_INFO_PAIR)
+    info_label = f"{ARM_PREFIX}{SUBQ_VS_INFO_PAIR[0]} vs {ARM_PREFIX}{SUBQ_VS_INFO_PAIR[1]}"
+    if info_cand is None or info_ref is None:
+        info = f"information only, {info_label}: not_measured"
     else:
-        ok, improved, drops, note = _subq_rule(completeness, single, noise)
-        add("b", ok, f"completeness vs single-pass: improved {improved or 'none'}, regressions {drops or 'none'}; {note}")
+        info_improved = [t for t in SUBQ_TARGETS if all(_improved(info_cand, info_ref, t, family, noise) for family in SUBQ_FAMILIES)]
+        info = f"information only, {info_label}: improved {info_improved or 'none'}, regressions {regressions(info_cand, info_ref, noise) or 'none'}"
+    add("b", ok, f"{note}; improved {improved or 'none'}, regressions {drops or 'none'}; {info}")
     glossary = by_name["RAG_TRANSLATION_GLOSSARY"]
     tests_c = _tests_passed(tests, "c")
     add("c", glossary.eligible and tests_c[0], f"glossary entry eligible={glossary.eligible}; {tests_c[1]}")
@@ -1023,7 +1120,8 @@ def render_markdown(report: QueryAdditionsReport) -> str:
         "|---|---|---|---|---|---|",
     ]
     for s in report.switches:
-        lines.append(f"| `{s.name}` | {s.arm} vs {s.reference_arm} | {'yes' if s.eligible else 'no'} | {', '.join(s.improved_slices) or '-'} | {', '.join(s.regressions) or '-'} | {s.notes} |")
+        guard = f" (guard {s.guard_arm} vs {s.guard_reference_arm})" if s.guard_arm and s.guard_reference_arm else ""
+        lines.append(f"| `{s.name}` | {s.arm} vs {s.reference_arm}{guard} | {'yes' if s.eligible else 'no'} | {', '.join(s.improved_slices) or '-'} | {', '.join(s.regressions) or '-'} | {s.notes} |")
     lines += ["", "## D-31 checklist", "", "| Letter | Passed | Evidence |", "|---|---|---|"]
     lines += [f"| {c.letter} | {'yes' if c.passed else 'no'} | {c.evidence} |" for c in report.d31_checklist]
     lines += ["", "## Pre-retrieval latency (D-37)", "", "| Arm | All turns p50/p95 (n) | New variant p95 (n) | No new variant p95 (n) |", "|---|---|---|---|"]

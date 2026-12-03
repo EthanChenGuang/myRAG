@@ -5,6 +5,7 @@ import type { z } from 'zod/v3';
 import {
   DatasetManifestSchema,
   FinetunePairSchema,
+  RawSyntheticQuerySchema,
   VectorFileHeaderSchema,
 } from '@/lib/rag-eval/contracts.generated';
 
@@ -14,7 +15,7 @@ export type VectorFileHeader = z.infer<typeof VectorFileHeaderSchema>;
 
 export const MANIFEST_FILE = 'manifest.json';
 export const VECTORS_DIR = 'vectors';
-/** The kept-query files, in the order embed-queries reads them; a file that is not there is skipped. Rows are FinetunePair. */
+/** The kept-query files, in the order embed-queries reads them; a file that is not there is skipped. Rows are RawSyntheticQuery or FinetunePair. */
 export const KEPT_QUERY_FILES = ['queries.kept.jsonl', 'queries.test.kept.jsonl', 'pairs.mined.jsonl'] as const;
 
 export type BundleErrorCode =
@@ -63,11 +64,25 @@ export interface KeptQuery {
   tenantKey: string;
   pairId: string;
   text: string;
+  /** The QueryVectorRow field the id goes into: query_id for a RawSyntheticQuery row, pair_id for a FinetunePair row. */
+  idField: 'pair_id' | 'query_id';
+}
+
+function parseKeptRow(raw: unknown): { ok: true; query: KeptQuery } | { ok: false; field: string } {
+  const pair = FinetunePairSchema.safeParse(raw);
+  if (pair.success) return { ok: true, query: { tenantKey: pair.data.tenant_key, pairId: pair.data.pair_id, text: pair.data.anchor, idField: 'pair_id' } };
+  const rawQuery = RawSyntheticQuerySchema.safeParse(raw);
+  if (rawQuery.success) {
+    return { ok: true, query: { tenantKey: rawQuery.data.tenant_key, pairId: rawQuery.data.query_id, text: rawQuery.data.query, idField: 'query_id' } };
+  }
+  const isRaw = typeof raw === 'object' && raw !== null && 'query_id' in raw;
+  const issue = (isRaw ? rawQuery.error : pair.error).issues[0];
+  return { ok: false, field: issue?.path.join('.') ?? '' };
 }
 
 /**
- * Every kept query of the bundle (train and dev, test, mined) in file order. Rows must parse as FinetunePair, belong to a tenant of the
- * manifest and not repeat a pair id. Error details name line numbers and fields only, never row text.
+ * Every kept query of the bundle (train and dev, test, mined) in file order. Rows must parse as RawSyntheticQuery (what the filter
+ * writes) or FinetunePair, belong to a tenant of the manifest and not repeat an id. Error details name line numbers and fields only, never row text.
  */
 export function readKeptQueries(bundleDir: string, manifest: DatasetManifest): KeptQuery[] {
   const tenants = new Set(manifest.tenant_keys);
@@ -85,13 +100,13 @@ export function readKeptQueries(bundleDir: string, manifest: DatasetManifest): K
       } catch {
         throw new BundleError('rows_invalid', `${name}:${index + 1} not json`);
       }
-      const parsed = FinetunePairSchema.safeParse(raw);
-      if (!parsed.success) throw new BundleError('rows_invalid', `${name}:${index + 1} ${parsed.error.issues[0]?.path.join('.') ?? ''}`.trim());
-      const pair = parsed.data;
-      if (!tenants.has(pair.tenant_key)) throw new BundleError('rows_foreign_tenant', `${name}:${index + 1}`);
-      if (seen.has(pair.pair_id)) throw new BundleError('rows_duplicate_id', `${name}:${index + 1}`);
-      seen.add(pair.pair_id);
-      out.push({ tenantKey: pair.tenant_key, pairId: pair.pair_id, text: pair.anchor });
+      const parsed = parseKeptRow(raw);
+      if (!parsed.ok) throw new BundleError('rows_invalid', `${name}:${index + 1} ${parsed.field}`.trim());
+      const query = parsed.query;
+      if (!tenants.has(query.tenantKey)) throw new BundleError('rows_foreign_tenant', `${name}:${index + 1}`);
+      if (seen.has(query.pairId)) throw new BundleError('rows_duplicate_id', `${name}:${index + 1}`);
+      seen.add(query.pairId);
+      out.push(query);
     }
   }
   return out;

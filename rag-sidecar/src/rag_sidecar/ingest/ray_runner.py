@@ -35,7 +35,7 @@ from pydantic import SecretStr
 
 from rag_sidecar.contracts.queue import IngestionJob
 from rag_sidecar.ingest.app_client import AppClient, TokenBucket
-from rag_sidecar.ingest.ledger_client import BatchJobRef, LeaseLost, LedgerClient
+from rag_sidecar.ingest.ledger_client import FAIL_LEASE_LOST, BatchJobRef, LedgerClient, fail_job_bounded
 from rag_sidecar.ingest.process_job import TERMINAL_SUCCESS, JobOutcome, WorkerDeps, process_job
 from rag_sidecar.ingest.storage_client import StorageClient
 from rag_sidecar.ingest.worker import _PERMANENT, classify_ingest_error
@@ -184,14 +184,18 @@ async def _heartbeat(ctx: JobContext, job_id: str, task: asyncio.Task[Any]) -> N
             return
 
 
+_SLEEP: Callable[[float], Awaitable[None]] = asyncio.sleep
+
+
 async def _fail(ctx: JobContext, job: IngestionJob, error_class: str, *, retryable: bool) -> str | None:
-    try:
-        row = await ctx.ledger.fail(job.id, ctx.worker_id, error_class=error_class, retryable=retryable)
-    except LeaseLost:
+    """None when the lease is lost; "fail_unrecorded" when a transient ledger error outlasted the retries (the job's lease
+    runs out and a later pass offers it again). Never raises a transient error, so one job cannot stop the pass."""
+    result = await fail_job_bounded(
+        ctx.ledger, job.id, ctx.worker_id, error_class=error_class, retryable=retryable, sleep=_SLEEP
+    )
+    if result == FAIL_LEASE_LOST:
         return None
-    if row.status == "failed":
-        logger.info("[Ingest Alert] job_id=%s error_class=%s", job.id, error_class)
-    return row.status
+    return result if isinstance(result, str) else result.status
 
 
 async def _settle(ctx: JobContext, job: IngestionJob, outcome: JobOutcome) -> str:
@@ -214,6 +218,7 @@ async def run_job(job_id: str, ctx: JobContext) -> dict[str, str]:
         storage=ctx.storage,
         converter_factory=ctx.converter_factory,
         page_cap=ctx.page_cap,
+        sleep=_SLEEP,
     )
     task = asyncio.ensure_future(ctx.process(job, deps))
     beat = asyncio.create_task(_heartbeat(ctx, job.id, task))

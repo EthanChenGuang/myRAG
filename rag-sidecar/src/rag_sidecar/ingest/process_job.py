@@ -29,7 +29,13 @@ from rag_sidecar.contracts.queue import (
 )
 from rag_sidecar.ingest.app_client import AppAuthError, AppTransientError
 from rag_sidecar.ingest.cache_keys import options_hash
-from rag_sidecar.ingest.ledger_client import LeaseLost, LedgerError, Transient
+from rag_sidecar.ingest.ledger_client import (
+    FAIL_LEASE_LOST,
+    LeaseLost,
+    LedgerError,
+    Transient,
+    fail_job_bounded,
+)
 from rag_sidecar.preflight.hidden_text_hook import (
     HiddenTextChecker,
     HiddenTextPreflightUnavailable,
@@ -102,11 +108,14 @@ def _chain_options_hash(job: IngestionJob) -> str:
 
 
 async def _fail(deps: WorkerDeps, job: IngestionJob, error_class: str, *, retryable: bool) -> JobOutcome:
-    try:
-        row = await deps.ledger.fail(job.id, deps.worker_id, error_class=error_class, retryable=retryable)
-    except LeaseLost:
+    result = await fail_job_bounded(
+        deps.ledger, job.id, deps.worker_id, error_class=error_class, retryable=retryable, sleep=deps.sleep
+    )
+    if result == FAIL_LEASE_LOST:
         return JobOutcome(status="lease_lost")
-    return JobOutcome(status=row.status, error_class=error_class)
+    if isinstance(result, str):
+        return JobOutcome(status=result)
+    return JobOutcome(status=result.status, error_class=error_class)
 
 
 async def _parse(deps: WorkerDeps, job: IngestionJob) -> tuple[str, int, int]:

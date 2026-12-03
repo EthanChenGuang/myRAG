@@ -81,6 +81,7 @@
     "tests/rag-db/fake-edge-keep-alive.test.mts": 34.5,
     "tests/rag-db/finetune-binding.test.mts": 52.8,
     "tests/rag-db/finetune-cli.test.mts": 33.6,
+    "tests/rag-db/finetune-export-keyset.test.mts": 100.0,
     "tests/rag-db/finetune-export.test.mts": 46.4,
     "tests/rag-db/finetune-registry.test.mts": 92.2,
     "tests/rag-db/finetune-release-lifecycle.test.mts": 437.0,

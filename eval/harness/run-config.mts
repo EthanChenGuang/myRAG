@@ -93,7 +93,8 @@ const PHASE6_SWITCH_VALUES: Readonly<Record<string, readonly string[] | null>> =
 };
 
 /**
- * The twelve Phase 6.2 query-addition switches (D-28) and the Phase 6 D-06 revision 1 floor switch. RAG_QUERY_VOICE_TRANSFORMS,
+ * The twelve Phase 6.2 query-addition switches (D-28), the Phase 6 D-06 revision 1 floor switch and RAG_SCOPE_TAGS, which the
+ * q62-vs-* arms set so the scope vocabulary reaches sub-question filters and completeness (06.2-49, D-45). RAG_QUERY_VOICE_TRANSFORMS,
  * which the voice arms set (D-16), is already a Phase 6 name. The two routing model ids are validated by the app.
  */
 const PHASE62_SWITCH_VALUES: Readonly<Record<string, readonly string[] | null>> = {
@@ -110,6 +111,7 @@ const PHASE62_SWITCH_VALUES: Readonly<Record<string, readonly string[] | null>> 
   RAG_WHATSAPP_HISTORY: BOOLEAN_VALUES,
   RAG_SCOPE_GATE: BOOLEAN_VALUES,
   RAG_REFUSAL_FLOOR_TRANSLATED: BOOLEAN_VALUES,
+  RAG_SCOPE_TAGS: BOOLEAN_VALUES,
 };
 
 /**

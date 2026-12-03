@@ -463,9 +463,11 @@ jobs:
         run: |
           npm run test-rag -- --run-config eval/config/runs/budget-overflow-legacy.json --out eval/out/p521-budget-overflow-legacy --gates-mode report
           jq -e '.passed == true' eval/out/p521-budget-overflow-legacy/gate.json
+      # Gated against the v2 prompt-budget-off baseline, so the step measures what the budget changes, not v2 against legacy
+      # (owner decision 2026-12-02, merge train 61, option a; eval/decisions/05.2.1-budget-overflow-v2-baseline.md).
       - name: Phase 5.2.1 prompt-budget gate, v2 assembly with the small-window fake (no overflow error, history first, must_keep kept)
         run: |
-          npm run test-rag -- --run-config eval/config/runs/budget-overflow-v2.json --out eval/out/p521-budget-overflow-v2 --gates-mode report
+          npm run test-rag -- --run-config eval/config/runs/budget-overflow-v2.json --out eval/out/p521-budget-overflow-v2 --baseline eval/baselines/fixture-v2-budget-off-baseline.json --gates-mode report
           jq -e '.passed == true' eval/out/p521-budget-overflow-v2/gate.json
       - name: Upload Phase 5.2.1 smoke output
         if: always()

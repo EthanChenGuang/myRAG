@@ -64,6 +64,7 @@ export interface OrchestrateDeps {
   startRunner?: (runner: RunnerName, batchId: string) => RunnerHandle;
   monitorIntervalMs?: number;
   monitorTimeoutMs?: number;
+  monitorReadRetryDelaysMs?: readonly number[];
   /** The OpenAI Batch API client and its pacing for deferred embeddings (D-35); defaults to the real client and a 60 s poll. */
   embedBatch?: EmbedBatchOptions;
 }
@@ -306,7 +307,7 @@ export async function finishBatch(batch: BackfillBatchRef, deps: Pick<Orchestrat
   return end;
 }
 
-interface RunContext {
+export interface RunContext {
   rpc: RpcClient;
   batch: BackfillBatchRef;
   deps: OrchestrateDeps;
@@ -314,7 +315,7 @@ interface RunContext {
 }
 
 /** Monitors the batch until no job is open, with the runner started for it; a Ray runner that exits with an error stops the wait. */
-async function runAndMonitor(ctx: RunContext, options: { budgetStop?: boolean } = {}): Promise<BatchProgress> {
+export async function runAndMonitor(ctx: RunContext, options: { budgetStop?: boolean } = {}): Promise<BatchProgress> {
   const { deps, batch } = ctx;
   const start = deps.startRunner ?? ((runner: RunnerName, batchId: string) => defaultStartRunner(runner, batchId, { io: deps.io }));
   const handle = start(ctx.runner, batch.id);
@@ -335,6 +336,7 @@ async function runAndMonitor(ctx: RunContext, options: { budgetStop?: boolean } 
       signal: controller.signal,
       intervalMs: deps.monitorIntervalMs ?? DEFAULT_MONITOR_INTERVAL_MS,
       ...(deps.monitorTimeoutMs !== undefined ? { timeoutMs: deps.monitorTimeoutMs } : {}),
+      ...(deps.monitorReadRetryDelaysMs ? { readRetryDelaysMs: deps.monitorReadRetryDelaysMs } : {}),
       ...(options.budgetStop ? { budgetStop: true } : {}),
       onProgress: (progress) => {
         const line = progressLine(progress);
@@ -344,6 +346,18 @@ async function runAndMonitor(ctx: RunContext, options: { budgetStop?: boolean } 
     });
   } catch (error) {
     if (runnerFailed && !deps.signal.aborted) throw new Error(`[Backfill] the ${ctx.runner} runner exited with an error`);
+    if (!deps.signal.aborted && ctx.runner === 'ray') {
+      // Monitoring gave up, not the runner: let the Ray runner finish its claimed work (its output pipes stay open while this waits).
+      deps.io.err(
+        `[Backfill] monitoring batch ${batch.id} failed (${error instanceof Error ? error.message.slice(0, 200) : 'unknown error'}); ` +
+          'the Ray runner keeps running until it exits (Ctrl-C stops it), then continue with --resume <batch_id>',
+      );
+      await new Promise<void>((resolve) => {
+        if (deps.signal.aborted) return resolve();
+        deps.signal.addEventListener('abort', () => resolve(), { once: true });
+        void handle.done.then(() => resolve());
+      });
+    }
     throw error;
   } finally {
     deps.signal.removeEventListener('abort', forward);

@@ -191,6 +191,32 @@ def compound(hits: list[tuple[int, int]]) -> list[dict]:
     return [subq(f"{lang}-compound-00{n}", lang, *hits[i]) for i, (lang, n) in enumerate([("en", 1), ("it", 1), ("zh", 1), ("en", 2)])]
 
 
+VS_ARMS = ("vs-single-pass", "vs-decompose", "vs-completeness", "vs-subq-filters")
+# 06.2-49: the first `level` of n gated en items per target find every sub-question, the rest none.
+VS_LEVELS = {"vs-single-pass": 1, "vs-decompose": 4, "vs-completeness": 7, "vs-subq-filters": 10}
+
+
+def target_items(level: int, n: int = 10, total: int = 2, categories=("scoped_compound", "version_compare")) -> list[dict]:
+    rows = []
+    for category in categories:
+        for i in range(n):
+            hit = total if i < level else 0
+            rows.append(
+                item(
+                    f"en-{category.replace('_', '-')}-9{i:02d}",
+                    category=category,
+                    span_count=total,
+                    spans_hit_at_5=hit,
+                    spans_hit_at_10=hit,
+                    first_hit_rank=1 if hit else None,
+                    subq_total=total,
+                    subq_hit_at_5=hit,
+                    subq_hit_at_10=hit,
+                )
+            )
+    return rows
+
+
 def arms(root: Path, **overrides) -> list[Path]:
     """A full synthetic set where every switch is eligible; overrides replace one arm's items or traces."""
     weak = compound([(0, 1), (1, 1), (0, 0), (1, 1)])
@@ -212,10 +238,14 @@ def arms(root: Path, **overrides) -> list[Path]:
         "routing": (plain + weak, default_traces(plain + weak, {**BASE_LATENCY, "generation": 50.0}, model_route={"tier": "fast", "rule": "simple_lookup", "selection": "auto"})),
         "voice-no-translate": (xl_off, default_traces(xl_off, voice)),
         "voice-translate": (xl_on, default_traces(xl_on, {**voice, "translate": 120.0})),
+        **{name: (plain + target_items(level), None) for name, level in VS_LEVELS.items()},
     }
     spec.update(overrides)
     paths = []
-    for name, (items, traces) in spec.items():
+    for name, arm in spec.items():
+        if arm is None:
+            continue
+        items, traces = arm
         if name == "single-pass" and traces is None:
             traces = default_traces(items, {**BASE_LATENCY, "generation": 200.0})
         paths.append(write_arm(root, name, items, traces))
@@ -265,11 +295,13 @@ def test_every_switch_is_keyed_by_its_variable_and_eligible_on_the_synthetic_set
     assert (out / "report.json").is_file() and (out / "report.md").is_file()
 
 
+IT_DROPPED = [item(row["item_id"], language=row["language"], spans_hit_at_5=0, spans_hit_at_10=0, first_hit_rank=None) if row["language"] == "it" else row for row in GENERAL]
+
+
+# 06.2-49: the rule changed (06.2-49-GATES.md section C), so these two cases now act on the version-scope pair.
 def test_completeness_with_a_drop_beyond_noise_on_another_slice_is_not_eligible(tmp_path):
     runs = tmp_path / "runs"
-    best = compound([(2, 2), (2, 2), (1, 2), (2, 2)])
-    dropped = [item(entry["item_id"], language=entry["language"], spans_hit_at_5=0, spans_hit_at_10=0, first_hit_rank=None) if entry["language"] == "it" else entry for entry in GENERAL]
-    _, _, decision = run_tool(tmp_path, arms(runs, completeness=(dropped + NO_ANSWER + best, None)))
+    _, _, decision = run_tool(tmp_path, arms(runs, **{"vs-completeness": (IT_DROPPED + NO_ANSWER + target_items(7), None)}))
     completeness = entry(record(decision), "RAG_QUERY_DECOMPOSE_COMPLETENESS")
     assert completeness.eligible is False
     assert "category:scoped_compound" in completeness.improved_slices
@@ -278,8 +310,7 @@ def test_completeness_with_a_drop_beyond_noise_on_another_slice_is_not_eligible(
 
 def test_completeness_without_an_improvement_is_not_eligible(tmp_path):
     runs = tmp_path / "runs"
-    better = compound([(1, 2), (1, 2), (1, 1), (2, 2)])
-    _, _, decision = run_tool(tmp_path, arms(runs, completeness=(GENERAL + NO_ANSWER + better, None)))
+    _, _, decision = run_tool(tmp_path, arms(runs, **{"vs-completeness": (GENERAL + NO_ANSWER + target_items(VS_LEVELS["vs-decompose"]), None)}))
     completeness = entry(record(decision), "RAG_QUERY_DECOMPOSE_COMPLETENESS")
     assert completeness.eligible is False
     assert completeness.improved_slices == []
@@ -398,6 +429,7 @@ def test_two_runs_write_identical_files_and_check_rederives_the_record(tmp_path)
     runs = arms(tmp_path / "runs")
     _, out, decision = run_tool(tmp_path, runs)
     first = (decision.read_bytes(), (out / "report.json").read_bytes(), (out / "report.md").read_bytes())
+    assert {"vs-single-pass", "vs-decompose", "vs-completeness", "vs-subq-filters"} <= set(json.loads(first[1])["arms"])
     code, _, _ = run_tool(tmp_path, runs)
     assert code == 0
     assert first == (decision.read_bytes(), (out / "report.json").read_bytes(), (out / "report.md").read_bytes())
@@ -706,3 +738,179 @@ def test_r8_counts_per_pair_are_reported_for_voice_arms(tmp_path):
     assert code == 0
     report = json.loads((out / "report.json").read_text(encoding="utf-8"))
     assert report["arms"]["voice-translate-floor"]["r8_items_by_pair"] == {"dominant_unanswerable:en": 20, "pair:en->zh": 3}
+
+
+# ---------- 06.2-49: rule subq_vs (06.2-49-GATES.md section C), version-scope pairs with the base pair as guard
+
+
+def letter(rec: QueryAdditionsDecisionRecord, name: str):
+    return next(check for check in rec.d31_checklist if check.letter == name)
+
+
+def test_letter_b_passes_on_the_version_scope_pair_with_both_targets_at_ten(tmp_path):
+    code, out, decision = run_tool(tmp_path, arms(tmp_path / "runs"))
+    assert code == 0
+    b = letter(record(decision), "b")
+    assert b.passed is True, b.evidence
+    assert "q62-vs-completeness vs q62-vs-single-pass" in b.evidence
+    assert "q62-completeness vs q62-single-pass" in b.evidence
+    assert "category:scoped_compound n=10/10" in b.evidence and "category:version_compare n=10/10" in b.evidence
+    assert "q62-vs-subq-filters vs q62-vs-single-pass" in b.evidence
+    assert compare_main(["query-additions", "--check", str(decision), "--out", str(out)]) == 0
+
+
+def test_letter_b_without_the_vs_completeness_arm_is_not_measured(tmp_path):
+    code, _, decision = run_tool(tmp_path, arms(tmp_path / "runs", **{"vs-completeness": None}))
+    assert code == 0
+    b = letter(record(decision), "b")
+    assert b.passed is False
+    assert "not_measured" in b.evidence and "q62-vs-completeness" in b.evidence
+
+
+def test_letter_b_does_not_read_the_base_pair_as_deciding(tmp_path):
+    # Base completeness vs single-pass improves, the version-scope pair is flat: letter b fails.
+    flat = GENERAL + NO_ANSWER + target_items(1)
+    _, _, decision = run_tool(tmp_path, arms(tmp_path / "runs", **{"vs-completeness": (flat, None)}))
+    b = letter(record(decision), "b")
+    assert b.passed is False
+    assert "improved none" in b.evidence
+
+
+def test_vs_arm_directories_are_known_arms(tmp_path):
+    code, out, _ = run_tool(tmp_path, arms(tmp_path / "runs"))
+    assert code == 0
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert report["ignored_runs"] == []
+    assert set(VS_ARMS) <= set(report["arms"])
+    assert set(VS_ARMS) <= qa.KNOWN_ARMS
+
+
+SUBQ_KEYS = ("RAG_QUERY_DECOMPOSE", "RAG_QUERY_DECOMPOSE_COMPLETENESS", "RAG_QUERY_SUBQ_FILTERS")
+
+
+def test_vs_pairs_decide_the_three_sub_question_entries_with_the_base_pair_as_guard(tmp_path):
+    _, out, decision = run_tool(tmp_path, arms(tmp_path / "runs"))
+    rec = record(decision)
+    report = {s["name"]: s for s in json.loads((out / "report.json").read_text(encoding="utf-8"))["switches"]}
+    for key in SUBQ_KEYS:
+        candidate, reference, guard, guard_reference = qa.SUBQ_VS_PAIRS[key]
+        assert entry(rec, key).eligible is True, entry(rec, key).notes
+        assert set(entry(rec, key).improved_slices) == {"category:scoped_compound", "category:version_compare"}
+        row = report[key]
+        assert (row["arm"], row["reference_arm"], row["guard_arm"], row["guard_reference_arm"]) == (candidate, reference, guard, guard_reference)
+    assert "vs-decompose vs vs-single-pass (guard decompose vs single-pass)" in (out / "report.md").read_text(encoding="utf-8")
+
+
+def test_vs_pairs_invariant_candidate_and_reference_share_version_scope():
+    assert set(qa.SUBQ_VS_PAIRS) == {*SUBQ_KEYS, "letter_b"}
+    for key, (candidate, reference, guard, guard_reference) in qa.SUBQ_VS_PAIRS.items():
+        assert candidate.startswith("vs-") and reference.startswith("vs-"), key
+        assert not guard.startswith("vs-") and not guard_reference.startswith("vs-"), key
+        assert (guard, guard_reference) == (candidate.removeprefix("vs-"), reference.removeprefix("vs-")), key
+
+
+@pytest.mark.parametrize("short_arm", ["vs-decompose", "vs-single-pass"])
+def test_vs_a_target_with_nine_gated_items_is_not_measured(tmp_path, short_arm):
+    level = VS_LEVELS[short_arm]
+    nine = GENERAL + NO_ANSWER + target_items(level, categories=("scoped_compound",)) + target_items(level, n=9, categories=("version_compare",))
+    _, _, decision = run_tool(tmp_path, arms(tmp_path / "runs", **{short_arm: (nine, None)}))
+    decompose = entry(record(decision), "RAG_QUERY_DECOMPOSE")
+    assert decompose.eligible is False
+    assert "not_measured" in decompose.notes and "category:version_compare n=9" in decompose.notes
+
+
+def test_vs_only_scoped_compound_improved_with_version_compare_flat_is_not_eligible(tmp_path):
+    rows = (
+        GENERAL
+        + NO_ANSWER
+        + target_items(VS_LEVELS["vs-completeness"], categories=("scoped_compound",))
+        + target_items(VS_LEVELS["vs-decompose"], categories=("version_compare",))
+    )
+    _, _, decision = run_tool(tmp_path, arms(tmp_path / "runs", **{"vs-completeness": (rows, None)}))
+    completeness = entry(record(decision), "RAG_QUERY_DECOMPOSE_COMPLETENESS")
+    assert completeness.eligible is False
+    assert completeness.improved_slices == ["category:scoped_compound"]
+    assert "not improved on both families: category:version_compare" in completeness.notes
+
+
+def band_rows(extra_partial: bool) -> list[dict]:
+    """50 gated items per target, all missed, except one full hit (+0.02 on both families) and optionally one half hit (+0.01 coverage)."""
+    rows = []
+    for category in ("scoped_compound", "version_compare"):
+        hits = [2] + ([1] if extra_partial else []) + [0] * (49 - extra_partial)
+        for i, hit in enumerate(hits):
+            rows.append(
+                item(
+                    f"en-{category.replace('_', '-')}-8{i:02d}",
+                    category=category,
+                    span_count=2,
+                    spans_hit_at_5=hit,
+                    spans_hit_at_10=hit,
+                    first_hit_rank=1 if hit else None,
+                    subq_total=2,
+                    subq_hit_at_5=hit,
+                    subq_hit_at_10=hit,
+                )
+            )
+    return rows
+
+
+def test_vs_a_family_gain_exactly_at_the_band_does_not_count(tmp_path):
+    zero = [item(row["item_id"], category=row["category"], span_count=2, spans_hit_at_5=0, spans_hit_at_10=0, first_hit_rank=None, subq_total=2, subq_hit_at_5=0, subq_hit_at_10=0) for row in band_rows(False)]
+    overrides = {"vs-single-pass": (GENERAL + NO_ANSWER + zero, None), "vs-decompose": (GENERAL + NO_ANSWER + band_rows(True), None)}
+    _, out, decision = run_tool(tmp_path, arms(tmp_path / "runs", **overrides))
+    decompose = entry(record(decision), "RAG_QUERY_DECOMPOSE")
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))["arms"]
+    target = report["vs-decompose"]["slices"]["category:version_compare"]
+    assert (target["all_evidence_recall_at_5"], target["subq_coverage_at_5"]) == (0.02, 0.03)
+    assert decompose.eligible is False
+    assert set(decompose.improved_slices) == {"category:scoped_compound", "category:version_compare"}
+    assert "gain not beyond the band 0.02" in decompose.notes
+
+
+def test_vs_all_target_metrics_equal_is_not_improved(tmp_path):
+    same = GENERAL + NO_ANSWER + target_items(VS_LEVELS["vs-single-pass"])
+    _, _, decision = run_tool(tmp_path, arms(tmp_path / "runs", **{"vs-decompose": (same, None)}))
+    decompose = entry(record(decision), "RAG_QUERY_DECOMPOSE")
+    assert (decompose.eligible, decompose.improved_slices) == (False, [])
+
+
+def test_vs_a_regression_on_the_version_scope_pair_is_not_eligible(tmp_path):
+    rows = IT_DROPPED + NO_ANSWER + target_items(VS_LEVELS["vs-decompose"])
+    _, _, decision = run_tool(tmp_path, arms(tmp_path / "runs", **{"vs-decompose": (rows, None)}))
+    decompose = entry(record(decision), "RAG_QUERY_DECOMPOSE")
+    assert decompose.eligible is False
+    assert "language:it:recall_at_5" in decompose.regressions
+
+
+def test_vs_a_regression_only_in_the_base_guard_pair_is_not_eligible(tmp_path):
+    weak = compound([(0, 1), (1, 1), (0, 0), (1, 1)])
+    _, _, decision = run_tool(tmp_path, arms(tmp_path / "runs", decompose=(IT_DROPPED + NO_ANSWER + weak, None)))
+    decompose = entry(record(decision), "RAG_QUERY_DECOMPOSE")
+    assert decompose.eligible is False
+    assert "base:language:it:recall_at_5" in decompose.regressions
+    assert not [name for name in decompose.regressions if not name.startswith("base:")]
+    assert "regressions below min_gate_n (still blocking)" in decompose.notes
+
+
+def test_vs_a_missing_version_scope_arm_names_it(tmp_path):
+    _, _, decision = run_tool(tmp_path, arms(tmp_path / "runs", **{"vs-subq-filters": None}))
+    filters = entry(record(decision), "RAG_QUERY_SUBQ_FILTERS")
+    assert filters.eligible is False
+    assert "not_measured" in filters.notes and "q62-vs-subq-filters" in filters.notes
+
+
+def test_vs_arms_leave_the_six_other_entries_and_the_other_letters_as_they_were(tmp_path):
+    root = tmp_path / "b" / "runs"
+    with_vs = arms(root)
+    without_vs = [path for path in with_vs if path.name.removeprefix("q62-") not in VS_ARMS]
+    (tmp_path / "a").mkdir()
+    _, _, plain = run_tool(tmp_path / "a", without_vs)
+    _, _, full = run_tool(tmp_path / "b", with_vs)
+    pick = lambda rec: [s.model_dump() for s in rec.switches if s.name not in SUBQ_KEYS]
+    # Letter i counts the arm directories given, so only its verdict is compared.
+    letters = lambda rec: [c.model_dump() if c.letter != "i" else (c.letter, c.passed) for c in rec.d31_checklist if c.letter != "b"]
+    assert pick(record(full)) == pick(record(plain))
+    assert letters(record(full)) == letters(record(plain))
+    assert [s.name for s in record(full).switches] == list(qa.SWITCH_NAMES)
+    assert [c.letter for c in record(full).d31_checklist] == LETTERS

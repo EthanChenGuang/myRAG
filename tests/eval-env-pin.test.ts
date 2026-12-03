@@ -223,6 +223,19 @@ describe('pinned eval env', () => {
     expect(() => parseRunConfig({ name: 'bad-floor', env: { RAG_REFUSAL_FLOOR_TRANSLATED: 'on' } }, 'inline')).toThrow(RunConfigError);
   });
 
+  test('a run config may set RAG_SCOPE_TAGS to true or false only, while the pin stays false and RAG_SCOPE_TAG_SUGGEST stays out of reach (06.2-49)', () => {
+    const pinned = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/rag-eval-env.json'), 'utf8'));
+    expect(pinned.RAG_SCOPE_TAGS).toBe('false');
+    expect(RUN_CONFIG_ENV_ALLOWLIST).toContain('RAG_SCOPE_TAGS');
+    expect(RUN_CONFIG_ENV_ALLOWLIST).not.toContain('RAG_SCOPE_TAG_SUGGEST');
+    expect(parseRunConfig({ name: 'tags-on', env: { RAG_SCOPE_TAGS: 'true' } }, 'inline').env).toEqual({ RAG_SCOPE_TAGS: 'true' });
+    expect(parseRunConfig({ name: 'tags-off', env: { RAG_SCOPE_TAGS: 'false' } }, 'inline').env).toEqual({ RAG_SCOPE_TAGS: 'false' });
+    for (const value of ['on', '1', 'TRUE', '']) {
+      expect(() => parseRunConfig({ name: 'bad-tags', env: { RAG_SCOPE_TAGS: value } }, 'inline')).toThrow(RunConfigError);
+    }
+    expect(() => parseRunConfig({ name: 'suggest', env: { RAG_SCOPE_TAG_SUGGEST: 'true' } }, 'inline')).toThrow(RunConfigError);
+  });
+
   test('a run config cannot set the embed version-scope switch (D-58)', () => {
     expect(RUN_CONFIG_ENV_ALLOWLIST).toContain('RAG_VERSION_SCOPE');
     expect(RUN_CONFIG_ENV_ALLOWLIST).not.toContain('RAG_EMBED_VERSION_SCOPE');

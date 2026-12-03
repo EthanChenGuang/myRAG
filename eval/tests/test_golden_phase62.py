@@ -47,8 +47,17 @@ def _normalize_query(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).split())
 
 
+# Plan 06.2-51 (G-A, D-45): items tagged q62_compare are served from the compare tenant (06.2-57) and checked in
+# test_golden_q62_compare.py; the q62 tenant selection leaves them out.
+COMPARE_TAG = "q62_compare"
+
+
+def _is_compare(item) -> bool:
+    return COMPARE_TAG in item.tags
+
+
 def _is_q62(item) -> bool:
-    return item.category in Q62_CATEGORIES or OFF_DOMAIN_TAG in item.tags
+    return (item.category in Q62_CATEGORIES or OFF_DOMAIN_TAG in item.tags) and not _is_compare(item)
 
 
 # Plan 06.2-41 (XLG-07): items served from the isolated dominant-language tenant (zh at least 80% of its documents).
@@ -191,7 +200,7 @@ def test_version_compare_decompositions_scope_each_period(q62, entries, manifest
 
 def test_every_item_carries_the_plan_tag_and_only_q62_items_do(items):
     for item in items:
-        assert (PLAN_TAG in item.tags) == (_is_q62(item) or _is_dominant(item)), item.id
+        assert (PLAN_TAG in item.tags) == (_is_q62(item) or _is_dominant(item) or _is_compare(item)), item.id
 
 
 def test_ids_follow_language_category_number(q62):

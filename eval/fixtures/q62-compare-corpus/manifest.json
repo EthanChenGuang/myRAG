@@ -1,0 +1,51 @@
+{
+  "description": "Synthetic Phase 6.2 compare documents for the isolated compare tenant: six same-template sheets per language, one per pair of two invented scope dimensions, and three same-template rule books per language in two versions with distinct effective dates, so that the new scoped_compound and version_compare items have same-template distractors that no earlier item reads.",
+  "vocabulary": [
+    { "dimension": "region", "value": "zone-arden", "label": "Zone Arden" },
+    { "dimension": "region", "value": "zone-brevik", "label": "Zone Brevik" },
+    { "dimension": "region", "value": "zone-calder", "label": "Zone Calder" },
+    { "dimension": "department", "value": "unit-heron", "label": "Unit Heron" },
+    { "dimension": "department", "value": "unit-ibex", "label": "Unit Ibex" }
+  ],
+  "document_scopes": {
+    "q62c-sheet-arden-heron.en.md": ["department:unit-heron", "region:zone-arden"],
+    "q62c-sheet-arden-ibex.en.md": ["department:unit-ibex", "region:zone-arden"],
+    "q62c-sheet-brevik-heron.en.md": ["department:unit-heron", "region:zone-brevik"],
+    "q62c-sheet-brevik-ibex.en.md": ["department:unit-ibex", "region:zone-brevik"],
+    "q62c-sheet-calder-heron.en.md": ["department:unit-heron", "region:zone-calder"],
+    "q62c-sheet-calder-ibex.en.md": ["department:unit-ibex", "region:zone-calder"],
+    "q62c-sheet-arden-heron.zh.md": ["department:unit-heron", "region:zone-arden"],
+    "q62c-sheet-arden-ibex.zh.md": ["department:unit-ibex", "region:zone-arden"],
+    "q62c-sheet-brevik-heron.zh.md": ["department:unit-heron", "region:zone-brevik"],
+    "q62c-sheet-brevik-ibex.zh.md": ["department:unit-ibex", "region:zone-brevik"],
+    "q62c-sheet-calder-heron.zh.md": ["department:unit-heron", "region:zone-calder"],
+    "q62c-sheet-calder-ibex.zh.md": ["department:unit-ibex", "region:zone-calder"],
+    "q62c-sheet-arden-heron.it.md": ["department:unit-heron", "region:zone-arden"],
+    "q62c-sheet-arden-ibex.it.md": ["department:unit-ibex", "region:zone-arden"],
+    "q62c-sheet-brevik-heron.it.md": ["department:unit-heron", "region:zone-brevik"],
+    "q62c-sheet-brevik-ibex.it.md": ["department:unit-ibex", "region:zone-brevik"],
+    "q62c-sheet-calder-heron.it.md": ["department:unit-heron", "region:zone-calder"],
+    "q62c-sheet-calder-ibex.it.md": ["department:unit-ibex", "region:zone-calder"]
+  },
+  "glossary": [],
+  "effective_dates": {
+    "en/q62c-rules-tarn.v1.en.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "en/q62c-rules-tarn.v2.en.md": { "from": "2025-01-01", "to": null },
+    "en/q62c-rules-wessel.v1.en.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "en/q62c-rules-wessel.v2.en.md": { "from": "2025-01-01", "to": null },
+    "en/q62c-rules-yarrow.v1.en.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "en/q62c-rules-yarrow.v2.en.md": { "from": "2025-01-01", "to": null },
+    "zh/q62c-rules-tarn.v1.zh.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "zh/q62c-rules-tarn.v2.zh.md": { "from": "2025-01-01", "to": null },
+    "zh/q62c-rules-wessel.v1.zh.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "zh/q62c-rules-wessel.v2.zh.md": { "from": "2025-01-01", "to": null },
+    "zh/q62c-rules-yarrow.v1.zh.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "zh/q62c-rules-yarrow.v2.zh.md": { "from": "2025-01-01", "to": null },
+    "it/q62c-rules-tarn.v1.it.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "it/q62c-rules-tarn.v2.it.md": { "from": "2025-01-01", "to": null },
+    "it/q62c-rules-wessel.v1.it.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "it/q62c-rules-wessel.v2.it.md": { "from": "2025-01-01", "to": null },
+    "it/q62c-rules-yarrow.v1.it.md": { "from": "2024-01-01", "to": "2024-12-31" },
+    "it/q62c-rules-yarrow.v2.it.md": { "from": "2025-01-01", "to": null }
+  }
+}

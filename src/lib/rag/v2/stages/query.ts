@@ -7,6 +7,7 @@ import { mergeLayerDateRange } from '../../query/layer-filters';
 import { queryLanguage } from '../../query/language';
 import { getTranslator, NONE_TRANSLATOR, NONE_TRANSLATOR_NAME } from '../../query/translate';
 import { buildQueryVariantSet, PHASE4_VARIANT_LIMITS, queryLayerVariantLimits, textKey, type TranslatedQuery, type VariantLimits } from '../../query/variants';
+import { evalReferenceNow } from '../../eval-clock';
 import { timeframeToDateRange } from '../../query/timeframe';
 import { defaultQueryContext, type TemporalQueryContext } from '../../query/temporal-query-detector';
 import { runRefsStage, runStage, stageSpec, type StageSpec } from '../../pipeline';
@@ -292,8 +293,8 @@ function queryLayerActive(config: RagConfig, profile: Profile, overrides: StageO
 
 const HANDLED_BY_QUERY_LAYER = 'handled_by_query_layer';
 
-function analyzeDetail(context: TemporalQueryContext): string | undefined {
-  const range = timeframeToDateRange(context.timeframe, new Date());
+function analyzeDetail(context: TemporalQueryContext, now: number): string | undefined {
+  const range = timeframeToDateRange(context.timeframe, new Date(now));
   if (!range) return undefined;
   return `derived_date_range=${range.from}..${range.to} applied=false`;
 }
@@ -314,7 +315,7 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
     signal,
     () => legacyAnalyze(input.query),
     collector,
-    { detail: (value) => analyzeDetail(value) },
+    { detail: (value) => analyzeDetail(value, evalReferenceNow(input, getRagDeps().now)) },
   );
   const queryContext = analysis.skipped ? defaultQueryContext() : analysis.value;
   const language = queryLanguage(input.query);
@@ -383,7 +384,7 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
                 const built = buildRetrievalFilters({
                   explicit: input.retrievalFilters,
                   referencedDocumentIds: referencedDocumentIds(referenced),
-                  ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, getRagDeps().now()) } : {}),
+                  ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now)) } : {}),
                 });
                 return range ? mergeLayerDateRange(built, range) : built;
               },
@@ -423,7 +424,7 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
     const built = buildRetrievalFilters({
       explicit: input.retrievalFilters,
       referencedDocumentIds: referencedDocumentIds(referenced),
-      ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, getRagDeps().now()) } : {}),
+      ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now)) } : {}),
       ...(attributeDocumentIds !== undefined ? { attributeDocumentIds } : {}),
     });
     return queryLayer?.dateRange ? mergeLayerDateRange(built, queryLayer.dateRange) : built;

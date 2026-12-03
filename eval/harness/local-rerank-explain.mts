@@ -863,6 +863,7 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
     ...(mode === 'ingest' && routed.templated.length > 0 ? { templated: true } : {}),
     ...(routed.q62.length > 0 ? { q62: true } : {}),
     ...(routed.dominantLanguage.length > 0 ? { dominantLanguage: true } : {}),
+    ...(routed.q62Compare.length > 0 ? { q62Compare: true } : {}),
     ...(mode === 'ingest' && Object.keys(layered).length > 0 ? { ingestBuildEnv: layered } : {}),
     envOverrides: env,
   });
@@ -902,7 +903,7 @@ async function runExplain(options: Extract<CliOptions, { command: 'explain' }>):
   }
   current = null;
   deps.setRagDepsForTests({ adminClient: previous });
-  const databases = [session.fixtureDb, session.q62Tenant?.db, session.dominantLanguageTenant?.db].filter((db): db is NonNullable<typeof db> => db !== undefined);
+  const databases = [session.fixtureDb, session.q62Tenant?.db, session.dominantLanguageTenant?.db, session.q62CompareTenant?.db].filter((db): db is NonNullable<typeof db> => db !== undefined);
   const ownGroupOf = async (chunkId: string): Promise<{ profile: string | null; language: string } | null> => {
     for (const db of databases) {
       const { rows: found } = await db.query<{ profile: string | null; language: string }>(

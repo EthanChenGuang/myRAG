@@ -2,14 +2,14 @@
 gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
-stopped_at: 2026-12-01 state sync on ci/merge-train-60 (train 59b + 11 branches); 856/925 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-01T12:00:00.000Z"
-state_head: 615b4af19e00854f57e0c4b167def024e4591aec
+stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + exec/06.2-gap); 865/934 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
+last_updated: "2026-12-01T21:59:01.111Z"
+state_head: 60fbc76d1900e24e8dd24fbfc4909e6509c99714
 progress:
   total_phases: 27
   completed_phases: 14
-  total_plans: 925
-  completed_plans: 856
+  total_plans: 934
+  completed_plans: 865
 package_legitimacy_03_1_04:
   approved_at: 2026-11-24
   lock_commit: 3e83978e482f67da5ce6d463f39251f3e21e8bf4
@@ -244,6 +244,11 @@ None yet.
 | 261201-g6x | Phase 5.2.1 review fixes: CR-01, WR-01..WR-07 (T-54/T-55/T-SC deferred to owner) | 2026-12-01 | 0f209706 | [261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07](./quick/261201-g6x-05-2-1-review-fixes-cr-01-wr-01-07/) |
 | 261201-prc | Plan reconcile (docs only): SUMMARYs for 03-48 follow-ups (superseded-by-evidence), 07-22/23/26/29 (retired), 07-56 (both live projects ready) | 2026-12-01 | see `git log` on quick/plan-reconcile | [quick/plan-reconcile](./phases/) |
 | 261201-hns | 04.4 verification gap closure: gates re-run on 533/681 (b FAIL, D-53a item only), record + AGENTS.md + security 20-26 + verification | 2026-12-01 | 0b2e8536 | [261201-hns-04-4-verification-gap-closure](./quick/261201-hns-04-4-verification-gap-closure/) |
+| 261201-q9k | embed-queries reads RawSyntheticQuery kept rows (08.1-15 FT-DATA step 5 blocker) | 2026-12-01 | a3575323 | [261201-q9k-finetune-kept-queries-raw-rows](./quick/261201-q9k-finetune-kept-queries-raw-rows/) |
+| 261201-rmo | finetune denoise command (08.1-15 P27 section 3) | 2026-12-01 | d7cdaacd | [261201-rmo-finetune-denoise-command-08-1-15-p27-sec](./quick/261201-rmo-finetune-denoise-command-08-1-15-p27-sec/) |
+| 261201-kq7 | Pin the eval clock so date-relative items reproduce the committed baselines (2026-11-28) | 2026-12-01 | 1144bcfc | [261201-kq7-eval-pin-clock](./quick/261201-kq7-eval-pin-clock/) |
+| 261201-uid | finetune mine --pairs-only (08.1-15 P28 section 2) | 2026-12-01 | 60fbc76d | [261201-uid-finetune-mine-pairs-only](./quick/261201-uid-finetune-mine-pairs-only/) |
+| 261202-0mz | rag:backfill: retry transient rag_batch_progress reads; keep the Ray runner alive on a monitoring failure | 2026-12-02 | fa123420 | [261202-0mz-backfill-cli-retry-transient-rag-batch-p](./quick/261202-0mz-backfill-cli-retry-transient-rag-batch-p/) |
 
 ### Roadmap Evolution
 

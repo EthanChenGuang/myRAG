@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { resolveEvalNow } from './eval-clock.mts';
 import { goldenInForceSha256, ingestModeGoldenPaths, mergeGoldenFiles, parseIngestRoutingFlags } from './ingest-mode.mts';
 import { dropTableSplitItems } from './table-split.mts';
 import { dropTemplatedItems } from './templated-fixtures.mts';
@@ -73,6 +74,7 @@ async function main(): Promise<number> {
       answers: { type: 'boolean', default: false },
       'no-answers': { type: 'boolean', default: false },
       'no-fixture-floor': { type: 'boolean', default: false },
+      'eval-now': { type: 'string' },
       'env-overlay': { type: 'string' },
       phase52: { type: 'boolean', default: false },
       'rag-mode': { type: 'string' },
@@ -277,6 +279,10 @@ async function main(): Promise<number> {
   // The fixture floor of this mode must have been fitted on the golden set in force for it, also when --golden names a subset of it.
   const fixtureFloorGolden = values['no-fixture-floor'] ? null : goldenInForceSha256(fixtureMode, REPO_ROOT);
   if (fixtureFloorGolden === null) console.log('[Eval Harness] fixture floor: off for this run (--no-fixture-floor)');
+  // Date-relative items ("this week") resolve against a pinned instant, the fixture baselines' recording date unless --eval-now says
+  // otherwise ("off" keeps the wall clock). In-process runs only: a --base-url server keeps its own clock.
+  const evalNow = resolveEvalNow(values['eval-now']);
+  if (evalNow !== null) console.log(`[Eval Harness] eval clock: ${evalNow}${baseUrl ? ' (not applied: --base-url runs keep the server clock)' : ''}`);
   // table_split items run only against the isolated tenants of the inline ingest mode; other runs score without them.
   // templated_collection items likewise run only in the inline ingest mode, which loads the templated collection for them.
   const goldenPath =
@@ -328,6 +334,7 @@ async function main(): Promise<number> {
     ...(ragMode ? { ragMode } : {}),
     ...(envOverlay && Object.keys(envOverlay.env).length > 0 ? { envOverlay: envOverlay.env } : {}),
     fixtureFloorGolden,
+    evalNow,
   });
 
   if (result.cachePairsPath) {

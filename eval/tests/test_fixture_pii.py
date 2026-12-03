@@ -82,7 +82,10 @@ def _fixture_files():
     # 06.2-41: the ten documents of the isolated dominant-language tenant (zh 8, en 1, it 1) and their manifest.
     dominant = sorted((FIXTURES / "q62-dominant-corpus").rglob("*.md")) + [FIXTURES / "q62-dominant-corpus" / "manifest.json"]
     assert len(dominant) == 10 + 1
-    return corpus + ingest + parse_files + q62 + dominant
+    # 06.2-50: the 36 same-template documents of the isolated compare tenant (18 sheets, 18 rule-book versions) and their manifest.
+    compare = sorted((FIXTURES / "q62-compare-corpus").rglob("*.md")) + [FIXTURES / "q62-compare-corpus" / "manifest.json"]
+    assert len(compare) == 36 + 1
+    return corpus + ingest + parse_files + q62 + dominant + compare
 
 
 def test_fixture_text_has_only_reserved_phone_numbers():

@@ -112,7 +112,7 @@ describe('Phase 4.1 defaults-gate run configs', () => {
 });
 
 describe('run-config validation', () => {
-  test('the allow-list is RAG_PIPELINE, the Phase 4 RAG_ switches, the refusal floor, the eight Phase 4.2 tuning switches, the value-constrained vendor settings, the five Phase 5.1 SEC switches, the 16 Phase 6 names, the three terminology switches, the six Phase 3.3 switches, the fourteen Phase 5.2 answer-rule switches, the four Phase 5.2.1 switches, the twelve Phase 6.2 query-addition switches, the fixture link allowlist, the Phase 5 citations switch, the four Phase 4.4 lexical scoring variables, the Phase 4.4 local reranker statistics switch, the Phase 4.3 access switch, the three Phase 7 D-17 names and the five Phase 5.4 red-team arm switches', () => {
+  test('the allow-list is RAG_PIPELINE, the Phase 4 RAG_ switches, the refusal floor, the eight Phase 4.2 tuning switches, the value-constrained vendor settings, the five Phase 5.1 SEC switches, the 16 Phase 6 names, the three terminology switches, the six Phase 3.3 switches, the fourteen Phase 5.2 answer-rule switches, the four Phase 5.2.1 switches, the twelve Phase 6.2 query-addition switches, RAG_SCOPE_TAGS (06.2-49), the fixture link allowlist, the Phase 5 citations switch, the four Phase 4.4 lexical scoring variables, the Phase 4.4 local reranker statistics switch, the Phase 4.3 access switch, the three Phase 7 D-17 names and the five Phase 5.4 red-team arm switches', () => {
     assert.deepEqual([...RUN_CONFIG_ENV_ALLOWLIST].sort(), [
       'COHERE_API_KEY',
       'COHERE_BASE_URL',
@@ -197,6 +197,7 @@ describe('run-config validation', () => {
       'RAG_ROUTING_FAST_MODEL',
       'RAG_ROUTING_QUALITY_MODEL',
       'RAG_SCOPE_GATE',
+      'RAG_SCOPE_TAGS',
       'RAG_SECTION_RULES',
       'RAG_SECURITY_EVENTS',
       'RAG_SEMANTIC_CACHE',

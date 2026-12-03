@@ -29,6 +29,12 @@ the command exits 6 and writes only mining-report.json. `--fixture --skip-audit`
 
 Outputs: train_ntuple.jsonl (train pairs with num_negatives negatives), train_pairs.jsonl (the other train pairs),
 dev.jsonl, mining-report.json (MiningReport). Stdout, stderr and the report carry ids, counts and codes only (D-31).
+
+`--pairs-only` mines nothing: it loads the bundle with the same hash checks, reads no vector, builds no encoder and calls
+no judge, and writes the train and dev pairs exactly as loaded (expert negatives of imported pairs kept, nothing added),
+so `kit` and `train` can run on query and positive pairs alone. The report records the audit as skipped (there is no
+mined negative to audit) and round_trip_k as unset. It refuses with exit 2 (pairs_only_exclusive) next to --budget-usd,
+--skip-audit, --fixture, --round-trip-k, --model, --profile, --seed or --miner st.
 """
 
 import argparse
@@ -1030,6 +1036,50 @@ def _run_mine(
     return MineResult(EXIT_OK, report, mined)
 
 
+def run_mine_pairs_only(
+    run_dir: Path,
+    *,
+    config: FinetuneConfig | None = None,
+    out: TextIO | None = None,
+    err: TextIO | None = None,
+) -> MineResult:
+    """Writes the loaded train and dev pairs with no mined negative and no audit (`--pairs-only`)."""
+    out = out or sys.stdout
+    err = err or sys.stderr
+    config = config or load_finetune_config()
+    run_dir = Path(run_dir)
+    try:
+        loaded = _load_bundle(run_dir)
+    except MineRefused as exc:
+        _print(err, f"[Finetune] mine refused: {exc.code}")
+        return MineResult(exc.exit_code)
+    pairs = loaded.pairs
+    params = MiningParams.model_validate({**config.mining.model_dump(), "round_trip_k": None})
+    n = params.num_negatives
+    full = sum(1 for p in pairs if len(p.negatives) >= n)
+    report = MiningReport(
+        miner="vectors",
+        pairs=len(pairs),
+        with_full_negatives=full,
+        pairs_only=len(pairs) - full,
+        mean_negatives=(sum(len(p.negatives) for p in pairs) / len(pairs)) if pairs else 0.0,
+        round_trip_k=None,
+        round_trip_miss=0,
+        fn_audit=FnAudit(sampled=0, answerable=0, passed=True, skipped=True),
+        params=params,
+    )
+    _write_outputs(run_dir, loaded.manifest, report, pairs)
+    tenants = {p.tenant_key for p in pairs}
+    _print(
+        out,
+        f"[Finetune] mine run_id={loaded.manifest.run_id} mode=pairs_only tenants={len(tenants)} pairs={report.pairs} "
+        f"train={sum(1 for p in pairs if p.split == 'train')} dev={sum(1 for p in pairs if p.split == 'dev')} "
+        f"with_full_negatives={full} pairs_only={report.pairs_only} mean_negatives={report.mean_negatives:.2f} "
+        "round_trip_miss=0 fn_audit=skipped (no mined negatives)",
+    )
+    return MineResult(EXIT_OK, report, pairs)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m rag_eval.finetune mine")
     parser.add_argument("--bundle", required=True, type=Path, help="run directory")
@@ -1064,6 +1114,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--seed", type=int, default=None, help="sampling seed (default training.seed)")
     parser.add_argument(
+        "--pairs-only",
+        action="store_true",
+        help="write the train and dev pairs with no mined negative and no audit",
+    )
+    parser.add_argument(
         "--config",
         type=Path,
         default=None,
@@ -1084,6 +1139,23 @@ def main(
         args = _parser().parse_args(argv)
     except SystemExit as exc:
         return EXIT_USAGE if exc.code else EXIT_OK
+    if args.pairs_only:
+        exclusive = (
+            args.budget_usd is not None
+            or args.skip_audit
+            or args.fixture
+            or args.round_trip_k is not None
+            or args.model is not None
+            or args.profile is not None
+            or args.seed is not None
+            or args.miner == "st"
+        )
+        if exclusive:
+            print(
+                "[Finetune] mine refused: pairs_only_exclusive (--pairs-only takes only --bundle and --config)",
+                file=sys.stderr,
+            )
+            return EXIT_USAGE
     if args.round_trip_k is not None and args.round_trip_k < 1:
         print("[Finetune] mine refused: round_trip_k must be at least 1", file=sys.stderr)
         return EXIT_USAGE
@@ -1093,6 +1165,8 @@ def main(
         except (ValueError, OSError):
             print("[Finetune] mine refused: config_invalid", file=sys.stderr)
             return EXIT_USAGE
+    if args.pairs_only:
+        return run_mine_pairs_only(args.bundle, config=config).exit_code
     return run_mine(
         args.bundle,
         miner=args.miner,

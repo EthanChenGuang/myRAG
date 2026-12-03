@@ -3474,6 +3474,19 @@ def _finetune_models() -> dict[str, Any]:
                 ft.SyntheticQuery(chunk_ref=0, language="en", style="question", query="what colour is the widget"),
             ]
         ),
+        "RawSyntheticQuery": ft.RawSyntheticQuery(
+            query_id="q-chunk-0001-question-0",
+            tenant_key=tenant,
+            document_id="00000000-0000-4000-8000-0000000000d1",
+            chunk_id="chunk-0001",
+            split="train",
+            chunk_language="en",
+            language="en",
+            style="question",
+            query="what colour is the widget",
+            prompt_version="ft-generate-v1",
+            model="fake-generator",
+        ),
         "AnswerabilityVerdict": ft.AnswerabilityVerdict(answerable=True, confidence=0.9),
         "FilterReport": ft.FilterReport(
             kept=24,

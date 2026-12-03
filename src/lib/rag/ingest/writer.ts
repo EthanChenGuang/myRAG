@@ -151,6 +151,10 @@ export interface WriteProfileChunksArgs {
   children: ProfileChildWrite[];
   /** Vectors keyed by embedding profile id, lined up with the children. */
   embeddings: Record<string, ProfileVectors> | null;
+  /** A profile split across calls: false on every call but the last (default true). */
+  final?: boolean;
+  /** The profile's child count, sent with the last call (default: the children of this call). */
+  total?: number;
 }
 
 export interface WriteProfileChunksResult {
@@ -328,12 +332,57 @@ function reasonOf(message: string | undefined): string | null {
   return word !== undefined && KNOWN_REASONS.has(word) ? word : null;
 }
 
+/**
+ * Codes after which an idempotent write can be sent again: PostgREST could not reach the database or its schema cache (PGRST000-003), the
+ * statement was cancelled by statement_timeout (57014), a serialization failure or deadlock, a dropped connection, too many connections, and a
+ * transport failure that carries no code at all (fetch failed, a gateway page).
+ */
+const TRANSIENT_CODES = new Set(['', 'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '57014', '40001', '40P01', '08000', '08003', '08006', '53300']);
+
+/** The chunk writers only: their row ids follow from the document, profile and index, so a repeated call rewrites the same rows. */
+const RETRYABLE_RPCS = new Set(['rag_write_chunks', 'rag_write_profile_chunks']);
+
+let retryDelaysMs: readonly number[] = [500, 1500, 3000];
+
+/** Tests only: the waits between attempts of a retryable write (an empty list turns retries off). */
+export function setWriterRetryDelaysForTests(delays: readonly number[] | null): void {
+  retryDelaysMs = delays ?? [500, 1500, 3000];
+}
+
+export function isTransientWriterCode(code: string | null | undefined): boolean {
+  return TRANSIENT_CODES.has(code ?? '');
+}
+
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(signal.reason);
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 async function callRpc(db: RpcClient, signal: AbortSignal, rpc: string, args: Record<string, unknown>): Promise<Row[]> {
-  signal.throwIfAborted();
-  const response = await db.rpc(rpc, args).abortSignal(signal);
-  signal.throwIfAborted();
-  if (response.error) throw new IngestWriterError(rpc, response.error.code ?? null, reasonOf(response.error.message));
-  return (response.data ?? []) as Row[];
+  const delays = RETRYABLE_RPCS.has(rpc) ? retryDelaysMs : [];
+  for (let attempt = 0; ; attempt += 1) {
+    signal.throwIfAborted();
+    const response = await db.rpc(rpc, args).abortSignal(signal);
+    signal.throwIfAborted();
+    if (!response.error) return (response.data ?? []) as Row[];
+    const code = response.error.code ?? null;
+    if (attempt < delays.length && isTransientWriterCode(code)) {
+      console.warn('[Ingest Writer] transient write failure, retrying', { rpc, code: code || 'none', attempt: attempt + 1 });
+      await sleep(delays[attempt] ?? 0, signal);
+      continue;
+    }
+    throw new IngestWriterError(rpc, code, reasonOf(response.error.message));
+  }
 }
 
 const TENANT_KEY_RE = /^(?:s:default|[uo]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
@@ -521,8 +570,8 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
         p_parents: args.parents,
         p_children: args.children,
         p_embeddings: args.embeddings,
-        p_final: true,
-        p_total: args.children.length,
+        p_final: args.final ?? true,
+        p_total: args.total ?? args.children.length,
       });
       return {
         parentsWritten: integer(row, 'parents_written') ?? 0,

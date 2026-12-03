@@ -62,6 +62,44 @@ describe('Phase 6 D-06 revision 1 arms (06.2-47)', () => {
   });
 });
 
+describe('version-scope arms for SC2 and letter b (06.2-49, D-45)', () => {
+  const SHARED = {
+    RAG_PIPELINE: 'v2',
+    RAG_QUERY_LAYER: 'true',
+    RAG_VERSION_SCOPE: 'true',
+    RAG_LEXICAL_SEARCH: 'true',
+    RAG_SCOPE_TAGS: 'true',
+  };
+  const TABLE: [string, [string, string, string]][] = [
+    ['vs-single-pass', ['false', 'false', 'false']],
+    ['vs-decompose', ['true', 'false', 'false']],
+    ['vs-completeness', ['true', 'true', 'false']],
+    ['vs-subq-filters', ['true', 'true', 'true']],
+  ];
+
+  test.each(TABLE)('%s carries exactly the eight registered env keys', (name, [decompose, completeness, filters]) => {
+    const config = load(name);
+    expect(config.name).toBe(`q62-${name}`);
+    expect(config.env).toEqual({
+      ...SHARED,
+      RAG_QUERY_DECOMPOSE: decompose,
+      RAG_QUERY_DECOMPOSE_COMPLETENESS: completeness,
+      RAG_QUERY_SUBQ_FILTERS: filters,
+    });
+    expect(Object.keys(config.env)).toHaveLength(8);
+    expect(config.overrides).toBeNull();
+    expect(config.selectedModel).toBeUndefined();
+    expect(config.entryProfile).toBeUndefined();
+  });
+
+  test('version scope, lexical search and scope tags are equal in all four arms', () => {
+    const configs = TABLE.map(([name]) => load(name).env);
+    for (const key of ['RAG_VERSION_SCOPE', 'RAG_LEXICAL_SEARCH', 'RAG_SCOPE_TAGS']) {
+      expect(new Set(configs.map((env) => env[key])), key).toEqual(new Set(['true']));
+    }
+  });
+});
+
 describe('run-config selected_model (D-19, D-20)', () => {
   test('accepts auto or a model id and is absent by default', () => {
     expect(parseRunConfig({ name: 'plain', env: {} }, 'test').selectedModel).toBeUndefined();

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Any
 
@@ -33,6 +35,47 @@ class Refused(LedgerError):
 
 class Transient(LedgerError):
     """A retryable transport or server error."""
+
+
+FAIL_RETRY_DELAYS: tuple[float, ...] = (1.0, 3.0, 8.0)
+FAIL_ATTEMPTS = len(FAIL_RETRY_DELAYS) + 1
+FAIL_LEASE_LOST = "lease_lost"
+FAIL_UNRECORDED = "fail_unrecorded"
+
+
+async def fail_job_bounded(
+    ledger: Any,
+    job_id: str,
+    worker: str,
+    *,
+    error_class: str,
+    retryable: bool,
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    delays: tuple[float, ...] = FAIL_RETRY_DELAYS,
+) -> IngestionJob | str:
+    """Records a job failure, retrying a transient ledger error (lock timeout, serialization, connection) a bounded number
+    of times. Returns the row, FAIL_LEASE_LOST, or FAIL_UNRECORDED when the error persists: the job is then left to its
+    lease, which runs out and makes it claimable again, so one job never stops the others."""
+    for attempt in range(len(delays) + 1):
+        try:
+            row = await ledger.fail(job_id, worker, error_class=error_class, retryable=retryable)
+        except LeaseLost:
+            return FAIL_LEASE_LOST
+        except Transient:
+            if attempt >= len(delays):
+                logger.warning(
+                    "[Ingest] fail not recorded after %d attempts, left to lease expiry job_id=%s error_class=%s",
+                    attempt + 1,
+                    job_id,
+                    error_class,
+                )
+                return FAIL_UNRECORDED
+            await sleep(delays[attempt])
+            continue
+        if row.status == "failed":
+            logger.info("[Ingest Alert] job_id=%s error_class=%s", job_id, error_class)
+        return row
+    return FAIL_UNRECORDED  # pragma: no cover - the loop always returns
 
 
 class ParseCacheEntry(BaseModel):
@@ -83,6 +126,15 @@ def _error_code(payload: Any) -> str | None:
     return None
 
 
+# lock_not_available, query_canceled (lock or statement timeout), serialization_failure, deadlock_detected; class 08 is a
+# connection failure. PostgREST may answer some of these below 500, so the code decides.
+_TRANSIENT_SQLSTATES = frozenset({"55P03", "57014", "40001", "40P01"})
+
+
+def _transient_code(code: str | None) -> bool:
+    return code is not None and (code in _TRANSIENT_SQLSTATES or code.startswith("08"))
+
+
 def _map_error(status: int, payload: Any) -> LedgerError:
     code = _error_code(payload)
     message = payload.get("message", "ledger rpc error") if isinstance(payload, dict) else "ledger rpc error"
@@ -90,7 +142,7 @@ def _map_error(status: int, payload: Any) -> LedgerError:
         return LeaseLost(message)
     if code == "22023":
         return Refused(message)
-    if status >= 500:
+    if status >= 500 or _transient_code(code):
         return Transient(message)
     return LedgerError(message)
 

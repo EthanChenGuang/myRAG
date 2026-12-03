@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "set_id": "fixture",
-  "version": 13,
+  "version": 14,
   "items": [
     {
       "id": "en-ambiguous-001",
@@ -1390,6 +1390,141 @@
       "last_reviewed_at": "2026-11-27"
     },
     {
+      "id": "en-scoped-compound-004",
+      "item_sha256": "5bd8d9551ffad8f0d5562266ad9e6af601946c87f3154c26af110497c2a9ad6b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-005",
+      "item_sha256": "5ba3f109c2662ef833ee9d562276386a64fcabbd4a3cca1572d954b6283255b4",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-006",
+      "item_sha256": "67dc646c4e2c4665c78d81a10ffb59065b0779599a3589f8a18de2fcfd2de0fa",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-007",
+      "item_sha256": "18c18f0803998e1ae67b775f3e87d36e91d429411b9c1e4c4f96a740f454591c",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-008",
+      "item_sha256": "f587285ece6be61631a7a9dcd6614b3dbfe71e457d3584c402a04d3c5cbbcc60",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-009",
+      "item_sha256": "047b9cb17ea0fd484d351607cb02e298619895efa1d28f6f303e5b1d55501818",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-010",
+      "item_sha256": "6692b55dfeac4bdd5f80e67d6d9e48ea970880267d54a6ee0a2763acc379646a",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-011",
+      "item_sha256": "a328b63e713c4d187d2736350578e0e272042e9c932cad77adc3ea49b2398b50",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-012",
+      "item_sha256": "7ace19d56ddf2b52b1213b6615a02df96375e7bbad62d48aa8185e12d3980a4f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-013",
+      "item_sha256": "88e4cc6683040577982927b26d935d7dc3ab2ac7d74cac1a3b46a0fdfde23c65",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-014",
+      "item_sha256": "4b19f3b60385d1f1ec1e94f1ed6c6ca33f48f340729d684880078f17138e1c6d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-015",
+      "item_sha256": "81468b44ef3f6cbb67427278f63264a98f96fdda6cacefce0a4650b6afc17fe6",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-016",
+      "item_sha256": "689befb65e793f4c57c11e60e3996028bac402596a1caca8ca1973f153f10d3d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-017",
+      "item_sha256": "1ace5e8ceca9890f46a52f4b4c321ffee7e7147b4d1014bb04675a3a027621f8",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-scoped-compound-018",
+      "item_sha256": "35c3ae4e8c4ecf935816fc33f9d502b1905f07136c5bf8954cbf54643c42cc89",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
       "id": "en-selective-filter-001",
       "item_sha256": "34b38141a149e8c41620f6c732fdefa477145ac3b65f67601a17160842d73c90",
       "status": "active",
@@ -1559,6 +1694,105 @@
       "stale_since": null,
       "retire_reason": null,
       "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "en-version-compare-004",
+      "item_sha256": "523fd001c4f412413bdf0eca09e328b0dd11f32083c01fc7e216f7a7f7c34103",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-version-compare-005",
+      "item_sha256": "5fb47e0fbb76f033750cb53b6a2594a8f11a43392bcca641a064938e8654b3b2",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-version-compare-006",
+      "item_sha256": "0b38da7bf04536e26f935c7dee0d25a2a72af19a4587090d536b51db4be56f53",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-version-compare-007",
+      "item_sha256": "a8b344c2b1252e05b00ba76b171f87846f76b502cade34f6040e5cb08ab20ca1",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-version-compare-008",
+      "item_sha256": "ea56b798f228a20a0e744576dac16d74e698291658515baa44f921cac5d78519",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-version-compare-009",
+      "item_sha256": "a227816cc49c31a581c91bfe94e1f9e52ed368190ef9913ea67d91ff77be5c2c",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-version-compare-010",
+      "item_sha256": "36364963f8aeb7ebb60e7b13100972a9bf05fe2303938f6fc071fb0cf617e1e4",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-version-compare-011",
+      "item_sha256": "8992620eca99e6b83fb9960f9c5e0f41ed9502c8e9b93427dc298eb4ec1ac759",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-version-compare-012",
+      "item_sha256": "50388cb065a4ba0ab5681eec078d994110e7c1f69e7fd47c55c7ba450f0d5273",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-version-compare-013",
+      "item_sha256": "9d692da1425ca46626d5378d3a5c57b930b0b28d65f06978d04a5cca0409740f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "en-version-compare-014",
+      "item_sha256": "d4bdba7041ed89f799340941cedb8978c5b5205f8d3ff14a6f3331313b87c0ba",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
     },
     {
       "id": "it-ambiguous-001",
@@ -2992,6 +3226,33 @@
       "last_reviewed_at": "2026-11-27"
     },
     {
+      "id": "it-scoped-compound-007",
+      "item_sha256": "19b073075a2b01de5a40d6acfd77799cf2ee16719d96dc74bda4fb980b2972d2",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "it-scoped-compound-008",
+      "item_sha256": "b0e62e4f0916b7b8e23ba8510fdad042e44f17e6f9a6949e35b50c5b684cfcc6",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "it-scoped-compound-009",
+      "item_sha256": "2b5fdfa03e4dda5c7202f8524c4d4b05dc43d0543a2bcc27344a55c730213f53",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
       "id": "it-selective-filter-001",
       "item_sha256": "0765fe88f60d1464b45b5c8218a404810d769861b819e3a28fba92efddb01fb7",
       "status": "active",
@@ -3161,6 +3422,33 @@
       "stale_since": null,
       "retire_reason": null,
       "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "it-version-compare-004",
+      "item_sha256": "355506f8d85ff222a9ab69f084b3da4845264dfb3eb73293b4bf4a0e903d7f03",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "it-version-compare-005",
+      "item_sha256": "fb14e96173fe0d22995147c2d05eb00f0ab6902cb2469c3dce14cc180f89c47d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "it-version-compare-006",
+      "item_sha256": "93cd12f96f112b449d651b51017a77b969e85e65b1b0216e417d17f8e2366463",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
     },
     {
       "id": "xl-dom-en-zh-001",
@@ -4630,6 +4918,33 @@
       "last_reviewed_at": "2026-11-27"
     },
     {
+      "id": "zh-scoped-compound-004",
+      "item_sha256": "220a87bdc5f391b28bfce3d83b9af0af819ea1c1890f98850aa9797b395ffd53",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "zh-scoped-compound-005",
+      "item_sha256": "5679c6a4e5a288f56216889951f13c49712396a6ba64e8f91529faa312984b96",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "zh-scoped-compound-006",
+      "item_sha256": "975f5639764174a26495bd3cbfaa770e39b83cffbb5c888aafc07df2e23c5fae",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
       "id": "zh-selective-filter-001",
       "item_sha256": "dfc3eb011cac82105483f57f495a2c7025a885f9ec1b08be31ec226898b4c121",
       "status": "active",
@@ -4799,6 +5114,33 @@
       "stale_since": null,
       "retire_reason": null,
       "last_reviewed_at": "2026-11-28"
+    },
+    {
+      "id": "zh-version-compare-004",
+      "item_sha256": "e7a42fe3f17a827f5693035f55d934e378fc98a933e1badf433c0fc4cd0b5ae0",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "zh-version-compare-005",
+      "item_sha256": "693225d95e426f587fe25475cc25608b6071ac9229421982419ed748b658c787",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
+    },
+    {
+      "id": "zh-version-compare-006",
+      "item_sha256": "ffbdbc44a98201e3d5b43ec7a224d514eaac2bd098bbdbe3b59f812e0adab919",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-01"
     }
   ],
   "changelog": [
@@ -5468,7 +5810,54 @@
       "changed": [],
       "retired": [],
       "stale": []
+    },
+    {
+      "version": 14,
+      "date": "2026-12-01",
+      "added": [
+        "en-scoped-compound-004",
+        "en-scoped-compound-005",
+        "en-scoped-compound-006",
+        "en-scoped-compound-007",
+        "en-scoped-compound-008",
+        "en-scoped-compound-009",
+        "en-scoped-compound-010",
+        "en-scoped-compound-011",
+        "en-scoped-compound-012",
+        "en-scoped-compound-013",
+        "en-scoped-compound-014",
+        "en-scoped-compound-015",
+        "en-scoped-compound-016",
+        "en-scoped-compound-017",
+        "en-scoped-compound-018",
+        "en-version-compare-004",
+        "en-version-compare-005",
+        "en-version-compare-006",
+        "en-version-compare-007",
+        "en-version-compare-008",
+        "en-version-compare-009",
+        "en-version-compare-010",
+        "en-version-compare-011",
+        "en-version-compare-012",
+        "en-version-compare-013",
+        "en-version-compare-014",
+        "it-scoped-compound-007",
+        "it-scoped-compound-008",
+        "it-scoped-compound-009",
+        "it-version-compare-004",
+        "it-version-compare-005",
+        "it-version-compare-006",
+        "zh-scoped-compound-004",
+        "zh-scoped-compound-005",
+        "zh-scoped-compound-006",
+        "zh-version-compare-004",
+        "zh-version-compare-005",
+        "zh-version-compare-006"
+      ],
+      "changed": [],
+      "retired": [],
+      "stale": []
     }
   ],
-  "manifest_sha256": "8b41e13c17b40ee687638499480ff6a3c8bceed44b6a6c56061ddd18c44f8c4b"
+  "manifest_sha256": "09a992cfdef8235615f917d16dc8a92b5ceda26998b1538937ee62e75fbc79c5"
 }

@@ -16648,6 +16648,19 @@
       "queryLanguage": "en",
       "standaloneQuery": "What does part alpha state?"
     },
+    "RawSyntheticQuery": {
+      "chunk_id": "chunk-0001",
+      "chunk_language": "en",
+      "document_id": "00000000-0000-4000-8000-0000000000d1",
+      "language": "en",
+      "model": "fake-generator",
+      "prompt_version": "ft-generate-v1",
+      "query": "what colour is the widget",
+      "query_id": "q-chunk-0001-question-0",
+      "split": "train",
+      "style": "question",
+      "tenant_key": "s:default"
+    },
     "ReconcileReport": {
       "backend_count": 9,
       "extra": 0,

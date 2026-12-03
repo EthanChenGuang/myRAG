@@ -1,0 +1,9 @@
+{
+  "dims": 3,
+  "dtype": "float32-le",
+  "model": "fixture-embed",
+  "profile_id": "fixture-3",
+  "rows": 4,
+  "sha256": "bba16c882ac1ca39def715238692dccf454100fa0289b8cf02585cba021b9509",
+  "tenant_key": "s:default"
+}

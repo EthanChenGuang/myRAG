@@ -69,6 +69,7 @@ from rag_eval.finetune.filters import KEPT_FILE, TEST_KEPT_FILE
 from rag_eval.finetune.generate import load_chunks
 from rag_eval.finetune.mined import PAIRS_FILE
 from rag_eval.finetune.miner import MineRefused, _read_rows
+from rag_eval.finetune.train import detect_device
 from rag_eval.paired import _bootstrap_interval
 from rag_eval.paths import resolve_cli_path
 
@@ -601,13 +602,29 @@ def run_zero_shot(
 # --- CLI -------------------------------------------------------------------------------------------------------
 
 
-def _load_hub_encoder(spec: BaseModelSpec) -> Encoder:
+DEVICES = ("cpu", "cuda", "mps")
+
+
+def resolve_device(requested: str | None) -> str:
+    """Like train: no --device means the detected device (cuda, then mps, then cpu); an accelerator that this host
+    does not have is refused rather than silently falling back to cpu."""
+    detected, _ = detect_device()
+    if requested is None:
+        return detected
+    if requested != "cpu" and requested != detected:
+        raise EvaluateRefused(f"device_unavailable: {requested} requested but this host offers {detected}")
+    return requested
+
+
+def _load_hub_encoder(spec: BaseModelSpec, device: str) -> Encoder:
     try:
         from sentence_transformers import SentenceTransformer
     except ImportError as exc:
         raise EncoderUnavailable(FINETUNE_EXTRA_HINT) from exc
-    model = SentenceTransformer(spec.id, revision=spec.revision, device="cpu")
-    return SentenceTransformerEncoder(model, query_prompt=spec.query_prompt, document_prompt=spec.document_prompt)
+    model = SentenceTransformer(spec.id, revision=spec.revision, device=device)
+    return SentenceTransformerEncoder(
+        model, query_prompt=spec.query_prompt, document_prompt=spec.document_prompt, device=device
+    )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -622,6 +639,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--zero-shot", action="store_true", help="score every base model instead (D-14 step 0)")
     parser.add_argument("--profile", default=None, help="profile of the stored production vectors")
     parser.add_argument("--config", type=Path, default=None, help="finetune.json (default eval/config/finetune.json)")
+    parser.add_argument("--device", choices=DEVICES, default=None, help="default: detected")
     return parser
 
 
@@ -651,9 +669,14 @@ def main(
         spec = _base_spec(config, args.base)
     except EvaluateRefused as exc:
         return refuse(exc.code)
+    try:
+        device = resolve_device(args.device)
+    except EvaluateRefused as exc:
+        return refuse(exc.code)
+    print(f"[Finetune] evaluate device={device}", file=sys.stderr)
 
     def hub(model_spec: BaseModelSpec) -> Encoder:
-        return encoder_factory(model_spec.id) if encoder_factory else _load_hub_encoder(model_spec)
+        return encoder_factory(model_spec.id) if encoder_factory else _load_hub_encoder(model_spec, device)
 
     if args.zero_shot:
         if args.finetuned is not None:
@@ -676,7 +699,7 @@ def main(
             finetuned = encoder_factory(str(model_dir))
         else:
             finetuned = SentenceTransformerEncoder(
-                str(model_dir), query_prompt=spec.query_prompt, document_prompt=spec.document_prompt
+                str(model_dir), query_prompt=spec.query_prompt, document_prompt=spec.document_prompt, device=device
             )
     try:
         base = hub(spec)

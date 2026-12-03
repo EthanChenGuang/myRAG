@@ -49,6 +49,8 @@ export interface FixtureDatabase {
   q62Tenant?: import('./q62-fixtures.mts').Q62Tenant;
   /** With dominant_language items: the isolated tenant dominated by one language (plan 06.2-41); the caller closes its database. */
   dominantLanguageTenant?: import('./q62-fixtures.mts').IsolatedFixtureTenant;
+  /** With q62_compare items: the compare tenant (plan 06.2-57); the caller closes its database. */
+  q62CompareTenant?: import('./q62-fixtures.mts').IsolatedFixtureTenant;
   /**
    * Ingest mode only: the golden id of every corpus document (the prechunked derivation from its path) to the id of the document the
    * build wrote from the same file, so item filters name the documents ingest mode actually wrote.
@@ -562,7 +564,7 @@ export interface RunLexicalStatsReport {
 
 /**
  * D-36: after the corpus is loaded and relexed (and after seedFixtureFeatures and the ingest clustering step), enable and rebuild the
- * lexical statistics of every fixture tenant, the isolated table_split, q62 and dominant-language tenants included, when the run's effective scoring (the app
+ * lexical statistics of every fixture tenant, the isolated table_split, q62, dominant-language and compare tenants included, when the run's effective scoring (the app
  * config under the run's environment) is bm25; with the effective DF mode `cluster` (plan 04.4-18) the cluster corpus too. Under ts_rank_cd nothing is read or written and the database inputs hash is unchanged, so the four statistics
  * tables stay empty.
  */
@@ -572,6 +574,7 @@ export async function seedRunLexicalStats(fixture: {
   tableSplitTenants?: ReadonlyArray<{ db: PGlite; tenantKey: string }>;
   q62Tenant?: { db: PGlite; tenantKey: string };
   dominantLanguageTenant?: { db: PGlite; tenantKey: string };
+  q62CompareTenant?: { db: PGlite; tenantKey: string };
 }): Promise<RunLexicalStatsReport | null> {
   const { loadRagConfig } = await import('@/lib/rag/config');
   const { getRagDeps } = await import('@/lib/rag/deps');
@@ -585,7 +588,7 @@ export async function seedRunLexicalStats(fixture: {
   const tenants = await seedFixtureLexicalStats(fixture.db, await fixtureTenantKeys(fixture.db), seedOptions);
   for (const tenant of fixture.tableSplitTenants ?? []) tenants.push(...(await seedFixtureLexicalStats(tenant.db, [tenant.tenantKey], seedOptions)));
   // The isolated q62 (06.2-22) and dominant-language (06.2-41) tenants are separate databases; their items search them under bm25 too.
-  for (const tenant of [fixture.q62Tenant, fixture.dominantLanguageTenant]) {
+  for (const tenant of [fixture.q62Tenant, fixture.dominantLanguageTenant, fixture.q62CompareTenant]) {
     if (tenant) tenants.push(...(await seedFixtureLexicalStats(tenant.db, [tenant.tenantKey], seedOptions)));
   }
   if (scoring.mode === 'bm25') fixture.sqlSha256['lexical_stats:bm25'] = sha256Hex('bm25');
@@ -634,6 +637,8 @@ export async function createFixtureDatabase(options: {
   recordOutcomes?: boolean;
   /** Ingest mode only: also ingest the typed and parse fixtures (default true). */
   includeTypedFixtures?: boolean;
+  /** Also load the compare tenant (q62-fixtures.mts, plan 06.2-57), in either fixture mode. */
+  q62Compare?: boolean;
 }): Promise<FixtureDatabase> {
   const { deploymentMode, corpusDir } = options;
   if (deploymentMode !== 'single-tenant' && deploymentMode !== 'multi-tenant') {
@@ -663,6 +668,7 @@ export async function createFixtureDatabase(options: {
       ...(options.dominantLanguage ? { dominantLanguage: true } : {}),
       ...(options.recordOutcomes ? { recordOutcomes: true } : {}),
       ...(options.includeTypedFixtures === false ? { includeTypedFixtures: false } : {}),
+      ...(options.q62Compare ? { q62Compare: true } : {}),
     });
     if (options.terminologySeed?.length) {
       try {
@@ -670,6 +676,7 @@ export async function createFixtureDatabase(options: {
       } catch (error) {
         await built.q62Tenant?.db.close().catch(() => undefined);
         await built.dominantLanguageTenant?.db.close().catch(() => undefined);
+        await built.q62CompareTenant?.db.close().catch(() => undefined);
         await built.db.close().catch(() => undefined);
         throw error;
       }
@@ -701,9 +708,10 @@ export async function createFixtureDatabase(options: {
     throw error;
   }
 
-  if (!options.q62 && !options.dominantLanguage) return { db, fixtureUserId: FIXTURE_USER_ID, corpusSha256: corpus.corpusSha256, sqlSha256 };
+  if (!options.q62 && !options.dominantLanguage && !options.q62Compare) return { db, fixtureUserId: FIXTURE_USER_ID, corpusSha256: corpus.corpusSha256, sqlSha256 };
   let q62Tenant: import('./q62-fixtures.mts').Q62Tenant | undefined;
   let dominantLanguageTenant: import('./q62-fixtures.mts').IsolatedFixtureTenant | undefined;
+  let q62CompareTenant: import('./q62-fixtures.mts').IsolatedFixtureTenant | undefined;
   try {
     const fixtures = await import('./q62-fixtures.mts');
     const deps = {
@@ -724,6 +732,10 @@ export async function createFixtureDatabase(options: {
       dominantLanguageTenant = await fixtures.loadIsolatedPrechunkedTenant(fixtures.DOMINANT_LANGUAGE_TENANT, deps);
       for (const part of fixtures.dominantLanguageCorpusParts()) hash.update(Buffer.from([0])).update(part);
     }
+    if (options.q62Compare) {
+      q62CompareTenant = await fixtures.loadIsolatedPrechunkedTenant(fixtures.Q62_COMPARE_TENANT, deps);
+      for (const part of fixtures.q62CompareCorpusParts()) hash.update(Buffer.from([0])).update(part);
+    }
     return {
       db,
       fixtureUserId: FIXTURE_USER_ID,
@@ -731,10 +743,12 @@ export async function createFixtureDatabase(options: {
       sqlSha256,
       ...(q62Tenant ? { q62Tenant } : {}),
       ...(dominantLanguageTenant ? { dominantLanguageTenant } : {}),
+      ...(q62CompareTenant ? { q62CompareTenant } : {}),
     };
   } catch (error) {
     await q62Tenant?.db.close().catch(() => undefined);
     await dominantLanguageTenant?.db.close().catch(() => undefined);
+    await q62CompareTenant?.db.close().catch(() => undefined);
     await db.close().catch(() => undefined);
     throw error;
   }
