@@ -372,3 +372,58 @@ def test_a_decisions_file_of_an_unknown_queue_is_refused(private_runs_root, tmp_
     stray.write_text(OwnerDecisionFile(queue_sha256="d" * 64, decisions=[]).model_dump_json(), encoding="utf-8")
     assert cli.main(["decide", "--run", str(run_dir), "--config", str(FIXTURE_DIR / "config.json"), "--golden", str(source), "--decisions", str(stray)]) == 2
     assert not any((run_dir / "decisions").glob("*.json")) if (run_dir / "decisions").exists() else True
+
+
+# --- CR-01: decisions merge in import order; a refused file is never stored ---------------------------------------------
+
+
+def _decisions_file(path: Path, queue, item_id: str, choice: str, decided_at: str | None = None) -> Path:
+    decision = OwnerDecision(item_id=item_id, choice=choice, decided_at=decided_at)
+    path.write_text(OwnerDecisionFile(queue_sha256=queue.queue_sha256, decisions=[decision]).model_dump_json(), encoding="utf-8")
+    return path
+
+
+def _merged(run_dir: Path, source: Path, config=CONFIG):
+    return pipeline._review_state(run_dir, config, source)[-1]
+
+
+@pytest.mark.parametrize("first_choice", ["skip", "accept"])
+def test_decisions_merge_in_import_order_and_a_skip_never_overrides(private_runs_root, tmp_path, first_choice):
+    import hashlib
+
+    run_dir = private_runs_root / "review" / f"order-{first_choice}"
+    source = _source(run_dir)
+    queue, _ = _through_queue(run_dir, source)
+    item = next(entry.item_id for entry in queue.entries if entry.audit is None)
+    second_choice = "accept" if first_choice == "skip" else "skip"
+    later = _decisions_file(tmp_path / f"later-{first_choice}.json", queue, item, second_choice)
+    later_hash = hashlib.sha256(later.read_bytes()).hexdigest()
+    # the earlier file's hash sorts after the later one's, the order that a name-sorted merge got wrong
+    for second in range(60):
+        earlier = _decisions_file(tmp_path / f"earlier-{first_choice}.json", queue, item, first_choice, f"2026-12-02T10:00:{second:02d}Z")
+        if hashlib.sha256(earlier.read_bytes()).hexdigest()[:12] > later_hash[:12]:
+            break
+    else:
+        pytest.fail("no earlier file whose hash sorts after the later one")
+    pipeline.run_decide(run_dir, CONFIG, source, earlier)
+    pipeline.run_decide(run_dir, CONFIG, source, later)
+    assert _merged(run_dir, source)[item].choice == "accept"
+    stored = sorted(path.name for path in (run_dir / "decisions").glob("*.json"))
+    assert [name.split("-")[1] for name in stored] == ["0001", "0002"]
+
+
+def test_a_refused_decisions_file_is_not_stored_and_does_not_block_a_later_decide(private_runs_root, tmp_path):
+    run_dir = private_runs_root / "review" / "refused-not-stored"
+    source = _source(run_dir)
+    queue, _ = _through_queue(run_dir, source)
+    item = next(entry.item_id for entry in queue.entries if entry.audit is None)
+    good = _decisions_file(tmp_path / "good.json", queue, item, "accept")
+    bad = _decisions_file(tmp_path / "bad.json", queue, item, "drop")
+    pipeline.run_decide(run_dir, CONFIG, source, good)
+    with pytest.raises(DecisionsRefused):
+        pipeline.run_decide(run_dir, CONFIG, source, bad)
+    assert len(list((run_dir / "decisions").glob("*.json"))) == 1
+    pipeline.run_decide(run_dir, CONFIG, source, good)
+    assert len(list((run_dir / "decisions").glob("*.json"))) == 1
+    assert _merged(run_dir, source)[item].choice == "accept"
+    pipeline.run_assemble(run_dir, CONFIG, source, run_dir / "reviewed.jsonl")
