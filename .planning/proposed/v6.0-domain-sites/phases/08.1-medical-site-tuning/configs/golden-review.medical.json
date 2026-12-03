@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "judges": [
+    {
+      "key": "J-A",
+      "vendor": "anthropic",
+      "route": "anthropic_direct",
+      "model": "claude-fable-5-2",
+      "price": {
+        "input_usd_per_mtok": 8.0,
+        "output_usd_per_mtok": 40.0
+      },
+      "budget_usd": 26.0,
+      "max_output_tokens": 16000,
+      "reasoning_effort": "high",
+      "batch": true
+    },
+    {
+      "key": "J-B",
+      "vendor": "anthropic",
+      "route": "anthropic_direct",
+      "model": "claude-opus-5-5",
+      "price": {
+        "input_usd_per_mtok": 4.0,
+        "output_usd_per_mtok": 20.0
+      },
+      "budget_usd": 13.0,
+      "max_output_tokens": 16000,
+      "reasoning_effort": "high",
+      "batch": true
+    },
+    {
+      "key": "J-G",
+      "vendor": "google",
+      "route": "openrouter",
+      "model": "google/gemini-3.1-pro-preview",
+      "price": {
+        "input_usd_per_mtok": 2.0,
+        "output_usd_per_mtok": 12.0
+      },
+      "budget_usd": 15.0,
+      "max_output_tokens": 8000,
+      "reasoning_effort": "medium",
+      "temperature": 0,
+      "seed": 20261202,
+      "batch": false,
+      "provider_order": [
+        "google-vertex"
+      ],
+      "data_collection": "deny",
+      "allow_fallbacks": false,
+      "require_parameters": true,
+      "zdr": false
+    }
+  ],
+  "prompts": {
+    "version": "gr-v1",
+    "judge_system_sha256": "fba022df04ec321b9227e03a8751afa747597cc478d1f964775c0aa92ee6861b",
+    "rubric_sha256": "1f82c9b516ee395bc7c01fac029c5a952ef0b29a39144854f3fba5d2a105370b",
+    "translate_system_sha256": "3f5c3ca5ca0d827f6c826e68b523e8652dab5c7cfa084c6f08be083026484444"
+  },
+  "candidates": {
+    "pool_top_k": 5,
+    "lexical_top_k": 3,
+    "cap": 8
+  },
+  "consensus": {
+    "rule": "unanimous",
+    "min_valid_verdicts": 3,
+    "max_attempts": 3,
+    "only_split": "dev",
+    "audit_strata": {
+      "no_answer": 10,
+      "multi_span": 10,
+      "other": 20
+    },
+    "audit_seed": 20261202,
+    "audit_needed": 30,
+    "audit_pass_share": 0.05,
+    "audit_second_share": 0.125,
+    "audit_second_size": 40,
+    "audit_second_needed": 60,
+    "audit_second_pass_share": 0.075,
+    "drop_audit_size": 10,
+    "drop_audit_needed": 8,
+    "drop_audit_fail_share": 0.3,
+    "uncounted_proposer_on_fix": true,
+    "drafter_vendor": "anthropic",
+    "min_independent_accepts": 1,
+    "correlation_kappa_margin": 0.2
+  },
+  "translator": {
+    "route": "anthropic_direct",
+    "model": "claude-opus-5-5",
+    "price": {
+      "input_usd_per_mtok": 4.0,
+      "output_usd_per_mtok": 20.0
+    },
+    "budget_usd": 5.0,
+    "max_output_tokens": 8000,
+    "target_languages": [
+      "zh",
+      "en"
+    ]
+  },
+  "near_duplicate_threshold": 0.85,
+  "max_concurrency": 1
+}

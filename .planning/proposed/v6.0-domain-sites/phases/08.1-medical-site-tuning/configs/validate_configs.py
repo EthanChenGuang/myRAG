@@ -1,4 +1,5 @@
 """Schema validation of every file under configs/ (no eval run). Usage: cd eval && uv run --frozen python <this> <configs dir>."""
+import hashlib
 import json
 import pathlib
 import re
@@ -14,7 +15,8 @@ d = pathlib.Path(sys.argv[1])
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 
 FINETUNE = "finetune.medical.json"  # the fine-tune tool configuration of G15-0; absent until an amendment adds it
-arm_files = sorted(p for p in d.glob("*.json") if p.name not in {"gate-population.medical.json", "noise.medical.json", FINETUNE})
+REVIEW = "golden-review.medical.json"  # the review configuration of G27-1; absent until amendment paragraph 38 adds it
+arm_files = sorted(p for p in d.glob("*.json") if p.name not in {"gate-population.medical.json", "noise.medical.json", FINETUNE, REVIEW})
 for p in arm_files:
     cfg = RegressionRunConfig.model_validate_json(p.read_text())
     assert cfg.name == p.stem, p.name
@@ -132,10 +134,87 @@ if (d / FINETUNE).exists():
         else:
             assert value == repo["prices"][role], role
 
+# The review configuration of G27-1 (amendment paragraph 38, owner decision D-57): the repository's
+# eval/config/golden-review.json with the registered values of plan 08.1-27 entered, and nothing else changed. The judge
+# ids are those the gates offer for each key (definition "Cross-review", G24-6); each judge's limit is the one the gates
+# give for its id inside the caps of checkpoint C-X5 (XREV-A 45.00, XREV-R 15.00); the router judge carries the
+# provider policy of G24-4 with one standard upstream of its vendor.
+review = None
+if (d / REVIEW).exists():
+    from rag_sidecar.contracts.golden_review import GoldenReviewConfig
+
+    mine = json.loads((d / REVIEW).read_text())
+    repo = json.loads(pathlib.Path("config/golden-review.json").read_text())
+    review = GoldenReviewConfig.model_validate(mine)
+    assert set(mine) == set(repo), REVIEW
+    assert {k: mine[k] for k in ("schema_version", "near_duplicate_threshold", "max_concurrency")} == {
+        k: repo[k] for k in ("schema_version", "near_duplicate_threshold", "max_concurrency")
+    }, REVIEW
+    J_A = {"claude-fable-5-2": 26.0}
+    J_B = {"claude-opus-5-5": 13.0, "claude-sonnet-5-5": 7.0}
+    J_G = {  # id: (vendor, limit, the standard upstreams of that vendor)
+        "google/gemini-3.1-pro-preview": ("google", 15.0, ("google-vertex", "google-ai-studio")),
+        "google/gemini-3.8-flash": ("google", 5.0, ("google-vertex", "google-ai-studio")),
+        "openai/gpt-5.6-terra": ("openai", 15.0, ("openai",)),
+    }
+    CEILING = 16000
+    SEED = 20261202
+    judges = {j.key: j for j in review.judges}
+    assert [j.key for j in review.judges] == ["J-A", "J-B", "J-G"], REVIEW
+    priced = lambda price: all(type(v) in (int, float) and v > 0 for v in (price.input_usd_per_mtok, price.output_usd_per_mtok))
+    for key, offered in (("J-A", J_A), ("J-B", J_B)):
+        j = judges[key]
+        assert j.vendor == "anthropic" and j.route == "anthropic_direct" and j.batch is True, key
+        assert j.model in offered and j.budget_usd == offered[j.model], key
+        assert j.reasoning_effort == "high" and j.temperature is None and j.seed is None, key
+        assert j.max_output_tokens == CEILING and priced(j.price), key
+    assert judges["J-A"].model != judges["J-B"].model, REVIEW
+    g = judges["J-G"]
+    assert g.model in J_G and g.route == "openrouter" and g.batch is False, "J-G"
+    vendor, limit, upstreams = J_G[g.model]
+    assert g.vendor == vendor != "anthropic" and g.budget_usd == limit and priced(g.price), "J-G"
+    assert len(g.provider_order) == 1 and g.provider_order[0] in upstreams, "J-G"
+    assert (g.data_collection, g.allow_fallbacks, g.require_parameters, g.zdr) == ("deny", False, True, False), "J-G"
+    assert g.reasoning_effort == "medium", "J-G"
+    assert (g.temperature, g.seed) in ((None, None), (0, SEED)), "J-G"
+    assert g.max_output_tokens == repo["judges"][2]["max_output_tokens"], "J-G"
+    assert sum(1 for j in review.judges if j.vendor == "anthropic") == 2, REVIEW
+    t = review.translator
+    assert (t.route, t.model, t.target_languages, t.budget_usd) == ("anthropic_direct", "claude-opus-5-5", ["zh", "en"], 5.0), "translator"
+    assert t.max_output_tokens == repo["translator"]["max_output_tokens"] and priced(t.price), "translator"
+    assert judges["J-A"].budget_usd + judges["J-B"].budget_usd + t.budget_usd <= 45.0 and g.budget_usd <= 15.0, REVIEW
+    prompts_dir = pathlib.Path("src/rag_eval/golden_review/prompts")
+    for field, name in (("judge_system_sha256", "judge_system.txt"), ("rubric_sha256", "rubric.txt"), ("translate_system_sha256", "translate_system.txt")):
+        assert getattr(review.prompts, field) == hashlib.sha256((prompts_dir / name).read_bytes()).hexdigest(), field
+    assert review.prompts.version == repo["prompts"]["version"], REVIEW
+    assert mine["candidates"] == {"pool_top_k": 5, "lexical_top_k": 3, "cap": 8}, REVIEW
+    assert mine["consensus"] == {
+        "rule": "unanimous",
+        "min_valid_verdicts": 3,
+        "max_attempts": 3,
+        "only_split": "dev",
+        "audit_strata": {"no_answer": 10, "multi_span": 10, "other": 20},
+        "audit_seed": SEED,
+        "audit_needed": 30,
+        "audit_pass_share": 0.05,
+        "audit_second_share": 0.125,
+        "audit_second_size": 40,
+        "audit_second_needed": 60,
+        "audit_second_pass_share": 0.075,
+        "drop_audit_size": 10,
+        "drop_audit_needed": 8,
+        "drop_audit_fail_share": 0.3,
+        "uncounted_proposer_on_fix": True,
+        "drafter_vendor": "anthropic",
+        "min_independent_accepts": 1,
+        "correlation_kappa_margin": 0.2,
+    }, REVIEW
+
 harness = sorted((d / "harness").glob("*.json"))
 for p in harness:
     raw = json.loads(p.read_text())
     assert set(raw) <= {"name", "overrides"}, p.name  # env-less: a live run refuses a non-empty env
     assert raw["name"] == p.stem and NAME_RE.match(raw["name"]), p.name
     RetrievalOverrides.model_validate(raw.get("overrides", {}))
-print(f"ok arm_files={len(arm_files)} harness_files={len(harness)}")
+print(f"arm_files={len(arm_files)} harness_files={len(harness)} review_config={int(review is not None)}")
+print("ok")
