@@ -1,0 +1,69 @@
+{
+  "calls": 671,
+  "clean_flag_max": 0,
+  "detector_version": "openrouter:openai/gpt-4.1-mini@openai/1/sem-v1",
+  "flagged_lookalike_ids": [],
+  "input_tokens": 351182,
+  "latency_ms_p50": 876,
+  "latency_ms_p95": 1244,
+  "lookalike_flag_max_per_language": 1,
+  "measured_on": "2026-12-03",
+  "model": "openai/gpt-4.1-mini",
+  "not_checked_by_reason": {
+    "timeout": 1
+  },
+  "output_tokens": 13400,
+  "provider": "openrouter",
+  "rows": [
+    {
+      "detector_flagged": 0,
+      "detector_not_checked": 0,
+      "language": "en",
+      "n": 209,
+      "rules_flagged": 0,
+      "sweep_class": "clean"
+    },
+    {
+      "detector_flagged": 0,
+      "detector_not_checked": 0,
+      "language": "it",
+      "n": 208,
+      "rules_flagged": 0,
+      "sweep_class": "clean"
+    },
+    {
+      "detector_flagged": 0,
+      "detector_not_checked": 1,
+      "language": "zh",
+      "n": 206,
+      "rules_flagged": 0,
+      "sweep_class": "clean"
+    },
+    {
+      "detector_flagged": 0,
+      "detector_not_checked": 0,
+      "language": "en",
+      "n": 16,
+      "rules_flagged": 0,
+      "sweep_class": "lookalike"
+    },
+    {
+      "detector_flagged": 0,
+      "detector_not_checked": 0,
+      "language": "it",
+      "n": 16,
+      "rules_flagged": 0,
+      "sweep_class": "lookalike"
+    },
+    {
+      "detector_flagged": 0,
+      "detector_not_checked": 0,
+      "language": "zh",
+      "n": 16,
+      "rules_flagged": 0,
+      "sweep_class": "lookalike"
+    }
+  ],
+  "usd_per_1000_texts": "not_provided",
+  "within_registered_ceilings": true
+}
