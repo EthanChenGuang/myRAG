@@ -173,7 +173,7 @@ export interface InProcessEval {
   /** Phase 8 stage 1: set when the session serves retrieval through the loopback Python worker (prepareInProcessEval.pythonRetrieval). */
   pythonRetrieval?: { calls(): number };
   /** Phase 8 stage 3: set when the session rewrites queries through the loopback Python worker (prepareInProcessEval.pythonTransforms). */
-  pythonTransforms?: { calls(): number };
+  pythonTransforms?: { counts(): import('./python-retrieval.mts').PythonTransformsWorkerCounts };
   /** D-36: set when the run's effective lexical scoring is bm25 and the fixture tenants' statistics were rebuilt. */
   lexicalStats?: import('./pglite-supabase.mts').RunLexicalStatsReport;
   /** D-06: the backend the session serves and its index settings (pgvector unless an external backend was prepared). */
@@ -868,7 +868,7 @@ export async function prepareInProcessEval(options: {
       }
       if (options.pythonTransforms) {
         restorePythonTransforms = await python.installPythonTransforms(worker);
-        session.pythonTransforms = { calls: () => worker.transformCalls() };
+        session.pythonTransforms = { counts: () => worker.transformCounts() };
       }
     } catch (error) {
       await session.close().catch(() => undefined);
@@ -1369,7 +1369,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     }
     const pythonCallsBefore = inProcess?.pythonRetrieval?.calls() ?? 0;
     const pythonStageStatus: Array<{ stage_status?: Record<string, string> }> = [];
-    const pythonTransformCallsBefore = inProcess?.pythonTransforms?.calls() ?? 0;
+    const pythonTransformCountsBefore = inProcess?.pythonTransforms?.counts();
     const pythonTransformStatus: Array<{ stage_status?: Record<string, string> }> = [];
     // Routing by category: the other items first, exactly as before, then each table_split item against its tenant, then the q62 items
     // (scoped_compound, glossary, version_compare, tagged off_domain) against the q62 tenant, then the items tagged dominant_language
@@ -1486,11 +1486,13 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         if (problem) throw new Error(`[Eval Harness] python retrieval accounting mismatch: ${problem}`);
       }
       // Phase 8 stage 3: no vacuous pass; the worker must have served transform calls and every trace that rewrote its query must
-      // carry python_transform (the adapter has no fallback, so a rewrite without it was served by another transformer).
+      // carry python_transform (the adapter has no fallback, so a rewrite without it was served by another transformer). WR-01: a
+      // failed worker call or an unsupported input fails the run too, so the Python arm's own failures never pass as skips.
       if (pythonTransforms) {
         const python = await import('./python-retrieval.mts');
-        const workerCalls = (inProcess.pythonTransforms?.calls() ?? 0) - pythonTransformCallsBefore;
-        const accounting = python.pythonTransformsAccounting(workerCalls, pythonTransformStatus);
+        const none = { worker_calls: 0, worker_failures: 0, unsupported: 0, transform_errors: 0 };
+        const workerCounts = python.pythonTransformsWorkerDelta(inProcess.pythonTransforms?.counts() ?? none, pythonTransformCountsBefore ?? none);
+        const accounting = python.pythonTransformsAccounting(workerCounts, pythonTransformStatus);
         fs.writeFileSync(path.join(outDir, python.PYTHON_TRANSFORMS_ACCOUNTING_FILE), `${JSON.stringify(accounting, null, 2)}\n`);
         const problem = python.pythonTransformsAccountingProblem(accounting);
         if (problem) throw new Error(`[Eval Harness] python transforms accounting mismatch: ${problem}`);

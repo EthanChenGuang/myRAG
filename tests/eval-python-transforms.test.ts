@@ -222,7 +222,15 @@ describe('the --python-transforms arm of runEval (plan 08-15)', () => {
     });
     expect(result.edgeErrors).toBe(0);
     const accounting = JSON.parse(fs.readFileSync(path.join(outDir, 'python-transforms.json'), 'utf8'));
-    expect(accounting).toEqual({ worker_calls: 2, python_traces: 2, rewrite_traces: 2, rewrite_without_python: 0 });
+    expect(accounting).toEqual({
+      worker_calls: 2,
+      worker_failures: 0,
+      unsupported: 0,
+      transform_errors: 0,
+      python_traces: 2,
+      rewrite_traces: 2,
+      rewrite_without_python: 0,
+    });
     const byId = new Map(readTraces(result.tracesPath).map((trace) => [trace.item_id, trace] as const));
     expect([...byId.keys()].sort()).toEqual([...RUN_ITEM_IDS].sort());
     expect(byId.get(TRACER_ITEM_ID)!.stage_status).toMatchObject({ condense: 'ok', [PYTHON_TRANSFORM]: 'ok' });
@@ -257,22 +265,139 @@ describe('the --python-transforms arm of runEval (plan 08-15)', () => {
         }),
       ).rejects.toThrow(/python transforms accounting mismatch: the Python worker served no transform call/);
       const accounting = JSON.parse(fs.readFileSync(path.join(outDir, 'python-transforms.json'), 'utf8'));
-      expect(accounting).toEqual({ worker_calls: 0, python_traces: 0, rewrite_traces: 2, rewrite_without_python: 2 });
+      expect(accounting).toEqual({
+        worker_calls: 0,
+        worker_failures: 0,
+        unsupported: 0,
+        transform_errors: 0,
+        python_traces: 0,
+        rewrite_traces: 2,
+        rewrite_without_python: 2,
+      });
     } finally {
       await session.close();
     }
     expect(depsModule.getRagDeps().queryTransformerOverride).toBeUndefined();
   }, 240_000);
 
-  test('the accounting fails a run the worker did not serve, or a rewrite without the marker', async () => {
+  test('the accounting fails a run the worker did not serve, a rewrite without the marker, a worker failure or an unsupported input', async () => {
     const { pythonTransformsAccounting, pythonTransformsAccountingProblem } = await import('../eval/harness/python-retrieval.mts');
     const rewrote = { stage_status: { condense: 'ok', [PYTHON_TRANSFORM]: 'ok' } };
     const native = { stage_status: { expand: 'ok' } };
     const plain = { stage_status: { search: 'ok', expand_parents: 'ok' } };
-    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(2, [rewrote, plain]))).toBeNull();
-    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(0, [plain]))).toMatch(/served no transform call/);
-    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(3, [plain]))).toMatch(/no trace carries python_transform/);
-    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(1, [rewrote, rewrote]))).toMatch(/worker_calls 1 < python_traces 2/);
-    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(2, [rewrote, native]))).toMatch(/1 trace\(s\) rewrote without python_transform/);
+    const worker = (calls: number, extra: Partial<Record<'worker_failures' | 'unsupported' | 'transform_errors', number>> = {}) => ({
+      worker_calls: calls,
+      worker_failures: 0,
+      unsupported: 0,
+      transform_errors: 0,
+      ...extra,
+    });
+    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(worker(2), [rewrote, plain]))).toBeNull();
+    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(worker(0), [plain]))).toMatch(/served no transform call/);
+    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(worker(3), [plain]))).toMatch(/no trace carries python_transform/);
+    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(worker(1), [rewrote, rewrote]))).toMatch(/worker_calls 1 < python_traces 2/);
+    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(worker(2), [rewrote, native]))).toMatch(/1 trace\(s\) rewrote without python_transform/);
+    // WR-01: a failed worker call or a refused input fails the run, even when every rewrite carries the marker.
+    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(worker(2, { worker_failures: 1 }), [rewrote]))).toMatch(/1 worker failure\(s\)/);
+    expect(pythonTransformsAccountingProblem(pythonTransformsAccounting(worker(2, { unsupported: 2 }), [rewrote]))).toMatch(/2 unsupported input\(s\)/);
+    // A fake-LLM transform error is an ordinary skip, recorded but not a failure.
+    const withLlmError = pythonTransformsAccounting(worker(2, { transform_errors: 3 }), [rewrote]);
+    expect(withLlmError.transform_errors).toBe(3);
+    expect(pythonTransformsAccountingProblem(withLlmError)).toBeNull();
   });
+});
+
+// Stage-3 review WR-01: the Python arm's own failures (a worker 500, a reply the adapter refuses, an input this port does not serve)
+// must fail the run instead of passing as ordinary transform skips.
+describe('the --python-transforms accounting fails closed (stage-3 WR-01)', () => {
+  const tmpDirs: string[] = [];
+  const makeTmpDir = (prefix: string) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+    tmpDirs.push(dir);
+    return dir;
+  };
+  const goldenFile = () => {
+    const raw = new Map(
+      fs
+        .readFileSync(GOLDEN_PATH, 'utf8')
+        .split('\n')
+        .filter((line) => line.trim() !== '')
+        .map((line) => [(JSON.parse(line) as GoldenLine).id, line] as const),
+    );
+    const file = path.join(makeTmpDir('eval-python-transforms-wr01-golden-'), 'arm.jsonl');
+    fs.writeFileSync(file, RUN_ITEM_IDS.map((id) => `${raw.get(id)!}\n`).join(''));
+    return file;
+  };
+  const readAccounting = (outDir: string) => JSON.parse(fs.readFileSync(path.join(outDir, 'python-transforms.json'), 'utf8'));
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+    for (const dir of tmpDirs) fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  test('a worker 500 and a reply the adapter refuses each fail the run', async () => {
+    vi.resetModules();
+    const harness = await import('../eval/harness/run-eval.mts');
+    const session = await harness.prepareInProcessEval({
+      corpusDir: CORPUS_DIR,
+      deploymentMode: 'single-tenant',
+      envOverrides: { RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true' },
+      queryLayer: true,
+      pythonTransforms: true,
+    });
+    const realFetch = globalThis.fetch;
+    // Only the worker's group route is replaced; condense, the fake edge and everything else reach the real servers.
+    const replaceGroup = (reply: () => Response) =>
+      vi.spyOn(globalThis, 'fetch').mockImplementation((input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        return url.endsWith('/v1/eval/query/group') ? Promise.resolve(reply()) : realFetch(input, init);
+      });
+    const run = (outDir: string) =>
+      harness.runEval({ goldenPath: goldenFile(), corpusDir: CORPUS_DIR, outDir, deploymentMode: 'single-tenant', retainInProcess: session, pythonTransforms: true });
+    try {
+      const status500 = makeTmpDir('eval-python-transforms-wr01-500-');
+      const spy500 = replaceGroup(() => new Response(JSON.stringify({ error: 'internal' }), { status: 500, headers: { 'content-type': 'application/json' } }));
+      try {
+        await expect(run(status500)).rejects.toThrow(/python transforms accounting mismatch: 1 worker failure\(s\)/);
+      } finally {
+        spy500.mockRestore();
+      }
+      expect(readAccounting(status500)).toMatchObject({ worker_calls: 1, worker_failures: 1, unsupported: 0, transform_errors: 0, python_traces: 1 });
+
+      const refusedDir = makeTmpDir('eval-python-transforms-wr01-refused-');
+      const spyRefused = replaceGroup(() => new Response(JSON.stringify({}), { status: 200, headers: { 'content-type': 'application/json' } }));
+      try {
+        await expect(run(refusedDir)).rejects.toThrow(/python transforms accounting mismatch: 1 worker failure\(s\)/);
+      } finally {
+        spyRefused.mockRestore();
+      }
+      // The refused 200 is not counted as a served call.
+      expect(readAccounting(refusedDir)).toMatchObject({ worker_calls: 1, worker_failures: 1, unsupported: 0, python_traces: 1 });
+
+      // The same session with the real worker passes again.
+      const okDir = makeTmpDir('eval-python-transforms-wr01-ok-');
+      await run(okDir);
+      expect(readAccounting(okDir)).toMatchObject({ worker_calls: 2, worker_failures: 0, unsupported: 0, python_traces: 2, rewrite_without_python: 0 });
+    } finally {
+      await session.close();
+    }
+  }, 240_000);
+
+  test('an input this port does not serve (sub-question filters) fails the run', async () => {
+    vi.resetModules();
+    const { runEval } = await import('../eval/harness/run-eval.mts');
+    const { loadRunConfig } = await import('../eval/harness/run-config.mts');
+    const configFile = path.join(makeTmpDir('eval-python-transforms-wr01-config-'), 'subq-filters.json');
+    fs.writeFileSync(
+      configFile,
+      `${JSON.stringify({ name: 'wr01-subq-filters', env: { RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true', RAG_QUERY_SUBQ_FILTERS: 'true' }, overrides: null })}\n`,
+    );
+    const outDir = makeTmpDir('eval-python-transforms-wr01-unsupported-');
+    await expect(
+      runEval({ goldenPath: goldenFile(), corpusDir: CORPUS_DIR, outDir, deploymentMode: 'single-tenant', runConfig: loadRunConfig(configFile), pythonTransforms: true }),
+    ).rejects.toThrow(/python transforms accounting mismatch: \d+ unsupported input\(s\)/);
+    const accounting = readAccounting(outDir);
+    expect(accounting.unsupported).toBeGreaterThanOrEqual(1);
+    expect(accounting.worker_failures).toBe(0);
+  }, 240_000);
 });

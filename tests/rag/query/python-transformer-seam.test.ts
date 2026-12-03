@@ -272,6 +272,52 @@ describe('the eval-only Python transformer seam', () => {
     expect(call.groups).toEqual([]);
   });
 
+  it('WR-01: refused replies, refused inputs and fake-LLM error outcomes are reported apart, and an error reply records no marker', async () => {
+    const reported = (group: () => Promise<unknown>, condense: () => Promise<unknown> = async () => ({})) => {
+      const events: string[] = [];
+      const call: PythonTransformCall = { condense, group, report: (event) => events.push(event) };
+      const collector = createTraceCollector({ profile: 'eval', tenantKey: 's:default' });
+      return { events, collector, transformer: createPythonEvalTransformer(call, { collector }), markers: () => collector.stages().filter((row) => row.name === PYTHON_TRANSFORM_STAGE) };
+    };
+    const condenseInput = { query: SHORT_EN, history: [], language: 'en' as const, protectedTokens: [], signal: new AbortController().signal };
+
+    // A group reply the schema refuses.
+    const refused = reported(async () => ({ expand: { outcome: 'result', result: { variants: 'x', skipped: [] } } }));
+    await expect(refused.transformer.expand(directInputs().expand)).rejects.toBeInstanceOf(PythonTransformReplyError);
+    expect(refused.events).toEqual(['reply_refused']);
+    expect(refused.markers()).toEqual([]);
+
+    // A condense reply the schema refuses.
+    const refusedCondense = reported(async () => ({}), async () => ({ condense: { outcome: 'result' } }));
+    await expect(refusedCondense.transformer.condense(condenseInput)).rejects.toBeInstanceOf(PythonTransformReplyError);
+    expect(refusedCondense.events).toEqual(['reply_refused']);
+
+    // Inputs this port does not serve, refused in TS before any call, and the worker's own unsupported outcome.
+    const unsupported = reported(async () => ({ hyde: { outcome: 'error', error: { transform: 'hyde', kind: 'unsupported' } } }));
+    const inputs = directInputs();
+    await expect(unsupported.transformer.decompose({ ...inputs.decompose, subqFilters: {} as never })).rejects.toBeInstanceOf(PythonTransformUnsupported);
+    await expect(unsupported.transformer.translate({ ...inputs.translate, glossary: {} as never })).rejects.toBeInstanceOf(PythonTransformUnsupported);
+    await expect(unsupported.transformer.hyde(inputs.hyde)).rejects.toBeInstanceOf(PythonTransformUnsupported);
+    expect(unsupported.events).toEqual(['unsupported', 'unsupported', 'unsupported']);
+    expect(unsupported.markers()).toEqual([]);
+
+    // A fake-LLM error is an ordinary transform error: reported as such, and the error-only reply records no marker.
+    const llmError = reported(
+      async () => ({ hyde: { outcome: 'error', error: { transform: 'hyde', kind: 'error' } } }),
+      async () => ({ condense: { outcome: 'error', error: { transform: 'condense', kind: 'invalid_output' } } }),
+    );
+    await expect(llmError.transformer.hyde(inputs.hyde)).rejects.toMatchObject({ name: 'QueryLlmError', kind: 'error' });
+    await expect(llmError.transformer.condense(condenseInput)).rejects.toMatchObject({ name: 'QueryLlmError', kind: 'invalid_output' });
+    expect(llmError.events).toEqual(['transform_error', 'transform_error']);
+    expect(llmError.markers()).toEqual([]);
+
+    // A served reply is not reported, and records its marker.
+    const served = reported(async () => ({ hyde: OK_GROUP_REPLY.hyde }));
+    await served.transformer.hyde(inputs.hyde);
+    expect(served.events).toEqual([]);
+    expect(served.markers()).toHaveLength(1);
+  });
+
   it('a worker error kind is thrown as the TS QueryLlmError of the same kind', async () => {
     const reply = { hyde: { outcome: 'error', error: { transform: 'hyde', kind: 'aborted' } } };
     const transformer = createPythonEvalTransformer(fakeCall(async () => reply));

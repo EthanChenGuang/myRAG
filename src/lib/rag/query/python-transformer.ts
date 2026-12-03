@@ -52,10 +52,18 @@ export type PythonGroupBody = {
   translate?: PythonTranslateBody;
 };
 
+/**
+ * What the adapter tells the harness besides the worker's own counts (stage-3 WR-01): a reply it refused, an input this port does not
+ * serve, and a fake-LLM error outcome (an ordinary transform skip). The first two fail a --python-transforms run.
+ */
+export type PythonTransformReport = 'reply_refused' | 'unsupported' | 'transform_error';
+
 /** The two worker calls (eval/harness/python-retrieval.mts); each answers the parsed JSON reply or throws. */
 export interface PythonTransformCall {
   condense(body: PythonCondenseBody, signal: AbortSignal): Promise<unknown>;
   group(body: PythonGroupBody, signal: AbortSignal): Promise<unknown>;
+  /** Told once per refused reply, per refused input and per transform error outcome. */
+  report?(event: PythonTransformReport): void;
 }
 
 /** A worker reply the schema refused, or one that does not answer exactly the transforms sent; names the call only. */
@@ -186,8 +194,12 @@ function skipOf(entry: z.infer<typeof PostCheckSkipSchema> | z.infer<typeof Nati
   return skip;
 }
 
-function thrown(failed: Failed): Error {
-  if (failed.error.kind === 'unsupported') return new PythonTransformUnsupported(failed.error.transform);
+function thrown(failed: Failed, report: (event: PythonTransformReport) => void): Error {
+  if (failed.error.kind === 'unsupported') {
+    report('unsupported');
+    return new PythonTransformUnsupported(failed.error.transform);
+  }
+  report('transform_error');
   return new QueryLlmError(failed.error.kind, failed.error.transform);
 }
 
@@ -281,11 +293,17 @@ function whenAllAborted(signals: readonly AbortSignal[]): AbortSignal {
 /**
  * The transformer of one eval request (RagDeps.queryTransformerOverride builds one per request). The parallel transforms called in
  * the same turn of the event loop join one group call, sent once those calls are in (setImmediate); a transform called again, or
- * called after its group was sent, starts a new group. Each worker call that served records one `python_transform` marker (ok).
+ * called after its group was sent, starts a new group. Each worker call that served at least one result records one
+ * `python_transform` marker (ok); an error-only reply records none.
  */
 export function createPythonEvalTransformer(call: PythonTransformCall, request: { collector?: TraceCollector } = {}): QueryTransformer {
   const { collector } = request;
   let open: GroupBatch | null = null;
+  const report = (event: PythonTransformReport) => call.report?.(event);
+  const unsupported = (transform: QueryLlmTransform) => {
+    report('unsupported');
+    return Promise.reject(new PythonTransformUnsupported(transform));
+  };
 
   const mark = (startedAt: number, counts: Record<string, number>) => {
     if (collector) collector.record({ name: PYTHON_TRANSFORM_STAGE, status: 'ok', startedAt, endedAt: collector.now(), counts });
@@ -307,14 +325,15 @@ export function createPythonEvalTransformer(call: PythonTransformCall, request: 
     }
     const parsed = PythonGroupReplySchema.safeParse(raw);
     if (!parsed.success || PARALLEL.some((name) => (parsed.data[name] !== undefined) !== names.includes(name))) {
+      report('reply_refused');
       failAll(new PythonTransformReplyError('group'));
       return;
     }
-    mark(startedAt, { group_transforms: names.length });
+    if (names.some((name) => parsed.data[name]!.outcome === 'result')) mark(startedAt, { group_transforms: names.length });
     for (const name of names) {
       const answer = parsed.data[name]!;
       const member = batch.members[name]!;
-      if (answer.outcome === 'error') member.reject(thrown(answer));
+      if (answer.outcome === 'error') member.reject(thrown(answer, report));
       else member.resolve((READERS[name] as (value: unknown) => unknown)(answer.result));
     }
   }
@@ -347,10 +366,13 @@ export function createPythonEvalTransformer(call: PythonTransformCall, request: 
       const startedAt = collector?.now() ?? 0;
       const raw = await call.condense(body, input.signal);
       const parsed = PythonCondenseReplySchema.safeParse(raw);
-      if (!parsed.success) throw new PythonTransformReplyError('condense');
-      mark(startedAt, { condense: 1 });
+      if (!parsed.success) {
+        report('reply_refused');
+        throw new PythonTransformReplyError('condense');
+      }
       const answer = parsed.data.condense;
-      if (answer.outcome === 'error') throw thrown(answer);
+      if (answer.outcome === 'error') throw thrown(answer, report);
+      mark(startedAt, { condense: 1 });
       return condenseResult(answer.result);
     },
     expand(input: TransformExpandInput): Promise<ExpandResult> {
@@ -362,7 +384,7 @@ export function createPythonEvalTransformer(call: PythonTransformCall, request: 
       return join<HydeResult>('hyde', body, input.signal);
     },
     decompose(input: TransformDecomposeInput): Promise<DecomposeResult> {
-      if (input.subqFilters) return Promise.reject(new PythonTransformUnsupported('decompose'));
+      if (input.subqFilters) return unsupported('decompose');
       const body: PythonDecomposeBody = {
         ...baseWire(input),
         glossary_protected: [...(input.glossaryProtected ?? [])],
@@ -373,7 +395,7 @@ export function createPythonEvalTransformer(call: PythonTransformCall, request: 
       return join<DecomposeResult>('decompose', body, input.signal);
     },
     translate(input: TransformTranslateInput): Promise<TranslateResult> {
-      if (input.glossary) return Promise.reject(new PythonTransformUnsupported('translate'));
+      if (input.glossary) return unsupported('translate');
       const body: PythonTranslateBody = {
         ...baseWire(input),
         targets: [...input.targets],

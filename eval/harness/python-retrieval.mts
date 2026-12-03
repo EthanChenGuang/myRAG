@@ -4,7 +4,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { RetrievalCoreDelegate, RetrievalCoreReply } from '../../src/lib/rag/v2/python-core.ts';
-import type { PythonTransformCall } from '../../src/lib/rag/query/python-transformer.ts';
+import type { PythonTransformCall, PythonTransformReport } from '../../src/lib/rag/query/python-transformer.ts';
 import { buildChildEnv, killTree, resolvePythonLaunch } from './sidecar-worker.mts';
 
 // Phase 8 stage 1 (D-31): one long-lived Python retrieval worker per harness session, bound to 127.0.0.1, reaching the fixture
@@ -67,13 +67,23 @@ export const PYTHON_TRANSFORMS_ACCOUNTING_FILE = 'python-transforms.json';
 /** The query-layer stages a transformer call serves; a trace where one of them is ok rewrote its query. */
 export const REWRITE_STAGES = ['condense', 'expand', 'hyde', 'decompose', 'translate'] as const;
 
-/**
- * The counts of python-transforms.json; the run fails unless worker_calls > 0, python_traces > 0, worker_calls >= python_traces
- * and rewrite_without_python === 0.
- */
-export interface PythonTransformsAccounting {
-  /** condense and group calls the worker answered with 200. */
+/** The worker-side counts of a --python-transforms run (stage-3 WR-01); the harness takes them before and after the item loop. */
+export interface PythonTransformsWorkerCounts {
+  /** condense and group calls the worker answered with 200 and the adapter accepted. */
   worker_calls: number;
+  /** calls that failed: a non-200 answer, a transport error or timeout (not the caller's own abort), or a reply the adapter refused. */
+  worker_failures: number;
+  /** inputs this port does not serve (sub-question filters, the translation glossary), refused in TS or by the worker. */
+  unsupported: number;
+  /** fake-LLM error outcomes (unavailable, aborted, invalid_output, error): ordinary transform skips, recorded, never a failure. */
+  transform_errors: number;
+}
+
+/**
+ * The counts of python-transforms.json; the run fails unless worker_failures === 0, unsupported === 0, worker_calls > 0,
+ * python_traces > 0, worker_calls >= python_traces and rewrite_without_python === 0.
+ */
+export interface PythonTransformsAccounting extends PythonTransformsWorkerCounts {
   /** traces whose stage_status.python_transform is ok. */
   python_traces: number;
   /** traces with a rewrite stage ok. */
@@ -82,9 +92,9 @@ export interface PythonTransformsAccounting {
   rewrite_without_python: number;
 }
 
-/** Counts the traces of a --python-transforms run; worker_calls comes from the worker. */
+/** Counts the traces of a --python-transforms run; the worker counts come from the worker. */
 export function pythonTransformsAccounting(
-  workerCalls: number,
+  worker: PythonTransformsWorkerCounts,
   traces: Iterable<{ stage_status?: Record<string, string> | undefined }>,
 ): PythonTransformsAccounting {
   let pythonTraces = 0;
@@ -98,11 +108,32 @@ export function pythonTransformsAccounting(
     if (rewrote) rewriteTraces += 1;
     if (rewrote && !python) rewriteWithoutPython += 1;
   }
-  return { worker_calls: workerCalls, python_traces: pythonTraces, rewrite_traces: rewriteTraces, rewrite_without_python: rewriteWithoutPython };
+  return {
+    worker_calls: worker.worker_calls,
+    worker_failures: worker.worker_failures,
+    unsupported: worker.unsupported,
+    transform_errors: worker.transform_errors,
+    python_traces: pythonTraces,
+    rewrite_traces: rewriteTraces,
+    rewrite_without_python: rewriteWithoutPython,
+  };
+}
+
+/** The worker counts after minus before: one run's share of a session that may serve several runs. */
+export function pythonTransformsWorkerDelta(after: PythonTransformsWorkerCounts, before: PythonTransformsWorkerCounts): PythonTransformsWorkerCounts {
+  return {
+    worker_calls: after.worker_calls - before.worker_calls,
+    worker_failures: after.worker_failures - before.worker_failures,
+    unsupported: after.unsupported - before.unsupported,
+    transform_errors: after.transform_errors - before.transform_errors,
+  };
 }
 
 /** The reason the accounting fails the run, or null when the worker served every rewrite. */
 export function pythonTransformsAccountingProblem(accounting: PythonTransformsAccounting): string | null {
+  // WR-01: the Python arm's own failures would otherwise pass as ordinary transform skips.
+  if (accounting.worker_failures > 0) return `${accounting.worker_failures} worker failure(s)`;
+  if (accounting.unsupported > 0) return `${accounting.unsupported} unsupported input(s)`;
   if (accounting.worker_calls === 0) return 'the Python worker served no transform call';
   if (accounting.python_traces === 0) return 'no trace carries python_transform ok';
   // Each python_transform marker records a call the worker answered, so a trace cannot carry one without a call.
@@ -120,8 +151,10 @@ export interface PythonRetrievalWorker {
   delegate: RetrievalCoreDelegate;
   /** Phase 8 stage 3: the worker's condense and group transform calls (fake query LLM only). */
   transforms: PythonTransformCall;
-  /** Successful transform calls (condense and group) served so far. */
+  /** Transform calls (condense and group) answered with 200 and accepted by the adapter so far. */
   transformCalls(): number;
+  /** Stage-3 WR-01: the accepted calls, the failures, the unsupported inputs and the fake-LLM errors so far. */
+  transformCounts(): PythonTransformsWorkerCounts;
   close(): Promise<void>;
 }
 
@@ -289,25 +322,53 @@ export async function startPythonRetrievalWorker(options: {
     return reply;
   };
 
-  let transformServed = 0;
+  const transformCounts = { answered: 0, failed: 0, refused: 0, unsupported: 0, transformErrors: 0 };
   const post = async (pathName: string, body: unknown, signal: AbortSignal): Promise<unknown> => {
-    const response = await fetch(`${url}${pathName}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-sidecar-secret': secret },
-      body: JSON.stringify(body),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(requestTimeoutMs)]),
-    });
-    if (response.status !== 200) throw new PythonRetrievalWorkerError(response.status, await errorCode(response));
-    const reply: unknown = await response.json();
-    transformServed += 1;
+    let reply: unknown;
+    try {
+      const response = await fetch(`${url}${pathName}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-sidecar-secret': secret },
+        body: JSON.stringify(body),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(requestTimeoutMs)]),
+      });
+      if (response.status !== 200) throw new PythonRetrievalWorkerError(response.status, await errorCode(response));
+      reply = await response.json();
+    } catch (error) {
+      // The caller's own abort (its stage timeout or the request) is the transform's skip, as in the native arm; anything else failed.
+      if (!signal.aborted) transformCounts.failed += 1;
+      throw error;
+    }
+    transformCounts.answered += 1;
     return reply;
+  };
+  const onReport = (event: PythonTransformReport): void => {
+    if (event === 'reply_refused') transformCounts.refused += 1;
+    else if (event === 'unsupported') transformCounts.unsupported += 1;
+    else transformCounts.transformErrors += 1;
   };
   const transforms: PythonTransformCall = {
     condense: (body, signal) => post(QUERY_CONDENSE_PATH, body, signal),
     group: (body, signal) => post(QUERY_GROUP_PATH, body, signal),
+    report: onReport,
   };
+  // A refused reply was answered with 200 but not served: it moves from the calls to the failures.
+  const currentTransformCounts = (): PythonTransformsWorkerCounts => ({
+    worker_calls: transformCounts.answered - transformCounts.refused,
+    worker_failures: transformCounts.failed + transformCounts.refused,
+    unsupported: transformCounts.unsupported,
+    transform_errors: transformCounts.transformErrors,
+  });
 
-  return { url, calls: () => served, delegate, transforms, transformCalls: () => transformServed, close };
+  return {
+    url,
+    calls: () => served,
+    delegate,
+    transforms,
+    transformCalls: () => currentTransformCounts().worker_calls,
+    transformCounts: currentTransformCounts,
+    close,
+  };
 }
 
 /** Installs the worker as RagDeps.retrievalCore and returns the restore function (the previous value, normally absent). */
