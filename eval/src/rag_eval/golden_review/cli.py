@@ -1,9 +1,9 @@
 """python -m rag_eval.golden_review <command>: review a machine-drafted golden file with several judges and a person.
 
 Commands: prepare, estimate, judge, collect, translate, consensus, queue, decide, assemble, report, run,
-credential-check. The router judge reads OPENROUTER_API_KEY; every Anthropic client is built with the proxy placeholder
-key (credentials.py) and a set Anthropic key variable stops the command. Output is counts, ids, hashes, tokens and
-dollars; no item text. Every output path must be a git-ignored private path (exit 6). Exit codes: see errors.py.
+credential-check. The router judge reads OPENROUTER_API_KEY; every Anthropic client is built with the key from
+MYRAG_EVAL_ANTHROPIC_KEY (credentials.py), and a missing key or a refused variable stops the command. Output is counts,
+ids, hashes, tokens and dollars; no item text. Every output path must be a git-ignored private path (exit 6). Exit codes: see errors.py.
 """
 
 import argparse
@@ -40,7 +40,7 @@ from rag_eval.golden_review.config import (
     judge_system_text,
     load_config,
 )
-from rag_eval.golden_review.credentials import assert_proxy_route
+from rag_eval.golden_review.credentials import resolve_anthropic_key
 from rag_eval.golden_review.errors import (
     EXIT_BUDGET,
     EXIT_INVALID,
@@ -317,7 +317,7 @@ def cmd_judge(argv: list[str]) -> int:
 
 def _cmd_judge(args, run_dir: Path, config: GoldenReviewConfig, judge: ReviewJudge) -> int:
     if judge.route == "anthropic_direct":
-        assert_proxy_route()
+        resolve_anthropic_key()
         anthropic_client.check_anthropic_judge(judge)
     limit = _judge_limit(judge, args.budget_usd)
     if args.limit is not None and args.limit < 1:
@@ -367,7 +367,7 @@ def cmd_collect(argv: list[str]) -> int:
     judge = _judge_of(config, args.judge)
     if judge.route != "anthropic_direct":
         raise InputError(f"judge {judge.key} sends no batches; there is nothing to collect")
-    assert_proxy_route()
+    resolve_anthropic_key()
     with run_lock(run_dir, judge.key):
         if not anthropic_client.open_batches(run_dir, judge.key):
             print(f"{PREFIX} collect {judge.key}: no open batch")
@@ -386,7 +386,7 @@ def cmd_translate(argv: list[str]) -> int:
     config = _config(args)
     translator = config.translator
     if translator.route == "anthropic_direct":
-        assert_proxy_route()
+        resolve_anthropic_key()
     limit = translator.budget_usd
     if args.budget_usd is not None:
         if args.budget_usd < 0 or args.budget_usd > translator.budget_usd:
@@ -410,7 +410,6 @@ def cmd_translate(argv: list[str]) -> int:
 def cmd_credential_check(argv: list[str]) -> int:
     parser = _parser("credential-check")
     parser.parse_args(argv)
-    assert_proxy_route()
     client = _anthropic_client()
     check = anthropic_client.credential_check(client, sleep=SLEEP, clock=CLOCK)
     for line in anthropic_client.credential_lines(check):

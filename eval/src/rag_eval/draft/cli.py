@@ -29,15 +29,15 @@ from rag_eval.draft.writer import (
 )
 from rag_eval.golden_io import load_golden
 from rag_eval.golden_review.credentials import (
+    KEY_VARIABLE,
     PROVIDER_BASE_URL,
-    PROXY_PLACEHOLDER_KEY,
     CredentialRouteError,
-    assert_proxy_route,
+    resolve_anthropic_key,
 )
 from rag_eval.paths import resolve_cli_path
 
 EXIT_OK, EXIT_INPUT, EXIT_KEYS, EXIT_PRIVATE = 0, 2, 3, 6
-PROXY_CLIENT_FACTORY: Any = None
+CLAUDE_CLIENT_FACTORY: Any = None
 _QUOTED = re.compile(r"'[^']*'")
 
 
@@ -58,22 +58,22 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--split-manifest", help="split manifest path inside eval/golden/private/")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
     parser.add_argument(
-        "--proxy-credential",
+        "--eval-anthropic-key",
         action="store_true",
-        help="build the Claude client with the proxy placeholder key (the environment's network proxy injects the credential); "
-        "refuses to start while an Anthropic key variable is set",
+        help=f"build the Claude client with the key from {KEY_VARIABLE} and the provider's address; "
+        "refuses to start while it is missing, an Anthropic key variable is set or ANTHROPIC_BASE_URL names another address",
     )
     return parser
 
 
-def _proxy_claude_client() -> Any:
-    """The Claude client of proxy mode: the route check first, then the placeholder key and the provider's address."""
-    assert_proxy_route()
-    if PROXY_CLIENT_FACTORY is not None:
-        return PROXY_CLIENT_FACTORY(api_key=PROXY_PLACEHOLDER_KEY, base_url=PROVIDER_BASE_URL)
+def _eval_key_claude_client() -> Any:
+    """The Claude client of `--eval-anthropic-key`: the resolved key and the provider's address."""
+    key = resolve_anthropic_key()
+    if CLAUDE_CLIENT_FACTORY is not None:
+        return CLAUDE_CLIENT_FACTORY(api_key=key, base_url=PROVIDER_BASE_URL)
     import anthropic
 
-    return anthropic.Anthropic(api_key=PROXY_PLACEHOLDER_KEY, base_url=PROVIDER_BASE_URL)
+    return anthropic.Anthropic(api_key=key, base_url=PROVIDER_BASE_URL)
 
 
 def _load_source(args: argparse.Namespace) -> list[WorkspaceDocument] | int:
@@ -232,12 +232,12 @@ def main(
         print("no documents found in the workspace", file=sys.stderr)
         return EXIT_INPUT
 
-    if use_claude and claude_client is None and args.proxy_credential:
+    if use_claude and claude_client is None and args.eval_anthropic_key:
         try:
-            claude_client = _proxy_claude_client()
+            claude_client = _eval_key_claude_client()
         except CredentialRouteError as exc:
             print(str(exc), file=sys.stderr)
-            return EXIT_KEYS
+            return EXIT_INPUT
     if use_claude and claude_client is None and not os.environ.get("ANTHROPIC_API_KEY"):
         print("ANTHROPIC_API_KEY is not set (use --no-claude to skip Claude drafting)", file=sys.stderr)
         return EXIT_KEYS

@@ -378,8 +378,9 @@ def _no_client(**kwargs):
 
 @pytest.mark.parametrize("command", ["judge", "translate"])
 def test_judge_and_translate_with_nothing_pending_build_no_client_and_write_nothing(command, private_runs_root, monkeypatch, capsys):
-    for name in credentials.REFUSED_VARIABLES:
+    for name in (*credentials.REFUSED_VARIABLES, credentials.BASE_URL_VARIABLE):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(credentials.KEY_VARIABLE, "sk-ant-test-only-value")
     monkeypatch.setattr(cli, "ANTHROPIC_CLIENT_FACTORY", _no_client)
     run_dir = _fixture_run(private_runs_root, f"idle-{command}")
     before = _snapshot(run_dir)
@@ -407,8 +408,9 @@ def _fixture_texts() -> list[str]:
 
 
 def test_no_command_prints_a_question_an_answer_a_quote_or_a_passage(private_runs_root, capfd, caplog, monkeypatch):
-    for name in credentials.REFUSED_VARIABLES:
+    for name in (*credentials.REFUSED_VARIABLES, credentials.BASE_URL_VARIABLE):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(credentials.KEY_VARIABLE, "sk-ant-test-only-value")
     monkeypatch.setattr(cli, "ANTHROPIC_CLIENT_FACTORY", _no_client)
     config = str(FIXTURE_DIR / "config.json")
     run_dir = private_runs_root / "review" / "output-grep"
