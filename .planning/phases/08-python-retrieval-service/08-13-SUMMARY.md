@@ -3,7 +3,7 @@ phase: 08-python-retrieval-service
 plan: 13
 subsystem: query-rewrite
 tags: [python, parity, stage-3, condense, query-llm]
-status: partial
+status: complete
 
 requires:
   - phase: 08
@@ -37,7 +37,7 @@ key-files:
   modified: []
 
 key-decisions:
-  - "HttpQueryLlm is not built: the stage-2 WR-04 boundary rule allows an HTTP client import under retrieval/ only in rpc_client.py, and the plan puts it in retrieval/transform/llm.py. Placement needs an owner decision; the rule was not widened"
+  - "HttpQueryLlm is not built: the stage-2 WR-04 boundary rule allows an HTTP client import under retrieval/ only in rpc_client.py, and the plan puts it in retrieval/transform/llm.py. Owner decision 2026-12-03 (option c): deferred to stage 4 with the /v1/query/transform decision (D-34); the rule was not widened"
   - "Terminology for condense arrives as the TS-rendered addendum string (renderTerminologyAddendum), recorded under ts_computed; Python only places it (D-34)"
   - "Language names in the suffix come from the language registry (pack.name), not a literal map"
   - "Fake output validation is strict JSON validation (no coercion), matching the generated zod schemas"
@@ -146,3 +146,12 @@ None in code. `HttpQueryLlm` is absent (deviation 1), not stubbed.
 - All 12 files in key-files.created exist; commits 206422f6 and eb5afced are ancestors of HEAD.
 - Full sidecar suite `uv run --locked pytest -q` (rag-sidecar): 3503 passed, 13 skipped, 0 failed.
 - Plan status stays `partial` because of open item 1 (HttpQueryLlm).
+
+## Owner decision on deviation 1 (2026-12-03)
+
+- Owner's words (verbatim, typed in the executor session): 「选 c：真实模型客户端推迟到阶段 4；同意删除那两处未提交的测试改动；继续 08-14」
+- Outcome: option (c). `HttpQueryLlm` is deferred to stage 4, where it is decided together with whether `/v1/query/transform` is built (D-34).
+- The boundary rule stays as it is: under `retrieval/`, only `rpc_client.py` may import an HTTP client.
+- The two uncommitted test-only edits written for option (a) were discarded with the owner's consent.
+- Stage 3 (08-14, 08-15 and the 08-16 gate) uses the fake query LLM only.
+- With this decision the plan is complete; status is `complete`.

@@ -1,6 +1,6 @@
 # Phase 8 handoff (executor session for exec/08-python-retrieval)
 
-Updated: 2026-12-03 (after 08-13 partial). Update this file after every plan, checkpoint or ~30 min of work, and commit and push it at once.
+Updated: 2026-12-03 (08-13 done; 08-14 dispatched). Update this file after every plan, checkpoint or ~30 min of work, and commit and push it at once.
 
 ## Where things stand
 
@@ -17,19 +17,14 @@ Updated: 2026-12-03 (after 08-13 partial). Update this file after every plan, ch
   - Evidence: `eval/reports/phase-08/stage-2/`. Report: `08-STAGE-2-REPORT.md`. Review: `08-STAGE-2-REVIEW.md`; WR-01 to WR-04 are fixed and WR-02 is confirmed by the owner.
 - **Stage 3 (08-12 to 08-16): in progress.**
   - 08-12: done. The owner chose `ts-computes` and `plain-httpx`, with no package (see `08-12-SUMMARY.md` and the decision log in `08-CONTEXT.md`).
-  - 08-13: PARTIAL (SUMMARY f3e3f917, status `partial`). Python `condense` matches TS on 27 shared cases, and both tasks are committed and pushed. Not built: `HttpQueryLlm` (the real httpx query-LLM client).
-    - Why: the plan puts it in `retrieval/transform/llm.py`, but the stage-2 boundary rule allows an HTTP client under `retrieval/` only in `rpc_client.py`.
-    - The orchestrator-executor chose option (a): also allow `llm.py` to import an HTTP client, while it still may not touch any Supabase path. The session permission system refused that rule edit as "Undermining Oversight", so it needs the user's own approval.
-    - BLOCKED ON A USER DECISION:
-      - (a) the user approves the rule change in this session;
-      - (b) put `HttpQueryLlm` outside `retrieval/` with its own rule;
-      - (c) defer `HttpQueryLlm` to the stage-4 `/v1/query/transform` decision (D-34). 08-14 and 08-15 use the fake LLM only, so they don't need it.
-    - DIRTY TREE: two uncommitted test-only edits, `rag-sidecar/tests/test_retrieval_boundary.py` (+38 lines) and `scripts/tests/check-rag-boundary.node-test.mjs` (+19 lines). These are tests for option (a) that fail until the rule changes. Removing them was refused as destructive, so it needs the user's approval too. Committed HEAD is green.
+  - 08-13: DONE (status complete). Python `condense` matches TS on 27 shared cases.
+    - `HttpQueryLlm` is deferred to stage 4 by the owner, 2026-12-03 (option c; see the decision log in `08-CONTEXT.md`).
+    - The boundary rule is unchanged, and the tree is clean.
   - 08-14 (wave 10), 08-15 (wave 11) and 08-16 (wave 12, the gate and Chinese report): pending.
 
 ## Exact next steps
 
-1. If `08-13-SUMMARY.md` exists and commits `feat(08-13)…` are on the branch, 08-13 is done. If commits exist but there is no SUMMARY, inspect the commits and either finish 08-13 or re-dispatch it (see the safe_resume_gate in `.claude/gsd-core/workflows/execute-phase.md`).
+1. 08-13 is done. If `08-14-SUMMARY.md` exists, 08-14 is done. If commits exist without a SUMMARY, inspect them and finish or re-dispatch (see the safe_resume_gate in `.claude/gsd-core/workflows/execute-phase.md`).
 2. Dispatch 08-14, then 08-15: one opus `gsd-executor` each, sequential on the main tree. Use the same prompt shape as for 08-13:
    - commit each task by explicit path;
    - run `bash .git/gsd-rootpin.sh` before edits and commits;

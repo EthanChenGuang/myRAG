@@ -99,6 +99,10 @@ Out of scope: any SQL change (the SQL functions are called as they are, not one 
   - 08-12 Task 1: `ts-computes` (D-34).
   - 08-12 Task 2: `plain-httpx`.
   - 08-12 Task 3: no package chosen, so it does not apply.
+- **2026-12-03, 08-13 boundary conflict:** 「选 c：真实模型客户端推迟到阶段 4；同意删除那两处未提交的测试改动；继续 08-14」. Typed in the executor session.
+  - `HttpQueryLlm` (the real query-LLM client) is deferred to stage 4, with the `/v1/query/transform` decision (D-34).
+  - The boundary rule is unchanged.
+  - The two uncommitted test edits are discarded.
 </decisions>
 
 <canonical_refs>
