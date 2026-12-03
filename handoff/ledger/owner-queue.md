@@ -83,3 +83,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - 2026-12-03 PENDING OWNER: Phase 8 stage 3 accept + go-ahead for 08-17/08-19 (owner types in session_01X342sjYJZ1rWZbLiV659Ge after seeing gate).
 - 2026-12-03 06:27Z OWNER typed 「run」 for 05.4-35 in session; L2S judged run started (~$3). Then plans 36, 37 ($0) and phase end.
 - 2026-12-03 07:38Z PROD 0927 confirmation timed out 2nd time; PROD 0927 fully absent (no partial). Owner should type in migration session and click Allow within ~3 min (option a). Orchestrator does no DB work (rule).
+- 2026-12-03 OWNER DECISIONS (verbatim, orchestrator session): 「评判模型按推荐」「同意 E11、E13 用于评测，不送客户数据」「批准上限：XREV-A 45，XREV-R 15，XREV-V 1，RETEST 3」 → C-X3 judges Fable 5.2 + Opus 5.5 + gemini-3.1-pro-preview; C-X4 egress E11/E13 eval only; C-X5 caps. Still open: C-X1 (route/¶37), C-X2 (unanimity rule), C-X6 (review page in private bucket), 320-dev scope, IN-08; env var removal; new key.
