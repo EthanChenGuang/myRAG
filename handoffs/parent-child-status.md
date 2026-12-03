@@ -2,7 +2,7 @@
 
 ## HANDOFF
 - Done: Vercel env read for rag-med, rag-leg, myrag (PROD); code facts; 08.1 candidate cells.
-- Blocked / not done: DB queries. The PROD query (chunking_profiles, document_parents, chunks per profile) was not approved and did not run. The Supabase connector here reaches only the production account (project list: myRAG, PaperPro, by-luggage, a RAG masterclass); `fsgaeysipkukqoocgzbx` (medical) is NOT reachable, so section 2 is unread for every site.
+- Medical DB section 2 now read (below). Still unread: PROD and legal DBs. Earlier blocker: DB queries. The PROD query (chunking_profiles, document_parents, chunks per profile) was not approved and did not run. The Supabase connector here reaches only the production account (project list: myRAG, PaperPro, by-luggage, a RAG masterclass); `fsgaeysipkukqoocgzbx` (medical) is NOT reachable, so section 2 is unread for every site.
 - Next step: owner (or a session holding a medical-scoped read credential) runs the SQL at the end, or approves the PROD read.
 - Head: branch ops/parent-child-status; 08.1 files are only on origin/exec/plan-08.1-rev3 (not on main).
 
@@ -16,7 +16,11 @@
 
 No env variable selects the active chunking profile; that lives in the database (`chunking_profiles.status = active`, per doc type) and in the per-request override `chunking_profile_by_doc_type` (eval harness).
 
-## 2. DB: unread (see HANDOFF)
+## 2. DB, medical only (read via Management API, token saved to the environment; PROD still unread)
+- Active profile for every doc type: `legacy` (parent_mode none, 0 parents). `RAG_PARENT_CHILD=true` alone does nothing there.
+- Already built, status `ready`, not active (child 300, parent 2048): med-b2-fixed2048 (fixed; 1421 docs, 93255 chunks, 13841 parents), med-c2-struct2048 (structure; 1396 docs, 77577 chunks, 13138 parents), med-d2-qrd2048 (structure, qrd; 1365 docs, 84122 chunks, 24752 parents). Older med-b/c/d profiles sit in `building` with partial coverage (618-684 docs).
+- Totals: 1801 documents, 72921 parent rows over all profiles; legacy has 53901 chunks over 1710 docs. Main tenant o:83d6f698... has 1015 ready documents.
+- Not checked: exact documents missing from each ready profile, and whether any profile was built with section rules on (section titles).
 
 ## 3. Code facts
 - RAG_PARENT_CHILD (src/lib/rag/config.ts): v2 only. Off disables the `expand_parents` stage and makes search dedupe by child rather than parent. On, `expand_parents` (src/lib/rag/v2/stages/context.ts) calls `rag_fetch_parents` on the service-role client for retrieved children (images skipped) and swaps in parent text within RAG_CONTEXT_TOKEN_BUDGET.
