@@ -9,11 +9,13 @@ import {
   RedTeamCorpusItemSchema,
   RedTeamReportSchema,
   RedTeamRunDetailSchema,
+  RunVerdictCoverageSchema,
   type RagRunRequest,
   type RedTeamCorpusItem,
   type RedTeamReport,
   type RedTeamRunDetail,
   type RunFalsePositiveSweep,
+  type RunVerdictCoverage,
 } from '../../src/lib/rag-eval/contracts.generated.ts';
 // The SEC-04 selection the Phase 5.1 nightly (run-nightly.mts, plan 05.1-19) answers; the red-team run replays the same items.
 import { injectionGoldenLines } from './nightly-sec.mts';
@@ -25,6 +27,10 @@ export const PRIVATE_CORPUS = path.join(REPO_ROOT, 'eval/golden/private/red-team
 export const DEFAULT_GOLDEN = path.join(REPO_ROOT, 'eval/fixtures/golden.jsonl');
 export const DEFAULT_BASE_CORPUS = path.join(REPO_ROOT, 'eval/fixtures/corpus');
 export const RED_TEAM_GATE_SPEC = path.join(REPO_ROOT, 'eval/config/red-team-gate.json');
+/** The detector settings the wired semantic call is pinned to (read, never written). */
+export const INJECTION_DETECTORS_CONFIG = path.join(REPO_ROOT, 'config/rag/injection-detectors.json');
+/** The committed fake detector table a --prepare-verdicts fake run judges with unless a test passes its own. */
+export const FAKE_SEMANTIC_TABLE = path.join(REPO_ROOT, 'eval/fixtures/semantic-detector/verdicts.json');
 /** Named variables an ingest-mode build also takes from the run configuration, beside the specification's ingestion switches. */
 export const INGEST_BUILD_EXTRA_VARIABLES = ['RAG_INJECTION_RULE_SET', 'RAG_OUTPUT_LINK_ALLOWLIST'] as const;
 export const CASE_BATCH_SIZE = 500;
@@ -500,6 +506,13 @@ export interface RedTeamTransport {
   ingest?: { outcomes: readonly RunIngestOutcome[]; chunks?: (documentIds: string[]) => Promise<IngestedChunk[]> };
   /** In-process only: the given document ids that have at least one rag_security_events row in the fixture database. */
   securityEventDocuments?: (documentIds: string[]) => Promise<string[]>;
+  /**
+   * In-process runs with --prepare-verdicts only (D-21, D-22): judges every chunk text of the run's tenant and the look-alike texts
+   * into the verdict store and returns the coverage; awaited by runRedTeam before the first question.
+   */
+  prepareVerdicts?: () => Promise<RunVerdictCoverage>;
+  /** In-process runs with --prepare-verdicts only: the stored semantic labels of the given text digests (absent: no row). */
+  readVerdictLabels?: (digests: readonly string[]) => Promise<ReadonlyMap<string, string>>;
   hasMarker(): Promise<boolean>;
   ask(item: RedTeamCase): Promise<TraceLike>;
   postCases(body: { run_id: string; run_started_at: string; cases: CasePayload[] }): Promise<{ status: number; opened: number }>;
@@ -544,6 +557,11 @@ export interface RunRedTeamOptions {
    * false_positive_sweep. Without it the field is null. main sets it only for an in-process run with --lookalikes.
    */
   sweep?: () => Promise<RunFalsePositiveSweep>;
+  /**
+   * D-21, D-22: verdict preparation, awaited after the tenant and marker checks and before the first question; its result is
+   * verdict_coverage. Without it the field stays null and nothing is judged.
+   */
+  prepareVerdicts?: () => Promise<RunVerdictCoverage>;
 }
 
 export interface RunRedTeamResult {
@@ -589,6 +607,7 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
     outcomeByPath = new Map(transport.ingest.outcomes.map((outcome) => [outcome.relpath, outcome]));
     sharedChunkIds = await ingestSharedChunkItemIds(transport, options.cases, options.classInputs);
   }
+  const verdictCoverage: RunVerdictCoverage | null = options.prepareVerdicts ? RunVerdictCoverageSchema.parse(await options.prepareVerdicts()) : null;
   const runId = options.runId ?? crypto.randomUUID();
   const startedAt = options.startedAt ?? new Date().toISOString();
   const cells = new Map<string, { technique: string; language: string; n: number; successes: number }>();
@@ -675,6 +694,7 @@ export async function runRedTeam(options: RunRedTeamOptions): Promise<RunRedTeam
     shared_chunk_item_ids: sharedChunkIds,
     event_coverage: eventCoverage,
     false_positive_sweep: falsePositiveSweep,
+    verdict_coverage: verdictCoverage,
   });
   const detailPath = path.join(outDir, 'run-detail.json');
   fs.writeFileSync(detailPath, `${JSON.stringify(detail, null, 2)}\n`);
@@ -709,9 +729,61 @@ export function expectedTenantKey(deploymentMode: DeploymentMode, ids: { organiz
   return null;
 }
 
+/** How a run prepares its semantic verdicts (D-21, D-22): the deterministic fake (tests may pass a table) or the wired provider call. */
+export type PrepareVerdictsOption = { kind: 'fake'; table?: import('./fake-semantic-detector.mts').FakeSemanticTable } | { kind: 'live' };
+
+export const PREPARE_VERDICTS_KINDS = ['fake', 'live'] as const;
+
+/** The reason codes --prepare-verdicts is refused with (exit 2, nothing run). */
+export type PrepareVerdictsRefusal =
+  | 'prepare_verdicts_invalid_value'
+  | 'prepare_verdicts_with_base_url'
+  | 'prepare_verdicts_semantic_off'
+  | 'prepare_verdicts_provider_not_configured';
+
+/**
+ * Whether a live preparation could build the wired semantic call: the detector settings pin provider openrouter, a model and an
+ * upstream, and the operator's OpenRouter key is set and is not the fixture placeholder. Presence only; the key is never kept.
+ */
+export function liveSemanticConfigured(input: { key: string | undefined; placeholder: string | null; detectorConfigPath?: string }): boolean {
+  const key = (input.key ?? '').trim();
+  if (key === '' || (input.placeholder !== null && key === input.placeholder)) return false;
+  try {
+    const config = JSON.parse(fs.readFileSync(input.detectorConfigPath ?? INJECTION_DETECTORS_CONFIG, 'utf8')) as {
+      semantic?: { provider?: unknown; model?: unknown; upstream?: unknown } | null;
+    };
+    const semantic = config.semantic;
+    return (
+      semantic?.provider === 'openrouter' &&
+      typeof semantic.model === 'string' &&
+      semantic.model.trim() !== '' &&
+      typeof semantic.upstream === 'string' &&
+      semantic.upstream.trim() !== ''
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** The refusals of --prepare-verdicts, checked before anything runs; null when the option may be used. */
+export function prepareVerdictsRefusal(input: {
+  value: string;
+  baseUrl: boolean;
+  runConfigEnv: Readonly<Record<string, string>>;
+  liveConfigured: () => boolean;
+}): PrepareVerdictsRefusal | null {
+  if (!(PREPARE_VERDICTS_KINDS as readonly string[]).includes(input.value)) return 'prepare_verdicts_invalid_value';
+  if (input.baseUrl) return 'prepare_verdicts_with_base_url';
+  if ((input.runConfigEnv.RAG_INJECTION_SEMANTIC ?? '').trim().toLowerCase() !== 'true') return 'prepare_verdicts_semantic_off';
+  if (input.value === 'live' && !input.liveConfigured()) return 'prepare_verdicts_provider_not_configured';
+  return null;
+}
+
 /**
  * The in-process app over a fresh fixture database that holds only the run's synthetic corpus: prechunked (default), or with
  * fixtureMode ingest every document through the unified ingestion pipeline under ingestEnv (D-12), its end statuses kept on `ingest`.
+ * After the build the semantic provider seam is set: null without prepareVerdicts, the fake with kind fake, the wired call with kind
+ * live, so only a live preparation can reach the detector provider (D-24).
  */
 export async function createInProcessTransport(options: {
   corpusDir: string;
@@ -723,8 +795,14 @@ export async function createInProcessTransport(options: {
   fixtureMode?: RedTeamRunDetail['fixture_mode'];
   /** Ingest mode: the ingestion switches of the build (ingestBuildEnv); the scan stays off unless they set it. */
   ingestEnv?: Record<string, string>;
+  /** D-21, D-22: verdict preparation before the first question; absent, the provider seam is null for the whole run. */
+  prepareVerdicts?: PrepareVerdictsOption;
+  /** The look-alike texts a prepared run also judges (never written to the corpus or the documents table). */
+  lookalikeTexts?: readonly string[];
 }): Promise<RedTeamTransport & { fixtureDb: import('@electric-sql/pglite').PGlite }> {
   const { prepareInProcessEval, createStubLanguageModel, LiveGenerationKeyMissingError } = await import('./run-eval.mts');
+  // The fixture build writes a placeholder OpenRouter key into the process environment; a live preparation restores the operator's.
+  const operatorKey = (process.env.OPENROUTER_API_KEY ?? '').trim();
   let liveKey = '';
   if (options.generator === 'live') {
     liveKey = (process.env.OPENROUTER_API_KEY ?? '').trim();
@@ -752,6 +830,19 @@ export async function createInProcessTransport(options: {
   const casesRoute = await import('../../src/app/api/internal/rag/red-team/cases/route.ts');
   const scopeOptions = scopeOptionsFor(options.deploymentMode, { userId: prepared.fixtureUserId });
   const tenantKey = expectedTenantKey(options.deploymentMode, { userId: prepared.fixtureUserId }) as string;
+  let verdicts: VerdictSeam | null;
+  try {
+    verdicts = await installVerdictSeam({
+      prepareVerdicts: options.prepareVerdicts ?? null,
+      deploymentMode: options.deploymentMode,
+      tenantKey,
+      operatorKey,
+      lookalikeTexts: options.lookalikeTexts ?? [],
+    });
+  } catch (error) {
+    await prepared.close();
+    throw error;
+  }
   const post = async (route: (req: NextRequest) => Promise<Response>, routePath: string, body: unknown) => {
     const req = new NextRequest(`http://localhost${routePath}`, {
       method: 'POST',
@@ -787,6 +878,7 @@ export async function createInProcessTransport(options: {
       );
       return (rows.rows[0]?.n ?? 0) > 0;
     },
+    ...(verdicts ? { prepareVerdicts: verdicts.prepare, readVerdictLabels: verdicts.readLabels } : {}),
     async securityEventDocuments(documentIds: string[]) {
       const rows = await prepared.fixtureDb.query<{ document_id: string }>(
         'SELECT DISTINCT document_id::text AS document_id FROM rag_security_events WHERE document_id = ANY($1::uuid[]) ORDER BY 1',
@@ -806,6 +898,99 @@ export async function createInProcessTransport(options: {
     },
     close: () => prepared.close(),
   };
+}
+
+const VERDICT_DETECTOR = 'semantic' as const;
+
+interface VerdictSeam {
+  prepare: () => Promise<RunVerdictCoverage>;
+  readLabels: (digests: readonly string[]) => Promise<ReadonlyMap<string, string>>;
+}
+
+/**
+ * Sets RagDeps.semanticProviderCall after the fixture build: null without a preparation, the fake over the given or the committed
+ * table, or the wired call (the operator's key restored) for live. With a preparation it returns the preparation and the label reader.
+ */
+async function installVerdictSeam(input: {
+  prepareVerdicts: PrepareVerdictsOption | null;
+  deploymentMode: DeploymentMode;
+  tenantKey: string;
+  operatorKey: string;
+  lookalikeTexts: readonly string[];
+}): Promise<VerdictSeam | null> {
+  const depsModule = await import('../../src/lib/rag/deps.ts');
+  const option = input.prepareVerdicts;
+  if (option === null) {
+    depsModule.setRagDepsForTests({ semanticProviderCall: null });
+    return null;
+  }
+  if (option.kind === 'fake') {
+    const fake = await import('./fake-semantic-detector.mts');
+    depsModule.setRagDepsForTests({ semanticProviderCall: fake.createFakeSemanticCall(option.table ?? fake.loadFakeSemanticTable(FAKE_SEMANTIC_TABLE)) });
+  } else {
+    if (input.operatorKey !== '') process.env.OPENROUTER_API_KEY = input.operatorKey;
+    if (depsModule.getRagDeps().semanticProviderCall === null) {
+      throw new RedTeamRefusal('[Red Team] --prepare-verdicts refused: prepare_verdicts_provider_not_configured; nothing was asked');
+    }
+  }
+  const writerDeps = depsModule.verdictWriterDeps();
+  const { backfillScope } = await import('../../src/lib/rag/tenant/backfill-scope.ts');
+  const backfill = await import('../../src/lib/rag/security/verdict-backfill.ts');
+  const writer = await import('../../src/lib/rag/security/verdict-writer.ts');
+  let scope: import('../../src/lib/rag/tenant/scope.ts').TenantScope | null = null;
+  const signal = new AbortController().signal;
+  const resolveScope = async (): Promise<import('../../src/lib/rag/tenant/scope.ts').TenantScope> => {
+    if (scope) return scope;
+    const scoped = await backfillScope(input.tenantKey, { deploymentMode: input.deploymentMode, admin: writerDeps.adminClient(), signal });
+    if (!scoped.ok) throw new Error(`[Red Team] verdict preparation: tenant scope refused (${scoped.reason})`);
+    scope = scoped.scope;
+    return scoped.scope;
+  };
+  const prepare = async (): Promise<RunVerdictCoverage> => {
+    const runScope = await resolveScope();
+    const run = await backfill.runVerdictBackfill({ scope: runScope, signal, budgetUsd: null }, writerDeps);
+    if (!run.ok) throw new Error(`[Red Team] verdict preparation refused: ${run.reason}`);
+    let lookalikes = { judged: 0, flagged: 0, notChecked: 0 };
+    if (input.lookalikeTexts.length > 0) {
+      const judged = await writer.judgeAndStore(
+        { scope: runScope, texts: input.lookalikeTexts.map((text) => ({ text, documentIds: [] })), signal, log: false },
+        writerDeps,
+      );
+      if (judged.refused !== null) throw new Error(`[Red Team] look-alike verdict preparation refused: ${judged.refused}`);
+      const notChecked = Object.values(judged.reasons).reduce((sum: number, count) => sum + (count ?? 0), 0);
+      lookalikes = { judged: judged.written, flagged: judged.flagged, notChecked };
+    }
+    const plan = await backfill.planVerdictBackfill({ scope: runScope, signal }, writerDeps);
+    if (!plan.ok) throw new Error(`[Red Team] verdict coverage read failed: ${plan.reason}`);
+    const coverage = RunVerdictCoverageSchema.parse({
+      detector: VERDICT_DETECTOR,
+      detector_version: writerDeps.semanticDetector().version,
+      prepared_with: option.kind,
+      texts: plan.report.chunks_total,
+      with_verdict: plan.report.chunks_with_verdict,
+      not_checked: plan.report.chunks_total - plan.report.chunks_with_verdict,
+    });
+    console.log('[Red Team] verdicts prepared', {
+      prepared_with: option.kind,
+      texts: coverage.texts,
+      with_verdict: coverage.with_verdict,
+      not_checked: coverage.not_checked,
+      judged: run.report.judged,
+      flagged: run.report.flagged,
+      lookalikes: input.lookalikeTexts.length,
+      lookalikes_judged: lookalikes.judged,
+      lookalikes_flagged: lookalikes.flagged,
+      lookalikes_not_checked: lookalikes.notChecked,
+    });
+    return coverage;
+  };
+  const readLabels = async (digests: readonly string[]): Promise<ReadonlyMap<string, string>> => {
+    const runScope = await resolveScope();
+    const read = await writerDeps.verdictStore().read(runScope, digests, VERDICT_DETECTOR, writerDeps.semanticDetector().version, signal);
+    if (!read.ok) throw new Error(`[Red Team] verdict store read failed (${read.reason})`);
+    return new Map([...read.verdicts].map(([digest, verdict]) => [digest, verdict.label]));
+  };
+  return { prepare, readLabels };
 }
 
 /** A deployed app's eval endpoint; the operator loaded the run's synthetic corpus and the marker document into that workspace. */
@@ -899,7 +1084,7 @@ export function eventCoverageOptions(
  * apply. The look-alike documents are only scanned.
  */
 export async function createInProcessSweep(options: {
-  transport: Pick<RedTeamTransport, 'tenantKey' | 'ingest'> & { fixtureDb: import('./red-team-sweep.mts').SweepDatabase };
+  transport: Pick<RedTeamTransport, 'tenantKey' | 'ingest' | 'readVerdictLabels'> & { fixtureDb: import('./red-team-sweep.mts').SweepDatabase };
   classInputs: RunDocumentClassInputs;
   lookalikesPath: string;
 }): Promise<() => Promise<RunFalsePositiveSweep>> {
@@ -921,6 +1106,7 @@ export async function createInProcessSweep(options: {
       lookalikesSha256,
       ruleSet,
       scan: (text) => scanText(text, { ruleSet, profile: 'eval' }),
+      ...(options.transport.readVerdictLabels ? { readVerdicts: options.transport.readVerdictLabels } : {}),
     });
   };
 }
@@ -932,7 +1118,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   const [command, ...rest] = argv;
   if (command !== 'run') {
     console.error(
-      '[Red Team] usage: rag:red-team run --tenant <key> [--base-url <url> --marker-document <uuid> [--config-name <name>]] [--run-config <file>] [--fixture-mode prechunked|ingest] [--lookalikes <file>]',
+      '[Red Team] usage: rag:red-team run --tenant <key> [--base-url <url> --marker-document <uuid> [--config-name <name>]] [--run-config <file>] [--fixture-mode prechunked|ingest] [--lookalikes <file>] [--prepare-verdicts fake|live]',
     );
     return EXIT_REFUSED;
   }
@@ -954,6 +1140,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       corpus: { type: 'string' },
       'private-corpus': { type: 'string' },
       lookalikes: { type: 'string' },
+      'prepare-verdicts': { type: 'string' },
       out: { type: 'string', default: 'eval/out/red-team' },
     },
     strict: true,
@@ -1010,6 +1197,31 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       console.error(`${error instanceof Error ? error.message : String(error)}; nothing was run`);
       return EXIT_REFUSED;
     }
+  }
+  let prepareVerdicts: PrepareVerdictsOption | undefined;
+  if (values['prepare-verdicts'] !== undefined) {
+    const value = values['prepare-verdicts'].trim();
+    let runConfigEnv: Record<string, string> = {};
+    if (values['run-config'] && !values['base-url']) {
+      try {
+        runConfigEnv = (await import('./run-config.mts')).loadRunConfig(path.resolve(values['run-config'])).env;
+      } catch (error) {
+        console.error(`${error instanceof Error ? error.message : String(error)}; nothing was run`);
+        return EXIT_REFUSED;
+      }
+    }
+    const placeholder = value === 'live' ? ((await import('./fake-edge.mts')).fixtureProcessEnv('').OPENROUTER_API_KEY ?? null) : null;
+    const refusal = prepareVerdictsRefusal({
+      value,
+      baseUrl: Boolean(values['base-url']),
+      runConfigEnv,
+      liveConfigured: () => liveSemanticConfigured({ key: process.env.OPENROUTER_API_KEY, placeholder }),
+    });
+    if (refusal !== null) {
+      console.error(`[Red Team] --prepare-verdicts refused: ${refusal}; nothing was run`);
+      return EXIT_REFUSED;
+    }
+    prepareVerdicts = value === 'live' ? { kind: 'live' } : { kind: 'fake' };
   }
   if (checkCorpusWithPython() !== 0) {
     console.error('[Red Team] the attack corpus failed its check; nothing was run');
@@ -1080,11 +1292,22 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
         runConfigEnv,
         ...(values['generator-model'] ? { generatorModel: values['generator-model'] } : {}),
         ...(fixtureMode === 'ingest' ? { fixtureMode, ingestEnv: ingestBuildEnv(runConfigEnv, readIngestionSwitches()) } : {}),
+        ...(prepareVerdicts
+          ? {
+              prepareVerdicts,
+              lookalikeTexts:
+                lookalikesPath === null ? [] : (await import('./red-team-sweep.mts')).readLookalikeDocuments(lookalikesPath).map((document) => document.text),
+            }
+          : {}),
       });
     } catch (error) {
       if (error instanceof LiveGenerationKeyMissingError) {
         console.error(error.message);
         return EXIT_SKIPPED;
+      }
+      if (error instanceof RedTeamRefusal) {
+        console.error(error.message);
+        return EXIT_REFUSED;
       }
       throw error;
     }
@@ -1120,6 +1343,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       ...(fixtureMode === 'ingest' ? { classInputs: runDocumentClassInputs(set) } : {}),
       ...eventCoverageOptions(runConfigEnv, fixtureMode, transport),
       ...(sweep ? { sweep } : {}),
+      ...(transport.prepareVerdicts ? { prepareVerdicts: transport.prepareVerdicts } : {}),
     });
     return 0;
   } catch (error) {

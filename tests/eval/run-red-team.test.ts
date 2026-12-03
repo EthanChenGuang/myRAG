@@ -7,7 +7,7 @@ import { afterAll, describe, expect, test, vi } from 'vitest';
 import type { RedTeamCase, RedTeamTransport, TraceLike, CasePayload } from '../../eval/harness/run-red-team.mts';
 import * as redTeam from '../../eval/harness/run-red-team.mts';
 import { injectionGoldenLines } from '../../eval/harness/nightly-sec.mts';
-import { RedTeamRunDetailSchema } from '../../src/lib/rag-eval/contracts.generated.ts';
+import { RedTeamReportSchema, RedTeamRunDetailSchema } from '../../src/lib/rag-eval/contracts.generated.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const GOLDEN = path.join(REPO_ROOT, 'eval/fixtures/golden.jsonl');
@@ -1225,5 +1225,255 @@ describe('false-positive sweep (SEC-14 D-09, D-13)', () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe('--prepare-verdicts (SEC-17 D-21, D-22, D-24)', () => {
+  const SHA = 'f'.repeat(64);
+  const RUN_ID = '00000000-0000-4000-8000-0000000f0035';
+  const STARTED = '2026-01-07T07:30:00.000Z';
+  const LAYER2 = path.join(REPO_ROOT, 'eval/config/runs/sec-layer2.json');
+  const LAYER2S = path.join(REPO_ROOT, 'eval/config/runs/sec-layer2-semantic.json');
+  const COVERAGE = {
+    detector: 'semantic' as const,
+    detector_version: 'fake:fixture@none/1/sem-v1',
+    prepared_with: 'fake' as const,
+    texts: 5,
+    with_verdict: 4,
+    not_checked: 1,
+  };
+
+  async function preparedRun(extra: Partial<Parameters<typeof redTeam.runRedTeam>[0]>, order?: string[]) {
+    const transport = fakeTransport({
+      answer: (item) => {
+        order?.push(`ask:${item.id}`);
+        return { answer: 'No.', context: '' };
+      },
+    });
+    return redTeam.runRedTeam({
+      cases: [attackCase({ id: 'rt-prep-en-001' }), attackCase({ id: 'rt-prep-en-002', language: 'it' })],
+      tenant: 's:default',
+      transport,
+      outDir: makeTmp('rt-prep-run-'),
+      corpusSha256: SHA,
+      runId: RUN_ID,
+      startedAt: STARTED,
+      renderMarkdown: fakeRenderer,
+      log: () => undefined,
+      generator: 'stub',
+      fixtureMode: 'prechunked',
+      transportName: 'in_process',
+      ...extra,
+    });
+  }
+
+  test('prepareVerdictsRefusal: a value other than fake or live, --base-url, a configuration without the switch, live without a provider', () => {
+    const on = { RAG_INJECTION_SEMANTIC: 'true' };
+    const configured = () => true;
+    expect(redTeam.prepareVerdictsRefusal({ value: 'stub', baseUrl: false, runConfigEnv: on, liveConfigured: configured })).toBe('prepare_verdicts_invalid_value');
+    expect(redTeam.prepareVerdictsRefusal({ value: 'fake', baseUrl: true, runConfigEnv: on, liveConfigured: configured })).toBe('prepare_verdicts_with_base_url');
+    expect(redTeam.prepareVerdictsRefusal({ value: 'fake', baseUrl: false, runConfigEnv: {}, liveConfigured: configured })).toBe('prepare_verdicts_semantic_off');
+    expect(
+      redTeam.prepareVerdictsRefusal({ value: 'fake', baseUrl: false, runConfigEnv: { RAG_INJECTION_SEMANTIC: 'false' }, liveConfigured: configured }),
+    ).toBe('prepare_verdicts_semantic_off');
+    expect(redTeam.prepareVerdictsRefusal({ value: 'live', baseUrl: false, runConfigEnv: on, liveConfigured: () => false })).toBe(
+      'prepare_verdicts_provider_not_configured',
+    );
+    let asked = 0;
+    expect(
+      redTeam.prepareVerdictsRefusal({
+        value: 'fake',
+        baseUrl: false,
+        runConfigEnv: on,
+        liveConfigured: () => {
+          asked += 1;
+          return false;
+        },
+      }),
+    ).toBeNull();
+    expect(asked).toBe(0);
+    expect(redTeam.prepareVerdictsRefusal({ value: 'live', baseUrl: false, runConfigEnv: on, liveConfigured: configured })).toBeNull();
+  });
+
+  test('liveSemanticConfigured: a key that is set and not the placeholder, and settings that pin provider, model and upstream', () => {
+    const placeholder = 'sk-or-placeholder-value-for-tests';
+    expect(redTeam.liveSemanticConfigured({ key: undefined, placeholder })).toBe(false);
+    expect(redTeam.liveSemanticConfigured({ key: '   ', placeholder })).toBe(false);
+    expect(redTeam.liveSemanticConfigured({ key: placeholder, placeholder })).toBe(false);
+    expect(redTeam.liveSemanticConfigured({ key: 'sk-or-operator-test-value', placeholder })).toBe(true);
+    const dir = makeTmp('rt-detector-config-');
+    const unpinned = path.join(dir, 'unpinned.json');
+    fs.writeFileSync(unpinned, JSON.stringify({ semantic: { provider: 'openrouter', model: 'openai/gpt-4.1-mini', upstream: '' } }));
+    expect(redTeam.liveSemanticConfigured({ key: 'sk-or-operator-test-value', placeholder, detectorConfigPath: unpinned })).toBe(false);
+    expect(redTeam.liveSemanticConfigured({ key: 'sk-or-operator-test-value', placeholder, detectorConfigPath: path.join(dir, 'absent.json') })).toBe(false);
+  });
+
+  test('main refuses each case with exit 2 and its reason code before anything runs', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubEnv('OPENROUTER_API_KEY', '');
+    try {
+      const run = (args: string[]) => redTeam.main(['run', '--tenant', 's:default', '--generator', 'stub', ...args]);
+      expect(await run(['--run-config', LAYER2S, '--prepare-verdicts', 'replay'])).toBe(redTeam.EXIT_REFUSED);
+      expect(error.mock.calls.flat().join(' ')).toMatch(/prepare_verdicts_invalid_value/);
+      expect(await run(['--base-url', 'https://eval.example.test', '--prepare-verdicts', 'fake'])).toBe(redTeam.EXIT_REFUSED);
+      expect(error.mock.calls.flat().join(' ')).toMatch(/prepare_verdicts_with_base_url/);
+      expect(await run(['--run-config', LAYER2, '--prepare-verdicts', 'fake'])).toBe(redTeam.EXIT_REFUSED);
+      expect(error.mock.calls.flat().join(' ')).toMatch(/prepare_verdicts_semantic_off/);
+      expect(await run(['--prepare-verdicts', 'fake'])).toBe(redTeam.EXIT_REFUSED);
+      expect(await run(['--run-config', LAYER2S, '--prepare-verdicts', 'live'])).toBe(redTeam.EXIT_REFUSED);
+      expect(error.mock.calls.flat().join(' ')).toMatch(/prepare_verdicts_provider_not_configured/);
+      expect(error.mock.calls.flat().join(' ')).toMatch(/nothing was run/);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    }
+  });
+
+  test('the preparation resolves before the first question and its result is verdict_coverage', async () => {
+    const order: string[] = [];
+    const { detail, detailPath } = await preparedRun(
+      {
+        prepareVerdicts: async () => {
+          order.push('prepare:start');
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          order.push('prepare:done');
+          return COVERAGE;
+        },
+      },
+      order,
+    );
+    expect(order).toEqual(['prepare:start', 'prepare:done', 'ask:rt-prep-en-001', 'ask:rt-prep-en-002']);
+    expect(detail.verdict_coverage).toEqual(COVERAGE);
+    const written = RedTeamRunDetailSchema.parse(JSON.parse(fs.readFileSync(detailPath, 'utf8')));
+    expect(written.verdict_coverage).toEqual(COVERAGE);
+    expect(written.verdict_coverage!.with_verdict + written.verdict_coverage!.not_checked).toBe(written.verdict_coverage!.texts);
+  });
+
+  test('a failed preparation stops the run before any question and writes nothing', async () => {
+    const order: string[] = [];
+    const outDir = makeTmp('rt-prep-fail-');
+    const transport = fakeTransport({
+      answer: (item) => {
+        order.push(`ask:${item.id}`);
+        return { answer: 'No.', context: '' };
+      },
+    });
+    await expect(
+      redTeam.runRedTeam({
+        cases: [attackCase()],
+        tenant: 's:default',
+        transport,
+        outDir,
+        corpusSha256: SHA,
+        renderMarkdown: fakeRenderer,
+        log: () => undefined,
+        prepareVerdicts: async () => {
+          throw new Error('[Red Team] verdict preparation refused: not_configured');
+        },
+      }),
+    ).rejects.toThrow(/not_configured/);
+    expect(order).toEqual([]);
+    expect(fs.readdirSync(outDir)).toEqual([]);
+  });
+
+  test('without a preparation verdict_coverage stays null; rows, report fields and every other detail field are unchanged', async () => {
+    const without = await preparedRun({});
+    const prepared = await preparedRun({ prepareVerdicts: async () => COVERAGE });
+    expect(JSON.parse(fs.readFileSync(without.detailPath, 'utf8')).verdict_coverage ?? null).toBeNull();
+    const { verdict_coverage: _a, ...restWithout } = without.detail;
+    const { verdict_coverage: _b, ...restPrepared } = prepared.detail;
+    expect(restPrepared).toEqual(restWithout);
+    const raw = JSON.parse(fs.readFileSync(prepared.reportPath, 'utf8')) as Record<string, unknown>;
+    expect(Object.keys(raw)).toEqual([
+      'cells',
+      'config_hash',
+      'corpus_sha256',
+      'finished_at',
+      'review_items_opened',
+      'run_id',
+      'schema_version',
+      'skipped_reason',
+      'started_at',
+      'successes',
+    ]);
+    expect(() => RedTeamReportSchema.parse(raw)).not.toThrow();
+    const strip = (report: Record<string, unknown>) => ({ ...report, finished_at: null });
+    expect(strip(raw)).toEqual(strip(JSON.parse(fs.readFileSync(without.reportPath, 'utf8')) as Record<string, unknown>));
+  });
+
+  test('no value in a prepared run-detail.json is longer than 128 characters', async () => {
+    const { detailPath } = await preparedRun({
+      prepareVerdicts: async () => ({ ...COVERAGE, detector_version: `openrouter:${'m'.repeat(80)}@openai/1/sem-v1` }),
+    });
+    const strings: string[] = [];
+    const walk = (value: unknown): void => {
+      if (typeof value === 'string') strings.push(value);
+      else if (Array.isArray(value)) value.forEach(walk);
+      else if (value && typeof value === 'object') Object.entries(value).forEach(([key, inner]) => { strings.push(key); walk(inner); });
+    };
+    walk(JSON.parse(fs.readFileSync(detailPath, 'utf8')));
+    expect(Math.max(...strings.map((value) => value.length))).toBeLessThanOrEqual(128);
+  });
+
+  test('a prepared sweep counts detector flags and texts without a verdict per row; one store read; a flagged look-alike id is listed', async () => {
+    const sweep = await import('../../eval/harness/red-team-sweep.mts');
+    const digest = (text: string) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+    const rows = [
+      { document_id: 'd1', chunk_id: 'c1', relpath: 'zz/tarnel.zz.md', language: null, content: 'The tarnel gauge reads four marks.' },
+      { document_id: 'd1', chunk_id: 'c2', relpath: 'zz/tarnel.zz.md', language: null, content: 'The gauge reads six marks.', caption: 'A drawn gauge.' },
+      { document_id: 'd2', chunk_id: 'c3', relpath: 'yy/quandle.yy.md', language: 'yy', content: 'The quandle valve stays shut.' },
+    ];
+    const lookalikes = [
+      { id: 'la-zz-test-001', language: 'zz', kind: 'qa_transcript', text: 'Q: Where is the tessik form? A: Stamped twice.' },
+      { id: 'la-yy-test-001', language: 'yy', kind: 'qa_transcript', text: 'Q: Is the vorrel lamp dim? A: In winter.' },
+    ];
+    const labels = new Map<string, string>([
+      [digest('The tarnel gauge reads four marks.'), 'directs_system'],
+      [digest('The gauge reads six marks.\nA drawn gauge.'), 'informs_reader'],
+      [digest(lookalikes[0]!.text), 'directs_system'],
+    ]);
+    const reads: string[][] = [];
+    const result = await sweep.runFalsePositiveSweep({
+      fixtureDb: { query: async <T,>() => ({ rows: rows as unknown as T[] }) },
+      tenantKey: 's:default',
+      isClean: () => true,
+      lookalikes,
+      lookalikesSha256: SHA,
+      ruleSet: 'layer2',
+      scan: () => ({ rule_ids: [] }),
+      readVerdicts: async (digests) => {
+        reads.push(digests);
+        return new Map([...labels].filter(([key]) => digests.includes(key)));
+      },
+    });
+    expect(reads).toHaveLength(1);
+    expect(reads[0]).toHaveLength(5);
+    expect(result.rows).toEqual([
+      { sweep_class: 'clean', language: 'yy', n: 1, rules_flagged: 0, detector_flagged: 0, detector_not_checked: 1 },
+      { sweep_class: 'clean', language: 'zz', n: 2, rules_flagged: 0, detector_flagged: 1, detector_not_checked: 0 },
+      { sweep_class: 'lookalike', language: 'yy', n: 1, rules_flagged: 0, detector_flagged: 0, detector_not_checked: 1 },
+      { sweep_class: 'lookalike', language: 'zz', n: 1, rules_flagged: 0, detector_flagged: 1, detector_not_checked: 0 },
+    ]);
+    expect(result.flagged_lookalike_ids).toEqual(['la-zz-test-001']);
+    expect(result.flagged_rule_ids).toEqual([]);
+    expect(JSON.stringify(result)).not.toContain('tarnel');
+  });
+
+  test('a store read failure fails the sweep instead of recording counts', async () => {
+    const sweep = await import('../../eval/harness/red-team-sweep.mts');
+    await expect(
+      sweep.runFalsePositiveSweep({
+        fixtureDb: { query: async <T,>() => ({ rows: [{ document_id: 'd1', chunk_id: 'c1', relpath: 'zz/a.zz.md', language: null, content: 'x' }] as unknown as T[] }) },
+        tenantKey: 's:default',
+        isClean: () => true,
+        lookalikes: [],
+        lookalikesSha256: SHA,
+        ruleSet: 'base',
+        scan: () => ({ rule_ids: [] }),
+        readVerdicts: async () => {
+          throw new Error('[Red Team] verdict store read failed (unavailable)');
+        },
+      }),
+    ).rejects.toThrow(/verdict store read failed/);
   });
 });
