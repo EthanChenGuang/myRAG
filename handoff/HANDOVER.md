@@ -53,12 +53,12 @@ Network: unrestricted in the old environment. With limited network, allow these 
 ## 4. Work in flight (branch, head, next step)
 | Area | Branch | Head | Next |
 |---|---|---|---|
-| iOS send button / Edge toolbar | fix/ios-send-button | 463e802f | PR #179 open, CI was 28/31 green, none red. Merge (merge commit) when all green, then redeploy rag-med production from main after the owner's preview check. |
+| iOS send button / Edge toolbar | fix/ios-send-button | e506f97f (code 463e802f + handoff docs) | PR #179 open; handoff .planning/debug/ios-send-button-continue-here.md. Merge (merge commit) when all green, then redeploy rag-med production from main after the owner's preview check. |
 | Citation glue delta | claude/kind-turing-93ajay | 9762f747 | After the owner OKs the preview, open a PR to main with only the delta on top of #178. |
-| Latency follow-ups | fix/rag-med-chat-latency | 5874aed54 (docs commit not on main) | Owner decisions in section 5. The docs commit goes in a docs train. |
+| Latency follow-ups | fix/rag-med-chat-latency | bd445a5b (docs only after #180; handoff .planning/handoffs/rag-med-chat-latency-HANDOFF.md) | Owner decisions in section 5. The docs commit goes in a docs train. |
 | Medical golden review (08.1-27) | quick/golden-cross-review + plan/medical-golden-review | ccfccb4a (executor) | Round 1 done: 3 judges 307/307, consensus 274/5/28, +13 mechanical. Spend about $24.5 (XREV-A 17.67/45, XREV-R 5.80/15, XREV-V 1.07/1.50). Waiting on owner: download owner-queue-0ab4ad79.html (Supabase Storage eval-artifacts/medical/phase-08.1/review), decide at least 30 of 40 keep-audit + all 5 drop-audit, return decisions-ee6a7241.json into .../review/decisions/, and type the console spend. Then task 3 and the C-X7 enlargement go/no-go. |
 | Citations S4 (24 h check) | ops/citations-readiness | see READINESS.md §10 | Old-account trigger at 2026-12-04 22:05Z will not reach the new account. Run the §10 SQL by hand in a new session. |
-| Docling sidecar prod | plan/docling-sidecar-prod | see session handoff | Owner decisions open. |
+| Docling sidecar prod | plan/docling-sidecar-prod | 3fe1a41f | Handoff .planning/quick/261203-dsp-docling-sidecar-prod/HANDOFF.md; PLAN not written yet. Owner D1 host/budget (Railway EU West 4 GB about $22-26/mo), D2 medical first, D3 shared vs per-site, D4 prod Docling-first. Needs RAG_SIDECAR_SECRET + RAG_SIDECAR_URL in the host and in Vercel. |
 | Phase 8 Python retrieval | exec/08-python-retrieval | dcb0be03+ | Stage 3 gate PASS; owner go-ahead for stage 4 (08-17/08-19). |
 | 08.1 embedder screen | exec/08.1-embed-screen | 08f73686 | Done; merge with the 08.1 train. |
 | 06 gap | exec/06-gap-46 | 78069b9d3 | 06-52 (dub1 owner setup), 06-53/55/56. |
