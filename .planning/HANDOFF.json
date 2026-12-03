@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "timestamp": "2026-12-03T01:10:00Z",
+  "timestamp": "2026-12-03T01:50:00Z",
   "phase": "05.4",
   "phase_name": "Prompt-injection defense layer 2",
   "phase_dir": ".planning/phases/05.4-prompt-injection-defense-layer-2",
@@ -47,7 +47,15 @@
     "33",
     "34"
   ],
-  "completed_tasks": [],
+  "completed_tasks": [
+    {
+      "id": 1,
+      "name": "05.4-35 Task 1: --prepare-verdicts and the L2S stub proof",
+      "status": "done",
+      "commit": "86583fb38",
+      "branch": "exec/05.4-p35 (NOT merged)"
+    }
+  ],
   "remaining_tasks": [
     {
       "name": "05.4-35 gated L2S runs (human-gated, wave 18)",
@@ -128,6 +136,6 @@
     }
   ],
   "uncommitted_files": [],
-  "next_action": "Plan 05.4-35: run Task 1 (stub proof, no network) in a worktree from exec/05.4, then ask the owner the Task 2 question (run/decline) with run count and cost; on 'run' do Task 3 with OPENROUTER_API_KEY placeholder + NODE_USE_ENV_PROXY=1 and the $15 credit floor. Then 36, 37, phase end.",
+  "next_action": "Plan 05.4-35 waits for the owner's 'run' or 'decline' (one gated use of sec-layer2-semantic: 4 generator runs of 117 questions + 3 live detector preparations of ~632 calls + 1 judgement; ~2.7-3.4 USD on plan-30 actuals, upper bound ~11.7 USD). On 'run': resume in worktree on exec/05.4-p35 (86583fb38), merge origin/exec/05.4, export OPENROUTER_API_KEY=sk-or-v1-proxy-placeholder and NODE_USE_ENV_PROXY=1, free probe 200, $15 credit floor, Task 3 once. Then 36, 37, phase end.",
   "context_notes": "See .planning/phases/05.4-prompt-injection-defense-layer-2/.continue-here.md for full detail."
 }
