@@ -1,6 +1,6 @@
 # Phase 8 handoff (executor session for exec/08-python-retrieval)
 
-Updated: 2026-12-03 (08-13 done; 08-14 dispatched). Update this file after every plan, checkpoint or ~30 min of work, and commit and push it at once.
+Updated: 2026-12-03 (08-14 done; 08-15 dispatched). Update this file after every plan, checkpoint or ~30 min of work, and commit and push it at once.
 
 ## Where things stand
 
@@ -20,7 +20,8 @@ Updated: 2026-12-03 (08-13 done; 08-14 dispatched). Update this file after every
   - 08-13: DONE (status complete). Python `condense` matches TS on 27 shared cases.
     - `HttpQueryLlm` is deferred to stage 4 by the owner, 2026-12-03 (option c; see the decision log in `08-CONTEXT.md`).
     - The boundary rule is unchanged, and the tree is clean.
-  - 08-14 (wave 10), 08-15 (wave 11) and 08-16 (wave 12, the gate and Chinese report): pending.
+  - 08-14: DONE (536b0aca). Four transforms plus the concurrent group equal TS on 78 shared cases.
+  - 08-15 (wave 11) and 08-16 (wave 12, the gate and Chinese report): pending; 08-15 has been dispatched.
 
 ## Exact next steps
 
