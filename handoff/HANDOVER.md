@@ -33,7 +33,7 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | Migrations 0428/0927/1018 | ops/train60-live-apply | b240e27e | DONE: medical all three + PROD 0927 applied 12-03 |
 | Medical latency | ops/medical-latency | 237094c4 | closed |
 
-main = 223326e0d (train 62). Unmerged branches above need a merge train (CI green, merge commit) before STATE.md/ROADMAP.md on main are current; branches deliberately do not update STATE.md.
+main = 1c8b83379 (PR #178 merged) (train 62). Unmerged branches above need a merge train (CI green, merge commit) before STATE.md/ROADMAP.md on main are current; branches deliberately do not update STATE.md.
 
 ## Owner notes to carry forward
 - Put "section titles on each chunk" (08.1-21 H3: recall@10 +0.113, shown better) into the next step for the medical site (owner, 2026-12-02).
