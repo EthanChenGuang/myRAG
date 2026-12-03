@@ -1,6 +1,6 @@
 # Orchestrator handover (living document)
 
-Updated: 2026-12-03 00:05Z by orchestrator session_01X342shLsAZx6PYph2vA7hc.
+Updated: 2026-12-03 03:51Z by orchestrator session_01X342shLsAZx6PYph2vA7hc.
 Owner asked to keep this ready for a move to another Claude account (no hurry).
 
 ## FIRST THING if the old account stopped mid-run
