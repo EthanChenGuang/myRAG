@@ -22,7 +22,7 @@ When usage nears the limit, prepare the handover autonomously: after running wor
 | 08.1 embedder screen (plans 21+23) | exec/08.1-embed-screen | 08f73686 | DONE: challenger none; $4.17 spent; merge with 08.1 train |
 | 08.1 medical re-import 35 files | exec/medical-reimport-35 | 0f0049ed | DONE: 226/228 ready; Micro since 22:23Z; 2 lease_expired files + debug ticket (Ray MapWorker leak, $0 projection refused, orphan batch 73c513af) — offer owner a free debug session |
 | Phase 8 Python retrieval | exec/08-python-retrieval | 67368636 | stage 3: 08-13 done (HttpQueryLlm deferred to stage 4), 08-14 running, then 08-15, review, 08-16 gate; handoff 08-HANDOFF.md |
-| 05.4 injection defense L2 | exec/05.4 | 12850c75b | owner chose B gpt-4.1-mini; re-pin + re-measure plan 34 (~$0.18), then plan 35 |
+| 05.4 injection defense L2 | exec/05.4 | 49e342ecb | plan 34 measured (0 false flags, $0.15); plan 35 Task 1 stub running; then owner run/decline ≈$3 |
 | 06 gap after 06-46 | exec/06-gap-46 | 78069b9d3 | 06-57/58/A-23/06-50 DONE; decompose stays_out (G2 fail, 06-54 rules over-correct); executor writing STATE/ROADMAP/HANDOFF; next: planner follow-up, 06-52 dub1 owner setup, 06-53/55/56 |
 | 06-46 measurement | exec/06-46 | d6d7c467 | done, SUMMARY only, not merged |
 | Medical golden review | plan/medical-golden-review + quick/golden-cross-review | 7577ed9 | re-plan done (2 Claude + Gemini; plan 27 ~$46, cash ~$12); executor 25+26 session_01X342sih2A5LJasdz1uueFV ($0); owner C-X1..C-X6 + new key pending |
