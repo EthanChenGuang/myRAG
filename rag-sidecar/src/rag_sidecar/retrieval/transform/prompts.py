@@ -26,6 +26,12 @@ PROMPT_DIR = "query-prompts"
 PROMPT_FILES: dict[str, str] = {
     "shared.suffix": "shared.suffix.v1.json",
     "llamaindex.condense": "llamaindex.condense.v1.json",
+    "llamaindex.fusion": "llamaindex.fusion.v1.json",
+    "llamaindex.subq": "llamaindex.subq.v1.json",
+    "llamaindex.hyde.en": "llamaindex.hyde.en.v1.json",
+    "llamaindex.hyde.it": "llamaindex.hyde.it.v1.json",
+    "llamaindex.hyde.zh": "llamaindex.hyde.zh.v1.json",
+    "shared.translate": "shared.translate.v1.json",
 }
 
 HISTORY_OPEN = "<conversation>"
@@ -40,8 +46,20 @@ PLACEHOLDER_NAME = r"^[a-z_][a-z0-9_]*$"
 _PLACEHOLDER = re.compile(r"\{\{([a-z_][a-z0-9_]*)\}\}")
 # /<\s*\/?\s*conversation\b[^>]*>/giu: under `iu` the letters match their simple case folds only (s also matches U+017F), and
 # `\w` for the boundary is ASCII plus U+017F and U+212A, so neither Python's IGNORECASE nor its Unicode `\b` is used.
-_CI_WORD = "".join("[sSſ]" if char == "s" else f"[{char}{char.upper()}]" for char in "conversation")
-_DELIMITER = re.compile(f"<[{JS_WHITESPACE_CLASS}]*/?[{JS_WHITESPACE_CLASS}]*{_CI_WORD}(?![A-Za-z0-9_ſK])[^>]*>")
+_JS_CI_FOLDS = {"s": "sSſ", "k": "kKK"}
+
+
+def js_tag_regex(word: str) -> re.Pattern[str]:
+    """`<\\s*\\/?\\s*WORD\\b[^>]*>` with the `giu` flags, for a lower-case ASCII tag name (JS letter folds and boundary)."""
+    letters = "".join(f"[{_JS_CI_FOLDS.get(char, char + char.upper())}]" for char in word)
+    return re.compile(f"<[{JS_WHITESPACE_CLASS}]*/?[{JS_WHITESPACE_CLASS}]*{letters}(?![A-Za-z0-9_ſK])[^>]*>")
+
+
+def escape_tags(pattern: re.Pattern[str], text: str) -> str:
+    return pattern.sub(lambda match: match.group(0).replace("<", "&lt;").replace(">", "&gt;"), text)
+
+
+_DELIMITER = js_tag_regex("conversation")
 _LINE_BREAK = re.compile("\r\n?|[\n  ]")
 
 
@@ -93,7 +111,7 @@ def load_prompt(prompt_id: str) -> PromptFile:
 
 
 def escape_delimiters(text: str) -> str:
-    return _DELIMITER.sub(lambda match: match.group(0).replace("<", "&lt;").replace(">", "&gt;"), text)
+    return escape_tags(_DELIMITER, text)
 
 
 def js_json_string(text: str) -> str:
@@ -184,3 +202,16 @@ def render_prompt(
     suffix = render_suffix(language, max_items, protected_tokens)
     tail = suffix if terminology_addendum == "" else f"{terminology_addendum}\n\n{suffix}"
     return f"{body}\n\n{tail}" if len(body) > 0 else tail
+
+
+def render_template(prompt: PromptFile, variables: dict[str, str]) -> str:
+    """`renderTemplate`: a prompt that carries its own rules, without the shared suffix; values escaped and filled in one pass."""
+    values: dict[str, str] = {}
+    for name, value in variables.items():
+        if name == HISTORY_PLACEHOLDER or name not in prompt.placeholders:
+            raise PromptFileError(f"[Query Prompts] {prompt.id!r} has no placeholder {name!r}")
+        values[name] = escape_delimiters(value)
+    for name in prompt.placeholders:
+        if name not in values:
+            raise PromptFileError(f"[Query Prompts] {prompt.id!r} is missing a value for {name!r}")
+    return _fill(prompt.template, values)

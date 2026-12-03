@@ -11,7 +11,7 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from rag_sidecar.contracts.query import CompletenessResult, Lang
+from rag_sidecar.contracts.query import CompletenessResult, Lang, SubQuestionFilterTrace
 
 CheckedKind = Literal["condense", "expand", "translate", "decompose", "hyde"]
 PostCheckSkipReason = Literal["protected_token_lost", "length", "empty", "cap", "error"]
@@ -148,6 +148,8 @@ class DecomposeResult(_Model):
     not_compound: bool
     skipped: list[PostCheckSkip | NativeTransformSkip]
     completeness: CompletenessResult | None = None
+    # P-18: with the sub-question filter switch off, one `stripped_switch_off` entry per variant when the output carried a filter.
+    filter_trace: list[SubQuestionFilterTrace] | None = None
 
 
 class TranslateSkip(_Model):
@@ -166,6 +168,10 @@ class TranslateResult(_Model):
     variants: list[TranslatedVariant]
     skipped: list[TranslateSkip]
     source_language: Lang | None = None
+
+
+class UnsupportedTransformInput(ValueError):
+    """An input this port does not serve yet: the sub-question filter context or translation-glossary lines (switches off by default)."""
 
 
 class QueryTransformer(Protocol):
