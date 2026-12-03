@@ -62,6 +62,6 @@ describe('chat shell layout contract', () => {
     expect(css).toMatch(/@supports \(\(-webkit-backdrop-filter: blur\(1px\)\) or \(backdrop-filter: blur\(1px\)\)\)/);
     expect(css).toMatch(/-webkit-backdrop-filter: blur\(20px\) saturate\(180%\)/);
     expect(css).toMatch(/@media \(prefers-reduced-transparency: reduce\)/);
-    expect(css).toMatch(/padding-bottom: max\(8px, env\(safe-area-inset-bottom, 0px\)\)/);
+    expect(css).toMatch(/padding-bottom: calc\(max\(8px, env\(safe-area-inset-bottom, 0px\)\)/);
   });
 });

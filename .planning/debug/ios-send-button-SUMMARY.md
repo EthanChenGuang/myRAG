@@ -46,6 +46,39 @@ dependencies, so it holds whichever of the two was decisive on the device.
 4. Repeat while typing (no paste) and once with a long multi-line paste.
 5. Put a finger on the send button and slide off before lifting: it must not send.
 
+## Round 2: owner screenshot (Microsoft Edge on iOS, Wispr Flow keyboard)
+New evidence from the orchestrator: the browser is Edge, not Safari. With the keyboard open, Edge docks
+a compact address bar ("rag-med.laoxiang.app") directly above the keyboard. The expanded composer's
+bottom row (+, model pill, wrench, send) is cut in half behind that bar, and a tap on the half-visible
+send button goes to the browser, not the page.
+
+Verification (Chromium, iPhone 15, `visualViewport.height`/`offsetTop` overridden to model the keyboard):
+the dock follows the visual viewport exactly (dock bottom = visual bottom; send button 19 px above it)
+for Safari, Edge and Chrome UAs, with and without a panned viewport (offsetTop 0/100/120). So
+`useChatViewport` is correct for what the browser reports. The owner sees about half of the 36 px button
+hidden, i.e. roughly 19 + 18 ≈ 37 px of page covered, which is about the height of Edge's compact bar.
+That fits Edge drawing the bar over the web view without shrinking the visual viewport. No web API
+(visualViewport, env(safe-area-inset-*), keyboard-inset-*) reports it on iOS.
+
+Fix: `src/lib/hooks/use-chat-viewport.ts` sets `--chat-kb-chrome` to 48 px while a text field is focused
+in Edge or Firefox for iOS (UA `EdgiOS/`, `FxiOS/`; both dock their address bar above the keyboard),
+and 0 otherwise. `.chat-dock` adds it to its bottom padding in `src/app/chat-shell.css`. It applies
+on focus, not on the computed inset, so it also covers a browser that resizes its web view (inset 0).
+Safari and Chrome for iOS are unchanged (measured: dock padding 8 px, send button 19 px above the visual
+bottom); Edge/Firefox: padding 56 px, send button 67 px above the visual bottom, so it clears a bar of
+up to ~48 px with room to spare.
+
+Tests: `tests/ui/chat-viewport-chrome.test.ts` (new), `tests/ui/chat-shell-layout.test.ts` updated for
+the calc() padding; `tests/ui/` 129 files / 2607 tests pass; tsc clean; ESLint clean on the changed TS.
+
+Limits: the 48 px figure comes from the screenshot geometry, not a device measurement; Chrome for iOS
+is left unchanged (not confirmed either way); a browser that later reports the bar in the visual
+viewport would get a ~48 px gap above the bar (cosmetic, send still tappable).
+
+Owner check (Edge, iPhone): tap "Ask anything", paste a question; with the keyboard (Wispr Flow) open,
+the whole toolbar row including the round send button must sit fully above Edge's address bar; tap send
+once: it sends. Repeat with the system keyboard, then quickly in Safari (no gap above the keyboard there).
+
 ## Design skills
 web-design-guidelines on the touched file: touch targets keep `touch-action: manipulation` and
 `aria-label`; hover-only affordances are now gated on `(hover: hover)` (guideline: no hover-dependent
