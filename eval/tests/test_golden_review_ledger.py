@@ -521,3 +521,24 @@ def test_a_decision_on_an_entry_whose_verdicts_changed_since_is_not_applied(priv
     plan = pipeline.run_decide(run_dir, CONFIG, source, tmp_path / "drop.json")
     assert _merged(run_dir, source)["rv-fixture-005"].choice == "drop"
     assert plan.stale == 0
+
+
+# --- IN-05: an empty second sample still resolves the audit ---------------------------------------------------------
+
+
+def test_an_empty_second_sample_resolves_the_audit_on_the_first_sample(private_runs_root):
+    run_dir = private_runs_root / "review" / "second-empty"
+    config = _second_sample_config()
+    strata = config.consensus.audit_strata.model_copy(update={"no_answer": 5, "multi_span": 5, "other": 5})
+    config = config.model_copy(update={"consensus": config.consensus.model_copy(update={"audit_strata": strata})})
+    source = _source(run_dir)
+    first, _ = _through_queue(run_dir, source, config)
+    shown = [entry.item_id for entry in first.entries if entry.audit == "keep"]
+    assert shown == ["rv-fixture-001", "rv-fixture-002"]
+    choices = [OwnerDecision(item_id="rv-fixture-001", choice="accept"), OwnerDecision(item_id="rv-fixture-002", choice="drop")]
+    write_json(run_dir / "decisions" / "a.json", OwnerDecisionFile(queue_sha256=first.queue_sha256, decisions=choices))
+    pipeline.run_decide(run_dir, config, source, run_dir / "decisions" / "a.json")
+    second = pipeline.run_queue(run_dir, config, second_sample=True)
+    assert not any(entry.second_sample for entry in second.entries)
+    report = pipeline.run_assemble(run_dir, config, source, run_dir / "reviewed.jsonl")
+    assert (report.audit.outcome, report.audit.rejected, report.audit.decided, report.audit.shown) == ("pass", 1, 2, 2)

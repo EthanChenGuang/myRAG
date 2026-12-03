@@ -445,6 +445,7 @@ def run_assemble(run_dir: Path, config: GoldenReviewConfig, golden: Path, out: P
         queue,
         decisions,
         hashlib.sha256(payload).hexdigest(),
+        second_requested=second_sample_ids(run_dir) is not None,
     )
     write_json(Path(run_dir) / REPORT, report)
     return report
