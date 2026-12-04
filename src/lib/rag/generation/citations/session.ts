@@ -121,6 +121,11 @@ export interface CitationSession {
   fallback(reason: FallbackReason): void;
   /** Removes markers from earlier assistant turns; aliases belong to the request that made them. */
   stripHistory<T extends HistoryMessage>(messages: T[]): T[];
+  /**
+   * Repeats the alias instruction at the start of the final user message, so a later turn whose history carries no markers
+   * still sees it next to the question; the question stays last. No-op without a marker strategy or a final user message.
+   */
+  remindQuestion<T extends HistoryMessage>(messages: T[]): T[];
   transforms(): Array<StreamTextTransform<ToolSet>>;
   /** A non-streamed chunk-alias answer: parses the whole text once, as the stream transform would, then awaits the access recheck. */
   ingestFullText(text: string): Promise<void>;
@@ -273,6 +278,13 @@ export function createCitationSession(input: CitationSessionInput): CitationSess
       const records = CitationListSchema.parse(buildCitationRecords(parsed.valid, aliasMap, strategy));
       finished = { citations: CitationListSchema.parse(capQuotes(records)), invalidCitations: parsed.invalidCitations };
       full = records;
+      if (records.length === 0 && answer.trim().length > 0) {
+        console.warn('[Citations] Answer finished without a valid marker:', {
+          blocks: aliasMap.ordered.length,
+          invalidCitations: parsed.invalidCitations,
+          answerChars: answer.length,
+        });
+      }
     } catch {
       fail('record_error');
       finished = { citations: [], invalidCitations: 0 };
@@ -390,6 +402,26 @@ export function createCitationSession(input: CitationSessionInput): CitationSess
       return messages.map((message) =>
         message.role === 'assistant' ? { ...message, content: stripContent(message.content) } : message,
       );
+    },
+    remindQuestion(messages) {
+      if (strategy !== 'chunk-alias' && strategy !== 'claude-citations') return messages;
+      const last = messages.at(-1);
+      if (!last || last.role !== 'user') return messages;
+      const reminder = `${citationInstructionFor(input.language, input.textsSource, perSentence)}\n\n`;
+      let content: unknown = last.content;
+      if (typeof content === 'string') {
+        content = `${reminder}${content}`;
+      } else if (Array.isArray(content)) {
+        const index = content.findIndex(
+          (part) => part && typeof part === 'object' && (part as { type?: unknown }).type === 'text' && typeof (part as { text?: unknown }).text === 'string',
+        );
+        content = index === -1
+          ? [{ type: 'text', text: reminder.trimEnd() }, ...content]
+          : content.map((part, i) => (i === index ? { ...part, text: `${reminder}${(part as { text: string }).text}` } : part));
+      } else {
+        return messages;
+      }
+      return [...messages.slice(0, -1), { ...last, content }];
     },
     transforms() {
       if (strategy !== 'chunk-alias' || !parser) return [];
