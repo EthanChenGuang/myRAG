@@ -387,3 +387,6 @@ prompt and eval variables: not set
 | 2026-12-04T12:43Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | registered query `operator-account`, request and response saved under `eval/golden/private/legal/site/` | 201 |
 | 2026-12-04T12:43Z to 12:48Z | PUT x4 | Supabase Auth admin API (legal reference) | OS-04-2 (handed to the session): set a fresh operator password for each browser run, held in memory only | 200 |
 | 2026-12-04T12:43Z to 12:48Z | GET/POST | `rag-leg.laoxiang.app` as the operator account | OS-04-2: 1 failed browser sign-in (proxy), 2 smoke chat requests (second by mistake), admin login/check/status, organisations list | see site.md |
+| 2026-12-04T13:5xZ to 14:1xZ | GET x3 | Supabase Management API: project (legal reference) | 10-05 task 1: target check and the project URL for `env.sh` (each `source` of `env.sh` makes one) | 200 |
+| 2026-12-04T13:5xZ to 14:1xZ | POST (read-only query) x3 | Supabase Management API: /database/query (legal reference) | 10-05 task 1: ids of organisations R, L, E by name, compared as sha256 with `site.md` (each `source` of `env.sh` makes one, R and E only) | 201 |
+| 2026-12-04T13:5xZ | (none sent) | Supabase Management API: project api-keys (legal reference) | 10-05 task 1: refused by the session's permission policy before sending; keys are proxy-injected instead | - |
