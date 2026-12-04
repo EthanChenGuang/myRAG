@@ -115,7 +115,7 @@ describe('ingestion sign-in message names the real app URL', () => {
     context.ingestLabel = (_key: string, _locale: string, vars?: Record<string, string>) =>
       `Sign in at ${vars && vars.appUrl}`;
     const map = context.mapIngestionError as typeof mapIngestionError;
-    const mapped = map({ ok: false, status: 403, body: { error: 'Admin access required' } }, 'en', 'jobs');
+    const mapped = map({ ok: false, status: 401, body: { error: 'Admin authentication required' } }, 'en', 'jobs');
     expect(mapped.message).toBe('Sign in at https://app.example.test');
   });
 });

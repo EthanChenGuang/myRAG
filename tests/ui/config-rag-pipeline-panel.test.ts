@@ -303,6 +303,27 @@ describe('Test connection, warnings and sync (07-20 Task 3)', () => {
     expect(text(page.section().querySelector('[data-rag-pipeline-alert]'))).toContain('You can change settings without signing in.');
   });
 
+  it('a 403 from the test route shows the not-an-admin sentence, not sign-in', async () => {
+    const page = await mounted({ test: () => ({ status: 403, body: { error: 'Admin access required' } }) });
+    const qdrant = page.section().querySelector('[data-rag-pipeline-provider="qdrant"]')!;
+    qdrant.querySelector('[data-rag-pipeline-test]')!.click();
+    await flush();
+    expect(text(qdrant.querySelector('[data-rag-pipeline-test-result]'))).toContain('not an admin here');
+    expect(text(qdrant.querySelector('[data-rag-pipeline-test-result]'))).not.toContain('Admin sign-in required');
+    expect(text(page.section().querySelector('[data-rag-pipeline-alert]'))).toContain('not an admin here');
+    expect(text(page.section().querySelector('[data-rag-pipeline-alert]'))).not.toContain('Admin sign-in required');
+  });
+
+  it('a 403 from index-compat shows the not-an-admin alert; a 401 keeps the sign-in alert', async () => {
+    const refused = await mounted({ compat: { status: 403, body: { error: 'Admin access required' } } });
+    const alert = text(refused.section().querySelector('[data-rag-pipeline-alert]'));
+    expect(alert).toContain('not an admin here');
+    expect(alert).not.toContain('Admin sign-in required');
+    expect(alert).toContain('You can change settings without signing in.');
+    const signedOut = await mounted({ compat: { status: 401, body: { error: 'unauthorized' } } });
+    expect(text(signedOut.section().querySelector('[data-rag-pipeline-alert]'))).toContain('Admin sign-in required');
+  });
+
   it('the warnings banner lists each index-compat warning with its code and backend, and is absent without warnings', async () => {
     const quiet = await mounted();
     expect(quiet.section().querySelector('[data-rag-pipeline-compat-alert]')).toBeNull();

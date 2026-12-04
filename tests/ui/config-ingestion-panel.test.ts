@@ -217,6 +217,15 @@ describe('ingestion builders and mapIngestionError', () => {
     const net = mapIngestionError({ thrown: true }, 'en');
     expect(net.key).toBe('error.network');
   });
+
+  it('mapIngestionError gives 403 not-an-admin through ragUiMapError, not the sign-in sentence', () => {
+    for (const body of [{ error: 'Admin access required' }, { error: 'access_denied' }, {}]) {
+      const mapped = mapIngestionError({ ok: false, status: 403, body }, 'en', 'jobs');
+      expect(mapped.key).toBe('error.forbidden');
+      expect(mapped.message).toContain('not an admin');
+      expect(mapped.message).not.toContain('sign-in required');
+    }
+  });
 });
 
 describe('index.html script load already declared', () => {
