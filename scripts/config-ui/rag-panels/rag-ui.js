@@ -494,7 +494,7 @@ function ragUiConfirmDialog(doc, { title, body, keepLabel, confirmLabel, running
     errorEl,
     ragUiEl(doc, 'div', { className: 'modal-action flex-wrap gap-2' }, [keep, confirm]),
   ]);
-  const backdropButton = ragUiEl(doc, 'button', { className: 'cursor-default', text: keepLabel, attrs: { type: 'submit', tabindex: '-1' } });
+  const backdropButton = ragUiEl(doc, 'button', { className: 'cursor-default', attrs: { type: 'submit', tabindex: '-1', 'aria-hidden': 'true' } });
   const backdrop = ragUiEl(doc, 'form', { className: 'modal-backdrop', attrs: { method: 'dialog' } }, [backdropButton]);
   dialog.appendChild(box);
   dialog.appendChild(backdrop);
