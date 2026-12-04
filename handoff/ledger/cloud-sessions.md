@@ -1720,3 +1720,10 @@ Signatures were NOT covered by this; they are asked for separately.
 - 20:45Z OWNER said "按你的推荐做" (this session): decision 16 = (a), accept the localized strict refusal for zh/it. Relayed to 5kmd7; if its rules need the owner's words there, it waits.
 - 20:44Z SPAWN plan revision 11-04 GS-10 (decision 16a) session_01Jf64a5uXyPggUWkYdWfdmv (fable) on plan/phase-11-finance 2fcbc29e. 5kmd7 waits for its commit + owner words in its session.
 - 21:00Z PLAN REVISION 11 GS-10 DONE plan/phase-11-finance 1425ba3b (amendment f005cc91, helper d7e3b5f2 owner-informed, plan 1425ba3b), plan-check PASS. Allowed merge sent to 5kmd7. uXygg archived. Noted: AGENTS.md §6/§14 says refusal localized only with RAG_REGISTRY_TEXTS=true; code localizes when languages configured -> docs fix later.
+- 21:05Z OWNER asked: clean up finished sessions, open more in parallel. ARCHIVED 10-05 (58RahF; resume = new session after legal fix) and 261tQ (sidecar; Task 4 proofs = new session after rag-med deploy).
+- 21:05Z SPAWN (survey: 08.1-25 and 10-11 startable; rest blocked on owner or deps):
+  - 08.1-25 exec 31HQh (opus, reconcile quick/golden-cross-review c10fe58c + SUMMARY)
+  - 10-11 exec 3o5U5 (opus, task 1 pilot ~$0.09 under decision 25; task 2 checkpoint)
+  - fast AGENTS.md refusal wording 5YLWa (sonnet, exec/quick-agents-refusal-doc)
+  - plan chunking-profile cleanup command 4JU3i (fable, plan/chunking-cleanup; C-S7)
+  - train 71 builder 1AgAS (opus: plan/phase-11-finance 1425ba3b, plan/medical-chunking 0f0352fa, + docs fix if ready)
