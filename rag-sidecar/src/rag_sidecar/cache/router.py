@@ -40,6 +40,8 @@ def build_cache_router(settings: SidecarSettings, service: Any = None) -> APIRou
     state: dict[str, Any] = {"service": service}
 
     def resolve() -> Any:
+        if settings.shared_cache_conflict:
+            raise _Unavailable("shared_cache_not_isolated")
         if settings.redis_url is None or not settings.redis_url.get_secret_value().strip():
             raise _Unavailable("semantic_cache_not_configured")
         with lock:

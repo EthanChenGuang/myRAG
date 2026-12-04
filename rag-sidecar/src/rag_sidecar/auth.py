@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import logging
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -9,6 +10,22 @@ from rag_sidecar.settings import Credential, SidecarSettings
 PROBE_PATHS = frozenset({"/health", "/ready"})
 SECRET_HEADER = b"x-sidecar-secret"
 CREDENTIAL_SCOPE_KEY = "rag_sidecar.credential"
+
+logger = logging.getLogger("rag_sidecar.auth")
+
+
+def log_credential_summary(settings: SidecarSettings) -> None:
+    if not settings.site_secrets_present:
+        return
+    labels = ",".join(credential.label for credential in settings.credentials()) or "none"
+    problems = settings.credential_problems()
+    parts = [f"accepted={labels}"]
+    if problems:
+        parts.append("invalid=" + ",".join(f"{name}:{code}" for name, code in problems))
+    if settings.shared_cache_conflict:
+        parts.append("refused=shared_cache_not_isolated")
+    level = logging.WARNING if problems or settings.shared_cache_conflict else logging.INFO
+    logger.log(level, "[Sidecar Auth] credentials %s", " ".join(parts))
 
 
 def _digest(value: bytes) -> bytes:

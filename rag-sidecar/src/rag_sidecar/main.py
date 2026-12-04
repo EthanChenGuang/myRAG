@@ -12,7 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import ValidationError
 
-from rag_sidecar.auth import CREDENTIAL_SCOPE_KEY, SharedSecretMiddleware
+from rag_sidecar.auth import CREDENTIAL_SCOPE_KEY, SharedSecretMiddleware, log_credential_summary
 from rag_sidecar.cache.router import build_cache_router
 from rag_sidecar.cache.service import CacheService
 from rag_sidecar.contracts import (
@@ -107,6 +107,7 @@ def create_app(
     langid_service: LangidService | None = None,
 ) -> FastAPI:
     resolved = settings if settings is not None else load_settings()
+    log_credential_summary(resolved)
     active_converter = converter if converter is not None else default_converter()
     docling_in_use = converter is None and active_converter is not None
     runner = JobRunner(resolved, active_converter) if active_converter is not None else None
@@ -198,6 +199,12 @@ def create_app(
     def ready(request: Request) -> SidecarReady | JSONResponse:
         if not resolved.credentials_configured:
             not_ready = SidecarReady(status="not_ready", reason="sidecar secret not configured")
+            return JSONResponse(status_code=503, content=not_ready.model_dump(mode="json"))
+        if resolved.credential_problems():
+            not_ready = SidecarReady(status="not_ready", reason="sidecar_secret_invalid")
+            return JSONResponse(status_code=503, content=not_ready.model_dump(mode="json"))
+        if resolved.shared_cache_conflict:
+            not_ready = SidecarReady(status="not_ready", reason="shared_cache_not_isolated")
             return JSONResponse(status_code=503, content=not_ready.model_dump(mode="json"))
         if resolved.ingest_worker and not resolved.worker_env_ready():
             not_ready = SidecarReady(status="not_ready", reason="worker_env_missing")
