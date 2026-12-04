@@ -46,6 +46,7 @@ import { useReasoningStore } from '@/lib/stores/reasoning-store';
 import { useGhostModeStore } from '@/lib/ghost-mode-store';
 import { GhostModeIndicator } from '@/components/ui/ghost-mode-indicator';
 import { useChatViewport } from '@/lib/hooks/use-chat-viewport';
+import { useChatAutoFollow } from '@/lib/hooks/use-chat-auto-follow';
 import { useToast } from '@/components/ui/use-toast';
 
 
@@ -2723,45 +2724,7 @@ export default function Home() {
     });
   }, []);
 
-  // CLEAN & SIMPLE: Auto-scroll during AI responses + Break Free detection
-  useEffect(() => {
-    const container = chatContainerRef.current;
-    if (!container) return;
-
-    // BREAK FREE DETECTION: Simple wheel event listener
-    const handleWheel = (e: WheelEvent) => {
-      // User scrolling up during AI response - break free!
-      if (e.deltaY < 0 && (isStreaming || isChatLoading)) {
-        console.log('🚫 User scrolled up during AI response - breaking free from autoscroll');
-        scrollState.current.userBrokeFromAutoScroll = true;
-        scrollState.current.shouldAutoScroll = false;
-      }
-    };
-
-    // Add wheel event listener
-    container.addEventListener('wheel', handleWheel, { passive: true });
-
-    // SIMPLE AUTO-SCROLL: Only during AI responses
-    let autoScrollInterval: NodeJS.Timeout | null = null;
-
-    if (isStreaming || isChatLoading) {
-      console.log('🤖 AI responding - starting autoscroll');
-
-      autoScrollInterval = setInterval(() => {
-        if (scrollState.current.shouldAutoScroll && !scrollState.current.userBrokeFromAutoScroll) {
-          scrollToBottom();
-        }
-      }, 400); // Every 400ms
-    }
-
-    // Cleanup
-    return () => {
-      container.removeEventListener('wheel', handleWheel);
-      if (autoScrollInterval) {
-        clearInterval(autoScrollInterval);
-      }
-    };
-  }, [isStreaming, isChatLoading, scrollToBottom]);
+  useChatAutoFollow(chatContainerRef, scrollState, isStreaming || isChatLoading);
 
   // RESET LOGIC: When AI response ends, reset flags for next response
   useEffect(() => {
