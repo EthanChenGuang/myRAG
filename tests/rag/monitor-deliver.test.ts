@@ -107,6 +107,35 @@ describe('deliverAlerts webhook channel', () => {
     expect(report!.delivered.langfuse).toEqual({ state: 'disabled', attempts: 0, last_attempt_at: NOW.toISOString() });
   });
 
+  it('retries a webhook stored as disabled once the webhook is configured, and only the webhook', async () => {
+    const { fetch, calls } = fakeFetch(204);
+    const stored = alert({
+      delivered: {
+        webhook: { state: 'disabled', attempts: 0, last_attempt_at: '2026-03-05T01:00:00.000Z' },
+        langfuse: { state: 'disabled', attempts: 0, last_attempt_at: '2026-03-05T01:00:00.000Z' },
+      },
+    });
+    const [report] = await deliverAlerts([stored], { settings: settings(), fetch, lookupHost: publicLookup, now: NOW, langfuse: LANGFUSE_OFF });
+    expect(webhookCalls(calls)).toHaveLength(1);
+    expect(report!.attempted).toEqual(['webhook']);
+    expect(report!.delivered.webhook).toEqual({ state: 'delivered', attempts: 1, last_attempt_at: NOW.toISOString() });
+    expect(report!.delivered.langfuse).toEqual(stored.delivered!.langfuse);
+  });
+
+  it('leaves a disabled webhook alone while the webhook is still not configured', async () => {
+    const { fetch, calls } = fakeFetch(204);
+    const disabled = { state: 'disabled' as const, attempts: 0, last_attempt_at: '2026-03-05T01:00:00.000Z' };
+    const [report] = await deliverAlerts([alert({ delivered: { webhook: disabled } })], {
+      settings: settings({ webhookUrl: null }),
+      fetch,
+      lookupHost: publicLookup,
+      now: NOW,
+      langfuse: LANGFUSE_OFF,
+    });
+    expect(calls).toHaveLength(0);
+    expect(report!.delivered.webhook).toEqual(disabled);
+  });
+
   it('fails without a request when the host resolves to a private address', async () => {
     const { fetch, calls } = fakeFetch(204);
     const [report] = await deliverAlerts([alert()], { settings: settings(), fetch, lookupHost: privateLookup, now: NOW, langfuse: LANGFUSE_OFF });
