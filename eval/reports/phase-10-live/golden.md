@@ -38,3 +38,5 @@ Route: scratch driver `golden_draft.py` in the plan's scratch directory `$S` (ou
 Tested offline on 2026-12-04 with the driver's fake mode (no network, output in the scratch directory, not under the private golden directory): every subcommand ran, every item validated against `GoldenItem`, `checks` wrote the checked file, and `draft` without a saved `ok preflight` refused to start.
 
 step OS-06-1: prepared, waiting for the owner (estimate $7.10, `eval/reports/phase-10-live/prices-10-06.md`)
+
+Registration proof (rule V-12): `phase10_checks.py pushed --registered eval/reports/phase-10-live/prices-10-06.md` ok at `1b2238e1` (gates, configs, checks and the price file committed and on `origin/exec/10-06`). A dry run of the preflight of OS-06-1 at `1b2238e1` printed `ok preflight`; it was kept in the scratch directory only, not as the step's preflight file (the owner's own run is the one that counts).
