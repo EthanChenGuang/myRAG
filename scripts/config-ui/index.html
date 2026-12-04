@@ -11071,6 +11071,7 @@
         class ConfigManager {
             constructor() {
                 this.config = {};
+                this.knownEnvNames = new Set();
                 this.hasChanges = false;
                 this.listenersInitialized = false;
                 // Note: init() is called explicitly after instantiation to properly handle async
@@ -11089,6 +11090,8 @@
                     this.config = data.config || {};
                     this.savedConfig = { ...this.config };
                     this.secretsSet = new Set(data.secretsSet || []);
+                    // Only these env names are auto-saved; a panel field id is never a config key
+                    this.knownEnvNames = new Set(Array.isArray(data.knownEnvNames) ? data.knownEnvNames : []);
                     // Expose config globally for other components (like workspace selector)
                     window.currentConfig = this.config;
                     console.log('Config loaded:', this.config);
@@ -11905,6 +11908,11 @@
                         }
 
                         const key = e.target.id;
+
+                        // Only env names the config server lists are saved; RAG panel inputs (e-mails, answers, ids, reasons) never are
+                        if (!(this.knownEnvNames instanceof Set) || !this.knownEnvNames.has(key)) {
+                            return;
+                        }
 
                         // Skip RAG prompt fields, template modal fields, translation fields, and admin form fields - they have their own save mechanism
                         if (key === 'RAG_PRE_CONTEXT' || key === 'RAG_POST_CONTEXT' || key === 'templateName' || key === 'templateDescription' || key === 'translationTargetLanguage' || key === 'translationProvider' ||
