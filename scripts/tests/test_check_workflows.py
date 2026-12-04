@@ -1836,7 +1836,8 @@ class ReleaseGateWorkflowTest(unittest.TestCase):
         errors: list[str] = []
         check_workflows.check_rerank_secret_scope(errors)
         self.assertEqual(errors, [])
-        self.assertEqual(self.errors_for(self.workflow()), [])
+        text = check_workflows.RELEASE_GATE.read_text(encoding="utf-8")
+        self.assertEqual(self.errors_for(self.workflow(), text), [])
 
     def test_rerank_secret_missing_from_the_gate_step_fails(self):
         data = self.workflow()
