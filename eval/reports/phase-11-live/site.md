@@ -247,3 +247,15 @@ Orchestrator reply (18:27Z): instead of holding every push, it holds `finance-si
 
 owner started OS-04-1: 2026-12-04T18:29
 owner word OS-04-1: release finance
+
+Preflight OS-04-1 at head a7416e2b, 2026-12-04T18:29Z, saved to `preflight/preflight-OS-04-1.txt`; last line `ok preflight`.
+
+After the link (18:29Z, saved `vercel-project.linked.json`, `deployments.linked.json`): link github EthanChenGuang/myRAG, production branch `finance-site-release`, previews disabled; `vercel-state --stage linked` ok.
+
+deployments before the push: 0
+
+Release push (18:30:00Z): `git push origin 036062be…:refs/heads/finance-site-release` answered "Everything up-to-date": the placeholder of plan 11-01 already was the deploy commit (fast-forward of zero commits), so the push started no build; the list read at 18:30Z still held 0 deployments.
+
+deployed by owner word: 036062be6bbbf8c6f58f8753f9850c65e8b3e78c
+
+Because the branch already held the deploy commit, the production build was started by one call, after the owner's word, the preflight and the linked read: `POST /v13/deployments` with git source github `myRAG`, ref `finance-site-release`, sha 036062be…, target production (18:30:08Z) → `dpl_GmbtW5quyQFqKeeo4ZBnUdPDziSE`, INITIALIZING. This is the route the plan gives for a retry ("one new production build of the deploy commit on finance-site-release ... without a push"), used here for the first build; recorded as a deviation.
