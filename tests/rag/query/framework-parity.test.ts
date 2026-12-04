@@ -6,6 +6,7 @@ import { createFakeLangChainChatModel, type FakeLangChainEntry, type FakeLangCha
 import { QUERY_TRANSFORM_FINISHERS, getQueryTransformer, type QueryTransformer } from '@/lib/rag/query/transformer';
 import type { Lang } from '@/lib/rag/query/rewrite-gate';
 import { resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
+import { renderDecomposeRules } from '@/lib/rag/query/prompts/render';
 import {
   CondensedQuerySchema,
   HypotheticalDocumentSchema,
@@ -216,5 +217,44 @@ describe('the five transforms on the fixture inputs', () => {
     const report = Object.entries(differences).map(([transform, fields]) => `${transform}: ${fields.length === 0 ? 'none' : [...new Set(fields)].join(', ')}`);
     console.info('[Framework Parity]', report.join('; '));
     expect(Object.keys(differences).sort()).toEqual(['condense', 'decompose', 'expand', 'hyde', 'translate']);
+  });
+});
+
+describe('A-13: the shared decompose rule block', () => {
+  const QUESTION = 'compare the width and the mass of gadget alpha and gadget beta';
+
+  test('both frameworks put the same rule block after the shared suffix, at the end of the decompose prompt', async () => {
+    const table = committedTable();
+    const nativeFake = createFakeQueryLlm({ table: table as unknown as FakeQueryLlmTable });
+    const nativePrompts: string[] = [];
+    setRagDepsForTests({
+      queryLlm: () => ({
+        model: nativeFake.model,
+        generate: (request) => {
+          if (request.transform === 'decompose') nativePrompts.push(request.prompt);
+          return nativeFake.generate(request);
+        },
+      }),
+    });
+    const fake = createFakeLangChainChatModel({ table });
+    const langchain = createLangChainTransformer({ chatModelFactory: () => fake, deps: { finish: QUERY_TRANSFORM_FINISHERS } });
+    const native = getQueryTransformer('llamaindex');
+    expect(renderDecomposeRules).toBeTypeOf('function');
+    for (const language of LANGS) {
+      const input = { query: QUESTION, language, protectedTokens: [], signal: signal() };
+      await native.decompose(input);
+      await langchain.decompose(input);
+    }
+    const langchainSystems = fake.calls.filter((call) => call.transform === 'decompose').map((call) => call.prompt.slice(0, -`\n${QUESTION}`.length));
+    expect(nativePrompts).toHaveLength(LANGS.length);
+    expect(langchainSystems).toHaveLength(LANGS.length);
+    LANGS.forEach((language, index) => {
+      const rules = renderDecomposeRules({ language, maxItems: 4 });
+      for (const prompt of [nativePrompts[index]!, langchainSystems[index]!]) {
+        expect(prompt.endsWith(`\n\n${rules}`)).toBe(true);
+        expect(prompt.indexOf('Mandatory rules:')).toBeGreaterThan(-1);
+        expect(prompt.indexOf('Mandatory rules:')).toBeLessThan(prompt.length - rules.length);
+      }
+    });
   });
 });

@@ -3,8 +3,10 @@ import suffixFile from '@/lib/rag/query/prompts/shared.suffix.v1.json';
 import {
   HISTORY_CLOSE,
   HISTORY_OPEN,
+  LANGUAGE_NAMES,
   loadPrompt,
   PROMPT_REGISTRY,
+  renderDecomposeRules,
   renderPrompt,
   type PromptFile,
 } from '@/lib/rag/query/prompts/render';
@@ -177,5 +179,34 @@ describe('shared suffix (D-14)', () => {
     expect(text).toMatch(/unchanged/);
     expect(text).toMatch(/standalone/);
     expect(text).toMatch(/not compound/);
+  });
+});
+
+describe('decompose rule block (A-13)', () => {
+  it('is registered as shared.decompose-rules, version 1, from myRAG under MIT, with the language and item-limit placeholders', () => {
+    expect(Object.keys(PROMPT_REGISTRY)).toContain('shared.decompose-rules');
+    expect(loadPrompt('shared.decompose-rules')).toMatchObject({ id: 'shared.decompose-rules', version: 1, source: 'myRAG', license: 'MIT', placeholders: ['language', 'max_items'] });
+  });
+
+  it('renderDecomposeRules fills the registry language name and the item limit and leaves no placeholder', () => {
+    expect(renderDecomposeRules).toBeTypeOf('function');
+    for (const language of ['zh', 'en', 'it'] as const) {
+      const text = renderDecomposeRules({ language, maxItems: 3 });
+      expect(text).toContain(LANGUAGE_NAMES[language]);
+      expect(text).toMatch(/at most 3 /u);
+      expect(text).not.toMatch(/\{\{|\}\}/u);
+    }
+  });
+
+  it('states the six rules: split only compound, empty list otherwise, no padding, reuse the terms, same language, the cap', () => {
+    expect(renderDecomposeRules).toBeTypeOf('function');
+    const text = renderDecomposeRules({ language: 'en', maxItems: 4 }).toLowerCase();
+    expect(text).toMatch(/only when the question asks for two or more separate facts, comparisons or steps/u);
+    expect(text).toMatch(/empty list/u);
+    expect(text).toMatch(/background, definition or follow-up questions/u);
+    expect(text).toMatch(/names, terms and identifiers/u);
+    expect(text).toMatch(/every sub-question in english/u);
+    expect(text).toMatch(/at most 4 /u);
+    expect(text.match(/^\d+\. /gmu)).toHaveLength(6);
   });
 });

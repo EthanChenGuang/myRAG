@@ -1,0 +1,245 @@
+{
+  "$defs": {
+    "ConsensusRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "accepts": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Accepts",
+          "type": "integer"
+        },
+        "consensus_class": {
+          "enum": [
+            "consensus_keep",
+            "consensus_drop",
+            "owner_queue",
+            "mechanical_drop"
+          ],
+          "title": "Consensus Class",
+          "type": "string"
+        },
+        "gap": {
+          "anyOf": [
+            {
+              "enum": [
+                "http",
+                "refusal",
+                "truncated",
+                "invalid_output",
+                "model_mismatch",
+                "policy_unavailable",
+                "missing"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gap"
+        },
+        "independent_accepts": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Independent Accepts",
+          "type": "integer"
+        },
+        "item_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "mechanical_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "quote_not_found",
+                "near_duplicate"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mechanical Reason"
+        },
+        "outcomes": {
+          "items": {
+            "$ref": "#/$defs/JudgeOutcome"
+          },
+          "title": "Outcomes",
+          "type": "array"
+        },
+        "packet_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Packet Sha256"
+        },
+        "rejects": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Rejects",
+          "type": "integer"
+        },
+        "rule": {
+          "enum": [
+            "unanimous",
+            "two_of_three"
+          ],
+          "title": "Rule",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "valid": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Valid",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item_id",
+        "consensus_class",
+        "rule"
+      ],
+      "title": "ConsensusRecord",
+      "type": "object"
+    },
+    "JudgeOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "judge": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
+          "title": "Judge",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "accept",
+            "reject",
+            "http",
+            "refusal",
+            "truncated",
+            "invalid_output",
+            "model_mismatch",
+            "policy_unavailable",
+            "missing"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        }
+      },
+      "required": [
+        "judge",
+        "outcome"
+      ],
+      "title": "JudgeOutcome",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What `prepare` did: hashes of its inputs and counts; the mechanical drops by id and reason.",
+  "properties": {
+    "chunks_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Chunks Sha256",
+      "type": "string"
+    },
+    "golden_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Golden Sha256",
+      "type": "string"
+    },
+    "items": {
+      "minimum": 0,
+      "title": "Items",
+      "type": "integer"
+    },
+    "mechanical": {
+      "items": {
+        "$ref": "#/$defs/ConsensusRecord"
+      },
+      "title": "Mechanical",
+      "type": "array"
+    },
+    "near_duplicate": {
+      "minimum": 0,
+      "title": "Near Duplicate",
+      "type": "integer"
+    },
+    "only_split": {
+      "anyOf": [
+        {
+          "enum": [
+            "dev",
+            "test"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Only Split"
+    },
+    "other_split": {
+      "minimum": 0,
+      "title": "Other Split",
+      "type": "integer"
+    },
+    "packets": {
+      "minimum": 0,
+      "title": "Packets",
+      "type": "integer"
+    },
+    "pools": {
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+        "type": "string"
+      },
+      "title": "Pools",
+      "type": "array"
+    },
+    "quote_not_found": {
+      "minimum": 0,
+      "title": "Quote Not Found",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "golden_sha256",
+    "chunks_sha256",
+    "only_split",
+    "items",
+    "other_split",
+    "packets",
+    "quote_not_found",
+    "near_duplicate",
+    "pools"
+  ],
+  "title": "PrepareReport",
+  "type": "object"
+}

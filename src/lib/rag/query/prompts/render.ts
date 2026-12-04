@@ -1,6 +1,7 @@
 import { z } from 'zod/v3';
 import type { Lang } from '../rewrite-gate';
 import llamaindexCondense from './llamaindex.condense.v1.json';
+import sharedDecomposeRules from './shared.decompose-rules.v1.json';
 import sharedGlossary from './shared.glossary.v1.json';
 import sharedSubqFilters from './shared.subq-filters.v2.json';
 import sharedSuffix from './shared.suffix.v1.json';
@@ -15,6 +16,7 @@ export const HISTORY_TURN_MAX_CHARS = 1000;
 
 const SUFFIX_ID = 'shared.suffix';
 const SUBQ_FILTERS_ID = 'shared.subq-filters';
+const DECOMPOSE_RULES_ID = 'shared.decompose-rules';
 const GLOSSARY_ID = 'shared.glossary';
 const TERMINOLOGY_ID = 'shared.terminology';
 const HISTORY_PLACEHOLDER = 'history';
@@ -50,6 +52,7 @@ export const PROMPT_REGISTRY: Readonly<Record<string, unknown>> = Object.freeze(
   'llamaindex.condense': llamaindexCondense,
   'shared.translate': sharedTranslate,
   [SUBQ_FILTERS_ID]: sharedSubqFilters,
+  [DECOMPOSE_RULES_ID]: sharedDecomposeRules,
   [GLOSSARY_ID]: sharedGlossary,
   [TERMINOLOGY_ID]: sharedTerminology,
 });
@@ -151,6 +154,18 @@ export function renderTemplate(prompt: PromptFile, vars: Readonly<Record<string,
     if (values[name] === undefined) throw new Error(`[Query Prompts] "${prompt.id}" is missing a value for "${name}"`);
   }
   return fill(prompt.template, values);
+}
+
+/**
+ * A-13: the versioned rule block (shared.decompose-rules) both frameworks append to their decompose prompt after the shared
+ * suffix and before the sub-question filter addendum: split only compound questions, else an empty list, no padding, the user's
+ * own terms, the request's language (a name from LANGUAGE_NAMES) and the item limit. Fixed text with two filled values.
+ */
+export function renderDecomposeRules(options: { language: Lang; maxItems: number }): string {
+  return renderTemplate(loadPrompt(DECOMPOSE_RULES_ID), {
+    language: LANGUAGE_NAMES[options.language],
+    max_items: String(options.maxItems),
+  });
 }
 
 /** The tenant data the sub-question filter addendum lists (D-07): slugs and codes only, never labels or aliases. */

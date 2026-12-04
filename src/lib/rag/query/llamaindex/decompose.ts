@@ -11,7 +11,7 @@ import {
   type PostCheckLimits,
   type PostCheckSkip,
 } from '../post-checks';
-import { loadPrompt, renderPrompt, renderSubqFilterAddendum } from '../prompts/render';
+import { loadPrompt, renderDecomposeRules, renderPrompt, renderSubqFilterAddendum } from '../prompts/render';
 import {
   narrowFilters,
   parseProposedFilter,
@@ -20,7 +20,7 @@ import {
   type SubQuestionFilter,
   type VersionRules,
 } from '../subq-filters';
-import subqPrompt from '../prompts/llamaindex.subq.v1.json';
+import subqPrompt from '../prompts/llamaindex.subq.v2.json';
 import { callNative, NATIVE_SYSTEM_PROMPT, type NativeDeps, type NativeTransformSkip } from './call';
 
 const PROMPT_ID = 'llamaindex.subq';
@@ -130,12 +130,15 @@ function proposedSpecs(output: unknown): ProposedSpec[] | null {
 }
 
 /** A completeness failure falls back to today's D-15 result, recorded as a decompose skip with reason error. */
-function postCheck(input: FinishDecomposeInput, questions: readonly string[], limits: PostCheckLimits): CompletenessCheck {
+function postCheck(input: FinishDecomposeInput, specs: readonly ProposedSpec[], limits: PostCheckLimits): CompletenessCheck {
   const sub = {
-    questions,
+    questions: specs.map((spec) => spec.text),
     input: input.query,
     protectedTokens: input.protectedTokens,
     ...(input.glossaryProtected ? { glossaryProtected: input.glossaryProtected } : {}),
+    // A-13: the language guard, the duplicate drop and the single rule; a question with a proposed filter is never "single".
+    language: input.language,
+    carriesFilter: specs.map((spec) => spec.carriesFilter),
   };
   if (!input.requiredTerms) return checkSubQuestions(sub, limits);
   try {
@@ -162,7 +165,7 @@ export function finishDecompose(input: FinishDecomposeInput, output: unknown): D
   if (input.subqFilters && specs.some((spec) => spec.text.trim() === '')) return failed;
 
   const limits = input.limits ?? DEFAULT_POST_CHECK_LIMITS;
-  const checked = postCheck(input, specs.map((spec) => spec.text), limits);
+  const checked = postCheck(input, specs, limits);
   const variants: SubQuestionVariant[] = checked.subQuestions.map((text, subQuestionIndex) => ({
     text: text.trim(),
     language: input.language,
@@ -234,11 +237,13 @@ function capturingSchema(filtersOn: boolean): { schema: z.ZodType<unknown>; raw:
 export async function nativeDecompose(input: DecomposeInput): Promise<DecomposeResult> {
   const { query, language, protectedTokens, signal, deps } = input;
   const limits = input.limits ?? DEFAULT_POST_CHECK_LIMITS;
-  const base = renderPrompt(
+  const rendered = renderPrompt(
     loadPrompt(PROMPT_ID, { [PROMPT_ID]: subqPrompt }),
     { query_str: query },
     { language, maxItems: limits.maxSubQuestions, protectedTokens },
   );
+  // A-13: template, shared suffix, rule block, then (filters effective) the addendum; the same order as the LangChain adapter.
+  const base = `${rendered}\n\n${renderDecomposeRules({ language, maxItems: limits.maxSubQuestions })}`;
   const prompt = input.subqFilters ? `${base}\n\n${subqFilterAddendum(input.subqFilters)}` : base;
   const wire = capturingSchema(input.subqFilters !== undefined);
   const call = await callNative(deps, {

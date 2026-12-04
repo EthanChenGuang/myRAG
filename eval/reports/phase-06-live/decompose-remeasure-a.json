@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "tool": "query-llm-stats",
+  "inputs": {
+    "calls_sha256": "8cbd11c8ef688f77d92f283375330744968f372e00276ba7bb3d667fc97f5fda",
+    "calls_count": 113,
+    "traces_sha256": "3a679342afd471fe4073d11ff4bf30c6c8ee66b83e36064a8511f6d8a9c99bca",
+    "traces_count": 571,
+    "golden_sha256": "d49a43cc291670f8fab704a047694c59810a8c962a0491ba771527aa43ba8eb8",
+    "golden_count": 571
+  },
+  "drop_first": 0,
+  "region": null,
+  "limits": [
+    {
+      "transform": "decompose",
+      "ms": 800
+    },
+    {
+      "transform": "expand",
+      "ms": 700
+    }
+  ],
+  "by_model": {
+    "openai/gpt-4.1-nano": {
+      "by_transform": {
+        "decompose": {
+          "n": 109,
+          "ok": 109,
+          "timeout": 0,
+          "error": 0,
+          "capped": 0,
+          "p50_ms": 859,
+          "p95_ms": 1479,
+          "max_ms": 3186,
+          "mean_ms": 974.357798,
+          "input_tokens": 48810,
+          "output_tokens": 1570,
+          "share_within": {
+            "800": 0.366972
+          }
+        },
+        "expand": {
+          "n": 4,
+          "ok": 4,
+          "timeout": 0,
+          "error": 0,
+          "capped": 0,
+          "p50_ms": 1469,
+          "p95_ms": 1980,
+          "max_ms": 1980,
+          "mean_ms": 1661.5,
+          "input_tokens": 812,
+          "output_tokens": 77,
+          "share_within": {
+            "700": 0
+          }
+        }
+      }
+    }
+  },
+  "decompose": {
+    "groups": {
+      "compound": {
+        "n": 31,
+        "split_share": 0.258065,
+        "at_cap_share": 0.096774,
+        "mean_fanout": 0.806452
+      },
+      "non_compound": {
+        "n": 48,
+        "split_share": 0.041667,
+        "at_cap_share": 0.020833,
+        "mean_fanout": 0.125
+      },
+      "excluded": {
+        "n": 30,
+        "split_share": 0.1,
+        "at_cap_share": 0,
+        "mean_fanout": 0.233333
+      }
+    },
+    "kept_language_mismatch": 0,
+    "protected_token_lost_items": 1,
+    "max_sub_questions": 4,
+    "confidence_threshold": 0.6,
+    "unmatched_traces": 0
+  },
+  "expand": {
+    "items_ok": 4,
+    "kept_language_mismatch": 0,
+    "language_dropped_items": 0
+  },
+  "language": {
+    "en": {
+      "n": 31,
+      "language_dropped_share": 0,
+      "reference_other_n": 0,
+      "same_reference_dropped_share": 0
+    },
+    "it": {
+      "n": 40,
+      "language_dropped_share": 0,
+      "reference_other_n": 13,
+      "same_reference_dropped_share": 0
+    },
+    "zh": {
+      "n": 38,
+      "language_dropped_share": 0,
+      "reference_other_n": 0,
+      "same_reference_dropped_share": 0
+    }
+  },
+  "reference": {
+    "enabled_languages": [
+      "en",
+      "it",
+      "zh"
+    ],
+    "enabled_items": 571,
+    "unconfigured_items": 0,
+    "condensed_items": 0
+  }
+}

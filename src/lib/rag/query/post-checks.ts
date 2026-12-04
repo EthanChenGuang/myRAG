@@ -1,10 +1,16 @@
 import { checkDecompositionCompleteness, type CompletenessRecord, type RequiredTerm } from './completeness';
 import { keepsProtectedTokens } from './protected';
+import { isOtherLanguage, normalizeForCompare } from './rewrite-language';
+
+export { isOtherLanguage };
 
 export type CheckedKind = 'condense' | 'expand' | 'translate' | 'decompose' | 'hyde';
 export type VariantKind = Exclude<CheckedKind, 'condense' | 'decompose'>;
-/** `error` only for a completeness check that threw (the D-15 result is then used unchanged). */
-export type PostCheckSkipReason = 'protected_token_lost' | 'length' | 'empty' | 'cap' | 'error';
+/**
+ * `error` only for a completeness check that threw (the D-15 result is then used unchanged). `language_mismatch`,
+ * `duplicate` and `single` (A-13) are internal: they become stage counts, never a query_plan.skipped entry.
+ */
+export type PostCheckSkipReason = 'protected_token_lost' | 'length' | 'empty' | 'cap' | 'error' | 'language_mismatch' | 'duplicate' | 'single';
 
 /** A skip record names the transform and the reason only; it never carries query text. */
 export type PostCheckSkip = {
@@ -14,17 +20,19 @@ export type PostCheckSkip = {
   count?: number;
 };
 
-/** QueryParams values: variant_max_chars, variant_max_ratio, max_sub_questions. */
+/** QueryParams values: variant_max_chars, variant_max_ratio, max_sub_questions, language_confidence_threshold. */
 export type PostCheckLimits = {
   variantMaxChars: number;
   variantMaxRatio: number;
   maxSubQuestions: number;
+  languageConfidenceThreshold: number;
 };
 
 export const DEFAULT_POST_CHECK_LIMITS: Readonly<PostCheckLimits> = Object.freeze({
   variantMaxChars: 500,
   variantMaxRatio: 4,
   maxSubQuestions: 4,
+  languageConfidenceThreshold: 0.6,
 });
 
 export type VariantCheck = { ok: true; text: string } | { ok: false; skip: PostCheckSkip };
@@ -36,16 +44,25 @@ export type SubQuestionsCheck = { subQuestions: string[]; notCompound: boolean; 
  * keep each verbatim (sub-questions: together), like a protected token; they are a separate list, never the gate's tokens.
  */
 export type GlossaryProtection = { glossaryProtected?: readonly string[] };
-export type VariantInput = { kind: VariantKind; text: string; input: string; protectedTokens: readonly string[] } & GlossaryProtection;
+/**
+ * A-13: the reference language of the rewrite (06-57: `rewriteReferenceLanguage`, the language the prompt names). Present, it
+ * turns on the language guard (expansions; sub-questions) and, for sub-questions, the duplicate drop and the single rule;
+ * absent, the checks are exactly the earlier ones.
+ */
+export type RequestLanguage = { language?: string };
+export type VariantInput = { kind: VariantKind; text: string; input: string; protectedTokens: readonly string[] } & GlossaryProtection & RequestLanguage;
 export type CondensedInput = { text: string; input: string; protectedTokens: readonly string[] } & GlossaryProtection;
-export type SubQuestionsInput = { questions: readonly string[]; input: string; protectedTokens: readonly string[] } & GlossaryProtection;
+export type SubQuestionsInput = {
+  questions: readonly string[];
+  input: string;
+  protectedTokens: readonly string[];
+  /** One flag per question: true when that question carries a proposed sub-question filter (D-06). */
+  carriesFilter?: readonly boolean[];
+} & GlossaryProtection &
+  RequestLanguage;
 
 function charCount(text: string): number {
   return Array.from(text).length;
-}
-
-function normalizeForCompare(text: string): string {
-  return text.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
 }
 
 function failure(
@@ -71,6 +88,14 @@ function failure(
 export function checkVariant(variant: VariantInput, limits: PostCheckLimits): VariantCheck {
   const reason = failure(variant.kind, variant.text, variant.input, variant.protectedTokens, limits, variant.glossaryProtected);
   if (reason) return { ok: false, skip: { kind: variant.kind, reason } };
+  // A-13: expansions only; a translation is meant to be in another language and a HyDE passage drives the dense leg only.
+  if (
+    variant.kind === 'expand' &&
+    variant.language !== undefined &&
+    isOtherLanguage(variant.text, variant.language, limits.languageConfidenceThreshold, variant.input)
+  ) {
+    return { ok: false, skip: { kind: variant.kind, reason: 'language_mismatch' } };
+  }
   return { ok: true, text: variant.text };
 }
 
@@ -87,8 +112,11 @@ export function checkCondensed(condensed: CondensedInput, limits: PostCheckLimit
 type PerQuestion = { early: SubQuestionsCheck } | { kept: string[]; skipped: PostCheckSkip[] };
 
 function perQuestionChecks(sub: SubQuestionsInput, limits: PostCheckLimits): PerQuestion {
-  const { input, protectedTokens } = sub;
-  const questions = sub.questions.filter((q) => q.trim().length > 0);
+  const { input, protectedTokens, language } = sub;
+  const entries = sub.questions
+    .map((question, at) => ({ question, filtered: sub.carriesFilter?.[at] === true }))
+    .filter((entry) => entry.question.trim().length > 0);
+  const questions = entries.map((entry) => entry.question);
   if (questions.length === 0) return { early: { subQuestions: [], notCompound: true, skipped: [] } };
   if (questions.length === 1 && normalizeForCompare(questions[0]) === normalizeForCompare(input)) {
     return { early: { subQuestions: [], notCompound: true, skipped: [] } };
@@ -96,6 +124,8 @@ function perQuestionChecks(sub: SubQuestionsInput, limits: PostCheckLimits): Per
 
   const skipped: PostCheckSkip[] = [];
   const kept: string[] = [];
+  const keptFiltered: boolean[] = [];
+  const seen = new Set<string>();
   questions.forEach((question, index) => {
     const reason = failure('decompose', question, input, [], limits);
     if (reason) {
@@ -106,8 +136,25 @@ function perQuestionChecks(sub: SubQuestionsInput, limits: PostCheckLimits): Per
       skipped.push({ kind: 'decompose', reason: 'protected_token_lost', index });
       return;
     }
+    if (language !== undefined) {
+      if (isOtherLanguage(question, language, limits.languageConfidenceThreshold, input)) {
+        skipped.push({ kind: 'decompose', reason: 'language_mismatch', index });
+        return;
+      }
+      const normalized = normalizeForCompare(question);
+      if (seen.has(normalized)) {
+        skipped.push({ kind: 'decompose', reason: 'duplicate', index });
+        return;
+      }
+      seen.add(normalized);
+    }
     kept.push(question);
+    keptFiltered.push(entries[index]!.filtered);
   });
+  // A-13 single rule, before the completeness repair: one filterless rewritten question is not a decomposition.
+  if (language !== undefined && kept.length === 1 && !keptFiltered[0]) {
+    return { early: { subQuestions: [], notCompound: true, skipped: [...skipped, { kind: 'decompose', reason: 'single' }] } };
+  }
   return { kept, skipped };
 }
 
@@ -165,5 +212,16 @@ export function checkSubQuestionsWithCompleteness(
   if (repaired.completeness.action === 'discarded') {
     return { subQuestions: [], notCompound: false, skipped: checked.skipped, completeness: repaired.completeness };
   }
-  return { ...capAndUnion(repaired.subQuestions, checked.skipped, sub.protectedTokens, limits, sub.glossaryProtected), completeness: repaired.completeness };
+  // IN-02 of the 06-57 review: a sub-question the repair added is judged by the same language test as the model's own, so
+  // nothing the guard keeps is one the stats tool's kept_language_mismatch would count.
+  const language = sub.language;
+  const subQuestions =
+    language === undefined
+      ? repaired.subQuestions
+      : repaired.subQuestions.filter((question, at) => {
+          if (at < checked.kept.length || !isOtherLanguage(question, language, limits.languageConfidenceThreshold, sub.input)) return true;
+          checked.skipped.push({ kind: 'decompose', reason: 'language_mismatch' });
+          return false;
+        });
+  return { ...capAndUnion(subQuestions, checked.skipped, sub.protectedTokens, limits, sub.glossaryProtected), completeness: repaired.completeness };
 }

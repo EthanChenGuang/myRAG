@@ -108,6 +108,13 @@ describe('queryLayerHashComponent', () => {
     expect(queryPromptVersions()).toEqual(expected);
   });
 
+  it('A-13: carries the decompose rule block at version 1 and the LlamaIndex sub-question template at version 2', () => {
+    const versions = queryPromptVersions();
+    expect(versions['shared.decompose-rules']).toBe(1);
+    expect(versions['llamaindex.subq']).toBe(2);
+    expect(SWITCH_GATED_PROMPT_IDS.has('shared.decompose-rules')).toBe(false);
+  });
+
   it('follows the framework, model, transform switches and the effective query params', () => {
     resetRagConfigForTests();
     const layer = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true' }).queryLayer;
