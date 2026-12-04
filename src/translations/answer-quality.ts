@@ -1,4 +1,8 @@
-/** Phase 5 answer-quality UI strings (citation chips, the sources panel, the groundedness badge and answer feedback). Locales other than en, zh and it use en. */
+/**
+ * Phase 5 answer-quality UI strings (citation chips, the sources panel, the groundedness badge and answer feedback).
+ * Contract (owner decision D-06.3-22, 2026-12-04): this block is en, zh and it only; every other app locale uses en.
+ * Do not translate single strings (for example the withdrawn-source texts) into other locales.
+ */
 export interface AnswerQualityStrings {
   citationsHeading: string;
   citedLabel: string;
