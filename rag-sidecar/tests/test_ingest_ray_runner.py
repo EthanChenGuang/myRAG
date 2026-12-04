@@ -716,6 +716,7 @@ def test_no_ray_worker_process_outlives_a_runner_started_with_uv_run(tmp_path):
             capture_output=True,
             text=True,
             timeout=300,
+            check=False,
         )
     finally:
         doubles.close()
