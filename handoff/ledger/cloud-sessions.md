@@ -1665,3 +1665,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 15:27Z Docling 261tQ: owner did GitHub app + secret; Railway build running. Medical compare 2v58y: preview redeploy approved; now asks prod env RAG_CITATIONS=true (owner asked) + prod redeploy -> told it to redeploy from dpl_8KbqSkVS / 036062be only (avoid rollback to 989a134e).
 - 15:26Z OWNER (this session): 「生产也开 RAG_CITATIONS，我去批准」 -> rag-med prod RAG_CITATIONS=true via 2v58y, redeploy from dpl_8KbqSkVS only.
 - 15:29Z spawned explore session_01Jf64a1J2BpWr3fBcnqa9pQ (sonnet, read-only): chunking stats on medical + legal DBs for owner. myrag env: RAG_INGEST_PIPELINE=unified, RAG_PIPELINE=v2 (prod).
+- 15:33Z chunking lookup (1J2Bp) done: medical 1,609 docs / 45,033 legacy chunks, 6 med-* experiment profiles (3 ready, 3 building, ~385k variant rows, not active); legal 218 docs / 9,098 legacy chunks. All 3 sites v2 + unified.
+- 15:33Z OWNER: 「把医疗站切块比较排成下一步」 -> spawned planner session_01Jf64a38N4Uzr82xMbnw2sr (fable, /gsd-plan-phase, branch plan/medical-chunking).
