@@ -17,3 +17,9 @@
 - Iteration 3 input: `<fails_when>` siblings added to every `<automated>` block (6 blocks) to clear the last info item.
 
 ## Iteration 3 (gsd-plan-checker, opus) — 0 blockers, 0 warnings, 1 info (`<fails_when>`), then fixed as above
+
+## Iteration 4 (gsd-plan-checker, opus) — **PASS** (0 blockers, 0 warnings, 0 info) at 7fee7d157
+
+Structure check valid for both plans; threat IDs unique; all earlier fixes hold. Execute `exec/261203-dsp-01` first (from main); plan 02 starts after plan 01 is merged into main.
+
+**Verdict: PASS**
