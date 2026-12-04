@@ -62,7 +62,7 @@ describe('Config UI Query layer card', () => {
     const text = card().replace(/<[^>]+>/g, '');
     expect(manifest.get('RAG_QUERY_HYDE')?.help).toContain('HyDE is off by default and is never used in voice');
     expect(manifest.get('RAG_QUERY_VOICE_TRANSFORMS')?.help).toContain('allowed: condense_history, normalize_dates, translate; voice always uses the native condense');
-    expect(text).toContain('embed widget answers are only read from the cache unless this is on');
+    expect(text).toContain('Embed widget answers are only read from the cache unless this is on');
   });
 
   it('keeps REDIS_URL a password field next to the cache backend', () => {

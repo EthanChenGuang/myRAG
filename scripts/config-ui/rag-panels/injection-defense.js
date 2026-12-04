@@ -5,7 +5,7 @@
 
 const INJECTION_DEFENSE_ENDPOINT = '/api/config/injection-defense';
 const PROMPT_GUARD_LANGUAGE_NOTE =
-  'Prompt Guard: en and it only; on CPU it runs inline only in eval runs and fills a warm cache for chat';
+  'Prompt Guard: en and it only; on CPU it runs inline only in eval runs and fills a warm cache for chat.';
 const INJECTION_RULE_LANGUAGE_ORDER = ['zh', 'en', 'it', 'any'];
 
 /** UI-SPEC 05.2 6.14, 12.5: the pointer from this card to RAG administration, Security events. */
@@ -13,14 +13,20 @@ const INJECTION_DEFENSE_LABELS = {
   en: {
     'pointer.events': 'Detections are listed with their uploaders in RAG administration, Security events.',
     'pointer.action': 'Open security events',
+    'error.load': 'The detector summary could not be loaded. Check that the Config UI server is running, then reload the page.',
+    'error.code': 'Code:',
   },
   zh: {
     'pointer.events': '检测结果及其上传者列在“RAG 管理”的“安全事件”中。',
     'pointer.action': '打开安全事件',
+    'error.load': '无法加载检测器摘要。请确认 Config UI 服务器正在运行，然后重新加载页面。',
+    'error.code': '代码：',
   },
   it: {
     'pointer.events': 'I rilevamenti sono elencati con i relativi autori in Amministrazione RAG, Eventi di sicurezza.',
     'pointer.action': 'Apri eventi di sicurezza',
+    'error.load': 'Impossibile caricare il riepilogo dei rilevatori. Verifica che il server della Config UI sia in esecuzione, poi ricarica la pagina.',
+    'error.code': 'Codice:',
   },
 };
 
@@ -99,14 +105,22 @@ function renderInjectionDefenseSummary(container, summary, doc = globalThis.docu
   container.replaceChildren(heading, list, note);
 }
 
-function renderInjectionDefenseError(container, message, doc = globalThis.document) {
-  const line = injectionDefenseElement(doc, 'p', 'text-sm text-error', `Detector summary unavailable: ${message}`);
+/** One fixed sentence with a next step; a server code is shown only as <code translate="no">, never the server's own message. */
+function renderInjectionDefenseError(container, code, doc = globalThis.document, locale = 'en') {
+  const line = injectionDefenseElement(doc, 'p', 'text-sm text-error min-w-0 break-words', injectionDefenseLabel('error.load', locale));
   line.setAttribute('role', 'status');
+  if (typeof code === 'string' && /^[a-z0-9_]{1,64}$/.test(code)) {
+    line.appendChild(doc.createTextNode(' ' + injectionDefenseLabel('error.code', locale) + ' '));
+    const codeEl = injectionDefenseElement(doc, 'code', 'font-mono text-xs', code);
+    codeEl.setAttribute('translate', 'no');
+    line.appendChild(codeEl);
+  }
   container.replaceChildren(line);
 }
 
 async function loadInjectionDefenseSummary(container, options = {}) {
   const doc = options.doc || globalThis.document;
+  const locale = options.locale || 'en';
   const fetcher = options.fetcher || ((url, init) => globalThis.fetch(url, init));
   try {
     const response = await fetcher(INJECTION_DEFENSE_ENDPOINT, { method: 'GET', credentials: 'same-origin', headers: { Accept: 'application/json' } });
@@ -117,17 +131,16 @@ async function loadInjectionDefenseSummary(container, options = {}) {
       body = null;
     }
     if (!response.ok) {
-      const reason = body && typeof body.error === 'string' ? body.error : `request failed (${response.status})`;
-      renderInjectionDefenseError(container, reason, doc);
+      renderInjectionDefenseError(container, body && typeof body.code === 'string' ? body.code : null, doc, locale);
       return;
     }
     if (!isInjectionDefenseSummary(body)) {
-      renderInjectionDefenseError(container, 'unexpected response', doc);
+      renderInjectionDefenseError(container, null, doc, locale);
       return;
     }
     renderInjectionDefenseSummary(container, body, doc);
   } catch {
-    renderInjectionDefenseError(container, 'the config server could not be reached', doc);
+    renderInjectionDefenseError(container, null, doc, locale);
   }
 }
 
@@ -159,8 +172,8 @@ function renderInjectionDefensePointer(host, doc = globalThis.document, locale =
 function initInjectionDefensePanel() {
   const container = document.getElementById('injection-defense-summary');
   if (!container) return;
-  void loadInjectionDefenseSummary(container);
   const locale = injectionDefenseLocale(typeof navigator !== 'undefined' && navigator ? navigator.language : undefined);
+  void loadInjectionDefenseSummary(container, { locale });
   renderInjectionDefensePointer(document.getElementById('injection-defense-events-pointer'), document, locale);
 }
 

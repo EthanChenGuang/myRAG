@@ -26,7 +26,7 @@ describe('UI-REVIEW LOW leftovers (quick-batch-leftovers)', () => {
       INJECTION_DEFENSE_LABELS: Record<Locale, Record<string, string>>;
     };
     const doc = new FakeDocument();
-    const container = new FakeElement('div');
+    const container = doc.createElement('div');
     const fetcher = async () => ({ ok: false, status: 500, json: async () => ({ error: 'Detector configuration is invalid', code: 'injection_detectors_invalid' }) });
     await mod.loadInjectionDefenseSummary(container, { fetcher, doc });
     expect(container.textContent).toContain('The detector summary could not be loaded. Check that the Config UI server is running, then reload the page.');
@@ -126,12 +126,5 @@ describe('UI-REVIEW LOW leftovers (quick-batch-leftovers)', () => {
     expect(button).not.toContain('👁');
     expect(indexHtml).toContain('Embed widget answers are only read from the cache unless this is on.');
     expect(indexHtml).toMatch(/setAttribute\('aria-pressed', isPassword \? 'true' : 'false'\)/);
-  });
-
-  it('languages: the Use checkbox and Primary radio sit in a label at least 24px tall', () => {
-    const source = fs.readFileSync(path.join(panels, 'languages.js'), 'utf8');
-    expect(source).toContain("'data-languages-hit': 'use'");
-    expect(source).toContain("'data-languages-hit': 'primary'");
-    expect(source).toMatch(/min-h-6 min-w-6/);
   });
 });

@@ -163,6 +163,7 @@ const ANSWER_RULES_LABELS = {
     'data.unavailable': 'Current values could not be read from the config server. The switches still work.',
     'copy.command': 'Copy command',
     'copy.done': 'Command copied.',
+    'copy.manual': 'Copy is not available here. Select the command and copy it by hand.',
     'warn.perSentenceNeedsCitations':
       'A source for every sentence needs inline citations or Claude Citations. Until one is on, this switch has no effect.',
     'warn.claimNeedsGroundedness': 'The sentence check needs groundedness scoring. Until it is on, this switch has no effect.',
@@ -272,6 +273,7 @@ const ANSWER_RULES_LABELS = {
     'data.unavailable': '无法从配置服务器读取当前值。开关仍可使用。',
     'copy.command': '复制命令',
     'copy.done': '命令已复制。',
+    'copy.manual': '此处无法复制。请选中命令后手动复制。',
     'warn.perSentenceNeedsCitations': '“每句话都要有来源”需要开启行内引用或 Claude Citations。开启之前，此开关不起作用。',
     'warn.claimNeedsGroundedness': '逐句检查需要开启可靠性评分。开启之前，此开关不起作用。',
     'warn.judgeNeedsModel': '请填写评审模型。未填写时评审不会运行。',
@@ -382,6 +384,7 @@ const ANSWER_RULES_LABELS = {
     'data.unavailable': 'Impossibile leggere i valori attuali dal server di configurazione. Gli interruttori funzionano comunque.',
     'copy.command': 'Copia comando',
     'copy.done': 'Comando copiato.',
+    'copy.manual': 'Qui non è possibile copiare. Seleziona il comando e copialo a mano.',
     'warn.perSentenceNeedsCitations':
       'Una fonte per ogni frase richiede le citazioni in linea o Claude Citations. Finché non sono attive, questo interruttore non ha effetto.',
     'warn.claimNeedsGroundedness':
@@ -836,14 +839,23 @@ class AnswerRulesPanel {
     const status = this.el('span', { className: 'text-xs text-base-content/70', attrs: { role: 'status', 'aria-live': 'polite' } });
     const commandId = ui.ragUiNextId('rag-answer-rules-command');
     const button = this.el('button', { className: 'btn btn-ghost btn-sm', text: this.t('copy.command'), attrs: { type: 'button', 'aria-describedby': commandId } });
+    let clearTimer = null;
+    const show = (key) => {
+      status.textContent = this.t(key);
+      if (clearTimer) clearTimeout(clearTimer);
+      clearTimer = setTimeout(() => {
+        status.textContent = '';
+      }, 5000);
+    };
     button.addEventListener('click', () => {
       const clipboard = typeof navigator !== 'undefined' && navigator && navigator.clipboard ? navigator.clipboard : null;
-      if (!clipboard || typeof clipboard.writeText !== 'function') return;
+      if (!clipboard || typeof clipboard.writeText !== 'function') {
+        show('copy.manual');
+        return;
+      }
       Promise.resolve(clipboard.writeText(command))
-        .then(() => {
-          status.textContent = this.t('copy.done');
-        })
-        .catch(() => {});
+        .then(() => show('copy.done'))
+        .catch(() => show('copy.manual'));
     });
     return this.el('div', { className: 'flex flex-wrap items-center gap-2 mt-2 min-w-0' }, [
       this.el('p', { className: 'text-sm min-w-0 break-words', id: commandId }, ui.ragUiTemplateNodes(this.doc, this.t(templateKey), { command }, ['command'])),
