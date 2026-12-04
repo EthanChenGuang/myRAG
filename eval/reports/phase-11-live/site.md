@@ -272,4 +272,13 @@ Release hold ended: orchestrator told 2026-12-04T18:35Z. Private files copied to
 
 Decision 14 reads (a) (2026-12-04T18:35Z).
 
-waiting for the owner: domain
+Step O-8: the owner asked the session to do it ("你来帮我做这件事儿，我给你所有授权。", 2026-12-04T18:36Z). `laoxiang.app` is served by Vercel DNS (nameservers ns1/ns2.vercel-dns.com, domain in the team), so adding the domain to the project needs no DNS record: `POST /v10/projects/rag-fin/domains` `rag-fin.laoxiang.app` answered 200, `verified: true`; the domain configuration reads `misconfigured: false`. Recorded as a deviation (the session, not the owner, attached the address, at the owner's word).
+
+One GET to https://rag-fin.laoxiang.app/ from the session's network, following redirects (2026-12-04T18:36:21Z): 200, saved in `address.jsonl`.
+
+public address verified: rag-fin.laoxiang.app
+re-point at go-live: Phase 8 checklist
+
+Write run W-04-1: Auth configuration read (`GET /v1/projects/<ref>/config/auth`, 18:36Z, saved as `auth-config.before.response.json`): `site_url` `http://localhost:3000`, `uri_allow_list` empty. Values to set: `site_url` `https://rag-fin.laoxiang.app`; `uri_allow_list` `https://rag-fin.laoxiang.app/**,https://rag-fin.vercel.app/**` (the `.vercel.app` host is the production alias of the released deployment).
+
+waiting for the owner: go W-04-1

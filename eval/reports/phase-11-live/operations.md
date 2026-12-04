@@ -390,3 +390,11 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T18:34 | GET | Vercel REST: /v13/deployments/<id> | plan 11-04 task 3 step 5: region and aliases | 200 |
 | 2026-12-04T18:34 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 task 3: service role key into the bucket-copy process (answer not saved) | 200 |
 | 2026-12-04T18:34 | POST (write) | finance project storage (service role) | plan 11-04 task 3: copy of PRIV/site and PRIV/preflight to eval-artifacts site/11-04/ | 200 |
+| 2026-12-04T18:36 | POST (write) | Vercel REST: /v10/projects/rag-fin/domains rag-fin.laoxiang.app | plan 11-04 task 4 step 1: attach the address at the owner's word | 200 |
+| 2026-12-04T18:36 | GET | Vercel REST: /v6/domains/rag-fin.laoxiang.app/config | plan 11-04 task 4 step 1: misconfigured false | 200 |
+| 2026-12-04T18:36 | GET | https://rag-fin.laoxiang.app/ (session network) | plan 11-04 task 4 step 1: address probe | 200 |
+| 2026-12-04T18:36 | GET | Supabase Management API: config/auth (finance reference) | plan 11-04 task 4 step 2: W-04-1 read (saved) | 200 |
+
+## Write runs
+
+2026-12-04T18:37 report W-04-1 auth URL configuration: 2 values read, 2 values to set
