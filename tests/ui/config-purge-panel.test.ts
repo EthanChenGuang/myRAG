@@ -409,6 +409,20 @@ describe('UI review 06.3 fixes', () => {
     }
   });
 
+  it('zh and it name the English UI labels inside lang="en" spans; en adds none (06.3-UI-REVIEW LOW, spec 5.1)', async () => {
+    for (const language of ['zh-CN', 'it-IT']) {
+      const env = await mounted(() => ok(listBody([])), { language });
+      const desc = env.root.querySelector('[data-purge-description]')!;
+      const english = desc.querySelectorAll('span').filter((el) => el.getAttribute('lang') === 'en').map((el) => el.textContent);
+      expect([...english].sort(), language).toEqual(['Document Processing', 'Purge']);
+      for (const button of env.root.querySelectorAll('button').filter((b) => b.textContent.includes('Document Processing'))) {
+        expect(button.querySelector('span')!.getAttribute('lang')).toBe('en');
+      }
+    }
+    const en = await mounted(() => ok(listBody([])));
+    expect(en.root.querySelector('[data-purge-description]')!.querySelectorAll('span')).toHaveLength(0);
+  });
+
   it('Reload panel on the error alert is a solid base-100 button', async () => {
     const env = await mounted(() => ({ ok: false, status: 500, body: {} }));
     const reload = byText(env.alertHost, 'button', 'Reload panel')!;

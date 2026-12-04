@@ -310,6 +310,7 @@ describe('purge dialog form', () => {
     expect(injectedElements(env.doc)).toEqual([]);
     expect(dialog.querySelector('h3')!.textContent).toContain(XSS_PAYLOAD);
     expect(dialog.querySelector('h3')!.className).toContain('break-words');
+    expect(dialog.querySelector('h3')!.className, '06.3-UI-REVIEW LOW: title is not muted').toContain('text-base-content');
   });
 
   it('localizes the dialog in it with the Italian quotation marks', () => {
