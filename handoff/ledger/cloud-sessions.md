@@ -1477,3 +1477,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 00:47Z 10-04 ops rows 409df651; archived 3Dj1y.
 - 00:51Z 261203-dsp-01 DONE exec/261203-dsp-01 c3a03e0c (sidecar per-site secrets; 3443 sidecar tests pass; 1 test deviation) -> train 60 after review. Archived 1fLau.
 - 00:52Z SPAWN code-review 261203-dsp-01 session_01Jf64a2jgK2sVwJvewfEuFK review/261203-dsp-01.
+- 00:54Z DEBUG 04.3 G6 DONE fix/review-access-sets-recompute 09975204 (.planning/debug/review-access-sets-recompute.md resolved; migration 0993 append-not-recompute; 445 DB tests pass) -> train 60. Owner desk later: apply 0993 after 0990, re-run 0410. Archived o2XoW.
+- 00:55Z CI: all 6 PRs still queued/in progress (runner capacity). #186 ts-tsx (3/3) cancelled during npm ci (hang, infra) -> rerun-failed-jobs once when run 47235386585 completes.
