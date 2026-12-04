@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 import { marked } from "marked"
 import { memo, useId, useMemo } from "react"
-import ReactMarkdown, { Components } from "react-markdown"
+import ReactMarkdown, { Components, type Options } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { CodeBlock, CodeBlockCode } from "./code-block"
 import { useTextSize } from "@/components/providers/text-size-provider"
@@ -15,6 +15,7 @@ export type MarkdownProps = {
   id?: string
   className?: string
   components?: Partial<Components>
+  rehypePlugins?: Options["rehypePlugins"]
 }
 
 function parseMarkdownIntoBlocks(markdown: string): string[] {
@@ -110,10 +111,12 @@ const MemoizedMarkdownBlock = memo(
     content,
     components = INITIAL_COMPONENTS,
     className,
+    rehypePlugins,
   }: {
     content: string
     components?: Partial<Components>
     className?: string
+    rehypePlugins?: Options["rehypePlugins"]
   }) {
     const { textSize } = useTextSize()
     const { fontFamily } = useFont()
@@ -121,6 +124,7 @@ const MemoizedMarkdownBlock = memo(
     return (
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
+        rehypePlugins={rehypePlugins}
         components={components}
         className={cn(
           className,
@@ -133,7 +137,7 @@ const MemoizedMarkdownBlock = memo(
     )
   },
   function propsAreEqual(prevProps, nextProps) {
-    return prevProps.content === nextProps.content
+    return prevProps.content === nextProps.content && prevProps.rehypePlugins === nextProps.rehypePlugins
   }
 )
 
@@ -144,6 +148,7 @@ function MarkdownComponent({
   id,
   className,
   components = INITIAL_COMPONENTS,
+  rehypePlugins,
 }: MarkdownProps) {
   const generatedId = useId()
   const blockId = id ?? generatedId
@@ -157,6 +162,7 @@ function MarkdownComponent({
           content={block}
           components={components}
           className={className}
+          rehypePlugins={rehypePlugins}
         />
       ))}
     </>

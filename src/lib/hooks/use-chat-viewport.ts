@@ -6,18 +6,24 @@ import { useEffect, type RefObject } from 'react';
 export const KEYBOARD_MIN_INSET_PX = 80;
 
 /**
- * iOS browsers other than Safari (Edge, Firefox) dock a compact address bar above the keyboard and can report a
- * visual viewport that still includes it (owner screenshots, Edge + tall keyboard: the dock landed up to ~75 pt
- * below the bar's top edge, depending on whether iOS had panned the page). No viewport API exposes the bar, so
- * while a text field is focused there the dock keeps this much extra clearance and the toolbar row (send button)
- * stays above the bar in every state; the cost is a gap above the bar in states where nothing was hidden.
+ * iOS browsers other than Safari dock their own bar over the page above the keyboard, and the visual viewport still
+ * includes it (no viewport API exposes the bar). Edge shows a compact URL strip: owner screenshots (2026-12-04, Edge +
+ * Wispr Flow) put the reported viewport bottom 10-31px below the strip's top edge, so Edge gets 40px, which clears
+ * the worst measured case with ~9px to spare instead of the earlier fixed 88px that left a 65-86px gap. Firefox docks
+ * its full-height address bar (~56px), so it keeps more. Safari and Chrome for iOS report the keyboard exactly: 0.
  */
-export const IOS_KEYBOARD_CHROME_PX = 88;
-const IOS_DOCKED_BAR_BROWSER = /\b(EdgiOS|FxiOS)\//;
+export const IOS_EDGE_STRIP_CLEARANCE_PX = 40;
+export const IOS_FIREFOX_BAR_CLEARANCE_PX = 64;
 
 export function keyboardChromeClearance(userAgent: string, editableFocused: boolean): number {
-  return editableFocused && IOS_DOCKED_BAR_BROWSER.test(userAgent) ? IOS_KEYBOARD_CHROME_PX : 0;
+  if (!editableFocused) return 0;
+  if (/\bEdgiOS\//.test(userAgent)) return IOS_EDGE_STRIP_CLEARANCE_PX;
+  if (/\bFxiOS\//.test(userAgent)) return IOS_FIREFOX_BAR_CLEARANCE_PX;
+  return 0;
 }
+
+/** Third-party keyboards and docked browser bars can settle after the last viewport event; re-measure then. */
+const SETTLE_REMEASURE_MS = [150, 450] as const;
 
 function isEditable(el: Element | null): boolean {
   if (!el) return false;
@@ -53,6 +59,7 @@ export function useChatViewport(dockRef: RefObject<HTMLElement | null>, dockKey?
     const root = document.documentElement;
     const vv = window.visualViewport;
     let frame = 0;
+    let settleTimers: number[] = [];
 
     const apply = () => {
       frame = 0;
@@ -67,20 +74,26 @@ export function useChatViewport(dockRef: RefObject<HTMLElement | null>, dockKey?
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(apply);
     };
+    const settle = () => {
+      schedule();
+      settleTimers.forEach((t) => window.clearTimeout(t));
+      settleTimers = SETTLE_REMEASURE_MS.map((ms) => window.setTimeout(schedule, ms));
+    };
 
     apply();
-    vv?.addEventListener('resize', schedule);
+    vv?.addEventListener('resize', settle);
     vv?.addEventListener('scroll', schedule);
-    window.addEventListener('resize', schedule);
-    document.addEventListener('focusin', schedule);
-    document.addEventListener('focusout', schedule);
+    window.addEventListener('resize', settle);
+    document.addEventListener('focusin', settle);
+    document.addEventListener('focusout', settle);
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
-      vv?.removeEventListener('resize', schedule);
+      settleTimers.forEach((t) => window.clearTimeout(t));
+      vv?.removeEventListener('resize', settle);
       vv?.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      document.removeEventListener('focusin', schedule);
-      document.removeEventListener('focusout', schedule);
+      window.removeEventListener('resize', settle);
+      document.removeEventListener('focusin', settle);
+      document.removeEventListener('focusout', settle);
       root.style.removeProperty('--chat-kb-inset');
       root.style.removeProperty('--chat-kb-chrome');
       root.style.removeProperty('--chat-vv-top');

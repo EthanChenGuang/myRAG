@@ -126,6 +126,30 @@ describe('createCitationSession', () => {
     expect(inactive.stripHistory(history)).toBe(history);
   });
 
+  it('puts the localized alias instruction at the start of the final user message, question last', () => {
+    const history = [
+      { role: 'user' as const, content: 'Earlier question' },
+      { role: 'assistant' as const, content: 'Earlier answer.' },
+      { role: 'user' as const, content: 'Domanda finale?' },
+    ];
+    const reminded = activeSession('strict', 'it').remindQuestion(history);
+    expect(reminded.slice(0, 2)).toEqual(history.slice(0, 2));
+    expect(reminded[2].content).toBe(`${citationInstruction('it')}\n\nDomanda finale?`);
+    expect(history[2].content).toBe('Domanda finale?');
+
+    const parts = [{ type: 'image_url', image_url: { url: 'https://example.invalid/a.png' } }, { type: 'text', text: 'Q?' }];
+    const withParts = activeSession().remindQuestion([{ role: 'user' as const, content: parts }]);
+    expect(withParts[0].content).toEqual([parts[0], { type: 'text', text: `${citationInstruction('en')}\n\nQ?` }]);
+
+    const endsWithAssistant = [{ role: 'assistant' as const, content: 'x' }];
+    expect(activeSession().remindQuestion(endsWithAssistant)).toBe(endsWithAssistant);
+    const inactive = createCitationSession({ capabilities: null, ragMode: 'strict', modelId: 'm', language: 'en', config: { citations: true } });
+    expect(inactive.remindQuestion(history)).toBe(history);
+    const off = createCitationSession({ capabilities: { citations: true }, ragMode: 'strict', modelId: 'm', language: 'en', config: { citations: false } });
+    off.attach({ blocks: [block('S1', 'a')] });
+    expect(off.remindQuestion(history)).toBe(history);
+  });
+
   it('rejects blocks whose aliases do not run S1..Sn and stays inactive', () => {
     const session = createCitationSession({ capabilities: { citations: true }, ragMode: 'strict', modelId: 'm', language: 'en', config: { citations: true } });
     session.attach({ blocks: [block('S2', 'x')] });
