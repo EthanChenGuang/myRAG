@@ -234,3 +234,170 @@ def test_twenty_concurrent_requests_are_judged_by_their_own_site_header(monkeypa
         return [response.status_code for response in responses]
 
     assert asyncio.run(run()) == [expected for _, expected in plan]
+
+
+# Task 2: invalid entries, shared-cache guard, labels-only logging, worker unchanged
+
+SHORT = "s" * 31
+MALFORMED = "d" * 48
+REDIS = "redis://placeholder.invalid:6379/0"
+CACHE_PATHS = ("/v1/cache/check", "/v1/cache/store", "/v1/cache/invalidate")
+
+
+def test_a_short_site_secret_makes_ready_invalid_while_valid_sites_keep_working(monkeypatch, make_client):
+    site_env(monkeypatch, ALPHA=ALPHA, GAMMA=SHORT)
+    client = make_client()
+
+    status, body = ready_reason(client)
+    assert status == 503 and body.reason == "sidecar_secret_invalid"
+    assert info(client, ALPHA).status_code == 200
+    assert info(client, SHORT).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "RAG_SIDECAR_SECRET_",
+        "RAG_SIDECAR_SECRET_DEFAULT",
+        "RAG_SIDECAR_SECRET_lower",
+        "RAG_SIDECAR_SECRET_" + "Q" * 33,
+        "RAG_SIDECAR_SECRET__LEADING",
+    ],
+)
+def test_a_malformed_site_variable_is_never_accepted(monkeypatch, make_client, name):
+    site_env(monkeypatch, ALPHA=ALPHA)
+    monkeypatch.setenv(name, MALFORMED)
+    client = make_client()
+
+    assert info(client, MALFORMED).status_code == 401
+    status, body = ready_reason(client)
+    assert status == 503 and body.reason == "sidecar_secret_invalid"
+
+
+def test_duplicate_site_values_are_refused_on_both_sides(monkeypatch, make_client):
+    site_env(monkeypatch, ALPHA=ALPHA, BETA=ALPHA, GAMMA=GAMMA)
+    client = make_client()
+
+    assert info(client, ALPHA).status_code == 401
+    assert info(client, GAMMA).status_code == 200
+    status, body = ready_reason(client)
+    assert status == 503 and body.reason == "sidecar_secret_invalid"
+
+
+def test_only_duplicates_read_as_not_configured(monkeypatch, make_client):
+    site_env(monkeypatch, ALPHA=ALPHA, BETA=ALPHA)
+    client = make_client()
+
+    status, body = ready_reason(client)
+    assert status == 503 and body.reason == "sidecar secret not configured"
+
+
+def test_a_short_default_next_to_a_valid_site_is_invalid(monkeypatch, make_client):
+    monkeypatch.setenv("RAG_SIDECAR_SECRET", SHORT)
+    site_env(monkeypatch, ALPHA=ALPHA)
+    client = make_client()
+
+    status, body = ready_reason(client)
+    assert status == 503 and body.reason == "sidecar_secret_invalid"
+
+
+def test_a_short_default_alone_keeps_todays_reason(monkeypatch, make_client):
+    monkeypatch.setenv("RAG_SIDECAR_SECRET", SHORT)
+    client = make_client()
+
+    status, body = ready_reason(client)
+    assert status == 503 and body.reason == "sidecar secret not configured"
+
+
+def test_an_empty_site_variable_is_unset(monkeypatch, make_client):
+    monkeypatch.setenv("RAG_SIDECAR_SECRET_ALPHA", "")
+    client = make_client()
+
+    status, body = ready_reason(client)
+    assert status == 503 and body.reason == "sidecar secret not configured"
+
+
+class _CacheStandIn:
+    def check(self, request):
+        raise AssertionError("cache must not be reached")
+
+    store = invalidate = check
+
+
+def test_site_secrets_with_redis_refuse_the_shared_cache(monkeypatch, make_client):
+    site_env(monkeypatch, ALPHA=ALPHA)
+    monkeypatch.setenv("REDIS_URL", REDIS)
+    client = make_client(cache_service=_CacheStandIn())
+
+    status, body = ready_reason(client)
+    assert status == 503 and body.reason == "shared_cache_not_isolated"
+    for path in CACHE_PATHS:
+        response = client.post(path, json={}, headers={HEADER: ALPHA})
+        assert response.status_code == 503, path
+        assert SidecarError.model_validate(response.json()).error == "shared_cache_not_isolated"
+
+
+def test_single_secret_with_redis_keeps_todays_cache_behaviour(monkeypatch, make_client):
+    monkeypatch.setenv("RAG_SIDECAR_SECRET", DEFAULT)
+    monkeypatch.setenv("REDIS_URL", REDIS)
+    client = make_client()
+
+    status, _ = ready_reason(client)
+    assert status == 200
+    for path in CACHE_PATHS:
+        response = client.post(path, json={}, headers={HEADER: DEFAULT})
+        assert "shared_cache_not_isolated" not in response.text, path
+
+
+def _auth_records(caplog):
+    return [record for record in caplog.records if record.name == "rag_sidecar.auth"]
+
+
+def test_the_startup_line_names_labels_and_codes_only(monkeypatch, caplog):
+    site_env(monkeypatch, ALPHA=ALPHA, BETA=BETA, GAMMA=SHORT)
+    with caplog.at_level("INFO", logger="rag_sidecar.auth"):
+        create_app(load_settings(), converter=StubConverter())
+
+    records = _auth_records(caplog)
+    assert len(records) == 1
+    record = records[0]
+    message = record.getMessage()
+    assert record.levelname == "WARNING"
+    for expected in ("alpha", "beta", "RAG_SIDECAR_SECRET_GAMMA", "too_short"):
+        assert expected in message
+    for value in (ALPHA, BETA, SHORT):
+        assert value not in message
+    assert "31" not in message and "48" not in message
+
+
+def test_the_startup_line_is_info_when_nothing_is_wrong(monkeypatch, caplog):
+    site_env(monkeypatch, ALPHA=ALPHA, BETA=BETA)
+    with caplog.at_level("INFO", logger="rag_sidecar.auth"):
+        create_app(load_settings(), converter=StubConverter())
+
+    records = _auth_records(caplog)
+    assert len(records) == 1
+    assert records[0].levelname == "INFO"
+    assert "alpha" in records[0].getMessage() and "beta" in records[0].getMessage()
+    assert ALPHA not in records[0].getMessage()
+
+
+def test_single_secret_mode_logs_nothing(monkeypatch, caplog):
+    monkeypatch.setenv("RAG_SIDECAR_SECRET", DEFAULT)
+    with caplog.at_level("DEBUG", logger="rag_sidecar.auth"):
+        create_app(load_settings(), converter=StubConverter())
+
+    assert _auth_records(caplog) == []
+
+
+def test_site_secrets_never_satisfy_the_worker(monkeypatch, make_client):
+    site_env(monkeypatch, ALPHA=ALPHA)
+    monkeypatch.setenv("RAG_INGEST_WORKER", "on")
+    monkeypatch.setenv("NEXT_PUBLIC_SUPABASE_URL", "https://placeholder.invalid")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "placeholder-service-role")
+    monkeypatch.setenv("RAG_APP_INTERNAL_URL", "https://app.placeholder.invalid")
+
+    assert load_settings().worker_env_ready() is False
+    client = make_client()
+    status, body = ready_reason(client)
+    assert status == 503 and body.reason == "worker_env_missing"
