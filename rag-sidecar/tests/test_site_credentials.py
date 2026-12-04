@@ -214,10 +214,11 @@ def test_every_credential_is_compared_with_no_early_exit(monkeypatch, make_clien
 
 
 def test_a_value_shared_by_two_sites_is_never_accepted(monkeypatch, make_client):
-    site_env(monkeypatch, ALPHA=ALPHA, BETA=ALPHA)
+    site_env(monkeypatch, ALPHA=ALPHA, BETA=ALPHA, GAMMA=GAMMA)
     client = make_client()
 
     assert info(client, ALPHA).status_code == 401
+    assert info(client, GAMMA).status_code == 200
 
 
 def test_twenty_concurrent_requests_are_judged_by_their_own_site_header(monkeypatch):

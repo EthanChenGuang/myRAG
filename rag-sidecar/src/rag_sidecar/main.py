@@ -12,7 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import ValidationError
 
-from rag_sidecar.auth import SharedSecretMiddleware
+from rag_sidecar.auth import CREDENTIAL_SCOPE_KEY, SharedSecretMiddleware
 from rag_sidecar.cache.router import build_cache_router
 from rag_sidecar.cache.service import CacheService
 from rag_sidecar.contracts import (
@@ -64,6 +64,12 @@ def _error(status: int, message: str, headers: dict[str, str] | None = None) -> 
     return JSONResponse(
         status_code=status, content=SidecarError(error=message).model_dump(mode="json"), headers=headers
     )
+
+
+def _caller_owner(request: Request) -> bytes | None:
+    credential = request.scope.get(CREDENTIAL_SCOPE_KEY)
+    digest = getattr(credential, "digest", None)
+    return digest if isinstance(digest, bytes) and digest else None
 
 
 def _looks_like_pdf(path: Path) -> bool:
@@ -190,7 +196,7 @@ def create_app(
 
     @app.get("/ready", response_model=SidecarReady)
     def ready(request: Request) -> SidecarReady | JSONResponse:
-        if not resolved.secret_configured:
+        if not resolved.credentials_configured:
             not_ready = SidecarReady(status="not_ready", reason="sidecar secret not configured")
             return JSONResponse(status_code=503, content=not_ready.model_dump(mode="json"))
         if resolved.ingest_worker and not resolved.worker_env_ready():
@@ -225,8 +231,11 @@ def create_app(
         declared = request.headers.get("content-length", "")
         if declared.isdigit() and int(declared) > resolved.max_upload_bytes + BODY_ALLOWANCE_BYTES:
             return _error(413, "upload_too_large")
+        owner = _caller_owner(request)
+        if owner is None:
+            return _error(401, "unauthorized")
         try:
-            slot = runner.reserve()
+            slot = runner.reserve(owner=owner)
         except QueueFull as full:
             return _error(429, "parse_queue_full", {"Retry-After": str(full.retry_after)})
         started = False
@@ -256,27 +265,30 @@ def create_app(
                 runner.release(slot)
 
     @v1.get("/parse/jobs/{job_id}")
-    def get_parse_job(job_id: str) -> Response:
+    def get_parse_job(job_id: str, request: Request) -> Response:
         if runner is None:
             return _error(503, "docling_unavailable")
-        state = runner.state(job_id)
+        owner = _caller_owner(request)
+        state = runner.state(job_id, owner=owner) if owner is not None else None
         if state is None:
             return _error(404, "job_not_found")
         return JSONResponse(content=state.model_dump(mode="json"))
 
     @v1.delete("/parse/jobs/{job_id}")
-    def delete_parse_job(job_id: str) -> Response:
+    def delete_parse_job(job_id: str, request: Request) -> Response:
         if runner is None:
             return _error(503, "docling_unavailable")
-        if not runner.delete(job_id):
+        owner = _caller_owner(request)
+        if owner is None or not runner.delete(job_id, owner=owner):
             return _error(404, "job_not_found")
         return Response(status_code=204)
 
     @v1.get("/parse/jobs/{job_id}/artifacts/{name}")
-    def get_parse_artifact(job_id: str, name: str) -> Response:
+    def get_parse_artifact(job_id: str, name: str, request: Request) -> Response:
         if runner is None:
             return _error(503, "docling_unavailable")
-        path = runner.artifact(job_id, name)
+        owner = _caller_owner(request)
+        path = runner.artifact(job_id, name, owner=owner) if owner is not None else None
         if path is None:
             return _error(404, "artifact_not_found")
         media_type = _ARTIFACT_MEDIA_TYPES.get(path.suffix.lower(), "application/octet-stream")

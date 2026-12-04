@@ -4,10 +4,11 @@ import hmac
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from rag_sidecar.contracts import SidecarError
-from rag_sidecar.settings import SidecarSettings
+from rag_sidecar.settings import Credential, SidecarSettings
 
 PROBE_PATHS = frozenset({"/health", "/ready"})
 SECRET_HEADER = b"x-sidecar-secret"
+CREDENTIAL_SCOPE_KEY = "rag_sidecar.credential"
 
 
 def _digest(value: bytes) -> bytes:
@@ -17,12 +18,8 @@ def _digest(value: bytes) -> bytes:
 class SharedSecretMiddleware:
     def __init__(self, app: ASGIApp, settings: SidecarSettings) -> None:
         self.app = app
-        self._configured = settings.secret_configured
-        self._expected = (
-            _digest(settings.secret.get_secret_value().encode("utf-8"))
-            if self._configured and settings.secret is not None
-            else b""
-        )
+        self._credentials: tuple[Credential, ...] = settings.credentials()
+        self._configured = len(self._credentials) > 0
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         scope_type = scope["type"]
@@ -41,11 +38,20 @@ class SharedSecretMiddleware:
             return
 
         provided = self._header_value(scope)
-        if provided is None or not hmac.compare_digest(_digest(provided), self._expected):
+        matched = self._match(_digest(provided if provided is not None else b""))
+        if provided is None or matched is None:
             await self._respond(send, 401, "unauthorized")
             return
 
+        scope[CREDENTIAL_SCOPE_KEY] = matched
         await self.app(scope, receive, send)
+
+    def _match(self, presented: bytes) -> Credential | None:
+        matched: Credential | None = None
+        for credential in self._credentials:
+            if hmac.compare_digest(presented, credential.digest):
+                matched = credential
+        return matched
 
     @staticmethod
     def _header_value(scope: Scope) -> bytes | None:
