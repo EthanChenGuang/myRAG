@@ -82,9 +82,11 @@ export function signWebhookBody(secret: string, timestamp: string, body: string)
   return `sha256=${createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex')}`;
 }
 
-function needsAttempt(entry: ChannelDelivery | undefined): boolean {
+/** A channel recorded disabled is tried again once it is configured (a webhook URL set after the alert was raised). */
+function needsAttempt(entry: ChannelDelivery | undefined, configuredNow = false): boolean {
   if (!entry) return true;
   if (entry.state === 'pending') return true;
+  if (entry.state === 'disabled') return configuredNow;
   return entry.state === 'failed' && entry.attempts < MAX_DELIVERY_ATTEMPTS;
 }
 
@@ -128,8 +130,8 @@ async function sendLangfuse(alert: MonitorAlert, langfuse: LangfuseConfig, deps:
 }
 
 /**
- * D-26: delivers each alert to the banner (stored), the admin webhook and Langfuse. A channel that is delivered or disabled,
- * or that failed MAX_DELIVERY_ATTEMPTS times, is not tried again; a pending, failed or never-tried channel is. The webhook
+ * D-26: delivers each alert to the banner (stored), the admin webhook and Langfuse. A channel that is delivered, a disabled
+ * channel that is still not configured, or one that failed MAX_DELIVERY_ATTEMPTS times, is not tried again; a pending, failed or never-tried channel is. The webhook
  * runs only with a secret of at least 32 characters (never unsigned) and for an https URL that passes the outbound guard on every delivery, with redirects refused; Langfuse only when
  * it is usable and the alert has sample traces. Never throws. Logs carry the alert id, channel and state only.
  */
@@ -149,7 +151,7 @@ export async function deliverAlerts(alerts: readonly MonitorAlert[], deps: Deliv
     const attempted: DeliveryChannel[] = [];
     for (const channel of DELIVERY_CHANNELS) {
       const previous = delivered[channel];
-      if (!needsAttempt(previous)) continue;
+      if (!needsAttempt(previous, channel === 'webhook' && Boolean(settings.webhookUrl) && secret !== null)) continue;
       const attempts = previous?.attempts ?? 0;
       let next: ChannelDelivery;
       if (channel === 'webhook') {
@@ -234,7 +236,7 @@ function emptyCounts(): ChannelCounts {
 }
 
 /** Non-resolved alerts with a channel still to try, oldest day first, read page by page. */
-async function alertsToDeliver(admin: SupabaseClient): Promise<MonitorAlert[]> {
+async function alertsToDeliver(admin: SupabaseClient, settings: MonitorSettings): Promise<MonitorAlert[]> {
   const out: MonitorAlert[] = [];
   for (let offset = 0; offset < MAX_ROWS_SCANNED; offset += PAGE) {
     const { data, error } = await admin
@@ -252,7 +254,7 @@ async function alertsToDeliver(admin: SupabaseClient): Promise<MonitorAlert[]> {
         console.warn('[Monitor] stored alert failed the contract; not delivered', { alertId: typeof row.id === 'string' ? row.id : null });
         continue;
       }
-      if (DELIVERY_CHANNELS.some((channel) => needsAttempt(alert.delivered?.[channel]))) out.push(alert);
+      if (DELIVERY_CHANNELS.some((channel) => needsAttempt(alert.delivered?.[channel], channel === 'webhook' && Boolean(settings.webhookUrl)))) out.push(alert);
     }
     if (rows.length < PAGE) break;
   }
@@ -264,8 +266,9 @@ async function alertsToDeliver(admin: SupabaseClient): Promise<MonitorAlert[]> {
  * alert's delivered map back. A failed write is counted and the next run retries the delivery.
  */
 export async function deliverStoredAlerts(admin: SupabaseClient, deps: DeliverDeps = {}): Promise<StoredDeliverySummary> {
-  const alerts = await alertsToDeliver(admin);
-  const reports = await deliverAlerts(alerts, deps);
+  const settings = deps.settings ?? monitorSettings();
+  const alerts = await alertsToDeliver(admin, settings);
+  const reports = await deliverAlerts(alerts, { ...deps, settings });
   const summary: StoredDeliverySummary = {
     alerts: reports.length,
     attempted: 0,

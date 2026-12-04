@@ -1,5 +1,5 @@
 import { constants as fsConstants } from 'node:fs';
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { canonicalJson } from '@/lib/rag-eval/trace';
 import { TenantRulesFileSchema, type BoilerplateRule, type SectionRuleSet, type TenantRulesFile } from '@/lib/rag-eval/contracts.generated';
@@ -325,6 +325,28 @@ function inside(directory: string, target: string): boolean {
   return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 }
 
+/** The real path of target: its deepest existing ancestor resolved through symlinks, with the missing tail appended. */
+async function realTarget(target: string): Promise<string> {
+  let existing = path.resolve(target);
+  const tail: string[] = [];
+  for (;;) {
+    try {
+      return path.join(await realpath(existing), ...tail);
+    } catch {
+      const parent = path.dirname(existing);
+      if (parent === existing) return path.resolve(target);
+      tail.unshift(path.basename(existing));
+      existing = parent;
+    }
+  }
+}
+
+/** 03.3 F-3: compares both the given and the symlink-resolved paths, so a link cannot carry the output into the working tree. */
+async function insideReal(directory: string, target: string): Promise<boolean> {
+  if (inside(directory, target)) return true;
+  return inside(await realTarget(directory), await realTarget(target));
+}
+
 async function exists(target: string): Promise<boolean> {
   try {
     await stat(target);
@@ -342,7 +364,7 @@ const byName = <T extends { name: string }>(a: T, b: T) => (a.name < b.name ? -1
  */
 export async function runRulesExport(input: RulesExportInput, deps: RulesRunDeps): Promise<RulesExportOutcome> {
   const { io, signal } = deps;
-  if (inside(input.cwd, input.out)) {
+  if (await insideReal(input.cwd, input.out)) {
     io.err(`${LOG} refused: --out must be outside the working directory`);
     return { exitCode: 64, ruleSets: 0, boilerplateRules: 0 };
   }

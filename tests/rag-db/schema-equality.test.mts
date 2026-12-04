@@ -171,6 +171,15 @@ function differences(left: CatalogDump, right: CatalogDump): string[] {
   return out;
 }
 
+/** Migrations that only repeat grant entries 0410 already applies; leaving one out changes nothing once 0410 has run. */
+const GRANT_MIRROR_MIGRATIONS = new Set(['supabase/migrations/1024_base_invoker_function_grants.sql']);
+
+function allButLastSchemaMigration(mode: DeploymentMode): string[] {
+  const files = migrationFiles(mode);
+  const last = files.map((file, index) => ({ file, index })).filter(({ file }) => !GRANT_MIRROR_MIGRATIONS.has(file)).at(-1)?.index ?? files.length;
+  return files.filter((_, index) => index !== last);
+}
+
 async function build(
   mode: DeploymentMode,
   options: { setupSqlPath?: string; apply: 'none' | 'unfolded' | 'all' | 'twice' | 'all-but-last' },
@@ -190,7 +199,7 @@ async function build(
     if (options.apply === 'none') {
       // folded setup file alone
     } else if (options.apply === 'unfolded') await applyMigrationFiles(fixture.db, unfoldedMigrationFiles(mode));
-    else if (options.apply === 'all-but-last') await applyMigrationFiles(fixture.db, migrationFiles(mode).slice(0, -1));
+    else if (options.apply === 'all-but-last') await applyMigrationFiles(fixture.db, allButLastSchemaMigration(mode));
     else await applyMigrations(fixture.db, mode);
     if (options.apply === 'twice') await applyMigrations(fixture.db, mode);
     return { fixture, dump: await catalogDump(fixture.db) };

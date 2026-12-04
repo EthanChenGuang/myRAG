@@ -78,7 +78,10 @@ async function embedWithProfile(
  * mismatch fails every request without a provider call. An unreadable registry throws ProfileUnavailableError; it never falls back
  * to the legacy profile.
  */
-/** Eval-only: embed with an explicit profile, bypassing the active pointer and startup mismatch gate. */
+/**
+ * Embeds with an explicit profile, bypassing the active pointer and the startup mismatch gate; the dimensions and the echoed model are
+ * still checked. Used by eval and by the production binding legs (03.1.1 naming finding: not eval-only).
+ */
 export async function embedQueryForEvalProfile(text: string, signal: AbortSignal, profile: EmbeddingProfile): Promise<QueryEmbedding> {
   return embedWithProfile(text, signal, profile, getRagDeps());
 }

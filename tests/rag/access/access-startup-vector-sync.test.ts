@@ -151,3 +151,27 @@ describe('access startup: vector sync access readiness', () => {
     expect(verdict.objects).toEqual(['documents']);
   });
 });
+
+describe('external backend build failure', () => {
+  test('a backend that fails to build gets its own reason code, not startup_failed, and retrieval stays blocked', async () => {
+    const result = await verifyAccessGroupsStartup({
+      ...deps(READY, EXTERNAL),
+      backendCapabilities: () => {
+        throw new Error('qdrant url missing');
+      },
+    });
+    expect(result.status).toBe('not_ready');
+    expect(result.reasons).toContain('backend_build_failed');
+    expect(result.reasons).not.toContain('startup_failed');
+    expect(logged()).not.toContain('qdrant url missing');
+  });
+
+  test('a rejected capabilities promise is reported the same way', async () => {
+    const result = await verifyAccessGroupsStartup({
+      ...deps(READY, EXTERNAL),
+      backendCapabilities: () => Promise.reject(new Error('weaviate host missing')),
+    });
+    expect(result.status).toBe('not_ready');
+    expect(result.reasons).toEqual(['backend_build_failed']);
+  });
+});
