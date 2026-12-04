@@ -313,4 +313,21 @@ earlier attempt (2026-12-04T18:47): owner started OS-04-2: 2026-12-04T18:47
 Owner's words (2026-12-04T18:47Z, typed in this session, after the passed preflight): "你来帮我做冒烟测试" ("you do the smoke test for me"). The session asks the four questions and checks the admin pages as the operator account; this deviates from rule V-13 (no session sends a chat request) by the owner's explicit choice, as on Legal (10-04). The owner's acceptance word `smoke done` is asked after the results are shown.
 The session's smoke command was interrupted by the owner while it ran (the owner said to stop and wait); it ran in part (its private log holds 6 lines, not yet read). No smoke result is recorded.
 
-waiting for the owner: OS-04-2 (the smoke)
+Owner's words again (2026-12-04T20:39Z, typed in this session): "你来帮我做冒烟测试". The first run's 6 lines (operator sign-in and admin checks, no chat request) are kept as `smoke.earlier.jsonl`.
+
+owner started OS-04-2: 2026-12-04T20:39
+
+Smoke, made by the session as the operator account at the owner's request (deviation from V-13 by owner choice, as on Legal 10-04). The operator got a new password through the Auth admin API (held in memory only, never written), a password grant from the shell, and the session cookie on requests to the site. The headless browser could not load the site through this container's proxy (navigation timeout), so the four questions went to `POST https://rag-fin.laoxiang.app/api/chat` directly, the request the chat page sends, with organisation L as context, web search off, a ghost chat id (not persisted). Log `smoke.jsonl` (question text not kept).
+
+- Admin (20:39Z): `POST /api/admin/login` 200; `GET /api/admin/check` 200 `isAdmin: true`; `GET /api/admin/status` 200 `isAdmin: true`; `GET /api/organizations` 200 lists Eval reference, Finance index, Isolation check.
+- owner confirmed admin pages [owner 2026-12-04T20:39Z, words "你来帮我做冒烟测试": delegated to the session; confirmed by the session with the operator account through the admin and organisation routes the admin tab and the workspace switcher call]
+
+smoke answer (zh): strict refusal in Chinese ("暂无相关信息 … 我在知识库中没有找到这项信息。网络搜索已关闭 …"), not the shipped English text [session, at the owner's request, 20:41Z]
+smoke answer (en): information not available (shipped English text) [session, at the owner's request, 20:41Z]
+smoke answer (it): strict refusal in Italian ("Informazione non disponibile … Non ho trovato questa informazione nella base di conoscenza. La ricerca web è disattivata …"), not the shipped English text [session, at the owner's request, 20:41Z]
+smoke answer (out of domain): information not available (shipped English text) [session, at the owner's request, 20:41Z]
+
+All four answers are the strict "information not available" refusal; none is the outage message or an answer from general knowledge. The plan (A-08) expected the English text for every question language while `RAG_REGISTRY_TEXTS` is unset; the deployed commit answers Chinese and Italian questions with a localized refusal (Legal's Italian smoke on 2026-12-04 showed the same Italian text). By the plan's rule any other text is written as reported and fails.
+
+GS-10: FAIL
+plan 11-04 stopped: GS-10 FAIL
