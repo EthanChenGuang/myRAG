@@ -50,7 +50,7 @@ describe('withdrawn sources in the browser cache (D-06.3-06)', () => {
 
   test('citation entries carry the cited document id even without the availability map', () => {
     const entries = provider.citationSourcesFor(
-      { citations: [{ n: 1, alias: 'S1', chunkIds: ['c1'], documentId: 'doc-a', documentName: 'Doc A', documentVersion: 1, page: null, quote: 'q', quoteHash: HASH, sectionPath: null, strategy: 'chunk-alias' }] },
+      { answerId: '7d4a2c8e-1f3b-4c5d-9e6f-0a1b2c3d4e5f', citationStrategy: 'chunk-alias', citations: [{ n: 1, alias: 'S1', chunkIds: ['c1'], documentId: 'doc-a', documentName: 'Doc A', documentVersion: 1, page: null, quote: 'The neutral sample sentence describes a widget.', quoteHash: HASH, sectionPath: null, strategy: 'chunk-alias' }] },
       undefined,
     );
     expect(entries[0].citation?.documentId).toBe('doc-a');
