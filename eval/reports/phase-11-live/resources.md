@@ -139,3 +139,13 @@ Task 2 opened no benchmark file before the rows and the suitability lines above 
 - benchmark text kept: none
 - list pushed to `ops/orchestrator-briefs` under `eval-finance/`: public_ids.py sha256 edee2c038aa1558eee7e1da3b74d3e04c2c57e345c0883b692c2511b43cbd352, public-ids.json sha256 97c78c04bdb8f2531b722f34373356a4292baa67ea2209e32d931321bb376d18
 public identifier lists recorded
+
+## Chinese issuer pages (rule G5-8)
+
+At the start of task 3 `eval/reports/phase-11-live/README.md` did not exist on this branch (`decisions 9=a` and `9=b|c` both fail on a missing file), so no answer to decision 9 could be read by value; the owner's answer (c) relayed in 11-CONTEXT A-17 is written to the README by plan 11-01, and plan 11-02 task 1 reads the issuer pages by the same rule. No issuer page and no report was opened.
+
+Chinese issuer pages: not read (decision 9 not answered when plan 11-08 ran)
+
+paid calls: none
+project calls: none
+registers recorded
