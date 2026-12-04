@@ -1716,3 +1716,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 20:00Z CORRECTION: D-22 relay to 4s7qp was blocked by the permission classifier; not sent. Owner to tell 4s7qp directly (trim sources, refetch, continue task 4).
 - 20:11Z PLAN 08.1 owner answers recorded plan/medical-chunking 0f0352fa -> train 71. 38N4 archived.
 - 20:24Z TRAIN 70 MERGED PR #199 -> main 842ea7b8 (32/32 green). Contains 1026 (medical lexical latency), 11-08, 10-10(+10-04), quick-med-feature-compare, 11-01. Owner desk: handoff/train70-live.sql (medical index + 1026). aUxy7 to archive.
+- 20:43Z 11-04 STOPPED GS-10 FAIL (exec/11-04 eefea455, CHECKPOINT). zh/it smoke got the localized strict refusal; plan A-08 expected English. Decision 16 (owner, in 11-04 session): (a) revise gate to accept localized refusal, recommended; (b) end phase.
