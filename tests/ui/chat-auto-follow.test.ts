@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AUTO_FOLLOW_INTERVAL_MS,
   attachChatAutoFollow,
+  finishAutoFollow,
   type ChatAutoFollowState,
   type ChatScrollContainer,
 } from '@/lib/hooks/use-chat-auto-follow';
@@ -85,7 +86,9 @@ describe('chat auto-follow while a response is in flight (Thinking and streaming
     el.dispatchEvent(new Event('touchstart'));
     el.drag(200);
     el.dispatchEvent(new Event('touchend'));
+    el.dispatchEvent(new Event('touchstart'));
     el.drag(-200);
+    el.dispatchEvent(new Event('touchend'));
     el.scrollHeight += 300;
     vi.advanceTimersByTime(AUTO_FOLLOW_INTERVAL_MS + 1);
     expect(el.scrollTop).toBe(el.bottom);
@@ -112,5 +115,26 @@ describe('chat auto-follow while a response is in flight (Thinking and streaming
     el.scrollHeight += 300;
     vi.advanceTimersByTime(AUTO_FOLLOW_INTERVAL_MS * 3);
     expect(el.programmaticScrolls).toBe(0);
+  });
+
+  it('reads the state lazily, so a new chat that swaps the state object is followed again', () => {
+    const ref = { current: state };
+    detach = attachChatAutoFollow(el, () => ref.current, { active: true });
+    el.dispatchEvent(new Event('touchstart'));
+    el.drag(300);
+    el.dispatchEvent(new Event('touchend'));
+    ref.current = freshState();
+    el.scrollHeight += 100;
+    vi.advanceTimersByTime(AUTO_FOLLOW_INTERVAL_MS + 1);
+    expect(el.scrollTop).toBe(el.bottom);
+  });
+});
+
+describe('end of a response', () => {
+  it('resets following and reports whether the user was still following', () => {
+    const broke: ChatAutoFollowState = { shouldAutoScroll: false, userBrokeFromAutoScroll: true };
+    expect(finishAutoFollow(broke)).toBe(false);
+    expect(broke).toEqual({ shouldAutoScroll: true, userBrokeFromAutoScroll: false });
+    expect(finishAutoFollow(freshState())).toBe(true);
   });
 });

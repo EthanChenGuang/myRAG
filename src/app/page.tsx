@@ -46,7 +46,7 @@ import { useReasoningStore } from '@/lib/stores/reasoning-store';
 import { useGhostModeStore } from '@/lib/ghost-mode-store';
 import { GhostModeIndicator } from '@/components/ui/ghost-mode-indicator';
 import { useChatViewport } from '@/lib/hooks/use-chat-viewport';
-import { useChatAutoFollow } from '@/lib/hooks/use-chat-auto-follow';
+import { finishAutoFollow, useChatAutoFollow } from '@/lib/hooks/use-chat-auto-follow';
 import { useToast } from '@/components/ui/use-toast';
 
 
@@ -2729,9 +2729,8 @@ export default function Home() {
   // RESET LOGIC: When AI response ends, reset flags for next response
   useEffect(() => {
     if (!isStreaming && !isChatLoading) {
-      console.log('✅ AI response ended - resetting autoscroll for next response');
-      scrollState.current.userBrokeFromAutoScroll = false;
-      scrollState.current.shouldAutoScroll = true;
+      // A user who scrolled away during the response keeps their place; only a following list gets the final scroll.
+      const wasFollowing = finishAutoFollow(scrollState.current);
 
       // CRITICAL FIX: Do a final scroll after AI response ends to ensure action buttons are visible
       // This is especially important for Chrome iOS where the scroll can stop before buttons render
@@ -2762,10 +2761,12 @@ export default function Home() {
 
       // Wait for DOM to update with action buttons, then scroll
       // Use multiple delays to handle different rendering speeds
-      requestAnimationFrame(() => {
-        setTimeout(doFinalScroll, 100); // First attempt after 100ms
-        setTimeout(doFinalScroll, 300); // Second attempt after 300ms for slower renders
-      });
+      if (wasFollowing) {
+        requestAnimationFrame(() => {
+          setTimeout(doFinalScroll, 100); // First attempt after 100ms
+          setTimeout(doFinalScroll, 300); // Second attempt after 300ms for slower renders
+        });
+      }
 
       // Update scroll indicator
       setShowScrollIndicator(!isAtBottom());
