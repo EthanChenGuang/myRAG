@@ -111,4 +111,25 @@ describe('ChatMessage citation chips', () => {
     expect(html).not.toContain('#cite-S7');
     expect(html).toContain('Claim');
   });
+
+  test('adjacent chips stay in one no-wrap group, glued to the sentence and its period', () => {
+    const html = renderToStaticMarkup(
+      createElement(ChatMessage as never, {
+        message: {
+          id: 'm-3',
+          role: 'assistant',
+          parts: [],
+          content: [{ type: 'text', text: 'Binding is 70-76% [S1][S2][S3]. Half-life is 3 h [S1].' }],
+          metadata: { citationStrategy: 'chunk-alias', citations: [citation(1, 'S1'), citation(2, 'S2'), citation(3, 'S3')] },
+        },
+      }) as never,
+    );
+    const groups = html.match(/<span class="whitespace-nowrap">(?:<sup[^>]*><button[^>]*>\d+<\/button><\/sup>)+<\/span>/g) ?? [];
+    expect(groups).toHaveLength(2);
+    expect(groups[0]?.match(/data-citation-chip=/g)).toHaveLength(3);
+    expect(html).toMatch(/70-76%<span class="whitespace-nowrap">/);
+    expect(html).toMatch(/<\/span>\. Half-life/);
+    expect(html).not.toMatch(/<button[^>]*class="[^"]*min-h-(?!0)/);
+    expect(html).toMatch(/data-citation-chip="1"[^>]*class="[^"]*\bmin-h-0\b/);
+  });
 });

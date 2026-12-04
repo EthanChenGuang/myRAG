@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + exec/06.2-gap); 865/934 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-01T21:59:01.111Z"
-state_head: 60fbc76d1900e24e8dd24fbfc4909e6509c99714
+last_updated: "2026-12-03T22:09:56.447Z"
+state_head: cdc3f2323d5de8e23d064d4dcee064bb0f7d6f5e
 progress:
   total_phases: 27
   completed_phases: 14
@@ -249,6 +249,7 @@ None yet.
 | 261201-kq7 | Pin the eval clock so date-relative items reproduce the committed baselines (2026-11-28) | 2026-12-01 | 1144bcfc | [261201-kq7-eval-pin-clock](./quick/261201-kq7-eval-pin-clock/) |
 | 261201-uid | finetune mine --pairs-only (08.1-15 P28 section 2) | 2026-12-01 | 60fbc76d | [261201-uid-finetune-mine-pairs-only](./quick/261201-uid-finetune-mine-pairs-only/) |
 | 261202-0mz | rag:backfill: retry transient rag_batch_progress reads; keep the Ray runner alive on a monitoring failure | 2026-12-02 | fa123420 | [261202-0mz-backfill-cli-retry-transient-rag-batch-p](./quick/261202-0mz-backfill-cli-retry-transient-rag-batch-p/) |
+| 261203-uk9 | Citation chips inline on touch devices (global coarse-pointer button min-height) | 2026-12-03 | cdc3f232 | [261203-uk9-citation-chip-layout](./quick/261203-uk9-citation-chip-layout/) |
 
 ### Roadmap Evolution
 

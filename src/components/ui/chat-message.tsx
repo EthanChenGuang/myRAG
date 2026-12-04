@@ -70,7 +70,7 @@ import { useModel } from '@/components/providers/model-provider'
 import { ImageModal } from './image-modal'
 import { SourceImagesGrid } from './source-images-grid'
 import type { SourceImageData } from '@/types/chat'
-import { CitationChip } from './citation-chip'
+import { CitationChip, groupCitationChips } from './citation-chip'
 import { citationSourcesFor, documentSourceFields } from '@/components/providers/sources-provider'
 import { withdrawnCitationNumbers } from '@/lib/citations/display'
 import { citeAliasFromHref, isCitationAware, renderCitationMarkers, type CitationMarkerTarget, type CitationRenderPhase } from '@/lib/chat/citation-markers'
@@ -4090,7 +4090,7 @@ ChatMessage = function ({
       <ol className="list-decimal space-y-2 mb-6 last:mb-0 pl-6">{children}</ol>
     ),
     li: ({ children }) => (
-      <li className="ml-2 text-gray-700 dark:text-gray-300">{children}</li>
+      <li className="ml-2 text-gray-700 dark:text-gray-300">{markerCitations ? groupCitationChips(children) : children}</li>
     ),
     strong: ({ children }) => {
       const label = partLabelOf(soleText(children));
@@ -4110,7 +4110,7 @@ ChatMessage = function ({
       );
     },
     p: ({ children }) => (
-      <p className="break-words text-gray-700 dark:text-gray-300 mb-4 last:mb-0">{children}</p>
+      <p className="break-words text-gray-700 dark:text-gray-300 mb-4 last:mb-0">{markerCitations ? groupCitationChips(children) : children}</p>
     ),
     a: ({ href, children }) => {
       if (markerCitations && typeof href === 'string' && href.startsWith(MARK_HREF_PREFIX)) return null;
