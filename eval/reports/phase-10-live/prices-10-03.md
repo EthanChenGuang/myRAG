@@ -38,3 +38,16 @@ price E-04 Voyage voyage-4-large tokens: 0.00000012
 - `estimate OS-03-1 Voyage voyage-law-2 tokens: 10` (provider check, reserved at 10 tokens)
 - `estimate OS-03-1 Voyage voyage-4-large tokens: 10` (provider check, reserved at 10 tokens)
 - `estimate total OS-03-1: $0.14`
+
+### Step OS-03-2 (the arms)
+
+Counts from `python3 -I exp1.py count` (local tokenizers, no call: `cl100k_base` for `text-embedding-3-small`, the models' own Hugging Face tokenizers for the others; Qwen counts include its query instruction):
+
+- `estimate OS-03-2 OpenAI openai/text-embedding-3-small tokens: 1927975` (subset 1923769 + questions 4206)
+- `estimate OS-03-2 DeepInfra BAAI/bge-m3 tokens: 1508489` (subset 1505118 + questions 3371)
+- `estimate OS-03-2 DeepInfra Qwen/Qwen3-Embedding-8B tokens: 2015399` (subset 2008254 + questions 7145)
+- `estimate OS-03-2 Voyage voyage-law-2 tokens: 2066892` (subset 2062412 + questions 4480)
+- `estimate OS-03-2 Voyage voyage-4-large tokens: 2006605` (subset 2002304 + questions 4301)
+- `estimate total OS-03-2: $0.56`
+
+Before each call the script reserves the batch's local count x 1.02 + 8 tokens against the $1.00 cap, with the question spend already counted.
