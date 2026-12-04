@@ -276,6 +276,97 @@ describe('admin-purge tombstones stop re-ingestion (D-35)', () => {
         expect(ingests).toEqual(['f-restored']);
     });
 
+    describe('a sync record restored outside the purge (D-06.3-21)', () => {
+        const LATER = '2026-02-01T00:00:00.000Z';
+        const restored = (fileId: string, documentId: string | null = `doc-purged-${fileId}`): Row => ({
+            id: `rec-restored-${fileId}`,
+            user_id: OWNER,
+            connection_id: CONNECTION,
+            file_id: fileId,
+            status: 'completed',
+            last_synced_at: LATER,
+            document_id: documentId,
+            metadata: {},
+        });
+
+        it.each([
+            ['Drive files picked by id', 'google-drive', () => {
+                remote.driveMeta = { r1: driveFile('r1') };
+                return connection('google-drive', null, ['r1']);
+            }, 'r1'],
+            ['Dropbox folder (generic loop)', 'dropbox', () => {
+                remote.dropboxEntries = [dropboxFile('id:r1')];
+                return connection('dropbox', '/folder');
+            }, 'id:r1'],
+            ['Dropbox multi-folder loop', 'dropbox', () => {
+                remote.dropboxEntries = [dropboxFile('id:r1', '/a')];
+                return connection('dropbox', 'multi-folder-mode', ['/a']);
+            }, 'id:r1'],
+            ['records fallback', 'box', () => {
+                remote.records = [{ id: 'r1', name: 'r1.txt', modified_at: MODIFIED }];
+                return connection('box', 'root');
+            }, 'r1'],
+        ])('%s: the unchanged-file skip does not hide a tombstoned file whose document is gone', async (_label, provider, setup, fileId) => {
+            const row = setup();
+            tombstones.files.add(fileId);
+            const { syncDocumentsForConnection, memory, ingests } = await loadSyncManager({ nango_connections: [row], nango_sync_records: [restored(fileId)] });
+
+            const stats = await syncDocumentsForConnection(CONNECTION, provider);
+
+            expect(stats).toMatchObject({ processed: 0, withdrawn: 1, skipped: 0 });
+            expect(ingests).toEqual([]);
+            expect(syncRecordFor(memory, fileId)).toBeUndefined();
+            expect(tombstones.calls.map((call) => call.fileId)).toEqual([fileId]);
+        });
+
+        it('a restored record whose document still exists is skipped as unchanged without a tombstone lookup', async () => {
+            remote.dropboxEntries = [dropboxFile('id:r1')];
+            const { syncDocumentsForConnection, memory, ingests } = await loadSyncManager({
+                nango_connections: [connection('dropbox', '/folder')],
+                nango_sync_records: [restored('id:r1', 'doc-live')],
+                documents: [{ id: 'doc-live' }],
+            });
+
+            const stats = await syncDocumentsForConnection(CONNECTION, 'dropbox');
+
+            expect(stats).toMatchObject({ processed: 0, skipped: 1 });
+            expect(stats.withdrawn ?? 0).toBe(0);
+            expect(ingests).toEqual([]);
+            expect(syncRecordFor(memory, 'id:r1')).toBeDefined();
+            expect(tombstones.calls).toEqual([]);
+        });
+
+        it('a record whose document is gone but which is not tombstoned keeps today\'s unchanged skip', async () => {
+            remote.dropboxEntries = [dropboxFile('id:r1')];
+            const { syncDocumentsForConnection, memory, ingests } = await loadSyncManager({
+                nango_connections: [connection('dropbox', '/folder')],
+                nango_sync_records: [restored('id:r1')],
+            });
+
+            const stats = await syncDocumentsForConnection(CONNECTION, 'dropbox');
+
+            expect(stats).toMatchObject({ processed: 0, skipped: 1 });
+            expect(ingests).toEqual([]);
+            expect(syncRecordFor(memory, 'id:r1')).toBeDefined();
+        });
+
+        it('a failed lookup on such a record skips it without marking it seen (fail closed)', async () => {
+            remote.dropboxEntries = [dropboxFile('id:r1')];
+            tombstones.failing = true;
+            const { syncDocumentsForConnection, memory, ingests } = await loadSyncManager({
+                nango_connections: [connection('dropbox', '/folder')],
+                nango_sync_records: [restored('id:r1')],
+            });
+
+            const stats = await syncDocumentsForConnection(CONNECTION, 'dropbox');
+
+            expect(stats).toMatchObject({ processed: 0, skipped: 1 });
+            expect(ingests).toEqual([]);
+            expect(tombstones.calls.map((call) => call.fileId)).toEqual(['id:r1']);
+            expect(syncRecordFor(memory, 'id:r1')).toBeDefined();
+        });
+    });
+
     it('a failed tombstone lookup skips the file for this sync (fail closed) and logs the connection id only', async () => {
         remote.files = [driveFile('f-unknown')];
         tombstones.failing = true;
