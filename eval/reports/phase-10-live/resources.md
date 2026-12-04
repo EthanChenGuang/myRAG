@@ -55,3 +55,28 @@ Conditions: (1) Italian text; (2) terms on the primary page allow evaluation; (3
 | LEXTREME tasks and exam sets (row R-15) | met | not met (no licence information, or NC-ND) | not met | not met (classification or entity tagging) | not opened |
 
 licence register recorded: 27 rows
+
+## Public identifier lists (rules G5-5 and G5-6, task 2)
+
+Fetched on 2026-12-04 after rows R-12, R-13 and R-14 were complete and committed (commit `4ac9ffde`). Script `public_ids.py` (standard library only, no package installed): sequential requests at least 1.0 s apart, generic User-Agent, no login or registration, stop on HTTP 403, 409 or 429; each source streamed, its identifier column kept in memory and everything else dropped; no download was written to disk. Sources and revisions:
+
+- MultiEURLEX: `coastalcph/multi_eurlex@d0318b7f68f43f7d77797437ce172d899254cd0f`, authors' archive `data/multi_eurlex.tar.gz` streamed (members `dev.jsonl` and `test.jsonl`, key `celex_id`)
+- EUR-Lex-Sum: `dennlinger/eur-lex-sum@33ecb2d630298e3f912d067aaaa71aaf4ee92404`, files `data/italian/validation.json` and `data/italian/test.json` streamed (key `celex_id`)
+- Reserve (JuriFindIT document names, never TRAIN, D-61): `jurifindit/JuriFindIT@d765a61998a0dc962a9c06394ab546b5a5ee0aa5`, the dataset viewer's statistics answer for config `corpus`, column `file_name` (label frequencies over 23,617 rows; no text column read)
+
+| set | part as fetched | identifiers fetched | expected (G5-6) | after the cross-set rule |
+|---|---|---|---|---|
+| multieurlex | dev | 5000 | 5000 | dev 4984, test 16 |
+| multieurlex | test | 5000 | 5000 | test 5000 |
+| eurlex-sum | dev | 187 | 187 | dev 152, test 35 |
+| eurlex-sum | test | 188 | 188 | test 188 |
+| reserve | reserve | 159 | 159 | reserve 159 |
+
+identifiers moved to test by the cross-set rule: 51
+list entries: 10534 (every EU key has the shape of a sector-3 CELEX number: 10375 of 10375)
+year check (BENCHMARKS.md B.1): MultiEURLEX test CELEX years 2012 to 2016; development CELEX years 2010 to 2012 for 4,976 identifiers and 2013 or 2014 for 24 (the authors split by the publication date of the English document; the CELEX year is the year of the act, so a few later years are expected and not a fault)
+public-ids.json sha256: 8fd18e95a60dc59b147afd83e02d78c576fff712bb8d5394e0680b51d999177f
+public-ids.json path: `eval/golden/private/legal/public/public-ids.json` (git-ignored) and `eval-legal/public-ids.json` on `ops/orchestrator-briefs`
+benchmark text kept: none
+ops commit: `007db0d6` on `ops/orchestrator-briefs` (`eval-legal/public_ids.py`, `eval-legal/public-ids.json`, the same file as the private copy)
+public identifier lists recorded
