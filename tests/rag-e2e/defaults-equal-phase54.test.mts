@@ -51,6 +51,10 @@ const PHASE54_SWITCHES = {
   RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK: 'false',
 } as const;
 const SWITCH_NAMES = Object.keys(PHASE54_SWITCHES) as Array<keyof typeof PHASE54_SWITCHES>;
+// Eval-pin variables added after this phase's reference commit by other work, each pinned to its default; not Phase 5.4 switches.
+const LATER_PIN_ADDITIONS: Readonly<Record<string, string>> = {
+  RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK: 'false', // quick 261204-sgb (05.3 W-2)
+};
 const FORBIDDEN_SECURITY_KEYS = ['rule_set', 'matcher_data_version', 'semantic_version'];
 
 for (const name of SWITCH_NAMES) delete process.env[name];
@@ -158,9 +162,11 @@ describe('defaults equal Phase 5.4: the three switches and the reference (D-15, 
     const pinnedBase = JSON.parse(atBase.stdout) as Record<string, string>;
     const added = Object.keys(pinnedNow)
       .filter((name) => !(name in pinnedBase))
+      .filter((name) => !(name in LATER_PIN_ADDITIONS))
       .sort();
     assert.deepEqual(added, [...SWITCH_NAMES].sort());
     for (const name of SWITCH_NAMES) assert.equal(pinnedNow[name], PHASE54_SWITCHES[name], name);
+    for (const [name, value] of Object.entries(LATER_PIN_ADDITIONS)) assert.equal(pinnedNow[name], value, name);
   });
 
   test('unset, the three switches read as their defaults and the security block of the default environment is null', async () => {
