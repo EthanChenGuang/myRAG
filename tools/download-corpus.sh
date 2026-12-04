@@ -28,27 +28,15 @@ PY
   ;;
 legal)
   : "${LEGAL_SUPABASE_SECRET_KEY:?set LEGAL_SUPABASE_SECRET_KEY to the secret key of the legal project (Supabase > Settings > API Keys)}"
-  BASE=https://qxtrsysycjypvnamozzt.supabase.co/storage/v1; BUCKET=eval-artifacts; PREFIX=${LEGAL_PREFIX:-}
+  BASE=https://qxtrsysycjypvnamozzt.supabase.co/storage/v1; BUCKET=eval-artifacts
+  VER=${LEGAL_VERSION:-2026-12-04}; PREFIX=legal-corpus/$VER
+  ARCH=legal-corpus-md-meta-$VER.tar.gz
   mkdir -p "$out"
-  curl -fsSL "$REPO/eval-legal/manifest-public.csv" -o "$out/manifest-public.csv"
-  curl -fsSL -X POST "$BASE/object/list/$BUCKET" -H "apikey: $LEGAL_SUPABASE_SECRET_KEY" -H "Authorization: Bearer $LEGAL_SUPABASE_SECRET_KEY" \
-    -H 'Content-Type: application/json' -d "{\"prefix\":\"$PREFIX\",\"limit\":1000}" > "$out/.list.json"
-  python3 - "$out/.list.json" "$PREFIX" <<'PY' > "$out/.list"
-import json, sys
-def walk(items, pre):
-    for i in items:
-        if i.get('id') is None: print('DIR\t' + pre + i['name'])
-        else: print('FILE\t' + pre + i['name'])
-walk(json.load(open(sys.argv[1])), sys.argv[2])
-PY
-  grep -q . "$out/.list" || { echo "bucket $BUCKET is empty under '$PREFIX' (corpus not uploaded yet?)"; exit 1; }
-  while IFS=$'\t' read -r kind path; do
-    if [ "$kind" = DIR ]; then echo "folder: $path/  (re-run with LEGAL_PREFIX=$path/ to fetch it)"; continue; fi
-    echo "get $path"; mkdir -p "$out/$(dirname "$path")"
-    curl -fSL --retry 4 -H "apikey: $LEGAL_SUPABASE_SECRET_KEY" -H "Authorization: Bearer $LEGAL_SUPABASE_SECRET_KEY" \
-      "$BASE/object/$BUCKET/$path" -o "$out/$path"
-  done < "$out/.list"
-  echo "done: $out  (unpack the archive with: tar -xzf <file>.tar.gz)"
+  get() { curl -fSL --retry 4 --max-time 600 -H "apikey: $LEGAL_SUPABASE_SECRET_KEY" -H "Authorization: Bearer $LEGAL_SUPABASE_SECRET_KEY" "$BASE/object/$BUCKET/$PREFIX/$1" -o "$out/$1"; }
+  for f in "$ARCH.sha256" SHA256SUMS-contents.txt "$ARCH"; do echo "get $PREFIX/$f"; get "$f"; done
+  (cd "$out" && sha256sum -c "$ARCH.sha256") || { echo "archive checksum mismatch"; exit 1; }
+  (cd "$out" && tar -xzf "$ARCH" && cd corpus && sha256sum --quiet -c SHA256SUMS) || { echo "content check failed"; exit 1; }
+  echo "done: $out/corpus  (md/ 699 files, meta/, work/, manifest.csv with split; all checksums OK)"
   ;;
 *) sed -n '2,6p' "$0"; exit 2;;
 esac
