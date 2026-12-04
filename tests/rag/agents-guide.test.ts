@@ -850,3 +850,37 @@ describe('AGENTS.md reflects Phase 5.4 (prompt-injection defense layer 2)', () =
     expect(subsection).toContain(`\`${record.recommended_configuration.run_config.path}\``);
   });
 });
+
+describe('AGENTS.md describes release-gate carry-forward (Phase 5.3 D-82)', () => {
+  const lines = AGENTS.split('\n');
+  const index = lines.findIndex((l) => l.startsWith('- Release-gate carry-forward:'));
+  const bullet = index >= 0 ? lines[index] : '';
+
+  test('the bullet follows the Release gate bullet', () => {
+    expect(index).toBeGreaterThan(0);
+    const gate = lines.findIndex((l) => l.startsWith('- Release gate:'));
+    expect(gate).toBeGreaterThanOrEqual(0);
+    expect(index).toBeGreaterThan(gate);
+    expect(lines.slice(gate + 1, index).every((l) => l.startsWith('- '))).toBe(true);
+  });
+
+  test.each([
+    'eval/config/release-carry-forward.json',
+    '`non_affecting`',
+    '`always_affecting`',
+    '`max_age_days` is `null` by default, which turns carry-forward off',
+    'only the owner sets it',
+    '`full_run`',
+    'carried from <sha12> run <id> <YYYY-MM-DD>',
+    '`pr_smoke` is always read on the gated sha',
+    'an override or a failed, skipped or carried run is never cited',
+    'eval/decisions/05.3-release-gate-carry-forward.md',
+    '`sha`, `override_reason`, `full_run`',
+  ])('mentions %s', (fragment) => {
+    expect(bullet).toContain(fragment);
+  });
+
+  test('names no value of max_age_days', () => {
+    expect(bullet).not.toMatch(/max_age_days`?\s*(=|:|is)\s*`?\d/);
+  });
+});

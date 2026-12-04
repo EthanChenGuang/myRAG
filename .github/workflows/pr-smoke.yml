@@ -175,7 +175,7 @@ jobs:
       - name: Config check and type-check self-tests
         run: node --test scripts/check-config.test.mjs scripts/tests/gen-vendor-doc.node-test.mjs scripts/typecheck-new.test.mjs scripts/tests/tsc-ratchet.node-test.mjs scripts/tests/check-node-runtime.node-test.mjs scripts/tests/config-server-security.node-test.mjs scripts/tests/check-release-defaults.node-test.mjs
       - name: Release gate, promotion and branch protection script self-tests
-        run: node --test scripts/tests/post-release-status.node-test.mjs scripts/tests/promote-production.node-test.mjs scripts/tests/check-branch-protection.node-test.mjs
+        run: node --test scripts/tests/post-release-status.node-test.mjs scripts/tests/promote-production.node-test.mjs scripts/tests/check-branch-protection.node-test.mjs scripts/tests/release-carry.node-test.mjs
       - name: Zod generator self-test
         run: node --test scripts/tests/gen-zod.node-test.mjs
       - name: Test shard planner self-test

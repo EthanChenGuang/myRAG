@@ -1,0 +1,396 @@
+{
+  "cases": [
+    {
+      "body": {
+        "check_runs": [],
+        "total_count": 0
+      },
+      "expected": {
+        "reason": "pr_smoke_not_completed",
+        "result": "skipped"
+      },
+      "http_status": 200,
+      "name": "no_check_runs"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "conclusion": null,
+            "id": 1,
+            "status": "in_progress"
+          },
+          {
+            "conclusion": null,
+            "id": 2,
+            "status": "queued"
+          }
+        ],
+        "total_count": 2
+      },
+      "expected": {
+        "reason": "pr_smoke_not_completed",
+        "result": "skipped"
+      },
+      "http_status": 200,
+      "name": "only_in_progress"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "success",
+            "id": 1,
+            "status": "completed"
+          }
+        ],
+        "total_count": 1
+      },
+      "expected": {
+        "reason": null,
+        "result": "passed"
+      },
+      "http_status": 200,
+      "name": "one_completed_success"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "failure",
+            "id": 1,
+            "status": "completed"
+          }
+        ],
+        "total_count": 1
+      },
+      "expected": {
+        "reason": "pr_smoke_failed",
+        "result": "failed"
+      },
+      "http_status": 200,
+      "name": "one_completed_failure"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "cancelled",
+            "id": 1,
+            "status": "completed"
+          }
+        ],
+        "total_count": 1
+      },
+      "expected": {
+        "reason": "pr_smoke_failed",
+        "result": "failed"
+      },
+      "http_status": 200,
+      "name": "completed_cancelled"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "skipped",
+            "id": 1,
+            "status": "completed"
+          }
+        ],
+        "total_count": 1
+      },
+      "expected": {
+        "reason": "pr_smoke_failed",
+        "result": "failed"
+      },
+      "http_status": 200,
+      "name": "completed_skipped"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "neutral",
+            "id": 1,
+            "status": "completed"
+          }
+        ],
+        "total_count": 1
+      },
+      "expected": {
+        "reason": "pr_smoke_failed",
+        "result": "failed"
+      },
+      "http_status": 200,
+      "name": "completed_neutral"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "timed_out",
+            "id": 1,
+            "status": "completed"
+          }
+        ],
+        "total_count": 1
+      },
+      "expected": {
+        "reason": "pr_smoke_failed",
+        "result": "failed"
+      },
+      "http_status": 200,
+      "name": "completed_timed_out"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "completed_at": "2026-11-30T09:00:00Z",
+            "conclusion": "failure",
+            "id": 1,
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "success",
+            "id": 2,
+            "status": "completed"
+          }
+        ],
+        "total_count": 2
+      },
+      "expected": {
+        "reason": null,
+        "result": "passed"
+      },
+      "http_status": 200,
+      "name": "later_success_wins"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "completed_at": "2026-11-30T09:00:00Z",
+            "conclusion": "success",
+            "id": 1,
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "failure",
+            "id": 2,
+            "status": "completed"
+          }
+        ],
+        "total_count": 2
+      },
+      "expected": {
+        "reason": "pr_smoke_failed",
+        "result": "failed"
+      },
+      "http_status": 200,
+      "name": "later_failure_wins"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "failure",
+            "id": 9,
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "success",
+            "id": 3,
+            "status": "completed"
+          }
+        ],
+        "total_count": 2
+      },
+      "expected": {
+        "reason": "pr_smoke_failed",
+        "result": "failed"
+      },
+      "http_status": 200,
+      "name": "equal_time_higher_id_wins"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "failure",
+            "id": 4,
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "success",
+            "id": 4,
+            "status": "completed"
+          }
+        ],
+        "total_count": 2
+      },
+      "expected": {
+        "reason": "pr_smoke_failed",
+        "result": "failed"
+      },
+      "http_status": 200,
+      "name": "equal_time_and_id_first_failure"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "success",
+            "id": 4,
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "failure",
+            "id": 4,
+            "status": "completed"
+          }
+        ],
+        "total_count": 2
+      },
+      "expected": {
+        "reason": null,
+        "result": "passed"
+      },
+      "http_status": 200,
+      "name": "equal_time_and_id_first_success"
+    },
+    {
+      "body": {
+        "check_runs": [
+          {
+            "conclusion": "failure",
+            "id": 1,
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "success",
+            "id": 2,
+            "status": "completed"
+          }
+        ],
+        "total_count": 2
+      },
+      "expected": {
+        "reason": null,
+        "result": "passed"
+      },
+      "http_status": 200,
+      "name": "run_without_completed_at"
+    },
+    {
+      "body": {
+        "check_runs": [
+          "not a run",
+          7,
+          null,
+          {
+            "completed_at": "2026-11-30T10:00:00Z",
+            "conclusion": "success",
+            "id": 1,
+            "status": "completed"
+          }
+        ],
+        "total_count": 4
+      },
+      "expected": {
+        "reason": null,
+        "result": "passed"
+      },
+      "http_status": 200,
+      "name": "non_object_entry"
+    },
+    {
+      "body": {
+        "total_count": 0
+      },
+      "expected": {
+        "reason": "pr_smoke_not_completed",
+        "result": "skipped"
+      },
+      "http_status": 200,
+      "name": "check_runs_missing"
+    },
+    {
+      "body": {
+        "check_runs": null,
+        "total_count": 0
+      },
+      "expected": {
+        "reason": "pr_smoke_not_completed",
+        "result": "skipped"
+      },
+      "http_status": 200,
+      "name": "check_runs_null"
+    },
+    {
+      "body": {
+        "message": "Not Found"
+      },
+      "expected": {
+        "reason": "pr_smoke_not_completed",
+        "result": "skipped"
+      },
+      "http_status": 404,
+      "name": "http_404"
+    },
+    {
+      "body": {
+        "message": "Forbidden"
+      },
+      "expected": {
+        "reason": "pr_smoke_not_completed",
+        "result": "skipped"
+      },
+      "http_status": 403,
+      "name": "http_403"
+    },
+    {
+      "body": {
+        "message": "Server Error"
+      },
+      "expected": {
+        "reason": "pr_smoke_not_completed",
+        "result": "skipped"
+      },
+      "http_status": 500,
+      "name": "http_500"
+    },
+    {
+      "body": [
+        {
+          "completed_at": "2026-11-30T10:00:00Z",
+          "conclusion": "success",
+          "id": 1,
+          "status": "completed"
+        }
+      ],
+      "expected": {
+        "reason": "pr_smoke_not_completed",
+        "result": "skipped"
+      },
+      "http_status": 200,
+      "name": "body_is_a_list"
+    }
+  ]
+}

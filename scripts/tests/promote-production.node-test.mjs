@@ -285,3 +285,66 @@ test('findDeployment and promote use the injected Vercel client', async () => {
   assert.equal(result.reason, 'promotion in progress');
   assert.deepEqual(seen[1], ['promote', { projectId: 'prj_x', teamId: 'team_x', deploymentId: 'dpl_b' }]);
 });
+
+// ---- Phase 5.3 D-80: a carried status is accepted by the unchanged rule (plan 05.3-63)
+
+const CARRIED_TEXT = 'carried from aaaaaaaaaaaa run 123 2026-11-30';
+const carriedStatus = (extra = {}) => status('success', BOT, { description: CARRIED_TEXT, ...extra });
+const dispatchRun = (extra = {}) => gateRun({ event: 'workflow_dispatch', head_sha: 'e'.repeat(40), display_title: `rag-release-gate ${SHA}`, ...extra });
+const none = async () => null;
+
+test('acceptedStatus (D-80): a carried success from an accepted gate run is accepted with its run id', async () => {
+  const decision = await acceptedStatus([carriedStatus()], none, provenance(dispatchRun()));
+  assert.equal(decision.accepted, true);
+  assert.equal(String(decision.runId), String(RUN_ID));
+  assert.equal(decision.description, CARRIED_TEXT);
+});
+
+test('acceptedStatus (D-80): a carried success linked to another workflow, branch, sha or a failed run is refused', async () => {
+  const cases = {
+    'another workflow': dispatchRun({ path: '.github/workflows/spoof.yml' }),
+    'another branch': dispatchRun({ head_branch: 'feature' }),
+    'another sha in the title': dispatchRun({ display_title: `rag-release-gate ${'d'.repeat(40)}` }),
+    'a failed run': dispatchRun({ conclusion: 'failure' }),
+  };
+  for (const [label, gate] of Object.entries(cases)) {
+    const decision = await acceptedStatus([carriedStatus()], none, provenance(gate));
+    assert.equal(decision.accepted, false, label);
+    assert.match(decision.reason, /status refused: /, label);
+  }
+});
+
+test('acceptedStatus (D-80): a carried-looking failure status is refused as failure', async () => {
+  const decision = await acceptedStatus([status('failure', BOT, { description: 'failed: pr_smoke' })], none, provenance(dispatchRun()));
+  assert.equal(decision.accepted, false);
+  assert.equal(decision.reason, `newest ${STATUS_CONTEXT} status is failure`);
+});
+
+test('main (D-80): a carried status promotes and the log shows the description', async () => {
+  const r = await run({ statuses: [carriedStatus()], runs: [dispatchRun()] });
+  assert.equal(r.code, EXIT_OK, r.out.lines.join('\n'));
+  assert.ok(r.out.lines.includes(`[Promote] ${SHA.slice(0, 12)}: ${STATUS_CONTEXT} success by github-actions[bot] (run ${RUN_ID}): ${CARRIED_TEXT}`), r.out.lines.join('\n'));
+});
+
+test('main (D-80): a full status logs passed', async () => {
+  const r = await run();
+  assert.equal(r.code, EXIT_OK);
+  assert.ok(r.out.lines.some((l) => l.endsWith(`(run ${RUN_ID}): passed`)), r.out.lines.join('\n'));
+});
+
+test('main (D-80): an odd or long description is withheld and never changes acceptance', async () => {
+  for (const description of ['carried `from` x', 'line\nbreak', 'x'.repeat(101), '<b>passed</b>']) {
+    const r = await run({ statuses: [carriedStatus({ description })], runs: [dispatchRun()] });
+    assert.equal(r.code, EXIT_OK, description);
+    assert.ok(r.out.lines.some((l) => l.endsWith(': (description withheld)')), description);
+  }
+  const empty = await run({ statuses: [carriedStatus({ description: '' })], runs: [dispatchRun()] });
+  assert.equal(empty.code, EXIT_OK);
+  assert.ok(empty.out.lines.some((l) => l.endsWith(`(run ${RUN_ID})`)));
+});
+
+test('main (D-80): an admin success logs its description too', async () => {
+  const r = await run({ statuses: [status('success', ADMIN, { description: 'override by octo-admin' })], permissions: { 'octo-admin': 'admin' } });
+  assert.equal(r.code, EXIT_OK);
+  assert.ok(r.out.lines.some((l) => l.endsWith('success by octo-admin: override by octo-admin')), r.out.lines.join('\n'));
+});

@@ -1,5 +1,110 @@
 {
   "$defs": {
+    "CarriedFrom": {
+      "additionalProperties": false,
+      "properties": {
+        "anchor_created_at": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+          "title": "Anchor Created At",
+          "type": "string"
+        },
+        "anchor_parts": {
+          "items": {
+            "$ref": "#/$defs/ReleaseGatePart"
+          },
+          "minItems": 1,
+          "title": "Anchor Parts",
+          "type": "array"
+        },
+        "anchor_result_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Anchor Result Sha256",
+          "type": "string"
+        },
+        "anchor_run_id": {
+          "minimum": 1,
+          "title": "Anchor Run Id",
+          "type": "integer"
+        },
+        "anchor_sha": {
+          "pattern": "^[a-f0-9]{40}$",
+          "title": "Anchor Sha",
+          "type": "string"
+        },
+        "differing_paths": {
+          "minimum": 0,
+          "title": "Differing Paths",
+          "type": "integer"
+        },
+        "max_age_days": {
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Max Age Days",
+          "type": "integer"
+        },
+        "rule_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Rule Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "anchor_sha",
+        "anchor_run_id",
+        "anchor_created_at",
+        "anchor_result_sha256",
+        "rule_sha256",
+        "max_age_days",
+        "differing_paths",
+        "anchor_parts"
+      ],
+      "title": "CarriedFrom",
+      "type": "object"
+    },
+    "GateInputFingerprint": {
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "minProperties": 1,
+          "patternProperties": {
+            "^[a-z0-9_]+$": {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            }
+          },
+          "title": "Files",
+          "type": "object"
+        },
+        "golden_set_version": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Golden Set Version"
+        },
+        "recorded": {
+          "patternProperties": {
+            "^[a-z0-9_]+$": {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            }
+          },
+          "title": "Recorded",
+          "type": "object"
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "title": "GateInputFingerprint",
+      "type": "object"
+    },
     "ReleaseGatePart": {
       "additionalProperties": false,
       "properties": {
@@ -60,6 +165,17 @@
       "default": null,
       "title": "Actor"
     },
+    "carried_from": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CarriedFrom"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "changed_gate_files": {
       "items": {
         "enum": [
@@ -91,6 +207,17 @@
       },
       "title": "Gate File Hashes",
       "type": "object"
+    },
+    "gate_input_fingerprint": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GateInputFingerprint"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "override_reason": {
       "anyOf": [
