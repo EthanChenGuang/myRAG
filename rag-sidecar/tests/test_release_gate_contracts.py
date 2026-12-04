@@ -389,11 +389,11 @@ def test_carry_reason_has_a_minimum_length():
 RULE_FILE = Path(__file__).resolve().parents[2] / "eval" / "config" / "release-carry-forward.json"
 
 
-def test_committed_rule_file_validates_with_carry_forward_off():
+def test_committed_rule_file_validates_with_the_owner_decision_on_n():
     raw = RULE_FILE.read_text(encoding="utf-8")
     config = ReleaseCarryForwardConfig.model_validate_json(raw)
-    assert config.max_age_days is None
-    assert config.provenance.source == "defaults"
+    assert config.max_age_days == 7
+    assert config.provenance.source == "owner_decision"
     assert sorted(rule.pattern for rule in config.non_affecting) == sorted(
         [".planning/**", ".claude/**", ".cursor/**", "docs/**", "*.md"]
     )

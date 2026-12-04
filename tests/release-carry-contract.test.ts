@@ -18,9 +18,9 @@ describe('release carry-forward contract (Phase 5.3 D-72 to D-79)', () => {
     expect(result.success).toBe(true);
   });
 
-  it('ships with carry-forward off', () => {
-    expect(parsed.max_age_days).toBeNull();
-    expect(parsed.provenance.source).toBe('defaults');
+  it('carries the owner decision on N (H-20: 7)', () => {
+    expect(parsed.max_age_days).toBe(7);
+    expect(parsed.provenance.source).toBe('owner_decision');
   });
 
   it('lists exactly the five non-affecting patterns', () => {

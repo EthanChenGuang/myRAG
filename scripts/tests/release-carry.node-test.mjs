@@ -60,7 +60,8 @@ test('matches: a pattern outside the grammar never matches', () => {
 
 test('parseRule returns the committed rule', () => {
   assert.ok(RULE);
-  assert.equal(RULE.max_age_days, null);
+  assert.equal(RULE.max_age_days, 7);
+  assert.equal(RULE.provenance.source, 'owner_decision');
 });
 
 test('parseRule refuses every malformed rule', () => {
@@ -79,8 +80,8 @@ test('parseRule refuses every malformed rule', () => {
     bigN: ruleBytes({ max_age_days: 31, provenance: { source: 'owner_decision' } }),
     floatN: ruleBytes({ max_age_days: 7.5, provenance: { source: 'owner_decision' } }),
     stringN: ruleBytes({ max_age_days: '7', provenance: { source: 'owner_decision' } }),
-    nullWithOwner: ruleBytes({ provenance: { source: 'owner_decision' } }),
-    numberWithDefaults: ruleBytes({ max_age_days: 7 }),
+    nullWithOwner: ruleBytes({ max_age_days: null, provenance: { source: 'owner_decision' } }),
+    numberWithDefaults: ruleBytes({ max_age_days: 7, provenance: { source: 'defaults' } }),
     noCarryRule: ruleBytes({ fingerprint_files: [{ name: 'noise', path: 'eval/config/noise.json' }] }),
     noSelfGuard: ruleBytes({ always_affecting: [entry('src/**')] }),
     unknownKey: ruleBytes({ extra: 1 }),
@@ -622,7 +623,7 @@ test('decide: carry_forward_off for a missing rule, an invalid rule or max_age_d
   const cases = {
     missing: (files) => delete files[RULE_PATH],
     invalid: (files) => (files[RULE_PATH] = '{not json'),
-    nullN: (files) => (files[RULE_PATH] = RULE_BYTES.toString('utf8')),
+    nullN: (files) => (files[RULE_PATH] = JSON.stringify(ruleObject({ max_age_days: null, provenance: { source: 'defaults' } }))),
   };
   for (const [name, mutate] of Object.entries(cases)) {
     const w = world();

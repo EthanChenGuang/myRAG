@@ -239,7 +239,7 @@
     "judge_running",
     "effective_config"
   ],
-  "max_age_days": null,
+  "max_age_days": 7,
   "non_affecting": [
     {
       "pattern": ".planning/**",
@@ -263,7 +263,7 @@
     }
   ],
   "provenance": {
-    "source": "defaults"
+    "source": "owner_decision"
   },
   "schema_version": 1
 }
