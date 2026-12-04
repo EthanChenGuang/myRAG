@@ -1663,3 +1663,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 15:23Z OWNER (in 2W7Eb): 10-06 pt shortfall -> a, accept (exec/10-06 a6682860). Waiting lawyer returned.csv.
 - 15:24Z spawned 11-01 executor session_01Jf64a2yQnx6WCL8GTHNn61 (permission default; waits for planner rev-2 head from me; owner types create finance projects there). TODO: send it the head when 519nZ reports.
 - 15:27Z Docling 261tQ: owner did GitHub app + secret; Railway build running. Medical compare 2v58y: preview redeploy approved; now asks prod env RAG_CITATIONS=true (owner asked) + prod redeploy -> told it to redeploy from dpl_8KbqSkVS / 036062be only (avoid rollback to 989a134e).
+- 15:26Z OWNER (this session): 「生产也开 RAG_CITATIONS，我去批准」 -> rag-med prod RAG_CITATIONS=true via 2v58y, redeploy from dpl_8KbqSkVS only.
