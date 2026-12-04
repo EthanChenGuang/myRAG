@@ -3426,7 +3426,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       gmailAttachmentSystemMessage,
       mediaUploadSystemMessage,
       ...budgetNoteMessages(promptBudgetPlan),
-      ...citationSession.stripHistory(budgetModelHistory(convertedMessages, promptBudgetPlan)),
+      ...citationSession.remindQuestion(citationSession.stripHistory(budgetModelHistory(convertedMessages, promptBudgetPlan))),
     ];
 
     const messagesForModel = messagesForModelExtended.map(toMessage);
@@ -4280,7 +4280,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           messagesForModel.splice(
             regionStart,
             messagesForModel.length - regionStart,
-            ...[...budgetNoteMessages(rebuilt), ...citationSession.stripHistory(budgetModelHistory(convertedMessages, rebuilt))].map(toMessage),
+            ...[...budgetNoteMessages(rebuilt), ...citationSession.remindQuestion(citationSession.stripHistory(budgetModelHistory(convertedMessages, rebuilt)))].map(toMessage),
           );
         }
       }
