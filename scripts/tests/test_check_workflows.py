@@ -1832,6 +1832,67 @@ class ReleaseGateWorkflowTest(unittest.TestCase):
         data["concurrency"]["cancel-in-progress"] = True
         self.assert_error(data, "cancel-in-progress false")
 
+    def test_rerank_secret_reaches_only_the_gate_step(self):
+        errors: list[str] = []
+        check_workflows.check_rerank_secret_scope(errors)
+        self.assertEqual(errors, [])
+        self.assertEqual(self.errors_for(self.workflow()), [])
+
+    def test_rerank_secret_missing_from_the_gate_step_fails(self):
+        data = self.workflow()
+        del self.step(data, "rag_eval.release_gate run")["env"]["VOYAGE_API_KEY"]
+        self.assert_error(data, "receive VOYAGE_API_KEY from repository secrets by name through step env")
+
+    def test_rerank_secret_as_a_literal_fails(self):
+        data = self.workflow()
+        self.step(data, "rag_eval.release_gate run")["env"]["VOYAGE_API_KEY"] = "placeholder"
+        self.assert_error(data, "receive VOYAGE_API_KEY from repository secrets by name through step env")
+
+    def test_rerank_secret_from_another_secret_fails(self):
+        data = self.workflow()
+        self.step(data, "rag_eval.release_gate run")["env"]["VOYAGE_API_KEY"] = "${{ secrets.OPENROUTER_API_KEY }}"
+        self.assert_error(data, "receive VOYAGE_API_KEY from repository secrets by name through step env")
+
+    def test_rerank_secret_on_another_step_fails(self):
+        data = self.workflow()
+        other = self.step(data, "rag_eval.release_gate override")
+        other.setdefault("env", {})["VOYAGE_API_KEY"] = "${{ secrets.VOYAGE_API_KEY }}"
+        self.assert_error(data, "only the gate step may receive VOYAGE_API_KEY")
+
+    def test_rerank_secret_named_in_another_steps_run_fails(self):
+        data = self.workflow()
+        self.step(data, "npm ci --ignore-scripts")["run"] = "npm ci --ignore-scripts # VOYAGE_API_KEY"
+        self.assert_error(data, "only the gate step may receive VOYAGE_API_KEY")
+
+    def test_rerank_secret_in_another_workflow_fails_the_scope_rule(self):
+        import shutil
+
+        src = check_workflows.ROOT / ".github" / "workflows"
+        with tempfile.TemporaryDirectory() as tmp:
+            copy_dir = Path(tmp) / "workflows"
+            shutil.copytree(src, copy_dir)
+            nightly = copy_dir / "nightly.yml"
+            nightly.write_text(nightly.read_text(encoding="utf-8") + "# VOYAGE_API_KEY\n", encoding="utf-8")
+            errors: list[str] = []
+            check_workflows.check_rerank_secret_scope(errors, copy_dir)
+        self.assertTrue(
+            any("nightly.yml: VOYAGE_API_KEY may be referenced only in rag-release-gate.yml" in e for e in errors),
+            errors,
+        )
+
+    def test_rerank_secret_absent_from_the_release_gate_fails_the_scope_rule(self):
+        import shutil
+
+        src = check_workflows.ROOT / ".github" / "workflows"
+        with tempfile.TemporaryDirectory() as tmp:
+            copy_dir = Path(tmp) / "workflows"
+            shutil.copytree(src, copy_dir)
+            gate = copy_dir / "rag-release-gate.yml"
+            gate.write_text(gate.read_text(encoding="utf-8").replace("VOYAGE_API_KEY", "OTHER_NAME"), encoding="utf-8")
+            errors: list[str] = []
+            check_workflows.check_rerank_secret_scope(errors, copy_dir)
+        self.assertTrue(any("must be passed to the gate step by name" in e for e in errors), errors)
+
 
 class PrSmokeAggregateTest(unittest.TestCase):
     """D-37: one aggregate pr-smoke job that only real success satisfies, run on trunk and main pushes."""
