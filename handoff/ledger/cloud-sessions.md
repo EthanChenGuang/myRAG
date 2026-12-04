@@ -1523,3 +1523,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 05:30Z SPAWN dsp L1 quick session_01Jf64a2zhCZL3EziZSsDHLq on exec/quick-dsp-l1-owner -> train 62.
 - 05:34Z dsp L1 DONE exec/quick-dsp-l1-owner db87cd8e (JobRunner owner keyword-only and required; sidecar tests 438 pass). Asked the train 61 builder to include it if its PR is not open yet, else train 62. Archived. Deferred: dsp REVIEW L2 and L3.
 - 05:42Z Train 61 PR #190 opened (47e18083; low-gaps + test-gaps; migration 1024; live SQL handoff/train61-live.sql). Merge fix: a disabled webhook is retried only when both the URL and a secret of 32+ chars are set. dsp L1 (db87cd8e) not included -> train 62.
+- 05:57Z #190 train 61 CI 15/31 green, running.
+- 05:57Z SPAWN section-outlines merge + default-off switch session_01Jf64a3FzwYrHcfeWLTquSk (exec/quick-section-outlines; may take a migration above 1024).
+- 05:57Z SPAWN /gsd-ui-review config-ui panels session_01Jf64a38vo5qMnZkDB1BFxw (review/config-ui-panels, read-only).
