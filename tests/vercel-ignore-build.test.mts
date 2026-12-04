@@ -11,7 +11,7 @@ const SCRIPT = 'deploy/vercel-ignore-build.sh';
 const BASE_ENV = { PATH: process.env.PATH ?? '/usr/bin:/bin' };
 
 function run(env: Record<string, string>): number {
-  const result = spawnSync('bash', [SCRIPT], { cwd: ROOT, env: { ...BASE_ENV, ...env }, encoding: 'utf8' });
+  const result = spawnSync('bash', [SCRIPT], { cwd: ROOT, env: { ...BASE_ENV, ...env } as unknown as NodeJS.ProcessEnv, encoding: 'utf8' });
   assert.equal(result.error, undefined);
   return result.status ?? -1;
 }
