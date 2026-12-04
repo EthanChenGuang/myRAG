@@ -243,4 +243,7 @@ Saved before the link (2026-12-04T18:27Z, `GET /v9/projects/rag-fin`, `GET /v6/d
 
 ready for the release: 2026-12-04T18:28Z (orchestrator asked to hold every other push)
 
-waiting for the owner: git link and production branch
+Orchestrator reply (18:27Z): instead of holding every push, it holds `finance-site-release` (no other session touches it) and every merge train to `main` until this task reports the deployment list; reason given: previews are off and the ignore script builds only `SITE_RELEASE_BRANCH`. Recorded as a deviation from step 8 (a narrower hold).
+
+owner started OS-04-1: 2026-12-04T18:29
+owner word OS-04-1: release finance
