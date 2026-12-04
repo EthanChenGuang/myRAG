@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useState, type InputHTMLAttributes, type PointerEvent, type MouseEvent } from 'react';
+import { forwardRef, useState, type FocusEvent, type InputHTMLAttributes, type PointerEvent, type MouseEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -36,12 +36,39 @@ const keepInputFocus = (e: PointerEvent<HTMLButtonElement> | MouseEvent<HTMLButt
   e.preventDefault();
 };
 
+type SelectableInput = Pick<HTMLInputElement, 'value' | 'selectionStart' | 'selectionEnd' | 'setSelectionRange'>;
+
+// A masked value has no visible position to click on, and Edge restores the caret to 0 on return,
+// so a collapsed caret is moved to the end once the browser has placed it.
+const moveCaretToEndOnFocus = (el: SelectableInput) => {
+  setTimeout(() => {
+    if (el.selectionStart !== el.selectionEnd) return;
+    const end = el.value.length;
+    if (el.selectionStart !== end) el.setSelectionRange(end, end);
+  }, 0);
+};
+
 export const PasswordInputView = forwardRef<HTMLInputElement, PasswordInputViewProps>(function PasswordInputView(
-  { visible, onToggleVisible, labels, toggleClassName, className, ...inputProps },
+  { visible, onToggleVisible, labels, toggleClassName, className, onFocus, ...inputProps },
   ref,
 ) {
   const view = passwordToggleView(visible, labels);
   const Icon = visible ? EyeOff : Eye;
+  const handleFocus = (e: FocusEvent<HTMLInputElement>) => {
+    onFocus?.(e);
+    moveCaretToEndOnFocus(e.currentTarget);
+  };
+  // Some engines reset the selection when the input type changes; put it back after the re-render.
+  const handleToggle = (e: MouseEvent<HTMLButtonElement>) => {
+    const input = e.currentTarget.parentElement?.querySelector('input') ?? null;
+    const start = input?.selectionStart ?? null;
+    const end = input?.selectionEnd ?? null;
+    onToggleVisible();
+    if (!input || start === null || end === null) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement === input) input.setSelectionRange(start, end);
+    });
+  };
   return (
     <div className="relative">
       <input
@@ -51,7 +78,8 @@ export const PasswordInputView = forwardRef<HTMLInputElement, PasswordInputViewP
         {...inputProps}
         ref={ref}
         type={view.inputType}
-        className={cn(className, 'pr-12')}
+        onFocus={handleFocus}
+        className={cn(className, '!pr-12 [&::-ms-reveal]:hidden [&::-ms-clear]:hidden')}
       />
       <button
         type="button"
@@ -61,9 +89,10 @@ export const PasswordInputView = forwardRef<HTMLInputElement, PasswordInputViewP
         title={view.label}
         onPointerDown={keepInputFocus}
         onMouseDown={keepInputFocus}
-        onClick={onToggleVisible}
+        onClick={handleToggle}
         className={cn(
-          'absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-[inherit]',
+          // !absolute: globals.css sets button:not([disabled]) { position: relative } outside the Tailwind layers.
+          '!absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-[inherit]',
           'touch-manipulation transition-colors [-webkit-tap-highlight-color:transparent]',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500',
           toggleClassName,
