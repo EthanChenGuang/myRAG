@@ -47,16 +47,43 @@ export interface CreateChunkingProfileInput {
   preset: '128/512' | '256/1024' | '256/2048' | 'custom';
 }
 
-/** A gate of the activation or rollback function said no. `reason` is the gate's own word; `detail` is the message the function raised (counts only). */
-export class ChunkingActivationRefused extends Error {
+/** A gate of a registry or purge function said no. `kind` names the function family, `reason` is the gate's own word and `detail` is the
+ * message the function raised (counts only). */
+export class ChunkingRefusal extends Error {
+  readonly kind: 'activation' | 'retire' | 'purge';
   readonly reason: string;
   readonly detail: string;
 
-  constructor(reason: string, detail: string) {
-    super(`[RAG Chunking] activation refused: ${reason}`);
-    this.name = 'ChunkingActivationRefused';
+  constructor(kind: 'activation' | 'retire' | 'purge', reason: string, detail: string) {
+    super(`[RAG Chunking] ${kind} refused: ${reason}`);
+    this.name = 'ChunkingRefusal';
+    this.kind = kind;
     this.reason = reason;
     this.detail = detail;
+  }
+}
+
+/** A gate of the activation or rollback function said no. `reason` is the gate's own word; `detail` is the message the function raised (counts only). */
+export class ChunkingActivationRefused extends ChunkingRefusal {
+  constructor(reason: string, detail: string) {
+    super('activation', reason, detail);
+    this.name = 'ChunkingActivationRefused';
+  }
+}
+
+/** A gate of the retire or hold function said no. */
+export class ChunkingRetireRefused extends ChunkingRefusal {
+  constructor(reason: string, detail: string) {
+    super('retire', reason, detail);
+    this.name = 'ChunkingRetireRefused';
+  }
+}
+
+/** A gate of the purge function said no. */
+export class ChunkingPurgeRefused extends ChunkingRefusal {
+  constructor(reason: string, detail: string) {
+    super('purge', reason, detail);
+    this.name = 'ChunkingPurgeRefused';
   }
 }
 
@@ -71,25 +98,26 @@ export class ChunkingInputError extends Error {
   }
 }
 
-const REFUSAL = /^chunking_activation_refused:([a-z_]+)/;
+const REFUSAL = /^chunking_(activation|retire|purge)_refused:([a-z_]+)/;
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 
 function asRow(value: unknown): Row | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Row) : null;
 }
 
-function text(row: Row, key: string): string | null {
+export function text(row: Row, key: string): string | null {
   const value = row[key];
   return typeof value === 'string' ? value : null;
 }
 
-function count(row: Row, key: string): number {
+export function count(row: Row, key: string): number {
   const value = Number(row[key]);
   return Number.isFinite(value) ? value : 0;
 }
 
-async function call(fn: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<Row[]> {
+/** The one RPC helper of the chunking operations: service-role call, abort between calls, refusal prefixes mapped to their classes. */
+export async function callChunkingRpc(fn: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<Row[]> {
   const admin = getRagDeps().adminClient();
   if (!admin) throw new RetrievalBackendError(fn, 'admin_unavailable');
   let request = (admin as unknown as RpcClient).rpc(fn, args);
@@ -98,13 +126,18 @@ async function call(fn: string, args: Record<string, unknown>, signal?: AbortSig
   signal?.throwIfAborted();
   if (response.error) {
     const refusal = REFUSAL.exec(response.error.message);
-    if (refusal) throw new ChunkingActivationRefused(refusal[1] as string, response.error.message);
+    if (refusal) {
+      const reason = refusal[2] as string;
+      if (refusal[1] === 'retire') throw new ChunkingRetireRefused(reason, response.error.message);
+      if (refusal[1] === 'purge') throw new ChunkingPurgeRefused(reason, response.error.message);
+      throw new ChunkingActivationRefused(reason, response.error.message);
+    }
     throw new RetrievalBackendError(fn, response.error.code ?? null);
   }
   return rpcRows(response.data).map(asRow).filter((row): row is Row => row !== null);
 }
 
-function firstRow(rows: Row[], fn: string): Row {
+export function firstRow(rows: Row[], fn: string): Row {
   const row = rows[0];
   if (!row) throw new RetrievalBackendError(fn, 'empty_response');
   return row;
@@ -112,7 +145,7 @@ function firstRow(rows: Row[], fn: string): Row {
 
 /** Every chunking profile, legacy included, as the registry lists it. */
 export async function listChunkingProfiles(options: ChunkingOpOptions = {}): Promise<ChunkingProfileRecord[]> {
-  const rows = await call('rag_list_chunking_profiles', {}, options.signal);
+  const rows = await callChunkingRpc('rag_list_chunking_profiles', {}, options.signal);
   return rows.map((row) => ({
     id: text(row, 'id') ?? '',
     docType: text(row, 'doc_type') ?? '',
@@ -131,7 +164,7 @@ export async function listChunkingProfiles(options: ChunkingOpOptions = {}): Pro
 
 /** Per doc type and profile: the current ready documents, those with children in the profile and those missing. Counts only. */
 export async function getChunkingCoverage(options: ChunkingOpOptions = {}): Promise<ChunkingCoverageRow[]> {
-  const rows = await call('rag_chunking_coverage', {}, options.signal);
+  const rows = await callChunkingRpc('rag_chunking_coverage', {}, options.signal);
   return rows.map((row) => ({
     docType: text(row, 'doc_type') ?? '',
     profileId: text(row, 'profile_id') ?? '',
@@ -144,7 +177,7 @@ export async function getChunkingCoverage(options: ChunkingOpOptions = {}): Prom
 
 /** Per profile: the open gaps of its latest build run and whether the recorded decision passed. */
 export async function getChunkingProfileState(options: ChunkingOpOptions = {}): Promise<ChunkingProfileState[]> {
-  const rows = await call('rag_chunking_profile_state', {}, options.signal);
+  const rows = await callChunkingRpc('rag_chunking_profile_state', {}, options.signal);
   return rows.map((row) => {
     const evidence = text(row, 'evidence');
     return {
@@ -160,7 +193,7 @@ export async function createChunkingProfile(
   input: CreateChunkingProfileInput,
   options: ChunkingOpOptions = {},
 ): Promise<{ profileId: string; docType: string; status: string }> {
-  const rows = await call(
+  const rows = await callChunkingRpc(
     'rag_create_chunking_profile',
     {
       p_id: input.id,
@@ -185,7 +218,7 @@ export async function recordChunkingDecision(decision: unknown, options: Chunkin
       parsed.error.issues.map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`),
     );
   }
-  const rows = await call('rag_record_chunking_decision', { p_profile_id: parsed.data.profile_id, p_decision: parsed.data }, options.signal);
+  const rows = await callChunkingRpc('rag_record_chunking_decision', { p_profile_id: parsed.data.profile_id, p_decision: parsed.data }, options.signal);
   const row = firstRow(rows, 'rag_record_chunking_decision');
   return { profileId: text(row, 'profile_id') ?? parsed.data.profile_id, docType: text(row, 'doc_type') ?? parsed.data.doc_type };
 }
@@ -198,7 +231,7 @@ export async function activateChunkingProfile(
   profileId: string,
   options: ChunkingOpOptions & { docType?: string; actor?: string | null } = {},
 ): Promise<{ activated: string; previous: string | null; docType: string; changed: boolean }> {
-  const rows = await call(
+  const rows = await callChunkingRpc(
     'rag_activate_chunking_profile',
     { p_profile_id: profileId, p_actor: options.actor ?? null, p_doc_type: options.docType ?? null },
     options.signal,
@@ -217,7 +250,7 @@ export async function rollbackChunkingProfile(
   docType: string,
   options: ChunkingOpOptions & { actor?: string | null } = {},
 ): Promise<{ restored: string; rolledBack: string; docType: string }> {
-  const rows = await call('rag_rollback_chunking_profile', { p_doc_type: docType, p_actor: options.actor ?? null }, options.signal);
+  const rows = await callChunkingRpc('rag_rollback_chunking_profile', { p_doc_type: docType, p_actor: options.actor ?? null }, options.signal);
   const row = firstRow(rows, 'rag_rollback_chunking_profile');
   const restored = text(row, 'restored_profile');
   const rolledBack = text(row, 'rolled_back_profile');
@@ -225,4 +258,85 @@ export async function rollbackChunkingProfile(
   await refreshActiveChunkingProfiles();
   options.signal?.throwIfAborted();
   return { restored, rolledBack, docType: text(row, 'doc_type') ?? docType };
+}
+
+export interface ChunkingRetireCheck {
+  profileId: string;
+  docType: string;
+  status: string;
+  blockers: string[];
+  warnings: string[];
+  runningBuildRuns: number;
+  decision: 'none' | 'passed' | 'failed';
+  held: boolean;
+  retiredAt: string | null;
+}
+
+function textArray(row: Row, key: string): string[] {
+  const value = row[key];
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+}
+
+/** The retire report of one profile: status, blockers in their fixed order, warnings, running build runs, decision and hold. Reads only. */
+export async function getChunkingRetireCheck(
+  profileId: string,
+  options: ChunkingOpOptions & { docType?: string | null } = {},
+): Promise<ChunkingRetireCheck> {
+  const rows = await callChunkingRpc('rag_chunking_retire_check', { p_profile_id: profileId, p_doc_type: options.docType ?? null }, options.signal);
+  const row = firstRow(rows, 'rag_chunking_retire_check');
+  const id = text(row, 'profile_id');
+  const docType = text(row, 'doc_type');
+  const status = text(row, 'status');
+  if (!id || !docType || !status) throw new RetrievalBackendError('rag_chunking_retire_check', 'malformed_response');
+  const decision = text(row, 'decision');
+  return {
+    profileId: id,
+    docType,
+    status,
+    blockers: textArray(row, 'blockers'),
+    warnings: textArray(row, 'warnings'),
+    runningBuildRuns: count(row, 'running_build_runs'),
+    decision: decision === 'passed' || decision === 'failed' ? decision : 'none',
+    held: row.held === true,
+    retiredAt: text(row, 'retired_at'),
+  };
+}
+
+/**
+ * Sets the registry status `retired` (deployment-wide). A gate that says no raises ChunkingRetireRefused; a success refreshes the cached
+ * registry, because the publish dual write reads it. Deletes no row.
+ */
+export async function retireChunkingProfile(
+  profileId: string,
+  options: ChunkingOpOptions & { docType?: string | null; actor?: string | null } = {},
+): Promise<{ retired: string; docType: string; changed: boolean; buildRunsCancelled: number }> {
+  const rows = await callChunkingRpc(
+    'rag_retire_chunking_profile',
+    { p_profile_id: profileId, p_actor: options.actor ?? null, p_doc_type: options.docType ?? null },
+    options.signal,
+  );
+  const row = firstRow(rows, 'rag_retire_chunking_profile');
+  const retired = text(row, 'retired_profile');
+  const docType = text(row, 'doc_type');
+  if (!retired || !docType || typeof row.changed !== 'boolean') throw new RetrievalBackendError('rag_retire_chunking_profile', 'malformed_response');
+  await refreshActiveChunkingProfiles();
+  options.signal?.throwIfAborted();
+  return { retired, docType, changed: row.changed, buildRunsCancelled: count(row, 'build_runs_cancelled') };
+}
+
+/** Sets (a reason) or releases (null) the operator hold of a profile. The reason is stored and never returned. */
+export async function setChunkingHold(
+  profileId: string,
+  options: ChunkingOpOptions & { docType?: string | null; reason: string | null },
+): Promise<{ profileId: string; docType: string; held: boolean; changed: boolean }> {
+  const rows = await callChunkingRpc(
+    'rag_chunking_set_hold',
+    { p_profile_id: profileId, p_doc_type: options.docType ?? null, p_reason: options.reason },
+    options.signal,
+  );
+  const row = firstRow(rows, 'rag_chunking_set_hold');
+  const id = text(row, 'profile_id');
+  const docType = text(row, 'doc_type');
+  if (!id || !docType || typeof row.held !== 'boolean') throw new RetrievalBackendError('rag_chunking_set_hold', 'malformed_response');
+  return { profileId: id, docType, held: row.held, changed: row.changed === true };
 }

@@ -16,6 +16,9 @@ export type ParsedChunkingArgs =
   | { ok: true; command: 'record-decision'; decisionPath: string }
   | { ok: true; command: 'activate'; profileId: string; docType: string | null; actor: string | null }
   | { ok: true; command: 'rollback'; docType: string; actor: string | null }
+  | { ok: true; command: 'retire'; profileId: string; docType: string | null; actor: string | null; apply: boolean; databaseHost: string | null }
+  | { ok: true; command: 'hold'; profileId: string; docType: string | null; reason: string }
+  | { ok: true; command: 'release'; profileId: string; docType: string | null }
   | { ok: false; error: string };
 
 const PROFILE_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -36,20 +39,65 @@ export const USAGE = [
   '       npm run rag:chunking -- record-decision <decision.json>',
   '       npm run rag:chunking -- activate <id> [--doc-type <type>] [--actor <admin user uuid>]',
   '       npm run rag:chunking -- rollback <doc_type> [--actor <admin user uuid>]',
-  'exit codes: 0 done, 1 database error or missing service key, 2 wrong arguments or invalid profile or decision, 3 refused by an activation gate',
+  '       npm run rag:chunking -- retire <id> | --profile <id> [--doc-type <type>] [--actor <admin user uuid>] [--dry-run | --apply --database-host <host>]',
+  '       npm run rag:chunking -- hold <id> | --profile <id> [--doc-type <type>] --reason <text>',
+  '       npm run rag:chunking -- release <id> | --profile <id> [--doc-type <type>]',
+  'exit codes: 0 done, 1 database error, missing service key or rows left after --apply, 2 wrong arguments, invalid profile or decision, or report only, 3 refused by a gate',
 ].join('\n');
 
-function parseFlags(rest: string[], allowed: readonly string[]): { ok: true; values: Map<string, string> } | { ok: false; error: string } {
+type ParsedFlags = { ok: true; values: Map<string, string>; flags: Set<string> } | { ok: false; error: string };
+
+function parseFlags(rest: string[], allowed: readonly string[], booleans: readonly string[] = []): ParsedFlags {
   const values = new Map<string, string>();
+  const flags = new Set<string>();
   for (let i = 0; i < rest.length; i += 1) {
     const flag = rest[i] as string;
+    if (booleans.includes(flag)) {
+      if (flags.has(flag)) return { ok: false, error: `${flag} was given twice` };
+      flags.add(flag);
+      continue;
+    }
     if (!allowed.includes(flag)) return { ok: false, error: `unknown option: ${flag}` };
     const value = rest[(i += 1)];
     if (value === undefined || value.startsWith('--')) return { ok: false, error: `${flag} needs a value` };
     if (values.has(flag)) return { ok: false, error: `${flag} was given twice` };
     values.set(flag, value);
   }
-  return { ok: true, values };
+  return { ok: true, values, flags };
+}
+
+const HOST = /^[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?$/;
+
+/** The profile id of retire, hold and release: the first positional argument or --profile <id>, exactly one of them. */
+function profileTarget(
+  command: string,
+  rest: string[],
+  allowed: readonly string[],
+  booleans: readonly string[] = [],
+): { ok: true; profileId: string; docType: string | null; parsed: Extract<ParsedFlags, { ok: true }> } | { ok: false; error: string } {
+  const positional = rest[0] !== undefined && !(rest[0] as string).startsWith('--') ? (rest[0] as string) : null;
+  const flags = parseFlags(positional === null ? rest : rest.slice(1), ['--profile', '--doc-type', ...allowed], booleans);
+  if (!flags.ok) return flags;
+  if (flags.values.has('--tenant')) return { ok: false, error: 'retire is deployment-wide and takes no --tenant; purge takes --tenant or --all-tenants' };
+  const named = flags.values.get('--profile') ?? null;
+  if (positional !== null && named !== null) return { ok: false, error: `${command} takes the profile id once: a positional id or --profile <id>, not both` };
+  const profileId = positional ?? named;
+  if (profileId === null || !PROFILE_ID.test(profileId)) return { ok: false, error: `${command} needs a profile id` };
+  const typeName = flags.values.get('--doc-type') ?? null;
+  if (typeName !== null && !DOC_TYPE.test(typeName)) return { ok: false, error: '--doc-type needs a document type name' };
+  return { ok: true, profileId, docType: typeName, parsed: flags };
+}
+
+/** --dry-run and --apply exclude each other; --apply needs --database-host. Report only unless --apply. */
+function applyMode(
+  parsed: Extract<ParsedFlags, { ok: true }>,
+): { ok: true; apply: boolean; databaseHost: string | null } | { ok: false; error: string } {
+  if (parsed.flags.has('--dry-run') && parsed.flags.has('--apply')) return { ok: false, error: '--dry-run and --apply exclude each other' };
+  const databaseHost = parsed.values.get('--database-host') ?? null;
+  if (databaseHost !== null && !HOST.test(databaseHost)) return { ok: false, error: '--database-host needs a host name' };
+  const apply = parsed.flags.has('--apply');
+  if (apply && databaseHost === null) return { ok: false, error: '--apply needs --database-host <host> (the host the report prints)' };
+  return { ok: true, apply, databaseHost };
 }
 
 function parseActor(values: Map<string, string>): { ok: true; actor: string | null } | { ok: false; error: string } {
@@ -138,9 +186,55 @@ export function parseChunkingArgs(argv: string[]): ParsedChunkingArgs {
       if (!actor.ok) return actor;
       return { ok: true, command: 'rollback', docType: typeName, actor: actor.actor };
     }
+    case 'retire': {
+      const target = profileTarget('retire', rest, ['--actor', '--database-host', '--tenant'], ['--dry-run', '--apply']);
+      if (!target.ok) return target;
+      const actor = parseActor(target.parsed.values);
+      if (!actor.ok) return actor;
+      const mode = applyMode(target.parsed);
+      if (!mode.ok) return mode;
+      return {
+        ok: true,
+        command: 'retire',
+        profileId: target.profileId,
+        docType: target.docType,
+        actor: actor.actor,
+        apply: mode.apply,
+        databaseHost: mode.databaseHost,
+      };
+    }
+    case 'hold': {
+      const target = profileTarget('hold', rest, ['--reason']);
+      if (!target.ok) return target;
+      const reason = target.parsed.values.get('--reason');
+      if (reason === undefined || reason.trim().length === 0 || reason.length > 200) return { ok: false, error: 'hold needs --reason <text> (1 to 200 characters)' };
+      return { ok: true, command: 'hold', profileId: target.profileId, docType: target.docType, reason };
+    }
+    case 'release': {
+      const target = profileTarget('release', rest, []);
+      if (!target.ok) return target;
+      return { ok: true, command: 'release', profileId: target.profileId, docType: target.docType };
+    }
     default:
       return { ok: false, error: command === undefined ? 'a command is required' : `unknown command: ${command}` };
   }
+}
+
+/** The host of NEXT_PUBLIC_SUPABASE_URL, which every destructive report prints and --database-host must repeat; null when it is not a URL. */
+export function configuredDatabaseHost(): string | null {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!raw) return null;
+  try {
+    const host = new URL(raw).host;
+    return host.length > 0 ? host : null;
+  } catch {
+    return null;
+  }
+}
+
+function deploymentModeName(): 'single-tenant' | 'multi-tenant' {
+  const mode = process.env.NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE || process.env.MYRAG_DEPLOYMENT_MODE;
+  return mode === 'multi-tenant' ? 'multi-tenant' : 'single-tenant';
 }
 
 const consoleIo: CliIo = { out: (line) => console.log(line), err: (line) => console.error(line) };
@@ -251,14 +345,60 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
       return 0;
     }
 
+    if (parsed.command === 'hold' || parsed.command === 'release') {
+      const result = await ops.setChunkingHold(parsed.profileId, { ...options, docType: parsed.docType, reason: parsed.command === 'hold' ? parsed.reason : null });
+      io.out(
+        parsed.command === 'hold'
+          ? `[RAG Chunking] hold set on ${result.profileId} for ${result.docType}`
+          : `[RAG Chunking] hold released on ${result.profileId} for ${result.docType}`,
+      );
+      return 0;
+    }
+
+    if (parsed.command === 'retire') {
+      const host = configuredDatabaseHost();
+      if (host === null) {
+        io.err('[RAG Chunking] NEXT_PUBLIC_SUPABASE_URL is not a URL: the report cannot name the target database');
+        return 1;
+      }
+      io.out(`[RAG Chunking] target database host: ${host} mode=${deploymentModeName()}`);
+      const check = await ops.getChunkingRetireCheck(parsed.profileId, { ...options, docType: parsed.docType });
+      const statusLine = (status: string) =>
+        `[RAG Chunking] retire ${check.profileId} doc_type=${check.docType} status=${status} decision=${check.decision} running_build_runs=${check.runningBuildRuns} hold=${check.held ? 'yes' : 'no'}`;
+      io.out(statusLine(check.status));
+      io.out(`[RAG Chunking] retire blockers: ${check.blockers.length > 0 ? check.blockers.join(',') : 'none'}`);
+      io.out(`[RAG Chunking] retire warnings: ${check.warnings.length > 0 ? check.warnings.join(',') : 'none'}`);
+      io.out('[RAG Chunking] note: comparison arms leave no record; hold a profile an arm still reads');
+      if (check.blockers.length > 0) {
+        io.err(`[RAG Chunking] refused: ${check.blockers[0]}`);
+        return 3;
+      }
+      if (!parsed.apply) {
+        io.out('[RAG Chunking] report only, nothing written');
+        return 2;
+      }
+      if (parsed.databaseHost !== host) {
+        io.err('[RAG Chunking] --database-host does not match the host of the report: nothing written');
+        return 2;
+      }
+      const result = await ops.retireChunkingProfile(check.profileId, { ...options, docType: check.docType, actor: parsed.actor });
+      io.out(
+        result.changed
+          ? `[RAG Chunking] retired ${result.retired} for ${result.docType} (build runs cancelled: ${result.buildRunsCancelled})`
+          : `[RAG Chunking] ${result.retired} was already retired for ${result.docType}`,
+      );
+      io.out(statusLine('retired'));
+      return 0;
+    }
+
     const result = await ops.rollbackChunkingProfile(parsed.docType, { ...options, actor: parsed.actor });
     io.out(`[RAG Chunking] rolled back ${result.docType}: restored ${result.restored}, rolled away from ${result.rolledBack}`);
     await notV2();
     return 0;
   } catch (error) {
-    if (error instanceof ops.ChunkingActivationRefused) {
+    if (error instanceof ops.ChunkingRefusal) {
       io.err(`[RAG Chunking] refused: ${error.reason}`);
-      if (error.detail !== `chunking_activation_refused:${error.reason}`) io.err(`[RAG Chunking] detail: ${error.detail}`);
+      if (error.detail !== `chunking_${error.kind}_refused:${error.reason}`) io.err(`[RAG Chunking] detail: ${error.detail}`);
       return 3;
     }
     if (error instanceof ops.ChunkingInputError) {
