@@ -340,12 +340,13 @@ html .chat-avatar-pill {
 
 .chat-dock {
   bottom: var(--chat-kb-inset, 0px) !important;
-  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + var(--chat-kb-chrome, 0px)) !important;
   isolation: isolate;
 }
 
+/* --chat-kb-chrome: address bar that some iOS browsers dock over the page above the keyboard (use-chat-viewport.ts). */
 html[data-chat-keyboard='open'] .chat-dock {
-  padding-bottom: 8px !important;
+  padding-bottom: calc(8px + var(--chat-kb-chrome, 0px)) !important;
 }
 
 /* Progressive blur behind the dock, strongest at the bottom edge: messages dissolve under it instead of being cut. */
