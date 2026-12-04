@@ -8,7 +8,7 @@
       "maxDuration": 60
     }
   },
-  "ignoreCommand": "exit 1",
+  "ignoreCommand": "bash deploy/vercel-ignore-build.sh",
   "headers": [
     {
       "source": "/embed/(.*)",
