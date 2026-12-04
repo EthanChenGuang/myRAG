@@ -1535,3 +1535,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 06:31Z config-ui HIGH batch DONE exec/quick-batch-config-ui-high 5d1f7a3e (BLOCKER 2 and 13 HIGH fixed; contrast at least 5.45:1; no page scrolls sideways at 360px). Added to train 62. Archived. Medium and low deferred to a later batch.
 - 06:34Z Train 62 PR #191 opened (5b7035d3): autosave scope fix, dsp L1 and config-ui-high. No migrations. Gates pass: 2893 UI tests, sidecar 506.
 - 06:50Z section-outlines DONE exec/quick-section-outlines 97cdbee2 -> train 63. Adds RAG_SECTION_PATH_FIT=false (ingestion-side, rechunk). RAG_SECTION_OUTLINES is already off by default. A defaults-equal test is added. Archived.
+- 07:03Z MERGED #191 train 62 (autosave scope, dsp L1, config-ui high; 32/32; no SQL) -> main e8a40cc1. Builder archived.
+- 07:03Z SPAWN train 63 builder session_01Jf64a2DHT9jHUbYWJHHxQi (section-outlines).
+- 07:03Z SPAWN config-ui medium batch session_01Jf64a4F9P6GJS1ffF9UcER -> train 64.
