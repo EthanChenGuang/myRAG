@@ -1605,3 +1605,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 12:40Z OWNER confirmed eye fix on phone/Edge OK, said merge. Train 67 PR #196 head 047f9bf3: CI 7/31 done, 24 running; merge on all green (background watcher b1jalpbz4).
 - 12:42Z OWNER approved (this session): after #196 merges, deploy production together with rag-med.
 - 12:45Z Legal corpus regen: owner filled storage credential form; session confirmed legal Storage reachable, private bucket eval-artifacts (plan 10-05) exists; downloads started.
+- 12:50Z OWNER approved (this session): legal site rag-leg also deploys with prod + rag-med after #196 merges ("legal 也一起").
