@@ -1540,3 +1540,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 07:03Z SPAWN config-ui medium batch session_01Jf64a4F9P6GJS1ffF9UcER -> train 64.
 - 07:18Z Train 63 PR #192 opened (62043b63; section-outlines merged clean; 4417 UI/scripts/ingest tests pass; no SQL).
 - 07:32Z config-ui MEDIUM batch DONE exec/quick-batch-config-ui-medium b1af8924 -> train 64. Shared error mapping; table headers at 5.2:1 or better; unsaved-change guard; 360px tables; no transition-all; fixed Monitoring Acknowledge/Resolve, which threw on NodeList in a real browser. Archived.
+- 07:47Z MERGED #192 train 63 (section-outlines + RAG_SECTION_PATH_FIT off; 32/32; no SQL) -> main f414b38d. Builder archived.
+- 07:47Z SPAWN train 64 builder session_01Jf64a4EBaV7XAwho1uXnGb (config-ui medium).
