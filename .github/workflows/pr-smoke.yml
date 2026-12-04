@@ -91,9 +91,8 @@ jobs:
 
   ts-tsx:
     runs-on: ubuntu-latest
-    # Three duration-balanced shards of about 5.5 min of tests (the longest file, security-gaps-rls, is 5.5 min), plus about
-    # 1.5 min of setup; 15 leaves 2x.
-    timeout-minutes: 15
+    # Successful shards ran 12-14.6 min on 2026-12-04 (PRs #179-#186) and shards were cancelled at 15 under concurrent PR load; 30 is about 2x the slowest.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
