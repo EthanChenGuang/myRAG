@@ -31,7 +31,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --extra docling --extra hidden-text
 
 RUN mkdir -p "$HF_HOME" "$TIKTOKEN_CACHE_DIR" "$RAG_SIDECAR_DOCLING_ARTIFACTS" \
-    && docling-tools models download -o "$RAG_SIDECAR_DOCLING_ARTIFACTS" \
+    && python -m rag_sidecar.parse.model_prefetch download "$RAG_SIDECAR_DOCLING_ARTIFACTS" \
+    && HF_HUB_OFFLINE=1 python -m rag_sidecar.parse.model_prefetch verify "$RAG_SIDECAR_DOCLING_ARTIFACTS" \
     && python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')" \
     && chmod -R a+rX /opt/hf /opt/tiktoken /opt/docling-models
 
