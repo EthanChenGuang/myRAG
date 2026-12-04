@@ -1714,3 +1714,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:59Z OWNER said "按你的推荐做" (in this session): accepts all pending recommendations. 08.1 C-S1 go (dev split, caps 1/6/6/3), C-S2 provisional, C-S3 non-inferiority, C-S5 no Cohere, C-S6 measure only, C-S7 trunk cleanup command, C-S8 yes, C-S9 conditional, C-S10 prod unchanged, C-S11 wait; decision 46 = (a); D-22 = (a) trim; email history: no purge.
 - 19:59Z SET rag-med RAG_CHUNKING_PUBLISH_WRITE=active (production+preview, plain); takes effect at next deploy. Relayed: 4s7qp continue with trimmed sources; 10-05 idle until legal fix lands; 38N4 record decisions in 08.1-OWNER-POINTS (not yet archived).
 - 20:00Z CORRECTION: D-22 relay to 4s7qp was blocked by the permission classifier; not sent. Owner to tell 4s7qp directly (trim sources, refetch, continue task 4).
+- 20:11Z PLAN 08.1 owner answers recorded plan/medical-chunking 0f0352fa -> train 71. 38N4 archived.
