@@ -1502,3 +1502,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 03:08Z MERGED #183 train 58 (08.1-embed-screen, medical-reimport-35, rag-med-chat-latency; no migrations, no live SQL) -> main e918d65a. Builder 4Bvtg archived. Told train 59 builder 3ABCv (priority now) to merge main and open its PR.
 - 03:08Z SPAWN train 60 builder session_01Jf64a1Jk5ricR35UQ3317A (opus). Builds ci/merge-train-60 from 0993, 1023, the security review, dsp-01 and its review, stale-verify, 10-08/10-01/10-02/10-03, 05.3-53-56 and default-team-workspace. Pushes without a PR until train 59 merges.
 - 03:11Z Train 59 PR #188 opened (ci/merge-train-59c 4c7c2e71, main e918d65a merged clean; fast gates pass). Builder 3ABCv subscribed.
+- 03:38Z #185 ts-db 12/12 failed: profile-rpc-two-tenant.test.mts:219 iterative scan returned 0 rows, expected 15 (unrelated to the UI change). Rerun returns 403, so I merged main (e918d65a, train 58) into the branch -> 5283373d. SPAWN /gsd-debug session_01Jf64a1bTAeNPS1o9xXoh5e on fix/profile-rpc-iterative-scan to find the root cause.
+- 03:38Z #179, #186 and #188 (train 59) are still running CI.
