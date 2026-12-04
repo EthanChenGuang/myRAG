@@ -1630,3 +1630,8 @@ Signatures were NOT covered by this; they are asked for separately.
 - 13:26Z 10-10 CHECKPOINT exec/10-10 b9f4abb5: T1 done, T3 done (closing line held), T2 blocked: 30 calls to /api/rag/admin/identifier-patterns/test need an operator access token; classifier refused Auth-admin password reset and magic link (correct: account takeover-shaped). Owner decides sign-in route in the continuation session. Deferred: rag:rules loader needs OPENAI_API_KEY on dry run. Archived. $0.
 - 13:27Z 10-06 CHECKPOINT exec/10-06 b34ee1e8: golden draft ready, est $7.10 (cap $15, decision 12 approved). Needs owner start typed IN session_01Jf64a2W7Ebo5BgPxj2fkC4 (driver lives in its container scratch). NOT archived.
 - 13:31Z OWNER (this session): 10-10 option 1 (Auth-admin sign-in of legal operator, as 10-04), 'resume 10-10'. SPAWN 10-10 resume session_01Jf64a5qjH3rz1QSaw9qLBT (opus, exec/10-10).
+- 13:33Z OWNER: 10-06 not via OpenRouter, "用 Claude Code 使用我的那个免费的账号". 10-06 put on HOLD (ack'd, \$0). Route clarification pending (Claude Code session drafts vs Anthropic key direct); executor notes the verify scripts expect provider usage lines -> plan amendment may be needed.
+- 13:33Z 10-10 resume (5qjH3): Auth-admin sign-in HARD-DENIED by its auto-mode classifier (no prompt). Not retried. tip ded9f006. Options to owner.
+- 13:41Z medical compare (2v58y): lexical ready (all chunks lexical_tsv v2); plan 320 dev retrieval + 50 answered (~\$2.1). Needs owner: prod+preview RAG_EVAL_SECRET via form (stored prod secret stale, 401) and preview protection a/b/c. Preview dpl_EKF6 READY.
+- 13:41Z 10-05 (58Rah) running: rank-1 ingest 8/8 jobs failing, diagnosing.
+- 13:41Z PR #197: 30 success, 1 in progress.
