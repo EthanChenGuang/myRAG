@@ -30,7 +30,7 @@ from rag_sidecar.parse.converter import (
     docling_available,
     stub_result,
 )
-from rag_sidecar.parse.jobs import JobRunner, QueueFull
+from rag_sidecar.parse.jobs import LOCAL_OWNER, JobRunner, QueueFull
 from rag_sidecar.parse.upload import MalformedUpload, UploadTooLarge, read_upload
 from rag_sidecar.settings import SidecarSettings, load_settings
 
@@ -98,15 +98,15 @@ def make_runner():
 
 
 def finished(runner: JobRunner, job_id: str):
-    return wait_until(lambda: (s := runner.state(job_id)) is not None and s.status in ("succeeded", "failed") and s)
+    return wait_until(lambda: (s := runner.state(job_id, owner=LOCAL_OWNER)) is not None and s.status in ("succeeded", "failed") and s)
 
 
 def test_runner_job_moves_from_queued_through_running_to_succeeded(make_runner, gate):
     runner = make_runner(StubConverter(gate_path=str(gate)))
-    job_id = runner.submit(make_request(), PDF_BYTES)
+    job_id = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
 
-    assert runner.state(job_id).status in ("queued", "running")
-    wait_until(lambda: runner.state(job_id).status == "running")
+    assert runner.state(job_id, owner=LOCAL_OWNER).status in ("queued", "running")
+    wait_until(lambda: runner.state(job_id, owner=LOCAL_OWNER).status == "running")
     gate.touch()
     state = finished(runner, job_id)
 
@@ -118,18 +118,18 @@ def test_runner_job_moves_from_queued_through_running_to_succeeded(make_runner, 
 
 def test_runner_second_job_reads_queued_while_the_only_worker_is_busy(make_runner, gate):
     runner = make_runner(StubConverter(gate_path=str(gate)), parse_workers=1, parse_queue=2)
-    first = runner.submit(make_request(), PDF_BYTES)
-    wait_until(lambda: runner.state(first).status == "running")
-    second = runner.submit(make_request(), PDF_BYTES)
+    first = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
+    wait_until(lambda: runner.state(first, owner=LOCAL_OWNER).status == "running")
+    second = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
 
-    assert runner.state(second).status == "queued"
+    assert runner.state(second, owner=LOCAL_OWNER).status == "queued"
     gate.touch()
     assert finished(runner, second).status == "succeeded"
 
 
 def test_runner_failed_job_reports_snake_case_error_class_and_no_message_text(make_runner):
     runner = make_runner(StubConverter(raises=RuntimeError, message="confidential contract wording"))
-    state = finished(runner, runner.submit(make_request(), PDF_BYTES))
+    state = finished(runner, runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER))
 
     assert state.status == "failed"
     assert state.error_class == "runtime_error"
@@ -139,7 +139,7 @@ def test_runner_failed_job_reports_snake_case_error_class_and_no_message_text(ma
 
 def test_runner_converter_supplied_error_class_is_kept(make_runner):
     runner = make_runner(StubConverter(error_class="ocr_failed"))
-    state = finished(runner, runner.submit(make_request(), PDF_BYTES))
+    state = finished(runner, runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER))
 
     assert state.status == "failed"
     assert state.error_class == "ocr_failed"
@@ -147,7 +147,7 @@ def test_runner_converter_supplied_error_class_is_kept(make_runner):
 
 def test_runner_page_count_above_settings_cap_fails_with_page_cap(make_runner):
     runner = make_runner(StubConverter(result=stub_result(page_count=5)), page_cap=3)
-    state = finished(runner, runner.submit(make_request(), PDF_BYTES))
+    state = finished(runner, runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER))
 
     assert state.status == "failed"
     assert state.error_class == "page_cap"
@@ -155,7 +155,7 @@ def test_runner_page_count_above_settings_cap_fails_with_page_cap(make_runner):
 
 def test_runner_request_page_cap_below_settings_cap_wins(make_runner):
     runner = make_runner(StubConverter(result=stub_result(page_count=5)), page_cap=300)
-    state = finished(runner, runner.submit(make_request(page_cap=4), PDF_BYTES))
+    state = finished(runner, runner.submit(make_request(page_cap=4), PDF_BYTES, owner=LOCAL_OWNER))
 
     assert state.status == "failed"
     assert state.error_class == "page_cap"
@@ -163,12 +163,12 @@ def test_runner_request_page_cap_below_settings_cap_wins(make_runner):
 
 def test_runner_page_count_within_cap_succeeds(make_runner):
     runner = make_runner(StubConverter(result=stub_result(page_count=3)), page_cap=3)
-    assert finished(runner, runner.submit(make_request(), PDF_BYTES)).status == "succeeded"
+    assert finished(runner, runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)).status == "succeeded"
 
 
 def test_runner_page_cap_exceeded_exception_maps_to_page_cap(make_runner):
     runner = make_runner(StubConverter(raises=PageCapExceeded, message=""))
-    state = finished(runner, runner.submit(make_request(), PDF_BYTES))
+    state = finished(runner, runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER))
 
     assert state.error_class == "page_cap"
 
@@ -176,19 +176,19 @@ def test_runner_page_cap_exceeded_exception_maps_to_page_cap(make_runner):
 def test_runner_fourth_submit_raises_queue_full_with_one_worker_and_queue_two(make_runner, gate):
     runner = make_runner(StubConverter(gate_path=str(gate)), parse_workers=1, parse_queue=2)
     for _ in range(3):
-        runner.submit(make_request(), PDF_BYTES)
+        runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
 
     with pytest.raises(QueueFull):
-        runner.submit(make_request(), PDF_BYTES)
+        runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
 
 
 def test_runner_rejected_submit_leaves_no_job_directory_behind(make_runner, gate):
     runner = make_runner(StubConverter(gate_path=str(gate)), parse_workers=1, parse_queue=0)
-    runner.submit(make_request(), PDF_BYTES)
+    runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
     before = sorted(path.name for path in runner.root.iterdir())
 
     with pytest.raises(QueueFull):
-        runner.submit(make_request(), PDF_BYTES)
+        runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
 
     assert sorted(path.name for path in runner.root.iterdir()) == before
     assert len(before) == 1
@@ -196,13 +196,13 @@ def test_runner_rejected_submit_leaves_no_job_directory_behind(make_runner, gate
 
 def test_runner_capacity_frees_when_a_job_finishes(make_runner, gate):
     runner = make_runner(StubConverter(gate_path=str(gate)), parse_workers=1, parse_queue=0)
-    first = runner.submit(make_request(), PDF_BYTES)
+    first = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
     with pytest.raises(QueueFull):
-        runner.submit(make_request(), PDF_BYTES)
+        runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
 
     gate.touch()
     finished(runner, first)
-    second = runner.submit(make_request(), PDF_BYTES)
+    second = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
 
     assert finished(runner, second).status == "succeeded"
 
@@ -210,75 +210,75 @@ def test_runner_capacity_frees_when_a_job_finishes(make_runner, gate):
 def test_runner_job_reads_expired_after_ttl_and_its_directory_is_gone(make_runner):
     clock = FakeClock()
     runner = make_runner(StubConverter(), clock=clock, parse_ttl_seconds=60)
-    job_id = runner.submit(make_request(), PDF_BYTES)
+    job_id = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
     assert finished(runner, job_id).status == "succeeded"
 
     clock.now += 59
-    assert runner.state(job_id).status == "succeeded"
+    assert runner.state(job_id, owner=LOCAL_OWNER).status == "succeeded"
     clock.now += 2
-    state = runner.state(job_id)
+    state = runner.state(job_id, owner=LOCAL_OWNER)
 
     assert state.status == "expired"
     assert state.result is None
     assert list(runner.root.iterdir()) == []
-    assert runner.artifact(job_id, "picture-1.png") is None
+    assert runner.artifact(job_id, "picture-1.png", owner=LOCAL_OWNER) is None
 
 
 def test_runner_unknown_job_id_is_none_not_expired(make_runner):
     runner = make_runner(StubConverter())
 
-    assert runner.state(str(uuid.uuid4())) is None
-    assert runner.state("../../etc/passwd") is None
-    assert runner.delete(str(uuid.uuid4())) is False
+    assert runner.state(str(uuid.uuid4()), owner=LOCAL_OWNER) is None
+    assert runner.state("../../etc/passwd", owner=LOCAL_OWNER) is None
+    assert runner.delete(str(uuid.uuid4()), owner=LOCAL_OWNER) is False
 
 
 def test_runner_running_job_never_expires_while_it_runs(make_runner, gate):
     clock = FakeClock()
     runner = make_runner(StubConverter(gate_path=str(gate)), clock=clock, parse_ttl_seconds=60)
-    job_id = runner.submit(make_request(), PDF_BYTES)
-    wait_until(lambda: runner.state(job_id).status == "running")
+    job_id = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
+    wait_until(lambda: runner.state(job_id, owner=LOCAL_OWNER).status == "running")
 
     clock.now += 10_000
 
-    assert runner.state(job_id).status == "running"
+    assert runner.state(job_id, owner=LOCAL_OWNER).status == "running"
 
 
 def test_runner_delete_removes_the_job_and_its_files_at_once(make_runner):
     runner = make_runner(StubConverter(artifacts={"picture-1.png": b"png"}))
-    job_id = runner.submit(make_request(), PDF_BYTES)
+    job_id = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
     finished(runner, job_id)
 
-    assert runner.delete(job_id) is True
+    assert runner.delete(job_id, owner=LOCAL_OWNER) is True
 
-    assert runner.state(job_id) is None
+    assert runner.state(job_id, owner=LOCAL_OWNER) is None
     assert list(runner.root.iterdir()) == []
-    assert runner.delete(job_id) is False
+    assert runner.delete(job_id, owner=LOCAL_OWNER) is False
 
 
 def test_runner_artifact_must_match_the_name_pattern_and_be_listed_by_the_result(make_runner):
     runner = make_runner(
         StubConverter(artifacts={"picture-1.png": b"png-bytes"}, unlisted={"secret.txt": b"unlisted"})
     )
-    job_id = runner.submit(make_request(), PDF_BYTES)
+    job_id = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
     finished(runner, job_id)
 
-    listed = runner.artifact(job_id, "picture-1.png")
+    listed = runner.artifact(job_id, "picture-1.png", owner=LOCAL_OWNER)
     assert listed is not None and listed.read_bytes() == b"png-bytes"
     for name in ("secret.txt", "result.json", "../result.json", "..", ".", ".hidden", "a/b", "PICTURE-1.PNG", "x" * 65, ""):
-        assert runner.artifact(job_id, name) is None, name
+        assert runner.artifact(job_id, name, owner=LOCAL_OWNER) is None, name
 
 
 def test_runner_artifact_is_none_while_the_job_has_not_succeeded(make_runner, gate):
     runner = make_runner(StubConverter(gate_path=str(gate), artifacts={"picture-1.png": b"png"}))
-    job_id = runner.submit(make_request(), PDF_BYTES)
+    job_id = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
 
-    assert runner.artifact(job_id, "picture-1.png") is None
+    assert runner.artifact(job_id, "picture-1.png", owner=LOCAL_OWNER) is None
 
 
 def test_runner_job_ids_are_random_uuids(make_runner):
     runner = make_runner(StubConverter())
-    first = runner.submit(make_request(), PDF_BYTES)
-    second = runner.submit(make_request(), PDF_BYTES)
+    first = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
+    second = runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)
 
     assert first != second
     assert uuid.UUID(first).version == 4
@@ -289,7 +289,7 @@ def test_runner_accepts_a_source_path_and_never_names_files_after_user_input(mak
     source = tmp_path / "Quarterly Report.pdf"
     source.write_bytes(PDF_BYTES)
     runner = make_runner(StubConverter())
-    job_id = runner.submit(make_request(), source)
+    job_id = runner.submit(make_request(), source, owner=LOCAL_OWNER)
     finished(runner, job_id)
 
     assert all("Quarterly" not in path.name for path in runner.root.rglob("*"))
@@ -298,11 +298,11 @@ def test_runner_accepts_a_source_path_and_never_names_files_after_user_input(mak
 
 def test_runner_crashed_worker_fails_the_job_and_the_pool_recovers(make_runner):
     runner = make_runner(StubConverter(crash_marker=b"CRASH"))
-    crashed = finished(runner, runner.submit(make_request(), b"CRASH"))
+    crashed = finished(runner, runner.submit(make_request(), b"CRASH", owner=LOCAL_OWNER))
 
     assert crashed.status == "failed"
     assert crashed.error_class == "worker_crashed"
-    assert finished(runner, runner.submit(make_request(), PDF_BYTES)).status == "succeeded"
+    assert finished(runner, runner.submit(make_request(), PDF_BYTES, owner=LOCAL_OWNER)).status == "succeeded"
 
 
 def test_settings_defaults_are_safe():
@@ -734,3 +734,29 @@ def test_upload_reader_rejects_a_duplicate_file_part(tmp_path):
 
     with pytest.raises(MalformedUpload):
         asyncio.run(read_upload(multipart_stream([body]), "multipart/form-data; boundary=BOUNDARY", tmp_path / "input.bin", 1000))
+
+
+@pytest.mark.parametrize("method", ["reserve", "submit", "state", "delete", "artifact"])
+def test_runner_methods_require_an_explicit_owner(method):
+    import inspect
+
+    parameter = inspect.signature(getattr(JobRunner, method)).parameters["owner"]
+    assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
+    assert parameter.default is inspect.Parameter.empty
+
+
+@pytest.mark.parametrize("record", ["JobSlot", "_Job"])
+def test_job_records_require_an_explicit_owner(record):
+    import dataclasses
+
+    from rag_sidecar.parse import jobs
+
+    field = {f.name: f for f in dataclasses.fields(getattr(jobs, record))}["owner"]
+    assert field.default is dataclasses.MISSING
+    assert field.default_factory is dataclasses.MISSING
+
+
+def test_runner_call_without_owner_is_a_type_error(make_runner):
+    runner = make_runner(StubConverter())
+    with pytest.raises(TypeError):
+        runner.submit(make_request(), PDF_BYTES)

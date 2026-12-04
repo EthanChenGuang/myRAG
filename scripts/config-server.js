@@ -8,6 +8,7 @@ const security = require('./config-server-security');
 const ragGate = require('./config-server-rag-gate');
 const { formatEnvValue } = require('./config-env-quote');
 const redTeam = require('./config-server-red-team');
+const { knownEnvNames, isKnownEnvName } = require('./config-known-env');
 const app = express();
 const PORT = 3333;
 // Loopback only. CONFIG_UI_HOST can override it, but any other value exposes an unauthenticated .env editor to the network.
@@ -183,6 +184,7 @@ app.get('/api/config', (req, res) => {
     res.json({
       config,
       secretsSet,
+      knownEnvNames: [...knownEnvNames()].sort(),
       hasFile: fs.existsSync(envPath)
     });
   } catch (error) {
@@ -1082,10 +1084,9 @@ function filterValidEnvVars(fullValues) {
       return;
     }
 
-    // Check if the key is a valid environment variable name
-    if (!isValidEnvVarName(key)) {
+    // Only env names the Config UI manages are written; a page field id is never a config key (UI-REVIEW BLOCKER 1)
+    if (!isValidEnvVarName(key) || !isKnownEnvName(key)) {
       invalidKeys.push(key);
-      console.warn(`[Config] Filtered out invalid env var name: ${key}`);
       return;
     }
 
@@ -1105,7 +1106,7 @@ function filterValidEnvVars(fullValues) {
   });
 
   if (invalidKeys.length > 0) {
-    console.log(`[Config] Filtered out ${invalidKeys.length} invalid keys:`, invalidKeys);
+    console.warn(`[Config] Filtered out ${invalidKeys.length} names that are not known env variables`);
   }
 
   return validVars;

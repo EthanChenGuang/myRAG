@@ -638,7 +638,7 @@ class RolloutsPanel {
   }
 
   reloadButton() {
-    const button = this.el('button', { className: 'btn btn-outline md:btn-sm', text: this.t('action.reload'), attrs: { type: 'button' } });
+    const button = this.el('button', { className: 'btn md:btn-sm', text: this.t('action.reload'), attrs: { type: 'button' } });
     button.addEventListener('click', () => {
       this.notice = null;
       this.load();

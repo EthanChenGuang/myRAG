@@ -1123,11 +1123,13 @@ class SourceSyncPanel {
     buttons.appendChild(dismiss);
     buttons.appendChild(sourceSyncEl('span', 'text-xs', this.t('paused.dismissHelp')));
     inner.appendChild(buttons);
-    const error = sourceSyncEl('p', 'text-sm text-error');
+    // The failure gets its own error alert: red text directly on the amber block is unreadable (1.85:1).
+    const error = sourceSyncEl('p', 'alert alert-error text-sm mt-2 break-words');
     error.setAttribute('role', 'alert');
     const runError = this.runErrors.get(run.id);
     error.textContent = runError || '';
     error.hidden = !runError;
+    if (!runError) error.classList.add('hidden');
     inner.appendChild(error);
     block.appendChild(inner);
     if (remove) remove.addEventListener('click', () => this.openRemoveDialog(row, view, remove));
