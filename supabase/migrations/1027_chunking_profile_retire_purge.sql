@@ -342,7 +342,8 @@ END
 $$;
 
 -- One page of the usage report of one tenant: the next p_limit documents after a strict cursor, grouped by (profile, doc type, version
--- class). The doc type of a chunk is its own, or its document's when its own is NULL; parents take their document's doc type. Counts only.
+-- class). The doc type of a chunk is its own, or its document's when its own is NULL; parents take their document's doc type. One more
+-- entry per class with a NULL profile id carries the distinct documents of that class that have a chunk or a parent. Counts only.
 CREATE OR REPLACE FUNCTION public.rag_chunking_usage_page(p_tenant_key text, p_after uuid, p_limit integer)
 RETURNS TABLE (documents integer, groups jsonb, next_after uuid, has_more boolean)
 LANGUAGE plpgsql
@@ -422,6 +423,15 @@ BEGIN
            'documents', m.docs, 'chunks', m.chunks, 'chunks_with_vector', m.with_vector,
            'chunk_embeddings', m.embeddings, 'parents', m.parents, 'oldest_created_at', m.oldest)
            ORDER BY m.profile_id, m.doc_type, m.cls), '[]'::jsonb)
+         || COALESCE((
+           SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+                    'profile_id', NULL, 'doc_type', NULL, 'version_class', k.cls, 'documents', k.docs, 'oldest_created_at', k.oldest)
+                    ORDER BY k.cls)
+             FROM (SELECT p.cls, pg_catalog.count(*)::bigint AS docs, pg_catalog.min(p.created_at) AS oldest
+                     FROM page p
+                    WHERE EXISTS (SELECT 1 FROM public.document_chunks c WHERE c.document_id = p.id AND c.tenant_key = p_tenant_key)
+                       OR EXISTS (SELECT 1 FROM public.document_parents dp WHERE dp.document_id = p.id AND dp.tenant_key = p_tenant_key)
+                    GROUP BY p.cls) k), '[]'::jsonb)
     INTO v_groups
     FROM merged m;
 
@@ -430,7 +440,7 @@ BEGIN
 END
 $$;
 
--- Storage facts for the usage report: the HNSW indexes on document_chunks and chunk_embeddings, four table sizes, the database size, and
+-- Storage facts for the usage report: the HNSW indexes on document_chunks and chunk_embeddings (named <table>.<index>), four table sizes, the database size, and
 -- three counts (enabled sync targets, tenants with lexical statistics, duplicate clusters). Catalog reads and counts only.
 CREATE OR REPLACE FUNCTION public.rag_chunking_storage()
 RETURNS TABLE (name text, kind text, value bigint)
@@ -439,9 +449,10 @@ STABLE
 SECURITY INVOKER
 SET search_path = ''
 AS $$
-  SELECT i.relname::text, 'hnsw_index', pg_catalog.pg_relation_size(i.oid)
+  SELECT t.relname::text || '.' || i.relname::text, 'hnsw_index', pg_catalog.pg_relation_size(i.oid)
     FROM pg_catalog.pg_index x
     JOIN pg_catalog.pg_class i ON i.oid = x.indexrelid
+    JOIN pg_catalog.pg_class t ON t.oid = x.indrelid
     JOIN pg_catalog.pg_am am ON am.oid = i.relam
    WHERE am.amname = 'hnsw'
      AND x.indrelid IN ('public.document_chunks'::regclass, 'public.chunk_embeddings'::regclass)

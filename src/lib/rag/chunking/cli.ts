@@ -19,6 +19,7 @@ export type ParsedChunkingArgs =
   | { ok: true; command: 'retire'; profileId: string; docType: string | null; actor: string | null; apply: boolean; databaseHost: string | null }
   | { ok: true; command: 'hold'; profileId: string; docType: string | null; reason: string }
   | { ok: true; command: 'release'; profileId: string; docType: string | null }
+  | { ok: true; command: 'usage'; tenantKey: string | null; batchSize: number }
   | { ok: false; error: string };
 
 const PROFILE_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -42,6 +43,7 @@ export const USAGE = [
   '       npm run rag:chunking -- retire <id> | --profile <id> [--doc-type <type>] [--actor <admin user uuid>] [--dry-run | --apply --database-host <host>]',
   '       npm run rag:chunking -- hold <id> | --profile <id> [--doc-type <type>] --reason <text>',
   '       npm run rag:chunking -- release <id> | --profile <id> [--doc-type <type>]',
+  '       npm run rag:chunking -- usage [--tenant <key>] [--batch-size <n>]',
   'exit codes: 0 done, 1 database error, missing service key or rows left after --apply, 2 wrong arguments, invalid profile or decision, or report only, 3 refused by a gate',
 ].join('\n');
 
@@ -67,6 +69,14 @@ function parseFlags(rest: string[], allowed: readonly string[], booleans: readon
 }
 
 const HOST = /^[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?$/;
+const TENANT_KEY = /^(s:default|[uo]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+
+function parseBatchSize(values: Map<string, string>, fallback: number): { ok: true; value: number } | { ok: false; error: string } {
+  const raw = values.get('--batch-size');
+  if (raw === undefined) return { ok: true, value: fallback };
+  if (!POSITIVE_INT.test(raw) || Number(raw) > 200) return { ok: false, error: '--batch-size needs an integer from 1 to 200' };
+  return { ok: true, value: Number(raw) };
+}
 
 /** The profile id of retire, hold and release: the first positional argument or --profile <id>, exactly one of them. */
 function profileTarget(
@@ -210,6 +220,15 @@ export function parseChunkingArgs(argv: string[]): ParsedChunkingArgs {
       if (reason === undefined || reason.trim().length === 0 || reason.length > 200) return { ok: false, error: 'hold needs --reason <text> (1 to 200 characters)' };
       return { ok: true, command: 'hold', profileId: target.profileId, docType: target.docType, reason };
     }
+    case 'usage': {
+      const flags = parseFlags(rest, ['--tenant', '--batch-size']);
+      if (!flags.ok) return flags;
+      const tenantKey = flags.values.get('--tenant') ?? null;
+      if (tenantKey !== null && !TENANT_KEY.test(tenantKey)) return { ok: false, error: '--tenant needs a tenant key: s:default, u:<uuid> or o:<uuid>' };
+      const batch = parseBatchSize(flags.values, 25);
+      if (!batch.ok) return batch;
+      return { ok: true, command: 'usage', tenantKey, batchSize: batch.value };
+    }
     case 'release': {
       const target = profileTarget('release', rest, []);
       if (!target.ok) return target;
@@ -230,6 +249,19 @@ export function configuredDatabaseHost(): string | null {
   } catch {
     return null;
   }
+}
+
+async function registryWithBlockers(
+  ops: typeof import('./profile-ops'),
+  options: { signal?: AbortSignal },
+): Promise<import('./purge-report').RegistryProfile[]> {
+  const profiles = await ops.listChunkingProfiles(options);
+  const out: import('./purge-report').RegistryProfile[] = [];
+  for (const profile of profiles) {
+    const check = await ops.getChunkingRetireCheck(profile.id, { ...options, docType: profile.docType });
+    out.push({ id: profile.id, docType: profile.docType, status: check.status, held: check.held, blockers: check.blockers });
+  }
+  return out;
 }
 
 function deploymentModeName(): 'single-tenant' | 'multi-tenant' {
@@ -355,20 +387,32 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
       return 0;
     }
 
+    if (parsed.command === 'usage') {
+      const purgeOps = await import('./purge-ops');
+      const report = await import('./purge-report');
+      const host = configuredDatabaseHost();
+      if (host !== null) io.out(report.hostLine(host, deploymentModeName()));
+      const target = parsed.tenantKey !== null ? { tenantKey: parsed.tenantKey } : { allTenants: true as const };
+      const usage = await purgeOps.readChunkingUsage(target, { ...options, pageSize: parsed.batchSize });
+      const registry = await registryWithBlockers(ops, options);
+      const storage = await purgeOps.readChunkingStorage(options);
+      for (const line of report.usageLines({ ...usage, registry, storage: storage.facts, storageError: storage.error })) io.out(line);
+      return 0;
+    }
+
     if (parsed.command === 'retire') {
+      const report = await import('./purge-report');
       const host = configuredDatabaseHost();
       if (host === null) {
         io.err('[RAG Chunking] NEXT_PUBLIC_SUPABASE_URL is not a URL: the report cannot name the target database');
         return 1;
       }
-      io.out(`[RAG Chunking] target database host: ${host} mode=${deploymentModeName()}`);
+      io.out(report.hostLine(host, deploymentModeName()));
       const check = await ops.getChunkingRetireCheck(parsed.profileId, { ...options, docType: parsed.docType });
-      const statusLine = (status: string) =>
-        `[RAG Chunking] retire ${check.profileId} doc_type=${check.docType} status=${status} decision=${check.decision} running_build_runs=${check.runningBuildRuns} hold=${check.held ? 'yes' : 'no'}`;
-      io.out(statusLine(check.status));
-      io.out(`[RAG Chunking] retire blockers: ${check.blockers.length > 0 ? check.blockers.join(',') : 'none'}`);
-      io.out(`[RAG Chunking] retire warnings: ${check.warnings.length > 0 ? check.warnings.join(',') : 'none'}`);
-      io.out('[RAG Chunking] note: comparison arms leave no record; hold a profile an arm still reads');
+      const purgeOps = await import('./purge-ops');
+      const usage = await purgeOps.readChunkingUsage({ allTenants: true }, options);
+      const rows = report.profileRows(usage.groups, check.profileId, check.docType);
+      for (const line of report.retireReportLines(check, rows)) io.out(line);
       if (check.blockers.length > 0) {
         io.err(`[RAG Chunking] refused: ${check.blockers[0]}`);
         return 3;
@@ -387,7 +431,8 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
           ? `[RAG Chunking] retired ${result.retired} for ${result.docType} (build runs cancelled: ${result.buildRunsCancelled})`
           : `[RAG Chunking] ${result.retired} was already retired for ${result.docType}`,
       );
-      io.out(statusLine('retired'));
+      io.out(report.retireStatusLine(check, 'retired'));
+      for (const line of report.retireAfterLines(check, rows)) io.out(line);
       return 0;
     }
 

@@ -122,6 +122,54 @@ function retireSuite(mode: DeploymentMode, ctx: () => Context): void {
   });
 }
 
+const TOTALS = [
+  /inactive profile rows: profiles=\d+ rows=\d+/,
+  /not-current rows: \d+ with vector=\d+ overlap=\d+/,
+  /parents of inactive profiles: \d+/,
+  /vector index bytes: \d+/,
+  /database bytes: \d+/,
+];
+
+function usageSuite(mode: DeploymentMode, ctx: () => Context): void {
+  test(`usage exits 0, prints the five totals and tenant hashes only (${mode})`, async () => {
+    const { run, a, b, h } = ctx();
+    const { tenantHash } = await import('@/lib/rag/lexical/stats-cli');
+    const result = await run(['usage', '--batch-size', '2']);
+    assert.equal(result.code, 0, result.text);
+    for (const pattern of TOTALS) assert.match(result.text, pattern);
+    const keys = (await h.query('SELECT DISTINCT tenant_key FROM documents ORDER BY 1')).map((row) => String(row.tenant_key));
+    for (const key of keys) {
+      assert.ok(!result.text.includes(key), 'a raw tenant key was printed');
+      assert.ok(result.text.includes(tenantHash(key)), 'a tenant hash is missing');
+    }
+    if (mode === 'multi-tenant') {
+      assert.ok(b, 'the multi-tenant fixture has a second tenant');
+      assert.ok(result.text.includes(tenantHash(a.key)) && result.text.includes(tenantHash(b.key)));
+    } else {
+      const hashes = new Set(result.text.match(/tenant ([0-9a-f]{12}) /g) ?? []);
+      assert.deepEqual([...hashes], [`tenant ${tenantHash(a.key)} `]);
+    }
+    const one = await run(['usage', '--tenant', a.key]);
+    assert.equal(one.code, 0, one.text);
+    assert.ok(!one.text.includes(a.key), 'the named tenant key was printed');
+    assert.ok(one.text.includes(tenantHash(a.key)));
+  });
+
+  test(`the retire report carries the rows of the profile (${mode})`, async () => {
+    const { run, h, a } = ctx();
+    await h.create('p-rp-r', GENERAL);
+    const docs = await h.query(`SELECT id FROM documents WHERE tenant_key = $1 AND is_current ORDER BY id LIMIT 1`, [a.key]);
+    await h.fillNeutral(String(docs[0]?.id), a, 'p-rp-r', 'tok8r1');
+    const report = await run(['retire', 'p-rp-r']);
+    assert.equal(report.code, 2, report.text);
+    assert.match(report.text, /rows of this profile: tenants=1 documents=1 chunks=2 with_vector=0 parents=1/);
+    const applied = await run(['retire', 'p-rp-r', '--apply', '--database-host', ctx().host]);
+    assert.equal(applied.code, 0, applied.text);
+    assert.match(applied.text, /rows left to purge: chunks=2 parents=1/);
+    assert.match(applied.text, /next: npm run rag:chunking -- purge --profile p-rp-r --doc-type general/);
+  });
+}
+
 describe('chunking retire CLI, in-process on the two-tenant database', () => {
   let fixture: FixtureDatabase;
   let a: Tenant;
@@ -157,6 +205,7 @@ describe('chunking retire CLI, in-process on the two-tenant database', () => {
   };
 
   retireSuite('multi-tenant', () => ({ fixture, a, b, h, host, run }));
+  usageSuite('multi-tenant', () => ({ fixture, a, b, h, host, run }));
 });
 
 describe('chunking retire CLI, child process on a single-tenant database', () => {
@@ -184,4 +233,5 @@ describe('chunking retire CLI, child process on a single-tenant database', () =>
   const run: Runner = (argv) => spawnCli(argv, env);
 
   retireSuite('single-tenant', () => ({ fixture, a, b: null, h, host, run }));
+  usageSuite('single-tenant', () => ({ fixture, a, b: null, h, host, run }));
 });

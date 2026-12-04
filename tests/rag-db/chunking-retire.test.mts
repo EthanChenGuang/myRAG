@@ -340,6 +340,7 @@ for (const mode of MODES) {
       for (let guard = 0; guard < 1000; guard += 1) {
         const page = (await h.query('SELECT * FROM rag_chunking_usage_page($1, $2::uuid, $3)', [tenantKey, after, limit]))[0];
         for (const group of (page?.groups ?? []) as Array<Record<string, unknown>>) {
+          if (group.profile_id === null) continue;
           const key = `${group.profile_id}|${group.doc_type}|${group.version_class}`;
           const entry = out.get(key) ?? { chunks: 0, chunks_with_vector: 0, chunk_embeddings: 0, parents: 0 };
           for (const field of ['chunks', 'chunks_with_vector', 'chunk_embeddings', 'parents']) entry[field] = (entry[field] ?? 0) + Number(group[field]);
@@ -373,6 +374,23 @@ for (const mode of MODES) {
       );
       const byId = new Map(classes.map((row) => [String(row.id), row.k]));
       assert.deepEqual([byId.get(old), byId.get(current), byId.get(pending), byId.get(failed)], ['superseded', 'current', 'in_flight', 'failed']);
+      const classDocs = new Map<string, number>();
+      let cursor: string | null = null;
+      for (;;) {
+        const page = (await h.query('SELECT * FROM rag_chunking_usage_page($1, $2::uuid, 3)', [a.key, cursor]))[0];
+        for (const group of (page?.groups ?? []) as Array<Record<string, unknown>>) {
+          if (group.profile_id !== null) continue;
+          classDocs.set(String(group.version_class), (classDocs.get(String(group.version_class)) ?? 0) + Number(group.documents));
+        }
+        if (!page?.has_more) break;
+        cursor = String(page.next_after);
+      }
+      const classOracle = await h.query(
+        `SELECT public.rag_chunking_version_class(d.status, d.is_current, d.superseded_by, d.metadata) AS k, count(*)::int AS n
+           FROM documents d WHERE d.tenant_key = $1 AND EXISTS (SELECT 1 FROM document_chunks c WHERE c.document_id = d.id) GROUP BY 1`,
+        [a.key],
+      );
+      assert.deepEqual(classDocs, new Map(classOracle.map((row) => [String(row.k), Number(row.n)])));
       assert.deepEqual(expected.get(`p-rp-u|${GENERAL}|current`), { chunks: 2, chunks_with_vector: 0, chunk_embeddings: 0, parents: 1 });
       assert.deepEqual(expected.get(`p-rp-u|${GENERAL}|superseded`), { chunks: 2, chunks_with_vector: 0, chunk_embeddings: 0, parents: 1 });
 
@@ -425,7 +443,7 @@ for (const mode of MODES) {
       const facts = await h.query('SELECT name, kind, value FROM rag_chunking_storage()');
       const kinds = new Set(facts.map((row) => String(row.kind)));
       for (const kind of ['hnsw_index', 'table', 'database', 'sync_targets_enabled', 'lexical_stats_tenants', 'dup_clusters']) assert.ok(kinds.has(kind), kind);
-      assert.ok(facts.some((row) => row.kind === 'hnsw_index' && row.name === 'idx_document_chunks_embedding'));
+      assert.ok(facts.some((row) => row.kind === 'hnsw_index' && row.name === 'document_chunks.idx_document_chunks_embedding'));
       for (const row of facts) assert.ok(Number(row.value) >= 0, String(row.name));
       const byKind = (kind: string) => Number(facts.find((row) => row.kind === kind)?.value);
       assert.equal(byKind('sync_targets_enabled'), await n('SELECT count(*)::int AS n FROM rag_vector_sync_targets WHERE enabled'));
