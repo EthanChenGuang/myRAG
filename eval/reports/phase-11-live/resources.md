@@ -146,6 +146,25 @@ At the start of task 3 `eval/reports/phase-11-live/README.md` did not exist on t
 
 Chinese issuer pages: not read (decision 9 not answered when plan 11-08 ran)
 
+### Plan 11-02 task 1 (decision 9 (c), README line read by value on 2026-12-04)
+
+Short list written from names alone before any issuer page was opened (rule G5-8): large issuers listed in Shanghai or Shenzhen, at most two per sector, an issuer also listed in Hong Kong first within its sector. Twelve issuers over seven sectors, so energy and telecommunications take one each. The Shenzhen exchange's legal page is read with them.
+
+| sector | issuer | A-share listing | also listed in Hong Kong |
+|---|---|---|---|
+| banks | Industrial and Commercial Bank of China (工商银行) | Shanghai 601398 | yes |
+| banks | China Merchants Bank (招商银行) | Shanghai 600036 | yes |
+| insurance | Ping An Insurance (中国平安) | Shanghai 601318 | yes |
+| insurance | China Life Insurance (中国人寿) | Shanghai 601628 | yes |
+| energy | China Petroleum & Chemical (中国石化) | Shanghai 600028 | yes |
+| telecommunications | China Mobile (中国移动) | Shanghai 600941 | yes |
+| consumer goods | Midea Group (美的集团) | Shenzhen 000333 | yes |
+| consumer goods | Kweichow Moutai (贵州茅台) | Shanghai 600519 | no |
+| technology | ZTE (中兴通讯) | Shenzhen 000063 | yes |
+| technology | Hikvision (海康威视) | Shenzhen 002415 | no |
+| industry | Contemporary Amperex Technology (宁德时代) | Shenzhen 300750 | yes |
+| industry | Weichai Power (潍柴动力) | Shenzhen 000338 | yes |
+
 paid calls: none
 project calls: none
 registers recorded
