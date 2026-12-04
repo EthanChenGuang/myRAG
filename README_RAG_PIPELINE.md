@@ -121,6 +121,8 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_QWEN_EMBED_PRIMARY` | Qwen embedding primary host | enum | `deepinfra` | `deepinfra`, `openrouter` | - |
 | `RAG_ROLLOUTS` | Tenant or traffic-share rollouts | bool | `false` | - | - |
 | `RAG_SCOPE_TAG_SUGGEST` | Scope tag suggestions | bool | `false` | - | `RAG_SCOPE_TAGS=true` |
+| `RAG_SECTION_OUTLINES` | Section outline file | string | (empty) | - | - |
+| `RAG_SECTION_PATH_FIT` | Shorten over-long section paths | bool | `false` | - | - |
 | `RAG_SECTION_RULES` | Section rules | enum | `off` | `off`, `on` | `RAG_INGEST_PIPELINE=unified` |
 | `RAG_SOURCE_PURGE_DAILY_CAP` | Daily purge limit per connection | number | `0` | - | - |
 | `RAG_SOURCE_RECONCILE_INTERVAL_DAYS` | Full reconcile interval (days) | number | `7` | - | - |
