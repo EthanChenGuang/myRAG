@@ -152,7 +152,7 @@ for (const mode of MODES) {
       const rows = await db.query<{ def: string }>(
         "SELECT pg_get_indexdef(indexrelid) AS def FROM pg_index WHERE indexrelid = 'public.idx_document_chunks_live_profile'::regclass",
       );
-      assert.match(rows.rows[0]?.def ?? '', /\(tenant_key, chunking_profile_id\) WHERE \(is_current AND \(status = ANY \(ARRAY\['ready'::text, 'variant'::text\]\)\)\)/);
+      assert.match(rows.rows[0]?.def ?? '', /\(tenant_key, chunking_profile_id\) WHERE \(is_current AND \(status = ANY \(ARRAY\['ready'::text, 'variant'::text\]\)\) AND \(lexical_tsv IS NOT NULL\)\)/);
     });
 
     test('both search functions carry the live-profile test', async () => {

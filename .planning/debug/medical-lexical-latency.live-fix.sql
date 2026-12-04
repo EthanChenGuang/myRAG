@@ -7,7 +7,7 @@
 -- Step 1: the partial index, built without blocking writes (about 400k index entries, roughly 15-20 MB).
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_document_chunks_live_profile
   ON public.document_chunks (tenant_key, chunking_profile_id)
-  WHERE is_current AND status IN ('ready', 'variant');
+  WHERE is_current AND status IN ('ready', 'variant') AND lexical_tsv IS NOT NULL;
 
 -- Step 1 check: the index is valid (expect one row, indisvalid = true). If false, DROP INDEX CONCURRENTLY it and repeat step 1.
 SELECT indexrelid::regclass, indisvalid FROM pg_index WHERE indexrelid = 'public.idx_document_chunks_live_profile'::regclass;

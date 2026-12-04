@@ -8,8 +8,9 @@
 --   c.chunking_profile_id = ANY (<the effective profiles of the request, plus legacy when one of them is not legacy>)
 -- The EXISTS implies it, so the lexical legs return the same rows as before; the set is computed from the same map and inlined as a
 -- literal, so no bind position is added. The partial index idx_document_chunks_live_profile (tenant_key, chunking_profile_id), on current
--- ready and variant rows, matches that test and the existing tenant and status tests, so the lexical leg starts from the request's live
--- rows only. Bodies: hybrid_search_chunks from 0936, rag_bm25_search_chunks from 0938; the only edits are the variable and the added test.
+-- ready and variant rows with a lexical_tsv, matches that test and the existing tenant and status tests, so the lexical leg starts from the
+-- request's live rows only. Its predicate names lexical_tsv (implied by the strict @@), so the dense query, which never tests it, cannot use
+-- it and keeps its HNSW plan. Bodies: hybrid_search_chunks from 0936, rag_bm25_search_chunks from 0938; the only edits are the variable and the added test.
 -- Every overload of each is dropped by catalog lookup first, so exactly one exists. Security mode, volatility, empty search_path and grants
 -- (service_role only) are those of the bodies they replace. Live databases: build the index with CREATE INDEX CONCURRENTLY before applying
 -- this file (the IF NOT EXISTS below is then a no-op). Precheck (55000): 0936's hybrid_search_chunks and 0938's rag_bm25_search_chunks
@@ -39,7 +40,7 @@ $liveprofile_precheck$;
 
 CREATE INDEX IF NOT EXISTS idx_document_chunks_live_profile
   ON public.document_chunks (tenant_key, chunking_profile_id)
-  WHERE is_current AND status IN ('ready', 'variant');
+  WHERE is_current AND status IN ('ready', 'variant') AND lexical_tsv IS NOT NULL;
 
 DO $drop_overloads$
 DECLARE
