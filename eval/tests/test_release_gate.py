@@ -866,3 +866,58 @@ def test_post_refuses_a_carried_result(env, capsys):
         in capsys.readouterr().err
     )
     assert env["github"].requests == []
+
+
+# Phase 5.3 D-76: one parity table for the Python pr_smoke_part and its Node port (plan 05.3-65).
+
+_PR_SMOKE_CASES = json.loads(
+    (
+        Path(release_gate.REPO_ROOT) / "scripts/tests/fixtures/pr-smoke-cases.json"
+    ).read_text(encoding="utf-8")
+)["cases"]
+
+
+@pytest.mark.parametrize(
+    "case", _PR_SMOKE_CASES, ids=[case["name"] for case in _PR_SMOKE_CASES]
+)
+def test_pr_smoke_fixture_case(case, monkeypatch):
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path.endswith("/check-runs")
+        seen.append(request.url.path)
+        return httpx.Response(case["http_status"], json=case["body"])
+
+    monkeypatch.setattr(
+        release_gate,
+        "_http_client",
+        lambda: httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    part = release_gate.pr_smoke_part(SHA, REPO, "token")
+    assert seen, "no check-runs request was made"
+    assert (part.result, part.reason) == (
+        case["expected"]["result"],
+        case["expected"]["reason"],
+    )
+
+
+def test_pr_smoke_transport_error_and_missing_token_are_not_completed(monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused")
+
+    monkeypatch.setattr(
+        release_gate,
+        "_http_client",
+        lambda: httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    assert (
+        release_gate.pr_smoke_part(SHA, REPO, "token").reason
+        == "pr_smoke_not_completed"
+    )
+    assert (
+        release_gate.pr_smoke_part(SHA, REPO, None).reason == "pr_smoke_not_completed"
+    )
+    assert (
+        release_gate.pr_smoke_part(SHA, None, "token").reason
+        == "pr_smoke_not_completed"
+    )
