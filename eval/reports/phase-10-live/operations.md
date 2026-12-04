@@ -354,3 +354,22 @@ Append-only. One line per Management API or Vercel call made by a session for Ph
 No write call was made by an executor session. The write rows above are the orchestrator's (env variables, build rule, branch push) and the owner's, copied from the orchestrator ledger. The git-triggered builds of 2026-12-04 00:18Z to 00:29Z were started by Vercel on push, not by a session; none was cancelled.
 
 Plan 10-04 (executor session, 2026-12-04): the write rows of tasks 1 and 2 above are this executor session's (schema and the `eval-artifacts` bucket through the Management API, owner-approved route of OWNER-STEPS Part 1 step 2); no Vercel write, no deployment and no chat request was made.
+
+## Plan 10-04 continuation (2026-12-04)
+
+Step A, made by the orchestrator about 2026-12-04T11:15Z (names only; source: orchestrator):
+
+| Time (UTC) | Kind | Target | Purpose | Result |
+|---|---|---|---|---|
+| about 2026-12-04T11:15Z | PATCH (write) | Vercel `rag-leg` Ignored Build Step = `if [ "$VERCEL_GIT_COMMIT_REF" = "legal-site-release" ]; then exit 1; else exit 0; fi` | step A1 | source: orchestrator |
+| about 2026-12-04T11:15Z | GET | Vercel `rag-leg` deployments and domains | step A2: 30 recent deployments all ERROR, target preview; only domain `rag-leg.vercel.app`; SSO `all_except_custom_domains`; no public alias. ERROR cause (main `035d893d5` included): npm install failed in onnxruntime-node (CUDA download 404) | source: orchestrator |
+| about 2026-12-04T11:15Z | POST (write) x19 | Vercel `rag-leg` env, plain, production+preview | step A3: the 13 checkpoint variables plus `NEXT_PUBLIC_AUTH_ENABLED` (orchestrator decision, as on rag-med; owner may overturn), `OPENAI_BASE_URL`, `RAG_OPENAI_EMBEDDINGS_VIA`, `OPENAI_EMBEDDING_MODEL`, `RAG_EMBEDDING_PROFILES`, `ONNXRUNTIME_NODE_INSTALL_CUDA` (build fix) | source: orchestrator |
+
+Deviation from decision 11 ("copy provider keys from rag-med"): rag-med's keys are Vercel sensitive variables and cannot be copied. The owner creates a new OpenRouter key and adds `OPENROUTER_API_KEY` and `OPENAI_API_KEY` in the Vercel dashboard. `VOYAGE_API_KEY`, `DEEPINFRA_API_KEY`, `COHERE_API_KEY` and `RAG_SIDECAR_SECRET` are deferred to 10-05. `NEXT_PUBLIC_AI_PROVIDER` and `RAG_PARSER` are not set (app defaults apply).
+
+| Time (UTC) | Kind | Target | Purpose | Result |
+|---|---|---|---|---|
+| 2026-12-04 (continuation) | GET | Vercel `rag-leg` env, names only (`decrypt=false`) | 24 entries; `RAG_PRE_CONTEXT`, `RAG_POST_CONTEXT`, `RAG_SYSTEM_PROMPT`, `RAG_EVAL_ENDPOINT_ENABLED`, `RAG_EVAL_SECRET`, `RAG_EVAL_ALLOWED_SCOPES` absent; `OPENROUTER_API_KEY`, `OPENAI_API_KEY` not yet present | 200 |
+| 2026-12-04 (continuation) | local | `phase10_checks.py preflight --step OS-04-1` at head `409df651` | output saved to `eval/golden/private/legal/preflight/preflight-OS-04-1.txt` (private, not committed) | `ok preflight` |
+
+prompt and eval variables: not set
