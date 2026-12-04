@@ -251,3 +251,22 @@ Organisations, created 2026-12-04T12:25:29Z with the application's own write `cr
 | E | E isolation (empty) | `532a63a2fd39a9a7e385f818132d1e7c3aea5ba284e0dfc02552b389a448dad3` |
 
 organisations: 3
+
+owner go W-04-1: 2026-12-04T12:42 (typed in this session: "go W-04-1，你来做冒烟测试"; the report counts were shown first)
+
+Owner handed step OS-04-2 to the session in the same reply ("你来做冒烟测试"): the session asks the smoke question and checks the admin pages with the operator account. This deviates from rule V-13 (session sends no chat request) by the owner's explicit choice.
+
+operator account: created (role only)
+operator account: separate from the owner's account (registered query)
+
+owner started OS-04-2: 2026-12-04T12:42 (the owner's reply "你来做冒烟测试" handed the step to the session; preflight OS-04-2 `ok preflight` was run before)
+
+Smoke and admin check, made by the session as the operator account on https://rag-leg.laoxiang.app at the owner's request (deviation from V-13 by owner choice). The operator was signed in with a password grant from the shell, and the session cookie was handed to a headless browser. This container's network proxy breaks the browser's own sign-in ("Forbidden use of secret API key in browser"), while the shell request works, so the cause is local, not the site. Each run set a new password through the Auth admin API, held in memory only and never written.
+
+- Admin: `POST /api/admin/login` 200, `GET /api/admin/check` `isAdmin: true`, `GET /api/admin/status` `isAdmin: true` (settings shown). `GET /api/organizations` lists `Eval reference`, `Legal index`, `Isolation check`, all with role `admin`.
+- owner confirmed admin pages: delegated by the owner (reply 2026-12-04T12:42Z); confirmed by the session with the operator account as above
+- Smoke (12:45Z): one Italian question on the empty knowledge base, a neutral one about the ordinary limitation period of a contract. The site showed "Informazione non disponibile … Non ho trovato questa informazione nella base di conoscenza. La ricerca web è disattivata …", which is the strict refusal in Italian, not the outage message.
+- A second, identical smoke run went out by mistake at about 12:46Z: a session command meant as a no-op re-ran the smoke script. That added one query embedding, below $0.01, with the same refusal expected. No other chat request was sent.
+
+smoke answer: information not available (it)
+site smoke passed

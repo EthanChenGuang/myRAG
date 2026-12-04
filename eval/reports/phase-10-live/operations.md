@@ -381,3 +381,9 @@ prompt and eval variables: not set
 | 2026-12-04T12:25Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | task 4: org/member/admin counts (0/0/0), membership triggers, table constraints, owner id | 201 |
 | 2026-12-04T12:25:29Z | POST (write) | Supabase Management API: /database/query (legal reference, target check passed) | task 4: `create_organization_safe` x3 as service role (R, L, E; owner member rows by the function) | 201 |
 2026-12-04T12:25Z report W-04-1 planned: 1 auth user, 1 admin row, 3 memberships
+2026-12-04T12:42Z write W-04-1 Supabase Auth admin API (legal reference): create operator auth user, email confirmed, password generated in memory and never written | 200
+2026-12-04T12:42Z write W-04-1 Supabase Management API /database/query (legal reference): `admin_users` insert (1 row) and `organization_members` inserts role admin in R, L, E (3 rows) | 201
+| 2026-12-04T12:42Z | GET | Supabase Management API: project api-keys (legal reference) | W-04-1: service-role key held in memory only, never printed or stored | 200 |
+| 2026-12-04T12:43Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | registered query `operator-account`, request and response saved under `eval/golden/private/legal/site/` | 201 |
+| 2026-12-04T12:43Z to 12:48Z | PUT x4 | Supabase Auth admin API (legal reference) | OS-04-2 (handed to the session): set a fresh operator password for each browser run, held in memory only | 200 |
+| 2026-12-04T12:43Z to 12:48Z | GET/POST | `rag-leg.laoxiang.app` as the operator account | OS-04-2: 1 failed browser sign-in (proxy), 2 smoke chat requests (second by mistake), admin login/check/status, organisations list | see site.md |
