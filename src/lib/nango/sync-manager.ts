@@ -2,7 +2,7 @@ import { getNango } from './client';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { nangoPipeline, processDocumentWithMetadata } from './document-adapter';
 import { fetchFileContent } from './file-fetcher';
-import { purgeTombstoneCheck, skipByTombstone } from './purge-tombstone';
+import { purgeTombstoneCheck, skipByTombstone, unchangedRecordWithdrawn } from './purge-tombstone';
 import { notionWorkspaceId, syncSourcePermissions, type PermissionSyncSummary } from './permission-sync';
 import {
     applySourceDeletions,
@@ -687,6 +687,7 @@ async function syncGoogleDriveFilesByIds(
                     const lastSync = new Date(existing.last_synced_at);
                     const fileModified = new Date(file.modifiedTime);
                     if (fileModified <= lastSync) {
+                        if (await unchangedRecordWithdrawn(supabaseAdmin, { userId, connectionId, fileId: file.id, documentId: existingDocumentId }, stats)) continue;
                         // D-20: the content skip must not skip the sharing.
                         permissionsApplied = true;
                         await syncSourcePermissionsSafely(supabaseAdmin, run, file.id, existingDocumentId, stats, true);
@@ -1526,6 +1527,7 @@ export async function syncDocumentsForConnection(
                         const lastSync = new Date(existing.last_synced_at);
                         const fileModified = new Date(file.modified_at);
                         if (fileModified <= lastSync) {
+                            if (await unchangedRecordWithdrawn(supabaseAdmin, { userId, connectionId, fileId: file.id, documentId: existingDocumentId }, combinedStats)) continue;
                             // D-20: the content skip must not skip the sharing.
                             permissionsApplied = true;
                             await syncSourcePermissionsSafely(supabaseAdmin, multiRun, file.id, existingDocumentId, combinedStats, true, permissionSource);
@@ -1644,6 +1646,7 @@ export async function syncDocumentsForConnection(
                     const lastSync = new Date(existing.last_synced_at);
                     const fileModified = new Date(file.modified_at);
                     if (fileModified <= lastSync) {
+                        if (await unchangedRecordWithdrawn(supabaseAdmin, { userId, connectionId, fileId: file.id, documentId: existingDocumentId }, stats)) continue;
                         // D-20: the content skip must not skip the sharing.
                         permissionsApplied = true;
                         await syncSourcePermissionsSafely(supabaseAdmin, run, file.id, existingDocumentId, stats, true, permissionSource);

@@ -207,6 +207,28 @@ describe('SharePoint delta apply (D-21, D-22, D-40)', () => {
     expect(result.committedDrives).toEqual([DRIVE]);
   });
 
+  it('an unchanged item whose restored sync record points at a purged document is withdrawn, not skipped (D-06.3-21)', async () => {
+    graph = await startFakeGraph();
+    graph.respondOnce(STORED, deltaBody([item('item-purged', 'item-root', 'c1')]));
+    state.tombstoned.add('item-purged');
+    const memory = createNangoMemoryAdmin(
+      {
+        nango_connections: [connectionRow({ drives: [{ id: DRIVE, name: 'Library A' }] })],
+        nango_sync_records: [record('item-purged', { etag: '"{00000000-0000-0000-0000-0000000000c1},1"' })],
+        rag_source_delta_tokens: [token(STORED)],
+      },
+      { storeWrites: true },
+    );
+    const h = hooks();
+    const result = await syncSharePointConnection(CONNECTION, memory.admin as never, h, { transport: graph.transport() });
+    expect(result.withdrawn).toBe(1);
+    expect(result.skipped).toBe(0);
+    expect(processDocumentWithMetadata).not.toHaveBeenCalled();
+    expect(h.seen).toEqual([]);
+    expect(syncRecordIds(memory)).toEqual([]);
+    expect(result.committedDrives).toEqual([DRIVE]);
+  });
+
   it('a failed tombstone lookup skips the item and leaves the link uncommitted (fail closed)', async () => {
     graph = await startFakeGraph();
     graph.respondOnce(STORED, deltaBody([item('item-new', 'item-root', 'a1')]));

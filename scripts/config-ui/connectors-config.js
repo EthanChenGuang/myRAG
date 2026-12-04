@@ -65,7 +65,7 @@ class ConnectorsConfigManager {
       }
 
       this.config = await response.json();
-      await this.attachSharePointConnections();
+      await this.attachOperatorConnections();
       this.renderConfiguration();
       this.showLoading(false);
     } catch (error) {
@@ -297,7 +297,7 @@ class ConnectorsConfigManager {
                 class="w-full flex items-center gap-2 p-2 rounded-md text-left text-sm transition-colors border border-dashed ${provider.user_connection.sync_folder_id ? 'border-success/30 bg-success/5 hover:bg-success/10' : 'border-base-300 hover:bg-base-200'}" 
                 onclick="connectorsConfig.openNotionPagePicker('top-level')"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ${provider.user_connection.sync_folder_id ? 'text-success' : 'text-base-content/50'}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ${provider.user_connection.sync_folder_id ? 'text-success' : 'text-base-content/50'}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
                 <span class="${provider.user_connection.sync_folder_id ? 'text-success font-medium' : 'text-base-content/70'}">
@@ -308,7 +308,7 @@ class ConnectorsConfigManager {
                 class="w-full flex items-center gap-2 p-2 rounded-md text-left text-sm transition-colors border border-dashed ${provider.user_connection.sync_file_ids?.length > 0 ? 'border-success/30 bg-success/5 hover:bg-success/10' : 'border-base-300 hover:bg-base-200'}" 
                 onclick="connectorsConfig.openNotionPagePicker('subpages')"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ${provider.user_connection.sync_file_ids?.length > 0 ? 'text-success' : 'text-base-content/50'}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ${provider.user_connection.sync_file_ids?.length > 0 ? 'text-success' : 'text-base-content/50'}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                 </svg>
                 <span class="${provider.user_connection.sync_file_ids?.length > 0 ? 'text-success font-medium' : 'text-base-content/70'}">
@@ -805,14 +805,14 @@ class ConnectorsConfigManager {
   }
 
   /**
-   * D-24: the server lists SharePoint Online and OneDrive only while the switch is on. Their card needs the
-   * operator's own connection (selection and deletion mode), read from the session-scoped connections route.
+   * `/api/config/connectors` sends no per-user row, so each card reads the operator's own connection from the
+   * session-scoped connections route (D-24 for SharePoint and OneDrive, D-06.3-17 for the other providers).
+   * A failed read leaves every card as the connectors route sent it.
    */
-  async attachSharePointConnections() {
+  async attachOperatorConnections() {
     const providers = this.config && Array.isArray(this.config.providers) ? this.config.providers : [];
-    const scoped = providers.filter(provider => this.isSharePointScopeProvider(provider.provider));
-    if (scoped.length === 0) return;
-    let rows = [];
+    if (providers.length === 0) return;
+    let rows = null;
     try {
       const response = await fetch('/api/nango/connections', { credentials: 'same-origin' });
       if (response.ok) {
@@ -820,11 +820,21 @@ class ConnectorsConfigManager {
         rows = Array.isArray(data && data.connections) ? data.connections : [];
       }
     } catch {
-      rows = [];
+      rows = null;
     }
-    for (const provider of scoped) {
-      const row = rows.find(candidate => candidate && candidate.provider === provider.provider);
-      provider.user_connection = row
+    for (const provider of providers) {
+      const isSharePoint = this.isSharePointScopeProvider(provider.provider);
+      if (rows === null) {
+        if (isSharePoint) provider.user_connection = null;
+        continue;
+      }
+      const own = rows.filter(candidate => candidate && candidate.provider === provider.provider);
+      const row = own.find(candidate => candidate.status === 'connected') || own[0];
+      if (!row) {
+        provider.user_connection = null;
+        continue;
+      }
+      provider.user_connection = isSharePoint
         ? {
           connected: row.status === 'connected',
           connection_id: row.connection_id,
@@ -832,7 +842,14 @@ class ConnectorsConfigManager {
           source_scope: row.metadata && typeof row.metadata === 'object' ? row.metadata.source_scope || null : null,
           deletion_mode: row.deletion_mode || null,
         }
-        : null;
+        : {
+          connected: row.status === 'connected',
+          connection_id: row.connection_id,
+          last_sync_at: row.last_sync_at || null,
+          sync_folder_id: row.sync_folder_id || null,
+          sync_folder_name: row.sync_folder_name || null,
+          sync_file_ids: Array.isArray(row.sync_file_ids) ? row.sync_file_ids : [],
+        };
     }
   }
 

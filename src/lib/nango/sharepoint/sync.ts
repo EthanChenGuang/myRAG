@@ -10,7 +10,7 @@ import {
     type SyncRecordRow,
 } from '../source-deletions';
 import type { NangoFileRecord, SyncStats } from '../types';
-import { purgeTombstoneCheck, skipByTombstone } from '../purge-tombstone';
+import { purgeTombstoneCheck, skipByTombstone, unchangedRecordWithdrawn } from '../purge-tombstone';
 import { isSharePointProvider, sharePointIntegrationKey, type SharePointProvider } from './config';
 import {
     GraphDeltaFeed,
@@ -284,6 +284,9 @@ async function ingestFile(
     const userId = connection.user_id;
     const connectionId = connection.connection_id;
     if (existing && existing.status === 'completed' && change.etag && existingMetadata.etag === change.etag) {
+        const documentId = typeof existing.document_id === 'string' ? existing.document_id : null;
+        const skippedBefore = stats.skipped;
+        if (await unchangedRecordWithdrawn(admin, { userId, connectionId, fileId: change.fileId, documentId }, stats)) return stats.skipped === skippedBefore;
         await hooks.markSourceSeen(admin, { userId, connectionId, fileId: change.fileId, documentId: existing.document_id, modifiedAt: change.modifiedAt, etag: change.etag });
         stats.skipped++;
         return true;
