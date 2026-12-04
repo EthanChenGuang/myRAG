@@ -50,7 +50,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | Provider | Name | Variables |
 | --- | --- | --- |
 | `anthropic` | Anthropic | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` |
-| `app` | app | `RAG_EMBED_FEEDBACK_SECRET`, `RAG_EVAL_SECRET`, `RAG_VECTOR_SYNC_SECRET`, `RAG_VOICE_TOKEN_SECRET` |
+| `app` | app | `RAG_EMBED_FEEDBACK_SECRET`, `RAG_EVAL_SECRET`, `RAG_KEEP_WARM_SECRET`, `RAG_VECTOR_SYNC_SECRET`, `RAG_VOICE_TOKEN_SECRET` |
 | `cohere` | Cohere | `COHERE_API_KEY`, `COHERE_BASE_URL` |
 | `deepinfra` | DeepInfra | `DEEPINFRA_API_KEY`, `DEEPINFRA_BASE_URL` |
 | `ft_endpoint` | ft_endpoint | `RAG_FT_EMBED_API_KEY`, `RAG_FT_SLOT_A_BASE_URL`, `RAG_FT_SLOT_B_BASE_URL` |
@@ -327,6 +327,8 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_ANSWER_FEEDBACK` | Answer feedback | bool | `false` | - | - |
 | `RAG_EMBED_FEEDBACK` | Embed answer rating | bool | `false` | - | - |
 | `RAG_EMBED_FEEDBACK_SECRET` | Embed feedback secret | secret | (secret) | - | `RAG_EMBED_FEEDBACK=true` |
+| `RAG_KEEP_WARM` | Keep chat function warm | bool | `false` | - | - |
+| `RAG_KEEP_WARM_SECRET` | Keep-warm secret | secret | (secret) | - | `RAG_KEEP_WARM=true` |
 | `RAG_MONITOR` | Daily monitor | bool | `false` | - | - |
 | `RAG_MONITOR_WEBHOOK_SECRET` | Monitor webhook signing secret | secret | (secret) | - | `RAG_MONITOR=true` |
 | `RAG_MONITOR_WEBHOOK_URL` | Monitor webhook URL | secret | (secret) | - | `RAG_MONITOR=true` |
