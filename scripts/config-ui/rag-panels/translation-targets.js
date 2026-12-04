@@ -355,6 +355,8 @@ class TranslationTargetsPanel {
       if (control) control.addEventListener('change', () => this.renderAlerts());
     }
     this.bindWorkspace();
+    const register = this.ui().ragUiRegisterUnsaved;
+    if (typeof register === 'function') register('translation-targets', () => Boolean(!this.saving && this.changed()));
     this.renderAlerts();
     await this.load('first');
   }
@@ -447,7 +449,7 @@ class TranslationTargetsPanel {
 
   loadFailed(result, hadContent) {
     const ui = this.ui();
-    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('targets.unavailable') });
+    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('targets.unavailable'), list: true });
     const reload = () => this.refresh();
     if (mapped.kind === 'signIn' || mapped.kind === 'workspace') {
       this.view = null;
@@ -455,7 +457,7 @@ class TranslationTargetsPanel {
       const alert =
         mapped.kind === 'signIn'
           ? ui.ragUiSignInAlert(this.doc, this.locale, reload)
-          : ui.ragUiAlert(this.doc, { tone: 'warning', icon: 'person-lock', body: [mapped.message], actions: [ui.ragUiReloadButton(this.doc, this.locale, reload)] });
+          : ui.ragUiLoadAlert(this.doc, this.locale, mapped, reload);
       this.formHost.replaceChildren(alert);
       this.coverageHost.replaceChildren();
       this.backfillHost.replaceChildren();
@@ -466,7 +468,7 @@ class TranslationTargetsPanel {
         this.coverageHost.replaceChildren();
         this.backfillHost.replaceChildren();
       }
-      this.loadAlert = ui.ragUiUnavailableAlert(this.doc, this.locale, mapped.message, reload);
+      this.loadAlert = ui.ragUiLoadAlert(this.doc, this.locale, mapped, reload);
     }
     this.renderAlerts();
     this.announce(mapped.message, true);
@@ -750,7 +752,7 @@ class TranslationTargetsPanel {
     return this.el('div', { className: 'flex flex-col gap-1 min-w-0' }, [
       this.el('p', { className: 'text-xs text-base-content/70', text: this.t(labelKey) }),
       this.el('div', { className: 'flex flex-wrap items-center gap-2 min-w-0' }, [
-        this.el('code', { className: 'font-mono text-xs break-all min-w-0 bg-base-100 rounded px-2 py-1', text: command, attrs: { translate: 'no' } }),
+        this.el('code', { className: 'font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere] min-w-0 bg-base-100 rounded px-2 py-1', text: command, attrs: { translate: 'no' } }),
         this.copyButton(command, nameKey),
       ]),
     ]);

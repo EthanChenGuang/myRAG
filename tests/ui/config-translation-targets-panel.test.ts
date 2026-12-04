@@ -146,6 +146,7 @@ function loadPage(options: HarnessOptions = {}) {
     selector,
     ragCalls,
     copied,
+    dirty: () => (context.ragUiAnyDirty as () => boolean)(),
     calls: (route: Route) => ragCalls.filter((c) => c.route === route),
     async init() {
       const init = context.initTranslationTargetsPanel as (() => Promise<void>) | undefined;
@@ -483,7 +484,7 @@ describe('Settings, backfill command, monolingual, stale and empty states', () =
     for (const c of page.root.querySelectorAll('code').filter((el) => el.textContent.startsWith('npm run'))) {
       expect(c.getAttribute('translate')).toBe('no');
       expect(c.className).toContain('font-mono');
-      expect(c.className).toContain('break-all');
+      expect(c.className).toContain('[overflow-wrap:anywhere]');
     }
     const order = page.root.querySelectorAll('code').map((c) => c.textContent);
     expect(order.indexOf(dry)).toBeLessThan(order.indexOf(run));
@@ -576,5 +577,40 @@ describe('Settings, backfill command, monolingual, stale and empty states', () =
     const en = Object.keys(mod.TRANSLATION_TARGETS_LABELS.en).sort();
     expect(Object.keys(mod.TRANSLATION_TARGETS_LABELS.zh).sort()).toEqual(en);
     expect(Object.keys(mod.TRANSLATION_TARGETS_LABELS.it).sort()).toEqual(en);
+  });
+});
+
+describe('Config UI MEDIUM review fixes', () => {
+  it('an unsaved target selection is dirty for the shared guard; unticking it again or saving clears that', async () => {
+    const page = loadPage();
+    await page.init();
+    expect(page.dirty()).toBe(false);
+    toggle(page.target('it')!, true);
+    expect(page.dirty()).toBe(true);
+    toggle(page.target('it')!, false);
+    expect(page.dirty()).toBe(false);
+    toggle(page.target('it')!, true);
+    page.save().click();
+    await flush();
+    expect(page.status().textContent).toBe('Translation targets saved.');
+    expect(page.dirty()).toBe(false);
+  });
+
+  it('a 404 on load shows the neutral not-available alert with Reload panel', async () => {
+    const page = loadPage({ replies: { get: { status: 404, body: { success: false, error: 'Not found' } } } });
+    await page.init();
+    expect(page.alertHost().textContent).toContain('not available in this deployment');
+    expect(button(page.alertHost(), 'Reload panel')).toBeTruthy();
+  });
+
+  it('the CLI commands wrap at spaces, not inside a flag', async () => {
+    const page = loadPage();
+    await page.init();
+    const codes = page.root.querySelectorAll('code').filter((c) => c.textContent.includes('rag:translate'));
+    expect(codes.length).toBeGreaterThan(0);
+    for (const code of codes) {
+      expect(code.className).not.toContain('break-all');
+      expect(code.className).toContain('whitespace-pre-wrap');
+    }
   });
 });
