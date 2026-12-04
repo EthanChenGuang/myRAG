@@ -6,6 +6,7 @@ import { signInWithEmail, signUpWithEmail, signInWithSocial } from '@/lib/supaba
 import { Github, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { PasswordInput } from '@/components/ui/password-input';
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -134,12 +135,13 @@ export default function AuthPage() {
                     name="email"
                     type="email"
                     autoComplete="email"
+                    spellCheck={false}
                     required
                     className={cn(
                       `h-12 w-full ${inputBgColor} border-0 rounded-xl px-4`,
                       `${inputTextColor} ${inputPlaceholderColor}`,
                       `focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 ${ringOffsetColor}`,
-                      "transition-all duration-200"
+                      "transition-shadow duration-200"
                     )}
                     placeholder="name@example.com"
                     value={email}
@@ -150,21 +152,21 @@ export default function AuthPage() {
                   <label htmlFor="password" className={`block text-sm font-medium ${labelColor} mb-1`}>
                     Password
                   </label>
-                  <input
+                  <PasswordInput
                     id="password"
                     name="password"
-                    type="password"
                     autoComplete="current-password"
                     required
                     className={cn(
                       `h-12 w-full ${inputBgColor} border-0 rounded-xl px-4`,
                       `${inputTextColor} ${inputPlaceholderColor}`,
                       `focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 ${ringOffsetColor}`,
-                      "transition-all duration-200"
+                      "transition-shadow duration-200"
                     )}
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    toggleClassName={cn('rounded-r-xl', socialIconColor, theme === 'dark' ? 'hover:text-white' : 'hover:text-zinc-900')}
                   />
                 </div>
               </div>
@@ -200,7 +202,7 @@ export default function AuthPage() {
                 className={cn(
                   "relative w-full h-12 flex items-center justify-center",
                   "bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-base font-semibold",
-                  "transition-all duration-200",
+                  "transition-[background-color,box-shadow] duration-200",
                   `focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 ${ringOffsetColor}`,
                   "disabled:opacity-50 disabled:cursor-not-allowed"
                 )}
@@ -208,7 +210,7 @@ export default function AuthPage() {
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    {isLogin ? 'Signing in...' : 'Signing up...'}
+                    {isLogin ? 'Signing in…' : 'Signing up…'}
                   </>
                 ) : (
                   isLogin ? 'Sign in' : 'Sign up'
