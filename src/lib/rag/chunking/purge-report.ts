@@ -324,15 +324,15 @@ export function followUpLines(storage: ChunkingStorageFact[] | null, deletedAny:
   const indexes = chunkIndexes(storage);
   const lines = [
     `${P} follow-up, run by the operator outside this command (neither step runs inside this command, a function or a transaction):`,
-    `${P} step 1: REINDEX INDEX CONCURRENTLY for each HNSW index (SHARE UPDATE EXCLUSIVE lock, reads and writes continue; needs disk for a second copy and maintenance_work_mem):`,
+    `${P} step 6: set maintenance_work_mem for the session, then REINDEX INDEX CONCURRENTLY for each HNSW index (SHARE UPDATE EXCLUSIVE lock, reads and writes continue; needs disk for a second copy and maintenance_work_mem):`,
   ];
   if (indexes.length === 0) lines.push(`${P}   REINDEX INDEX CONCURRENTLY public.idx_document_chunks_embedding;`);
   for (const entry of indexes) lines.push(`${P}   REINDEX INDEX CONCURRENTLY public.${entry.index};`);
   lines.push(`${P}   then check that no index with the suffix _ccnew is left`);
-  lines.push(`${P} step 2: VACUUM (ANALYZE) (SHARE UPDATE EXCLUSIVE lock, reads and writes continue):`);
+  lines.push(`${P} step 7: VACUUM (ANALYZE) (SHARE UPDATE EXCLUSIVE lock, reads and writes continue):`);
   for (const table of ['document_chunks', 'document_parents', 'chunk_embeddings', 'rag_table_rows']) lines.push(`${P}   VACUUM (ANALYZE) public.${table};`);
-  lines.push(`${P} step 3: npm run rag:chunking -- usage (the index bytes fall after step 1; the database bytes fall only after a VACUUM FULL, a separate owner decision)`);
-  lines.push(`${P} step 4: npm run rag:lexstats -- check; npm run rag:scope-centroids -- --tenant <key> where the scope gate is on; npm run rag:dup-clusters where duplicate clusters are on; npm run rag:vector-sync -- drain and status where a target is enabled`);
+  lines.push(`${P} step 8: npm run rag:chunking -- usage (the index bytes fall after step 6; the database bytes fall only after a VACUUM FULL, a separate owner decision)`);
+  lines.push(`${P} step 9: npm run rag:lexstats -- check; npm run rag:scope-centroids -- --tenant <key> where the scope gate is on; npm run rag:dup-clusters where duplicate clusters are on; npm run rag:vector-sync -- drain and status where a target is enabled`);
   lines.push(`${P} guide: README_RAG_PIPELINE.md, section "Chunking profile retire and purge"`);
   return lines;
 }

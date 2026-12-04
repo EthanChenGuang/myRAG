@@ -14,7 +14,6 @@ const GENERAL = 'general';
 const TECH = 'product_technical';
 const P_ACTIVE = 'p-rp-a';
 const P_RETIRED = 'p-rp-b';
-const NIL = '00000000-0000-0000-0000-000000000000';
 const BATCH = 'SELECT * FROM rag_chunking_purge_batch($1, $2, $3, $4, $5::text[], $6::uuid, $7, $8)';
 const TABLES: Array<[string, string]> = [
   ['document_chunks', 'id::text'],
