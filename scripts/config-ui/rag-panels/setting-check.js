@@ -906,7 +906,7 @@ function settingCheckCreateGuard(deps) {
         box.appendChild(
           settingCheckEl('details', { className: 'mt-2' }, [
             settingCheckEl('summary', {
-              className: 'text-sm cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+              className: 'text-sm cursor-pointer rounded min-h-6 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
               text: g().gatesUiLabel('checks.showAll', locale, { count: g().gatesUiNumber(view.evidence.hidden.length, locale) }),
             }),
             settingCheckEvidenceTableEl(view.evidence.hidden, locale),
@@ -1618,7 +1618,7 @@ class SettingChecksPanel {
         nodes.push(
           this.el('details', { className: 'min-w-0' }, [
             this.el('summary', {
-              className: 'text-sm cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+              className: 'text-sm cursor-pointer rounded min-h-6 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
               text: g.gatesUiLabel('checks.showAll', locale, { count: g.gatesUiNumber(view.evidence.hidden.length, locale) }),
             }),
             settingCheckEvidenceTableEl(view.evidence.hidden, locale),
@@ -1797,7 +1797,7 @@ class SettingChecksPanel {
         result.appendChild(
           this.el('details', { className: 'mt-1' }, [
             this.el('summary', {
-              className: 'text-xs cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+              className: 'text-xs cursor-pointer rounded min-h-6 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
               text: this.t('runs.showFailed', { count: g.gatesUiNumber(row.failedMessages.length, locale) }),
             }),
             this.el('ul', { className: 'text-xs flex flex-col gap-1 mt-1 list-disc pl-5' }, row.failedMessages.map((msg) => settingCheckMessageEl('li', 'break-words', msg))),

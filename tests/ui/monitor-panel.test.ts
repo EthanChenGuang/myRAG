@@ -299,6 +299,31 @@ describe('MonitorPanel: chrome and summary', () => {
     });
   });
 
+  for (const ok of [true, false]) {
+    it(`Run monitor now returns focus to the button after ${ok ? 'a run' : 'a failed run'}`, async () => {
+      await withDoc(async (doc) => {
+        const { MonitorPanel } = load();
+        settingsBlock(doc);
+        const { fetcher } = fakeFetcher((path, init) => {
+          if (init?.method === 'POST') return ok ? { ok: true, status: 200, body: { days_aggregated: 1, alerts_opened: 0, alerts_updated: 0 } } : { ok: false, status: 500, body: {} };
+          return { ok: true, status: 200, body: listBody() };
+        });
+        const root = monitorRoot(doc);
+        await new MonitorPanel(root, { fetcher, locale: 'en', config: ON }).mount();
+        const run = buttonsByText(root, 'Run monitor now')[0];
+        run.focus();
+        run.click();
+        expect(run.disabled).toBe(true);
+        doc.activeElement = null;
+        await flush();
+        await flush();
+        await flush();
+        expect(run.disabled).toBe(false);
+        expect(doc.activeElement).toBe(run);
+      });
+    });
+  }
+
   it('first load says Loading alerts… in the status region', async () => {
     await withDoc(async (doc) => {
       const { MonitorPanel } = load();
