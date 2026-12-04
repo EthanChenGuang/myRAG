@@ -281,6 +281,7 @@ function loadPage(options: PageOptions = {}) {
     root,
     calls,
     configWrites,
+    dirty: () => (context.ragUiAnyDirty as () => boolean)(),
     timers,
     links,
     copied: () => copied,
@@ -907,6 +908,49 @@ describe('UI review 06.2 fixes', () => {
     expect(stacked.className).toContain('xl:hidden');
     expect(stacked.textContent).toContain('Recorded: ');
     const id = block.querySelector('tbody th span')!;
-    expect(id.className).toContain('md:break-words');
+    expect(id.className).toContain('break-words');
+    expect(id.className).not.toContain('break-all');
+  });
+});
+
+describe('Config UI MEDIUM review fixes', () => {
+  it('below md the status badge stacks under the profile cell and the Status column is hidden', async () => {
+    const page = loadPage();
+    await page.open();
+    const block = page.block('thresholds');
+    const statusHead = block.querySelectorAll('th').find((th) => th.textContent === 'Status')!;
+    expect(statusHead.className).toContain('hidden md:table-cell');
+    const profile = block.querySelector('tbody th')!;
+    const stacked = profile.querySelector('[data-scope-gate-status-stacked]')!;
+    expect(stacked).toBeTruthy();
+    expect(stacked.className).toContain('md:hidden');
+    expect(stacked.textContent!.trim()).not.toBe('');
+    expect(profile.querySelector('summary')).toBeNull();
+    const summary = page.root.querySelector('summary')!;
+    expect(summary.className).toContain('py-1');
+  });
+
+  it('a 403 that is not Forbidden reads as not an admin (forbidden matched in any case), not as sign-in', async () => {
+    const page = loadPage({ replies: { status: { status: 403, body: { success: false, error: 'Admin access required' } } } });
+    await page.open();
+    expect(page.alert().textContent).toContain('is not an admin here');
+    expect(page.alert().textContent).not.toContain('sign-in');
+    const lower = loadPage({ replies: { status: { status: 403, body: { success: false, error: 'forbidden' } } } });
+    await lower.open();
+    expect(lower.alert().textContent).toContain('Your admin account is not a member of this workspace.');
+  });
+
+  it('a typed example that is not added yet is dirty for the shared guard; adding it clears that', async () => {
+    const page = loadPage();
+    await page.open();
+    expect(page.dirty()).toBe(false);
+    const area = page.textarea();
+    area.value = 'Another neutral question?';
+    area.dispatch('input');
+    expect(page.dirty()).toBe(true);
+    area.dispatch('keydown', { key: 'Enter', ctrlKey: true });
+    await flush();
+    expect(area.value).toBe('');
+    expect(page.dirty()).toBe(false);
   });
 });

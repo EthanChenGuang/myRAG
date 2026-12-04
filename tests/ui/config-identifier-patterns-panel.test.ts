@@ -177,8 +177,10 @@ describe('mapIdentifierPatternsError (UI-SPEC 8.2)', () => {
 
   it('tells Forbidden from Admin access required', () => {
     expect(m()(r(401, { error: 'Admin authentication required' }), 'list')).toMatchObject({ key: 'error.signIn', kind: 'signIn' });
-    expect(m()(r(403, { error: 'Admin access required' }), 'save')).toMatchObject({ key: 'error.signIn', kind: 'signIn' });
+    expect(m()(r(403, { error: 'Admin access required' }), 'save')).toMatchObject({ key: 'error.forbidden', kind: 'workspace' });
     expect(m()(r(403, { error: 'Forbidden' }), 'test')).toMatchObject({ key: 'error.workspace', kind: 'workspace' });
+    expect(m()(r(403, { error: 'forbidden' }), 'list')).toMatchObject({ key: 'error.workspace', kind: 'workspace' });
+    expect(m()(r(404, { error: 'Not found' }), 'list')).toMatchObject({ key: 'error.off', kind: 'off' });
   });
 
   it('maps 503 per call', () => {
@@ -921,5 +923,54 @@ describe('panel (UI-SPEC 6.3 to 7)', () => {
       expect(text(page.root)).toContain(word);
       expect(page.root.getAttribute('lang')).toBe(locale.slice(0, 2));
     }
+  });
+});
+
+describe('Config UI MEDIUM review fixes', () => {
+  it('below md the status badge stacks under the name and the actions may wrap (no whitespace-nowrap)', async () => {
+    const page = loadPage();
+    await page.init();
+    const statusHead = page.root.querySelectorAll('thead th').find((th) => text(th) === 'Status')!;
+    expect(statusHead.className).toContain('max-md:hidden');
+    const row = page.root.querySelectorAll('tbody tr')[1]!;
+    const stacked = row.querySelector('th [data-identifier-patterns-stacked]')!;
+    expect(stacked.className).toContain('md:hidden');
+    expect(text(stacked)).toBe('Disabled');
+    const actions = row.querySelectorAll('td').at(-1)!.querySelector('div')!;
+    expect(actions.className.split(' ')).not.toContain('whitespace-nowrap');
+    expect(actions.className).toContain('md:whitespace-nowrap');
+  });
+
+  it('a list 404 shows the neutral not-available alert; a 403 that is not Forbidden reads as not an admin', async () => {
+    const off = loadPage({ replies: { list: { status: 404, body: { success: false, error: 'Not found' } } } });
+    await off.init();
+    expect(text(off.alertHost())).toContain('not available in this deployment');
+    expect(off.alertHost().querySelector('.alert-error')).toBeNull();
+    const notAdmin = loadPage({ replies: { list: { status: 403, body: { success: false, error: 'Admin access required' } } } });
+    await notAdmin.init();
+    expect(text(notAdmin.alertHost())).toContain('is not an admin here');
+    expect(text(notAdmin.root)).not.toMatch(/sign in/i);
+  });
+
+  it('a changed form registers with the shared unsaved guard until it is saved or discarded', async () => {
+    const page = loadPage();
+    await page.init();
+    const dirty = page.context.ragUiAnyDirty as () => boolean;
+    expect(dirty()).toBe(false);
+    button(page.content(), 'Add pattern').click();
+    expect(dirty()).toBe(false);
+    type(control(page.content(), 'identifier-pattern-name'), 'Changed');
+    expect(dirty()).toBe(true);
+    button(page.content(), 'Close form').click();
+    button(page.dialog(), 'Discard changes').click();
+    await flush();
+    expect(dirty()).toBe(false);
+    button(page.content(), 'Add pattern').click();
+    type(control(page.content(), 'identifier-pattern-name'), 'Three digit groups');
+    type(control(page.content(), 'identifier-pattern'), '\\d{3} \\d{3} \\d{3}');
+    expect(dirty()).toBe(true);
+    button(page.content(), 'Save pattern').click();
+    await flush();
+    expect(dirty()).toBe(false);
   });
 });

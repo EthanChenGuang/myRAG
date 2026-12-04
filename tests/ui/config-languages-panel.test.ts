@@ -533,7 +533,7 @@ describe('Languages panel states (UI-SPEC 6.2.2, 7.2)', () => {
     const page = await mounted({ post: { status: 500, body: { success: false, error: 'Language settings could not be saved' } } });
     buttonByText(page.content, 'Save languages').click();
     await flush();
-    expect(page.status.textContent).toContain('Request failed (500).');
+    expect(page.status.textContent).toContain('The server could not complete the request (500).');
     expect(page.mirror('RAG_SUPPORTED_LANGUAGES').value).toBe('');
     const network = await mounted({ post: { status: 0, throws: true } });
     buttonByText(network.content, 'Save languages').click();
@@ -830,5 +830,45 @@ describe('backstops: labels, overflow, long text and injection (UI-SPEC 10, UI C
     expect(page.doc.documentElement.querySelectorAll('a').filter((a) => a.getAttribute('data-tab') === null)).toEqual([]);
     expect(page.doc.documentElement.querySelectorAll('*').filter((el) => el.hasAttribute('href') || el.hasAttribute('src'))).toEqual([]);
     expect(page.doc.innerHtmlWrites).toBe(0);
+  });
+});
+
+describe('Config UI MEDIUM review fixes', () => {
+  const configured = {
+    get: {
+      status: 200,
+      body: languagesAnswer({ configured: true, languages: ['en'], primary: 'en', variablesSet: { RAG_SUPPORTED_LANGUAGES: true, RAG_PRIMARY_LANGUAGE: true } }),
+    },
+  };
+
+  it('a changed selection is dirty for the shared guard until Reset selection', async () => {
+    const page = await mounted(configured);
+    const dirty = page.context.ragUiAnyDirty as () => boolean;
+    expect(dirty()).toBe(false);
+    toggle(useBox(page.content, 'zh'), true);
+    expect(dirty()).toBe(true);
+    buttonByText(page.content, 'Reset selection').click();
+    expect(dirty()).toBe(false);
+  });
+
+  it('a changed selection is no longer dirty once Save languages succeeds', async () => {
+    const page = await mounted({ counts: { status: 401, body: {} } });
+    const dirty = page.context.ragUiAnyDirty as () => boolean;
+    toggle(useBox(page.content, 'zh'), true);
+    toggle(useBox(page.content, 'en'), true);
+    expect(dirty()).toBe(true);
+    page.holdPosts();
+    buttonByText(page.content, 'Save languages').click();
+    await flush();
+    page.releasePost({ status: 200, body: { success: true, languages: ['zh', 'en'], primary: 'en', warnings: [], verifiedAgainstActiveProfile: true } });
+    await flush();
+    expect(page.status.textContent).toContain('Languages saved.');
+    expect(dirty()).toBe(false);
+  });
+
+  it('a first-run proposal the admin has not touched does not ask before leaving', async () => {
+    const page = await mounted();
+    const dirty = page.context.ragUiAnyDirty as () => boolean;
+    expect(dirty()).toBe(false);
   });
 });

@@ -83,17 +83,44 @@ describe('ragUiMapError covers every row of UI-SPEC 8.2', () => {
     expect(map({ thrown: true }, { action: 'activate' })).toMatchObject({ key: 'error.outcomeUnknown', reload: true });
   });
 
-  it('401 and 403 Admin access required: the shared sign-in sentence with the app address filled', () => {
-    for (const result of [{ status: 401, body: {} }, { status: 403, body: { error: 'Admin access required' } }]) {
-      const mapped = map(result);
-      expect(mapped.kind).toBe('signIn');
-      expect(mapped.message).toContain('http://localhost:3000');
-      expect(mapped.message).not.toContain('{appUrl}');
+  it('401: the shared sign-in sentence with the app address filled', () => {
+    const mapped = map({ status: 401, body: {} });
+    expect(mapped.kind).toBe('signIn');
+    expect(mapped.message).toContain('http://localhost:3000');
+    expect(mapped.message).not.toContain('{appUrl}');
+  });
+
+  it('403 not an admin: its own sentence, never "sign in" (the caller is already signed in)', () => {
+    for (const error of ['Admin access required', 'not_admin', undefined]) {
+      const mapped = map({ status: 403, body: error ? { error } : {} });
+      expect(mapped).toMatchObject({ key: 'error.forbidden', kind: 'workspace' });
+      expect(mapped.message).toContain('not an admin');
+      expect(mapped.message).not.toMatch(/sign in to/i);
     }
   });
 
-  it('403 Forbidden: the workspace sentence', () => {
-    expect(map({ status: 403, body: { error: 'Forbidden' } })).toMatchObject({ key: 'error.workspace', kind: 'workspace' });
+  it('403 Forbidden in any case: the workspace sentence', () => {
+    for (const error of ['Forbidden', 'forbidden', 'FORBIDDEN']) {
+      expect(map({ status: 403, body: { error } })).toMatchObject({ key: 'error.workspace', kind: 'workspace' });
+    }
+  });
+
+  it('a list load 404 says the view is not available here (kind off), never "changed by someone else"', () => {
+    const mapped = map({ status: 404, body: {} }, { list: true });
+    expect(mapped).toMatchObject({ key: 'error.off', kind: 'off' });
+    expect(mapped.reload).toBeUndefined();
+    expect(mapped.message).not.toContain('changed by someone else');
+    expect(ragUiMapError({ status: 404, body: {} }, 'zh', { list: true })!.message).toContain('此部署中没有此视图');
+    expect(ragUiMapError({ status: 404, body: {} }, 'it', { list: true })!.message).toContain('non è disponibile');
+  });
+
+  it('5xx other than 503: the view sentence when given, else a server sentence with a next step', () => {
+    expect(map({ status: 500, body: {} }, { unavailable: 'View is unavailable.' })).toMatchObject({ kind: 'unavailable', message: 'View is unavailable.' });
+    const bare = ragUiMapError({ status: 502, body: {} }, 'en', {})!;
+    expect(bare).toMatchObject({ key: 'error.server', kind: 'unavailable' });
+    expect(bare.message).toContain('(502)');
+    expect(bare.message).toContain('Reload panel');
+    expect(ragUiMapError({ status: 500, body: {} }, 'zh', {})!.message).toContain('重新加载面板');
   });
 
   it('503: the view sentence, or the two named 503 codes', () => {
@@ -131,7 +158,7 @@ describe('ragUiMapError covers every row of UI-SPEC 8.2', () => {
   });
 
   it('anything else: the shared generic sentence with the status code', () => {
-    expect(map({ status: 500, body: {} })).toMatchObject({ key: 'error.generic', message: 'Request failed (500).' });
+    expect(ragUiMapError({ status: 418, body: {} }, 'en', {})).toMatchObject({ key: 'error.generic', message: 'Request failed (418).' });
   });
 
   it('zh and it messages come from the right tables', () => {

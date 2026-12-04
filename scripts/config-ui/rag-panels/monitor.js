@@ -1959,11 +1959,11 @@ class MonitorPanel {
     const article = this.el('article', { className: 'flex flex-col gap-2 min-w-0', attrs: { 'aria-labelledby': headingId, 'data-monitor-alert-id': v.id } });
     const buttons = {};
     if (v.actions.includes('ack')) {
-      buttons.ack = this.el('button', { className: 'btn btn-primary md:btn-sm w-full md:w-auto', text: this.t('action.ack'), attrs: { type: 'button', 'aria-label': v.ackAria } });
+      buttons.ack = this.el('button', { className: 'btn btn-primary md:btn-sm w-full md:w-auto', text: this.t('action.ack'), attrs: { type: 'button', 'aria-label': v.ackAria, 'data-monitor-action': 'ack' } });
       actions.appendChild(buttons.ack);
     }
     if (v.actions.includes('resolve')) {
-      buttons.resolve = this.el('button', { className: 'btn btn-outline md:btn-sm w-full md:w-auto', text: this.t('action.resolve'), attrs: { type: 'button', 'aria-label': v.resolveAria } });
+      buttons.resolve = this.el('button', { className: 'btn btn-outline md:btn-sm w-full md:w-auto', text: this.t('action.resolve'), attrs: { type: 'button', 'aria-label': v.resolveAria, 'data-monitor-action': 'resolve' } });
       actions.appendChild(buttons.resolve);
     }
     if (buttons.ack) buttons.ack.addEventListener('click', () => this.acknowledge(alert, article, buttons));
@@ -2009,7 +2009,11 @@ class MonitorPanel {
     this.actionBusy(buttons, 'ack', true);
     const result = await this.postAction(alert, 'acknowledge');
     this.actionBusy(buttons, 'ack', false);
-    if (!result.ok) return this.actionFailed(result);
+    if (!result.ok) {
+      await this.actionFailed(result);
+      if (buttons.ack && buttons.ack.isConnected !== false && typeof buttons.ack.focus === 'function') buttons.ack.focus();
+      return undefined;
+    }
     const updated = monitorObject(result.body).alert;
     const next = updated && typeof updated === 'object' && updated.id === alert.id ? updated : { ...alert, status: 'acknowledged' };
     this.replaceAlert(alert.id, next);
@@ -2021,8 +2025,10 @@ class MonitorPanel {
       li.remove();
     }
     this.setStatus(this.t('ack.done'), false, { toast: true });
-    const resolveButton = fresh.querySelectorAll('button').find((b) => b.textContent === this.t('action.resolve'));
-    if (resolveButton) resolveButton.focus();
+    // A NodeList has no find(): the new Resolve button is found by its data attribute, never by its text.
+    const resolveButton = fresh.querySelector('[data-monitor-action="resolve"]');
+    const target = resolveButton || fresh.querySelector('h4');
+    if (target && typeof target.focus === 'function') target.focus();
     this.refreshBanner();
   }
 
@@ -2051,7 +2057,7 @@ class MonitorPanel {
     if (this.filter === 'active') {
       const index = this.list.alerts.findIndex((a) => a.id === alert.id);
       this.list.alerts = this.list.alerts.filter((a) => a.id !== alert.id);
-      const siblings = this.listEl.querySelectorAll('article');
+      const siblings = Array.from(this.listEl.querySelectorAll('article'));
       const nextArticle = siblings[siblings.indexOf(article) + 1] || siblings[siblings.indexOf(article) - 1] || null;
       if (li) li.remove();
       this.setStatus(this.t('resolve.done'), false, { toast: true });
@@ -2087,6 +2093,7 @@ class MonitorPanel {
       const mapped = this.mapError(result);
       if (mapped.kind === 'signIn' || mapped.kind === 'switchedOff') return this.loadFailed(result);
       this.setStatus(this.m('run.failed'), true);
+      this.focusRunButton();
       return;
     }
     const body = monitorObject(result.body);
@@ -2094,7 +2101,14 @@ class MonitorPanel {
     const count = (v) => gatesUiNumber(monitorFinite(v) ? v : 0, this.locale);
     await this.loadAlerts(false, { force: true, quiet: true });
     this.setStatus(this.t('run.done', { days: count(body.days_aggregated), opened: count(body.alerts_opened), updated: count(body.alerts_updated) }), false, { toast: true });
+    this.focusRunButton();
     this.refreshBanner();
+  }
+
+  /** The button was disabled during the request, so focus fell to the page; it goes back to Run monitor now. */
+  focusRunButton() {
+    const button = this.runButton;
+    if (button && button.isConnected !== false && typeof button.focus === 'function') button.focus();
   }
 
   // -------------------------------------------------------------------------------------------------------------------------------------
@@ -2253,7 +2267,7 @@ class MonitorPanel {
     }
     blocks.push(this.blockEl(this.t('evidence.delivery'), [dl]));
     const summary = this.el('summary', {
-      className: 'cursor-pointer text-sm font-semibold w-fit rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+      className: 'cursor-pointer text-sm font-semibold w-fit rounded min-h-6 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
       text: this.t('evidence.show'),
     });
     return this.el('details', { className: 'min-w-0' }, [summary, ...blocks]);

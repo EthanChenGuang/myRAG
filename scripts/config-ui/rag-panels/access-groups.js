@@ -1102,10 +1102,10 @@ function mapAccessGroupsError(result, locale, ctx) {
   if (status === 409 && err === 'access_managed_by_connector') {
     return { key: 'docs.connectorManaged', kind: 'connector', message: accessGroupsLabel('docs.connectorManaged', locale), reload: true };
   }
-  if (status === 404 || (status === 409 && opts.write)) {
+  if ((status === 404 && opts.write) || (status === 409 && opts.write)) {
     return { key: 'error.changed', kind: 'changed', message: accessGroupsLabel('error.changed', locale), reload: true };
   }
-  return ui.ragUiMapError(result, locale, { unavailable: opts.unavailable });
+  return ui.ragUiMapError(result, locale, { unavailable: opts.unavailable, list: !opts.write });
 }
 
 const ACCESS_GROUPS_PAGE = 50;
@@ -2079,7 +2079,7 @@ class AccessGroupsPanel {
       return;
     }
     if (this.statusFailure) {
-      nodes.push(ui.ragUiUnavailableAlert(this.doc, this.locale, this.statusFailure.message, () => this.loadStatus('refresh')));
+      nodes.push(ui.ragUiLoadAlert(this.doc, this.locale, this.statusFailure, () => this.loadStatus('refresh')));
     }
     const view = this.view();
     const shown = this.statusFailure && !this.statusLoaded ? { ...view, state: 'unknown' } : view;
@@ -2572,7 +2572,7 @@ class AccessGroupsPanel {
       return;
     }
     const nodes = [];
-    if (failure) nodes.push(ui.ragUiUnavailableAlert(this.doc, this.locale, failure.message, () => this.loadGroups('refresh')));
+    if (failure) nodes.push(ui.ragUiLoadAlert(this.doc, this.locale, failure, () => this.loadGroups('refresh')));
     if (!this.groups) {
       host.replaceChildren(...nodes);
       return;
@@ -3740,7 +3740,7 @@ class AccessGroupsPanel {
     this.mappingMoreButton = null;
     h.more.replaceChildren();
     const nodes = [];
-    if (this.mappingFailure) nodes.push(ui.ragUiUnavailableAlert(this.doc, this.locale, this.mappingFailure.message, () => this.loadMapping('refresh')));
+    if (this.mappingFailure) nodes.push(ui.ragUiLoadAlert(this.doc, this.locale, this.mappingFailure, () => this.loadMapping('refresh')));
     if (!this.mapping) {
       if (nodes.length) h.list.replaceChildren(...nodes);
       return;
@@ -4087,7 +4087,7 @@ class AccessGroupsPanel {
     const ui = accessGroupsUiLib();
     h.rulesMore.replaceChildren();
     const nodes = [];
-    if (this.rulesFailure) nodes.push(ui.ragUiUnavailableAlert(this.doc, this.locale, this.rulesFailure.message, () => this.loadRules('refresh')));
+    if (this.rulesFailure) nodes.push(ui.ragUiLoadAlert(this.doc, this.locale, this.rulesFailure, () => this.loadRules('refresh')));
     if (!this.rules) {
       if (nodes.length) h.rulesList.replaceChildren(...nodes);
       return;
@@ -4611,7 +4611,7 @@ class AccessGroupsPanel {
       return;
     }
     const nodes = [];
-    if (failure) nodes.push(ui.ragUiUnavailableAlert(this.doc, this.locale, failure.message, () => this.loadDocuments('refresh')));
+    if (failure) nodes.push(ui.ragUiLoadAlert(this.doc, this.locale, failure, () => this.loadDocuments('refresh')));
     if (!this.docs) {
       host.replaceChildren(...nodes);
       return;

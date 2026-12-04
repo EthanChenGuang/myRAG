@@ -158,6 +158,7 @@ function loadPage(options: { multiTenant?: boolean; locale?: string; replies?: R
     doc,
     root,
     calls,
+    dirty: () => (context.ragUiAnyDirty as () => boolean)(),
     of: (key: string) => calls.filter((c) => c.key === key),
     async init() {
       const init = context.initTerminologyPanel as (() => Promise<void>) | undefined;
@@ -514,5 +515,60 @@ describe('Terminology panel', () => {
     const decide = page.of('decide')[0]!;
     expect(decide.path).toContain(CANDIDATE_ID);
     expect(decide.body).toEqual({ action: 'accept', entry_id: NEW_ID });
+  });
+});
+
+describe('Config UI MEDIUM review fixes', () => {
+  it('below md a Status badge (Disabled included) sits under the term and the Status column is hidden', async () => {
+    const page = loadPage({ list: listAnswer([entry({ enabled: false })]) });
+    await page.init();
+    const statusHead = page.root.querySelectorAll('thead th').find((th) => th.textContent.trim() === 'Status')!;
+    expect(statusHead.className).toContain('hidden md:table-cell');
+    const termCell = page.root.querySelectorAll('tbody tr')[0]!.querySelectorAll('td')[0]!;
+    const stacked = termCell.querySelector('[data-terminology-stacked]') as FakeElement;
+    expect(stacked.className).toContain('md:hidden');
+    expect(stacked.textContent.trim()).toBe('Disabled');
+  });
+
+  it('Delete is error-toned like Glossary and Identifier patterns', async () => {
+    const page = loadPage();
+    await page.init();
+    expect(button(page.root, 'Delete').className).toContain('btn-error');
+  });
+
+  it('the sub-tab row wraps instead of scrolling hidden tabs out of view', async () => {
+    const page = loadPage();
+    await page.init();
+    const tablist = page.root.querySelector('[role="tablist"]') as FakeElement;
+    expect(tablist.className).toContain('flex-wrap');
+    expect(tablist.className).not.toContain('flex-nowrap');
+  });
+
+  it('a list 404 shows the neutral not-available alert with Reload panel', async () => {
+    const page = loadPage({ replies: { list: { status: 404, body: { success: false, error: 'Not found' } } } });
+    await page.init();
+    expect(page.root.textContent).toContain('not available in this deployment');
+    expect(button(page.root, 'Reload panel')).toBeTruthy();
+  });
+
+  it('a changed draft is dirty for the shared guard until Save or Cancel', async () => {
+    const page = loadPage();
+    await page.init();
+    expect(page.dirty()).toBe(false);
+    button(page.root, 'New entry').click();
+    await flush();
+    setValue(field(page.root, 'canonical'), 'term gamma');
+    expect(page.dirty()).toBe(true);
+    button(page.root, 'Cancel').click();
+    await flush();
+    expect(page.dirty()).toBe(false);
+    button(page.root, 'New entry').click();
+    await flush();
+    setValue(field(page.root, 'canonical'), 'term gamma');
+    setValue(field(page.root, 'variants'), 'gamma');
+    expect(page.dirty()).toBe(true);
+    button(page.root, 'Save entry').click();
+    await flush();
+    expect(page.dirty()).toBe(false);
   });
 });

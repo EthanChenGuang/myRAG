@@ -679,8 +679,8 @@ function scopeGateMapError(result, action) {
   const body = (result && result.body && typeof result.body === 'object' ? result.body : null) || {};
   const err = typeof body.error === 'string' ? body.error : '';
   if (!result || result.thrown) return action === 'load' ? { kind: 'network', key: 'error.network' } : { kind: 'outcomeUnknown', key: 'error.outcomeUnknown' };
-  if (status === 401 || (status === 403 && err !== 'Forbidden')) return { kind: 'signIn', key: 'error.signIn' };
-  if (status === 403) return { kind: 'workspace', key: 'error.workspace' };
+  if (status === 401) return { kind: 'signIn', key: 'error.signIn' };
+  if (status === 403) return { kind: 'workspace', key: err.trim().toLowerCase() === 'forbidden' ? 'error.workspace' : 'error.forbidden' };
   if (action === 'add') {
     if (status === 400 && err === 'text_empty') return { kind: 'field', key: 'error.exampleEmpty' };
     if (status === 400 && err === 'text_too_long') return { kind: 'field', key: 'error.exampleTooLong' };
@@ -796,6 +796,8 @@ class ScopeGatePanel {
       });
     }
     this.buildSkeleton();
+    const register = this.ui().ragUiRegisterUnsaved;
+    if (typeof register === 'function') register('scope-gate', () => this.isDirty());
     this.bindSwitch();
     this.bindWorkspace();
     this.bindVisibility();
@@ -815,6 +817,11 @@ class ScopeGatePanel {
         );
       } else if (SCOPE_GATE_LABELS[this.locale][key] !== undefined) node.textContent = this.t(key);
     }
+  }
+
+  /** A typed example that is not added yet asks before the page is left (shared unsaved guard). */
+  isDirty() {
+    return Boolean(this.textarea && scopeGateText(this.textarea.value).trim());
   }
 
   buildSkeleton() {
@@ -1015,7 +1022,7 @@ class ScopeGatePanel {
       const alert =
         mapped.kind === 'signIn'
           ? ui.ragUiSignInAlert(this.doc, this.locale, reload)
-          : ui.ragUiAlert(this.doc, { tone: 'warning', icon: 'person-lock', body: [this.t('error.workspace')], actions: [ui.ragUiReloadButton(this.doc, this.locale, reload)] });
+          : ui.ragUiAlert(this.doc, { tone: 'warning', icon: 'person-lock', body: [this.t(mapped.key)], actions: [ui.ragUiReloadButton(this.doc, this.locale, reload)] });
       this.alertHost.replaceChildren(alert);
       this.announce(this.t('status.notLoaded'));
       return;
@@ -1033,7 +1040,7 @@ class ScopeGatePanel {
     const message = mapped.kind === 'network' ? ui.ragUiSharedLabel('error.network', this.locale) : mapped.kind === 'unavailable' ? this.t('error.unavailable') : this.message(mapped);
     if (hadContent) ui.ragUiListBusy(this.blocks, true, true);
     else this.blocks.replaceChildren();
-    this.alertHost.replaceChildren(ui.ragUiUnavailableAlert(this.doc, this.locale, message, reload));
+    this.alertHost.replaceChildren(ui.ragUiLoadAlert(this.doc, this.locale, { kind: mapped.kind, message }, reload));
     this.announce(this.t('status.notLoaded'));
   }
 
@@ -1126,7 +1133,7 @@ class ScopeGatePanel {
       );
     }
     const details = this.el('details', { className: 'mt-4' }, [
-      this.el('summary', { className: 'text-sm cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2', text: this.t('outcome.summary') }),
+      this.el('summary', { className: 'text-sm cursor-pointer rounded py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2', text: this.t('outcome.summary') }),
       this.el('ul', { className: 'list-disc pl-6 mt-2 space-y-1 text-sm max-w-prose' }, ['outcome.strict', 'outcome.other', 'outcome.voice', 'outcome.unsure'].map((key) => this.el('li', { text: this.t(key) }))),
     ]);
     return this.el('div', { className: 'mt-6', attrs: { 'data-scope-gate-block': 'effect' } }, [
@@ -1273,7 +1280,7 @@ class ScopeGatePanel {
       const tbody = this.el('tbody');
       const n = (value) => (value === null ? null : this.el('p', { className: 'text-xs text-base-content/70', text: this.t('cell.n', { n: ui.ragUiFormatNumber(value, this.locale) }) }));
       for (const row of view.rows) {
-        const profile = this.el('th', { className: 'font-normal align-top min-w-0', attrs: { scope: 'row' } }, [this.el('span', { className: 'font-mono text-xs break-all md:break-words md:[overflow-wrap:anywhere]', text: row.profileId, attrs: { translate: 'no' } })]);
+        const profile = this.el('th', { className: 'font-normal align-top min-w-0', attrs: { scope: 'row' } }, [this.el('span', { className: 'font-mono text-xs break-words md:[overflow-wrap:anywhere]', text: row.profileId, attrs: { translate: 'no' } })]);
         if (row.active) profile.appendChild(this.el('div', { className: 'mt-1' }, [this.badge({ tone: 'success', icon: 'check-circle', word: 'badge.inUse' })]));
         if (row.recordedAt) {
           const stacked = this.el('p', { className: 'max-lg:hidden xl:hidden text-xs text-base-content/70 mt-1', attrs: { 'data-scope-gate-recorded-stacked': '' } });
@@ -1282,12 +1289,15 @@ class ScopeGatePanel {
           profile.appendChild(stacked);
         }
         const mode = row.mode.label ? this.doc.createTextNode(this.t(row.mode.label)) : this.el('span', { className: 'font-mono text-xs break-all', text: row.mode.code, attrs: { translate: 'no' } });
-        const status = this.el('div', { className: 'flex flex-wrap gap-1' }, [
-          row.status.key
-            ? this.badge(row.status.key === 'status.calibrated' ? { tone: 'success', icon: 'check-circle', word: row.status.key } : { tone: 'ghost', icon: 'dash-circle', word: row.status.key })
-            : this.el('span', { className: 'font-mono text-xs break-all', text: row.status.code, attrs: { translate: 'no' } }),
-          row.fixture ? this.badge(SCOPE_GATE_BADGES.evalOnly) : null,
-        ]);
+        const statusBadges = (extra, attrs) =>
+          this.el('div', { className: 'flex flex-wrap gap-1' + (extra ? ' ' + extra : ''), attrs: attrs || {} }, [
+            row.status.key
+              ? this.badge(row.status.key === 'status.calibrated' ? { tone: 'success', icon: 'check-circle', word: row.status.key } : { tone: 'ghost', icon: 'dash-circle', word: row.status.key })
+              : this.el('span', { className: 'font-mono text-xs break-all', text: row.status.code, attrs: { translate: 'no' } }),
+            row.fixture ? this.badge(SCOPE_GATE_BADGES.evalOnly) : null,
+          ]);
+        const status = statusBadges();
+        profile.appendChild(statusBadges('md:hidden mt-1', { 'data-scope-gate-status-stacked': '' }));
         const falseCell = this.el('td', { className: 'text-right tabular-nums align-top whitespace-nowrap' }, [
           this.el('p', { text: row.falseRate === null ? '—' : row.falseRate }),
           row.falseUpper === null ? null : this.el('p', { className: 'text-xs text-base-content/70', text: this.t('cell.upper', { value: row.falseUpper }) }),
@@ -1297,7 +1307,7 @@ class ScopeGatePanel {
           this.el('tr', { attrs: { 'data-scope-gate-threshold': '' } }, [
             profile,
             this.el('td', { className: 'align-top' }, [mode]),
-            this.el('td', { className: 'align-top' }, [status]),
+            this.el('td', { className: 'hidden md:table-cell align-top' }, [status]),
             this.el('td', { className: 'text-right tabular-nums align-top', text: row.threshold === null ? this.t('cell.none') : row.threshold }),
             this.el('td', { className: 'hidden md:table-cell text-right tabular-nums align-top', text: row.margin === null ? '—' : row.margin }),
             falseCell,
@@ -1312,7 +1322,7 @@ class ScopeGatePanel {
           this.el('tr', {}, [
             this.th('col.profile'),
             this.th('col.mode'),
-            this.th('col.status'),
+            this.th('col.status', 'hidden md:table-cell'),
             this.th('col.threshold', 'text-right'),
             this.th('col.margin', 'hidden md:table-cell text-right'),
             this.th('col.falseRefusal', 'text-right'),

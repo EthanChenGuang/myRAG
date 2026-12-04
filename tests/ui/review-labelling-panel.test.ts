@@ -256,16 +256,31 @@ describe('review-labelling.js: queue view (D-16)', () => {
     expect(panel.section.textContent).toContain(other);
   });
 
-  it('shows the sign-in message for 401 and 403, with the expert line', async () => {
-    for (const status of [401, 403]) {
-      const panel = loadPanel({ route: (call) => (call.url.startsWith('/api/rag/review/items') ? { status, body: { error: 'Unauthorized' } } : undefined) });
+  it('shows the sign-in message with the expert line for 401, and the not-an-admin or workspace sentence for 403', async () => {
+    const cases: Array<[number, string, string]> = [
+      [401, 'Unauthorized', 'Admin sign-in required'],
+      [403, 'Admin access required', 'is not an admin here'],
+      [403, 'FORBIDDEN', 'not a member of this workspace'],
+    ];
+    for (const [status, error, sentence] of cases) {
+      const panel = loadPanel({ route: (call) => (call.url.startsWith('/api/rag/review/items') ? { status, body: { error } } : undefined) });
       await panel.init();
       await flush();
       const alert = q(panel.section, '[data-review-alert]');
-      expect(alert.textContent).toContain('Admin sign-in required');
-      expect(alert.textContent).toContain('No admin role is needed for this panel.');
+      expect(alert.textContent).toContain(sentence);
+      if (status === 401) expect(alert.textContent).toContain('No admin role is needed for this panel.');
+      else expect(alert.textContent).not.toContain('Admin sign-in required');
       expect(panel.section.querySelectorAll('tr[data-review-row]')).toHaveLength(0);
     }
+  });
+
+  it('shows the review queue sentence for a 500, never the bare status', async () => {
+    const panel = loadPanel({ route: (call) => (call.url.startsWith('/api/rag/review/items') ? { status: 500, body: { error: 'internal' } } : undefined) });
+    await panel.init();
+    await flush();
+    const alert = q(panel.section, '[data-review-alert]');
+    expect(alert.textContent).toContain('The review queue is unavailable right now.');
+    expect(alert.textContent).not.toContain('Request failed');
   });
 
   it('shows the switched-off notice for a 404 on the list', async () => {

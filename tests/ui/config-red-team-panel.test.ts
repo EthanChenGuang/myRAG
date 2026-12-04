@@ -360,6 +360,10 @@ describe('Red-team runs panel', () => {
     const ctx = setup({ replies: { [LIST]: { ok: false, status: 500, body: null } } });
     await ctx.panel.mount();
     expect(text(ctx.part('alert'))).toContain('could not be read from the Config UI server');
-    expect(ctx.part('alert').querySelectorAll('button').some((b) => text(b) === 'Reload panel')).toBe(true);
+    const reload = ctx.part('alert').querySelectorAll('button').find((b) => text(b) === 'Reload panel');
+    expect(reload).toBeTruthy();
+    // Inside the red alert an outline button renders white on red below 3:1; Reload panel is a solid button.
+    expect(reload!.className.split(/\s+/)).toContain('btn');
+    expect(reload!.className).not.toContain('btn-outline');
   });
 });

@@ -20,6 +20,7 @@ const REVIEW_ADMIN_LABELS = {
     "panel.description": "Decide who may review each workspace’s failed questions and how much the retrieval log keeps for a workspace, and run mining or cleanup by hand. For operator admins.",
     "panel.loading": "Loading…",
     "panel.unavailable": "The feedback loop routes are unavailable right now. Select Reload panel in a moment.",
+    "workspace.off": "The expert and logging routes are not available in this deployment: expert review is switched off, or the main app has no such route. Turn it on and restart the main app, then select Reload panel.",
     "error.changed": "This changed in the meantime. The list has been reloaded.",
     "access.heading": "Experts and logging for one workspace",
     "tenant.label": "Workspace",
@@ -109,6 +110,7 @@ const REVIEW_ADMIN_LABELS = {
     "panel.description": "决定谁可以复核各工作区的失败问题、检索日志为某个工作区保留多少内容，并手动运行挖掘或清理。仅供运维管理员使用。",
     "panel.loading": "正在加载…",
     "panel.unavailable": "反馈闭环接口暂时不可用。请稍后选择“重新加载面板”。",
+    "workspace.off": "此部署中没有专家和日志接口：专家复核已关闭，或主应用没有这个路由。请开启它并重启主应用，然后选择“重新加载面板”。",
     "error.changed": "此项已被更改，列表已重新加载。",
     "access.heading": "单个工作区的专家与日志",
     "tenant.label": "工作区",
@@ -198,6 +200,7 @@ const REVIEW_ADMIN_LABELS = {
     "panel.description": "Decidi chi può rivedere le domande non riuscite di ogni spazio di lavoro e quanto conserva il registro dei recuperi per uno spazio di lavoro, ed esegui a mano l’estrazione o la pulizia. Per gli amministratori operatori.",
     "panel.loading": "Caricamento…",
     "panel.unavailable": "Le funzioni del ciclo di feedback non sono disponibili in questo momento. Seleziona Ricarica pannello tra poco.",
+    "workspace.off": "Le funzioni per esperti e registro non sono disponibili in questa installazione: la revisione degli esperti è disattivata, oppure l’app principale non ha questa route. Attivala e riavvia l’app principale, poi seleziona Ricarica pannello.",
     "error.changed": "Nel frattempo questo dato è cambiato. L’elenco è stato ricaricato.",
     "access.heading": "Esperti e registro di uno spazio di lavoro",
     "tenant.label": "Spazio di lavoro",
@@ -310,6 +313,7 @@ function reviewAdminHelpers() {
       spinner: window.reviewLabellingSpinner,
       alert: window.reviewLabellingAlert,
       shared: window.reviewLabellingShared,
+      forbidden: window.reviewLabellingForbidden,
       resolveLocale: window.reviewLabellingResolveLocale,
       templateNodes: window.reviewLabellingTemplateNodes,
       reasonText: window.reviewLabellingReasonText,
@@ -328,6 +332,7 @@ function reviewAdminHelpers() {
     spinner: m.reviewLabellingSpinner,
     alert: m.reviewLabellingAlert,
     shared: m.reviewLabellingShared,
+    forbidden: m.reviewLabellingForbidden,
     resolveLocale: m.reviewLabellingResolveLocale,
     templateNodes: m.reviewLabellingTemplateNodes,
     reasonText: m.reviewLabellingReasonText,
@@ -493,6 +498,7 @@ class ReviewAdminPanel {
     this.rendered = false;
     this.loadToken = 0;
     this.busy = false;
+    this.workspaceFailed = false;
     this.grants = [];
     this.settings = null;
     this.titleEl = root.querySelector('[data-review-admin-title]');
@@ -533,6 +539,7 @@ class ReviewAdminPanel {
 
   /** Builds the three blocks and loads the chosen workspace; also the "Reload panel" path after a sign-in or outage alert. */
   start() {
+    this.workspaceFailed = false;
     this.setAlert(null);
     this.announce('');
     this.multi = reviewAdminIsMultiTenant();
@@ -583,7 +590,7 @@ class ReviewAdminPanel {
   }
 
   /** 401 or 403 from any call: the card's content goes, only the shared sign-in sentence stays (UI-SPEC 8.3). */
-  showSignIn() {
+  showSignIn(result) {
     this.loadToken += 1;
     this.rendered = false;
     this.busy = false;
@@ -591,7 +598,8 @@ class ReviewAdminPanel {
     this.settings = null;
     for (const dialog of this.root.querySelectorAll('dialog[data-review-admin-dialog]')) dialog.remove();
     this.contentHost.replaceChildren();
-    const sentence = this.h.shared('error.signIn', this.locale);
+    const forbidden = Boolean(result && result.status === 403 && typeof this.h.forbidden === 'function');
+    const sentence = forbidden ? this.h.forbidden(result, this.locale) : this.h.shared('error.signIn', this.locale);
     this.setAlert(this.h.alert(this.doc, { tone: 'warning', icon: 'bi-person-lock', body: sentence, actions: [this.reloadButton()] }));
     this.announce(sentence, { error: true });
   }
@@ -609,10 +617,10 @@ class ReviewAdminPanel {
       return;
     }
     if (result.status === 401 || result.status === 403) {
-      this.showSignIn();
+      this.showSignIn(result);
       return;
     }
-    if (result.status === 503) {
+    if (result.status >= 500 && result.status <= 599) {
       this.showUnavailable(this.t('panel.unavailable'));
       return;
     }
@@ -955,6 +963,7 @@ class ReviewAdminPanel {
       if (this.choice === REVIEW_ADMIN_OTHER) {
         this.tenantKey = null;
         this.loadToken += 1;
+        this.setWorkspaceFailed(false);
         if (this.workspaceHost) {
           this.workspaceHost.classList.remove('opacity-60');
           this.workspaceHost.replaceChildren(this.el('p', { className: 'text-sm text-base-content/70', text: this.t('tenant.idle'), attrs: { 'data-review-admin-idle': true } }));
@@ -993,6 +1002,7 @@ class ReviewAdminPanel {
     host.classList.remove('opacity-60');
     host.removeAttribute('aria-busy');
     this.setAlert(null);
+    this.setWorkspaceFailed(false);
     const list = reviewAdminIsObject(experts.body) && Array.isArray(experts.body.grants) ? experts.body.grants : [];
     this.grants = list.map(reviewAdminGrantRow).filter(Boolean);
     this.settings = settings.ok ? reviewAdminSettingsRow(settings.body) : { retrievalLog: 'inherit', updatedAt: null };
@@ -1001,13 +1011,42 @@ class ReviewAdminPanel {
     return null;
   }
 
+  /**
+   * A failed grants or settings read: sign-in goes through failure(); anything else shows an alert with Reload panel in the
+   * workspace block (the shared load-alert behaviour) and keeps Run mining now and Purge disabled until a read succeeds.
+   */
   loadFailed(result) {
-    if (this.workspaceHost) {
-      this.workspaceHost.removeAttribute('aria-busy');
-      if (!this.workspaceHost.querySelector('[data-review-admin-experts-block]')) this.workspaceHost.replaceChildren();
+    if (!result.thrown && (result.status === 401 || result.status === 403)) {
+      this.failure(result);
+      return null;
     }
-    this.failure(result);
+    const host = this.workspaceHost;
+    let sentence;
+    if (result.thrown) sentence = this.h.shared('error.network', this.locale);
+    else if (result.status === 404) sentence = this.t('workspace.off');
+    else if (result.status >= 500 && result.status <= 599) sentence = this.t('panel.unavailable');
+    else sentence = this.h.shared('error.generic', this.locale, { status: result.status });
+    const off = !result.thrown && result.status === 404;
+    const reload = this.el('button', { className: 'btn btn-sm', text: this.lt('action.reload'), attrs: { type: 'button', 'data-review-admin-workspace-reload': true } });
+    reload.addEventListener('click', () => {
+      void this.loadWorkspace();
+    });
+    const alert = this.h.alert(this.doc, { tone: off ? 'info' : 'error', icon: off ? 'bi-toggle-off' : 'bi-exclamation-triangle', body: sentence, actions: [reload] });
+    alert.setAttribute('data-review-admin-load-alert', '');
+    if (host) {
+      host.removeAttribute('aria-busy');
+      host.classList.remove('opacity-60');
+      host.replaceChildren(alert);
+    }
+    this.setWorkspaceFailed(true);
+    this.announce(sentence, { error: !off });
     return null;
+  }
+
+  /** While the workspace read has failed, the mining and purge actions stay disabled. */
+  setWorkspaceFailed(failed) {
+    this.workspaceFailed = failed;
+    for (const control of this.contentHost.querySelectorAll('[data-review-admin-mine], [data-review-admin-purge]')) control.disabled = failed || this.busy;
   }
 
   renderWorkspace() {
@@ -1107,6 +1146,7 @@ class ReviewAdminPanel {
   setBusy(busy, button, text) {
     this.busy = busy;
     for (const control of this.contentHost.querySelectorAll('[data-review-admin-action]')) control.disabled = busy;
+    if (!busy && this.workspaceFailed) this.setWorkspaceFailed(true);
     if (!button) return;
     if (busy) {
       button.setAttribute('data-review-admin-label', button.textContent);

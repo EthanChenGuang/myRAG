@@ -404,7 +404,7 @@ describe('review-admin.js: experts and logging level (D-06, D-16)', () => {
       await panel.init();
       await flush();
       const alert = q(panel.section, '[data-review-admin-alert]');
-      expect(alert.textContent).toContain('Admin sign-in required');
+      expect(alert.textContent).toContain(status === 401 ? 'Admin sign-in required' : 'is not an admin here');
       expect(alert.querySelector('[data-review-admin-reload]')).not.toBeNull();
       const content = q(panel.section, '[data-review-admin-content]');
       expect(content.childNodes).toHaveLength(0);
@@ -419,12 +419,37 @@ describe('review-admin.js: experts and logging level (D-06, D-16)', () => {
     const down = loadPanel({ route: (call) => (call.method === 'GET' ? { status: 503 } : undefined) });
     await down.init();
     await flush();
-    expect(q(down.section, '[data-review-admin-alert]').textContent).toContain('The feedback loop routes are unavailable right now.');
+    expect(q(down.section, '[data-review-admin-workspace]').textContent).toContain('The feedback loop routes are unavailable right now.');
     const offline = loadPanel({ route: (call) => (call.method === 'GET' ? { status: 0, throws: true } : undefined) });
     await offline.init();
     await flush();
-    expect(q(offline.section, '[data-review-admin-alert]').textContent).toContain("Can't reach the Config UI server");
+    expect(q(offline.section, '[data-review-admin-workspace]').textContent).toContain("Can't reach the Config UI server");
   });
+
+  for (const status of [500, 404]) {
+    it(`a ${status} on the workspace read shows an alert with Reload in the workspace block and disables mining and purge`, async () => {
+      let failing = true;
+      const panel = loadPanel({
+        route: (call) => (failing && call.method === 'GET' && call.url.startsWith('/api/rag/admin/domain-experts') ? { status, body: { error: 'x' } } : undefined),
+      });
+      await panel.init();
+      await flush();
+      const host = q(panel.section, '[data-review-admin-workspace]');
+      const alert = q(host, '[data-review-admin-load-alert]');
+      expect(alert.className).toContain(status === 404 ? 'alert-info' : 'alert-error');
+      expect(alert.textContent).toContain(status === 404 ? 'expert review is switched off' : 'The feedback loop routes are unavailable right now.');
+      expect(panel.section.textContent).not.toContain(`Request failed (${status})`);
+      expect(q(panel.section, '[data-review-admin-mine]').disabled).toBe(true);
+      expect(q(panel.section, '[data-review-admin-purge]').disabled).toBe(true);
+      failing = false;
+      q(alert, '[data-review-admin-workspace-reload]').click();
+      await flush();
+      expect(host.querySelector('[data-review-admin-load-alert]')).toBeNull();
+      expect(host.textContent).toContain('***@example.org');
+      expect(q(panel.section, '[data-review-admin-mine]').disabled).toBe(false);
+      expect(q(panel.section, '[data-review-admin-purge]').disabled).toBe(false);
+    });
+  }
 
   it('inserts server values as text, never as markup', async () => {
     const panel = loadPanel({
