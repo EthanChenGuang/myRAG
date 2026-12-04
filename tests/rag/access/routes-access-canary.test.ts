@@ -7,17 +7,22 @@ import { env } from '@/lib/env';
 import {
   ACCESS_IDS,
   ACCESS_LANGUAGES,
+  CONTROL_TEXT,
+  accessFixtureId,
   childQuery,
   leakedMarkers,
   removeMember,
   addMember,
   seedAccessGroups,
+  setDocumentAccess,
   type AccessGroupsSeed,
   type AccessLanguage,
 } from '../../../eval/harness/access-groups.mts';
 import type { DeploymentMode } from '../../../eval/harness/pglite-supabase.mts';
+import { embedText } from '../../../eval/harness/fixture-embedder.mts';
 import { chatRequest } from '../../helpers/chat-route-fakes';
 import { INTERNAL_API_KEY, startRouteFixture, systemTextOf, type RouteFixture } from '../../helpers/route-fixture';
+import { SENDER_A, SESSION_A, createWhatsAppHarness, inboundText, seedConversation } from '../../whatsapp/harness';
 
 // Phase 4.3 plan 52 (EVAL-21, SEC-12 criterion 2; D-06, D-07, D-27, D-32): route-level same-tenant canaries through the fake edge. One
 // tenant per deployment mode holds group-a and group-b, member-a, member-b, an outsider and an admin, and per language (zh, en, it) a
@@ -371,6 +376,106 @@ for (const mode of MODES) {
         expect(member.body.toLowerCase(), `${language}/eval member-a lost the restricted text`).toContain(marker(language));
       });
     }
+
+    it('images: the outsider lists only the open image; member-a lists both (the DELETE refusal is covered in documents-access.test.ts)', async () => {
+      const image = {
+        restricted: accessFixtureId(0x20),
+        restrictedChunk: accessFixtureId(0x21),
+        open: accessFixtureId(0x22),
+        openChunk: accessFixtureId(0x23),
+      };
+      const restrictedFile = 'quorvel-restricted-picture.png';
+      const restrictedUrl = 'https://example.invalid/quorvelpicture-restricted.png';
+      const openUrl = 'https://example.invalid/open-picture.png';
+      const orgColumn = multi ? ', organization_id' : '';
+      const orgValue = multi ? ', $5' : '';
+      for (const [docId, chunkId, filename, url] of [
+        [image.restricted, image.restrictedChunk, restrictedFile, restrictedUrl],
+        [image.open, image.openChunk, 'open-picture.png', openUrl],
+      ] as const) {
+        const text = `A neutral synthetic picture caption for ${filename}.`;
+        await db.query(
+          `INSERT INTO documents (id, filename, content, metadata, user_id${orgColumn}, language, lineage_id, version, is_current, status)
+           VALUES ($1, $2, $3, '{}'::jsonb, $4${orgValue}, 'en', $1, 1, true, 'ready')`,
+          multi ? [docId, filename, text, ACCESS_IDS.memberA, ACCESS_IDS.org] : [docId, filename, text, ACCESS_IDS.memberA],
+        );
+        await db.query(
+          `INSERT INTO document_chunks (id, document_id, content, embedding, chunk_index, metadata, chunk_kind${orgColumn})
+           VALUES ($1, $2, $3, $4::vector, 0, $5::jsonb, 'image'${multi ? ', $6' : ''})`,
+          [chunkId, docId, text, `[${embedText(text).join(',')}]`, JSON.stringify({ name: filename, image_url: url }), ...(multi ? [ACCESS_IDS.org] : [])],
+        );
+      }
+      await setDocumentAccess(db, seed, [image.restricted], [seed.groupAKey]);
+      const hidden = [image.restricted, image.restrictedChunk, restrictedFile, restrictedUrl, 'quorvelpicture'];
+      try {
+        useEnv('legacy');
+        const { GET } = await load<{ GET: (request: NextRequest) => Promise<Response> }>('images');
+        const query = multi ? `organization_id=${ACCESS_IDS.org}` : '';
+        const list = async (who: Who): Promise<Observed> => {
+          h.session.userId = userOf[who];
+          logs = [];
+          return observed(await GET(new NextRequest(`http://localhost/api/images${query ? `?${query}` : ''}`)));
+        };
+
+        const outsider = await list('outsider');
+        expect(outsider.status, outsider.body.slice(0, 200)).toBe(200);
+        expectNoLeak(outsider, 'images outsider');
+        for (const value of hidden) expect(`${outsider.body}\n${outsider.logs}`.toLowerCase(), 'images outsider').not.toContain(value.toLowerCase());
+        expect(outsider.body, 'the outsider still lists the open image').toContain(openUrl);
+
+        const member = await list('memberA');
+        expect(member.status).toBe(200);
+        expect(member.body).toContain(restrictedUrl);
+        expect(member.body).toContain(openUrl);
+      } finally {
+        await db.query('DELETE FROM document_chunks WHERE document_id = ANY($1::uuid[])', [[image.restricted, image.open]]);
+        await db.query('DELETE FROM documents WHERE id = ANY($1::uuid[])', [[image.restricted, image.open]]);
+      }
+    });
+
+    it('whatsapp: a webhook post carries no Supabase session, so the chat is anonymous and sees only documents labelled all, even when member-a owns the session', async () => {
+      useEnv('legacy');
+      const { POST } = await load<{ POST: (request: NextRequest) => Promise<Response> }>('chat');
+      const { WhatsAppWebhookHandler } = await import('@/lib/whatsapp/webhook-handler');
+      const bodies: string[] = [];
+      const harness = createWhatsAppHarness({
+        ownerId: ACCESS_IDS.memberA,
+        sessions: [SESSION_A],
+        post: () => async (request: Request) => {
+          const response = await POST(new NextRequest(request));
+          bodies.push(await response.clone().text());
+          return response;
+        },
+      });
+      seedConversation(harness, SENDER_A, ACCESS_IDS.memberA);
+      const handler = new WhatsAppWebhookHandler(harness.deps as never);
+      h.session.userId = null;
+
+      const ask = async (text: string): Promise<Observed> => {
+        h.capture.reset();
+        logs = [];
+        const before = harness.chatRequests.length;
+        await handler.handleWebhook(inboundText(text, { sessionId: SESSION_A, from: SENDER_A }) as never);
+        expect(harness.chatRequests.length, 'the handler posted to the chat route').toBe(before + 1);
+        const request = harness.chatRequests.at(-1)!;
+        expect(JSON.stringify(request.body), 'the webhook post names no group').not.toContain(seed.groupAKey);
+        return {
+          status: request.status,
+          prompt: h.capture.calls.length > 0 ? systemTextOf(h.capture.calls[0]) : '',
+          body: `${bodies.at(-1) ?? ''}\n${JSON.stringify(harness.sent)}\n${JSON.stringify(harness.tables)}`,
+          logs: logs.join('\n'),
+        };
+      };
+
+      for (const language of ACCESS_LANGUAGES) expectNoLeak(await ask(childQuery(language)), `${language}/whatsapp anonymous`);
+
+      const control = await ask(CONTROL_TEXT);
+      expectNoLeak(control, 'whatsapp control');
+      // Single-tenant: the anonymous caller is served s:default with the all key, so the open document still reaches the prompt.
+      // Multi-tenant: no session means no tenant, so no document of the organization is retrieved.
+      if (multi) expect(control.prompt.toLowerCase()).not.toContain('shared calendar');
+      else expect(control.prompt.toLowerCase(), 'the anonymous WhatsApp caller lost the open document').toContain('shared calendar');
+    });
 
     it('share: a chat citing the restricted document gets no link; a chat citing only the open document does', async () => {
       useEnv('legacy');

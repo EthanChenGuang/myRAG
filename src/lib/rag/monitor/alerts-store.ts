@@ -42,14 +42,6 @@ export interface RunRecord {
   deliveries: number;
 }
 
-export interface PendingDelivery {
-  id: string;
-  tenantKey: string;
-  rule: string;
-  day: string;
-  channels: DeliveryChannel[];
-}
-
 const MAX_CONFIG_CHANGES = 50;
 
 export class MonitorStoreError extends Error {
@@ -191,29 +183,6 @@ export async function setAlertStatus(
   const { data, error } = await admin.rpc('rag_monitor_alert_set_status', { p_id: id, p_status: status, p_actor: actor });
   if (error) throw new MonitorStoreError('rag_monitor_alert_set_status', codeOf(error));
   return data === true;
-}
-
-/** Non-resolved alerts with a channel still pending or failed, for the delivery step; ids and codes only. */
-export async function pendingDeliveries(admin: SupabaseClient, limit = 200): Promise<PendingDelivery[]> {
-  const { data, error } = await admin
-    .from('rag_monitor_alerts')
-    .select('id, tenant_key, rule, day, delivered')
-    .neq('status', 'resolved')
-    .order('day', { ascending: true })
-    .limit(limit);
-  if (error) throw new MonitorStoreError('read_pending_deliveries', codeOf(error));
-  const out: PendingDelivery[] = [];
-  for (const row of (data ?? []) as Array<{ id: string; tenant_key: string; rule: string; day: string; delivered: unknown }>) {
-    const delivered = row.delivered && typeof row.delivered === 'object' ? (row.delivered as Record<string, { state?: string }>) : {};
-    const channels = Object.entries(delivered)
-      .filter(([, entry]) => entry?.state === 'pending' || entry?.state === 'failed')
-      .map(([channel]) => channel as DeliveryChannel)
-      .sort();
-    if (channels.length > 0) {
-      out.push({ id: row.id, tenantKey: row.tenant_key, rule: row.rule, day: String(row.day).slice(0, 10), channels });
-    }
-  }
-  return out;
 }
 
 /** Inserts one rag_monitor_runs row with the run's counts. */

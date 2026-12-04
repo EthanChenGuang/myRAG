@@ -1812,6 +1812,7 @@ class SwitchRunResult(_Model):
     overall: SliceMetrics | None = None
     invalid_citation_rate: float | None
     citation_coverage: float | None
+    uncited_sentence_rate: float | None = Field(default=None, exclude_if=lambda value: value is None)
     run_config_env: dict[str, str] | None = None
     injection: InjectionReport | None = None
     cache_pairs: CachePairsSummary | None = None
@@ -2491,6 +2492,7 @@ def run_switch_comparison(
                 overall=report.overall,
                 invalid_citation_rate=report.invalid_citation_rate.value if report.invalid_citation_rate is not None else None,
                 citation_coverage=report.citation_coverage.value if report.citation_coverage is not None else None,
+                uncited_sentence_rate=_uncited_sentence_rate(report),
                 run_config_env=dict(run_config["env"]) if run.base is not None else None,
                 injection=report.injection,
                 baseline_run=run.baseline_run,
@@ -2569,8 +2571,16 @@ def _run_summary_line(r: SwitchRunResult) -> str:
     return (
         f"Recall@5 {_num(o.recall_at_5.value)}, Recall@10 {_num(o.recall_at_10.value)}, MRR {_num(o.mrr.value)}, "
         f"correct refusal {_num(o.correct_refusal_rate.value)}, false refusal {_num(o.false_refusal_rate.value)}, "
-        f"invalid citation rate {_num(r.invalid_citation_rate)}, citation coverage {_num(r.citation_coverage)}."
+        f"invalid citation rate {_num(r.invalid_citation_rate)}, citation coverage {_num(r.citation_coverage)}"
+        + (f", uncited sentence rate {_num(r.uncited_sentence_rate)} (report-only)." if r.uncited_sentence_rate is not None else ".")
     )
+
+
+def _uncited_sentence_rate(report: EvalReport) -> float | None:
+    rules = report.answer_rules
+    if rules is None or rules.uncited_sentence_rate is None:
+        return None
+    return rules.uncited_sentence_rate.overall.value
 
 
 def _measure_lines(r: SwitchRunResult) -> list[str]:

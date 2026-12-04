@@ -505,11 +505,16 @@ async function runVerifyRoute(
   const route = await import('./verify-route');
   let reference: import('./verify-route').RouteReference | undefined;
   if (parsed.reference) {
+    // 03.2.1 OR-3: the error names a kind only; parser and validation messages can quote the file's content.
+    let stage: 'unreadable' | 'not_json' | 'invalid' = 'unreadable';
     try {
-      reference = JSON.parse(fs.readFileSync(parsed.reference, 'utf8')) as import('./verify-route').RouteReference;
+      const text = fs.readFileSync(parsed.reference, 'utf8');
+      stage = 'not_json';
+      reference = JSON.parse(text) as import('./verify-route').RouteReference;
+      stage = 'invalid';
       route.referenceVectors(reference, route.ROUTE_PROBE_TEXTS);
-    } catch (error) {
-      io.err(`[Embedding] verify-route: cannot use the reference file: ${error instanceof Error ? error.message.slice(0, 160) : 'unreadable'}`);
+    } catch {
+      io.err(`[Embedding] verify-route: cannot use the reference file: ${stage}`);
       return 2;
     }
   }

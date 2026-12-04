@@ -687,7 +687,7 @@ function createHandlers(
     const filters = TABLE_FILTERS[table] ?? {};
     for (const key of new Set(params.keys())) {
       const filenameFilter = extras.documentFilenameFilter && table === 'documents' && key === 'filename';
-      const supported = key === 'select' || key === 'limit' || key in filters || filenameFilter || (table === OR_TABLE && (key === 'or' || key === IMAGE_URL_PARAM));
+      const supported = key === 'select' || key === 'limit' || key === 'order' || key in filters || filenameFilter || (table === OR_TABLE && (key === 'or' || key === IMAGE_URL_PARAM));
       if (!supported) throw new Rejection(400, `unsupported query parameter: ${key}`);
     }
     const select = params.get('select');
@@ -781,8 +781,16 @@ function createHandlers(
     }
 
     calls.push({ method: 'GET', path: `/rest/v1/${table}`, query: params.toString() });
-    const orderColumn = allowedColumns.includes('id') ? 'id' : allowedColumns[0];
-    const sql = `SELECT ${columns.map((column) => `"${column}"`).join(', ')} FROM ${table}${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY "${orderColumn}"${limitSql}`;
+    const defaultOrder = `"${allowedColumns.includes('id') ? 'id' : allowedColumns[0]}"`;
+    const orderRaw = params.get('order');
+    let orderSql = defaultOrder;
+    if (orderRaw !== null) {
+      // One allow-listed column, as .order(column, { ascending }) sends it; the default order breaks ties.
+      const match = /^([a-z_]+)\.(asc|desc)$/.exec(orderRaw);
+      if (!match || !allowedColumns.includes(match[1])) throw new Rejection(400, `unsupported order for ${table}: ${orderRaw}`);
+      orderSql = `"${match[1]}" ${match[2].toUpperCase()}, ${defaultOrder}`;
+    }
+    const sql = `SELECT ${columns.map((column) => `"${column}"`).join(', ')} FROM ${table}${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY ${orderSql}${limitSql}`;
     let rows: unknown[];
     try {
       rows = (await db.query(sql, values)).rows as unknown[];

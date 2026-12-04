@@ -30,6 +30,16 @@ const CONTENT_TABLES = [
   'rag_dup_clusters',
 ];
 
+/** Derived stores that carry document text, ids or access labels of retrieved documents (SEC-13, NF-5); their readers are classified too. */
+const DERIVED_TABLES = [
+  'rag_review_items',
+  'rag_retrieval_log',
+  'rag_answer_records',
+  'rag_semantic_cache',
+  'rag_golden_evidence_index',
+  'rag_scope_centroids',
+];
+
 const FILTERED_COMMON = [
   'hybrid_search_chunks',
   'rag_bm25_search_chunks',
@@ -139,7 +149,14 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
       'rag_supersession_document_state',
       'rag_fingerprint_backfill_page',
       'rag_fingerprint_backfill_write',
+      'rag_online_judge_scores_record',
+      'rag_query_cluster_assign',
     ],
+  },
+  {
+    reason:
+      'Feedback-loop mining (0535, 0537, 0984, 0988): service_role only, called by the mining CLI and admin route; it copies retrieval log rows into rag_review_items with access_sets from rag_review_access_sets (expert reads are filtered by those sets, 0990) and returns per-tenant reason counts, never a query, chunk or document text.',
+    functions: ['rag_mine_failed_queries', 'rag_mine_failed_queries_report'],
   },
   {
     reason: 'Operator or admin tool: service_role only, called by a CLI or an admin route (an admin sees every document of the tenant), not by a retrieval leg.',
@@ -205,13 +222,14 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
       'rag_attribute_headers',
       'rag_get_document_for_type_change',
       'rag_golden_evidence_register',
+      'rag_golden_evidence_pending',
       'rag_term_corpus_df',
     ],
   },
   {
     reason:
-      'Scope gate (0983, 0987): returns per-kind group and chunk counts only. While access is enforced it averages only chunks whose chunk and document access_groups are {all}, so no restricted document reaches a centroid, group key or count (q62-scope-centroids-access).',
-    functions: ['rag_scope_centroids_rebuild'],
+      'Scope gate (0983, 0987): returns per-kind group and chunk counts only. While access is enforced it averages only chunks whose chunk and document access_groups are {all}, so no restricted document reaches a centroid, group key or count (q62-scope-centroids-access). The readers rag_scope_centroids_list and rag_scope_status (0983) return only rows of that table (centroid vectors, group keys and counts), and a flip of the enforced flag clears every tenant\'s centroids (0987).',
+    functions: ['rag_scope_centroids_rebuild', 'rag_scope_centroids_list', 'rag_scope_status'],
   },
   {
     reason:
@@ -230,7 +248,13 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
       'rag_reembed_count',
       'rag_reembed_remaining',
       'rag_fingerprint_groups',
+      'rag_language_quality_cells',
     ],
+  },
+  {
+    reason:
+      'Phase 5.3 monitor (0971, 0972, 0973, 1013): tenant-checked where tenant-scoped, service_role only, called by the monitor CLI; returns counts, UTC days, cluster ids, at most ten trace ids and config hashes of the retrieval log, never a masked query, chunk, title or document text and no document id.',
+    functions: ['rag_monitor_alert_evidence', 'rag_monitor_cluster_shares', 'rag_monitor_days_to_aggregate', 'rag_monitor_stale_index_drop'],
   },
   {
     reason: 'Phase 4.3 access or visibility helper: it applies or reports the labels itself (0922, 0921).',
@@ -265,6 +289,11 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
     reason:
       'Purge (0726, 0727, 06.3-15): tenant-checked, service_role only, for the admin purge path and source sync (no retrieval leg calls them); returns ids, counts and storage keys, never row content.',
     functions: ['rag_purge_admin_target', 'rag_purge_lineage', 'rag_purge_verify'],
+  },
+  {
+    reason:
+      'Purge citation leftovers (0724, 06.3-10): tenant-checked with rag_ingest_assert_tenant_key, service_role only, called from the purge verification only; returns one leftover count per store (answer citations, chat messages), never a citation, message or document text.',
+    functions: ['rag_purge_citation_leftovers'],
   },
   {
     reason:
@@ -364,7 +393,7 @@ const CANDIDATES_SQL = `
     AND (p.proretset OR rt.typtype = 'c' OR p.prorettype IN ('record'::regtype, 'json'::regtype, 'jsonb'::regtype, 'text'::regtype, 'text[]'::regtype))
   ORDER BY p.proname, signature`;
 
-const TABLE_PATTERN = `(^|[^a-z0-9_])(${CONTENT_TABLES.join('|')})([^a-z0-9_]|$)`;
+const TABLE_PATTERN = `(^|[^a-z0-9_])(${[...CONTENT_TABLES, ...DERIVED_TABLES].join('|')})([^a-z0-9_]|$)`;
 
 for (const mode of MODES) {
   describe(`access catalog sentinel (${mode})`, () => {
@@ -495,6 +524,30 @@ for (const mode of MODES) {
         assert.deepEqual(unclassified(await candidates()), ['rag_sentinel_self_check']);
       } finally {
         await db.exec('ROLLBACK');
+      }
+      assert.deepEqual(unclassified(await candidates()), []);
+    });
+
+    test('the classification check catches an unclassified reader of each derived store (self-check)', async () => {
+      const column: Record<string, string> = {
+        rag_review_items: 'query_masked',
+        rag_retrieval_log: 'query_masked',
+        rag_answer_records: 'citations::text',
+        rag_semantic_cache: 'tenant_key',
+        rag_golden_evidence_index: 'item_id',
+        rag_scope_centroids: 'group_key',
+      };
+      assert.deepEqual(Object.keys(column).sort(), [...DERIVED_TABLES].sort());
+      for (const table of DERIVED_TABLES) {
+        await db.exec('BEGIN');
+        try {
+          await db.exec(`CREATE FUNCTION public.rag_sentinel_derived_check(p_tenant_key text)
+            RETURNS SETOF text LANGUAGE sql STABLE SET search_path = ''
+            AS 'SELECT t.${column[table]} FROM public.${table} t WHERE t.tenant_key = p_tenant_key'`);
+          assert.deepEqual(unclassified(await candidates()), ['rag_sentinel_derived_check'], table);
+        } finally {
+          await db.exec('ROLLBACK');
+        }
       }
       assert.deepEqual(unclassified(await candidates()), []);
     });

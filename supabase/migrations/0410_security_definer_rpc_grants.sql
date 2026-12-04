@@ -1270,6 +1270,40 @@ BEGIN
 END
 $authenticated_callable$;
 
+-- 1024 (grant review, Legal 10-04): base-schema SECURITY INVOKER functions without a client caller; kept equal to 1024.
+DO $base_invoker_grants$
+BEGIN
+  IF to_regprocedure('public.set_last_updated_timestamp()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.set_last_updated_timestamp() FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.set_last_updated_timestamp() TO service_role;
+  END IF;
+  IF to_regprocedure('public.update_document_url_by_filename(text, text)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.update_document_url_by_filename(text, text) FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.update_document_url_by_filename(text, text) TO service_role;
+  END IF;
+  IF to_regprocedure('public.update_org_storage()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.update_org_storage() FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.update_org_storage() TO service_role;
+  END IF;
+  IF to_regprocedure('public.update_updated_at_column()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.update_updated_at_column() FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.update_updated_at_column() TO service_role;
+  END IF;
+  IF to_regprocedure('public.check_storage_quota(uuid, bigint)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.check_storage_quota(uuid, bigint) FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION public.check_storage_quota(uuid, bigint) TO authenticated, service_role;
+  END IF;
+  IF to_regprocedure('public.get_user_workspace_summary()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.get_user_workspace_summary() FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION public.get_user_workspace_summary() TO authenticated, service_role;
+  END IF;
+  IF to_regprocedure('public.get_workspace_type(uuid)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.get_workspace_type(uuid) FROM PUBLIC, anon;
+    GRANT EXECUTE ON FUNCTION public.get_workspace_type(uuid) TO authenticated, service_role;
+  END IF;
+END
+$base_invoker_grants$;
+
 NOTIFY pgrst, 'reload schema';
 
 COMMIT;

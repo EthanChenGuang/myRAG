@@ -96,10 +96,28 @@
     },
     {
       "vendor": "judge",
-      "name": "Eval LLM judge (operator-run eval harness: OpenRouter judge models, OpenAI embeddings for metrics)",
+      "name": "Eval LLM judge (eval harness: OpenRouter judge models; OpenAI metric embeddings with RAG_EVAL_OPENAI_VIA=openai)",
       "hosts": [
         "openrouter.ai",
         "api.openai.com"
+      ],
+      "content": [
+        "query",
+        "chunk_text",
+        "answer"
+      ],
+      "switch": null,
+      "opt_in": true,
+      "multi_tenant": "allowed",
+      "retention": "to_verify",
+      "training": "to_verify",
+      "providers": []
+    },
+    {
+      "vendor": "judge_embeddings_openrouter",
+      "name": "Eval judge metric embeddings via OpenRouter (RAG_EVAL_OPENAI_VIA=openrouter; CI picks it when the OpenAI secret is missing)",
+      "hosts": [
+        "openrouter.ai"
       ],
       "content": [
         "query",
