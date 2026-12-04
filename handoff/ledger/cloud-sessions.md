@@ -1648,3 +1648,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 14:48Z OWNER said 「开始部署 Docling 侧车」 (this session). Railway token saved via form (workspace-scoped, 0 projects). Spawned exec 261203-dsp-02 session_01Jf64a261tQ2XQTPJmXPSwM (Railway via API; secrets owner-only; no Vercel changes). Pending owner: monthly cap 30 USD confirm, Hobby plan.
 - 14:49Z train 69 PR #198 opened head 4d45622c (base 55691887), 4 branches merged clean; in-train fixes 7077341d (type cast), 4d45622c (deploy/** always_affecting + carry-forward amendment -> next release gate full run). Fast gates green; no live SQL. Awaiting CI.
 - 14:49Z 10-05 rank-1 backfill alive 147/677, ~3 h left.
+- 14:50Z dsp-02 (261tQ) BLOCKED at Railway projectCreate (session guard: paid action needs owner words in that session). Checkpoint exec/quick-dsp-02 6b803280. Asked owner: A say go in 261tQ (recommended) or B dashboard steps. Est 27-31 USD/mo.
