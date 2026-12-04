@@ -3376,6 +3376,28 @@
       "default": "off"
     },
     {
+      "name": "RAG_SECTION_OUTLINES",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "data",
+      "label": "Section outline file",
+      "type": "string",
+      "requires": [],
+      "default": ""
+    },
+    {
+      "name": "RAG_SECTION_PATH_FIT",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "data",
+      "label": "Shorten over-long section paths",
+      "type": "bool",
+      "requires": [],
+      "default": "false"
+    },
+    {
       "name": "RAG_PAGE_BOILERPLATE",
       "status": "managed",
       "knownGaps": [],
