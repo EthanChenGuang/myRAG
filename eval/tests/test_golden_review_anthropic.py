@@ -815,8 +815,8 @@ def test_collect_translate_and_decide_take_their_lock(private_runs_root, tmp_pat
 
 
 def test_plain_requests_reserve_their_worst_case_cost_with_the_cache_write(private_runs_root, tmp_path, monkeypatch):
-    from rag_eval.golden_review.budget import cost_usd
     from rag_eval.golden_review import anthropic_client, estimate, pipeline
+    from rag_eval.golden_review.budget import cost_usd
     from rag_eval.golden_review.config import load_config
 
     run_dir = _run_dir(private_runs_root, "anthropic-plain-reserve")
