@@ -2,7 +2,7 @@
 """Plan 11-04 task 2: anon-key probes against the finance project.
 
 Usage: anon_probes.py --ref-file <project-ref.txt> --out <anon-probes.jsonl> --extra <anon-extra.jsonl>
-       --function <name> (x3) --table <name> (x3)
+       --function <name>[=<json body>] (x3) --table <name> (x3)
 
 The anon key is read from the Management API (proxy-injected token) into this process only; it is never
 printed, written or saved, and the key route's answer is not stored. Each function is called under
@@ -68,8 +68,10 @@ def main():
     base = f'https://{ref}.supabase.co'
     hdr = {'apikey': anon, 'Authorization': f'Bearer {anon}', 'Content-Type': 'application/json'}
     lines = []
-    for fn in args.function:
-        s, t = call(f'{base}/rest/v1/rpc/{fn}', 'POST', hdr, {})
+    for spec in args.function:
+        fn, _, raw = spec.partition('=')
+        body = json.loads(raw) if raw else {}
+        s, t = call(f'{base}/rest/v1/rpc/{fn}', 'POST', hdr, body)
         lines.append({'probe': fn, 'kind': 'function', 'status': s, 'code': code_of(t), 'refused': s in (401, 403), 'at': now()})
     for tb in args.table:
         s, t = call(f'{base}/rest/v1/{tb}?select=*&limit=1', 'GET', hdr)
