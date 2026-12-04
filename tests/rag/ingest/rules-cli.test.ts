@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -403,6 +403,18 @@ describe('rag:rules export', () => {
     const empty = path.join(dir, 'empty.json');
     expect((await run(store, exportArgs(empty))).code).toBe(0);
     await expect(stat(empty)).rejects.toThrow();
+  });
+
+  it('refuses a path that reaches the working tree through a symlink, and a working tree named through a symlink (03.3 F-3)', async () => {
+    const store = fakeStore();
+    const workspace = path.join(dir, 'workspace');
+    await mkdir(workspace, { recursive: true });
+    const link = path.join(dir, 'link-to-workspace');
+    await symlink(workspace, link, 'dir');
+    expect((await run(store, exportArgs(path.join(link, 'out.json')), { cwd: workspace })).code).toBe(64);
+    expect((await run(store, exportArgs(path.join(link, 'nested', 'out.json')), { cwd: workspace })).code).toBe(64);
+    expect((await run(store, exportArgs(path.join(workspace, 'out.json')), { cwd: link })).code).toBe(64);
+    expect(store.calls).toEqual([]);
   });
 
   it('writes only the lists whose switch is on', async () => {
