@@ -1526,3 +1526,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 05:57Z #190 train 61 CI 15/31 green, running.
 - 05:57Z SPAWN section-outlines merge + default-off switch session_01Jf64a3FzwYrHcfeWLTquSk (exec/quick-section-outlines; may take a migration above 1024).
 - 05:57Z SPAWN /gsd-ui-review config-ui panels session_01Jf64a38vo5qMnZkDB1BFxw (review/config-ui-panels, read-only).
+- 06:15Z UI-REVIEW config-ui RAG panels: 15/24; 88 findings (2 blocker, 16 high, 34 medium, 36 low). review/config-ui-panels 03409247. Archived.
+- 06:15Z SPAWN security quick session_01Jf64a5kgRQeyAH15NrGLkx fix/config-ui-autosave-scope. BLOCKER 1: the global auto-save POSTs panel inputs (emails, answers, user ids) to /api/config and the gate check.
+- 06:15Z SPAWN UI quick-batch session_01Jf64a5tYBxoZAhu1kwkiQt exec/quick-batch-config-ui-high: BLOCKER 2 keyboard tabs plus the HIGH findings. Medium and low later.
