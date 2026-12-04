@@ -2556,6 +2556,7 @@ class AccessGroupsPanel {
     const replaced = Boolean(failure && (failure.kind === 'signIn' || failure.kind === 'workspace'));
     const personal = Boolean(this.groups && this.groups.personal);
     this.newGroupButton.hidden = personal || replaced;
+    this.newGroupButton.disabled = Boolean(failure && (failure.kind === 'off' || !this.groups));
     this.refreshGroupsButton.hidden = replaced;
     if (this.groupsUpdatedAt && !replaced) {
       this.groupsUpdated.replaceChildren(...this.withNode(this.t('panel.updated'), 'time', this.timeEl(this.groupsUpdatedAt)));

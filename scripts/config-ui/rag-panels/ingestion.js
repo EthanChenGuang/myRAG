@@ -755,7 +755,7 @@ function fillTemplate(text, vars) {
 /** The shared rag-ui helpers: browser globals, or the module under Node. Null when neither is present. */
 function ingestionUi() {
   if (typeof ragUiConfirmDialog === 'function' && typeof ragUiButtonBusy === 'function') {
-    return { ragUiConfirmDialog, ragUiButtonBusy };
+    return { ragUiConfirmDialog, ragUiButtonBusy, ragUiMapError: typeof ragUiMapError === 'function' ? ragUiMapError : null };
   }
   if (typeof require !== 'undefined') {
     try {
@@ -960,11 +960,19 @@ function mapIngestionError(result, locale, context, appUrl) {
   if (result && result.thrown) {
     return { key: 'error.network', message: resolveSharedLabel('error.network', locale) };
   }
-  if (status === 401 || (status === 403 && err === 'Admin access required')) {
+  if (status === 401) {
     return { key: 'error.signIn', message: resolveSharedLabel('error.signIn', locale, { appUrl: ingestionAppUrl(appUrl) }) };
   }
-  if (status === 403 && err === 'Forbidden') {
-    return { key: 'error.workspace', message: ingestionLabel('error.workspace', locale) };
+  if (status === 403) {
+    if (typeof err === 'string' && err.trim().toLowerCase() === 'forbidden') {
+      return { key: 'error.workspace', message: ingestionLabel('error.workspace', locale) };
+    }
+    const ui = ingestionUi();
+    if (ui && typeof ui.ragUiMapError === 'function') {
+      const mapped = ui.ragUiMapError(result, locale);
+      return { key: mapped.key, message: mapped.message };
+    }
+    return { key: 'error.signIn', message: resolveSharedLabel('error.signIn', locale, { appUrl: ingestionAppUrl(appUrl) }) };
   }
   if (status === 503) {
     const key = context === 'budget' ? 'budget.unavailable' : context === 'tiers' ? 'tiers.unavailable' : 'error.unavailable';
@@ -1167,7 +1175,7 @@ class IngestionPanel {
     const tbody = this.root.querySelector('[data-ingestion-jobs-tbody]');
     if (!result.ok) {
       const mapped = mapIngestionError(result, this.locale, 'jobs', this.appUrl);
-      if (mapped.key === 'error.signIn' || mapped.key === 'error.workspace') {
+      if (mapped.key === 'error.signIn' || mapped.key === 'error.workspace' || mapped.key === 'error.forbidden') {
         this.showAuthAlert(mapped.message);
         return;
       }

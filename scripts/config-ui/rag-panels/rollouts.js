@@ -24,6 +24,7 @@ const ROLLOUTS_UI =
         ragUiButtonBusy,
         ragUiBrowserLocale,
         ragUiNextId,
+        ragUiMapError,
       }
     : require('./rag-ui.js');
 
@@ -630,7 +631,7 @@ class RolloutsPanel {
       this.notice = { kind: 'off' };
     } else if (result && !result.thrown && (result.status === 401 || result.status === 403)) {
       this.data = null;
-      this.notice = { kind: 'signIn' };
+      this.notice = this.authNotice(result);
     } else if (!result || result.thrown || !result.ok || !result.body || typeof result.body !== 'object') {
       this.notice = { kind: 'unavailable' };
     } else {
@@ -670,7 +671,7 @@ class RolloutsPanel {
         }),
       );
     } else if (notice && notice.kind === 'signIn') {
-      nodes.push(ROLLOUTS_UI.ragUiAlert(this.doc, { tone: 'warning', icon: 'person-lock', body: [ROLLOUTS_UI.ragUiSharedLabel('error.signIn', this.locale)], actions: [this.reloadButton()] }));
+      nodes.push(ROLLOUTS_UI.ragUiAlert(this.doc, { tone: 'warning', icon: 'person-lock', body: [notice.text || ROLLOUTS_UI.ragUiSharedLabel('error.signIn', this.locale)], actions: [this.reloadButton()] }));
     } else if (notice && notice.kind === 'unavailable') {
       nodes.push(ROLLOUTS_UI.ragUiAlert(this.doc, { tone: 'error', icon: 'exclamation-circle', body: [this.t('list.unavailable')], actions: [this.reloadButton()] }));
     } else if (notice && notice.kind === 'message') {
@@ -905,7 +906,7 @@ class RolloutsPanel {
     }
     const body = result.body && typeof result.body === 'object' ? result.body : {};
     if (result.status === 401 || result.status === 403) {
-      this.notice = { kind: 'signIn' };
+      this.notice = this.authNotice(result);
       this.data = null;
       this.render();
       return { keepOpen: false };
@@ -1212,7 +1213,13 @@ class RolloutsPanel {
     ]);
   }
 
-  /** Shared handling of a change answer: 401/403 sign-in, 404 changed, thrown outcome unknown. Returns true when handled. */
+  /** 401 asks to sign in; 403 carries ragUiMapError's not-an-admin or workspace sentence. */
+  authNotice(result) {
+    const mapped = ROLLOUTS_UI.ragUiMapError(result, this.locale);
+    return mapped && mapped.kind === 'workspace' ? { kind: 'signIn', text: mapped.message } : { kind: 'signIn' };
+  }
+
+  /** Shared handling of a change answer: 401 sign-in, 403 not-an-admin, 404 changed, thrown outcome unknown. Returns true when handled. */
   async handleChangeFailure(result) {
     if (!result || result.thrown) {
       this.notice = { kind: 'message', text: this.t('error.outcomeUnknown') };
@@ -1221,7 +1228,7 @@ class RolloutsPanel {
       return true;
     }
     if (result.status === 401 || result.status === 403) {
-      this.notice = { kind: 'signIn' };
+      this.notice = this.authNotice(result);
       this.data = null;
       this.render();
       return true;

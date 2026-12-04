@@ -6564,7 +6564,7 @@
                                         <h3 class="text-lg font-semibold mb-2 text-balance">Prompt-injection detectors</h3>
                                         <p class="text-base-content/70 mb-4">Read-only summary of the committed rule set and detector settings. The switches are above, under Security.</p>
 
-                                        <div id="injection-defense-summary" class="rounded-box bg-base-100 p-4 mt-4" aria-live="polite">
+                                        <div id="injection-defense-summary" class="rounded-box bg-base-100 p-4 mt-4">
                                             <p class="text-sm text-base-content/70">Loading detector configuration…</p>
                                         </div>
                                         <div id="injection-defense-events-pointer" class="mt-2 min-w-0"></div>
@@ -7043,7 +7043,7 @@
                                                 <div class="flex gap-2">
                                                     <input type="password" id="REDIS_URL" name="REDIS_URL" placeholder="redis://localhost:6379…" autocomplete="off" spellcheck="false"
                                                         aria-describedby="rag-redis-url-help" class="input input-bordered flex-1 w-full">
-                                                    <button type="button" class="btn btn-square btn-outline" data-for="REDIS_URL" aria-label="Show or hide the Redis URL">👁️</button>
+                                                    <button type="button" class="btn btn-square btn-outline" data-for="REDIS_URL" data-reveal-icon aria-label="Show the Redis URL" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
                                                 </div>
                                                 <label class="label">
                                                     <span class="label-text-alt min-w-0 text-base-content/70" id="rag-redis-url-help">Used by the sidecar for the <span translate="no">redisvl</span> backend. Stays on the server; only its presence is reported.</span>
@@ -7072,7 +7072,7 @@
                                                     <span class="label-text">Store embed widget answers (<span translate="no">RAG_SEMANTIC_CACHE_EMBED_STORE</span>)</span>
                                                 </label>
                                                 <label class="label pl-8">
-                                                    <span class="label-text-alt min-w-0" id="rag-cache-embed-help">embed widget answers are only read from the cache unless this is on.</span>
+                                                    <span class="label-text-alt min-w-0" id="rag-cache-embed-help">Embed widget answers are only read from the cache unless this is on.</span>
                                                 </label>
                                             </div>
 
@@ -9974,11 +9974,10 @@
                                     </section>
                                     <!-- rag-ingest-impact:end -->
 
-                                    <section id="rag-administration-quarantine" class="card bg-base-200 shadow-md min-w-0">
+                                    <section id="rag-administration-quarantine" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-quarantine-title">
                                         <div class="card-body">
-                                            <h3 class="text-lg font-semibold mb-2">Quarantine</h3>
-                                            <div data-rag-quarantine-status class="text-sm mb-2" role="status" aria-live="polite"></div>
-                                            <button type="button" class="btn btn-outline btn-sm mb-4" data-rag-quarantine-refresh>Refresh</button>
+                                            <h3 id="rag-quarantine-title" class="text-lg font-semibold mb-2 text-balance rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1">Quarantine</h3>
+                                            <div data-rag-quarantine-status class="text-sm mb-2" role="status" aria-live="polite" tabindex="-1"></div>
                                             <div data-rag-quarantine-list></div>
                                         </div>
                                     </section>
@@ -10287,11 +10286,11 @@
 
                                     <section id="rag-administration-red-team" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-red-team-title">
                                         <div class="card-body">
-                                            <h3 id="rag-red-team-title" class="text-lg font-semibold mb-2 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1" data-red-team-title>Red-team runs</h3>
+                                            <h3 id="rag-red-team-title" class="text-lg font-semibold mb-2 text-balance rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1" data-red-team-title>Red-team runs</h3>
                                             <p class="text-sm text-base-content/70 mb-4 max-w-prose" data-red-team-description></p>
                                             <div data-red-team-alert class="mb-4 empty:mb-0"></div>
                                             <div data-red-team-content></div>
-                                            <div data-red-team-status class="text-sm mt-4" role="status" aria-live="polite"></div>
+                                            <div data-red-team-status class="text-sm mt-4" role="status" aria-live="polite" tabindex="-1"></div>
                                         </div>
                                     </section>
 
@@ -12105,7 +12104,13 @@
                         if (input) {
                             const isPassword = input.type === 'password';
                             input.type = isPassword ? 'text' : 'password';
-                            button.textContent = isPassword ? '🙈' : '👁️';
+                            button.setAttribute('aria-pressed', isPassword ? 'true' : 'false');
+                            if (button.hasAttribute('data-reveal-icon')) {
+                                const icon = button.querySelector('i');
+                                if (icon) icon.className = 'bi ' + (isPassword ? 'bi-eye-slash' : 'bi-eye');
+                            } else {
+                                button.textContent = isPassword ? '🙈' : '👁️';
+                            }
                         }
                     }
                 });

@@ -342,9 +342,25 @@ function ragPipelineCompatSentence(warning, locale) {
   return { template, vars };
 }
 
+/**
+ * The admin-route refusal among several answers, through ragUiMapError: a 401 asks to sign in (it wins over a 403), a 403 gives
+ * the not-an-admin or workspace sentence. Null when no answer is a 401 or 403.
+ */
+function ragPipelineAuthState(results, locale) {
+  const refused = results.filter((r) => r && !r.thrown && (r.status === 401 || r.status === 403));
+  if (refused.length === 0) return null;
+  const first = refused.find((r) => r.status === 401) || refused[0];
+  const mapped = ragUiMapError(first, locale);
+  return { message: mapped && mapped.kind === 'workspace' ? mapped.message : ragUiSharedLabel('error.signIn', locale) };
+}
+
 /** The result sentence of one probe answer (07-UI-SPEC 8.3). */
 function ragPipelineTestSentence(result, locale) {
   if (result && result.thrown) return { ok: false, text: ragPipelineLabel('admin.unavailable', locale) };
+  if (result && result.status === 403) {
+    const mapped = ragUiMapError(result, locale);
+    if (mapped && mapped.kind === 'workspace') return { ok: false, forbidden: true, text: mapped.message };
+  }
   if (result && (result.status === 401 || result.status === 403)) return { ok: false, signIn: true };
   if (result && result.status >= 500) return { ok: false, text: ragPipelineLabel('admin.unavailable', locale) };
   if (result && result.status === 400) return { ok: false, text: ragPipelineLabel('test.fail.other', locale, { code: 'invalid_request' }), code: 'invalid_request' };
@@ -383,6 +399,7 @@ class RagPipelineSettings {
     this.envLoadedAt = null;
     this.warnings = [];
     this.adminState = 'idle';
+    this.adminMessage = null;
     this.host = {
       title: root.querySelector('[data-rag-pipeline-title]'),
       description: root.querySelector('[data-rag-pipeline-description]'),
@@ -887,8 +904,9 @@ class RagPipelineSettings {
       ragUiRagRequest('/api/rag/admin/index-compat', { method: 'GET' }, RAG_PIPELINE_REQUEST_TIMEOUT_MS),
       ragUiRagRequest('/api/rag/admin/vector-sync/targets', { method: 'GET' }, RAG_PIPELINE_REQUEST_TIMEOUT_MS),
     ]);
-    const signIn = [compat, targets].some((r) => r && (r.status === 401 || r.status === 403));
-    if (signIn) this.adminState = 'signIn';
+    const auth = ragPipelineAuthState([compat, targets], this.locale);
+    this.adminMessage = auth ? auth.message : null;
+    if (auth) this.adminState = 'signIn';
     else if (!compat || !compat.ok || !compat.body) this.adminState = 'unavailable';
     else this.adminState = 'ready';
     if (this.adminState === 'ready') {
@@ -933,7 +951,7 @@ class RagPipelineSettings {
       parts.push(ragUiAlert(this.doc, {
         tone: 'warning',
         icon: 'person-lock',
-        body: [ragUiSharedLabel('error.signIn', this.locale), this.t('admin.note')],
+        body: [this.adminMessage || ragUiSharedLabel('error.signIn', this.locale), this.t('admin.note')],
         actions: [this.reloadStatusButton()],
       }));
     }
@@ -1086,7 +1104,8 @@ class RagPipelineSettings {
           const count = ragUiFormatNumber(Number(result.body.tenantsEnqueued) || 0, this.locale);
           this.announce(turnOn ? this.t('sync.on.done', { backend: name, count }) : this.t('sync.off.done', { backend: name }));
         } else if (result && (result.status === 401 || result.status === 403)) {
-          this.announce(ragUiSharedLabel('error.signIn', this.locale), true);
+          const auth = ragPipelineAuthState([result], this.locale);
+          this.announce(auth.message, true);
         } else if (!result || result.thrown) {
           this.announce(this.t('sync.unknown'), true);
         } else {
@@ -1103,11 +1122,13 @@ class RagPipelineSettings {
     const restore = ragUiButtonBusy(this.doc, button, this.t('test.running'));
     const lines = [];
     let signIn = false;
+    let forbidden = null;
     try {
       for (const probe of probes) {
         const result = await ragUiRagRequest('/api/rag/admin/providers/test', { method: 'POST', body: JSON.stringify({ provider: probe }) }, RAG_PIPELINE_REQUEST_TIMEOUT_MS);
         const sentence = ragPipelineTestSentence(result, this.locale);
         if (sentence.signIn) signIn = true;
+        if (sentence.forbidden && !forbidden) forbidden = sentence.text;
         const text = sentence.signIn ? ragUiSharedLabel('error.signIn', this.locale) : sentence.text;
         const role = probes.length > 1 ? (probe.startsWith('rerank:') ? 'test.role.rerank' : 'test.role.embedding') : null;
         lines.push({ ok: sentence.ok, text: role ? this.t(role, { result: text }) : text, probe });
@@ -1126,8 +1147,9 @@ class RagPipelineSettings {
       this.el('p', { className: 'text-xs text-base-content/70', text: this.t('test.time', { time }) }),
     );
     this.announce(lines.map((line) => this.t('test.announce', { provider: label, result: line.text })).join(' '));
-    if (signIn) {
+    if (signIn || forbidden) {
       this.adminState = 'signIn';
+      this.adminMessage = signIn ? null : forbidden;
       this.renderAlertHost();
     }
   }

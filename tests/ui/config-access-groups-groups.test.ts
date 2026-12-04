@@ -394,6 +394,18 @@ describe('Groups sub-view: list, empty, personal (D-28, UI-SPEC 6.3, 7.2)', () =
     expect(page.groupsPanel().textContent).toContain('Access groups are unavailable right now. Select Reload panel in a moment.');
     expect(button(page.groupsPanel(), 'Reload panel')).toBeTruthy();
   });
+
+  it('New group is disabled while the first load failed or the list is switched off', async () => {
+    const down = loadPage({ replies: { list: { status: 503, body: { success: false, error: 'access_groups_unavailable' } } } });
+    await down.init();
+    expect(button(down.groupsPanel(), 'New group').disabled).toBe(true);
+    const off = loadPage({ replies: { list: { status: 404, body: { success: false, error: 'Not found' } } } });
+    await off.init();
+    expect(button(off.groupsPanel(), 'New group').disabled).toBe(true);
+    const fine = loadPage({ replies: { list: { status: 200, body: listBody([]) } } });
+    await fine.init();
+    expect(button(fine.groupsPanel(), 'New group').disabled).toBe(false);
+  });
 });
 
 describe('New group form (D-01, UI-SPEC 6.3, 9.5, 9.6)', () => {

@@ -380,6 +380,7 @@ function summary(overrides: Record<string, unknown> = {}) {
 }
 
 interface MountOptions {
+  noClipboard?: boolean;
   locale?: string;
   reply?: { ok: boolean; status: number; body: unknown } | 'throw' | 'pending';
   allowlistField?: string | null;
@@ -445,7 +446,7 @@ function mountPanel(options: MountOptions = {}) {
   const context: Record<string, unknown> = {
     document: doc,
     console: { log() {}, error() {}, warn() {}, info() {}, debug() {} },
-    navigator: { language: options.locale ?? 'en-US', clipboard: { writeText: async (text: string) => void copied.push(text) } },
+    navigator: { language: options.locale ?? 'en-US', clipboard: options.noClipboard ? undefined : { writeText: async (text: string) => void copied.push(text) } },
     location: { origin: 'http://config.local' },
     fetch: fetchStub,
     setTimeout,
@@ -505,6 +506,21 @@ describe('answer-rules.js: read-only blocks (UI-SPEC 6.12)', () => {
     expect(ui.calls).toHaveLength(1);
     expect(ui.calls[0]!.url).toBe('/api/config/answer-rules');
     expect(ui.calls[0]!.init.credentials).toBe('same-origin');
+  });
+
+  it.each([
+    ['en-US', 'Select the command and copy it'],
+    ['zh-CN', '请选中命令后手动复制'],
+    ['it-IT', 'Seleziona il comando e copialo'],
+  ])('without a clipboard (%s) Copy command asks to copy by hand instead of doing nothing', async (locale, sentence) => {
+    const ui = mountPanel({ noClipboard: true, locale });
+    await ui.init();
+    await ui.settle();
+    const caps = ui.byId('rag-answer-rules-caps');
+    const copy = caps.querySelectorAll('button').find((b) => b.getAttribute('aria-describedby'))!;
+    copy.click();
+    await ui.settle();
+    expect(text(caps)).toContain(sentence);
   });
 
   it('shows limits and sources chosen by a sweep', async () => {

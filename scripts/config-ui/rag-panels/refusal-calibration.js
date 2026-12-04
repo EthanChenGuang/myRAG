@@ -26,6 +26,7 @@ const REFUSAL_LABELS = {
     'scores.calibrated': 'Comparable across questions',
     'scores.relative': "Relative to each question’s candidates",
     'scores.none': 'No reranker',
+    'scores.unknown': 'Unknown',
     'models.caption': 'Reranker model by use and question language',
     'use.chat': 'Chat ({tier})',
     'use.voice': 'Voice ({tier})',
@@ -129,6 +130,7 @@ const REFUSAL_LABELS = {
     'scores.calibrated': '不同问题之间可比较',
     'scores.relative': '仅在同一问题的候选之间有意义',
     'scores.none': '没有重排模型',
+    'scores.unknown': '未知',
     'models.caption': '按用途和提问语言列出的重排模型',
     'use.chat': '聊天（{tier}）',
     'use.voice': '语音（{tier}）',
@@ -231,6 +233,7 @@ const REFUSAL_LABELS = {
     'scores.calibrated': 'Confrontabile tra domande',
     'scores.relative': 'Relativo ai candidati di ogni domanda',
     'scores.none': 'Nessun reranker',
+    'scores.unknown': 'Sconosciuto',
     'models.caption': 'Modello di reranking per uso e lingua della domanda',
     'use.chat': 'Chat ({tier})',
     'use.voice': 'Voce ({tier})',
@@ -649,7 +652,10 @@ function refusalSummary(status, locale, page) {
     { key: 'summary.reranker', value: refusalProviderName(provider, locale) },
     {
       key: 'summary.scores',
-      value: refusalLabel(semantics === 'calibrated' ? 'scores.calibrated' : semantics === 'relative' ? 'scores.relative' : 'scores.none', locale),
+      value: refusalLabel(
+        semantics === 'calibrated' ? 'scores.calibrated' : semantics === 'relative' ? 'scores.relative' : provider === 'none' ? 'scores.none' : 'scores.unknown',
+        locale,
+      ),
     },
   ];
   let models = null;
@@ -1087,7 +1093,7 @@ class RefusalCalibrationPanel {
         refusalEl('tr', null, [
           refusalEl('th', { cls: 'font-normal align-top md:min-w-40', attrs: { scope: 'row' } }, [
             refusalEl('div', { cls: 'text-sm', text: row.provider }),
-            refusalEl('div', { cls: 'font-mono text-xs break-all', text: row.model, attrs: { translate: 'no' } }),
+            refusalEl('div', { cls: 'font-mono text-xs break-words [overflow-wrap:anywhere] min-w-24', text: row.model, attrs: { translate: 'no' } }),
             // Below 768px the other columns are hidden and their values stack here (UI-SPEC 05.3).
             refusalEl('div', { cls: 'md:hidden mt-2 flex flex-col gap-1 text-sm', attrs: { 'data-refusal-stacked': '' } }, [
               refusalEl('div', { text: this.t('col.language') + ': ' + row.language }),

@@ -74,6 +74,7 @@ const SOURCE_SYNC_LABELS = {
     "remove.partial": "Removed from {connection}: {removed}. Not removed: {failed}. Those stay in the knowledge base and the next reconcile tries again.",
     "remove.failed": "The documents were not removed. Try again.",
     "dismiss.done": "Run dismissed. No document was removed.",
+    "dismiss.failed": "The run was not dismissed. Try again.",
     "expired.body": "This paused run is older than 24 hours and can no longer be confirmed. Nothing was removed. Start a sync under Connectors, or wait for the next scheduled reconcile, to get a fresh count.",
     "error.runGone": "This run was already confirmed or dismissed. The list was reloaded.",
     "error.connectionGone": "This connection no longer exists or is not in a workspace you administer. The list was reloaded.",
@@ -150,6 +151,7 @@ const SOURCE_SYNC_LABELS = {
     "remove.partial": "已从 {connection} 移除：{removed}。未移除：{failed}。这些文档仍在知识库中，下次核对会重试。",
     "remove.failed": "文档未被移除。请重试。",
     "dismiss.done": "已忽略此次运行。没有移除任何文档。",
+    "dismiss.failed": "未能忽略此次运行。请重试。",
     "expired.body": "此次已暂停的运行已超过 24 小时，无法再确认。没有移除任何内容。请在 Connectors 中启动一次同步，或等待下一次计划内的核对，以获得新的统计。",
     "error.runGone": "此次运行已被确认或忽略。列表已重新加载。",
     "error.connectionGone": "该连接已不存在，或不在你管理的工作区中。列表已重新加载。",
@@ -226,6 +228,7 @@ const SOURCE_SYNC_LABELS = {
     "remove.partial": "Rimossi da {connection}: {removed}. Non rimossi: {failed}. Restano nella knowledge base e la prossima riconciliazione riprova.",
     "remove.failed": "I documenti non sono stati rimossi. Riprova.",
     "dismiss.done": "Esecuzione ignorata. Nessun documento è stato rimosso.",
+    "dismiss.failed": "L’esecuzione non è stata ignorata. Riprova.",
     "expired.body": "Questa esecuzione in pausa ha più di 24 ore e non può più essere confermata. Non è stato rimosso nulla. Avvia una sincronizzazione in Connectors, oppure attendi la prossima riconciliazione pianificata, per ottenere un conteggio aggiornato.",
     "error.runGone": "Questa esecuzione è già stata confermata o ignorata. L'elenco è stato ricaricato.",
     "error.connectionGone": "Questa connessione non esiste più o non è in uno spazio di lavoro che amministri. L'elenco è stato ricaricato.",
@@ -522,6 +525,7 @@ function mapSourceSyncError(result, locale, context, appUrl) {
     if (status === 409 && code === 'confirmation_expired') return { ...msg('expired.body'), expired: true };
     if (status === 404 || (status === 409 && code === 'run_not_pending')) return { ...msg('error.runGone'), reload: true };
     if (context === 'confirm' && status >= 500 && status < 600) return msg('remove.failed');
+    if (context === 'dismiss' && status >= 500 && status < 600) return msg('dismiss.failed');
   }
   if (status === 503) return { ...msg('error.unavailable'), kind: 'unavailable' };
   const out = msg('error.generic', { status: status || '?' });

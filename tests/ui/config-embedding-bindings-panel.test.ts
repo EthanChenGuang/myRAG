@@ -7,6 +7,7 @@ import { FakeDocument, FakeElement, XSS_PAYLOAD, injectedElements } from './help
 
 const require = createRequire(import.meta.url);
 const PANEL = path.resolve(import.meta.dirname, '../../scripts/config-ui/rag-panels/embedding-bindings.js');
+const RAG_UI = path.resolve(import.meta.dirname, '../../scripts/config-ui/rag-panels/rag-ui.js');
 const INDEX = path.resolve(import.meta.dirname, '../../scripts/config-ui/index.html');
 
 const TYPE_A = 'doc_type_a';
@@ -87,7 +88,7 @@ function sectionMarkup(): string {
   return html.slice(open, end);
 }
 
-function mountPanel(respond: (call: Call) => { ok: boolean; status: number; body: unknown; message?: string }) {
+function mountPanel(respond: (call: Call) => { ok: boolean; status: number; body: unknown; message?: string }, options: { withRagUi?: boolean } = {}) {
   const doc = new FakeDocument();
   const root = doc.createElement('section');
   root.id = 'rag-administration-bindings';
@@ -113,6 +114,7 @@ function mountPanel(respond: (call: Call) => { ok: boolean; status: number; body
   };
   context.window = context;
   vm.createContext(context);
+  if (options.withRagUi) new vm.Script(fs.readFileSync(RAG_UI, 'utf8'), { filename: 'rag-ui.js' }).runInContext(context);
   new vm.Script(fs.readFileSync(PANEL, 'utf8'), { filename: 'embedding-bindings.js' }).runInContext(context);
   doc.dispatch('DOMContentLoaded');
   link.click();
@@ -453,6 +455,20 @@ describe('UI review fixes (03.1.1-UI-REVIEW, quick 261127-cuf)', () => {
     expect(classes(icon.parentElement)).not.toContain('flex');
     expect(classes(icon.parentElement)).not.toContain('items-center');
     expect(icon.parentElement!.children[0]).toBe(icon);
+  });
+
+  it('a 403 goes through ragUiMapError: not-an-admin or workspace sentence instead of sign-in', async () => {
+    const admin = mountPanel(() => ({ ok: false, status: 403, body: { success: false, error: 'Admin access required' } }), { withRagUi: true });
+    await flush();
+    const adminText = text(admin.root.querySelector('[data-rag-bindings-alert]'));
+    expect(adminText).toContain('not an admin here');
+    expect(adminText).not.toContain('sign in (403)');
+    const member = mountPanel(() => ({ ok: false, status: 403, body: { success: false, error: 'Forbidden' } }), { withRagUi: true });
+    await flush();
+    expect(text(member.root.querySelector('[data-rag-bindings-alert]'))).toContain('not a member of this workspace');
+    const out = mountPanel(() => ({ ok: false, status: 401, body: { success: false } }), { withRagUi: true });
+    await flush();
+    expect(text(out.root.querySelector('[data-rag-bindings-alert]'))).toContain('sign in (401)');
   });
 
   it('WARNING 13: a 401 on create closes the form state, so a reload does not reopen a stale form', async () => {
