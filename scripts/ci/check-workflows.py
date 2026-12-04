@@ -54,6 +54,7 @@ TS_JOB_NEEDLES = {
         "scripts/tests/check-settings-classification.node-test.mjs",
         "scripts/ci/check-zod-isolation.mjs",
         "scripts/tests/check-zod-isolation.node-test.mjs",
+        "scripts/tests/release-carry.node-test.mjs",
         "scripts/ci/check-vercel-ignore-imports.mjs",
         "scripts/tests/check-vercel-ignore-imports.node-test.mjs",
     ),

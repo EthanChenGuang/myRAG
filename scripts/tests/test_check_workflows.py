@@ -642,6 +642,14 @@ class TsJobsTest(unittest.TestCase):
         jobs["ts-checks"]["steps"] = [s for s in jobs["ts-checks"]["steps"] if "test-shards.node-test" not in str(s.get("run", ""))]
         self.assertTrue(any("scripts/tests/test-shards.node-test.mjs" in e for e in self.errors_for(jobs)))
 
+    def test_a_dropped_release_carry_test_is_reported(self):
+        jobs = self.jobs()
+        for step in jobs["ts-checks"]["steps"]:
+            run = step.get("run")
+            if isinstance(run, str) and "release-carry.node-test.mjs" in run:
+                step["run"] = run.replace(" scripts/tests/release-carry.node-test.mjs", "")
+        self.assertTrue(any("scripts/tests/release-carry.node-test.mjs" in e for e in self.errors_for(jobs)))
+
     def test_a_long_timeout_is_reported(self):
         jobs = self.jobs()
         jobs["ts-tsx"]["timeout-minutes"] = 60
