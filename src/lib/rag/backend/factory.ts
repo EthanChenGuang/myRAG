@@ -6,7 +6,7 @@ import { BackendNotReadyError } from './external';
 import { isBackendReady, type ExternalBackendTarget } from './readiness';
 import { getRetrievalBackend } from './registry';
 import { RetrievalBackendError, type RpcClient } from './supabase-rpc';
-import type { BackendId, BackendLegs, BackendSearchRequest, RetrievalBackend } from './types';
+import type { BackendCapabilities, BackendId, BackendLegs, BackendSearchRequest, RetrievalBackend } from './types';
 
 /** D-11: the external search timeout for every entry point but eval, which waits for the external answer. */
 export const EXTERNAL_SEARCH_TIMEOUT_MS = 800;
@@ -314,6 +314,29 @@ export function resolveRetrievalBackend(
     budgetMs: options.searchBudgetMs !== undefined ? options.searchBudgetMs : profileSearchBudget(profile),
     readinessRpc: options.readinessRpc,
   });
+}
+
+/**
+ * The capabilities every backend that can serve a request shares: pgvector (always reachable, as the default and as the fallback) and,
+ * under RAG_PIPELINE=v2, each external backend RAG_RETRIEVAL_BACKEND or RAG_RETRIEVAL_BACKEND_VOICE selects. A field is true only when
+ * every one of them declares it; an external backend that cannot be built counts as declaring nothing (fails closed).
+ */
+export async function effectiveBackendCapabilities(config: Pick<RagConfig, 'pipeline' | 'backend'>): Promise<BackendCapabilities> {
+  const all: Array<BackendCapabilities | undefined> = [getRetrievalBackend().capabilities];
+  if (config.pipeline === 'v2') {
+    for (const id of new Set([config.backend.default, config.backend.voice])) {
+      if (!isExternal(id)) continue;
+      try {
+        all.push((await buildExternal(id)).capabilities);
+      } catch {
+        all.push(undefined);
+      }
+    }
+  }
+  const fields = new Set(all.flatMap((caps) => Object.keys(caps ?? {}))) as Set<keyof BackendCapabilities>;
+  const merged: BackendCapabilities = {};
+  for (const field of fields) if (all.every((caps) => caps?.[field] === true)) merged[field] = true;
+  return merged;
 }
 
 /** D-11: under RAG_PIPELINE=legacy an external backend setting is ignored; logged once per process. */

@@ -91,17 +91,18 @@ function codes(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && /^[A-Za-z0-9_.:-]{1,200}$/.test(item)) : [];
 }
 
-async function defaultBackendCapabilities(): Promise<BackendCapabilities | undefined> {
-  const { getRetrievalBackend } = await import('../backend/registry');
-  return getRetrievalBackend().capabilities;
+async function effectiveCapabilities(ragEnv: AccessStartupDeps['ragEnv']): Promise<BackendCapabilities | undefined> {
+  const { effectiveBackendCapabilities } = await import('../backend/factory');
+  return effectiveBackendCapabilities(loadRagConfig(ragEnv()));
 }
 
 function resolveDeps(deps?: Partial<AccessStartupDeps>): AccessStartupDeps {
   const base = getRagDeps();
+  const ragEnv = deps?.ragEnv ?? base.ragEnv;
   return {
-    ragEnv: deps?.ragEnv ?? base.ragEnv,
+    ragEnv,
     adminClient: deps?.adminClient ?? (() => base.adminClient() as unknown as RpcClient | null),
-    backendCapabilities: deps?.backendCapabilities ?? defaultBackendCapabilities,
+    backendCapabilities: deps?.backendCapabilities ?? (() => effectiveCapabilities(ragEnv)),
     now: deps?.now ?? base.now,
     ...(deps?.externalBackendEffective ? { externalBackendEffective: deps.externalBackendEffective } : {}),
     ...(deps?.timeoutMs !== undefined ? { timeoutMs: deps.timeoutMs } : {}),
