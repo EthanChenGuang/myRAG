@@ -11,7 +11,7 @@ finance reference sha256 prefix: aac7c337
 
 - Supabase project: `myrag-finance`, organisation ChenGuang's Org (plan pro), region eu-west-1, compute micro requested; status ACTIVE_HEALTHY in the creation answer
 - Vercel project: `rag-fin` (team chenguangregis-gmailcoms-projects), framework nextjs, created with no git repository, previewDeploymentsDisabled true and commandForIgnoringBuildStep `exit 0` in the creation request; the creation answer shows nodeVersion 26.x (task 3 sets 22.x as on rag-leg) and no deployment
-- earlier attempt (2026-12-04T17:07): waiting for the owner: projects (the Supabase connector reached only "chen.guang.regis@gmail.com's Org", plan free)
+- earlier attempt (2026-12-04T17:07): waiting for the owner: projects (the Supabase connector reached only "<owner email>'s Org", plan free)
 
 ## Access check
 
