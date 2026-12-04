@@ -401,6 +401,30 @@ class RagPipelineSettings {
     this.onDocumentChange = () => this.updateRequirements();
     doc.addEventListener('rag-config-saved', this.onSaved);
     doc.addEventListener('change', this.onDocumentChange);
+    // The shared beforeunload guard asks before leaving while an edited control differs from the loaded configuration.
+    this.unregisterUnsaved = typeof ragUiRegisterUnsaved === 'function' ? ragUiRegisterUnsaved('rag-pipeline', () => this.hasUnsavedChanges()) : null;
+  }
+
+  /** The value a control showed when the configuration was loaded (bool and enum fall back to the default, as buildControl does). */
+  loadedControlValue(state) {
+    const { entry } = state;
+    const stored = entry.value === null || entry.value === undefined ? '' : String(entry.value);
+    if (entry.type === 'bool') return (stored !== '' ? stored : String(entry.default)).trim().toLowerCase() === 'true' ? 'true' : 'false';
+    if (entry.type === 'enum') return stored !== '' ? stored : String(entry.default);
+    return ragPipelineText(stored);
+  }
+
+  /** True while any edited control differs from the loaded configuration; a typed secret always counts until it is saved. */
+  hasUnsavedChanges() {
+    for (const state of this.rows.values()) {
+      if (state.kind !== 'control' || !state.control || !state.dirty) continue;
+      if (state.entry.type === 'secret') {
+        if (ragPipelineText(state.control.value) !== '') return true;
+        continue;
+      }
+      if (ragPipelineReadControl(state.control) !== this.loadedControlValue(state)) return true;
+    }
+    return false;
   }
 
   t(key, vars) {
@@ -587,7 +611,7 @@ class RagPipelineSettings {
     let control;
     let wrapper;
     if (entry.type === 'bool') {
-      control = this.el('input', { id: name, className: 'toggle toggle-primary', attrs: { type: 'checkbox', name } });
+      control = this.el('input', { id: name, className: 'toggle toggle-primary', attrs: { type: 'checkbox', role: 'switch', name } });
       control.type = 'checkbox';
       const effective = stored !== '' ? stored : entry.default;
       control.checked = effective.trim().toLowerCase() === 'true';
