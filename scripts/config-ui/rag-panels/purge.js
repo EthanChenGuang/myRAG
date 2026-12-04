@@ -478,6 +478,30 @@ const PURGE_SOLID_BUTTON = 'btn bg-base-100 text-base-content border-base-300 ho
 const PURGE_SELECT_FOCUS = 'focus-visible:[outline-color:var(--fallback-p,oklch(var(--p)/1))]';
 const PURGE_TOUCH = 'max-md:min-h-12';
 
+/** The 403 sentence of rag-fetch.js: another workspace when the route answered "forbidden" (any case), else not an admin. */
+function purgeForbidden(body, locale) {
+  const err = body && typeof body.error === 'string' ? body.error.trim().toLowerCase() : '';
+  const key = err === 'forbidden' ? 'error.workspace' : 'error.forbidden';
+  let fn = null;
+  if (typeof window !== 'undefined' && typeof window.ragFetchLabel === 'function') fn = window.ragFetchLabel;
+  else if (typeof require !== 'undefined') {
+    try {
+      fn = require('./rag-fetch.js').ragFetchLabel;
+    } catch {
+      fn = null;
+    }
+  }
+  const text = fn ? fn(key, locale) : null;
+  if (typeof text === 'string' && text) return { key, message: text };
+  return {
+    key,
+    message:
+      key === 'error.workspace'
+        ? 'Your admin account is not a member of this workspace. Choose another workspace under Document Processing, Upload Destination.'
+        : 'Your account is signed in but is not an admin here. Ask an admin of this deployment or workspace to give you access, then reload the Config UI.',
+  };
+}
+
 const PURGE_KNOWN_CODES = new Set(['not_found', 'invalid_request', 'read_only', 'purge_unavailable']);
 
 /** Maps a ragFetch result to the sentence of UI-SPEC 8.2. context: 'list' | 'purge' | 'verify'. */
@@ -490,13 +514,15 @@ function mapPurgeError(result, locale, context, appUrl) {
   if (context === 'purge') {
     if (result && result.thrown) return msg('error.failed');
     if (status === 403 && code === 'read_only') return msg('error.readOnly');
-    if (status === 401 || status === 403) return { ...msg('error.signIn', { appUrl: purgeAppUrl(appUrl) }), kind: 'auth' };
+    if (status === 401) return { ...msg('error.signIn', { appUrl: purgeAppUrl(appUrl) }), kind: 'auth' };
+    if (status === 403) return { ...purgeForbidden(body, loc), kind: 'auth' };
     if (status === 404) return { ...msg('error.notFound'), notFound: true };
     if (status === 400) return { ...msg('error.invalidReason'), invalidReason: true };
     if (status >= 500 && status < 600) return msg('error.failed');
   } else {
     if (result && result.thrown) return context === 'list' ? { ...msg('list.unavailable'), kind: 'unavailable' } : { ...msg('error.network'), kind: 'network' };
-    if (status === 401 || status === 403) return { ...msg('error.signIn', { appUrl: purgeAppUrl(appUrl) }), kind: 'auth' };
+    if (status === 401) return { ...msg('error.signIn', { appUrl: purgeAppUrl(appUrl) }), kind: 'auth' };
+    if (status === 403) return { ...purgeForbidden(body, loc), kind: 'auth' };
     if (context === 'list' && status === 404) return { ...msg('error.off'), kind: 'off' };
     if (context === 'list' && status >= 500 && status < 600) return { ...msg('list.unavailable'), kind: 'unavailable' };
     if (context === 'verify' && status === 404) return { ...msg('error.recordGone'), reload: true };

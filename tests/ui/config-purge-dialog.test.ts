@@ -507,6 +507,12 @@ describe('purge refusals', () => {
     const auth = mapPurgeError({ ok: false, status: 401, body: null }, 'en', 'purge', 'http://app.local');
     expect(auth.kind).toBe('auth');
     expect(auth.message).toContain('http://app.local');
+    for (const context of ['purge', 'list', 'verify']) {
+      const notAdmin = mapPurgeError({ ok: false, status: 403, body: { error: 'Admin access required' } }, 'en', context);
+      expect(notAdmin).toMatchObject({ key: 'error.forbidden', kind: 'auth' });
+      expect(notAdmin.message).toContain('is not an admin here');
+      expect(mapPurgeError({ ok: false, status: 403, body: { error: 'forbidden' } }, 'it', context)).toMatchObject({ key: 'error.workspace', kind: 'auth' });
+    }
     const unknown = mapPurgeError({ ok: false, status: 418, body: { error: 'teapot' } }, 'en', 'verify');
     expect(unknown.key).toBe('error.generic');
     expect(unknown.code).toBe('teapot');

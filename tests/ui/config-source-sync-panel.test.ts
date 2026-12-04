@@ -248,7 +248,11 @@ describe('mapSourceSyncError', () => {
     const { mapSourceSyncError } = loadModule();
     expect(mapSourceSyncError({ thrown: true }, 'en', 'list').key).toBe('error.network');
     expect(mapSourceSyncError({ status: 401, body: { error: 'Unauthorized' } }, 'en', 'list', 'http://app.local').message).toContain('http://app.local');
-    expect(mapSourceSyncError({ status: 403, body: { error: 'Forbidden' } }, 'en', 'list').key).toBe('error.signIn');
+    expect(mapSourceSyncError({ status: 403, body: { error: 'Forbidden' } }, 'en', 'list')).toMatchObject({ key: 'error.workspace', kind: 'auth' });
+    const notAdmin = mapSourceSyncError({ status: 403, body: { error: 'Admin access required' } }, 'en', 'list');
+    expect(notAdmin).toMatchObject({ key: 'error.forbidden', kind: 'auth' });
+    expect(notAdmin.message).toContain('is not an admin here');
+    expect(mapSourceSyncError({ status: 403, body: { error: 'FORBIDDEN' } }, 'zh', 'list').message).toContain('不是此工作区的成员');
     expect(mapSourceSyncError({ status: 503, body: {} }, 'en', 'list').key).toBe('list.unavailable');
     expect(mapSourceSyncError({ status: 500, body: {} }, 'en', 'list').key).toBe('list.unavailable');
     expect(mapSourceSyncError({ status: 503, body: {} }, 'en', 'mode').key).toBe('error.unavailable');
