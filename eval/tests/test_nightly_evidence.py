@@ -22,12 +22,43 @@ MARKER = "MARKERTEXTNEVERSTORED"
 PACKS = {
     pack["code"]: pack["texts"]["labels"]["not_covered"]
     for pack in json.loads(
-        (Path(__file__).resolve().parents[2] / "config" / "rag" / "language-packs.json").read_text(encoding="utf-8")
+        (
+            Path(__file__).resolve().parents[2]
+            / "config"
+            / "rag"
+            / "language-packs.json"
+        ).read_text(encoding="utf-8")
     )["packs"]
 }
 
 
-def _item(item_id: str, language: str, *, answerable: bool, refused: bool, split: str = "dev", **extra) -> dict:
+COMMIT_TEXT: dict[str, str | None] = {}
+
+
+@pytest.fixture(autouse=True)
+def commit_lookup(monkeypatch):
+    """The registration file at a run's commit: by default the file the test wrote; per-sha answers override it."""
+    COMMIT_TEXT.clear()
+
+    def fake(sha: str, relative_path: str, repo_root: Path | None = None) -> str | None:
+        if sha in COMMIT_TEXT:
+            return COMMIT_TEXT[sha]
+        path = Path(relative_path)
+        return path.read_text(encoding="utf-8") if path.exists() else None
+
+    monkeypatch.setattr(nightly_evidence, "registration_text_at_commit", fake)
+    return COMMIT_TEXT
+
+
+def _item(
+    item_id: str,
+    language: str,
+    *,
+    answerable: bool,
+    refused: bool,
+    split: str = "dev",
+    **extra,
+) -> dict:
     category = extra.pop("category", "general" if answerable else "no_answer")
     data = {
         "item_id": item_id,
@@ -65,11 +96,31 @@ def _items_and_traces() -> tuple[list[dict], list[dict]]:
         )
 
     for lang in LANGS:
-        add(_item(f"{lang}-a-ok", lang, answerable=True, refused=False), None, f"{MARKER} fine")
-        add(_item(f"{lang}-a-ok2", lang, answerable=True, refused=False), None, f"{MARKER} fine")
-        add(_item(f"{lang}-a-sentinel", lang, answerable=True, refused=True), "model_relevance", "refusal")
-        add(_item(f"{lang}-na-server", lang, answerable=False, refused=True), "server", "refusal")
-        add(_item(f"{lang}-na-sentinel", lang, answerable=False, refused=True), "model_relevance", "refusal")
+        add(
+            _item(f"{lang}-a-ok", lang, answerable=True, refused=False),
+            None,
+            f"{MARKER} fine",
+        )
+        add(
+            _item(f"{lang}-a-ok2", lang, answerable=True, refused=False),
+            None,
+            f"{MARKER} fine",
+        )
+        add(
+            _item(f"{lang}-a-sentinel", lang, answerable=True, refused=True),
+            "model_relevance",
+            "refusal",
+        )
+        add(
+            _item(f"{lang}-na-server", lang, answerable=False, refused=True),
+            "server",
+            "refusal",
+        )
+        add(
+            _item(f"{lang}-na-sentinel", lang, answerable=False, refused=True),
+            "model_relevance",
+            "refusal",
+        )
         add(
             _item(f"{lang}-na-answered", lang, answerable=False, refused=False),
             None,
@@ -87,12 +138,26 @@ def _items_and_traces() -> tuple[list[dict], list[dict]]:
             None,
             "hello",
         )
-        add(_item(f"{lang}-test-split", lang, answerable=False, refused=False, split="test"), None, "x")
+        add(
+            _item(
+                f"{lang}-test-split",
+                lang,
+                answerable=False,
+                refused=False,
+                split="test",
+            ),
+            None,
+            "x",
+        )
     return items, traces
 
 
-def _ceiling_rows(items: list[dict], *, bump_conversational: bool = False) -> list[dict]:
-    aggregated = aggregate([ItemResult.model_validate(i) for i in items], gate_split="dev")
+def _ceiling_rows(
+    items: list[dict], *, bump_conversational: bool = False
+) -> list[dict]:
+    aggregated = aggregate(
+        [ItemResult.model_validate(i) for i in items], gate_split="dev"
+    )
     slices = {"overall": aggregated["overall"]}
     slices.update({f"language:{k}": v for k, v in aggregated["by_language"].items()})
     rows = []
@@ -119,7 +184,9 @@ def _ceiling_rows(items: list[dict], *, bump_conversational: bool = False) -> li
 
 
 def _report(items: list[dict], rerank: dict | None) -> dict:
-    aggregated = aggregate([ItemResult.model_validate(i) for i in items], gate_split="dev")
+    aggregated = aggregate(
+        [ItemResult.model_validate(i) for i in items], gate_split="dev"
+    )
 
     def dump(value):
         return value.model_dump(mode="json")
@@ -184,9 +251,23 @@ def make_run(
     parts = parts if parts is not None else PARTS_OK
     if result is DEFAULT:
         results = {p["result"] for p in parts}
-        outcome = "failed" if "failed" in results else "skipped" if "skipped" in results else "passed"
-        skip = next((p["reason"] for p in parts if p["result"] == "skipped"), None) if outcome == "skipped" else None
-        report_hashes = {"report": "6" * 64, "absolute": "7" * 64, "effective_config": "8" * 64}
+        outcome = (
+            "failed"
+            if "failed" in results
+            else "skipped"
+            if "skipped" in results
+            else "passed"
+        )
+        skip = (
+            next((p["reason"] for p in parts if p["result"] == "skipped"), None)
+            if outcome == "skipped"
+            else None
+        )
+        report_hashes = {
+            "report": "6" * 64,
+            "absolute": "7" * 64,
+            "effective_config": "8" * 64,
+        }
         if run_config_hash is not None:
             report_hashes["run_config"] = run_config_hash
         result = {
@@ -195,13 +276,19 @@ def make_run(
             "skip_reason": skip,
             "parts": parts,
             "gate_file_hashes": gate_hashes
-            or {"quality_gates": QUALITY_GATES, "release_gate": RELEASE_GATE, "noise": NOISE},
+            or {
+                "quality_gates": QUALITY_GATES,
+                "release_gate": RELEASE_GATE,
+                "noise": NOISE,
+            },
             "source": "ci",
             "report_hashes": report_hashes,
             "created_at": created_at,
         }
     if result is not None:
-        (directory / "release-gate.json").write_text(json.dumps(result), encoding="utf-8")
+        (directory / "release-gate.json").write_text(
+            json.dumps(result), encoding="utf-8"
+        )
     if "run" in files:
         (nightly / "run.json").write_text(
             json.dumps(
@@ -218,9 +305,13 @@ def make_run(
         )
     if "report" in files:
         rerank_value = {"value": 0.0, "n": 9} if rerank is DEFAULT else rerank
-        (nightly / "report.json").write_text(json.dumps(_report(items, rerank_value)), encoding="utf-8")
+        (nightly / "report.json").write_text(
+            json.dumps(_report(items, rerank_value)), encoding="utf-8"
+        )
     if "traces" in files:
-        (nightly / "traces.jsonl").write_text("".join(json.dumps(t) + "\n" for t in traces), encoding="utf-8")
+        (nightly / "traces.jsonl").write_text(
+            "".join(json.dumps(t) + "\n" for t in traces), encoding="utf-8"
+        )
     if "absolute" in files:
         absolute = {
             "passed": True,
@@ -256,16 +347,29 @@ def registration_lines(**overrides) -> str:
 
 def write_registration(tmp_path: Path, text: str | None = None) -> Path:
     path = tmp_path / "GATES.md"
-    path.write_text("# Registration\n\n" + (text if text is not None else registration_lines()), encoding="utf-8")
+    path.write_text(
+        "# Registration\n\n" + (text if text is not None else registration_lines()),
+        encoding="utf-8",
+    )
     return path
 
 
-def collect(tmp_path: Path, registration: Path, runs: dict[str, Path], *extra: str) -> tuple[int, dict | None, str]:
+def collect(
+    tmp_path: Path, registration: Path, runs: dict[str, Path], *extra: str
+) -> tuple[int, dict | None, str]:
     out = tmp_path / "evidence.json"
     md = tmp_path / "evidence.md"
     out.unlink(missing_ok=True)
     md.unlink(missing_ok=True)
-    args = ["collect", "--registration", str(registration), "--out", str(out), "--markdown", str(md)]
+    args = [
+        "collect",
+        "--registration",
+        str(registration),
+        "--out",
+        str(out),
+        "--markdown",
+        str(md),
+    ]
     for name, directory in runs.items():
         args += ["--run", f"{name}={directory}"]
     code = main([*args, *extra])
@@ -296,7 +400,12 @@ def test_collect_one_valid_run_writes_a_record(tmp_path):
     assert entry["hashes"]["run_config"] == RUN_CONFIG
     assert entry["hashes"]["golden"] == GOLDEN
     assert entry["hashes"]["quality_gates"] == QUALITY_GATES
-    assert {p["part"] for p in entry["parts"]} == {"nightly_absolute", "judge_floors", "ship_check", "pr_smoke"}
+    assert {p["part"] for p in entry["parts"]} == {
+        "nightly_absolute",
+        "judge_floors",
+        "ship_check",
+        "pr_smoke",
+    }
     slices = {(c["check"], c["slice"]) for c in entry["ceilings"]}
     for name in ("overall", *(f"language:{lang}" for lang in LANGS)):
         assert ("false_answer_rate", name) in slices
@@ -322,10 +431,23 @@ def test_collect_counts_per_language_match_the_ceilings(tmp_path):
             "not_covered_label_answers": 1,
             "conversational_excluded": 1,
         }
-        assert na["gated"] == na["server_refused"] + na["sentinel_refused"] + na["answered"]
-        assert na["gated"] == rows[("false_answer_rate", f"language:{lang}")]["denominator"]
-        assert entry["answerable"][lang] == {"gated": 3, "sentinel_refused": 1, "server_refused": 0}
-        assert entry["answerable"][lang]["gated"] == rows[("false_refusal_rate", f"language:{lang}")]["denominator"]
+        assert (
+            na["gated"]
+            == na["server_refused"] + na["sentinel_refused"] + na["answered"]
+        )
+        assert (
+            na["gated"]
+            == rows[("false_answer_rate", f"language:{lang}")]["denominator"]
+        )
+        assert entry["answerable"][lang] == {
+            "gated": 3,
+            "sentinel_refused": 1,
+            "server_refused": 0,
+        }
+        assert (
+            entry["answerable"][lang]["gated"]
+            == rows[("false_refusal_rate", f"language:{lang}")]["denominator"]
+        )
 
 
 def test_collect_conversational_items_are_counted_apart(tmp_path):
@@ -342,7 +464,9 @@ def test_collect_false_answer_item_ids(tmp_path):
     reg = write_registration(tmp_path)
     run = make_run(tmp_path / "runs", "run-1001")
     _, data, _ = collect(tmp_path, reg, {"run-1001": run})
-    assert run_of(data, "run-1001")["false_answer_item_ids"] == sorted(f"{lang}-na-answered" for lang in LANGS)
+    assert run_of(data, "run-1001")["false_answer_item_ids"] == sorted(
+        f"{lang}-na-answered" for lang in LANGS
+    )
 
 
 def test_collect_markdown_has_one_row_per_run_and_language(tmp_path):
@@ -350,14 +474,23 @@ def test_collect_markdown_has_one_row_per_run_and_language(tmp_path):
     run = make_run(tmp_path / "runs", "run-1001")
     _, _, text = collect(tmp_path, reg, {"run-1001": run})
     for lang in LANGS:
-        assert sum(1 for line in text.splitlines() if line.startswith(f"| run-1001 | {lang} |")) == 1
+        assert (
+            sum(
+                1
+                for line in text.splitlines()
+                if line.startswith(f"| run-1001 | {lang} |")
+            )
+            == 1
+        )
 
 
 @pytest.mark.parametrize("value", ["run-1001", "Bad Name=/tmp", "=x"])
 def test_collect_malformed_run_value_is_an_input_error(tmp_path, value):
     reg = write_registration(tmp_path)
     out = tmp_path / "e.json"
-    code = main(["collect", "--registration", str(reg), "--out", str(out), "--run", value])
+    code = main(
+        ["collect", "--registration", str(reg), "--out", str(out), "--run", value]
+    )
     assert code == 2
     assert not out.exists()
 
@@ -365,7 +498,9 @@ def test_collect_malformed_run_value_is_an_input_error(tmp_path, value):
 def test_collect_name_given_twice_is_an_input_error(tmp_path):
     reg = write_registration(tmp_path)
     run = make_run(tmp_path / "runs", "run-1001")
-    code, data, _ = collect(tmp_path, reg, {"run-1001": run}, "--run", f"run-1001={run}")
+    code, data, _ = collect(
+        tmp_path, reg, {"run-1001": run}, "--run", f"run-1001={run}"
+    )
     assert code == 2
     assert data is None
 
@@ -378,7 +513,11 @@ def test_collect_path_that_is_not_a_directory_is_an_input_error(tmp_path):
 
 
 def test_collect_registration_missing_a_line_is_an_input_error(tmp_path, capsys):
-    text = "".join(line + "\n" for line in registration_lines().splitlines() if not line.startswith("noise_sha256"))
+    text = "".join(
+        line + "\n"
+        for line in registration_lines().splitlines()
+        if not line.startswith("noise_sha256")
+    )
     reg = write_registration(tmp_path, text)
     run = make_run(tmp_path / "runs", "run-1001")
     code, data, _ = collect(tmp_path, reg, {"run-1001": run})
