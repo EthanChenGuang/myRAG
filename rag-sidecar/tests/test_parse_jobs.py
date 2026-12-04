@@ -734,3 +734,29 @@ def test_upload_reader_rejects_a_duplicate_file_part(tmp_path):
 
     with pytest.raises(MalformedUpload):
         asyncio.run(read_upload(multipart_stream([body]), "multipart/form-data; boundary=BOUNDARY", tmp_path / "input.bin", 1000))
+
+
+@pytest.mark.parametrize("method", ["reserve", "submit", "state", "delete", "artifact"])
+def test_runner_methods_require_an_explicit_owner(method):
+    import inspect
+
+    parameter = inspect.signature(getattr(JobRunner, method)).parameters["owner"]
+    assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
+    assert parameter.default is inspect.Parameter.empty
+
+
+@pytest.mark.parametrize("record", ["JobSlot", "_Job"])
+def test_job_records_require_an_explicit_owner(record):
+    import dataclasses
+
+    from rag_sidecar.parse import jobs
+
+    field = {f.name: f for f in dataclasses.fields(getattr(jobs, record))}["owner"]
+    assert field.default is dataclasses.MISSING
+    assert field.default_factory is dataclasses.MISSING
+
+
+def test_runner_call_without_owner_is_a_type_error(make_runner):
+    runner = make_runner(StubConverter())
+    with pytest.raises(TypeError):
+        runner.submit(make_request(), PDF_BYTES)
