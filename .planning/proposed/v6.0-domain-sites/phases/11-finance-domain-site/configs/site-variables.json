@@ -1,0 +1,177 @@
+{
+  "project": "rag-fin",
+  "targets": "Production and Preview; a secret is never on Development",
+  "variables": [
+    {
+      "name": "NEXT_PUBLIC_SUPABASE_URL",
+      "plan": "11-01",
+      "kind": "recorded",
+      "set_by": "session",
+      "time": "build"
+    },
+    {
+      "name": "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      "plan": "11-01",
+      "kind": "recorded",
+      "set_by": "session",
+      "time": "build"
+    },
+    {
+      "name": "SUPABASE_SERVICE_ROLE_KEY",
+      "plan": "11-01",
+      "kind": "secret",
+      "set_by": "owner",
+      "time": "run"
+    },
+    {
+      "name": "ONNXRUNTIME_NODE_INSTALL_CUDA",
+      "plan": "11-01",
+      "kind": "fixed",
+      "value": "skip",
+      "set_by": "session",
+      "time": "build"
+    },
+    {
+      "name": "NEXT_PUBLIC_AUTH_ENABLED",
+      "plan": "11-01",
+      "kind": "fixed",
+      "value": "true",
+      "set_by": "session",
+      "time": "build"
+    },
+    {
+      "name": "NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "multi-tenant",
+      "set_by": "session",
+      "time": "build"
+    },
+    {
+      "name": "NEXT_PUBLIC_SITE_URL",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "https://rag-fin.laoxiang.app",
+      "set_by": "session",
+      "time": "build"
+    },
+    {
+      "name": "RAG_SUPPORTED_LANGUAGES",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "zh,en,it",
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_PRIMARY_LANGUAGE",
+      "plan": "11-04",
+      "kind": "decision",
+      "decision": "3",
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_PIPELINE",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "v2",
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_INGEST_PIPELINE",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "unified",
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_INGEST_ASYNC",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "on",
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_PARSER_ALLOW_CLOUD",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "false",
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_BEHAVIOR_MODE",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "strict",
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_SEMANTIC_CACHE",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "off",
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_OPENAI_EMBEDDINGS_VIA",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "openrouter",
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "OPENAI_BASE_URL",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "https://openrouter.ai/api/v1",
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "OPENAI_EMBEDDING_MODEL",
+      "plan": "11-04",
+      "kind": "fixed",
+      "value": "text-embedding-3-small",
+      "set_by": "session",
+      "time": "run",
+      "optional": true
+    },
+    {
+      "name": "OPENROUTER_API_KEY",
+      "plan": "11-04",
+      "kind": "secret",
+      "set_by": "owner",
+      "time": "run"
+    },
+    {
+      "name": "OPENAI_API_KEY",
+      "plan": "11-04",
+      "kind": "secret",
+      "set_by": "owner",
+      "time": "run"
+    }
+  ],
+  "absent": [
+    "RAG_EVAL_ENDPOINT_ENABLED",
+    "RAG_EVAL_SECRET",
+    "RAG_EVAL_ALLOWED_SCOPES",
+    "RAG_PRE_CONTEXT",
+    "RAG_POST_CONTEXT",
+    "RAG_SYSTEM_PROMPT",
+    "RAG_QUERY_LAYER",
+    "RAG_QUERY_TRANSLATE",
+    "RAG_LEXICAL_TRANSLATION",
+    "RAG_DOC_TRANSLATION",
+    "RAG_EMBEDDING_PROFILES",
+    "RAG_REGISTRY_TEXTS",
+    "RAG_DOMAIN_EXPERT_REVIEW"
+  ]
+}
