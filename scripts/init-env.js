@@ -485,8 +485,10 @@ RAG_EFFECTIVE_DATE_LLM_EXTRACT=false
 # Section rules
 RAG_SECTION_RULES=off
 # Path to a JSON outline file whose numbered section markers become headings before chunking; empty is off
+# Section outline file
 RAG_SECTION_OUTLINES=
 # Shorten a section path (e.g. a paragraph the parser marked as a heading) that leaves no room for chunk content: true | false
+# Shorten over-long section paths
 RAG_SECTION_PATH_FIT=false
 # Remove repeated page lines before chunking (needs the unified ingest pipeline): off | detect | rules | both
 # Page boilerplate removal
