@@ -30,3 +30,11 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T17:54 | GET | Supabase Management API: api-keys (finance reference) | step 3 and owner exception for O-4: anon and service_role keys, values not printed to any file | 200 |
 | 2026-12-04T17:55 | POST (write) | Vercel connector: create_project_env `rag-fin` (six names, Production and Preview) | steps 3 and 4 | 200 |
 | 2026-12-04T17:55 | GET | Vercel connector: filter_project_envs `rag-fin` (no decrypt) | step 5: names-only read, 6 names | 200 |
+| 2026-12-04T17:56 | owner action | Claude environment: network secret for api.vercel.com | owner added a Vercel token ("token ready") | n/a |
+| 2026-12-04T17:57 | GET | Vercel REST: /v9/projects/rag-fin | step 5: preview field, Ignored Build Step, link | 200 |
+| 2026-12-04T17:57 | GET | Vercel REST: /v6/deployments (rag-fin) | step 5: 0 deployments | 200 |
+| 2026-12-04T17:57 | GET | Vercel REST: /v10/projects/rag-fin/env (no decrypt) | step 5: names-only read, 6 names | 200 |
+| 2026-12-04T17:58 | git push | GitHub: refs/heads/finance-site-release at origin/main 036062be | step 6: placeholder branch; no git link, no build possible | ok |
+| 2026-12-04T17:59 | GET | Vercel REST: /v9/projects/rag-fin | step 7: read-back | 200 |
+| 2026-12-04T17:59 | GET | Vercel REST: /v6/deployments (rag-fin) | step 7: 0 deployments after the push | 200 |
+| 2026-12-04T17:59 | GET | Vercel REST: /v10/projects/rag-fin/env (no decrypt) | step 7: names-only read, 6 names | 200 |

@@ -1,6 +1,6 @@
 # Phase 11 (Finance domain site): live record
 
-Plan 11-01 status: tasks 1 and 2 done; task 3 stopped at step 5 (see Vercel facts). Executed from plan head 2fcbc29e on branch exec/11-01.
+Plan 11-01 status: done 2026-12-04 (tasks 1, 2 and 3; summary in 11-01-SUMMARY.md). Executed from plan head 2fcbc29e on branch exec/11-01.
 
 ## Projects
 
@@ -38,7 +38,9 @@ Task 3, 2026-12-04T17:47 to 17:55 (Vercel connector; Supabase Management API for
 
 supabase variables present: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
 
-plan 11-01 stopped: vercel-state (no saved answer carries previewDeploymentsDisabled: the Vercel connector's project read and update answers omit it, and api.vercel.com answers 403 from this session; the Ignored Build Step is not in any answer either). The placeholder branch finance-site-release was not pushed. Decision 16 is asked.
+plan 11-01 resumed after: vercel-state (owner decision 16 (a))
+decision 16 (11-01): (a) 2026-12-04T17:56 [owner, typed in session session_01Jf64a2yQnx6WCL8GTHNn61, words "token ready" after the session offered three ways out: 1 a Vercel token for this session (repair and run again), 2 a checks amendment, 3 end the plan]
+earlier attempt (2026-12-04T17:55): stopped at vercel-state (no saved answer carries previewDeploymentsDisabled: the Vercel connector's project read and update answers omit it, and api.vercel.com answers 403 from this session; the Ignored Build Step is not in any answer either). The placeholder branch finance-site-release was not pushed. Decision 16 is asked.
 
 ## Decisions
 
@@ -69,6 +71,20 @@ decision 13: (a) [owner 2026-12-04, said in the orchestrator session, words "1 a
 decision 14: (a) [owner 2026-12-04, said in the orchestrator session, words "1 approve; 2 a; 3 en; 4 approved for all five; 5 a, contact: <given>; 6 a, reviewer: <unknow>; 7 b; 8 300; 9 c; 10 a; 11 yes for E-01 to E-06; 12 a; 13 a; 14 a; 15 a", relayed by the orchestrator, 11-CONTEXT A-17]
 decision 15: (a) [owner 2026-12-04, said in the orchestrator session, words "1 approve; 2 a; 3 en; 4 approved for all five; 5 a, contact: <given>; 6 a, reviewer: <unknow>; 7 b; 8 300; 9 c; 10 a; 11 yes for E-01 to E-06; 12 a; 13 a; 14 a; 15 a", relayed by the orchestrator, 11-CONTEXT A-17]
 decisions recorded
+
+Resumed run, 2026-12-04T17:57 to 17:59 (Vercel REST through the proxy-injected token the owner added at 17:56; reads only, plus the placeholder push):
+- step 5: REST project read shows previewDeploymentsDisabled true, commandForIgnoringBuildStep the registered command, link null, nodeVersion 22.x; env-names --stage 11-01 and vercel-state --stage created passed
+- step 6: placeholder pushed
+
+placeholder commit: 036062be6bbbf8c6f58f8753f9850c65e8b3e78c
+placeholder branch: no git link, no build possible
+
+- step 7: read-back after the push (REST): project unchanged, 0 deployments, six variables
+- variable names and targets: ONNXRUNTIME_NODE_INSTALL_CUDA (plain; production, preview), NEXT_PUBLIC_AUTH_ENABLED (plain; production, preview), SITE_RELEASE_BRANCH (plain; production, preview), NEXT_PUBLIC_SUPABASE_URL (plain; production, preview), NEXT_PUBLIC_SUPABASE_ANON_KEY (plain; production, preview), SUPABASE_SERVICE_ROLE_KEY (sensitive; production, preview)
+- deployment protection (read, not changed): Vercel Authentication on, all_except_custom_domains; no password protection
+
+deployments after the placeholder push: 0
+vercel verified
 
 ## Asked later
 
