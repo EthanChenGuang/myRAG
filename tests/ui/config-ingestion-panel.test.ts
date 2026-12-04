@@ -338,3 +338,188 @@ describe('the held or skipped status filter includes pending_review (UI-SPEC dec
     expect(view.icon).toBe('bi-hourglass');
   });
 });
+
+const INGESTION_HTML = (() => {
+  const html = fs.readFileSync(path.join(repoRoot, 'scripts/config-ui/index.html'), 'utf8');
+  const start = html.indexOf('<section id="rag-administration-ingestion"');
+  return html.slice(start, html.indexOf('</section>', start) + '</section>'.length);
+})();
+
+async function loadIngestionPage(options: { locale?: string; deleteStatus?: number; holdRetry?: boolean } = {}) {
+  const { FakeDocument } = await import('./helpers/html-fake-dom');
+  const doc = new FakeDocument();
+  const holder = doc.createElement('div');
+  doc.body.appendChild(holder);
+  holder.innerHTML = INGESTION_HTML;
+  const calls: { path: string; method: string }[] = [];
+  let releaseRetry: () => void = () => {};
+  const jobs = [
+    { id: 'job-1', filename: 'alpha.pdf', status: 'failed', kind: 'ingest' },
+    { id: 'job-2', filename: 'beta.pdf', status: 'ready', kind: 'ingest' },
+    { id: 'job-3', filename: 'gamma.pdf', status: 'needs_review', kind: 'ingest' },
+    { id: 'job-4', filename: 'delta.pdf', status: 'parsing', kind: 'ingest' },
+  ];
+  const context: Record<string, unknown> = {
+    document: doc,
+    console: { log() {}, error() {}, warn() {}, info() {}, debug() {} },
+    navigator: { language: options.locale ?? 'en-US' },
+    location: { origin: 'http://config.local', search: '', hash: '' },
+    setTimeout,
+    clearTimeout,
+    AbortController,
+    URLSearchParams,
+    ragFetch: async (p: string, init?: { method?: string }) => {
+      const method = init?.method ?? 'GET';
+      calls.push({ path: p, method });
+      if (p.includes('/retry')) {
+        if (options.holdRetry) await new Promise<void>((resolve) => (releaseRetry = resolve));
+        return { ok: true, status: 200, body: { success: true } };
+      }
+      if (method === 'DELETE') {
+        const status = options.deleteStatus ?? 200;
+        return status === 200 ? { ok: true, status, body: { success: true } } : { ok: false, status, body: { error: 'x' } };
+      }
+      if (p.startsWith('admin/parse-budget')) return { ok: true, status: 200, body: {} };
+      return { ok: true, status: 200, body: { items: JSON.parse(JSON.stringify(jobs)) } };
+    },
+  };
+  context.window = context;
+  vm.createContext(context);
+  for (const file of ['document-processing/status-monitor.js', 'rag-panels/rag-ui.js', 'rag-panels/ingestion.js']) {
+    const full = path.join(repoRoot, 'scripts/config-ui', file);
+    new vm.Script(fs.readFileSync(full, 'utf8'), { filename: file }).runInContext(context);
+  }
+  const root = doc.getElementById('rag-administration-ingestion')!;
+  const flush = async () => {
+    for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  (context.initIngestionPanel as () => void)();
+  await flush();
+  return {
+    doc,
+    root,
+    calls,
+    flush,
+    releaseRetry: () => releaseRetry(),
+    button: (label: string) => {
+      const found = root.querySelectorAll('button').find((b) => b.getAttribute('aria-label') === label);
+      if (!found) throw new Error('no button ' + label);
+      return found;
+    },
+    status: () => root.querySelector('[data-ingestion-jobs-status]')!,
+    dialog: () => doc.querySelector('dialog'),
+  };
+}
+
+describe('Ingestion job rows (MEDIUM: busy state, named actions, status badge)', () => {
+  it('Retry and Delete name the file in en, zh and it', async () => {
+    const en = await loadIngestionPage();
+    expect(en.button('Retry job: alpha.pdf').textContent).toBe('Retry job');
+    expect(en.button('Delete job: alpha.pdf').textContent).toBe('Delete job');
+    const zh = await loadIngestionPage({ locale: 'zh-CN' });
+    expect(zh.button('删除任务：gamma.pdf')).toBeTruthy();
+    const it_ = await loadIngestionPage({ locale: 'it-IT' });
+    expect(it_.button('Riprova job: gamma.pdf')).toBeTruthy();
+  });
+
+  it('a second Retry click while the request runs sends nothing', async () => {
+    const page = await loadIngestionPage({ holdRetry: true });
+    const retry = page.button('Retry job: alpha.pdf');
+    retry.click();
+    retry.click();
+    expect(retry.disabled).toBe(true);
+    expect(page.button('Delete job: alpha.pdf').disabled).toBe(true);
+    expect(retry.textContent).toBe('Retrying…');
+    expect(page.calls.filter((c) => c.path.includes('/retry'))).toHaveLength(1);
+    page.releaseRetry();
+    await page.flush();
+    expect(page.status().textContent).toBe('alpha.pdf is queued again.');
+  });
+
+  it('shows each status as a badge with a tone and an icon', async () => {
+    const page = await loadIngestionPage();
+    const tones = page.root.querySelectorAll('[data-ingestion-status-tone]').map((b) => [b.textContent, b.getAttribute('data-ingestion-status-tone')]);
+    expect(tones).toEqual([
+      ['Failed', 'error'],
+      ['Ready', 'success'],
+      ['Needs review', 'warning'],
+      ['Parsing', 'neutral'],
+    ]);
+    for (const badge of page.root.querySelectorAll('[data-ingestion-status-tone]')) {
+      expect(badge.querySelector('i')?.getAttribute('aria-hidden')).toBe('true');
+    }
+  });
+});
+
+describe('Ingestion Delete job dialog (MEDIUM: shared confirmation dialog)', () => {
+  it('is labelled and described, has no English "close" literal, and Keep job returns focus to Delete without a request', async () => {
+    const page = await loadIngestionPage({ locale: 'zh-CN' });
+    const del = page.button('删除任务：alpha.pdf');
+    del.click();
+    const dialog = page.dialog()!;
+    expect(dialog).toBeTruthy();
+    const titleId = dialog.getAttribute('aria-labelledby')!;
+    const bodyId = dialog.getAttribute('aria-describedby')!;
+    expect(page.doc.getElementById(titleId)?.textContent).toBe('删除此入库任务？');
+    expect(page.doc.getElementById(bodyId)?.textContent).toContain('alpha.pdf');
+    expect(dialog.textContent).not.toContain('close');
+    const keep = dialog.querySelectorAll('button').find((b) => b.textContent === '保留任务')!;
+    keep.click();
+    await page.flush();
+    expect(page.dialog()).toBeNull();
+    expect(page.doc.activeElement).toBe(del);
+    expect(page.calls.filter((c) => c.method === 'DELETE')).toEqual([]);
+  });
+
+  it('deletes after confirmation, reports it and moves focus to the jobs status line', async () => {
+    const page = await loadIngestionPage();
+    page.button('Delete job: alpha.pdf').click();
+    const confirm = page.dialog()!.querySelectorAll('button').find((b) => b.textContent === 'Delete job')!;
+    confirm.click();
+    await page.flush();
+    expect(page.calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual(['admin/ingest-jobs/job-1']);
+    expect(page.status().textContent).toBe('Deleted the job for “alpha.pdf”.');
+    expect(page.doc.activeElement).toBe(page.status());
+  });
+
+  it('opens one dialog however often Delete is clicked', async () => {
+    const page = await loadIngestionPage();
+    const del = page.button('Delete job: alpha.pdf');
+    del.click();
+    del.click();
+    expect(page.doc.querySelectorAll('dialog')).toHaveLength(1);
+  });
+});
+
+describe('Ingestion tabs (MEDIUM: WAI-ARIA tabs on the static markup)', () => {
+  it('links tabs and panels, keeps one tab in the Tab order and skips the hidden Tier bounds tab with the arrows', async () => {
+    const page = await loadIngestionPage();
+    const tabs = page.root.querySelectorAll('[data-ingestion-tab]');
+    for (const tab of tabs) {
+      const panel = page.doc.getElementById(tab.getAttribute('aria-controls')!)!;
+      expect(panel.getAttribute('role')).toBe('tabpanel');
+      expect(panel.getAttribute('aria-labelledby')).toBe(tab.id);
+    }
+    const [jobs, tiers, settings] = tabs;
+    expect(tiers.hasAttribute('hidden')).toBe(true);
+    expect(jobs.getAttribute('tabindex')).toBe('0');
+    expect(settings.getAttribute('tabindex')).toBe('-1');
+    jobs.dispatch('keydown', { key: 'ArrowRight' });
+    expect(page.doc.activeElement).toBe(settings);
+    expect(settings.getAttribute('aria-selected')).toBe('true');
+    expect(settings.getAttribute('tabindex')).toBe('0');
+    settings.dispatch('keydown', { key: 'ArrowRight' });
+    expect(page.doc.activeElement).toBe(jobs);
+    jobs.dispatch('keydown', { key: 'End' });
+    expect(page.doc.activeElement).toBe(settings);
+    settings.dispatch('keydown', { key: 'Home' });
+    expect(page.doc.activeElement).toBe(jobs);
+  });
+
+  it('names the kind filter in en, zh and it', async () => {
+    for (const [locale, label] of [['en-US', 'Job kind'], ['zh-CN', '任务类型'], ['it-IT', 'Tipo di job']]) {
+      const page = await loadIngestionPage({ locale });
+      expect(page.root.querySelector('[data-ingestion-kind]')!.getAttribute('aria-label')).toBe(label);
+    }
+  });
+});
