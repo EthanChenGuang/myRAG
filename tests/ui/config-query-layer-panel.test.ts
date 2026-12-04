@@ -259,8 +259,9 @@ describe('Query layer panel module (D-44)', () => {
     expect(text).toContain('0.06');
     expect(text).toContain('profile-b');
     expect(text).toContain('0.05');
-    const alerts = container.all().filter((el) => el.getAttribute('role') === 'alert');
+    const alerts = container.all().filter((el) => el.className.includes('alert-warning'));
     expect(alerts).toHaveLength(3);
+    expect(container.all().filter((el) => el.getAttribute('role') === 'alert')).toHaveLength(0);
     for (const code of STATUS.warnings) expect(text).toContain(QUERY_LAYER_WARNING_TEXT[code]);
     expect(container.all().some((el) => el.tagName === 'input' || el.tagName === 'button')).toBe(false);
   });
@@ -324,6 +325,27 @@ describe('Query layer panel module (D-44)', () => {
     expect(JSON.parse(String(calls[0][1]?.body))).toEqual({ tenantKey: 's:default' });
     expect(result.ok).toBe(true);
     expect(result.message).toContain('4');
+  });
+
+  it('asks with the shared error-tone dialog before clearing, never the native confirm (LOW)', async () => {
+    const panel = loadPanel() as QueryLayerPanel & {
+      confirmClearTenantCache: (key: string, options: Record<string, unknown>) => Promise<boolean>;
+    };
+    const seen: Record<string, unknown>[] = [];
+    const opener = { id: 'opener' };
+    const kept = await panel.confirmClearTenantCache('s:default', {
+      doc: fakeDoc,
+      opener,
+      confirmDialog: async (_doc: unknown, opts: Record<string, unknown>) => {
+        seen.push(opts);
+        return false;
+      },
+    });
+    expect(kept).toBe(false);
+    expect(seen[0]).toMatchObject({ tone: 'error', keepLabel: 'Keep cache', confirmLabel: 'Clear cache', opener });
+    expect(String(seen[0].title)).toContain('s:default');
+    const source = fs.readFileSync(path.join(import.meta.dirname, '../../scripts/config-ui/rag-panels/query-layer.js'), 'utf8');
+    expect(source).not.toContain('window.confirm');
   });
 
   it('a 403 shows the error text, and an empty key sends nothing', async () => {
