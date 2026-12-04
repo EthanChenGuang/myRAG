@@ -177,7 +177,7 @@
             /* Rounded corners */
             font-weight: 500;
             /* Slightly bolder for better readability */
-            transition: all 0.2s ease;
+            transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
         }
 
         /* Menu spacing */
@@ -314,7 +314,7 @@
             border-radius: 0.5rem;
             padding: 1rem;
             border: 1px solid oklch(var(--b3));
-            transition: all 0.2s;
+            transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
             word-wrap: break-word;
             overflow-wrap: break-word;
             min-width: 0;
@@ -327,7 +327,7 @@
 
         /* Drag and Drop Model Styles */
         .model-item {
-            transition: all 0.2s ease;
+            transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
             cursor: grab;
         }
 
@@ -1176,7 +1176,7 @@
             z-index: 1000;
             opacity: 0;
             transform: translateY(-1rem);
-            transition: all 0.3s ease;
+            transition: opacity 0.3s ease, transform 0.3s ease;
         }
 
         .restart-notification.show {
@@ -1233,9 +1233,42 @@
         /* Smooth transitions */
         .btn,
         .input,
-        .card,
-        .menu-item {
-            transition: all 0.2s ease;
+        .card {
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .btn,
+            .input,
+            .card,
+            .menu-item,
+            .server-card,
+            .model-item,
+            .restart-notification {
+                transition: none;
+            }
+
+            .menu-item:hover,
+            [data-theme="dark"] .menu-item:hover:not(.active) {
+                transform: none;
+            }
+        }
+
+        /* Table headers at 4.5:1 or more (DaisyUI's 60% header text measured about 3.5:1 at 12px). */
+        .table thead,
+        .table tfoot {
+            color: oklch(var(--bc) / 0.8);
+        }
+
+        /* The fixed header (two rows below 640px, one row above) never covers a heading or a focus target scrolled into view. */
+        html {
+            scroll-padding-top: 104px;
+        }
+
+        @media (min-width: 640px) {
+            html {
+                scroll-padding-top: 72px;
+            }
         }
 
         /* Drawer links must not animate the inherited visibility, or focus() cannot land on them as the drawer opens. */
@@ -2277,7 +2310,7 @@
 
                                 <!-- Drag and Drop Zone -->
                                 <div id="image-drop-zone"
-                                    class="border-2 border-dashed border-base-content/30 rounded-lg p-8 text-center cursor-pointer hover:border-primary hover:bg-base-300/50 transition-all">
+                                    class="border-2 border-dashed border-base-content/30 rounded-lg p-8 text-center cursor-pointer hover:border-primary hover:bg-base-300/50 transition-colors">
                                     <div class="flex flex-col items-center gap-3">
                                         <div class="text-4xl">🖼️</div>
                                         <p id="drop-zone-text" class="text-base-content/70">Drop images here or click to
@@ -2476,7 +2509,7 @@
                                             // Build HTML - Using opacity transition
                                             // Constant markup only; image data is set through DOM properties below.
                                             imgEl.innerHTML = `
-                                                <img data-kb-image class="w-full h-full object-cover transition-all duration-200 group-hover:opacity-90" loading="lazy" />
+                                                <img data-kb-image class="w-full h-full object-cover transition-opacity duration-200 group-hover:opacity-90" loading="lazy" />
                                                 
                                                 <!-- Delete Button -->
                                                 <div class="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
@@ -5039,7 +5072,7 @@
                                                         <input type="radio" name="aiLogoType" value="chat-bubble"
                                                             class="sr-only peer" checked>
                                                         <div
-                                                            class="border-2 border-base-300 rounded-lg p-4 peer-checked:border-primary peer-checked:bg-primary/10 transition-all hover:border-primary/50 hover:bg-base-200">
+                                                            class="border-2 border-base-300 rounded-lg p-4 peer-checked:border-primary peer-checked:bg-primary/10 transition-colors hover:border-primary/50 hover:bg-base-200">
                                                             <div class="flex flex-col items-center gap-2">
                                                                 <div class="w-12 h-12 text-base-content">
                                                                     <img src="/logos/defaults/chat-bubble.svg"
@@ -5056,7 +5089,7 @@
                                                         <input type="radio" name="aiLogoType" value="robot"
                                                             class="sr-only peer">
                                                         <div
-                                                            class="border-2 border-base-300 rounded-lg p-4 peer-checked:border-primary peer-checked:bg-primary/10 transition-all hover:border-primary/50 hover:bg-base-200">
+                                                            class="border-2 border-base-300 rounded-lg p-4 peer-checked:border-primary peer-checked:bg-primary/10 transition-colors hover:border-primary/50 hover:bg-base-200">
                                                             <div class="flex flex-col items-center gap-2">
                                                                 <div class="w-12 h-12 text-base-content">
                                                                     <img src="/logos/defaults/robot.svg" alt="Robot"
@@ -5072,7 +5105,7 @@
                                                         <input type="radio" name="aiLogoType" value="brain"
                                                             class="sr-only peer">
                                                         <div
-                                                            class="border-2 border-base-300 rounded-lg p-4 peer-checked:border-primary peer-checked:bg-primary/10 transition-all hover:border-primary/50 hover:bg-base-200">
+                                                            class="border-2 border-base-300 rounded-lg p-4 peer-checked:border-primary peer-checked:bg-primary/10 transition-colors hover:border-primary/50 hover:bg-base-200">
                                                             <div class="flex flex-col items-center gap-2">
                                                                 <div class="w-12 h-12 text-base-content">
                                                                     <img src="/logos/defaults/brain.svg" alt="Brain"
@@ -5088,7 +5121,7 @@
                                                         <input type="radio" name="aiLogoType" value="sparkle"
                                                             class="sr-only peer">
                                                         <div
-                                                            class="border-2 border-base-300 rounded-lg p-4 peer-checked:border-primary peer-checked:bg-primary/10 transition-all hover:border-primary/50 hover:bg-base-200">
+                                                            class="border-2 border-base-300 rounded-lg p-4 peer-checked:border-primary peer-checked:bg-primary/10 transition-colors hover:border-primary/50 hover:bg-base-200">
                                                             <div class="flex flex-col items-center gap-2">
                                                                 <div class="w-12 h-12 text-base-content">
                                                                     <img src="/logos/defaults/sparkle.svg" alt="Sparkle"
@@ -5104,7 +5137,7 @@
                                                         <input type="radio" name="aiLogoType" value="custom"
                                                             class="sr-only peer">
                                                         <div
-                                                            class="border-2 border-base-300 rounded-lg p-4 peer-checked:border-primary peer-checked:bg-primary/10 transition-all hover:border-primary/50 hover:bg-base-200">
+                                                            class="border-2 border-base-300 rounded-lg p-4 peer-checked:border-primary peer-checked:bg-primary/10 transition-colors hover:border-primary/50 hover:bg-base-200">
                                                             <div class="flex flex-col items-center gap-2">
                                                                 <div
                                                                     class="w-12 h-12 flex items-center justify-center text-base-content/50">
@@ -8212,7 +8245,7 @@
                                                         </div>
                                                         <div class="w-full bg-base-300 rounded-full h-2">
                                                             <div id="speed-bar"
-                                                                class="bg-success h-2 rounded-full transition-all duration-300"
+                                                                class="bg-success h-2 rounded-full transition-[width] duration-300"
                                                                 style="width: 85%"></div>
                                                         </div>
                                                     </div>
@@ -8224,7 +8257,7 @@
                                                         </div>
                                                         <div class="w-full bg-base-300 rounded-full h-2">
                                                             <div id="precision-bar"
-                                                                class="bg-info h-2 rounded-full transition-all duration-300"
+                                                                class="bg-info h-2 rounded-full transition-[width] duration-300"
                                                                 style="width: 78%"></div>
                                                         </div>
                                                     </div>
@@ -8236,7 +8269,7 @@
                                                         </div>
                                                         <div class="w-full bg-base-300 rounded-full h-2">
                                                             <div id="cost-bar"
-                                                                class="bg-warning h-2 rounded-full transition-all duration-300"
+                                                                class="bg-warning h-2 rounded-full transition-[width] duration-300"
                                                                 style="width: 92%"></div>
                                                         </div>
                                                     </div>
@@ -9003,7 +9036,7 @@
 
                                         <!-- Drop Zone -->
                                         <div id="drop-zone"
-                                            class="border-2 border-dashed border-base-300 rounded-lg p-8 text-center transition-all duration-200 hover:border-primary hover:bg-primary/5">
+                                            class="border-2 border-dashed border-base-300 rounded-lg p-8 text-center transition-colors duration-200 hover:border-primary hover:bg-primary/5">
                                             <div class="mb-4">
                                                 <div class="text-4xl mb-2">📄</div>
                                             </div>
@@ -10162,7 +10195,7 @@
                                         </div>
                                     </section>
 
-                                    <section id="rag-administration-judge" class="card bg-base-200 shadow-md min-w-0 scroll-mt-24" aria-labelledby="rag-judge-cal-title">
+                                    <section id="rag-administration-judge" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-judge-cal-title">
                                         <div class="card-body">
                                             <h3 id="rag-judge-cal-title" class="text-lg font-semibold mb-2 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1" data-judge-cal-title>Judge calibration</h3>
                                             <p class="text-sm text-base-content/70 mb-4 max-w-prose" data-judge-cal-description>Read-only. The model judges that score answers are compared with human labels every month. A judge’s score counts towards a limit only for the language and measure where it agrees with people. Results change only through the calibration tool and a pull request. Applies to every workspace in this deployment.</p>
@@ -10172,7 +10205,7 @@
                                         </div>
                                     </section>
 
-                                    <section id="rag-administration-setting-checks" class="card bg-base-200 shadow-md min-w-0 scroll-mt-24" aria-labelledby="rag-setting-checks-title">
+                                    <section id="rag-administration-setting-checks" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-setting-checks-title">
                                         <div class="card-body">
                                             <h3 id="rag-setting-checks-title" class="text-lg font-semibold mb-2 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1" data-setting-checks-title>Setting checks</h3>
                                             <p class="text-sm text-base-content/70 mb-4 max-w-prose" data-setting-checks-description>Settings that change how answers are produced are tried on test questions before they apply. A finished bulk import or re-embedding run requests an evaluation run for that workspace. Applies to every workspace in this deployment.</p>
@@ -10182,7 +10215,7 @@
                                         </div>
                                     </section>
 
-                                    <section id="rag-administration-monitor" class="card bg-base-200 shadow-md min-w-0 scroll-mt-24" aria-labelledby="rag-monitor-title">
+                                    <section id="rag-administration-monitor" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-monitor-title">
                                         <div class="card-body">
                                             <h3 id="rag-monitor-title" class="text-lg font-semibold mb-2 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" tabindex="-1" data-monitor-title>Monitoring</h3>
                                             <p class="text-sm text-base-content/70 mb-4 max-w-prose" data-monitor-description>Once a day, refusals, empty searches, votes, judge scores, knowledge-base failures and latency are compared with the 30 days before. A value outside its usual range raises an alert. Alerts hold counts and ids, never question or answer text.</p>
@@ -15521,7 +15554,7 @@
                         </div>
                         ${item.status === 'processing' ? `
                         <div class="w-full bg-base-300 rounded-full h-2 mt-2">
-                            <div class="bg-primary h-2 rounded-full transition-all duration-300" style="width: ${item.progress}%"></div>
+                            <div class="bg-primary h-2 rounded-full transition-[width] duration-300" style="width: ${item.progress}%"></div>
                         </div>
                         ` : ''}
                     </div>
@@ -20066,7 +20099,7 @@ Check console for full details.`;
                         color: #333;
                         font-size: 13px;
                         cursor: pointer;
-                        transition: all 0.2s;
+                        transition: background-color 0.2s, border-color 0.2s, color 0.2s;
                         white-space: nowrap;
                     `;
 
