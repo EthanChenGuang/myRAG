@@ -1635,3 +1635,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 13:41Z medical compare (2v58y): lexical ready (all chunks lexical_tsv v2); plan 320 dev retrieval + 50 answered (~\$2.1). Needs owner: prod+preview RAG_EVAL_SECRET via form (stored prod secret stale, 401) and preview protection a/b/c. Preview dpl_EKF6 READY.
 - 13:41Z 10-05 (58Rah) running: rank-1 ingest 8/8 jobs failing, diagnosing.
 - 13:41Z PR #197: 30 success, 1 in progress.
+- 13:45Z TRAIN 68 MERGED PR #197 (32/32) -> main 55691887. Live: 1025 then re-run 0410 on each DB that has 0721+0729 (owner desk, handoff/train68-live.sql). Deploy of 55691887 to the three sites awaits owner consent. Builder archived.
