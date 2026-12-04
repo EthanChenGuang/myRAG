@@ -173,9 +173,9 @@ export function scrubWithdrawnSources(sources: Source[], withdrawnIds: ReadonlyS
     const withdrawn = (id !== undefined && withdrawnIds.has(id)) || source.withdrawn === true || source.citation?.withdrawn === true;
     if (!withdrawn) return source;
     const scrubbed = withdrawnDocumentSource(source, source.cited === true);
-    const { documentId: _link, ...rest } = scrubbed;
+    delete scrubbed.documentId;
     const result: Source = source.citation
-      ? { ...rest, citation: { ...source.citation, quote: '', withdrawn: true, withdrawnAt: source.citation.withdrawnAt ?? null } }
+      ? { ...scrubbed, citation: { ...source.citation, quote: '', withdrawn: true, withdrawnAt: source.citation.withdrawnAt ?? null } }
       : scrubbed;
     if (JSON.stringify(result) !== JSON.stringify(source)) changed = true;
     return result;
