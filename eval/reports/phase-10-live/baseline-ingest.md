@@ -62,3 +62,23 @@ lineages: 677
 Price file: `eval/reports/phase-10-live/prices-10-05.md`.
 
 stack ready
+
+## Task 2: ingest (OS-05-1)
+
+step OS-05-1 started by the session: 2026-12-04T13:24
+dry-run projection: $0.27
+G2-1: PASS
+
+Rank 1 (batch sha256 prefix `0c0c1fb8`, concurrency 1, budget $3): 677 ingest jobs; after the first attempt (all embeds refused by the proxy, fixed by the preload, 14 jobs retried with `rag_retry_ingestion_job`) and the resume, the batch ended at 2026-12-04T18:52Z with 656 `ready` and 21 `failed` (20 `callback_transient`, 1 `embed_failed` that later turned `callback_transient`), all dead letters after 4 attempts each. Ranks 2 and 3 were not started.
+
+Failure, read from the application log (ids only): in each of the 21 jobs the sidecar's `advance` callback leaving the `images` stage (into embed and write) answered HTTP 500 after 12 to 16 s with `[RAG Ingest] callback failed { action: 'advance', error: 'IngestWriterError' }`, the same on all 4 attempts. The log line carries no RPC name or SQLSTATE: it is written by the generic branch of `src/lib/rag/ingest/callbacks/common.ts` (line 46), not by the `IngestWriterError` branch (line 35) that logs `rpc` and `code`. 5 of the 21 documents had written chunks before the failure (embed in progress), 16 had none. File sizes of the failed files run from 1,218 to 2,553,489 bytes (median 38,744), against 292 to 1,651,557 (median 21,422) for the ready ones: not a size cut.
+
+Retry (2026-12-04T18:53Z, logged in `operations.md`): `rag_retry_ingestion_job` re-queued the 21 jobs; within 7 minutes all 21 were `failed` again. Every re-run was refused at once by `POST /api/internal/rag/ingest/jobs/<id>/parse-external` with HTTP 409 (146 refusals), and each job's document row is `failed`, so the retried jobs cannot resume (the refusal reason is not logged; `document_not_processing` in `src/lib/rag/ingest/callbacks/advance.ts` line 558 matches a document in `failed`). No row was deleted. The private list of the 21 jobs (job id, source key, stage, reason, document state, chunk count) is `eval/golden/private/legal/baseline/rank-1-failed-jobs.json`.
+
+ready: 656 of 699 manifest files (93.8%), below the 99% of G2-3; the 22 later versions (ranks 2 and 3) wait on rank 1.
+
+Stack stopped at 2026-12-04T19:0xZ: processes running: 0
+env files in the checkout: 0
+
+plan 10-05 stopped: product defect
+waiting for the owner: decision 46 for plan 10-05 (a: a repair on trunk, then task 2 runs again with `--resume`; b: the end of the phase)
