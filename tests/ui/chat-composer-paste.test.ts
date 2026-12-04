@@ -45,4 +45,10 @@ describe('composer textarea while a response is pending or streaming', () => {
     expect(prevents.length).toBe(1);
     expect(paste).toMatch(/type\.startsWith\('image\/'\)\) \{\s*hasImageFile = true;\s*e\.preventDefault\(\)/);
   });
+
+  it('keeps text typed or pasted during the stream when the awaited submit returns', () => {
+    const after = src.slice(src.indexOf('await wrappedParentHandleSubmit(event);'), src.indexOf('// Clear the temporary document after submission'));
+    expect(after).not.toMatch(/^\s*clearInputField\(\);/m);
+    expect(after).toMatch(/textareaRef\.current\.value === submittedText\) clearInputField\(\)/);
+  });
 });
