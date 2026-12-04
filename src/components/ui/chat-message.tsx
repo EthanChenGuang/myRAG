@@ -73,6 +73,7 @@ import type { SourceImageData } from '@/types/chat'
 import { CitationChip, groupCitationChips } from './citation-chip'
 import { citationSourcesFor, documentSourceFields } from '@/components/providers/sources-provider'
 import { withdrawnCitationNumbers } from '@/lib/citations/display'
+import { rehypeCitationGlue } from '@/lib/chat/citation-glue'
 import { citeAliasFromHref, isCitationAware, renderCitationMarkers, type CitationMarkerTarget, type CitationRenderPhase } from '@/lib/chat/citation-markers'
 import { noticesOf, pickAnswerMetadata } from '@/lib/chat/answer-metadata'
 import { useShallow } from 'zustand/react/shallow'
@@ -2634,6 +2635,8 @@ const ToolInvocation: React.FC<ToolInvocationProps> = React.memo(function ToolIn
 
 // --- END ToolInvocation Component ---
 
+const CITATION_REHYPE_PLUGINS = [rehypeCitationGlue];
+
 const TextPartRenderer = React.memo(({
   part,
   index,
@@ -2727,6 +2730,7 @@ const TextPartRenderer = React.memo(({
     <Markdown
       key={`text-${index}-${inlineSourcesEnabled}`}
       components={markdownComponents}
+      rehypePlugins={markerCitations ? CITATION_REHYPE_PLUGINS : undefined}
       className={cn(
         "react-markdown chat-message prose dark:prose-invert prose-headings:mb-4 prose-li:my-0.5 max-w-none",
         isLastMessage && "chat-message-last",
