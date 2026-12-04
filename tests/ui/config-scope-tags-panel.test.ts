@@ -595,3 +595,57 @@ describe('Config UI upload queue: tags and "Replaces…" (UI-SPEC 6.11)', () => 
     expect(page.doc.body.textContent).toContain(XSS_PAYLOAD);
   });
 });
+
+describe('Config UI MEDIUM review fixes', () => {
+  it('below md the Value and State columns are hidden and stack under the label with the state badge', async () => {
+    const page = loadScopeTagsPage();
+    await page.init();
+    const vocab = page.panel('vocabulary');
+    const heads = vocab.querySelectorAll('thead th').map((th) => [text(th), th.className]);
+    for (const name of ['Value', 'State']) {
+      const head = heads.find(([t]) => t === name)!;
+      expect(head[1], name).toContain('hidden md:table-cell');
+    }
+    const row = vocab.querySelectorAll('tr').find((tr) => tr.getAttribute('data-scope-tags-entry') === (DEFAULT_VOCAB[1] as Json).id)!;
+    const stacked = row.querySelector('th[scope="row"] [data-scope-tags-stacked]')!;
+    expect(stacked.className).toContain('md:hidden');
+    expect(text(stacked)).toContain('region-2');
+    expect(text(stacked)).toContain('Retired');
+    const actions = row.querySelectorAll('td').at(-1)!.querySelector('div')!;
+    expect(actions.className).toContain('max-md:flex-col');
+    expect(text(row.querySelector('code'))).toBe('region-2');
+    expect(row.querySelector('code')!.className).not.toContain('break-all');
+  });
+
+  it('a pending tag edit registers with the shared unsaved guard until Save or Cancel', async () => {
+    const page = loadScopeTagsPage();
+    await page.init();
+    const dirty = page.context.ragUiAnyDirty as () => boolean;
+    expect(dirty()).toBe(false);
+    const vocab = page.panel('vocabulary');
+    vocab.querySelectorAll('button').find((b) => b.getAttribute('aria-label') === 'Edit tag: Region 1')!.click();
+    expect(dirty()).toBe(false);
+    let row = vocab.querySelectorAll('tr').find((tr) => tr.querySelector('input'))!;
+    type(row.querySelectorAll('input')[0]!, 'Region One');
+    expect(dirty()).toBe(true);
+    buttonByText(row, 'Cancel editing').click();
+    expect(dirty()).toBe(false);
+    vocab.querySelectorAll('button').find((b) => b.getAttribute('aria-label') === 'Edit tag: Region 1')!.click();
+    row = vocab.querySelectorAll('tr').find((tr) => tr.querySelector('input'))!;
+    type(row.querySelectorAll('input')[1]!, 'Zone 9');
+    expect(dirty()).toBe(true);
+    buttonByText(row, 'Save tag').click();
+    await flush();
+    expect(dirty()).toBe(false);
+  });
+
+  it('a 404 that is not the switch-off answer reads as not available here, with Reload panel', async () => {
+    const missing = { status: 404, body: { success: false, error: 'no_route' } };
+    const page = loadScopeTagsPage({ replies: { vocab: missing } });
+    await page.init();
+    const vocab = page.panel('vocabulary');
+    expect(text(vocab)).toContain('not available in this deployment');
+    expect(text(vocab)).not.toContain('changed');
+    expect(buttonsByText(vocab, 'Reload panel')).toHaveLength(1);
+  });
+});
