@@ -1521,3 +1521,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 05:30Z MERGED #189 train 60 (32/32 green) -> main dc4947cf. Builder archived. OWNER DESK: handoff/train60-1204-live.sql (0993 after 0990, then 1023, then re-run 0410; with access groups on, apply 1023 together with the app deploy).
 - 05:30Z SPAWN train 61 builder session_01Jf64a2z9D4off39GWw19Qw: low-gaps (1024) + test-gaps.
 - 05:30Z SPAWN dsp L1 quick session_01Jf64a2zhCZL3EziZSsDHLq on exec/quick-dsp-l1-owner -> train 62.
+- 05:34Z dsp L1 DONE exec/quick-dsp-l1-owner db87cd8e (JobRunner owner keyword-only and required; sidecar tests 438 pass). Asked the train 61 builder to include it if its PR is not open yet, else train 62. Archived. Deferred: dsp REVIEW L2 and L3.
