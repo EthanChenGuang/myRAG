@@ -589,5 +589,23 @@ describe('UI review 06.3 fixes: SharePoint picker at 360px', () => {
     expect(row.querySelector('label')!.className).toContain('max-md:min-h-12');
     const open = buttonByLabel(modal, 'Open site Site A');
     expect(open.className).toContain('max-md:min-h-12');
+    const box = row.querySelector('input')!.className.split(/\s+/);
+    expect(box).toContain('checkbox-md');
+    expect(box).toContain('md:checkbox-sm');
+    expect(box).not.toContain('checkbox-sm');
+  });
+
+  it('the Show selection Remove button is a 48px target below 768px and btn-xs from md up', async () => {
+    const loaded = loadContext(standardFetch().fn);
+    void newPicker(loaded, 'sharepoint-online', { modeLabel: 'Soft delete' }).openPicker();
+    await flush();
+    const modal = modalOf(loaded);
+    buttonByLabel(modal, 'Open site Site A').click();
+    await flush();
+    check(checkboxFor(modal, 'Library 2'));
+    const remove = buttonByLabel(modal, 'Remove Library 2 from the selection').className.split(/\s+/);
+    expect(remove).toContain('max-md:min-h-12');
+    expect(remove).toContain('md:btn-xs');
+    expect(remove).not.toContain('btn-xs');
   });
 });
