@@ -1,5 +1,5 @@
 {
-  "recorded_from": "cce43e1c91e334558be7782b6a9ec6c385e4ce6b",
+  "recorded_from": "bd29058a633c2daa4766f0fdb993a5aa868bfaf6",
   "recorded_with": "syncDocumentsForConnection on one Google Drive single-folder connection with three sync records and a complete listing without file-c, in-memory admin client; nangoPipeline and ingestAsync mocked per case",
   "cases": {
     "legacy/async-off/removes": {
@@ -36,6 +36,27 @@
                 "completed",
                 "processing"
               ]
+            }
+          ]
+        },
+        {
+          "table": "rag_source_reconcile_runs",
+          "operation": "select",
+          "filters": [
+            {
+              "kind": "eq",
+              "column": "connection_id",
+              "value": "row-char"
+            },
+            {
+              "kind": "eq",
+              "column": "tenant_key",
+              "value": "u:00000000-0000-4000-8000-0000000000a1"
+            },
+            {
+              "kind": "eq",
+              "column": "status",
+              "value": "awaiting_confirmation"
             }
           ]
         },
@@ -124,6 +145,27 @@
                 "completed",
                 "processing"
               ]
+            }
+          ]
+        },
+        {
+          "table": "rag_source_reconcile_runs",
+          "operation": "select",
+          "filters": [
+            {
+              "kind": "eq",
+              "column": "connection_id",
+              "value": "row-char"
+            },
+            {
+              "kind": "eq",
+              "column": "tenant_key",
+              "value": "u:00000000-0000-4000-8000-0000000000a1"
+            },
+            {
+              "kind": "eq",
+              "column": "status",
+              "value": "awaiting_confirmation"
             }
           ]
         },
@@ -227,6 +269,27 @@
           ]
         },
         {
+          "table": "rag_source_reconcile_runs",
+          "operation": "select",
+          "filters": [
+            {
+              "kind": "eq",
+              "column": "connection_id",
+              "value": "row-char"
+            },
+            {
+              "kind": "eq",
+              "column": "tenant_key",
+              "value": "u:00000000-0000-4000-8000-0000000000a1"
+            },
+            {
+              "kind": "eq",
+              "column": "status",
+              "value": "awaiting_confirmation"
+            }
+          ]
+        },
+        {
           "table": "documents",
           "operation": "delete",
           "filters": [
@@ -311,6 +374,27 @@
                 "completed",
                 "processing"
               ]
+            }
+          ]
+        },
+        {
+          "table": "rag_source_reconcile_runs",
+          "operation": "select",
+          "filters": [
+            {
+              "kind": "eq",
+              "column": "connection_id",
+              "value": "row-char"
+            },
+            {
+              "kind": "eq",
+              "column": "tenant_key",
+              "value": "u:00000000-0000-4000-8000-0000000000a1"
+            },
+            {
+              "kind": "eq",
+              "column": "status",
+              "value": "awaiting_confirmation"
             }
           ]
         },
@@ -410,6 +494,27 @@
                 "completed",
                 "processing"
               ]
+            }
+          ]
+        },
+        {
+          "table": "rag_source_reconcile_runs",
+          "operation": "select",
+          "filters": [
+            {
+              "kind": "eq",
+              "column": "connection_id",
+              "value": "row-char"
+            },
+            {
+              "kind": "eq",
+              "column": "tenant_key",
+              "value": "u:00000000-0000-4000-8000-0000000000a1"
+            },
+            {
+              "kind": "eq",
+              "column": "status",
+              "value": "awaiting_confirmation"
             }
           ]
         },
@@ -611,6 +716,27 @@
           ]
         },
         {
+          "table": "rag_source_reconcile_runs",
+          "operation": "select",
+          "filters": [
+            {
+              "kind": "eq",
+              "column": "connection_id",
+              "value": "row-char"
+            },
+            {
+              "kind": "eq",
+              "column": "tenant_key",
+              "value": "u:00000000-0000-4000-8000-0000000000a1"
+            },
+            {
+              "kind": "eq",
+              "column": "status",
+              "value": "awaiting_confirmation"
+            }
+          ]
+        },
+        {
           "table": "documents",
           "operation": "select",
           "filters": [
@@ -762,6 +888,27 @@
           ]
         },
         {
+          "table": "rag_source_reconcile_runs",
+          "operation": "select",
+          "filters": [
+            {
+              "kind": "eq",
+              "column": "connection_id",
+              "value": "row-char"
+            },
+            {
+              "kind": "eq",
+              "column": "tenant_key",
+              "value": "u:00000000-0000-4000-8000-0000000000a1"
+            },
+            {
+              "kind": "eq",
+              "column": "status",
+              "value": "awaiting_confirmation"
+            }
+          ]
+        },
+        {
           "table": "documents",
           "operation": "select",
           "filters": [
@@ -888,6 +1035,27 @@
                 "completed",
                 "processing"
               ]
+            }
+          ]
+        },
+        {
+          "table": "rag_source_reconcile_runs",
+          "operation": "select",
+          "filters": [
+            {
+              "kind": "eq",
+              "column": "connection_id",
+              "value": "row-char"
+            },
+            {
+              "kind": "eq",
+              "column": "tenant_key",
+              "value": "u:00000000-0000-4000-8000-0000000000a1"
+            },
+            {
+              "kind": "eq",
+              "column": "status",
+              "value": "awaiting_confirmation"
             }
           ]
         },

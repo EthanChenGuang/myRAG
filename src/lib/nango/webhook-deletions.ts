@@ -6,6 +6,7 @@ import {
     applySourceDeletions,
     guardListingRemoval,
     loadSourceConnection,
+    mergeIntoOpenPausedRun,
     type SourceConnectionRow,
 } from './source-deletions';
 import { PROVIDER_CONFIG, type NangoWebhookPayload, type SupportedProvider } from './types';
@@ -225,6 +226,12 @@ export async function handleSyncWebhook(payload: NangoWebhookPayload, options: S
             admin,
         });
         if (guard.paused) return outcome('paused');
+    } else {
+        // D-06.3-09: while a paused run is open, incremental deletions join it (re-guarded) instead of being applied.
+        const total = await countSyncRecords(admin, connection);
+        if (total === null) return outcome('failed');
+        const merge = await mergeIntoOpenPausedRun({ connection, fileIds: entries.map((entry) => entry.fileId), totalRecords: total, admin });
+        if (merge.paused) return outcome('paused');
     }
 
     const result = outcome('applied');

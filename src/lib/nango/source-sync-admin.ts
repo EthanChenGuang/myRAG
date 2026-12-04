@@ -502,13 +502,6 @@ async function pausedRunView(
     return view;
 }
 
-function groupOf(states: readonly ReconcileState[]): number {
-    if (states.includes('paused')) return 0;
-    if (states.includes('overdue')) return 1;
-    if (states.includes('failed') || states.includes('incomplete')) return 2;
-    return 3;
-}
-
 function numberOf(value: unknown): number | null {
     const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN;
     return Number.isFinite(parsed) ? parsed : null;
@@ -520,8 +513,8 @@ function textOf(value: unknown): string | null {
 
 /**
  * D-10, D-39, D-41: the connections of the tenants the verified admin administers (resolved in SQL), with the reconcile state,
- * days without a completed reconcile, the deletion mode and the open paused run. Rows of the page are ordered paused, overdue,
- * failed or incomplete, then the rest, each group by provider name and owner label.
+ * days without a completed reconcile, the deletion mode and the open paused run. The page keeps the SQL order of
+ * rag_source_sync_admin_connections, newest connection first with the id as tiebreak, so the order holds across pages (D-06.3-16).
  */
 export async function listSourceSyncConnections(input: {
     actorUserId: string;
@@ -630,14 +623,6 @@ export async function listSourceSyncConnections(input: {
                 paused_runs: pausedRuns,
             };
         })
-    );
-
-    items.sort(
-        (a, b) =>
-            groupOf(a.states) - groupOf(b.states) ||
-            a.provider_name.localeCompare(b.provider_name) ||
-            a.owner.label.localeCompare(b.owner.label) ||
-            a.id.localeCompare(b.id)
     );
 
     return {
