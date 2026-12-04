@@ -7,7 +7,12 @@ import assert from 'node:assert/strict';
 import { BackfillDryRunReportSchema } from '@/lib/rag-eval/contracts.generated';
 import { loadRoutingConfig } from '@/lib/rag/ingest/routing/config';
 import { selectSample, stratumOf, type SampleCandidate } from '@/lib/rag/ingest/backfill/sample';
-import { buildReport, embeddingLowerBoundUsd, type ProjectionSnapshot, type SampleJob } from '@/lib/rag/ingest/backfill/report';
+import * as reportModule from '@/lib/rag/ingest/backfill/report';
+import { buildReport, embeddingLowerBoundUsd, formatReport, type ProjectionSnapshot, type SampleJob } from '@/lib/rag/ingest/backfill/report';
+
+/** Read through the namespace so the test runs (and fails on its assertions) before the helper exists. */
+const projectionKnown = (report: Parameters<typeof formatReport>[0]): boolean | undefined =>
+  (reportModule as { projectionKnown?: (r: typeof report) => boolean }).projectionKnown?.(report);
 
 const KIB = 1024;
 const MIB = 1024 * KIB;
@@ -226,6 +231,25 @@ describe('projection report (D-33 step 3)', () => {
     assert.equal(buildReport({ budgetUsd: 0, spentUsd: 0 }, [], { entries: [], duplicates: NO_DUPLICATES }, snapshot()).fits_budget, true, 'nothing to do fits');
   });
 
+  test('report: a known projection of (about) $0 fits any budget, a budget of 0 included; an unknown one is printed as unknown', () => {
+    const entries = pdfs(1);
+    const inventory = { entries, duplicates: NO_DUPLICATES };
+    const known = buildReport({ budgetUsd: 0.001, spentUsd: 0 }, [job(entries[0] as SampleCandidate, { pages: 2, tierPageCounts: { native: 2 }, l2Pages: 0, l3Pages: 0 })], inventory, snapshot());
+    assert.ok(known.projected_cost.total_usd <= 0.001);
+    assert.equal(known.fits_budget, true);
+    assert.equal(projectionKnown(known), true);
+    assert.match(formatReport(known).at(-1) as string, /fits: yes$/);
+    const nothing = buildReport({ budgetUsd: 0, spentUsd: 0 }, [], { entries: [], duplicates: NO_DUPLICATES }, snapshot());
+    assert.equal(nothing.projected_cost.total_usd, 0);
+    assert.equal(nothing.fits_budget, true, '$0 with a $0 budget fits');
+
+    const unknown = buildReport({ budgetUsd: 1, spentUsd: 0 }, [], inventory, snapshot());
+    assert.equal(unknown.projected_cost.total_usd, 0);
+    assert.equal(unknown.fits_budget, false);
+    assert.equal(projectionKnown(unknown), false);
+    assert.match(formatReport(unknown).at(-1) as string, /fits: no \(projection unknown: no usable sample job\)$/);
+  });
+
   test('report: premium pages are projected only when premium can run; fixed routing sends every page through the Phase 3 chain', () => {
     const entries = pdfs(1000);
     const sampleJobs = entries.slice(0, 10).map((entry) => job(entry));
@@ -319,9 +343,20 @@ describe('rag:backfill orchestration and exit codes', () => {
     return Buffer.from(`# ${label}\n\nThe ${label} note describes one shelf of the archive in a few plain sentences.\n`, 'utf8');
   }
 
+  /** When set, the stand-in worker fails every sample job the way a killed parser does (lease_expired), so no sample is usable. */
+  let failSamples = false;
+
   /** A worker stand-in: every queued job of a batch ends ready, dry runs with a native one-page preflight result. */
   function fakeWorker(): () => void {
     const timer = setInterval(() => {
+      if (failSamples) {
+        harness
+          .rows(
+            `UPDATE ingestion_jobs SET status = 'failed', error_class = 'lease_expired', retries = 4
+              WHERE batch_id IS NOT NULL AND kind = 'dry_run' AND status = 'queued' AND deleted_at IS NULL`,
+          )
+          .catch(() => undefined);
+      }
       harness
         .rows(
           `UPDATE ingestion_jobs
@@ -398,6 +433,33 @@ describe('rag:backfill orchestration and exit codes', () => {
     assert.deepEqual(await counts(result.batchId as string, 'ingest'), { skipped_duplicate: 2 }, 'only the inventory duplicates');
     const sample = await counts(result.batchId as string, 'dry_run');
     assert.ok((sample.ready ?? 0) >= 1, 'the sample ran');
+  });
+
+  test('a report-only run closes its batch: a batch whose budget is fixed at creation is never left pending', async () => {
+    const result = await runCli(['--tenant', tenant, '--source', `folder:${folder}`]);
+    assert.equal(result.code, 2, result.err.join('\n'));
+    const row = await batchRow(result.batchId as string);
+    assert.equal(row.status, 'cancelled', 'a report-only batch can never run (--resume keeps its budget), so it must not stay pending');
+    assert.ok(BackfillDryRunReportSchema.parse(row.dry_run_report).inventory.files > 0, 'the report stays on the closed batch');
+  });
+
+  test('no usable sample: refused as an unknown projection (not as $0 over budget), exit 1, the batch closed', async () => {
+    failSamples = true;
+    let result: Awaited<ReturnType<typeof runCli>>;
+    try {
+      result = await runCli(['--tenant', tenant, '--source', `folder:${folder}`, '--budget', '1']);
+    } finally {
+      failSamples = false;
+    }
+    assert.equal(result.code, 1, result.err.join('\n'));
+    assert.ok(result.err.some((line) => /projection is unknown/.test(line)), `names the cause: ${result.err.join(' | ')}`);
+    assert.ok(!result.err.some((line) => /exceeds the budget/.test(line)), `no over-budget claim: ${result.err.join(' | ')}`);
+    assert.ok(result.out.some((line) => /fits: no \(projection unknown/.test(line)), `the report says why: ${result.out.join(' | ')}`);
+    const row = await batchRow(result.batchId as string);
+    assert.equal(row.status, 'cancelled', 'resuming would reuse the failed sample and refuse again, so the batch is closed');
+    assert.deepEqual(await counts(result.batchId as string, 'ingest'), { skipped_duplicate: 2 }, 'nothing enqueued');
+    const resumed = await runCli(['--tenant', tenant, '--resume', result.batchId as string]);
+    assert.equal(resumed.code, 1, 'a closed batch is not resumed');
   });
 
   test('--dry-run with --budget: the same report and exit 2, nothing ingested', async () => {
