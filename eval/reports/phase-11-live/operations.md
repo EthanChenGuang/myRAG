@@ -370,3 +370,8 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T18:25 | git push | GitHub: ops/orchestrator-briefs eval-finance/anon_probes.py | plan 11-04 task 2: script takes the function argument body | ok |
 | 2026-12-04T18:25 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 task 2: anon key into the probe process (answer not saved) | 200 |
 | 2026-12-04T18:25 | POST/GET | finance project REST (anon key) x9 | plan 11-04 task 2: probe run (6 refused 401/42501; storage 200 empty x3) | 401 x6, 200 x3 |
+| 2026-12-04T18:26 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 task 2: service role key into the bucket-copy process (answer not saved) | 200 |
+| 2026-12-04T18:26 | POST (write) | finance project storage (service role) | plan 11-04 task 2: copy of PRIV/site and PRIV/preflight to eval-artifacts site/11-04/ | 200 |
+| 2026-12-04T18:26 | GET | Vercel REST: /v10/projects/rag-fin/env (no decrypt) | plan 11-04 task 3: names-only read before setting (owner keys present) | 200 |
+| 2026-12-04T18:26 | POST (write) | Vercel REST: /v10/projects/rag-fin/env upsert (13 plain names of plan 11-04, Production and Preview) | plan 11-04 task 3 step 2 | 201 |
+| 2026-12-04T18:26 | GET | Vercel REST: /v10/projects/rag-fin/env (no decrypt) | plan 11-04 task 3 step 4: names-only read, 21 names, saved | 200 |

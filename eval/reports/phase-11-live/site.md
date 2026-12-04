@@ -228,3 +228,13 @@ anon probes refused: 6 of 6
 No user was created.
 
 catalog verified
+
+## Task 3: variables, the pair, release (OS-04-1)
+
+Variables (2026-12-04T18:26Z): the 13 plain variables of plan 11-04 set by the session in one call (`POST /v10/projects/rag-fin/env?upsert=true`, Production and Preview, type plain): NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE, NEXT_PUBLIC_SITE_URL, RAG_SUPPORTED_LANGUAGES, RAG_PRIMARY_LANGUAGE (decision 3: en), RAG_PIPELINE, RAG_INGEST_PIPELINE, RAG_INGEST_ASYNC, RAG_PARSER_ALLOW_CLOUD, RAG_BEHAVIOR_MODE, RAG_SEMANTIC_CACHE, RAG_OPENAI_EMBEDDINGS_VIA, OPENAI_BASE_URL, OPENAI_EMBEDDING_MODEL. The owner's keys OPENROUTER_API_KEY and OPENAI_API_KEY (step O-6, reply `keys set`) are Sensitive on Production and Preview. Names-only read saved as `env-names.json`: 21 names, `env-names --stage 11-04` ok; no name of the list `absent` is set.
+
+deploy commit: 036062be6bbbf8c6f58f8753f9850c65e8b3e78c
+
+(the same commit as `schema commit`: the site runs the commit its schema came from.)
+
+vercel.json ignoreCommand at the deploy commit: script keyed on SITE_RELEASE_BRANCH
