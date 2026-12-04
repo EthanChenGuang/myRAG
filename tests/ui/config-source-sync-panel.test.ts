@@ -701,6 +701,19 @@ describe('Remove documents', () => {
     expect(env.calls.filter((c) => c.path.startsWith('admin/source-sync/connections?')).length).toBe(2);
   });
 
+  it('an unknown code on a failed Dismiss renders in a font-mono lang="en" span (D-06.3-18)', async () => {
+    const env = await mounted(listResponder(() => [rowB()], { '/dismiss': () => ({ ok: false, status: 418, body: { success: false, error: 'odd_code' } }) }));
+    byText(env.root.querySelector('[role="group"]')!, 'button', 'Dismiss run')!.click();
+    await flush();
+    const group = env.root.querySelector('[role="group"]')!;
+    const line = group.querySelectorAll('[role="alert"]').find((el) => el.textContent.includes('odd_code'))!;
+    expect(line).toBeTruthy();
+    const code = line.querySelectorAll('span').find((el) => el.textContent === 'odd_code')!;
+    expect(code.className).toContain('font-mono');
+    expect(code.getAttribute('lang')).toBe('en');
+    expect(code.getAttribute('translate')).toBe('no');
+  });
+
   it('Dismiss run shows its in-flight text and disables the sibling button', async () => {
     const gate = deferred<Row>();
     const env = await mounted(listResponder(() => [rowB()], { '/dismiss': () => gate.promise }));
