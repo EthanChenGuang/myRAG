@@ -11,3 +11,8 @@ price E-01 OpenRouter openai/gpt-4.1-mini input_tokens: 0.0000004
 price E-01 OpenRouter openai/gpt-4.1-mini output_tokens: 0.0000016
 
 ## Estimates
+
+### Step OS-05-1 (sample dry run and backfill into R)
+
+estimate OS-05-1 OpenAI openai/text-embedding-3-small token: 61311947 (1.15 x 53314736 bytes of 699 files; an upper bound in tokens, rule V-11)
+estimate total OS-05-1: $1.23
