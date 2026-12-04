@@ -464,6 +464,19 @@ def _ray_pass(ray: Any, options: RunnerOptions, bucket: Any, job_ids: list[str])
     return [{key: str(value) for key, value in row.items()} for row in mapped.take_all()]
 
 
+UV_RUN_HOOK_ENV = "RAY_ENABLE_UV_RUN_RUNTIME_ENV"
+
+
+def _disable_uv_run_hook(ray: Any) -> None:
+    """The CLI starts this driver with `uv run`. Ray then starts every worker of a local instance through its own `uv run`
+    wrapper, and at shutdown it stops the wrapper only: the worker under it outlives the runner (one MapWorker per actor
+    per pass). A local instance shares the driver's interpreter and packages, so its workers start without the wrapper."""
+    os.environ[UV_RUN_HOOK_ENV] = "0"
+    constants = getattr(getattr(ray, "_private", None), "ray_constants", None)
+    if constants is not None and hasattr(constants, UV_RUN_HOOK_ENV):
+        setattr(constants, UV_RUN_HOOK_ENV, False)
+
+
 def _init_ray(ray: Any) -> bool:
     """Connects to RAY_ADDRESS when set, otherwise starts a local instance; returns whether this process started Ray."""
     if ray.is_initialized():
@@ -473,6 +486,7 @@ def _init_ray(ray: Any) -> bool:
         ray.init(address=address, log_to_driver=True)
     else:
         os.environ.pop("RAY_ADDRESS", None)
+        _disable_uv_run_hook(ray)
         ray.init(include_dashboard=False, log_to_driver=True)
     return True
 
