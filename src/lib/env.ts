@@ -258,6 +258,7 @@ class EnvironmentConfig {
       RAG_CONFIG_GATE: process.env.RAG_CONFIG_GATE || 'off',
       RAG_CONFIG_GATE_LIVE: process.env.RAG_CONFIG_GATE_LIVE || 'false',
       RAG_REPRESENTATIVE_SAMPLE: process.env.RAG_REPRESENTATIVE_SAMPLE || 'false',
+      RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK: process.env.RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK || 'false',
       RAG_CONTEXT_TAGGING: process.env.RAG_CONTEXT_TAGGING || 'false',
       RAG_INJECTION_CHECK: process.env.RAG_INJECTION_CHECK || 'off',
       RAG_INJECTION_PROMPT_GUARD: process.env.RAG_INJECTION_PROMPT_GUARD || 'false',

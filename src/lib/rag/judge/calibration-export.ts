@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { env } from '@/lib/env';
 import { fetchServableChunks, hashForLog, isReviewItemId, linkedAnswer } from '@/lib/rag/feedback-loop/review-access';
 import { maskPII } from '@/lib/rag/trace/mask';
 import { parseTenantKey } from '@/lib/rag/tenant/embed';
@@ -11,6 +12,14 @@ import { parseTenantKey } from '@/lib/rag/tenant/embed';
  * (fetchServableChunks); a case whose answer is gone, or one of whose kept chunks is no longer servable (re-versioned, quarantined,
  * deleted or moved), is skipped and counted. Text goes through maskPII and only into the response; logs carry counts and hashes.
  */
+
+/**
+ * The calibration tool sends exported tenant text to the judge models, so a multi-tenant export needs the operator's acknowledgement
+ * (RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK=true, set only after the judges' data-retention terms are recorded). Only the literal true counts.
+ */
+export function judgeCalibrationMultiTenantAck(source: { RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK?: string } = env): boolean {
+  return source.RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK?.trim() === 'true';
+}
 
 type Client = SupabaseClient;
 type Row = Record<string, unknown>;

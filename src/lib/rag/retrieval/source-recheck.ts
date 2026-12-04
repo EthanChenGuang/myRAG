@@ -1,5 +1,6 @@
 import { RetrievalBackendError, rpcRows, type RpcClient } from '../backend/supabase-rpc';
 import { runStage, type StageSpec } from '../pipeline';
+import { accessRpcArgs, scopeAccessFilter } from '../tenant/access';
 import { assertTenantScope, scopeKey, type TenantScope } from '../tenant/scope';
 import type { TraceCollector } from '../trace/collector';
 
@@ -23,8 +24,8 @@ export const SOURCE_RECHECK_MAX_IDS = 500;
 const RPC_NAME = 'rag_source_recheck';
 
 /**
- * The ids among chunkIds whose chunk and document are in the scope's tenant, current and ready (D-19). The tenant key is the scope's
- * and nothing else; no ids, no call.
+ * The ids among chunkIds whose chunk and document are in the scope's tenant, current and ready (D-19), and, while access groups are
+ * on, visible to the scope's access set (1023). The tenant key is the scope's and nothing else; no ids, no call.
  */
 export async function sourceRecheck(scope: TenantScope, chunkIds: readonly string[], options: SourceRecheckOptions): Promise<SourceRecheckResult> {
   assertTenantScope(scope);
@@ -33,10 +34,11 @@ export async function sourceRecheck(scope: TenantScope, chunkIds: readonly strin
   if (unique.length === 0) return { kept, checked: 0, dropped: 0 };
   const { client, signal } = options;
   const tenantKey = scopeKey(scope).toLowerCase();
+  const access = accessRpcArgs(scopeAccessFilter(scope));
   for (let start = 0; start < unique.length; start += SOURCE_RECHECK_MAX_IDS) {
     signal.throwIfAborted();
     const response = await client
-      .rpc(RPC_NAME, { p_tenant_key: tenantKey, p_chunk_ids: unique.slice(start, start + SOURCE_RECHECK_MAX_IDS) })
+      .rpc(RPC_NAME, { p_tenant_key: tenantKey, p_chunk_ids: unique.slice(start, start + SOURCE_RECHECK_MAX_IDS), ...access })
       .abortSignal(signal);
     signal.throwIfAborted();
     if (response.error) throw new RetrievalBackendError(RPC_NAME, response.error.code ?? null);

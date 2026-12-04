@@ -126,7 +126,7 @@ describe('the language_drop rule of the OBS-03 daily job', () => {
       return new Response(null, { status: 204 });
     }) as unknown as typeof fetch;
     const [report] = await deliverAlerts([alert!], {
-      settings: { monitor: true, webhookUrl: 'https://alerts.example.invalid/hook', webhookSecret: null, configGate: 'off', configGateLive: false, representativeSample: false },
+      settings: { monitor: true, webhookUrl: 'https://alerts.example.invalid/hook', webhookSecret: 'x'.repeat(32), configGate: 'off', configGateLive: false, representativeSample: false },
       fetch: fakeFetch,
       lookupHost: async () => [{ address: '93.184.216.34', family: 4 }],
       langfuse: { enabled: false } as never,

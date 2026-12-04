@@ -4,6 +4,7 @@ import { createPgvectorBackend } from '@/lib/rag/backend/pgvector';
 import { loadRagConfig, resetRagConfigForTests } from '@/lib/rag/config';
 import { resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
 import { identifierSuggestions, resolveQueryIdentifiers } from '@/lib/rag/retrieval/identifiers';
+import { sourceRecheck } from '@/lib/rag/retrieval/source-recheck';
 import { tableLookup } from '@/lib/rag/retrieval/table-lookup';
 import { AccessScopeMissingError, mintAccessScope } from '@/lib/rag/tenant/access';
 import { mintScope, withAccess, type TenantScope } from '@/lib/rag/tenant/scope';
@@ -48,6 +49,7 @@ const LEGS: Record<string, Leg> = {
   rag_table_lookup: (scope, client) => tableLookup(scope, ['cellalpha', 'cellbeta'], { min_cells: 2, limit: 5 }, { client, signal: signal() }),
   rag_identifier_resolve: (scope, client) => resolveQueryIdentifiers(scope, 'Where is QX-41071?', [], { client, signal: signal() }),
   rag_identifier_candidates: (scope, client) => identifierSuggestions(scope, ['qx41071'], { client, signal: signal() }),
+  rag_source_recheck: (scope, client) => sourceRecheck(scope, ['00000000-0000-4000-8000-0000000000c1'], { client, signal: signal() }),
 };
 
 afterEach(() => {
@@ -80,7 +82,7 @@ describe('access arguments on the Phase 3.2 and 4.2 legs (04.3-11)', () => {
   it('an unresolved scope fails closed while RAG_DOC_ACCESS_GROUPS is on (no call is made)', async () => {
     setRagDepsForTests({ ragEnv: () => ({ RAG_DOC_ACCESS_GROUPS: 'on' }) } as never);
     resetRagConfigForTests();
-    for (const fn of ['rag_table_lookup', 'rag_identifier_resolve']) {
+    for (const fn of ['rag_table_lookup', 'rag_identifier_resolve', 'rag_source_recheck']) {
       const { client, calls } = recorder();
       await expect(LEGS[fn]!(offScope(), client)).rejects.toBeInstanceOf(AccessScopeMissingError);
       expect(calls).toHaveLength(0);

@@ -242,7 +242,7 @@ export { refusalCalibrationStatus, currentRefusalCalibrationStatus, currentRefus
 export type { RefusalCalibrationStatus } from './refusal/status';
 export { judgeCalibrationStatus, currentJudgeCalibrationStatus } from './judge/calibration-status';
 export type { JudgeCalibrationStatus, JudgeCalibrationWarning, JudgeCalibrationCellView } from './judge/calibration-status';
-export { exportCalibrationCases } from './judge/calibration-export';
+export { exportCalibrationCases, judgeCalibrationMultiTenantAck } from './judge/calibration-export';
 export type { CalibrationCase, CalibrationExport, CalibrationExportResult } from './judge/calibration-export';
 export { AnswerCheckRequestSchema, readAnswerCheck, saveAnswerCheck } from './judge/answer-check';
 export type { AnswerCheck, AnswerCheckFailure, AnswerCheckResult, AnswerCheckVerdicts } from './judge/answer-check';

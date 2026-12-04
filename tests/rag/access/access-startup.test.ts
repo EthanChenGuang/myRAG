@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 import type { RpcClient, RpcResponse } from '@/lib/rag/backend/supabase-rpc';
 import { resetRagConfigForTests } from '@/lib/rag/config';
+import { resetBackendFactoryForTests, setExternalBackendForTests } from '@/lib/rag/backend/factory';
+import { resetRetrievalBackendForTests } from '@/lib/rag/backend/registry';
+import type { RetrievalBackend } from '@/lib/rag/backend/types';
 import { resetRagDepsForTests } from '@/lib/rag/deps';
 import { resolveAccessScope, scopeAccessFilter } from '@/lib/rag/tenant/access';
 import {
@@ -252,6 +255,33 @@ describe('verifyAccessGroupsStartup', () => {
     const verdict = await verifyAccessGroupsStartup(deps({ flag: false }, { backendCapabilities: () => ({ versionScope: true }) }));
     expect(verdict.status).toBe('not_ready');
     expect(verdict.reasons).toContain('backend_without_access_filter');
+  });
+
+  test('switch on: the effective external backend is checked, not the registry default (pgvector)', async () => {
+    const external = (capabilities: RetrievalBackend['capabilities']) =>
+      ({ id: 'weaviate', capabilities, search: async () => ({ legs: [] }), health: async () => ({ ok: true }), isReady: async () => true }) as unknown as RetrievalBackend;
+    const env = (backend: string, voice = 'pgvector') => () => ({
+      RAG_DOC_ACCESS_GROUPS: 'on',
+      RAG_PIPELINE: 'v2',
+      RAG_RETRIEVAL_BACKEND: backend,
+      RAG_RETRIEVAL_BACKEND_VOICE: voice,
+    });
+    const run = async (ragEnv: () => Record<string, string>) => {
+      resetAccessStartupForTests();
+      const { backendCapabilities: _omit, ...rest } = deps({ flag: false }, { ragEnv });
+      return verifyAccessGroupsStartup(rest);
+    };
+    try {
+      setExternalBackendForTests('weaviate', external({ versionScope: true }));
+      expect((await run(env('weaviate'))).reasons).toContain('backend_without_access_filter');
+      expect((await run(env('pgvector', 'weaviate'))).reasons).toContain('backend_without_access_filter');
+      expect((await run(env('pgvector'))).reasons).not.toContain('backend_without_access_filter');
+      setExternalBackendForTests('weaviate', external({ accessFilter: true }));
+      expect((await run(env('weaviate'))).reasons).not.toContain('backend_without_access_filter');
+    } finally {
+      resetBackendFactoryForTests();
+      resetRetrievalBackendForTests();
+    }
   });
 
   test('switch on without an admin client is not ready', async () => {

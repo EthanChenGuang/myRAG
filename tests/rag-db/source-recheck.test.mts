@@ -62,6 +62,10 @@ async function insertDoc(db: PGlite, mode: DeploymentMode, tenant: Tenant, opts:
   return id;
 }
 
+const ACCESS_SQL = 'SELECT chunk_id::text AS id FROM rag_source_recheck($1, $2::uuid[], $3::text[], $4) ORDER BY 1';
+const GROUP_X = `g:${'7'.repeat(8)}-7777-4777-8777-${'7'.repeat(12)}`;
+const GROUP_Y = `g:${'8'.repeat(8)}-8888-4888-8888-${'8'.repeat(12)}`;
+
 async function insertChunk(
   db: PGlite,
   docId: string,
@@ -181,13 +185,46 @@ for (const mode of MODES) {
       }
     });
 
+    test('access keys: only ids whose chunk and document labels overlap the keys are returned; p_access_all returns every current one', async () => {
+      const docX = await insertDoc(db, mode, a);
+      const restricted = await insertChunk(db, docX, a);
+      await db.query('UPDATE documents SET access_groups = $2::text[] WHERE id = $1', [docX, [GROUP_X]]);
+      await db.query('UPDATE document_chunks SET access_groups = $2::text[] WHERE document_id = $1', [docX, [GROUP_X]]);
+      const asKeys = async (keys: string[] | null, all: boolean) =>
+        (await db.query<{ id: string }>(ACCESS_SQL, [a.key, [ids.ready, restricted], keys, all])).rows.map((row) => row.id);
+      assert.deepEqual(await asKeys(['all', GROUP_Y], false), [ids.ready]);
+      assert.deepEqual(await asKeys(['all', GROUP_X], false), [ids.ready, restricted].sort());
+      assert.deepEqual(await asKeys([GROUP_X], false), [restricted]);
+      assert.deepEqual(await asKeys(['all'], true), [ids.ready, restricted].sort());
+      assert.deepEqual(await asKeys(null, false), [ids.ready, restricted].sort(), 'no keys while enforcement is off: the 0723 result');
+      await db.query("UPDATE document_chunks SET access_groups = '{all}' WHERE document_id = $1", [docX]);
+      assert.deepEqual(await asKeys(['all'], false), [ids.ready], 'the document label alone still restricts');
+    });
+
+    test('no keys while enforcement is on raises access_scope_required; an empty or NULL-holding key array raises access_keys_empty', async () => {
+      await db.query('UPDATE public.rag_access_group_settings SET enforced = true WHERE id');
+      try {
+        const error = await errorOf(db, RECHECK_SQL, [a.key, [ids.ready]]);
+        assert.equal(error?.code, '42501');
+        assert.match(String(error?.message), /access_scope_required/);
+        assert.deepEqual((await db.query<{ id: string }>(ACCESS_SQL, [a.key, [ids.ready], ['all'], false])).rows.map((row) => row.id), [ids.ready]);
+      } finally {
+        await db.query('UPDATE public.rag_access_group_settings SET enforced = false WHERE id');
+      }
+      for (const keys of [[], [null]]) {
+        const error = await errorOf(db, ACCESS_SQL, [a.key, [ids.ready], keys, false]);
+        assert.equal(error?.code, '22023', JSON.stringify(keys));
+        assert.match(String(error?.message), /access_keys_empty/);
+      }
+    });
+
     test('SECURITY DEFINER, empty search_path, no PUBLIC execute, one overload, the tenant guard first', async () => {
       const rows = (
         await db.query<Record<string, unknown>>(
           `SELECT p.prosecdef AS definer, p.prosrc AS src,
                   COALESCE((SELECT c FROM unnest(p.proconfig) c WHERE c LIKE 'search_path=%'), '') AS search_path,
                   COALESCE((SELECT bool_or(g.grantee = 0) FROM aclexplode(p.proacl) g WHERE g.privilege_type = 'EXECUTE'), true) AS public_exec
-             FROM pg_proc p WHERE p.oid = to_regprocedure('public.rag_source_recheck(text,uuid[])')`,
+             FROM pg_proc p WHERE p.oid = to_regprocedure('public.rag_source_recheck(text,uuid[],text[],boolean)')`,
         )
       ).rows;
       assert.equal(rows.length, 1);
@@ -379,7 +416,7 @@ describe('source_recheck stage on the v2 eval path (D-19, D-38, D-46)', () => {
   });
 
   test('degraded: with rag_source_recheck missing the stage is skipped, the candidates continue unchecked and the request succeeds', async () => {
-    await prepared.fixtureDb.exec('DROP FUNCTION public.rag_source_recheck(text, uuid[])');
+    await prepared.fixtureDb.exec('DROP FUNCTION public.rag_source_recheck(text, uuid[], text[], boolean)');
     await withSwitch('true', async () => {
       const { status, json } = await postEval('recheck-degraded');
       assert.equal(status, 200);
