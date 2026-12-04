@@ -1919,3 +1919,27 @@ def test_committed_phase521_spec_covers_d62():
     kinds = {c if isinstance(c, str) else c.kind for c in on.checks}
     assert {"gate", "category_noise", "retrieval_unchanged", "refusals_unchanged", "characterization", "latency_budget"} <= kinds
     assert "tests/rag/calc/strict-refusal-switches-on.test.ts" in spec.commands["characterization"]
+
+
+def test_switch_run_result_reports_uncited_sentence_rate_only_when_measured(tmp_path: Path):
+    """05.2 verification gap 5: the committed comparison reports uncited_sentence_rate (report-only, never gated)."""
+    from rag_sidecar.contracts.report import AnswerRuleMetric, AnswerRulesReport, MetricValue
+
+    spec = _switch_world(tmp_path)
+    outputs = _passing_outputs(spec)
+    measured = spec.runs[-1].name
+    rules = AnswerRulesReport(uncited_sentence_rate=AnswerRuleMetric(overall=MetricValue(value=0.25, n=8)))
+    base = outputs[measured]
+    outputs[measured] = RunOutput(report=base.report.model_copy(update={"answer_rules": rules}), traces=base.traces, golden=base.golden)
+    commands, _ = _env_commands()
+    out = tmp_path / "out"
+    result = run_switch_comparison(spec, out, runner=_switch_runner(outputs, {}), commands=commands)
+    by_name = {run.name: run for run in result.runs}
+    assert by_name[measured].uncited_sentence_rate == 0.25
+    stored = json.loads((out / "comparison.json").read_text(encoding="utf-8"))
+    for run in stored["runs"]:
+        if run["name"] == measured:
+            assert run["uncited_sentence_rate"] == 0.25
+        else:
+            assert "uncited_sentence_rate" not in run
+    assert "uncited sentence rate 0.2500" in (out / "comparison.md").read_text(encoding="utf-8")

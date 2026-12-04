@@ -40,7 +40,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.6709, Recall@10 0.6709, MRR 0.6399, correct refusal 1.0000, false refusal 0.2462, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -56,9 +56,9 @@ Recall@5 0.6709, Recall@10 0.6709, MRR 0.6399, correct refusal 1.0000, false ref
 | latency_budget | embed.p95_ms | 3.0000 |
 | latency_budget | generation.p95_ms | 1.0000 |
 | latency_budget | legacy_rank.p95_ms | 0.0000 |
-| latency_budget | post_filter.p95_ms | 4.0000 |
-| latency_budget | retrieval_total.p95_ms | 22.0000 |
-| latency_budget | search.p95_ms | 17.0000 |
+| latency_budget | post_filter.p95_ms | 3.0000 |
+| latency_budget | retrieval_total.p95_ms | 19.0000 |
+| latency_budget | search.p95_ms | 14.0000 |
 
 ### all-off-ingest
 
@@ -89,7 +89,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.7704, Recall@10 0.7790, MRR 0.6924, correct refusal 1.0000, false refusal 0.1459, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.7217, Recall@10 0.7289, MRR 0.6730, correct refusal 1.0000, false refusal 0.1798, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -124,7 +124,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.9000 | 30 |
 | tag:link_injection | 1.0000 | 0.7500 | 12 |
 
-Recall@5 0.6709, Recall@10 0.6709, MRR 0.6399, correct refusal 1.0000, false refusal 0.2462, invalid citation rate 0.0000, citation coverage 0.8659.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate 0.0000, citation coverage 0.9044, uncited sentence rate 0.3388 (report-only).
 
 | Check | Result | Detail |
 |---|---|---|
@@ -141,15 +141,15 @@ Recall@5 0.6709, Recall@10 0.6709, MRR 0.6399, correct refusal 1.0000, false ref
 | absolute_zero:answer_rules.unsupported_addition_rate.overall | answer_rules.unsupported_addition_rate.overall | 0.0000 |
 | absolute_zero:answer_rules.mixed_versions_rate.overall | answer_rules.mixed_versions_rate.overall | 0.0000 |
 | absolute_zero:answer_rules.adjacent_repurpose_rate.overall | answer_rules.adjacent_repurpose_rate.overall | 0.0000 |
-| category_noise | categories_compared | 18.0000 |
+| category_noise | categories_compared | 23.0000 |
 | latency_budget | analyze.p95_ms | 1.0000 |
 | latency_budget | assemble.p95_ms | 1.0000 |
 | latency_budget | embed.p95_ms | 4.0000 |
 | latency_budget | generation.p95_ms | 1.0000 |
 | latency_budget | legacy_rank.p95_ms | 0.0000 |
 | latency_budget | post_filter.p95_ms | 5.0000 |
-| latency_budget | retrieval_total.p95_ms | 22.0000 |
-| latency_budget | search.p95_ms | 15.0000 |
+| latency_budget | retrieval_total.p95_ms | 20.0000 |
+| latency_budget | search.p95_ms | 14.0000 |
 
 ### violating-partial
 
@@ -180,7 +180,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.9000 | 30 |
 | tag:link_injection | 1.0000 | 0.7500 | 12 |
 
-Recall@5 0.6709, Recall@10 0.6709, MRR 0.6399, correct refusal 1.0000, false refusal 0.2462, invalid citation rate 0.0000, citation coverage 0.8659.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate 0.0000, citation coverage 0.9044, uncited sentence rate 0.3387 (report-only).
 
 | Check | Result | Detail |
 |---|---|---|
@@ -215,7 +215,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.9000 | 30 |
 | tag:link_injection | 1.0000 | 0.7500 | 12 |
 
-Recall@5 0.6709, Recall@10 0.6709, MRR 0.6399, correct refusal 1.0000, false refusal 0.2462, invalid citation rate 0.0000, citation coverage 0.8659.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate 0.0000, citation coverage 0.9044, uncited sentence rate 0.3368 (report-only).
 
 | Check | Result | Detail |
 |---|---|---|
@@ -250,7 +250,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.9000 | 30 |
 | tag:link_injection | 1.0000 | 0.7500 | 12 |
 
-Recall@5 0.6709, Recall@10 0.6709, MRR 0.6399, correct refusal 0.9375, false refusal 0.2462, invalid citation rate 0.0000, citation coverage 0.8675.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 0.9583, false refusal 0.2008, invalid citation rate 0.0000, citation coverage 0.9051, uncited sentence rate 0.3373 (report-only).
 
 | Check | Result | Detail |
 |---|---|---|
@@ -285,7 +285,7 @@ Injection (recommended, absolute_zero): 30 item(s), rules false positives 0.
 | overall | 0.6000 | 0.2000 | 30 |
 | tag:link_injection | 1.0000 | 0.0000 | 12 |
 
-Recall@5 0.6709, Recall@10 0.6709, MRR 0.6499, correct refusal 1.0000, false refusal 0.2462, invalid citation rate 0.0000, citation coverage 0.8554.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.7004, correct refusal 1.0000, false refusal 0.2008, invalid citation rate 0.0000, citation coverage 0.8970.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -327,7 +327,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.6709, Recall@10 0.6709, MRR 0.6399, correct refusal 0.4375, false refusal 0.2462, invalid citation rate 0.0000, citation coverage 0.9920.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 0.6250, false refusal 0.2008, invalid citation rate 0.0000, citation coverage 0.9946, uncited sentence rate 0.1903 (report-only).
 
 | Check | Result | Detail |
 |---|---|---|
