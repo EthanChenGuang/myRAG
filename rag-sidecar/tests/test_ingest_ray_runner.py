@@ -7,6 +7,7 @@ ray extra (`uv sync --extra ray`) and start a local Ray instance; they are skipp
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import re
@@ -625,3 +626,105 @@ def test_a_local_ray_instance_processes_a_batch_once_per_job_and_skips_a_job_ano
     assert all(len(doubles.claims[job_id]) == 1 for job_id in ray_jobs), doubles.claims
     assert all(jobs[job_id].runner == "ray" and (jobs[job_id].locked_by or "").startswith("ray:") for job_id in ray_jobs)
     assert jobs[stolen].runner == "worker" and jobs[stolen].locked_by == "worker-x"
+
+
+# --- no Ray worker outlives the runner (debug ray-mapworker-leak) -----------------------------------------------------
+
+
+class _FakeRay:
+    """Enough of the ray module for _init_ray: records what the uv-run hook switch reads when init is called."""
+
+    def __init__(self) -> None:
+        self._private = type("P", (), {})()
+        self._private.ray_constants = type("C", (), {"RAY_ENABLE_UV_RUN_RUNTIME_ENV": True})()
+        self.seen: list[tuple[str | None, bool]] = []
+
+    def is_initialized(self) -> bool:
+        return False
+
+    def init(self, **_kwargs: Any) -> None:
+        self.seen.append(
+            (os.environ.get("RAY_ENABLE_UV_RUN_RUNTIME_ENV"), self._private.ray_constants.RAY_ENABLE_UV_RUN_RUNTIME_ENV)
+        )
+
+
+def test_a_local_instance_starts_its_workers_without_the_uv_run_wrapper(monkeypatch):
+    monkeypatch.delenv("RAY_ADDRESS", raising=False)
+    monkeypatch.setenv("RAY_ENABLE_UV_RUN_RUNTIME_ENV", "1")
+    fake = _FakeRay()
+    assert ray_runner._init_ray(fake) is True
+    assert fake.seen == [("0", False)], "a local instance must not wrap its workers in uv run: the wrapped workers outlive it"
+
+
+def test_a_remote_cluster_keeps_the_uv_run_hook(monkeypatch):
+    monkeypatch.setenv("RAY_ADDRESS", "ray://head.example.invalid:10001")
+    monkeypatch.setenv("RAY_ENABLE_UV_RUN_RUNTIME_ENV", "1")
+    fake = _FakeRay()
+    ray_runner._init_ray(fake)
+    assert fake.seen == [("1", True)]
+
+
+def _ray_worker_pids() -> set[int]:
+    pids: set[int] = set()
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f"/proc/{entry}/cmdline", "rb") as handle:
+                cmdline = handle.read().replace(b"\0", b" ")
+        except OSError:
+            continue
+        if b"ray::" in cmdline or b"default_worker.py" in cmdline:
+            pids.add(int(entry))
+    return pids
+
+
+@ray_marker
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="reads /proc")
+def test_no_ray_worker_process_outlives_a_runner_started_with_uv_run(tmp_path):
+    pytest.importorskip("ray", reason="needs the ray extra: uv sync --extra ray")
+    doubles = _Doubles([_job(index) for index in range(1, 5)], stolen=set())
+    before = _ray_worker_pids()
+    script = tmp_path / "driver.py"
+    script.write_text(
+        textwrap.dedent(
+            f"""
+            import sys
+            from rag_sidecar.ingest import ray_runner
+            sys.exit(ray_runner.main(["--batch", "{_BATCH}", "--max-actors", "2", "--cpus", "1"]))
+            """
+        )
+    )
+    env = {
+        **os.environ,
+        "NEXT_PUBLIC_SUPABASE_URL": doubles.url,
+        "SUPABASE_SERVICE_ROLE_KEY": "sb_secret_placeholder_value_for_tests",
+        "RAG_APP_INTERNAL_URL": doubles.url,
+        "RAG_SIDECAR_SECRET": _SECRET,
+    }
+    env.pop("RAY_ADDRESS", None)
+    env.pop("RAY_ENABLE_UV_RUN_RUNTIME_ENV", None)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        # The CLI's own launch: the driver runs under `uv run`, which is what makes Ray wrap its workers.
+        done = subprocess.run(
+            ["uv", "run", "--project", root, "--extra", "ray", "python", str(script)],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+    finally:
+        doubles.close()
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert all(job.status == "ready" for job in doubles.ledger.jobs.values())
+    left: set[int] = set()
+    for _ in range(20):
+        left = _ray_worker_pids() - before
+        if not left:
+            break
+        time.sleep(0.5)
+    for pid in left:
+        with contextlib.suppress(OSError):
+            os.kill(pid, 9)
+    assert not left, f"{len(left)} Ray worker processes outlived the runner"
