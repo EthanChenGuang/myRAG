@@ -1486,3 +1486,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 01:20Z quick ts-tsx timeout DONE PR #187 (2c69adf0): ts-tsx 15->30 min via TS_TIMEOUT_MAX_BY_JOB; 3 shards kept. Merge #187 first when green (unblocks other PRs). Watch: ts-vitest 1.26x, ts-db 1.40x, ts-checks 1.41x headroom. Archived 4NNhq.
 - 01:33Z quick 261204-sgb DONE exec/quick-batch-security-gaps 494f209b: 6/6 security gaps fixed with RED tests; migration 1023 (+ guarded 0410 entry); new env RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK=false. Owner desk later: apply 1023, re-run 0410. Behaviour change: monitor webhook without 32+ char secret stops sending. Archived 2RhaU.
 - 01:34Z SPAWN code-review sgb + 0993 session_01Jf64a3wUjirKvYpMrqvZWE review/security-gaps.
+- 01:35Z 10-02 DONE exec/10-02 899d92e0 (677 groups, 15.66M tokens, split 58/22/20 by groups, G5-7/G5-8 PASS; 5 deviations incl. Tier A swaps) -> train 60. Scripts on ops eval-legal/ c213f029. Archived 5UPso.
+- 01:36Z SPAWN 10-03 exp1 (cap $1.00, egress rule G5-10, waits on decisions 8/12 if open) session from exec/10-02.
