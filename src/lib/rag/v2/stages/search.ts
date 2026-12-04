@@ -414,7 +414,7 @@ function lexicalScoringCode(outcomes: readonly LexicalScoringOutcome[]): string 
   return undefined;
 }
 
-/** D-49: one DF code per request, the worst of the BM25-served calls; none when no call asked for cluster or BM25 served none. */
+/** D-49: one DF code per request, the worst of its calls; cluster_unavailable also when the raw call that followed failed (G5). */
 function lexicalDfCode(outcomes: readonly LexicalDfOutcome[]): string | undefined {
   if (outcomes.includes('cluster_unavailable')) return LEXICAL_DF_CLUSTER_UNAVAILABLE;
   if (outcomes.includes('cluster')) return LEXICAL_DF_CLUSTER;

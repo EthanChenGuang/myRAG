@@ -352,7 +352,7 @@ function withScoring(legs: BackendLegs, outcome: LexicalScoringOutcome, df?: Lex
   return { ...legs, meta: { denseMode: legs.meta?.denseMode ?? null, ...legs.meta, lexicalScoring: outcome, ...(df ? { lexicalDfMode: df } : {}) } };
 }
 
-type Bm25Outcome = { rows: HybridRow[]; df?: LexicalDfOutcome } | { fallback: 'stats_unavailable' | 'bm25_failed' };
+type Bm25Outcome = { rows: HybridRow[]; df?: LexicalDfOutcome } | { fallback: 'stats_unavailable' | 'bm25_failed'; df?: LexicalDfOutcome };
 type Bm25CallOutcome = { rows: HybridRow[] } | { fallback: 'stats_unavailable' | 'bm25_failed' | 'cluster_not_ready' };
 
 /** D-34: a log line names a tenant by the first 12 hex characters of its sha256 only. */
@@ -395,7 +395,9 @@ async function bm25Served(
 ): Promise<Bm25Outcome> {
   const settle = (outcome: Bm25CallOutcome, df?: LexicalDfOutcome): Bm25Outcome => {
     if ('rows' in outcome) return df ? { rows: outcome.rows, df } : { rows: outcome.rows };
-    return { fallback: outcome.fallback === 'cluster_not_ready' ? 'bm25_failed' : outcome.fallback };
+    const fallback = outcome.fallback === 'cluster_not_ready' ? 'bm25_failed' : outcome.fallback;
+    // G5: a raw call made because cluster statistics were unavailable keeps that DF outcome when it fails too.
+    return df === 'cluster_unavailable' ? { fallback, df } : { fallback };
   };
   if (!wantCluster) return settle(await bm25Rows(client, rawArgs, req, tenantKey));
   if (!clusterReady) return settle(await bm25Rows(client, rawArgs, req, tenantKey), 'cluster_unavailable');
@@ -439,7 +441,7 @@ async function searchWithBm25(
     return withScoring({ ...dense, lexical: splitLegs(bm25.rows).lexical }, 'bm25', bm25.df);
   }
   const lexical = splitLegs(await hybridRows(client, { ...args, p_dense_limit: 0 }, req)).lexical;
-  return withScoring({ ...dense, lexical }, bm25.fallback);
+  return withScoring({ ...dense, lexical }, bm25.fallback, bm25.df);
 }
 
 export function createPgvectorBackend(deps: PgvectorBackendDeps): RetrievalBackend {

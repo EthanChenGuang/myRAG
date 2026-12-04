@@ -516,7 +516,7 @@ describe('pgvector backend with lexicalScoring dfMode cluster (04.4-17, D-49)', 
     expect(calls.filter((call) => call.fn === 'rag_bm25_search_chunks').at(-1)?.args).toEqual(RAW_BM25_ARGS);
   });
 
-  it('the raw retry failing too goes to the ts_rank_cd leg with bm25_failed and no DF code; never more than two BM25 calls', async () => {
+  it('the raw retry failing too goes to the ts_rank_cd leg with bm25_failed and keeps the DF code cluster_unavailable (G5); never more than two BM25 calls', async () => {
     const { client, calls } = fakeClient({
       rag_lexstats_status: CLUSTER_READY,
       hybrid_search_chunks: (args) => ({ data: args.p_dense_limit === 0 ? [row('lexical', 1, 'c7')] : [row('dense', 1, 'c1')], error: null }),
@@ -530,7 +530,19 @@ describe('pgvector backend with lexicalScoring dfMode cluster (04.4-17, D-49)', 
     expect(calls.filter((call) => call.fn === 'rag_bm25_search_chunks')).toHaveLength(2);
     expect(legs.dense.map((hit) => hit.chunkId)).toEqual(['c1']);
     expect(legs.lexical.map((hit) => hit.chunkId)).toEqual(['c7']);
-    expect(legs.meta).toEqual({ denseMode: 'ann', lexicalScoring: 'bm25_failed' });
+    expect(legs.meta).toEqual({ denseMode: 'ann', lexicalScoring: 'bm25_failed', lexicalDfMode: 'cluster_unavailable' });
+  });
+
+  it('cluster statistics not ready and the raw BM25 call failing: ts_rank_cd leg, bm25_failed and the DF code cluster_unavailable', async () => {
+    const { client } = fakeClient({
+      rag_lexstats_status: CLUSTER_BUILDING,
+      hybrid_search_chunks: (args) => ({ data: args.p_dense_limit === 0 ? [row('lexical', 1, 'c7')] : [row('dense', 1, 'c1')], error: null }),
+      rag_bm25_search_chunks: () => ({ data: null, error: { message: 'boom', code: 'XX000' } }),
+    });
+    const backend = createPgvectorBackend({ adminClient: () => client, getConfig: () => config() });
+    const legs = await backend.search(baseRequest({ lexicalScoring: CLUSTER }));
+    expect(legs.lexical.map((hit) => hit.chunkId)).toEqual(['c7']);
+    expect(legs.meta).toEqual({ denseMode: 'ann', lexicalScoring: 'bm25_failed', lexicalDfMode: 'cluster_unavailable' });
   });
 
   it.each([
