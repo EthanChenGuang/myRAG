@@ -1657,3 +1657,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 15:01Z OWNER RULE: any LLM step that can run on Anthropic must use direct Anthropic key MYRAG_EVAL_ANTHROPIC_KEY (owner $200 credit), not OpenRouter. Relayed to 519nZ, 58Rah; include in all new briefs.
 - 15:04Z OWNER PRIORITY RULE recorded at top of handoff/standing-rules.md: Anthropic API key = env MYRAG_EVAL_ANTHROPIC_KEY (network environment), always.
 - 15:06Z PENDING: when 519nZ reports revised head, spawn 11-01 (owner says `create finance projects` there) + 11-08; send owner the 11-01 link.
+- 15:07Z OWNER said 「部署 train 68+69」 (this session): consent to deploy main after train 69 merges to all three sites (myrag, rag-med, rag-leg) via release branches.
