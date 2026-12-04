@@ -1669,3 +1669,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 15:33Z OWNER: 「把医疗站切块比较排成下一步」 -> spawned planner session_01Jf64a38N4Uzr82xMbnw2sr (fable, /gsd-plan-phase, branch plan/medical-chunking).
 - 15:36Z DEPLOYED train 68+69 (036062be) to all three: myrag dpl_ESY1iRj6, rag-med dpl_8KbqSkVS, rag-leg dpl_B4QZK257, all READY. /auth 200 x3; identifier-patterns/test 401 (was 405) x3 -> vercelignore fix live. Resumed 10-10 (3gwt9); told 2v58y to proceed with RAG_CITATIONS prod + redeploy from dpl_8KbqSkVS.
 - 15:40Z OWNER: medical sequence into plan: 1 lexical (current compare) -> 2 reranker + refusal recalibration (VOYAGE_API_KEY or Cohere) -> 3 parent-child -> 4 combined validation + ship check. Scope added to planner 38N4.
+- 15:47Z PLANNER Phase 11 rev2 DONE plan/phase-11-finance 2fcbc29e, plan check PASS (iter 3). Anthropic-first applied (OS-03-1 haiku ≤$0.85; OS-06-1 sonnet+opus batches ≤$29.25). Registered exceptions: OS-04-2 smoke, OS-05-2 ≤$0.12 via OpenRouter (eval route). Reviewer name still open (11-06 waits).
+- 15:48Z 11-01 executor session_01Jf64a2yQnx6WCL8GTHNn61 sent head 2fcbc29e; waits for owner `create finance projects` in that session.
+- 15:48Z SPAWN 11-08 executor session_01Jf64a3hU87HwCQe5deCXwA (opus) exec/11-08 base 2fcbc29e, autonomous licence + egress registers.
