@@ -418,6 +418,8 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T20:41 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 task 4: keys into the API smoke process (answer not saved) | 200 |
 | 2026-12-04T20:41 | PUT/POST | finance project Auth: admin/users/<operator> password, token password grant | API smoke: operator sign-in | 200, 200 |
 | 2026-12-04T20:41 | POST | rag-fin.laoxiang.app: /api/chat x4 (zh, en, it, out of domain; ghost chat ids) | OS-04-2 smoke at the owner's request | 200 x4 |
+| 2026-12-04T20:41 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 task 4: service role key into the bucket-copy process (answer not saved) | 200 |
+| 2026-12-04T20:41 | POST (write) | finance project storage (service role) | plan 11-04: copy of PRIV/site and PRIV/preflight to eval-artifacts site/11-04/ | 200 |
 
 ## Write runs
 
