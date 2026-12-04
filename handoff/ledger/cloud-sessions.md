@@ -1560,3 +1560,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:25Z OWNER (in person): 'Phone test ok' on train 66 preview. Merge #195 when 32/32 green + clean.
 - 10:29Z OWNER reported: pasting into composer unreliable on iPhone (Edge, Wispr Flow). SPAWN /gsd-debug fix/composer-paste (base ci/merge-train-66) -> train 67.
 - 10:31Z MERGED #195 train 66 (32/32, clean, owner phone OK) -> main b774228236debb4cf948e0258cb9113e5c96d7ae. Builder archived.
+- 10:39Z OWNER upgraded medical DB fsgaeysipkukqoocgzbx Micro->Medium (in this session, via Supabase dashboard). Trial: 3 days, compare search latency from RAG Trace logs, then decide keep / back to Micro; halfvec+Small before launch.
