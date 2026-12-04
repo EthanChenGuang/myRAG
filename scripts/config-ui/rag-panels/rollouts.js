@@ -1322,7 +1322,7 @@ class RolloutsPanel {
       this.refusals[entry.id] = refusal;
       await this.load();
       const sentence = refusal.template ? rolloutsFill(refusal.template, refusal.vars) : refusal.text;
-      this.announce(sentence, 'error');
+      this.announce(sentence);
       return { keepOpen: false };
     }
     if (result.ok) {

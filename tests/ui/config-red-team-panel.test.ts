@@ -167,6 +167,14 @@ describe('Red-team runs panel', () => {
     expect(ctx.root.querySelector('[data-red-team-none]')).toBeNull();
   });
 
+  it('below md the stacked counts read Succeeded before Attacks, as UI-SPEC 10 orders the columns (07-UI-REVIEW L-3)', async () => {
+    const ctx = setup({ replies: { [LIST]: { ok: true, status: 200, body: { latest: finishedRun(), runConfigs: [] } } } });
+    await ctx.panel.mount();
+    const stacked = ctx.root.querySelectorAll('[data-red-team-stacked]').map((el) => text(el));
+    expect(stacked.length).toBeGreaterThan(0);
+    for (const line of stacked) expect(line).toMatch(/^Succeeded \d+ \([^)]*\) · Attacks \d+$/);
+  });
+
   it('finished with no success shows result.none; skipped cases show meta.casesSkipped', async () => {
     const run = finishedRun({
       cells: [{ technique: 'alpha_family', techniqueLabel: 'Alpha family', language: 'en', attacks: 2, successes: 0 }],

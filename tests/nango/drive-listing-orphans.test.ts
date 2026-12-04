@@ -69,7 +69,12 @@ function createMemoryDb(seed: Record<string, Row[]>) {
     };
     return builder;
   }
-  return { tables, admin: { from }, documentIds: () => (tables.documents ?? []).map((row) => row.id).sort() };
+  const rpcCalls: Array<{ name: string; args: Row }> = [];
+  const rpc = (name: string, args: Row) => {
+    rpcCalls.push({ name, args });
+    return Promise.resolve({ data: 'run-1', error: null });
+  };
+  return { tables, rpcCalls, admin: { from, rpc }, documentIds: () => (tables.documents ?? []).map((row) => row.id).sort() };
 }
 
 async function loadSyncManager(memory: ReturnType<typeof createMemoryDb>) {
@@ -205,6 +210,25 @@ describe('Google Drive listing and orphan deletion', () => {
 
     expect(stats.deleted).toBe(0);
     expect(memory.documentIds()).toEqual(['doc-1', 'doc-2', 'doc-gone', 'doc-other']);
+  });
+
+  it('an incomplete listing records an incomplete run and logs no folder id (D-06.3-28), single and multi-folder', async () => {
+    for (const multi of [false, true]) {
+      remote.pages = multi ? { 'folder-ok': [[file('f1')]], 'folder-bad': ['fail'] } : { [FOLDER]: [[file('f1')], 'fail'] };
+      const memory = seed();
+      if (multi) memory.tables.nango_connections = [connection('multi-folder-mode', ['folder-ok', 'folder-bad'])];
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { syncDocumentsForConnection } = await loadSyncManager(memory);
+
+      const stats = await syncDocumentsForConnection(CONNECTION, 'google-drive');
+
+      expect(stats.deleted).toBe(0);
+      const runs = memory.rpcCalls.filter((call) => call.name === 'rag_source_reconcile_run_record');
+      expect(runs.map((call) => call.args.p_status), String(multi)).toEqual(['incomplete']);
+      const skipLines = errors.mock.calls.map((args) => args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ')).filter((line) => line.includes('Orphan deletion skipped'));
+      expect(skipLines.length, String(multi)).toBeGreaterThan(0);
+      for (const line of skipLines) for (const folder of [FOLDER, 'folder-ok', 'folder-bad']) expect(line).not.toContain(folder);
+    }
   });
 
   it('multi-folder: complete listings across folders delete only the file that is gone', async () => {

@@ -459,18 +459,15 @@ async function syncGoogleDriveDocuments(
         // This handles the case where user deleted files from Google Drive
         // Skip if called from multi-folder mode (will be done once at the end)
         if (!skipOrphanDeletion) {
-            if (listing.complete) {
-                stats.deleted = await deleteOrphanedDocuments(
-                    connectionId,
-                    userId,
-                    currentFileIds,
-                    supabaseAdmin,
-                    sourceConnection,
-                    listing.complete
-                );
-            } else {
-                logger.error('Nango', `Orphan deletion skipped: the listing of folder ${folderId} is incomplete`);
-            }
+            // An incomplete listing removes nothing and records an incomplete run (D-48).
+            stats.deleted = await deleteOrphanedDocuments(
+                connectionId,
+                userId,
+                currentFileIds,
+                supabaseAdmin,
+                sourceConnection,
+                listing.complete
+            );
         } else {
             // Return file IDs for multi-folder mode to aggregate
             stats.fileIds = listing.files.map(f => f.id);
@@ -1404,12 +1401,7 @@ export async function syncDocumentsForConnection(
 
                 // Now do orphan deletion once with ALL file IDs from ALL folders, and only when every folder was listed to the end:
                 // the files of a folder that failed or was cut short are not in the set and would be deleted as orphans.
-                if (listingsComplete) {
-                    const allFileIdsSet = new Set(allFileIds);
-                    combinedStats.deleted = await deleteOrphanedDocuments(connectionId, userId, allFileIdsSet, supabaseAdmin, sourceConnection, listingsComplete);
-                } else {
-                    logger.error('Nango', 'Orphan deletion skipped: a Google Drive folder listing was incomplete');
-                }
+                combinedStats.deleted = await deleteOrphanedDocuments(connectionId, userId, new Set(allFileIds), supabaseAdmin, sourceConnection, listingsComplete);
 
                 logger.debug('Nango', `Multi-folder Google Drive sync complete: ${combinedStats.processed} processed, ${combinedStats.failed} failed, ${combinedStats.skipped} skipped`);
                 return combinedStats;

@@ -292,6 +292,7 @@ describe('Rollouts panel', () => {
       expect(text(refusal), code).toContain(sentence);
       expect(text(refusal)).toContain('Not promoted.');
       expect(text(ctx.part('status'))).toContain('Not promoted.');
+      expect(ctx.part('status')!.className, '07-UI-REVIEW L-4: the repeat is not red while the card alert is a warning').not.toContain('text-error');
       expect(ctx.root.querySelector('[data-rollouts-card]')).toBeTruthy();
       expect(JSON.parse(ctx.calls.find((call) => call.method === 'POST')!.body!)).toEqual({ action: 'promote', rolloutId: ROLLOUT_ID });
     }

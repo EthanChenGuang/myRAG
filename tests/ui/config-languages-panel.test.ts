@@ -524,6 +524,10 @@ describe('Languages panel states (UI-SPEC 6.2.2, 7.2)', () => {
     expect(sentences[1]).toBe('Not saved. The active reranker, local_bm25, does not declare 中文. Choose another reranker under RAG Modes, then save again.');
     expect(sentences[2]).toBe('Not saved. The primary language must be one of the chosen languages.');
     expect(alert.querySelectorAll('li')[3]!.querySelector('code')!.textContent).toBe('something_new');
+    // 07-UI-REVIEW L-5: the alert reads left-aligned at 360 and codes wrap at word boundaries first.
+    expect(alert.className).toContain('text-left');
+    expect(alert.className).toContain('justify-items-start');
+    for (const code of alert.querySelectorAll('code')) expect(code.className).not.toContain('break-all');
     expect(page.doc.activeElement).toBe(alert);
     expect(useBox(page.content, 'zh').checked).toBe(true);
     expect(useBox(page.content, 'en').checked).toBe(true);

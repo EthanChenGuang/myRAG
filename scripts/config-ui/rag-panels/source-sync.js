@@ -1154,7 +1154,14 @@ class SourceSyncPanel {
     const error = sourceSyncEl('p', 'alert alert-error text-sm mt-2 break-words');
     error.setAttribute('role', 'alert');
     const runError = this.runErrors.get(run.id);
-    error.textContent = runError || '';
+    const runErrorText = runError && typeof runError === 'object' ? runError.message : runError;
+    error.textContent = runErrorText || '';
+    if (runError && typeof runError === 'object' && runError.code) {
+      const code = sourceSyncEl('span', 'font-mono', runError.code);
+      code.setAttribute('lang', 'en');
+      code.setAttribute('translate', 'no');
+      error.append(document.createTextNode(' '), code);
+    }
     error.hidden = !runError;
     if (!runError) error.classList.add('hidden');
     inner.appendChild(error);
@@ -1267,7 +1274,7 @@ class SourceSyncPanel {
       this.announce(mapped.message);
       return;
     }
-    this.runErrors.set(run.id, mapped.message + (mapped.code ? ' ' + mapped.code : ''));
+    this.runErrors.set(run.id, mapped.code ? { message: mapped.message, code: mapped.code } : mapped.message);
     this.render();
     this.focusRunButton(view.connection, this.t('action.dismiss'), run.id);
   }
