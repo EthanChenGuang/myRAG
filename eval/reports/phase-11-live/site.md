@@ -16,3 +16,174 @@ The list at the schema commit: `bash scripts/setup-database.sh --list-migrations
 
 owner word schema apply: apply finance schema [owner 2026-12-04T18:17Z, typed in the executor session]
 owner reply O-6: keys set [owner 2026-12-04T18:19Z, typed in the executor session; checked by the names-only read of task 3]
+
+First pass (2026-12-04T18:17:47Z to 2026-12-04T18:21:39Z): one `POST /v1/projects/<ref>/database/migrations` per file, 158 calls, every one HTTP 200. Re-apply (2026-12-04T18:21:45Z to 2026-12-04T18:24:00Z): the 156 non-folded files and then 0410 through `POST /v1/projects/<ref>/database/query`, 157 calls, every one HTTP 201 (the endpoint answers an SQL error with HTTP 400). The setup file was applied once.
+
+Registered read `migrations` (2026-12-04T18:24Z): 158 applied, 158 named `finance_*`.
+
+first-apply calls: 158
+re-apply calls: 157
+re-apply errors: 0
+
+| # | File | First apply (POST /database/migrations, name `finance_<stem>`) | Re-apply (POST /database/query) |
+|---|---|---|---|
+| 1 | `supabase/multi-tenant-setup.sql` | 200 ok | not re-applied (setup file is never re-run) |
+| 2 | `supabase/migrations/0426_quarantined_job_keeps_document.sql` | 200 ok | 201 ok |
+| 3 | `supabase/migrations/0427_parse_attempt_cost_key.sql` | 200 ok | 201 ok |
+| 4 | `supabase/migrations/0428_batch_budget_hard_stop.sql` | 200 ok | 201 ok |
+| 5 | `supabase/migrations/0708_vector_sync_status.sql` | 200 ok | 201 ok |
+| 6 | `supabase/migrations/0709_backend_index_state_counts.sql` | 200 ok | 201 ok |
+| 7 | `supabase/migrations/0720_source_sync_columns.sql` | 200 ok | 201 ok |
+| 8 | `supabase/migrations/0721_source_reconcile_runs.sql` | 200 ok | 201 ok |
+| 9 | `supabase/migrations/0721_source_reconcile_runs.multi-tenant.sql` | 200 ok | 201 ok |
+| 10 | `supabase/migrations/0722_source_delta_tokens.sql` | 200 ok | 201 ok |
+| 11 | `supabase/migrations/0723_source_recheck.sql` | 200 ok | 201 ok |
+| 12 | `supabase/migrations/0724_purge_citation_scrub.sql` | 200 ok | 201 ok |
+| 13 | `supabase/migrations/0724_purge_citation_scrub.multi-tenant.sql` | 200 ok | 201 ok |
+| 14 | `supabase/migrations/0726_purge_audit.sql` | 200 ok | 201 ok |
+| 15 | `supabase/migrations/0727_purge_lineage.sql` | 200 ok | 201 ok |
+| 16 | `supabase/migrations/0728_purge_foreign_stores.sql` | 200 ok | 201 ok |
+| 17 | `supabase/migrations/0729_source_purge_daily_cap.sql` | 200 ok | 201 ok |
+| 18 | `supabase/migrations/0740_vector_sync_purge.sql` | 200 ok | 201 ok |
+| 19 | `supabase/migrations/0741_red_team_review_cases.sql` | 200 ok | 201 ok |
+| 20 | `supabase/migrations/0742_vector_sync_access_groups.sql` | 200 ok | 201 ok |
+| 21 | `supabase/migrations/0743_language_quality_cells.sql` | 200 ok | 201 ok |
+| 22 | `supabase/migrations/0744_rag_rollouts.sql` | 200 ok | 201 ok |
+| 23 | `supabase/migrations/0745_language_add_candidates.sql` | 200 ok | 201 ok |
+| 24 | `supabase/migrations/0746_purge_lexical_stats.sql` | 200 ok | 201 ok |
+| 25 | `supabase/migrations/0747_purge_gap_closure.sql` | 200 ok | 201 ok |
+| 26 | `supabase/migrations/0747_purge_gap_closure.multi-tenant.sql` | 200 ok | 201 ok |
+| 27 | `supabase/migrations/0748_vector_sync_access_readiness.sql` | 200 ok | 201 ok |
+| 28 | `supabase/migrations/0801_phase32_columns_checks.sql` | 200 ok | 201 ok |
+| 29 | `supabase/migrations/0802_hybrid_search_scopes_dates_und.sql` | 200 ok | 201 ok |
+| 30 | `supabase/migrations/0803_publish_hold.sql` | 200 ok | 201 ok |
+| 31 | `supabase/migrations/0804_quarantine_reasons.sql` | 200 ok | 201 ok |
+| 32 | `supabase/migrations/0805_scope_tags.sql` | 200 ok | 201 ok |
+| 33 | `supabase/migrations/0806_supersession.sql` | 200 ok | 201 ok |
+| 34 | `supabase/migrations/0807_effective_dates.sql` | 200 ok | 201 ok |
+| 35 | `supabase/migrations/0808_fingerprint_impact.sql` | 200 ok | 201 ok |
+| 36 | `supabase/migrations/0809_rebuild_batches.sql` | 200 ok | 201 ok |
+| 37 | `supabase/migrations/0810_chunk_translations.sql` | 200 ok | 201 ok |
+| 38 | `supabase/migrations/0811_bge_m3_profile.sql` | 200 ok | 201 ok |
+| 39 | `supabase/migrations/0812_chunk_language.sql` | 200 ok | 201 ok |
+| 40 | `supabase/migrations/0813_caption_language_recaption.sql` | 200 ok | 201 ok |
+| 41 | `supabase/migrations/0814_upload_approval_org_admins.sql` | 200 ok | 201 ok |
+| 42 | `supabase/migrations/0815_relex_table_candidates.sql` | 200 ok | 201 ok |
+| 43 | `supabase/migrations/0816_translation_settings_org_admins.sql` | 200 ok | 201 ok |
+| 44 | `supabase/migrations/0817_released_link_targets.sql` | 200 ok | 201 ok |
+| 45 | `supabase/migrations/0818_upload_scopes.sql` | 200 ok | 201 ok |
+| 46 | `supabase/migrations/0819_supersession_peers.sql` | 200 ok | 201 ok |
+| 47 | `supabase/migrations/0820_chunk_translation_producer.sql` | 200 ok | 201 ok |
+| 48 | `supabase/migrations/0821_translation_query_state.sql` | 200 ok | 201 ok |
+| 49 | `supabase/migrations/0822_rescan_candidates.sql` | 200 ok | 201 ok |
+| 50 | `supabase/migrations/0851_lexical_dict_version.sql` | 200 ok | 201 ok |
+| 51 | `supabase/migrations/0852_rag_table_rows.sql` | 200 ok | 201 ok |
+| 52 | `supabase/migrations/0853_dup_clusters.sql` | 200 ok | 201 ok |
+| 53 | `supabase/migrations/0854_identifier_index.sql` | 200 ok | 201 ok |
+| 54 | `supabase/migrations/0855_document_versions.sql` | 200 ok | 201 ok |
+| 55 | `supabase/migrations/0856_hybrid_search_42.sql` | 200 ok | 201 ok |
+| 56 | `supabase/migrations/0857_dup_cluster_functions.sql` | 200 ok | 201 ok |
+| 57 | `supabase/migrations/0858_identifier_functions.sql` | 200 ok | 201 ok |
+| 58 | `supabase/migrations/0859_relex_dictionary.sql` | 200 ok | 201 ok |
+| 59 | `supabase/migrations/0860_write_indexers.sql` | 200 ok | 201 ok |
+| 60 | `supabase/migrations/0861_table_lookup.sql` | 200 ok | 201 ok |
+| 61 | `supabase/migrations/0862_dup_cluster_sources.sql` | 200 ok | 201 ok |
+| 62 | `supabase/migrations/0863_retrieval_log_redundancy.sql` | 200 ok | 201 ok |
+| 63 | `supabase/migrations/0864_purge_hooks.sql` | 200 ok | 201 ok |
+| 64 | `supabase/migrations/0865_claim_resume_status_for_stage.sql` | 200 ok | 201 ok |
+| 65 | `supabase/migrations/0900_lexical_stats_schema.sql` | 200 ok | 201 ok |
+| 66 | `supabase/migrations/0901_lexical_stats_triggers.sql` | 200 ok | 201 ok |
+| 67 | `supabase/migrations/0902_lexical_stats_functions.sql` | 200 ok | 201 ok |
+| 68 | `supabase/migrations/0903_lexical_stats_purge_hook.sql` | 200 ok | 201 ok |
+| 69 | `supabase/migrations/0904_bm25_search_chunks.sql` | 200 ok | 201 ok |
+| 70 | `supabase/migrations/0905_lexical_cluster_df.sql` | 200 ok | 201 ok |
+| 71 | `supabase/migrations/0906_lexical_rerank_stats.sql` | 200 ok | 201 ok |
+| 72 | `supabase/migrations/0920_access_groups_tables.sql` | 200 ok | 201 ok |
+| 73 | `supabase/migrations/0920_access_groups_tables.multi-tenant.sql` | 200 ok | 201 ok |
+| 74 | `supabase/migrations/0921_access_groups_columns.sql` | 200 ok | 201 ok |
+| 75 | `supabase/migrations/0922_access_resolution.sql` | 200 ok | 201 ok |
+| 76 | `supabase/migrations/0923_access_labels_and_resolution.sql` | 200 ok | 201 ok |
+| 77 | `supabase/migrations/0924_access_admin.sql` | 200 ok | 201 ok |
+| 78 | `supabase/migrations/0925_access_connectors.sql` | 200 ok | 201 ok |
+| 79 | `supabase/migrations/0926_access_rls.sql` | 200 ok | 201 ok |
+| 80 | `supabase/migrations/0926_access_rls.multi-tenant.sql` | 200 ok | 201 ok |
+| 81 | `supabase/migrations/0927_access_review_fixes.sql` | 200 ok | 201 ok |
+| 82 | `supabase/migrations/0927_access_review_fixes.multi-tenant.sql` | 200 ok | 201 ok |
+| 83 | `supabase/migrations/0930_access_retrieval_functions.sql` | 200 ok | 201 ok |
+| 84 | `supabase/migrations/0930_access_retrieval_functions.multi-tenant.sql` | 200 ok | 201 ok |
+| 85 | `supabase/migrations/0931_access_derived_stores.sql` | 200 ok | 201 ok |
+| 86 | `supabase/migrations/0932_access_bm25_search.sql` | 200 ok | 201 ok |
+| 87 | `supabase/migrations/0933_access_seam_legs.sql` | 200 ok | 201 ok |
+| 88 | `supabase/migrations/0934_access_derived_stores_sets.sql` | 200 ok | 201 ok |
+| 89 | `supabase/migrations/0935_bm25_search_cluster_df.sql` | 200 ok | 201 ok |
+| 90 | `supabase/migrations/0936_identifier_document_filter.sql` | 200 ok | 201 ok |
+| 91 | `supabase/migrations/0937_phase32_column_guard.sql` | 200 ok | 201 ok |
+| 92 | `supabase/migrations/0938_bm25_search_df_mode.sql` | 200 ok | 201 ok |
+| 93 | `supabase/migrations/0940_rag_answer_checks.sql` | 200 ok | 201 ok |
+| 94 | `supabase/migrations/0941_documents_version_label.sql` | 200 ok | 201 ok |
+| 95 | `supabase/migrations/0942_rag_security_events.sql` | 200 ok | 201 ok |
+| 96 | `supabase/migrations/0943_rag_security_alerts_holds.sql` | 200 ok | 201 ok |
+| 97 | `supabase/migrations/0944_rag_review_reasons_phase52.sql` | 200 ok | 201 ok |
+| 98 | `supabase/migrations/0945_rag_security_admin_keys.sql` | 200 ok | 201 ok |
+| 99 | `supabase/migrations/0950_calc_review_reasons.sql` | 200 ok | 201 ok |
+| 100 | `supabase/migrations/0960_rag_config_change_records.sql` | 200 ok | 201 ok |
+| 101 | `supabase/migrations/0961_rag_eval_run_requests.sql` | 200 ok | 201 ok |
+| 102 | `supabase/migrations/0962_rag_monitor_daily.sql` | 200 ok | 201 ok |
+| 103 | `supabase/migrations/0963_rag_monitor_alerts.sql` | 200 ok | 201 ok |
+| 104 | `supabase/migrations/0964_rag_online_judge_scores.sql` | 200 ok | 201 ok |
+| 105 | `supabase/migrations/0965_rag_judge_labels.sql` | 200 ok | 201 ok |
+| 106 | `supabase/migrations/0966_rag_query_clusters.sql` | 200 ok | 201 ok |
+| 107 | `supabase/migrations/0967_rag_review_item_strata.sql` | 200 ok | 201 ok |
+| 108 | `supabase/migrations/0968_rag_drift_weekly.sql` | 200 ok | 201 ok |
+| 109 | `supabase/migrations/0969_rag_golden_evidence_index.sql` | 200 ok | 201 ok |
+| 110 | `supabase/migrations/0970_rag_pilot_users.sql` | 200 ok | 201 ok |
+| 111 | `supabase/migrations/0971_rag_monitor_aggregate.sql` | 200 ok | 201 ok |
+| 112 | `supabase/migrations/0972_rag_monitor_alert_evidence.sql` | 200 ok | 201 ok |
+| 113 | `supabase/migrations/0973_rag_monitor_cluster_shares.sql` | 200 ok | 201 ok |
+| 114 | `supabase/migrations/0974_rag_review_items_re_review.sql` | 200 ok | 201 ok |
+| 115 | `supabase/migrations/0975_rag_monitor_runs.sql` | 200 ok | 201 ok |
+| 116 | `supabase/migrations/0976_rag_purge_hook_golden_items.sql` | 200 ok | 201 ok |
+| 117 | `supabase/migrations/0977_rag_pilot_user_resolve.sql` | 200 ok | 201 ok |
+| 118 | `supabase/migrations/0978_rag_monitor_alert_cluster_ids.sql` | 200 ok | 201 ok |
+| 119 | `supabase/migrations/0980_term_translation_target.sql` | 200 ok | 201 ok |
+| 120 | `supabase/migrations/0981_tenant_doc_types.sql` | 200 ok | 201 ok |
+| 121 | `supabase/migrations/0982_scope_gate_tables.sql` | 200 ok | 201 ok |
+| 122 | `supabase/migrations/0983_scope_gate_functions.sql` | 200 ok | 201 ok |
+| 123 | `supabase/migrations/0984_review_items_access_sets.sql` | 200 ok | 201 ok |
+| 124 | `supabase/migrations/0985_translation_gap_glossary_reason.sql` | 200 ok | 201 ok |
+| 125 | `supabase/migrations/0986_tenant_doc_types_access.sql` | 200 ok | 201 ok |
+| 126 | `supabase/migrations/0987_scope_centroids_access.sql` | 200 ok | 201 ok |
+| 127 | `supabase/migrations/0988_review_items_writers_access_sets.sql` | 200 ok | 201 ok |
+| 128 | `supabase/migrations/0989_chats_shared_rls.sql` | 200 ok | 201 ok |
+| 129 | `supabase/migrations/0989_chats_shared_rls.multi-tenant.sql` | 200 ok | 201 ok |
+| 130 | `supabase/migrations/0990_review_items_hardening.sql` | 200 ok | 201 ok |
+| 131 | `supabase/migrations/0991_block_direct_document_insert.sql` | 200 ok | 201 ok |
+| 132 | `supabase/migrations/0992_rag_purge_hook_finetune.sql` | 200 ok | 201 ok |
+| 133 | `supabase/migrations/0993_review_items_relabel_access_sets.sql` | 200 ok | 201 ok |
+| 134 | `supabase/migrations/1001_phase33_schema.sql` | 200 ok | 201 ok |
+| 135 | `supabase/migrations/1002_tenant_rule_functions.sql` | 200 ok | 201 ok |
+| 136 | `supabase/migrations/1003_attribute_definitions.sql` | 200 ok | 201 ok |
+| 137 | `supabase/migrations/1004_flag_document_review.sql` | 200 ok | 201 ok |
+| 138 | `supabase/migrations/1005_attribute_writers.sql` | 200 ok | 201 ok |
+| 139 | `supabase/migrations/1006_attribute_header.sql` | 200 ok | 201 ok |
+| 140 | `supabase/migrations/1007_attribute_identifier_feed.sql` | 200 ok | 201 ok |
+| 141 | `supabase/migrations/1008_attribute_resolver.sql` | 200 ok | 201 ok |
+| 142 | `supabase/migrations/1009_phase33_purge.sql` | 200 ok | 201 ok |
+| 143 | `supabase/migrations/1010_attribute_resolver_access.sql` | 200 ok | 201 ok |
+| 144 | `supabase/migrations/1011_attribute_header_stamp_insert_guard.sql` | 200 ok | 201 ok |
+| 145 | `supabase/migrations/1012_connector_microsoft_providers.sql` | 200 ok | 201 ok |
+| 146 | `supabase/migrations/1013_source_monitor_alerts.sql` | 200 ok | 201 ok |
+| 147 | `supabase/migrations/1014_lexstats_compact_tenant_guard.sql` | 200 ok | 201 ok |
+| 148 | `supabase/migrations/1015_purge_hardening.sql` | 200 ok | 201 ok |
+| 149 | `supabase/migrations/1016_voice_keyword_fallback.sql` | 200 ok | 201 ok |
+| 150 | `supabase/migrations/1017_document_chunk_counts.sql` | 200 ok | 201 ok |
+| 151 | `supabase/migrations/1018_finetune_taint_stops_serving.sql` | 200 ok | 201 ok |
+| 152 | `supabase/migrations/1020_finetune_export_volatile.sql` | 200 ok | 201 ok |
+| 153 | `supabase/migrations/1021_injection_verdicts.sql` | 200 ok | 201 ok |
+| 154 | `supabase/migrations/1022_finetune_export_keyset.sql` | 200 ok | 201 ok |
+| 155 | `supabase/migrations/1023_source_recheck_access_groups.sql` | 200 ok | 201 ok |
+| 156 | `supabase/migrations/1024_base_invoker_function_grants.sql` | 200 ok | 201 ok |
+| 157 | `supabase/migrations/1025_source_reconcile_run_merge.sql` | 200 ok | 201 ok |
+| 158 | `supabase/migrations/0410_security_definer_rpc_grants.sql` | 200 ok | 201 ok |
+
+schema applied

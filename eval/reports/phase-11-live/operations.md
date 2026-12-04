@@ -41,3 +41,320 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T18:00 | local | target check (finance reference, sha256 prefix aac7c337) | plan 11-04 task 1 start | ok |
 | 2026-12-04T18:01 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1: empty check (public tables, supabase_migrations) | 201 |
 | 2026-12-04T18:03 | git push | GitHub: ops/orchestrator-briefs eval-finance/apply_schema.py | plan 11-04 task 1: apply script registered before its first call | ok |
+| 2026-12-04T18:17 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_multi-tenant-setup` | 200 |
+| 2026-12-04T18:17 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0426_quarantined_job_keeps_document` | 200 |
+| 2026-12-04T18:17 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0427_parse_attempt_cost_key` | 200 |
+| 2026-12-04T18:17 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0428_batch_budget_hard_stop` | 200 |
+| 2026-12-04T18:17 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0708_vector_sync_status` | 200 |
+| 2026-12-04T18:17 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0709_backend_index_state_counts` | 200 |
+| 2026-12-04T18:17 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0720_source_sync_columns` | 200 |
+| 2026-12-04T18:17 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0721_source_reconcile_runs` | 200 |
+| 2026-12-04T18:17 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0721_source_reconcile_runs.multi-tenant` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0722_source_delta_tokens` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0723_source_recheck` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0724_purge_citation_scrub` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0724_purge_citation_scrub.multi-tenant` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0726_purge_audit` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0727_purge_lineage` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0728_purge_foreign_stores` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0729_source_purge_daily_cap` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0740_vector_sync_purge` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0741_red_team_review_cases` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0742_vector_sync_access_groups` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0743_language_quality_cells` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0744_rag_rollouts` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0745_language_add_candidates` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0746_purge_lexical_stats` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0747_purge_gap_closure` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0747_purge_gap_closure.multi-tenant` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0748_vector_sync_access_readiness` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0801_phase32_columns_checks` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0802_hybrid_search_scopes_dates_und` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0803_publish_hold` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0804_quarantine_reasons` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0805_scope_tags` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0806_supersession` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0807_effective_dates` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0808_fingerprint_impact` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0809_rebuild_batches` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0810_chunk_translations` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0811_bge_m3_profile` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0812_chunk_language` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0813_caption_language_recaption` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0814_upload_approval_org_admins` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0815_relex_table_candidates` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0816_translation_settings_org_admins` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0817_released_link_targets` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0818_upload_scopes` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0819_supersession_peers` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0820_chunk_translation_producer` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0821_translation_query_state` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0822_rescan_candidates` | 200 |
+| 2026-12-04T18:18 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0851_lexical_dict_version` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0852_rag_table_rows` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0853_dup_clusters` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0854_identifier_index` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0855_document_versions` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0856_hybrid_search_42` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0857_dup_cluster_functions` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0858_identifier_functions` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0859_relex_dictionary` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0860_write_indexers` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0861_table_lookup` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0862_dup_cluster_sources` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0863_retrieval_log_redundancy` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0864_purge_hooks` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0865_claim_resume_status_for_stage` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0900_lexical_stats_schema` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0901_lexical_stats_triggers` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0902_lexical_stats_functions` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0903_lexical_stats_purge_hook` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0904_bm25_search_chunks` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0905_lexical_cluster_df` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0906_lexical_rerank_stats` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0920_access_groups_tables` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0920_access_groups_tables.multi-tenant` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0921_access_groups_columns` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0922_access_resolution` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0923_access_labels_and_resolution` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0924_access_admin` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0925_access_connectors` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0926_access_rls` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0926_access_rls.multi-tenant` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0927_access_review_fixes` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0927_access_review_fixes.multi-tenant` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0930_access_retrieval_functions` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0930_access_retrieval_functions.multi-tenant` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0931_access_derived_stores` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0932_access_bm25_search` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0933_access_seam_legs` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0934_access_derived_stores_sets` | 200 |
+| 2026-12-04T18:19 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0935_bm25_search_cluster_df` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0936_identifier_document_filter` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0937_phase32_column_guard` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0938_bm25_search_df_mode` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0940_rag_answer_checks` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0941_documents_version_label` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0942_rag_security_events` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0943_rag_security_alerts_holds` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0944_rag_review_reasons_phase52` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0945_rag_security_admin_keys` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0950_calc_review_reasons` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0960_rag_config_change_records` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0961_rag_eval_run_requests` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0962_rag_monitor_daily` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0963_rag_monitor_alerts` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0964_rag_online_judge_scores` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0965_rag_judge_labels` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0966_rag_query_clusters` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0967_rag_review_item_strata` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0968_rag_drift_weekly` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0969_rag_golden_evidence_index` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0970_rag_pilot_users` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0971_rag_monitor_aggregate` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0972_rag_monitor_alert_evidence` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0973_rag_monitor_cluster_shares` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0974_rag_review_items_re_review` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0975_rag_monitor_runs` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0976_rag_purge_hook_golden_items` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0977_rag_pilot_user_resolve` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0978_rag_monitor_alert_cluster_ids` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0980_term_translation_target` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0981_tenant_doc_types` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0982_scope_gate_tables` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0983_scope_gate_functions` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0984_review_items_access_sets` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0985_translation_gap_glossary_reason` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0986_tenant_doc_types_access` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0987_scope_centroids_access` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0988_review_items_writers_access_sets` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0989_chats_shared_rls` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0989_chats_shared_rls.multi-tenant` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0990_review_items_hardening` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0991_block_direct_document_insert` | 200 |
+| 2026-12-04T18:20 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0992_rag_purge_hook_finetune` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0993_review_items_relabel_access_sets` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1001_phase33_schema` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1002_tenant_rule_functions` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1003_attribute_definitions` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1004_flag_document_review` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1005_attribute_writers` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1006_attribute_header` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1007_attribute_identifier_feed` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1008_attribute_resolver` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1009_phase33_purge` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1010_attribute_resolver_access` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1011_attribute_header_stamp_insert_guard` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1012_connector_microsoft_providers` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1013_source_monitor_alerts` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1014_lexstats_compact_tenant_guard` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1015_purge_hardening` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1016_voice_keyword_fallback` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1017_document_chunk_counts` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1018_finetune_taint_stops_serving` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1020_finetune_export_volatile` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1021_injection_verdicts` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1022_finetune_export_keyset` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1023_source_recheck_access_groups` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1024_base_invoker_function_grants` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_1025_source_reconcile_run_merge` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/migrations (finance reference) | plan 11-04 task 1 first pass: `finance_0410_security_definer_rpc_grants` | 200 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0426_quarantined_job_keeps_document.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0427_parse_attempt_cost_key.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0428_batch_budget_hard_stop.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0708_vector_sync_status.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0709_backend_index_state_counts.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0720_source_sync_columns.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0721_source_reconcile_runs.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0721_source_reconcile_runs.multi-tenant.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0722_source_delta_tokens.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0723_source_recheck.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0724_purge_citation_scrub.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0724_purge_citation_scrub.multi-tenant.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0726_purge_audit.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0727_purge_lineage.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0728_purge_foreign_stores.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0729_source_purge_daily_cap.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0740_vector_sync_purge.sql` | 201 |
+| 2026-12-04T18:21 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0741_red_team_review_cases.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0742_vector_sync_access_groups.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0743_language_quality_cells.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0744_rag_rollouts.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0745_language_add_candidates.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0746_purge_lexical_stats.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0747_purge_gap_closure.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0747_purge_gap_closure.multi-tenant.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0748_vector_sync_access_readiness.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0801_phase32_columns_checks.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0802_hybrid_search_scopes_dates_und.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0803_publish_hold.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0804_quarantine_reasons.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0805_scope_tags.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0806_supersession.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0807_effective_dates.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0808_fingerprint_impact.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0809_rebuild_batches.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0810_chunk_translations.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0811_bge_m3_profile.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0812_chunk_language.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0813_caption_language_recaption.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0814_upload_approval_org_admins.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0815_relex_table_candidates.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0816_translation_settings_org_admins.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0817_released_link_targets.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0818_upload_scopes.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0819_supersession_peers.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0820_chunk_translation_producer.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0821_translation_query_state.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0822_rescan_candidates.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0851_lexical_dict_version.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0852_rag_table_rows.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0853_dup_clusters.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0854_identifier_index.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0855_document_versions.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0856_hybrid_search_42.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0857_dup_cluster_functions.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0858_identifier_functions.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0859_relex_dictionary.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0860_write_indexers.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0861_table_lookup.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0862_dup_cluster_sources.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0863_retrieval_log_redundancy.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0864_purge_hooks.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0865_claim_resume_status_for_stage.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0900_lexical_stats_schema.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0901_lexical_stats_triggers.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0902_lexical_stats_functions.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0903_lexical_stats_purge_hook.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0904_bm25_search_chunks.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0905_lexical_cluster_df.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0906_lexical_rerank_stats.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0920_access_groups_tables.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0920_access_groups_tables.multi-tenant.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0921_access_groups_columns.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0922_access_resolution.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0923_access_labels_and_resolution.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0924_access_admin.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0925_access_connectors.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0926_access_rls.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0926_access_rls.multi-tenant.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0927_access_review_fixes.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0927_access_review_fixes.multi-tenant.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0930_access_retrieval_functions.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0930_access_retrieval_functions.multi-tenant.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0931_access_derived_stores.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0932_access_bm25_search.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0933_access_seam_legs.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0934_access_derived_stores_sets.sql` | 201 |
+| 2026-12-04T18:22 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0935_bm25_search_cluster_df.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0936_identifier_document_filter.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0937_phase32_column_guard.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0938_bm25_search_df_mode.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0940_rag_answer_checks.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0941_documents_version_label.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0942_rag_security_events.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0943_rag_security_alerts_holds.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0944_rag_review_reasons_phase52.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0945_rag_security_admin_keys.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0950_calc_review_reasons.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0960_rag_config_change_records.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0961_rag_eval_run_requests.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0962_rag_monitor_daily.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0963_rag_monitor_alerts.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0964_rag_online_judge_scores.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0965_rag_judge_labels.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0966_rag_query_clusters.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0967_rag_review_item_strata.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0968_rag_drift_weekly.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0969_rag_golden_evidence_index.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0970_rag_pilot_users.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0971_rag_monitor_aggregate.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0972_rag_monitor_alert_evidence.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0973_rag_monitor_cluster_shares.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0974_rag_review_items_re_review.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0975_rag_monitor_runs.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0976_rag_purge_hook_golden_items.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0977_rag_pilot_user_resolve.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0978_rag_monitor_alert_cluster_ids.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0980_term_translation_target.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0981_tenant_doc_types.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0982_scope_gate_tables.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0983_scope_gate_functions.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0984_review_items_access_sets.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0985_translation_gap_glossary_reason.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0986_tenant_doc_types_access.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0987_scope_centroids_access.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0988_review_items_writers_access_sets.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0989_chats_shared_rls.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0989_chats_shared_rls.multi-tenant.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0990_review_items_hardening.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0991_block_direct_document_insert.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0992_rag_purge_hook_finetune.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0993_review_items_relabel_access_sets.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1001_phase33_schema.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1002_tenant_rule_functions.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1003_attribute_definitions.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1004_flag_document_review.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1005_attribute_writers.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1006_attribute_header.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1007_attribute_identifier_feed.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1008_attribute_resolver.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1009_phase33_purge.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1010_attribute_resolver_access.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1011_attribute_header_stamp_insert_guard.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1012_connector_microsoft_providers.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1013_source_monitor_alerts.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1014_lexstats_compact_tenant_guard.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1015_purge_hardening.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1016_voice_keyword_fallback.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1017_document_chunk_counts.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1018_finetune_taint_stops_serving.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1020_finetune_export_volatile.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1021_injection_verdicts.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1022_finetune_export_keyset.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1023_source_recheck_access_groups.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1024_base_invoker_function_grants.sql` | 201 |
+| 2026-12-04T18:23 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `1025_source_reconcile_run_merge.sql` | 201 |
+| 2026-12-04T18:24 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0410_security_definer_rpc_grants.sql` | 201 |
+| 2026-12-04T18:24 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1: registered query `migrations` (first send had an empty query body, answered 400, nothing read) | 400 |
+| 2026-12-04T18:24 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1: registered query `migrations` | 201 |
