@@ -1735,3 +1735,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 21:33Z SELF-CHECK: train 71 PR #200 head 2c0324b4, 25 green, 6 shards running. 4JU3i running. SPAWN plan/08.1-27-credential-text 1D5XJ (fable) base 842ea7b8: align 08.1-27/28/29 text to amended G24-5 (MYRAG_EVAL_ANTHROPIC_KEY). Re-armed self-check.
 - 21:37Z TRAIN 71 MERGED: PR #200 head 2c0324b4 (32/32 green) -> main edbe7adb (merge commit, REST). No live SQL. 1AgAS archived.
 - 21:37Z SPAWN train 72 builder 2NJRt (opus) base edbe7adb: exec/08.1-26 7d34b85a (incl. 08.1-25), exec/10-11 19a33ad5. Train 73 queue: 11-04 (after SUMMARY), legal fix (RXTjm), plan/chunking-cleanup (4JU3i), plan/08.1-27-credential-text (1D5XJ).
+- 21:39Z 1D5XJ report: plan/08.1-27-credential-text 543d05d6 (27/28/29 aligned to amended G24-5; checker 0 blockers, 2 warnings fixed). Follow-up sent: G28-2 consequential gates amendment, OWNER-POINTS sheet fix, note on stale pre-¶37 docs.
+- 21:39Z DECISION on owner's behalf: key-step phrase 「新的 Anthropic key 已经填进环境变量 MYRAG_EVAL_ANTHROPIC_KEY，可以检查」; removal step asks whether to remove the variable (expected "kept"). Owner may overturn.
