@@ -450,13 +450,13 @@ class JudgeCalPanel {
     const result = await gatesUiFetch(JUDGE_CAL_API, { method: 'GET' }, { fetcher: this.fetcher || undefined });
     this.setBusy(false);
     if (!result.ok) {
-      const mapped = gatesUiMapError(result, this.locale, { view: this.t('panel.title'), appUrl: this.appUrl });
+      const mapped = gatesUiMapError(result, this.locale, { view: this.t('panel.title'), switchedOn: true, appUrl: this.appUrl });
       if (this.hosts.alert) this.hosts.alert.replaceChildren(gatesUiErrorAlert(mapped, this.locale, () => this.reload()));
       if (mapped.kind === 'signIn') {
         if (this.hosts.content) this.hosts.content.hidden = true;
       } else if (this.status) gatesUiSetBusy(this.body, true);
       else this.body.replaceChildren();
-      gatesUiStatus(this.hosts.status, mapped, true);
+      gatesUiStatus(this.hosts.status, mapped, true, true);
       return;
     }
     if (this.hosts.alert) this.hosts.alert.replaceChildren();
@@ -530,13 +530,13 @@ class JudgeCalPanel {
       col('col.language'),
       col('col.measure'),
       col('col.status', 'min-w-48'),
-      col('col.kappa', 'text-right'),
-      col('col.accuracy', 'text-right'),
+      col('col.kappa', 'text-right max-md:hidden'),
+      col('col.accuracy', 'text-right max-md:hidden'),
       col('col.labels', 'text-right'),
       col('col.unsupported', 'max-lg:hidden'),
-      col('col.lengthBias', 'text-right max-lg:hidden'),
-      col('col.probes', 'max-lg:hidden'),
-      col('col.checked', 'max-md:hidden'),
+      col('col.lengthBias', 'text-right max-xl:hidden'),
+      col('col.probes', 'max-xl:hidden'),
+      col('col.checked', 'max-xl:hidden'),
     ]);
     const body = this.el('tbody');
     for (const row of role.rows) {
@@ -558,9 +558,21 @@ class JudgeCalPanel {
         for (const reason of row.reasons) list.appendChild(gatesUiMessageEl('li', 'break-words', reason));
         statusCell.appendChild(list);
       }
+      const narrowScore = (key, view) => {
+        const line = this.el('div', { className: 'tabular-nums' }, [this.t(key) + ': ']);
+        if (view.flagged && view.text) {
+          line.appendChild(gatesUiIcon('bi-exclamation-triangle', 'text-warning mr-1'));
+          line.appendChild(this.el('span', { className: 'sr-only', text: this.t('cell.belowFloor') + ': ' }));
+        }
+        line.appendChild(document.createTextNode(view.text || '—'));
+        return line;
+      };
+      statusCell.appendChild(
+        this.el('div', { className: 'flex flex-wrap gap-x-3 text-xs mt-1 md:hidden' }, [narrowScore('col.kappa', row.kappa), narrowScore('col.accuracy', row.accuracy)]),
+      );
       if (row.checked) {
         statusCell.appendChild(
-          this.el('div', { className: 'text-xs text-base-content/70 mt-1 md:hidden' }, [
+          this.el('div', { className: 'text-xs text-base-content/70 mt-1 xl:hidden' }, [
             this.t('col.checked') + ': ',
             this.el('time', { text: row.checked.text, attrs: { datetime: row.checked.iso } }),
           ]),
@@ -575,9 +587,9 @@ class JudgeCalPanel {
         this.el('dd', { className: 'tabular-nums', text: row.probes.text || '—' }),
       ]);
       statusCell.appendChild(
-        this.el('details', { className: 'lg:hidden mt-1' }, [
+        this.el('details', { className: 'xl:hidden mt-1' }, [
           this.el('summary', {
-            className: 'text-xs cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+            className: 'text-xs cursor-pointer rounded min-h-6 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
             text: this.t('cell.showAll'),
           }),
           wide,
@@ -587,13 +599,13 @@ class JudgeCalPanel {
         this.el('div', { className: 'text-sm tabular-nums', text: row.labels.count }),
         this.el('div', { className: 'text-xs text-base-content/70', text: row.labels.source }),
       ]);
-      const checkedCell = this.el('td', { className: 'align-top text-sm max-md:hidden whitespace-nowrap' });
+      const checkedCell = this.el('td', { className: 'align-top text-sm max-xl:hidden whitespace-nowrap' });
       if (row.checked) checkedCell.appendChild(this.el('time', { text: row.checked.text, attrs: { datetime: row.checked.iso } }));
       if (row.validUntil) {
         const until = gatesUiMessageEl('div', 'text-xs text-base-content/70', judgeCalMessage('cell.validUntil', this.locale, { date: { time: row.validUntil } }));
         checkedCell.appendChild(until);
       }
-      const probes = this.el('td', { className: 'align-top text-sm tabular-nums max-lg:hidden' });
+      const probes = this.el('td', { className: 'align-top text-sm tabular-nums max-xl:hidden' });
       if (row.probes.flagged && row.probes.text) {
         probes.appendChild(gatesUiIcon('bi-exclamation-triangle', 'text-warning mr-1'));
         probes.appendChild(this.el('span', { className: 'sr-only', text: this.t('cell.belowFloor') + ': ' }));
@@ -604,11 +616,11 @@ class JudgeCalPanel {
           this.el('th', { className: 'font-normal text-sm align-top', text: row.languageName, attrs: { scope: 'row' } }),
           measureCell,
           statusCell,
-          this.flaggedCell(row.kappa),
-          this.flaggedCell(row.accuracy),
+          this.flaggedCell(row.kappa, 'max-md:hidden'),
+          this.flaggedCell(row.accuracy, 'max-md:hidden'),
           labelsCell,
           this.el('td', { className: 'align-top text-sm tabular-nums max-lg:hidden', text: row.unsupported || '—' }),
-          this.flaggedCell(row.lengthBias, 'max-lg:hidden'),
+          this.flaggedCell(row.lengthBias, 'max-xl:hidden'),
           probes,
           checkedCell,
         ]),
@@ -630,7 +642,7 @@ class JudgeCalPanel {
     for (const key of ['gating', 'report_only', 'uncalibrated']) list.appendChild(this.el('li', { text: this.t('legend.' + key) }));
     return this.el('details', null, [
       this.el('summary', {
-        className: 'text-sm cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+        className: 'text-sm cursor-pointer rounded min-h-6 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
         text: this.t('legend.summary'),
       }),
       list,
