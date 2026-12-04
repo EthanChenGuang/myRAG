@@ -1547,3 +1547,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 08:31Z MERGED #193 train 64 (32/32, clean) -> main 7e528de3. Builder archived. SPAWN train 65 builder (exec/quick-batch-leftovers 14be8eba).
 - 08:37Z Train 65 PR #194 opened (bf25a46e; leftovers; local gates pass; no SQL). CI running.
 - 09:13Z MERGED #194 train 65 (32/32, clean) -> main fdad302c56ce50cae5283eceeae5eccc384500e0. Builder archived. Owner testing #182 preview on phone.
+- 10:15Z OWNER phone test #182 preview (Edge iOS, Wispr Flow keyboard): citations glued correctly (Q1). Reported large gap between composer and keyboard when focused -> on main too (463e802f 88px clearance). SPAWN /gsd-debug ios-keyboard-gap.
