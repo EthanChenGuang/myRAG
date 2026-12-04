@@ -1275,3 +1275,22 @@ test('anchorResultReader runs gh with an argument array and accepts only a small
   await assert.rejects(read(writer('x', true)), { code: 'bad_artifact' });
   await assert.rejects(read(() => { throw new Error('gh failed'); }), { code: 'download_failed' });
 });
+
+// ---- Plan 05.3-67: the decision record follows the rule file (D-73)
+
+const RECORD_PATH = path.join(ROOT, 'eval/decisions/05.3-release-gate-carry-forward.md');
+
+test('the last rule_sha256 line of the decision record equals the sha256 of the rule file', () => {
+  const record = fs.readFileSync(RECORD_PATH, 'utf8');
+  const lines = record.split('\n').filter((l) => l.startsWith('rule_sha256: '));
+  assert.ok(lines.length > 0, 'no rule_sha256 line in the record');
+  assert.equal(lines.at(-1).slice('rule_sha256: '.length).trim(), sha256Hex(RULE_BYTES), 'amend the record in the same pull request as the rule change');
+});
+
+test('the non_affecting list of the decision record equals the rule file', () => {
+  const record = fs.readFileSync(RECORD_PATH, 'utf8');
+  const match = /```[a-z]*\n([\s\S]*?)```/.exec(record);
+  assert.ok(match, 'no fenced block in the record');
+  const listed = match[1].split('\n').map((l) => l.trim()).filter(Boolean).sort();
+  assert.deepEqual(listed, RULE.non_affecting.map((e) => e.pattern).sort());
+});
