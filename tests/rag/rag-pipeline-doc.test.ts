@@ -193,3 +193,15 @@ describe('README_RAG_PIPELINE.md revision-4 workflows', () => {
     }
   });
 });
+
+describe('README_RAG_PIPELINE.md release-gate carry-forward (Phase 5.3 D-82)', () => {
+  const gates = () => readDoc().split('\n').find((l) => l.startsWith('- **Gates**:')) ?? '';
+
+  test.each(['`carried`', '`full_run`', 'carried from', 'job summary', 'reason code'])('the Gates paragraph mentions %s', (fragment) => {
+    expect(gates()).toContain(fragment);
+  });
+
+  test('names no value of max_age_days', () => {
+    expect(gates()).not.toMatch(/max_age_days`?\s*(=|:|is)\s*`?\d/);
+  });
+});
