@@ -1709,3 +1709,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:44Z fast DONE exec/11-01 4a3dd17b5 (email redacted, verified clean, descends from 655370af) -> train 70 (sent to aUxy7). Scan: only exec/11-02 and exec/11-04 still hold the address (same 2 files); 4s7qp and 5kmd7 told to apply the same plain-commit replacement. main clean. History purge = owner decision.
 - 19:45Z 11-04 exec/11-04 2b72bf94 email redacted (verified clean). Smoke OS-04-2: owner asked 11-04 to run it, then interrupted and said wait; partial smoke.jsonl (6 lines) in PRIV, nothing committed. Waiting on owner in that session.
 - 19:46Z 11-02 exec/11-02 904c2d52 email redacted (verified clean). All branch tips now clean of the address; history unchanged (owner decision). 11-02 stays at D-22 stop.
+- 19:47Z TRAIN 70: exec/11-01 4a3dd17b merged; PR #199 head 52932710. Fast gates green; CI rerunning.
