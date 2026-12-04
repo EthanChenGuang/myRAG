@@ -1,6 +1,8 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 
@@ -14,6 +16,7 @@ const MEMBER_A = '00000000-0000-4000-8000-00000000f3a1';
 const MEMBER_B = '00000000-0000-4000-8000-00000000f3a2';
 const ORG = '00000000-0000-4000-8000-00000000f3f1';
 const MODES: DeploymentMode[] = ['single-tenant', 'multi-tenant'];
+const MIGRATION_SQL = fs.readFileSync(path.resolve(import.meta.dirname, '../../supabase/migrations/0993_review_items_relabel_access_sets.sql'), 'utf8');
 
 function canon(sets: unknown): string[] {
   return (sets as unknown[]).map((set) => JSON.stringify(set)).sort();
@@ -166,6 +169,54 @@ for (const mode of MODES) {
 
       assert.equal(await visibleTo(MEMBER_B, id), false);
       assert.equal(await visibleTo(MEMBER_A, id), true);
+    });
+
+    test('an item narrowed before 0993 is applied is hidden once 0993 runs (backfill), and a re-run adds nothing', async () => {
+      await db.exec('DROP TRIGGER IF EXISTS rag_documents_access_groups_propagate_review_items ON public.documents');
+      const { chunkId, documentId } = await createDocument([`g:${groupA}`, `g:${groupB}`].sort());
+      const viaChunk = await enqueue({ chunk_ids: [chunkId] });
+      const viaCandidate = (
+        await rows<{ id: string }>(
+          db,
+          `INSERT INTO rag_review_items (tenant_key, query_masked, query_fingerprint, channel, reasons, status, mined_at, candidates, access_sets)
+           VALUES ($1, 'A synthetic question', $2, 'chat', ARRAY['zero_results'], 'open', now(), $3::jsonb, '[["all"]]'::jsonb) RETURNING id`,
+          [tenantKey, 'd'.repeat(64), JSON.stringify([{ chunk_id: chunkId, document_id: documentId, rank: 1 }])],
+        )
+      )[0]!.id;
+      const other = await createDocument(['all']);
+      const untouched = await enqueue({ chunk_ids: [other.chunkId] });
+      const untouchedBefore = await setsOf(untouched);
+      await db.query('UPDATE public.rag_access_group_settings SET enforced = false WHERE id');
+      const nullId = (
+        await rows<{ id: string }>(
+          db,
+          `INSERT INTO rag_review_items (tenant_key, query_masked, query_fingerprint, channel, reasons, status, mined_at, candidates)
+           VALUES ($1, 'Another synthetic question', $2, 'chat', ARRAY['zero_results'], 'open', now(), $3::jsonb) RETURNING id`,
+          [tenantKey, 'c'.repeat(64), JSON.stringify([{ chunk_id: chunkId, document_id: documentId, rank: 1 }])],
+        )
+      )[0]!.id;
+      await db.query('UPDATE public.rag_access_group_settings SET enforced = true WHERE id');
+
+      await relabel(documentId, [`g:${groupA}`]);
+      assert.equal(await visibleTo(MEMBER_B, viaChunk), true, 'without the trigger the stale item stays readable (the gap)');
+
+      await db.exec(MIGRATION_SQL);
+
+      for (const id of [viaChunk, viaCandidate]) {
+        assert.equal(await visibleTo(MEMBER_B, id), false, 'the backfill hides the stale item from the group-B expert');
+        assert.equal(await visibleTo(MEMBER_A, id), true);
+        assert.equal(await visibleTo(OWNER, id), true);
+      }
+      assert.deepEqual(canon(await setsOf(viaChunk)), canon([[`g:${groupA}`], [`g:${groupA}`, `g:${groupB}`].sort()]));
+      assert.deepEqual(canon(await setsOf(viaCandidate)), canon([[`g:${groupA}`], ['all']]));
+      assert.equal(await setsOf(nullId), null, 'NULL rows stay NULL');
+      assert.deepEqual(canon(await setsOf(untouched)), canon(untouchedBefore), 'items about other documents are untouched');
+
+      const snapshot = await rows(db, 'SELECT id, access_sets FROM rag_review_items ORDER BY id');
+      await db.exec(MIGRATION_SQL);
+      assert.deepEqual(await rows(db, 'SELECT id, access_sets FROM rag_review_items ORDER BY id'), snapshot, 're-running 0993 adds no set');
+      const triggers = await rows(db, "SELECT 1 FROM pg_trigger WHERE tgname = 'rag_documents_access_groups_propagate_review_items'");
+      assert.equal(triggers.length, 1);
     });
 
     test('items about other documents and NULL-set items are untouched', async () => {
