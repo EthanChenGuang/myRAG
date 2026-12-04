@@ -1543,3 +1543,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 07:47Z MERGED #192 train 63 (section-outlines + RAG_SECTION_PATH_FIT off; 32/32; no SQL) -> main f414b38d. Builder archived.
 - 07:47Z SPAWN train 64 builder session_01Jf64a4EBaV7XAwho1uXnGb (config-ui medium).
 - 07:52Z Train 64 PR #193 opened (025d7d75; config-ui medium; 2805 UI tests; no SQL). SPAWN leftovers quick-batch (dsp L2/L3, 401/403 local mappers, LOWs) on exec/quick-batch-leftovers -> train 65.
+- 08:04Z quick-batch-leftovers DONE exec/quick-batch-leftovers 14be8eba -> train 65 (contains train 64 branch). dsp L2/L3 docs, 403 via ragUiMapError in 5 panels, UI LOWs; tests/ui 2738 pass. Deferred product items in SUMMARY. Owner step: Railway PORT=8000 (plan 02).
