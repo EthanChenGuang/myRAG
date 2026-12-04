@@ -1,4 +1,8 @@
 # Standing rules from the user (2026-11-25 ~12:15Z) — add to every executor brief
+
+> **PRIORITY OWNER RULE (2026-12-04, verbatim):** 「记住，使用 Anthropic API key 的时候，使用在网络环境里设置的这个环境变量的值。MYRAG_EVAL_ANTHROPIC_KEY」
+> Whenever any session calls the Anthropic API, the key is the value of the environment variable `MYRAG_EVAL_ANTHROPIC_KEY` set in the network environment (owner's ~$200 credit). Never another Anthropic key, never OpenRouter for a step Anthropic can run. Never print, copy or commit the value. Every brief must carry this line.
+
 - Do not dispatch executors for Phase 3.1.1, 4.1, 4.1.1, 5.1.1, 6.1 until the user confirms (revisions come via a separate planning PR). Phases 5, 5.1, 6, 7 continue.
 - Brief line for any plan that may touch src/lib/rag/v2/stages/query.ts: "When you change the stage order in src/lib/rag/v2/stages/query.ts, leave a slot for Phase 4.1.1's terminology stage: after the parallel rewrite group and before semantic_cache. Do not order stages in a way that blocks inserting it there."
 - Before editing .planning/REQUIREMENTS.md or .planning/ROADMAP.md beyond the progress table, tell the user first.
