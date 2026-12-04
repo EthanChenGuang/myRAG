@@ -199,6 +199,7 @@ export const yo = {
   // Input and actions
   messagePlaceholder: "Béèrè ohunkóhun",
   sendPrompt: "Firánṣẹ́ ìtọ́nisọ́nà",
+  searchingStatus: "Ń ṣàwárí nínú ibi ìpamọ́ ìmọ̀…",
   stopGenerating: "Dá ìpilẹ̀ṣẹ̀ dúró",
   useVoice: "Lo ohùn",
   stopRecording: "Dá gbígbasilẹ̀ dúró",

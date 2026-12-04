@@ -198,6 +198,7 @@ export const sl = {
   // Input and actions
   messagePlaceholder: "Vprašajte karkoli",
   sendPrompt: "Pošlji sporočilo",
+  searchingStatus: "Iskanje po zbirki znanja…",
   stopGenerating: "Ustavi generiranje",
   useVoice: "Diktiraj",
   stopRecording: "Ustavi snemanje",

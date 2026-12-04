@@ -199,6 +199,7 @@ export const am = {
   // Input and actions
   messagePlaceholder: "ማንኛውንም ነገር ጠይቁ",
   sendPrompt: "ፕሮምፕት ላክ",
+  searchingStatus: "የእውቀት ማከማቻውን በመፈለግ ላይ…",
   stopGenerating: "መፍጠር አቁም",
   useVoice: "ድምፅ ተጠቀም",
   stopRecording: "መመዝገብ አቁም",

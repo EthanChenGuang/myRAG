@@ -199,6 +199,7 @@ export const ru = {
   // Input and actions
   messagePlaceholder: "Спросите что угодно",
   sendPrompt: "Отправить запрос",
+  searchingStatus: "Поиск в базе знаний…",
   stopGenerating: "Остановить генерацию",
   useVoice: "Диктовать",
   stopRecording: "Остановить запись",

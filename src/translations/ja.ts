@@ -205,6 +205,7 @@ export const ja = {
   // Input and actions
   messagePlaceholder: "何でも聞いてください",
   sendPrompt: "プロンプトを送信",
+  searchingStatus: "ナレッジベースを検索中…",
   stopGenerating: "生成を停止",
   useVoice: "音声入力",
   stopRecording: "録音を停止",
