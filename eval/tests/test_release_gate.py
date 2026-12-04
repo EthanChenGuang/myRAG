@@ -642,3 +642,94 @@ def test_post_local_prerelease_without_admin_token_prints_a_notice(env, capsys):
 
 def test_post_source_must_match_the_result(env):
     assert _post(env, _result(), "--source", "local_prerelease") == 2
+
+
+def test_nightly_run_config_is_none_until_registration():
+    # Plan 05.3-57 replaces this at activation, after the registration is pushed (D-63).
+    assert release_gate.NIGHTLY_RUN_CONFIG is None
+
+
+def test_default_runs_the_tier_without_a_run_config(env):
+    code, result = _run(env)
+    assert code == 0
+    call = env["state"]["calls"][0]
+    assert call["run_config"] is None
+    assert call["require_rerank"] is False
+    assert call["absolute_mode"] == release_gate.NIGHTLY_ABSOLUTE_MODE
+    assert "run_config" not in result.report_hashes
+
+
+def _tier_config(env, monkeypatch) -> Path:
+    path = env["tmp"] / "tier-run-config.json"
+    path.write_text('{"name": "tier-placeholder", "env": {}}\n', encoding="utf-8")
+    monkeypatch.setattr(release_gate, "NIGHTLY_RUN_CONFIG", path)
+    return path
+
+
+def test_named_run_config_is_passed_with_require_rerank_and_hashed(env, monkeypatch):
+    path = _tier_config(env, monkeypatch)
+    code, result = _run(env)
+    assert code == 0
+    call = env["state"]["calls"][0]
+    assert call["run_config"] == path
+    assert call["require_rerank"] is True
+    assert call["absolute_mode"] == "report"
+    expected = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert result.report_hashes["run_config"] == expected
+
+
+@pytest.mark.parametrize(
+    ("parts", "outcome"),
+    [
+        (("skipped", "reranker_key_missing"), "skipped"),
+        (("failed", "reranker_skipped"), "failed"),
+    ],
+)
+def test_run_config_hash_is_recorded_on_skipped_and_failed(
+    env, monkeypatch, parts, outcome
+):
+    path = _tier_config(env, monkeypatch)
+    env["state"]["outcome"] = _outcome(absolute=parts, floors=parts)
+    code, result = _run(env)
+    assert code == 1
+    assert result.result == outcome
+    expected = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert result.report_hashes["run_config"] == expected
+
+
+def test_missing_run_config_file_is_an_input_error(env, monkeypatch, capsys):
+    monkeypatch.setattr(
+        release_gate, "NIGHTLY_RUN_CONFIG", env["tmp"] / "does-not-exist.json"
+    )
+    code, result = _run(env)
+    assert code == 2
+    assert result is None
+    assert env["state"]["calls"] == []
+    assert "cannot read the nightly run config" in capsys.readouterr().err
+
+
+def test_reranker_key_missing_is_skipped_and_posts_failure(env, monkeypatch):
+    _tier_config(env, monkeypatch)
+    env["state"]["outcome"] = _outcome(
+        absolute=("skipped", "reranker_key_missing"),
+        floors=("skipped", "reranker_key_missing"),
+    )
+    code, result = _run(env)
+    assert code == 1
+    assert result.result == "skipped"
+    assert result.skip_reason == "reranker_key_missing"
+    state, description = status_for(result)
+    assert state == "failure"
+    assert description.startswith("skipped: reranker_key_missing")
+
+
+def test_reranker_skipped_fails_the_gate(env, monkeypatch):
+    _tier_config(env, monkeypatch)
+    env["state"]["outcome"] = _outcome(
+        absolute=("failed", "reranker_skipped"),
+        floors=("failed", "reranker_skipped"),
+    )
+    code, result = _run(env)
+    assert code == 1
+    assert result.result == "failed"
+    assert status_for(result)[0] == "failure"
