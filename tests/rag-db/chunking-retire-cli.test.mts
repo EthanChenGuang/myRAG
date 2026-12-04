@@ -265,6 +265,48 @@ function purgeSuite(mode: DeploymentMode, ctx: () => Context): void {
   });
 }
 
+function staleSuite(mode: DeploymentMode, ctx: () => Context): void {
+  const count = async (sql: string, params: unknown[] = []) => Number((await ctx().h.query(sql, params))[0]?.n);
+
+  test(`purge --stale is report first and deletes the failed class only (${mode})`, async () => {
+    const { run, a, h, host, fixture } = ctx();
+    const { tenantHash } = await import('@/lib/rag/lexical/stats-cli');
+    const failed = await h.seedNeutral(a, 'zqstalefail', GENERAL, { publish: false });
+    // No product function fails a version outside the job ledger; the fixture sets the status directly.
+    await fixture.db.query(`UPDATE documents SET status = 'failed' WHERE id = $1`, [failed]);
+    const sourceKey = `${mode}-cli-stale-sup.md`;
+    const older = await h.seedNeutral(a, 'zqstaleold', GENERAL, { sourceKey });
+    await h.seedNeutral(a, 'zqstalenew', GENERAL, { sourceKey });
+    await h.query(
+      `INSERT INTO rag_scope_centroids (tenant_key, embedding_profile_id, group_kind, group_key, centroid, dims, member_count)
+       VALUES ($1, 'openai-3-small-1536', 'tenant', 'tenant/all', '[1,0,0]'::halfvec, 3, 1) ON CONFLICT DO NOTHING`,
+      [a.key],
+    );
+
+    const report = await run(['purge', '--stale', '--tenant', a.key]);
+    assert.equal(report.code, 2, report.text);
+    assert.match(report.text, /not-current class failed documents=\d+ chunks=\d+ with_vector=\d+ parents=\d+ purge=yes excluded=0/);
+    assert.match(report.text, /not-current class superseded documents=\d+ chunks=\d+ with_vector=\d+ parents=\d+ purge=no excluded=0/);
+    assert.match(report.text, /in scope: documents=1 chunks=1 /);
+    const lines = report.text.split('\n');
+    const effect = lines.findIndex((line) => line.includes(`tenant ${tenantHash(a.key)} effect: scope centroids=`));
+    assert.ok(effect >= 0 && effect < lines.indexOf('[RAG Chunking] report only, nothing written'), 'the centroid line comes before the report-only line');
+    assert.equal(await count('SELECT count(*)::int AS n FROM document_chunks WHERE document_id = $1', [failed]), 1);
+
+    const applied = await run(['purge', '--stale', '--tenant', a.key, '--apply', '--database-host', host]);
+    assert.equal(applied.code, 0, applied.text);
+    assert.equal(await count('SELECT count(*)::int AS n FROM document_chunks WHERE document_id = $1', [failed]), 0);
+    assert.equal(await count('SELECT count(*)::int AS n FROM document_chunks WHERE document_id = $1', [older]), 1, 'the superseded version stays');
+    assert.ok(!applied.text.includes('zqstale'), 'chunk text was printed');
+
+    const opted = await run(['purge', '--stale', '--tenant', a.key, '--include-superseded']);
+    assert.equal(opted.code, 2, opted.text);
+    const warning = opted.text.indexOf('warning: superseded versions are read by history retrieval');
+    assert.ok(warning >= 0 && warning < opted.text.indexOf('report only, nothing written'), 'the history warning comes first');
+    assert.match(opted.text, /not-current class superseded .* purge=yes excluded=0/);
+  });
+}
+
 describe('chunking retire CLI, in-process on the two-tenant database', () => {
   let fixture: FixtureDatabase;
   let a: Tenant;
@@ -302,6 +344,53 @@ describe('chunking retire CLI, in-process on the two-tenant database', () => {
   retireSuite('multi-tenant', () => ({ fixture, a, b, h, host, run }));
   usageSuite('multi-tenant', () => ({ fixture, a, b, h, host, run }));
   purgeSuite('multi-tenant', () => ({ fixture, a, b, h, host, run }));
+  staleSuite('multi-tenant', () => ({ fixture, a, b, h, host, run }));
+
+  test('the queued context refuses a purged failed version after its job is retried (document_not_processing)', async () => {
+    const { getIngestDeps } = await import('@/lib/rag/ingest/deps');
+    const ledger = await import('@/lib/rag/ingest/ledger');
+    const { buildQueuedContext } = await import('@/lib/rag/ingest/queued-context');
+    const { scopeFromIngestionJob } = await import('@/lib/rag/tenant/ingestion-job');
+    const { nullStateStore } = await import('@/lib/rag/ingest/state-store');
+    const signal = new AbortController().signal;
+    const { buildJobSettings } = await import('@/lib/rag/ingest/routing/settings-snapshot');
+    const { loadQueueConfig } = await import('@/lib/rag/ingest/queue-config');
+    const { loadRoutingConfig } = await import('@/lib/rag/ingest/routing/config');
+    const { getProcessingProfile } = await import('@/lib/rag/ingest/profiles/load');
+    const settings = buildJobSettings({
+      queueConfig: loadQueueConfig({}),
+      profile: getProcessingProfile('general'),
+      bounds: { min_tier: 'fast', max_tier: 'premium' },
+      routingConfig: loadRoutingConfig(),
+    });
+    await h.query('INSERT INTO admin_users (id) VALUES ($1) ON CONFLICT DO NOTHING', [a.userId]);
+    const doc = await h.seedNeutral(a, 'zqguardjob', GENERAL, { publish: false });
+    const job = String(
+      (
+        await h.query(
+          `SELECT id FROM rag_enqueue_ingestion_job($1, 'ingest', 'config_upload', 'cli-guard-job.md', NULL, NULL, NULL, NULL, $3::jsonb, 100, $2, NULL, 'queued')`,
+          [a.key, doc, JSON.stringify(settings)],
+        )
+      )[0]?.id,
+    );
+    await h.query('SELECT id FROM rag_claim_ingestion_job($1, $2)', [job, 'guard-worker']);
+    // Exhausting the retries takes as many failed attempts as max_retries; the fixture sets the counter directly.
+    await fixture.db.query('UPDATE ingestion_jobs SET retries = max_retries WHERE id = $1', [job]);
+    await h.query(`SELECT * FROM rag_fail_ingestion_job($1, 'guard-worker', 'transient', true, 'boom')`, [job]);
+    assert.equal((await h.query('SELECT status FROM documents WHERE id = $1', [doc]))[0]?.status, 'failed');
+
+    const purged = await run(['purge', '--stale', '--tenant', a.key, '--apply', '--database-host', host]);
+    assert.equal(purged.code, 0, purged.text);
+    const retried = await ledger.retryJob(job, String(a.userId), { signal });
+    assert.equal(retried.status, 'queued');
+    const row = await ledger.getJobInternal(job, { signal });
+    assert.ok(row);
+    const scope = await scopeFromIngestionJob(job, { db: getIngestDeps().db, signal });
+    assert.ok(scope);
+    const built = await buildQueuedContext({ job: row, scope, signal, deadlineMs: 5_000, withOriginal: false, store: nullStateStore });
+    assert.deepEqual(built, { ok: false, reason: 'document_not_processing' });
+    assert.equal((await h.query('SELECT status FROM documents WHERE id = $1', [doc]))[0]?.status, 'failed');
+  });
 });
 
 describe('chunking retire CLI, child process on a single-tenant database', () => {
@@ -331,4 +420,5 @@ describe('chunking retire CLI, child process on a single-tenant database', () =>
   retireSuite('single-tenant', () => ({ fixture, a, b: null, h, host, run }));
   usageSuite('single-tenant', () => ({ fixture, a, b: null, h, host, run }));
   purgeSuite('single-tenant', () => ({ fixture, a, b: null, h, host, run }));
+  staleSuite('single-tenant', () => ({ fixture, a, b: null, h, host, run }));
 });
