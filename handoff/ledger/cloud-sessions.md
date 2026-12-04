@@ -1474,3 +1474,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 00:41Z SPAWN exec 261203-dsp-01 session_01Jf64a1fLau2YgjYDGru3RL exec/261203-dsp-01 from main.
 - 00:46Z 10-04 CHECKPOINT exec/10-04 2ba1f6b8: legal DB schema applied (setup + 152 migrations + 0410, re-apply 0 errors), catalog ok (0 tables without RLS, 0 unexpected grants), eval-artifacts bucket created private. Stops at task 3 (owner OS-04-1 deploy of 035d893d via legal-site-release, sign-up, smoke). Deferred: 7 invoker functions with default anon EXECUTE -> later grant review quick. MIGRATION MAP: 0993 fix/review-access-sets-recompute, 1023 exec/quick-batch-security-gaps.
 - 00:46Z ORCH Vercel rag-leg: ignored build step restored to "build only legal-site-release" (owner granted full rag-leg permission); previewDeploymentsDisabled=true (every push was queuing rag-leg builds). Stray builds: only prod dpl_J5cnFo4 = ERROR; no custom domain; SSO all_except_custom_domains -> none public.
+- 00:47Z 10-04 ops rows 409df651; archived 3Dj1y.
+- 00:51Z 261203-dsp-01 DONE exec/261203-dsp-01 c3a03e0c (sidecar per-site secrets; 3443 sidecar tests pass; 1 test deviation) -> train 60 after review. Archived 1fLau.
+- 00:52Z SPAWN code-review 261203-dsp-01 session_01Jf64a2jgK2sVwJvewfEuFK review/261203-dsp-01.
