@@ -89,8 +89,9 @@ function renderQueryLayerStatus(container, status, doc = globalThis.document) {
   for (const code of status.warnings) {
     const text = QUERY_LAYER_WARNING_TEXT[code];
     if (!text) continue;
+    // Static configuration warnings: the host is already a polite live region, so no role="alert" interrupts on page load.
     const alert = queryLayerElement(doc, 'div', 'alert alert-warning text-sm', text);
-    alert.setAttribute('role', 'alert');
+    alert.setAttribute('data-query-layer-warning', code);
     nodes.push(alert);
   }
   nodes.push(renderCalibration(doc, status.calibration));
@@ -158,6 +159,30 @@ async function clearTenantCache(tenantKey, options = {}) {
   }
 }
 
+/**
+ * Asks before the irreversible clear with the shared confirmation dialog (error tone, Keep cache focused). Resolves true when
+ * the admin confirmed; the clear itself runs after the dialog closes.
+ */
+async function confirmClearTenantCache(key, options = {}) {
+  const dialog =
+    options.confirmDialog ||
+    (typeof ragUiConfirmDialog === 'function'
+      ? ragUiConfirmDialog
+      : typeof require !== 'undefined'
+        ? require('./rag-ui.js').ragUiConfirmDialog
+        : null);
+  if (typeof dialog !== 'function') return false;
+  return dialog(options.doc || globalThis.document, {
+    title: `Clear the semantic cache for ${key}?`,
+    body: [`Every cached answer for tenant ${key} is deleted. Later questions are answered from retrieval again until the cache refills. This cannot be undone.`],
+    keepLabel: 'Keep cache',
+    confirmLabel: 'Clear cache',
+    tone: 'error',
+    opener: options.opener || null,
+    fallbackFocus: options.fallbackFocus || null,
+  });
+}
+
 function initQueryLayerPanel() {
   const container = document.getElementById('query-layer-status');
   const frameworkSelect = document.getElementById('RAG_QUERY_FRAMEWORK');
@@ -182,7 +207,7 @@ function initQueryLayerPanel() {
   if (clearButton && tenantInput && clearResult) {
     clearButton.addEventListener('click', async () => {
       const key = tenantInput.value.trim();
-      if (key && typeof window.confirm === 'function' && !window.confirm(`Delete every cached answer for tenant ${key}? This cannot be undone.`)) return;
+      if (key && !(await confirmClearTenantCache(key, { opener: clearButton, fallbackFocus: clearResult }))) return;
       clearButton.disabled = true;
       clearResult.className = 'text-sm min-w-0';
       clearResult.textContent = 'Clearing…';
@@ -210,5 +235,6 @@ if (typeof module !== 'undefined' && module.exports) {
     loadQueryLayerStatus,
     renderFrameworkWarning,
     clearTenantCache,
+    confirmClearTenantCache,
   };
 }

@@ -16,6 +16,11 @@ const INGESTION_LABELS = {
     "action.delete": "Delete job",
     "action.deleted": "Deleted the job for “{file}”.",
     "jobs.loaded": "Jobs: {count}",
+    "action.deleteAria": "Delete job: {file}",
+    "action.deleting": "Deleting…",
+    "action.retryRowAria": "Retry job: {file}",
+    "kind.aria": "Job kind",
+    "tab.listLabel": "Ingestion views",
     "attempt.cost": "Est. cost",
     "attempt.no": "#",
     "attempt.pages": "Pages",
@@ -254,6 +259,11 @@ const INGESTION_LABELS = {
     "action.delete": "删除任务",
     "action.deleted": "已删除“{file}”的任务。",
     "jobs.loaded": "任务：{count}",
+    "action.deleteAria": "删除任务：{file}",
+    "action.deleting": "正在删除…",
+    "action.retryRowAria": "重试任务：{file}",
+    "kind.aria": "任务类型",
+    "tab.listLabel": "入库视图",
     "attempt.cost": "预估成本",
     "attempt.no": "#",
     "attempt.pages": "页码",
@@ -492,6 +502,11 @@ const INGESTION_LABELS = {
     "action.delete": "Elimina job",
     "action.deleted": "Job di “{file}” eliminato.",
     "jobs.loaded": "Job: {count}",
+    "action.deleteAria": "Elimina job: {file}",
+    "action.deleting": "Eliminazione…",
+    "action.retryRowAria": "Riprova job: {file}",
+    "kind.aria": "Tipo di job",
+    "tab.listLabel": "Viste di acquisizione",
     "attempt.cost": "Costo stim.",
     "attempt.no": "N.",
     "attempt.pages": "Pagine",
@@ -737,6 +752,21 @@ function fillTemplate(text, vars) {
   return out;
 }
 
+/** The shared rag-ui helpers: browser globals, or the module under Node. Null when neither is present. */
+function ingestionUi() {
+  if (typeof ragUiConfirmDialog === 'function' && typeof ragUiButtonBusy === 'function') {
+    return { ragUiConfirmDialog, ragUiButtonBusy };
+  }
+  if (typeof require !== 'undefined') {
+    try {
+      return require('./rag-ui.js');
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 function detectUiLocale() {
   const lang = (typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en').slice(0, 2);
   if (lang === 'zh' || lang === 'it') return lang;
@@ -792,6 +822,17 @@ function statusBadgeKey(job) {
   return status;
 }
 
+/** The status badge tone and icon: error for failed, warning for review, success for ready, neutral for the rest. */
+function jobStatusTone(status) {
+  const value = String(status || '');
+  if (value === 'failed') return { tone: 'error', icon: 'x-circle' };
+  if (value === 'needs_review') return { tone: 'warning', icon: 'exclamation-triangle' };
+  if (value === 'pending_review') return { tone: 'warning', icon: 'hourglass' };
+  if (value === 'ready') return { tone: 'success', icon: 'check-circle' };
+  if (NON_TERMINAL.has(value)) return { tone: 'neutral', icon: 'arrow-repeat' };
+  return { tone: 'neutral', icon: 'dash-circle' };
+}
+
 function buildJobRowView(job, locale, docTypeLabel) {
   const filename = job.filename != null ? String(job.filename) : ingestionLabel('jobs.untitled', locale);
   const statusKey = statusBadgeKey(job);
@@ -811,6 +852,8 @@ function buildJobRowView(job, locale, docTypeLabel) {
     status: String(job.status || ''),
     statusLabel,
     statusKey,
+    statusTone: jobStatusTone(job.status).tone,
+    statusIcon: jobStatusTone(job.status).icon,
     stage: job.stage != null ? String(job.stage) : '—',
     tier: job.tier != null ? tierLabel(String(job.tier), locale) : '—',
     pages: job.pages != null ? String(job.pages) : '—',
@@ -965,6 +1008,7 @@ class IngestionPanel {
     this.jobs = [];
     this.openJobId = null;
     this.listController = null;
+    this.pendingDeletes = new Set();
     this.filters = { status: 'all', kind: 'all' };
     this.appUrl = (root && root.dataset && root.dataset.appUrl) || null;
   }
@@ -989,6 +1033,8 @@ class IngestionPanel {
     const settingsBlock = document.getElementById('rag-ingestion-settings');
     if (settingsHost && settingsBlock) settingsHost.appendChild(settingsBlock);
     this.applySettingsI18n();
+    const statusEl = this.root.querySelector('[data-ingestion-jobs-status]');
+    if (statusEl && !statusEl.hasAttribute('tabindex')) statusEl.setAttribute('tabindex', '-1');
     this.refresh();
   }
 
@@ -1012,10 +1058,46 @@ class IngestionPanel {
     });
   }
 
+  /** WAI-ARIA tabs on the static markup: ids, aria-controls, tabpanel roles, roving tabindex and Arrow/Home/End over the visible tabs. */
   bindTabs() {
-    this.root.querySelectorAll('[data-ingestion-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => this.selectTab(btn.getAttribute('data-ingestion-tab')));
-    });
+    const tablist = this.root.querySelector('[role="tablist"]');
+    if (tablist) tablist.setAttribute('aria-label', ingestionLabel('tab.listLabel', this.locale));
+    const tabs = Array.from(this.root.querySelectorAll('[data-ingestion-tab]'));
+    for (const btn of tabs) {
+      const name = btn.getAttribute('data-ingestion-tab');
+      const tabId = 'rag-ingestion-tab-' + name;
+      const panelId = 'rag-ingestion-panel-' + name;
+      btn.id = tabId;
+      btn.setAttribute('aria-controls', panelId);
+      btn.textContent = ingestionLabel('tab.' + name, this.locale);
+      const panel = this.root.querySelector('[data-ingestion-panel="' + name + '"]');
+      if (panel) {
+        panel.id = panelId;
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', tabId);
+        panel.setAttribute('tabindex', '0');
+      }
+      btn.addEventListener('click', () => this.selectTab(name));
+      btn.addEventListener('keydown', (event) => {
+        const visible = tabs.filter((t) => !t.hidden && !t.hasAttribute('hidden'));
+        const index = visible.indexOf(btn);
+        if (index < 0 || visible.length === 0) return;
+        const last = visible.length - 1;
+        let target = null;
+        if (event.key === 'ArrowRight') target = index === last ? 0 : index + 1;
+        else if (event.key === 'ArrowLeft') target = index === 0 ? last : index - 1;
+        else if (event.key === 'Home') target = 0;
+        else if (event.key === 'End') target = last;
+        if (target === null) return;
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+        const next = visible[target];
+        this.selectTab(next.getAttribute('data-ingestion-tab'));
+        next.focus();
+      });
+    }
+    const shown = (t) => !t.hidden && !t.hasAttribute('hidden');
+    const selected = tabs.find((t) => t.getAttribute('aria-selected') === 'true' && shown(t)) || tabs.find(shown);
+    if (selected) this.selectTab(selected.getAttribute('data-ingestion-tab'));
   }
 
   selectTab(name) {
@@ -1023,6 +1105,7 @@ class IngestionPanel {
       const active = btn.getAttribute('data-ingestion-tab') === name;
       btn.classList.toggle('tab-active', active);
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.setAttribute('tabindex', active ? '0' : '-1');
     });
     this.root.querySelectorAll('[data-ingestion-panel]').forEach((panel) => {
       const show = panel.getAttribute('data-ingestion-panel') === name;
@@ -1041,6 +1124,7 @@ class IngestionPanel {
     });
     const kind = this.root.querySelector('[data-ingestion-kind]');
     if (kind) {
+      kind.setAttribute('aria-label', ingestionLabel('kind.aria', this.locale));
       kind.addEventListener('change', () => {
         this.filters.kind = kind.value;
         this.loadJobs();
@@ -1064,7 +1148,8 @@ class IngestionPanel {
     }
   }
 
-  async loadJobs() {
+  /** note: an action's outcome sentence, kept on the status line after the reload instead of the job count. */
+  async loadJobs(note) {
     if (this.listController) this.listController.abort();
     this.listController = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const params = new URLSearchParams({ limit: '50' });
@@ -1101,45 +1186,57 @@ class IngestionPanel {
         fileTd.textContent = view.filename;
         tr.appendChild(fileTd);
         const statusTd = document.createElement('td');
-        if (view.status === 'pending_review') {
-          const badge = document.createElement('span');
-          badge.className = 'badge badge-sm badge-outline border-info text-base-content gap-1';
-          const icon = document.createElement('i');
-          icon.className = 'bi bi-hourglass text-info';
-          icon.setAttribute('aria-hidden', 'true');
-          const word = document.createElement('span');
-          word.textContent = view.statusLabel;
-          badge.append(icon, word);
-          statusTd.appendChild(badge);
-        } else {
-          statusTd.textContent = view.statusLabel;
-        }
+        statusTd.appendChild(this.statusBadge(view));
         tr.appendChild(statusTd);
         const actionsTd = document.createElement('td');
+        const actions = document.createElement('div');
+        actions.className = 'flex flex-wrap gap-2';
+        let retry = null;
+        let del = null;
         if (view.showRetry) {
-          const retry = document.createElement('button');
+          retry = document.createElement('button');
           retry.type = 'button';
           retry.className = 'btn btn-primary btn-sm';
           retry.textContent = resolveSharedLabel('action.retry', this.locale);
-          retry.addEventListener('click', () => this.retryJob(job.id, view.filename));
-          actionsTd.appendChild(retry);
+          retry.setAttribute('aria-label', ingestionLabel('action.retryRowAria', this.locale, { file: view.filename }));
+          actions.appendChild(retry);
         }
         if (view.showDelete) {
-          const del = document.createElement('button');
+          del = document.createElement('button');
           del.type = 'button';
           del.className = 'btn btn-outline btn-error btn-sm';
           del.textContent = ingestionLabel('action.delete', this.locale);
-          del.addEventListener('click', () => this.confirmDelete(job.id, view.filename));
-          actionsTd.appendChild(del);
+          del.setAttribute('aria-label', ingestionLabel('action.deleteAria', this.locale, { file: view.filename }));
+          actions.appendChild(del);
         }
+        if (retry) retry.addEventListener('click', () => this.retryJob(job.id, view.filename, retry, del));
+        if (del) del.addEventListener('click', () => this.confirmDelete(job.id, view.filename, del));
+        if (retry || del) actionsTd.appendChild(actions);
         tr.appendChild(actionsTd);
         tbody.appendChild(tr);
       }
     }
     if (statusEl) {
       const count = this.jobs.length;
-      statusEl.textContent = ingestionLabel('jobs.loaded', this.locale, { count });
+      statusEl.textContent = note || ingestionLabel('jobs.loaded', this.locale, { count });
     }
+  }
+
+  /** Status as a badge: icon and word in the status tone, so a failed row reads differently from a ready one. */
+  statusBadge(view) {
+    const tone = view.statusTone || 'neutral';
+    const badge = document.createElement('span');
+    badge.className =
+      'badge badge-sm badge-outline h-auto min-h-5 gap-1 text-base-content whitespace-nowrap ' +
+      (tone === 'neutral' ? 'border-base-300' : 'border-' + tone);
+    badge.setAttribute('data-ingestion-status-tone', tone);
+    const icon = document.createElement('i');
+    icon.className = 'bi bi-' + (view.statusIcon || 'dash-circle') + ' ' + (tone === 'neutral' ? 'text-base-content/70' : 'text-' + tone);
+    icon.setAttribute('aria-hidden', 'true');
+    const word = document.createElement('span');
+    word.textContent = view.statusLabel;
+    badge.append(icon, word);
+    return badge;
   }
 
   showAuthAlert(message) {
@@ -1184,79 +1281,87 @@ class IngestionPanel {
     host.appendChild(summary);
   }
 
-  async retryJob(jobId, file) {
-    const result = await this.rag('admin/ingest-jobs/' + encodeURIComponent(jobId) + '/retry' + this.orgQuery(), {
-      method: 'POST',
-      body: '{}',
-    });
-  const statusEl = this.root.querySelector('[data-ingestion-jobs-status]');
-    if (!result.ok) {
-      const mapped = mapIngestionError(result, this.locale, 'jobs', this.appUrl);
-      if (statusEl) statusEl.textContent = mapped.message;
-      if (mapped.key === 'error.notFound' || mapped.key === 'error.notRetryable') this.loadJobs();
-      return;
+  /** A running row action: the button shows its in-flight text and both row buttons are disabled, so a second click sends nothing. */
+  rowBusy(button, runningText, sibling) {
+    const ui = ingestionUi();
+    if (ui && typeof ui.ragUiButtonBusy === 'function') return ui.ragUiButtonBusy(document, button, runningText, [sibling]);
+    const before = [button.disabled, sibling ? sibling.disabled : false];
+    button.disabled = true;
+    if (sibling) sibling.disabled = true;
+    return () => {
+      button.disabled = before[0];
+      if (sibling) sibling.disabled = before[1];
+    };
+  }
+
+  async retryJob(jobId, file, button, sibling) {
+    if (button && button.disabled) return;
+    const restore = button ? this.rowBusy(button, resolveSharedLabel('action.retrying', this.locale), sibling) : () => {};
+    let result;
+    try {
+      result = await this.rag('admin/ingest-jobs/' + encodeURIComponent(jobId) + '/retry' + this.orgQuery(), {
+        method: 'POST',
+        body: '{}',
+      });
+    } finally {
+      restore();
     }
-    if (statusEl) statusEl.textContent = resolveSharedLabel('action.retried', this.locale, { file });
-    this.loadJobs();
-  }
-
-  confirmDelete(jobId, file) {
-    const dialog = document.createElement('dialog');
-    dialog.className = 'modal';
-    const box = document.createElement('div');
-    box.className = 'modal-box';
-    const title = document.createElement('h3');
-    title.className = 'text-base font-semibold';
-    title.textContent = ingestionLabel('confirm.title', this.locale);
-    const body = document.createElement('p');
-    body.className = 'text-sm';
-    body.textContent = ingestionLabel('confirm.body', this.locale, { file });
-    const actions = document.createElement('div');
-    actions.className = 'modal-action';
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.className = 'btn';
-    cancel.textContent = ingestionLabel('confirm.cancel', this.locale);
-    cancel.addEventListener('click', () => dialog.close('cancel'));
-    const confirm = document.createElement('button');
-    confirm.type = 'button';
-    confirm.className = 'btn btn-error';
-    confirm.textContent = ingestionLabel('confirm.confirm', this.locale);
-    confirm.addEventListener('click', () => dialog.close('confirm'));
-    actions.appendChild(cancel);
-    actions.appendChild(confirm);
-    box.appendChild(title);
-    box.appendChild(body);
-    box.appendChild(actions);
-    dialog.appendChild(box);
-    const backdrop = document.createElement('form');
-    backdrop.method = 'dialog';
-    backdrop.className = 'modal-backdrop';
-    const b = document.createElement('button');
-    b.type = 'submit';
-    b.textContent = 'close';
-    backdrop.appendChild(b);
-    dialog.appendChild(backdrop);
-    document.body.appendChild(dialog);
-    dialog.showModal();
-    dialog.addEventListener('close', async () => {
-      dialog.remove();
-      if (dialog.returnValue !== 'confirm') return;
-      await this.deleteJob(jobId, file);
-    }, { once: true });
-  }
-
-  async deleteJob(jobId, file) {
-    const result = await this.rag('admin/ingest-jobs/' + encodeURIComponent(jobId) + this.orgQuery(), { method: 'DELETE' });
     const statusEl = this.root.querySelector('[data-ingestion-jobs-status]');
     if (!result.ok) {
       const mapped = mapIngestionError(result, this.locale, 'jobs', this.appUrl);
       if (statusEl) statusEl.textContent = mapped.message;
-      if (mapped.key === 'error.notDeletable' || mapped.key === 'error.notFound') this.loadJobs();
+      if (mapped.key === 'error.notFound' || mapped.key === 'error.notRetryable') await this.loadJobs(mapped.message);
       return;
     }
-    if (statusEl) statusEl.textContent = ingestionLabel('action.deleted', this.locale, { file });
-    this.loadJobs();
+    const done = resolveSharedLabel('action.retried', this.locale, { file });
+    if (statusEl) statusEl.textContent = done;
+    await this.loadJobs(done);
+  }
+
+  /** The shared confirmation dialog: labelled and described, Keep job focused, focus back on Delete when kept, on the status line after. */
+  async confirmDelete(jobId, file, opener) {
+    const ui = ingestionUi();
+    if (!ui || typeof ui.ragUiConfirmDialog !== 'function') return;
+    if (this.pendingDeletes.has(jobId)) return;
+    this.pendingDeletes.add(jobId);
+    const statusEl = this.root.querySelector('[data-ingestion-jobs-status]');
+    let result = null;
+    let confirmed = false;
+    try {
+      confirmed = await ui.ragUiConfirmDialog(document, {
+        title: ingestionLabel('confirm.title', this.locale),
+        body: ingestionLabel('confirm.body', this.locale, { file }),
+        keepLabel: ingestionLabel('confirm.cancel', this.locale),
+        confirmLabel: ingestionLabel('confirm.confirm', this.locale),
+        runningLabel: ingestionLabel('action.deleting', this.locale),
+        tone: 'error',
+        opener,
+        fallbackFocus: statusEl,
+        onConfirm: async () => {
+          result = await this.rag('admin/ingest-jobs/' + encodeURIComponent(jobId) + this.orgQuery(), { method: 'DELETE' });
+          return null;
+        },
+      });
+      if (confirmed && result) {
+        await this.afterDelete(result, file);
+        if (statusEl && typeof statusEl.focus === 'function') statusEl.focus();
+      }
+    } finally {
+      this.pendingDeletes.delete(jobId);
+    }
+  }
+
+  async afterDelete(result, file) {
+    const statusEl = this.root.querySelector('[data-ingestion-jobs-status]');
+    if (!result.ok) {
+      const mapped = mapIngestionError(result, this.locale, 'jobs', this.appUrl);
+      if (statusEl) statusEl.textContent = mapped.message;
+      if (mapped.key === 'error.notDeletable' || mapped.key === 'error.notFound') await this.loadJobs(mapped.message);
+      return;
+    }
+    const done = ingestionLabel('action.deleted', this.locale, { file });
+    if (statusEl) statusEl.textContent = done;
+    await this.loadJobs(done);
   }
 
   applySettingsI18n() {
@@ -1315,6 +1420,7 @@ if (typeof module !== 'undefined' && module.exports) {
     INGESTION_STATUS_FILTERS,
     ingestionLabel,
     buildJobRowView,
+    jobStatusTone,
     buildJobDetailView,
     buildBudgetView,
     buildTierPutBody,

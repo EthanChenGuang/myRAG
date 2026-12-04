@@ -533,3 +533,52 @@ describe('the real page after the hand-written RAG Modes inputs were removed (07
     }
   });
 });
+
+describe('unsaved changes guard (MEDIUM)', () => {
+  it('registers with the shared guard: dirty only while an edited control differs from the loaded configuration', async () => {
+    const page = await mounted();
+    const anyDirty = page.context.ragUiAnyDirty as () => boolean;
+    expect(anyDirty()).toBe(false);
+
+    const layer = page.control('RAG_QUERY_LAYER')!;
+    layer.checked = false;
+    layer.dispatch('change');
+    expect(anyDirty()).toBe(true);
+    layer.checked = true;
+    layer.dispatch('change');
+    expect(anyDirty()).toBe(false);
+
+    const budget = page.control('RAG_CONTEXT_TOKEN_BUDGET')!;
+    budget.value = '4000';
+    budget.dispatch('input');
+    expect(anyDirty()).toBe(true);
+    budget.value = '';
+    budget.dispatch('input');
+    expect(anyDirty()).toBe(false);
+
+    const key = page.control('VOYAGE_API_KEY')!;
+    key.value = 'placeholder-typed-key';
+    key.dispatch('input');
+    expect(anyDirty()).toBe(true);
+    page.doc.dispatch('rag-config-saved');
+    await flush();
+    expect(anyDirty()).toBe(false);
+  });
+
+  it('a saved edit is clean after rag-config-saved', async () => {
+    const page = await mounted();
+    const anyDirty = page.context.ragUiAnyDirty as () => boolean;
+    const select = page.control('RAG_RETRIEVAL_BACKEND')!;
+    select.value = 'qdrant';
+    select.dispatch('change');
+    expect(anyDirty()).toBe(true);
+    page.doc.dispatch('rag-config-saved');
+    await flush();
+    expect(anyDirty()).toBe(false);
+  });
+
+  it('boolean toggles are switches', async () => {
+    const page = await mounted();
+    expect(page.control('RAG_QUERY_LAYER')!.getAttribute('role')).toBe('switch');
+  });
+});

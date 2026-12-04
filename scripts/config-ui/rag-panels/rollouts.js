@@ -577,6 +577,15 @@ class RolloutsPanel {
     return ROLLOUTS_UI.ragUiTemplateNodes(this.doc, template, vars, codeVars);
   }
 
+  /** Short env-name chips stay on one line instead of breaking mid-word. */
+  envChips(node) {
+    for (const code of node.querySelectorAll('code')) {
+      code.classList.remove('break-all');
+      code.classList.add('whitespace-nowrap');
+    }
+    return node;
+  }
+
   part(name) {
     return this.root ? this.root.querySelector('[data-rollouts-' + name + ']') : null;
   }
@@ -657,7 +666,7 @@ class RolloutsPanel {
           tone: 'info',
           icon: 'toggle-off',
           title: this.t('off.title'),
-          body: [this.el('p', { className: 'text-sm' }, this.nodes(this.t('off.body'), { variable: 'RAG_ROLLOUTS' }, ['variable']))],
+          body: [this.envChips(this.el('p', { className: 'text-sm' }, this.nodes(this.t('off.body'), { variable: 'RAG_ROLLOUTS' }, ['variable'])))],
         }),
       );
     } else if (notice && notice.kind === 'signIn') {
@@ -672,7 +681,7 @@ class RolloutsPanel {
         ROLLOUTS_UI.ragUiAlert(this.doc, {
           tone: 'warning',
           icon: 'exclamation-triangle',
-          body: [this.el('p', { className: 'text-sm' }, this.nodes(this.t('warn.legacy'), { variable: 'RAG_PIPELINE' }, ['variable']))],
+          body: [this.envChips(this.el('p', { className: 'text-sm' }, this.nodes(this.t('warn.legacy'), { variable: 'RAG_PIPELINE' }, ['variable'])))],
         }),
       );
     }
@@ -1169,21 +1178,34 @@ class RolloutsPanel {
     const body = this.el('tbody');
     for (const entry of this.data.ended) {
       const ended = typeof entry.endedAt === 'string' ? entry.endedAt : '';
+      const endedText = rolloutsDate(ended, this.locale);
+      // Below md the row keeps What and State; Candidate and Ended move under What as 12px lines (UI-SPEC 07, 360px rule).
+      const narrow = this.el('div', { className: 'md:hidden grid gap-0.5 mt-1 text-xs min-w-0', attrs: { 'data-rollouts-recent-narrow': '' } }, [
+        this.el('div', { className: 'min-w-0 break-words' }, [
+          this.el('span', { className: 'text-base-content/70', text: this.t('recent.col.candidate') + ': ' }),
+          this.el('span', { className: 'font-mono', text: this.candidateText(entry), attrs: { translate: 'no' } }),
+        ]),
+        this.el('div', { className: 'text-base-content/70' }, [
+          this.t('recent.col.ended') + ': ',
+          this.el('time', { className: 'tabular-nums', text: endedText, attrs: { datetime: ended || null } }),
+        ]),
+      ]);
       body.appendChild(
         this.el('tr', {}, [
-          this.el('th', { className: 'font-normal', text: this.kindLabel(entry.kind), attrs: { scope: 'row' } }),
-          this.el('td', {}, [this.el('span', { className: 'font-mono text-xs break-all', text: this.candidateText(entry), attrs: { translate: 'no' } })]),
-          this.el('td', {}, [this.stateBadge(entry.state)]),
-          this.el('td', {}, [this.el('time', { className: 'tabular-nums', text: rolloutsDate(ended, this.locale), attrs: { datetime: ended || null } })]),
+          this.el('th', { className: 'font-normal align-top min-w-0', attrs: { scope: 'row' } }, [this.el('span', { text: this.kindLabel(entry.kind) }), narrow]),
+          this.el('td', { className: 'align-top hidden md:table-cell' }, [this.el('span', { className: 'font-mono text-xs break-words', text: this.candidateText(entry), attrs: { translate: 'no' } })]),
+          this.el('td', { className: 'align-top' }, [this.stateBadge(entry.state)]),
+          this.el('td', { className: 'align-top hidden md:table-cell' }, [this.el('time', { className: 'tabular-nums', text: endedText, attrs: { datetime: ended || null } })]),
         ]),
       );
     }
+    const thWide = (text) => this.el('th', { className: 'hidden md:table-cell', text, attrs: { scope: 'col' } });
     return this.el('section', { className: 'grid gap-2 min-w-0', attrs: { 'aria-labelledby': 'rollouts-recent-title' } }, [
       this.el('h4', { className: 'text-base font-semibold', id: 'rollouts-recent-title', text: caption }),
-      this.el('div', { className: 'overflow-x-auto', attrs: { tabindex: '0', role: 'region', 'aria-label': caption } }, [
+      this.el('div', { className: 'overflow-x-auto rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2', attrs: { tabindex: '0', role: 'region', 'aria-label': caption } }, [
         this.el('table', { className: 'table table-sm' }, [
           this.el('caption', { className: 'sr-only', text: caption }),
-          this.el('thead', {}, [this.el('tr', {}, [th(this.t('recent.col.kind')), th(this.t('recent.col.candidate')), th(this.t('recent.col.state')), th(this.t('recent.col.ended'))])]),
+          this.el('thead', {}, [this.el('tr', {}, [th(this.t('recent.col.kind')), thWide(this.t('recent.col.candidate')), th(this.t('recent.col.state')), thWide(this.t('recent.col.ended'))])]),
           body,
         ]),
       ]),

@@ -223,7 +223,7 @@ describe('query-additions.js: routing selects', () => {
     expect(page.rawConfig).toEqual(D35);
   });
 
-  it('re-applies the saved value on tab select and focus after the list changes, and keeps an unknown saved id once', () => {
+  it('re-applies the saved value on tab select after the list changes, and keeps an unknown saved id once', () => {
     const page = loadPage({ models: LIST, config: { ...D35, RAG_ROUTING_FAST_MODEL: 'vendor-x/gone' } });
     const missing = () => page.options('RAG_ROUTING_FAST_MODEL').filter((o) => o.value === 'vendor-x/gone');
     expect(missing()).toEqual([{ value: 'vendor-x/gone', text: 'vendor-x/gone (not in the model list)' }]);
@@ -241,7 +241,7 @@ describe('query-additions.js: routing selects', () => {
     expect(missing()).toHaveLength(1);
 
     page.select('RAG_ROUTING_FAST_MODEL').value = '';
-    page.select('RAG_ROUTING_FAST_MODEL').dispatch('focus');
+    page.doc.querySelector('.menu-item[data-tab="rag-modes"]')!.click();
     expect(page.selected('RAG_ROUTING_FAST_MODEL').value).toBe('vendor-x/gone');
     expect(missing()).toHaveLength(1);
     expect(page.configWrites).toEqual([]);
@@ -301,25 +301,26 @@ describe('query-additions.js: routing selects', () => {
 });
 
 describe('query-additions.js: nested switches', () => {
-  it('dims nested rows with the parentOff line while the parent is off, keeping the checkbox operable', () => {
+  it('dims only the nested controls, with the parentOff line at full contrast while the parent is off, keeping the checkbox operable', () => {
     const page = loadPage({ models: LIST, config: D35 });
     const row = (id: string) => page.select(id).closest('.form-control')!;
     const help = (id: string) => page.doc.getElementById(page.select(id).getAttribute('aria-describedby')!)!;
-    for (const id of ['RAG_QUERY_HISTORY_FALLBACK', 'RAG_DECOMPOSED_ANSWER']) expect(row(id).classList.contains('opacity-60')).toBe(false);
+    for (const id of ['RAG_QUERY_HISTORY_FALLBACK', 'RAG_DECOMPOSED_ANSWER']) expect(page.select(id).classList.contains('opacity-60')).toBe(false);
 
     page.change('RAG_QUERY_DECOMPOSE', false);
     for (const id of ['RAG_QUERY_DECOMPOSE_COMPLETENESS', 'RAG_QUERY_SUBQ_FILTERS', 'RAG_DECOMPOSED_ANSWER']) {
-      expect(row(id).classList.contains('opacity-60'), id).toBe(true);
+      expect(page.select(id).classList.contains('opacity-60'), id).toBe(true);
+      expect(row(id).classList.contains('opacity-60'), id).toBe(false);
       expect(help(id).textContent, id).toMatch(/No effect while “Decompose compound questions” is off\.$/);
       expect(page.select(id).disabled, id).toBe(false);
     }
-    expect(row('RAG_QUERY_HISTORY_FALLBACK').classList.contains('opacity-60')).toBe(false);
+    expect(page.select('RAG_QUERY_HISTORY_FALLBACK').classList.contains('opacity-60')).toBe(false);
 
     page.change('RAG_QUERY_CONDENSE', false);
     expect(help('RAG_QUERY_HISTORY_FALLBACK').textContent).toMatch(/No effect while “Condense follow-up questions” is off\.$/);
 
     page.change('RAG_QUERY_DECOMPOSE', true);
-    expect(row('RAG_DECOMPOSED_ANSWER').classList.contains('opacity-60')).toBe(false);
+    expect(page.select('RAG_DECOMPOSED_ANSWER').classList.contains('opacity-60')).toBe(false);
     expect(help('RAG_DECOMPOSED_ANSWER').textContent).not.toContain('No effect while');
     expect(help('RAG_DECOMPOSED_ANSWER').textContent.match(/Each part cites/g)).toHaveLength(1);
     expect(page.configWrites).toEqual([]);
@@ -329,18 +330,19 @@ describe('query-additions.js: nested switches', () => {
 describe('query-additions.js: translated refusal floor under translate', () => {
   const ID = 'RAG_REFUSAL_FLOOR_TRANSLATED';
 
-  it('dims the row with the parentOff line naming translate while translate is off, keeping the checkbox operable', () => {
+  it('dims only the control, with the parentOff line naming translate while translate is off, keeping the checkbox operable', () => {
     const page = loadPage({ models: LIST, config: D35 });
     const row = page.select(ID).closest('.form-control')!;
     const help = page.doc.getElementById(page.select(ID).getAttribute('aria-describedby')!)!;
     expect(row.classList.contains('opacity-60')).toBe(false);
     page.change('RAG_QUERY_TRANSLATE', false);
-    expect(row.classList.contains('opacity-60')).toBe(true);
+    expect(page.select(ID).classList.contains('opacity-60')).toBe(true);
+    expect(row.classList.contains('opacity-60')).toBe(false);
     expect(help.textContent).toMatch(/No effect while “Translate for cross-language search” is off\.$/);
     expect(page.select(ID).disabled).toBe(false);
-    expect(page.select('RAG_QUERY_HISTORY_FALLBACK').closest('.form-control')!.classList.contains('opacity-60')).toBe(false);
+    expect(page.select('RAG_QUERY_HISTORY_FALLBACK').classList.contains('opacity-60')).toBe(false);
     page.change('RAG_QUERY_TRANSLATE', true);
-    expect(row.classList.contains('opacity-60')).toBe(false);
+    expect(page.select(ID).classList.contains('opacity-60')).toBe(false);
     expect(help.textContent).not.toContain('No effect while');
     expect(page.configWrites).toEqual([]);
   });
@@ -405,5 +407,36 @@ describe('query-additions.js: safety', () => {
   it('is loaded once from index.html, after rag-fetch.js', () => {
     expect(indexHtml.split('rag-panels/query-additions.js').length - 1).toBe(1);
     expect(indexHtml.indexOf('rag-panels/query-additions.js')).toBeGreaterThan(indexHtml.indexOf('rag-panels/rag-fetch.js'));
+  });
+});
+
+describe('query-additions.js: no re-render on focus (MEDIUM)', () => {
+  it('focus neither rebuilds the options nor re-renders the warnings live region', () => {
+    const page = loadPage({ models: LIST, config: { ...D35, RAG_ROUTING_FAST_MODEL: 'vendor-x/gone' } });
+    const optionsBefore = page.select('RAG_ROUTING_FAST_MODEL').querySelectorAll('option');
+    const alertBefore = page.host().children[0];
+    page.modelConfig.openrouterModels = [LIST[0]!];
+    page.select('RAG_ROUTING_FAST_MODEL').dispatch('focus');
+    expect(page.select('RAG_ROUTING_FAST_MODEL').querySelectorAll('option')).toEqual(optionsBefore);
+    expect(page.host().children[0]).toBe(alertBefore);
+  });
+
+  it('a refresh with an unchanged list keeps the option and alert nodes; a changed list rebuilds them', () => {
+    const page = loadPage({ models: LIST, config: { ...D35, RAG_ROUTING_FAST_MODEL: 'vendor-x/gone' } });
+    const option = page.select('RAG_ROUTING_QUALITY_MODEL').querySelectorAll('option')[1];
+    const alertBefore = page.host().children[0];
+    page.doc.querySelector('.menu-item[data-tab="rag-modes"]')!.click();
+    expect(page.select('RAG_ROUTING_QUALITY_MODEL').querySelectorAll('option')[1]).toBe(option);
+    expect(page.host().children[0]).toBe(alertBefore);
+    page.modelConfig.openrouterModels = [LIST[0]!, LIST[4]!];
+    page.doc.querySelector('.menu-item[data-tab="rag-modes"]')!.click();
+    expect(page.select('RAG_ROUTING_QUALITY_MODEL').querySelectorAll('option')[1]).not.toBe(option);
+  });
+
+  it('refreshes after the configuration is saved', () => {
+    const page = loadPage({ models: LIST, config: D35 });
+    page.modelConfig.openrouterModels = [LIST[0]!, LIST[3]!, LIST[4]!];
+    page.doc.dispatch('rag:config-saved');
+    expect(page.options('RAG_ROUTING_FAST_MODEL')).toHaveLength(4);
   });
 });

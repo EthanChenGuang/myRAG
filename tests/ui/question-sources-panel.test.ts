@@ -316,6 +316,32 @@ describe('QuestionSourcesPanel: chrome and Weekly sample', () => {
     });
   });
 
+  for (const ok of [true, false]) {
+    it(`Run sample now returns focus to the button after ${ok ? 'a run' : 'a failed run'}`, async () => {
+      await withDoc(async (doc) => {
+        const { QuestionSourcesPanel } = load();
+        settingsBlock(doc);
+        const { fetcher } = fakeFetcher((_path, init) => {
+          if (init?.method !== 'POST') return { ok: true, status: 200, body: status() };
+          return ok
+            ? { ok: true, status: 200, body: { ...status({ added: 3 }), run: { written: true, week: '2026-W47', added: 3, excluded_queued: 0, missing: [] } } }
+            : { ok: false, status: 503, body: null };
+        });
+        const root = panelRoot(doc);
+        await new QuestionSourcesPanel(root, { fetcher, locale: 'en', config: ON }).mount();
+        const run = buttonsByText(view(root, 'sample'), 'Run sample now')[0];
+        run.focus();
+        run.click();
+        doc.activeElement = null;
+        await flush();
+        await flush();
+        await flush();
+        const again = buttonsByText(view(root, 'sample'), 'Run sample now')[0];
+        expect(doc.activeElement).toBe(again);
+      });
+    });
+  }
+
   it('a failed run says run.failed in the status region', async () => {
     await withDoc(async (doc) => {
       const { QuestionSourcesPanel } = load();

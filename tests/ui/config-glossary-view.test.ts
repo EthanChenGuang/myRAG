@@ -891,3 +891,33 @@ describe('isolation and XSS', () => {
     noMarkup(bad.doc);
   });
 });
+
+describe('Config UI MEDIUM review fixes', () => {
+  it('an open form with typed values is dirty for the shared guard until it is saved', async () => {
+    const page = loadPage();
+    await page.open();
+    const dirty = page.context.ragUiAnyDirty as () => boolean;
+    expect(dirty()).toBe(false);
+    button(page.view(), 'Add glossary entry').click();
+    await flush();
+    const dialog = page.dialog()!;
+    setValue(field(dialog, 'source_language'), 'zh');
+    setValue(field(dialog, 'variants'), '术语甲乙');
+    setValue(field(dialog, 'target_language'), 'en');
+    setValue(field(dialog, 'canonical'), 'term alpha');
+    expect(dirty()).toBe(true);
+    button(dialog, 'Save entry').click();
+    await flush();
+    expect(page.dialog()).toBeNull();
+    expect(dirty()).toBe(false);
+  });
+
+  it('a glossary list 404 shows the neutral not-available alert with Reload panel, not the item-changed sentence', async () => {
+    const page = loadPage({ replies: { glossary: { status: 404, body: { success: false, error: 'Not found' } } } });
+    await page.open();
+    const text = page.view().textContent;
+    expect(text).toContain('not available in this deployment');
+    expect(button(page.view(), 'Reload panel')).toBeTruthy();
+    expect(page.view().querySelector('.alert-error')).toBeNull();
+  });
+});

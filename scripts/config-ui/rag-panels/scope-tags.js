@@ -657,6 +657,22 @@ class ScopeTagsPanel {
     this.editor = null;
   }
 
+  /** A pending edit (tag edit, a typed new tag, document tags) asks before the page is left (shared unsaved guard). */
+  isDirty() {
+    const e = this.editing;
+    if (e && (e.label !== e.originalLabel || e.aliases !== e.originalAliases)) return true;
+    const f = this.form;
+    if (f && f.open && (f.label.trim() || f.value.trim() || f.aliases.trim())) return true;
+    const d = this.editor;
+    if (d && d.original && (d.checked.size !== d.original.size || Array.from(d.checked).some((k) => !d.original.has(k)))) return true;
+    return false;
+  }
+
+  bindUnload() {
+    const register = scopeTagsUiLib().ragUiRegisterUnsaved;
+    if (typeof register === 'function') register('scope-tags', () => this.isDirty());
+  }
+
   emptyForm(open) {
     return { open, dimension: 'region', label: '', value: '', valueEdited: false, aliases: '', error: null };
   }
@@ -737,6 +753,7 @@ class ScopeTagsPanel {
       if (control) control.addEventListener('change', () => this.renderAlerts());
     }
     this.bindWorkspace();
+    this.bindUnload();
     this.renderAlerts();
     await this.loadVocabulary('first');
     await this.loadDocuments('first');
@@ -874,14 +891,10 @@ class ScopeTagsPanel {
   /** A failed load: switch off (404 Not found), sign-in, workspace, or the unavailable alert. Returns the mapped error. */
   loadFailure(result, host, hadContent, reload) {
     const ui = scopeTagsUiLib();
-    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('tags.unavailable') });
+    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('tags.unavailable'), list: true });
     if (mapped.kind === 'signIn') host.replaceChildren(ui.ragUiSignInAlert(this.doc, this.locale, () => this.refresh()));
-    else if (mapped.kind === 'workspace') {
-      host.replaceChildren(
-        ui.ragUiAlert(this.doc, { tone: 'warning', icon: 'person-lock', body: [mapped.message], actions: [ui.ragUiReloadButton(this.doc, this.locale, () => this.refresh())] }),
-      );
-    }
-    return { mapped, replaced: mapped.kind === 'signIn' || mapped.kind === 'workspace', reload, hadContent };
+    else if (mapped.kind === 'workspace' || mapped.kind === 'off') host.replaceChildren(ui.ragUiLoadAlert(this.doc, this.locale, mapped, () => this.refresh()));
+    return { mapped, replaced: mapped.kind === 'signIn' || mapped.kind === 'workspace' || mapped.kind === 'off', reload, hadContent };
   }
 
   isSwitchedOff(result) {
@@ -936,7 +949,7 @@ class ScopeTagsPanel {
       this.vocab = null;
       this.vocabAlert = null;
     } else {
-      this.vocabAlert = ui.ragUiUnavailableAlert(this.doc, this.locale, failure.mapped.message, () => this.refresh());
+      this.vocabAlert = ui.ragUiLoadAlert(this.doc, this.locale, failure.mapped, () => this.refresh());
       if (this.vocab) ui.ragUiListBusy(this.vocabHost, true, true);
       else this.vocabHost.replaceChildren();
     }
@@ -1147,9 +1160,9 @@ class ScopeTagsPanel {
       this.el('thead', {}, [
         this.el('tr', {}, [
           this.th(this.t('vocab.col.label')),
-          this.th(this.t('vocab.col.value')),
+          this.th(this.t('vocab.col.value'), 'hidden md:table-cell'),
           this.th(this.t('vocab.col.aliases'), 'hidden md:table-cell'),
-          this.th(this.t('vocab.col.state')),
+          this.th(this.t('vocab.col.state'), 'hidden md:table-cell'),
           this.th(this.t('col.actions')),
         ]),
       ]),
@@ -1160,14 +1173,25 @@ class ScopeTagsPanel {
     return table;
   }
 
+  valueCode(entry) {
+    return this.el('code', { className: 'font-mono text-xs break-words [overflow-wrap:anywhere] lg:whitespace-nowrap', text: entry.value, attrs: { translate: 'no' } });
+  }
+
   valueCell(entry) {
-    return this.el('td', { className: 'align-top' }, [this.el('code', { className: 'font-mono text-xs break-all lg:break-normal lg:whitespace-nowrap', text: entry.value, attrs: { translate: 'no' } })]);
+    return this.el('td', { className: 'align-top hidden md:table-cell' }, [this.valueCode(entry)]);
+  }
+
+  stateBadge(entry) {
+    return entry.active ? scopeTagsBadge(this.doc, 'success', 'check-circle', this.t('vocab.active')) : scopeTagsBadge(this.doc, 'ghost', 'archive', this.t('vocab.retired'));
   }
 
   stateCell(entry) {
-    return this.el('td', { className: 'align-top' }, [
-      entry.active ? scopeTagsBadge(this.doc, 'success', 'check-circle', this.t('vocab.active')) : scopeTagsBadge(this.doc, 'ghost', 'archive', this.t('vocab.retired')),
-    ]);
+    return this.el('td', { className: 'align-top hidden md:table-cell' }, [this.stateBadge(entry)]);
+  }
+
+  /** Below md the Value and State columns are hidden; their content stacks under the label (360 px review). */
+  stackedValueState(entry) {
+    return this.el('span', { className: 'md:hidden flex flex-wrap items-center gap-2 mt-1', attrs: { 'data-scope-tags-stacked': entry.id } }, [this.valueCode(entry), this.stateBadge(entry)]);
   }
 
   renderVocabRow(entry) {
@@ -1177,7 +1201,7 @@ class ScopeTagsPanel {
       attrs: { type: 'button', 'aria-label': this.t('action.editTagAria', { label: entry.label }), 'data-scope-tags-edit': entry.id },
     });
     edit.addEventListener('click', () => {
-      this.editing = { id: entry.id, label: entry.label, aliases: entry.aliases.join(', ') };
+      this.editing = { id: entry.id, label: entry.label, aliases: entry.aliases.join(', '), originalLabel: entry.label, originalAliases: entry.aliases.join(', ') };
       this.renderVocabulary();
       this.focus(this.doc.getElementById('rag-scope-tags-edit-label'));
     });
@@ -1188,14 +1212,15 @@ class ScopeTagsPanel {
     });
     toggle.addEventListener('click', () => (entry.active ? this.retireTag(entry, toggle, edit) : this.restoreTag(entry, toggle, edit)));
     return this.el('tr', { attrs: { 'data-scope-tags-entry': entry.id } }, [
-      this.el('th', { className: 'align-top font-normal text-sm break-words [overflow-wrap:anywhere] min-w-32', attrs: { scope: 'row' } }, [
+      this.el('th', { className: 'align-top font-normal text-sm break-words [overflow-wrap:anywhere] md:min-w-32', attrs: { scope: 'row' } }, [
         this.el('span', { className: 'block', text: entry.label }),
         entry.aliases.length ? this.el('span', { className: 'md:hidden block text-xs text-base-content/70 mt-1', text: entry.aliases.join(', ') }) : null,
+        this.stackedValueState(entry),
       ]),
       this.valueCell(entry),
       this.el('td', { className: 'align-top hidden md:table-cell text-sm break-words [overflow-wrap:anywhere] min-w-40', text: entry.aliases.join(', ') }),
       this.stateCell(entry),
-      this.el('td', { className: 'align-top' }, [this.el('div', { className: 'flex flex-wrap gap-2 md:min-w-max' }, [edit, toggle])]),
+      this.el('td', { className: 'align-top' }, [this.el('div', { className: 'flex flex-wrap gap-2 max-md:flex-col max-md:items-stretch md:min-w-max' }, [edit, toggle])]),
     ]);
   }
 
@@ -1244,6 +1269,7 @@ class ScopeTagsPanel {
         this.el('label', { className: 'label py-1', attrs: { for: labelId } }, [this.el('span', { className: 'label-text text-xs', text: this.t('vocab.col.label') })]),
         label,
         findings,
+        this.stackedValueState(entry),
       ]),
       this.valueCell(entry),
       this.el('td', { className: 'align-top min-w-40' }, [
@@ -1252,7 +1278,7 @@ class ScopeTagsPanel {
         this.el('p', { className: 'text-xs text-base-content/70 mt-1', id: 'rag-scope-tags-edit-alias-help', text: this.t('vocab.aliasHelp') }),
       ]),
       this.stateCell(entry),
-      this.el('td', { className: 'align-top' }, [this.el('div', { className: 'flex flex-wrap gap-2 md:min-w-max' }, [save, cancel])]),
+      this.el('td', { className: 'align-top' }, [this.el('div', { className: 'flex flex-wrap gap-2 max-md:flex-col max-md:items-stretch md:min-w-max' }, [save, cancel])]),
     ]);
     row.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
@@ -1400,7 +1426,7 @@ class ScopeTagsPanel {
       this.docsToolbar = null;
       this.setDocumentsCount('—');
     } else {
-      this.docsNote.replaceChildren(ui.ragUiUnavailableAlert(this.doc, this.locale, failure.mapped.message, () => this.loadDocuments('refresh')));
+      this.docsNote.replaceChildren(ui.ragUiLoadAlert(this.doc, this.locale, failure.mapped, () => this.loadDocuments('refresh')));
       if (this.docs) ui.ragUiListBusy(this.docsList, true, true);
       else this.docsList.replaceChildren();
     }
@@ -1608,7 +1634,8 @@ class ScopeTagsPanel {
   }
 
   openEditor(row) {
-    this.editor = { docId: row.id, checked: new Set(row.tags.map((t) => t.key)), dismissed: new Set(), error: null };
+    const keys = row.tags.map((t) => t.key);
+    this.editor = { docId: row.id, checked: new Set(keys), original: new Set(keys), dismissed: new Set(), error: null };
     this.renderDocumentRows();
     const first = this.root.querySelector('[data-scope-tags-editor] input');
     this.focus(first || this.root.querySelector('[data-scope-tags-editor] button'));

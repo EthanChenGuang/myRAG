@@ -591,6 +591,8 @@ class LanguagesPanel {
     if (this.hosts.title) this.hosts.title.textContent = this.t('panel.title');
     if (this.hosts.description) this.hosts.description.textContent = this.t('panel.description');
     if (this.hosts.status) this.hosts.status.setAttribute('tabindex', '-1');
+    const register = languagesUiLib().ragUiRegisterUnsaved;
+    if (typeof register === 'function') register('languages', () => this.isDirty());
     const group = document.querySelector('[data-rag-settings-group="languages"]');
     if (group && this.hosts.mirrors && !this.hosts.mirrors.contains(group)) this.hosts.mirrors.appendChild(group);
     return this.refresh();
@@ -622,6 +624,7 @@ class LanguagesPanel {
     ui.ragUiListBusy(content, false);
     const countList = counts && counts.ok && counts.body && Array.isArray(counts.body.counts) ? counts.body.counts : null;
     this.view = languagesBuildView(settings.body, { locale: this.locale, counts: countList });
+    this.touched = false;
     const initial = languagesInitialSelection(this.view);
     this.checked = new Set(initial.checked);
     this.primary = languagesNextPrimary(this.view.rows, initial.checked, initial.primary).primary;
@@ -764,6 +767,7 @@ class LanguagesPanel {
 
   onUse(code, checked) {
     if (this.saving) return;
+    this.touched = true;
     if (checked) this.checked.add(code);
     else this.checked.delete(code);
     const next = languagesNextPrimary(this.view.rows, [...this.checked], this.primary);
@@ -774,6 +778,7 @@ class LanguagesPanel {
 
   onPrimary(code) {
     if (this.saving || !this.checked.has(code)) return;
+    this.touched = true;
     const changed = this.primary !== code;
     this.primary = code;
     this.updateControls();
@@ -786,6 +791,11 @@ class LanguagesPanel {
     this.primary = languagesNextPrimary(this.view.rows, this.view.saved.languages, this.view.saved.primary).primary;
     this.updateControls();
     this.announce('');
+  }
+
+  /** A selection the admin changed and has not saved asks before the page is left (shared unsaved guard). */
+  isDirty() {
+    return Boolean(this.touched && this.view && this.isChanged());
   }
 
   isChanged() {
@@ -943,7 +953,8 @@ class LanguagesPanel {
       return;
     }
     this.updateControls();
-    this.announce(ui.ragUiMapError(result, this.locale, { unavailable: this.t('list.unavailable') }).message, true);
+    const unavailable = result && result.status === 503 ? this.t('list.unavailable') : undefined;
+    this.announce(ui.ragUiMapError(result, this.locale, { unavailable }).message, true);
   }
 
   applySaved(answer) {
@@ -959,6 +970,7 @@ class LanguagesPanel {
       }
     }
     this.view = { ...this.view, configured: true, firstRun: false, banner: null, saved: { languages, primary } };
+    this.touched = false;
     this.checked = new Set(languages);
     this.primary = primary;
     this.verified = answer.verifiedAgainstActiveProfile === true;

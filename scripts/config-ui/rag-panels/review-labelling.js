@@ -6,11 +6,17 @@
  */
 
 let reviewLabellingSharedIngestLabel = null;
+let reviewLabellingSharedFetchLabel = null;
 if (typeof require !== 'undefined') {
   try {
     reviewLabellingSharedIngestLabel = require('../document-processing/status-monitor.js').ingestLabel;
   } catch {
     reviewLabellingSharedIngestLabel = null;
+  }
+  try {
+    reviewLabellingSharedFetchLabel = require('./rag-fetch.js').ragFetchLabel;
+  } catch {
+    reviewLabellingSharedFetchLabel = null;
   }
 }
 
@@ -887,6 +893,20 @@ function reviewLabellingShared(key, locale, vars) {
   return `Request failed (${merged.status === undefined ? '' : merged.status}).`;
 }
 
+/** The 403 sentence of rag-fetch.js: another workspace when the route answered "forbidden" (any case), else not an admin. */
+function reviewLabellingForbidden(result, locale) {
+  const body = result && result.body && typeof result.body === 'object' ? result.body : {};
+  const key = typeof body.error === 'string' && body.error.trim().toLowerCase() === 'forbidden' ? 'error.workspace' : 'error.forbidden';
+  let fn = null;
+  if (typeof window !== 'undefined' && typeof window.ragFetchLabel === 'function') fn = window.ragFetchLabel;
+  else if (typeof reviewLabellingSharedFetchLabel === 'function') fn = reviewLabellingSharedFetchLabel;
+  const text = fn ? fn(key, locale) : null;
+  if (typeof text === 'string' && text) return text;
+  return key === 'error.workspace'
+    ? 'Your admin account is not a member of this workspace. Choose another workspace under Document Processing, Upload Destination.'
+    : 'Your account is signed in but is not an admin here. Ask an admin of this deployment or workspace to give you access, then reload the Config UI.';
+}
+
 function reviewLabellingDoc() {
   return typeof document !== 'undefined' ? document : null;
 }
@@ -1305,22 +1325,25 @@ class ReviewLabellingPanel {
     return button;
   }
 
-  showSignIn() {
+  /** 401: the sign-in sentence and the expert line; 403: the not-an-admin (or other-workspace) sentence. */
+  showSignIn(result) {
     this.view = 'queue';
     this.caseState = null;
     this.items = [];
     this.cursor = null;
     this.contentHost.replaceChildren();
+    const forbidden = Boolean(result && result.status === 403);
+    const sentence = forbidden ? reviewLabellingForbidden(result, this.locale) : reviewLabellingShared('error.signIn', this.locale);
     this.setAlert(
       reviewLabellingAlert(this.doc, {
         tone: 'warning',
         icon: 'bi-person-lock',
-        body: reviewLabellingShared('error.signIn', this.locale),
-        lines: [this.t('signin.expert')],
+        body: sentence,
+        lines: forbidden ? [] : [this.t('signin.expert')],
         actions: [this.reloadButton(() => this.loadQueue({ reset: true }))],
       }),
     );
-    this.announce(reviewLabellingShared('error.signIn', this.locale), { error: true });
+    this.announce(sentence, { error: true });
   }
 
   showUnavailable(sentence) {
@@ -1359,7 +1382,7 @@ class ReviewLabellingPanel {
       return false;
     }
     if (result.status === 401 || result.status === 403) {
-      this.showSignIn();
+      this.showSignIn(result);
       return false;
     }
     if (result.status === 404) {
@@ -1367,7 +1390,7 @@ class ReviewLabellingPanel {
       else this.caseGone();
       return where !== 'list';
     }
-    if (result.status === 503) {
+    if (result.status >= 500 && result.status <= 599) {
       this.showUnavailable(this.t('list.unavailable'));
       return false;
     }
@@ -1708,7 +1731,7 @@ class ReviewLabellingPanel {
     if (this.caseState !== state) return;
     if (!result.ok) {
       if (result.status === 401 || result.status === 403) {
-        this.showSignIn();
+        this.showSignIn(result);
         return;
       }
       if (result.status === 404) {
@@ -1806,7 +1829,7 @@ class ReviewLabellingPanel {
     } else if (result.thrown) {
       check.message = { text: reviewLabellingShared('error.network', this.locale), error: true };
     } else if (result.status !== 404) {
-      check.message = { text: result.status === 503 ? this.t('list.unavailable') : reviewLabellingShared('error.generic', this.locale, { status: result.status }), error: true };
+      check.message = { text: result.status >= 500 ? this.t('list.unavailable') : reviewLabellingShared('error.generic', this.locale, { status: result.status }), error: true };
     }
     this.renderCheck();
   }
@@ -1922,7 +1945,7 @@ class ReviewLabellingPanel {
       if (!(result.body && result.body.error === 'no_answer')) this.announce(this.t('exported.notice'), { error: true });
       return;
     } else if (result.status === 400) check.message = { text: this.t('error.invalid', { detail: reviewLabellingDetail(result.body || {}) }), error: true };
-    else if (result.status === 503) check.message = { text: this.t('list.unavailable'), error: true };
+    else if (result.status >= 500) check.message = { text: this.t('list.unavailable'), error: true };
     else check.message = { text: reviewLabellingShared('error.generic', this.locale, { status: result.status }), error: true };
     this.renderCheck('[data-review-save-check]');
   }
@@ -2313,7 +2336,7 @@ class ReviewLabellingPanel {
       return;
     }
     if (result.status === 401 || result.status === 403) {
-      this.showSignIn();
+      this.showSignIn(result);
       return;
     }
     if (result.status === 404) {
@@ -2322,7 +2345,7 @@ class ReviewLabellingPanel {
     }
     search.state = 'failed';
     if (result.thrown) search.message = reviewLabellingShared('error.network', this.locale);
-    else if (result.status === 503) search.message = this.t('search.unavailable');
+    else if (result.status >= 500) search.message = this.t('search.unavailable');
     else if (result.status === 400) search.message = this.t('error.invalid', { detail: reviewLabellingDetail(result.body) });
     else search.message = reviewLabellingShared('error.generic', this.locale, { status: result.status });
     this.renderEvidence();
@@ -3072,7 +3095,7 @@ Object.assign(ReviewLabellingPanel.prototype, {
       return;
     }
     if (result.status === 401 || result.status === 403) {
-      this.showSignIn();
+      this.showSignIn(result);
       return;
     }
     if (result.status === 404) {
@@ -3097,7 +3120,7 @@ Object.assign(ReviewLabellingPanel.prototype, {
     this.renderEvidence();
     if (result.status === 400 && responseBody.error === 'invalid_not_relevant') this.announce(this.t('error.notRelevant'), { error: true });
     else if (result.status === 400) this.announce(this.t('error.invalid', { detail: reviewLabellingDetail(responseBody) }), { error: true });
-    else if (result.status === 503) this.announce(this.t('list.unavailable'), { error: true });
+    else if (result.status >= 500) this.announce(this.t('list.unavailable'), { error: true });
     else this.announce(reviewLabellingShared('error.generic', this.locale, { status: result.status }), { error: true });
   },
 
@@ -3152,6 +3175,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   window.reviewLabellingSpinner = reviewLabellingSpinner;
   window.reviewLabellingAlert = reviewLabellingAlert;
   window.reviewLabellingShared = reviewLabellingShared;
+  window.reviewLabellingForbidden = reviewLabellingForbidden;
   window.reviewLabellingResolveLocale = reviewLabellingResolveLocale;
   window.reviewLabellingBrowserLocale = reviewLabellingBrowserLocale;
   window.reviewLabellingTemplateNodes = reviewLabellingTemplateNodes;
@@ -3176,6 +3200,7 @@ if (typeof module !== 'undefined' && module.exports) {
     initReviewLabellingPanel,
     reviewLabellingLabel,
     reviewLabellingShared,
+    reviewLabellingForbidden,
     reviewLabellingResolveLocale,
     reviewLabellingEl,
     reviewLabellingIcon,

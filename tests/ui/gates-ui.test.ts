@@ -265,13 +265,34 @@ describe('XSS: server strings are text', () => {
 });
 
 describe('gatesUiMapError', () => {
-  it('401 and 403 map to the sign-in message with the app address, never the raw placeholder', () => {
+  it('401 maps to the sign-in message with the app address, never the raw placeholder', () => {
     const { gatesUiMapError } = load();
-    for (const status of [401, 403]) {
-      const m = gatesUiMapError({ ok: false, status }, 'en', { appUrl: 'http://app.example' });
-      expect(m.kind).toBe('signIn');
-      expect(m.text).toContain('http://app.example');
-      expect(m.text).not.toContain('{appUrl}');
+    const m = gatesUiMapError({ ok: false, status: 401 }, 'en', { appUrl: 'http://app.example' });
+    expect(m.kind).toBe('signIn');
+    expect(m.text).toContain('http://app.example');
+    expect(m.text).not.toContain('{appUrl}');
+  });
+
+  it('403 maps to the not-an-admin sentence, or the workspace sentence when the route answered "forbidden" in any case', () => {
+    const { gatesUiMapError } = load();
+    const admin = gatesUiMapError({ ok: false, status: 403, body: { error: 'Admin access required' } }, 'en', { appUrl: 'http://app.example' });
+    expect(admin).toMatchObject({ kind: 'signIn', key: 'error.forbidden' });
+    expect(admin.text).toContain('is not an admin here');
+    expect(admin.text).not.toContain('Admin sign-in required');
+    for (const error of ['Forbidden', 'forbidden', 'FORBIDDEN']) {
+      expect(gatesUiMapError({ ok: false, status: 403, body: { error } }, 'en').key).toBe('error.workspace');
+    }
+    expect(gatesUiMapError({ ok: false, status: 403, body: { error: 'Forbidden' } }, 'zh').text).toContain('不是此工作区的成员');
+    expect(gatesUiMapError({ ok: false, status: 403 }, 'it').text).not.toBe('error.forbidden');
+  });
+
+  it('a 404 without switchedOn: false maps to the switched-off sentence; any 5xx to the view sentence', () => {
+    const { gatesUiMapError } = load();
+    expect(gatesUiMapError({ ok: false, status: 404 }, 'en', { view: 'Judge calibration' }).kind).toBe('switchedOff');
+    for (const status of [500, 502, 504]) {
+      const m = gatesUiMapError({ ok: false, status }, 'en', { view: 'Alerts' });
+      expect(m.kind).toBe('unavailable');
+      expect(m.text).toBe('The Alerts view is unavailable right now. Select Reload panel in a moment.');
     }
   });
 
@@ -287,7 +308,7 @@ describe('gatesUiMapError', () => {
     for (const status of [500, 503]) {
       const m = gatesUiMapError({ ok: false, status }, 'en', { view: 'Judge calibration' });
       expect(m.kind).toBe('unavailable');
-      expect(m.text).toBe('Judge calibration is unavailable right now. Select Reload panel in a moment.');
+      expect(m.text).toBe('The Judge calibration view is unavailable right now. Select Reload panel in a moment.');
     }
   });
 

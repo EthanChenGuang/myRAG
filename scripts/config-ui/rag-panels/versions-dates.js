@@ -772,6 +772,8 @@ class VersionsDatesPanel {
       }
     }
     this.bindWorkspace();
+    const register = this.ui().ragUiRegisterUnsaved;
+    if (typeof register === 'function') register('versions-dates', () => this.isDirty());
     this.renderAlerts();
     await this.loadBoth('first');
   }
@@ -926,20 +928,18 @@ class VersionsDatesPanel {
   /** A failed load: sign-in or workspace alerts replace the view; anything else becomes the unavailable alert in the alert host. */
   loadFailure(result, host, hadContent) {
     const ui = this.ui();
-    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('versions.unavailable') });
+    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('versions.unavailable'), list: true });
     if (mapped.kind === 'signIn') {
       host.replaceChildren(ui.ragUiSignInAlert(this.doc, this.locale, () => this.refresh()));
       return { mapped, replaced: true };
     }
-    if (mapped.kind === 'workspace') {
-      host.replaceChildren(
-        ui.ragUiAlert(this.doc, { tone: 'warning', icon: 'person-lock', body: [mapped.message], actions: [ui.ragUiReloadButton(this.doc, this.locale, () => this.refresh())] }),
-      );
+    if (mapped.kind === 'workspace' || mapped.kind === 'off') {
+      host.replaceChildren(ui.ragUiLoadAlert(this.doc, this.locale, mapped, () => this.refresh()));
       return { mapped, replaced: true };
     }
     if (hadContent) ui.ragUiListBusy(host, true, true);
     else host.replaceChildren();
-    return { mapped, replaced: false, alert: ui.ragUiUnavailableAlert(this.doc, this.locale, mapped.message, () => this.refresh()) };
+    return { mapped, replaced: false, alert: ui.ragUiLoadAlert(this.doc, this.locale, mapped, () => this.refresh()) };
   }
 
   /**
@@ -1207,7 +1207,7 @@ class VersionsDatesPanel {
     const details = this.el('details', { className: 'mt-6 min-w-0' });
     details.appendChild(
       this.el('summary', {
-        className: 'text-sm font-semibold cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+        className: 'text-sm font-semibold cursor-pointer rounded py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
         text: this.t('confirmed.summary', { count: ui.ragUiFormatNumber(links.length, this.locale) }),
       }),
     );
@@ -1578,8 +1578,16 @@ class VersionsDatesPanel {
   openEditor(row) {
     const start = row.proposal ? row.proposal : row.stored;
     this.editor = { id: row.id, from: start.from || '', to: start.to || '', versionLabel: row.versionLabel || '', error: null };
+    this.editor.initial = { from: this.editor.from, to: this.editor.to, versionLabel: this.editor.versionLabel };
     this.renderDates();
     this.focus(this.doc.getElementById('rag-versions-dates-edit-from'));
+  }
+
+  /** An effective-date edit that differs from what it opened with asks before the page is left (shared unsaved guard). */
+  isDirty() {
+    const e = this.editor;
+    if (!e || !e.initial) return false;
+    return e.from !== e.initial.from || e.to !== e.initial.to || String(e.versionLabel || '') !== String(e.initial.versionLabel || '');
   }
 
   closeEditor(row) {
