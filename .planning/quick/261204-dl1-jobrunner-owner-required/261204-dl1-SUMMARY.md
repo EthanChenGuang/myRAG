@@ -38,7 +38,7 @@ No runtime change for HTTP routes: they already passed the owner from `_caller_o
 - No TypeScript touched, so no tsc/vitest gate applies.
 
 ## Deviations
-- The review said the in-process tests already passed `owner=LOCAL_OWNER`; they did not, so 46 test
+- The review said the in-process tests already passed `owner=LOCAL_OWNER`; they did not, so 45 test
   call sites were updated.
 - Also removed the default from the `JobSlot`/`_Job` dataclass fields (same risk, same fix).
 
