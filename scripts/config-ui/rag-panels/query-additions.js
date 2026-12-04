@@ -169,8 +169,20 @@ function queryAdditionsSaved(config, id, overrides) {
   return field ? queryAdditionsText(field.value) : '';
 }
 
-/** Rebuilds one select's options from the view model and re-applies its saved value (UI-SPEC finding 4). */
+/**
+ * Rebuilds one select's options from the view model and re-applies its saved value (UI-SPEC finding 4). The options are
+ * left in place when the list is unchanged, so an open native dropdown is not reset.
+ */
 function queryAdditionsFillSelect(select, view) {
+  const current = select.querySelectorAll('option');
+  const same =
+    current.length === view.options.length &&
+    view.options.every((option, index) => current[index].getAttribute('value') === option.value && current[index].textContent === option.text);
+  if (same) {
+    for (const el of current) el.selected = el.getAttribute('value') === view.selected;
+    select.value = view.selected;
+    return;
+  }
   const nodes = view.options.map((option) => {
     const el = queryAdditionsEl('option', null, option.text);
     el.setAttribute('value', option.value);
@@ -203,7 +215,15 @@ function queryAdditionsRefreshRouting(overrides) {
   queryAdditionsFillSelect(fast, queryAdditionsSelectOptions(state.models, state.fast));
   queryAdditionsFillSelect(quality, queryAdditionsSelectOptions(state.models, state.quality));
   const host = document.getElementById(QUERY_ADDITIONS_HOST_ID);
-  if (host) host.replaceChildren(...queryAdditionsWarnings(state).map(queryAdditionsAlert));
+  if (host) {
+    // The host is a polite live region: re-render it only when the warnings change, so nothing is announced twice.
+    const warnings = queryAdditionsWarnings(state);
+    const signature = JSON.stringify(warnings);
+    if (host.getAttribute('data-query-additions-signature') !== signature) {
+      host.setAttribute('data-query-additions-signature', signature);
+      host.replaceChildren(...warnings.map(queryAdditionsAlert));
+    }
+  }
   return state;
 }
 
@@ -214,8 +234,8 @@ function queryAdditionsRefreshNested() {
     for (const id of group.children) {
       const input = document.getElementById(id);
       if (!input) continue;
-      const row = input.closest('.form-control');
-      if (row) row.classList.toggle('opacity-60', off);
+      // Only the control is dimmed; the label, help and parent-off note keep full contrast.
+      input.classList.toggle('opacity-60', off);
       const helpId = input.getAttribute('aria-describedby');
       const help = helpId ? document.getElementById(helpId) : null;
       if (!help) continue;
@@ -262,6 +282,8 @@ function queryAdditionsRefresh(overrides) {
   return queryAdditionsRefreshRouting(overrides);
 }
 
+let queryAdditionsSavedBound = false;
+
 function queryAdditionsBind() {
   const once = (el, type, fn) => {
     if (!el) return;
@@ -272,13 +294,16 @@ function queryAdditionsBind() {
   };
   for (const id of [QUERY_ADDITIONS_FAST, QUERY_ADDITIONS_QUALITY]) {
     const select = document.getElementById(id);
-    once(select, 'focus', () => queryAdditionsRefreshRouting());
     // The select's own listener runs before the page writes the change into the saved configuration.
     once(select, 'change', () => queryAdditionsRefreshRouting({ [id]: select.value }));
   }
   once(document.getElementById(QUERY_ADDITIONS_ROUTING), 'change', () => queryAdditionsRefreshRouting());
   for (const group of QUERY_ADDITIONS_NESTED) once(document.getElementById(group.parent), 'change', () => queryAdditionsRefreshNested());
   document.querySelectorAll('[data-tab="rag-modes"]').forEach((link) => once(link, 'click', () => queryAdditionsRefresh()));
+  if (!queryAdditionsSavedBound) {
+    queryAdditionsSavedBound = true;
+    document.addEventListener('rag:config-saved', () => queryAdditionsRefresh());
+  }
   queryAdditionsBindPointer();
 }
 

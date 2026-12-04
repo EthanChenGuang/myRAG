@@ -232,17 +232,49 @@ describe('JudgeCalPanel', () => {
     });
   });
 
-  it('hides the wide columns below 1024px and Checked below 768px', async () => {
+  it('hides Length bias, Same answer reworded and Checked below 1280px, Unsupported below 1024px, Kappa and Accuracy below 768px', async () => {
     await withDoc(async (doc) => {
       const { JudgeCalPanel } = load();
       const root = panelRoot(doc);
       await new JudgeCalPanel(root, { fetcher: fakeFetcher({ ok: true, status: 200, body: MIXED() }).fetcher, locale: 'en' }).mount();
-      const heads = (root.querySelector('table') as FakeElement).querySelectorAll('th[scope="col"]');
+      const table = root.querySelector('table') as FakeElement;
+      const heads = table.querySelectorAll('th[scope="col"]');
       const cls = (label: string) => heads.find((h) => text(h) === label)?.className ?? '';
-      for (const label of ['Unsupported content found', 'Length bias', 'Same answer, reworded']) expect(cls(label)).toContain('max-lg:hidden');
-      expect(cls('Checked')).toContain('max-md:hidden');
-      for (const label of ['Language', 'Measure', 'Status', 'Kappa', 'Accuracy', 'Labels']) expect(cls(label)).not.toContain('hidden');
-      expect(root.querySelectorAll('details.lg\\:hidden').length).toBeGreaterThan(0);
+      expect(cls('Unsupported content found')).toContain('max-lg:hidden');
+      for (const label of ['Length bias', 'Same answer, reworded', 'Checked']) expect(cls(label)).toContain('max-xl:hidden');
+      for (const label of ['Kappa', 'Accuracy']) expect(cls(label)).toContain('max-md:hidden');
+      for (const label of ['Language', 'Measure', 'Status', 'Labels']) expect(cls(label)).not.toContain('hidden');
+      expect(root.querySelectorAll('details.xl\\:hidden').length).toBeGreaterThan(0);
+      const firstRow = table.querySelectorAll('tbody tr')[0] as FakeElement;
+      const cells = firstRow.childNodes.filter((n): n is FakeElement => n instanceof FakeElement);
+      expect(cells[3].className).toContain('max-md:hidden');
+      expect(cells[4].className).toContain('max-md:hidden');
+      const narrow = cells[2].querySelector('div.md\\:hidden') as FakeElement;
+      expect(narrow).not.toBeNull();
+      expect(text(narrow)).toContain('Kappa: ');
+      expect(text(narrow)).toContain('Accuracy: ');
+    });
+  });
+
+  it('a 404 gets the switched-off sentence with the restart step, never the bare status', async () => {
+    await withDoc(async (doc) => {
+      const { JudgeCalPanel } = load();
+      const root = panelRoot(doc);
+      await new JudgeCalPanel(root, { fetcher: fakeFetcher({ ok: false, status: 404, body: { error: 'Not found' } }).fetcher, locale: 'en' }).mount();
+      const alert = text(root.querySelector('[data-judge-cal-alert]') as FakeElement);
+      expect(alert).toContain('restart the app');
+      expect(alert).not.toContain('Request failed');
+    });
+  });
+
+  it('403 shows the not-an-admin sentence; the status line under the alert is for screen readers only', async () => {
+    await withDoc(async (doc) => {
+      const { JudgeCalPanel } = load();
+      const root = panelRoot(doc);
+      await new JudgeCalPanel(root, { fetcher: fakeFetcher({ ok: false, status: 403, body: { error: 'Admin access required' } }).fetcher, locale: 'en' }).mount();
+      expect(text(root.querySelector('[data-judge-cal-alert]') as FakeElement)).toContain('is not an admin here');
+      const status = root.querySelector('[data-judge-cal-status]') as FakeElement;
+      expect(status.className).toContain('sr-only');
     });
   });
 
@@ -283,7 +315,7 @@ describe('JudgeCalPanel', () => {
       await panel.mount();
       result = { ok: false, status: 500, body: { error: 'judge_calibration_status_unavailable' } };
       await panel.load();
-      expect(text(root.querySelector('[data-judge-cal-alert]') as FakeElement)).toContain('Judge calibration is unavailable right now. Select Reload panel in a moment.');
+      expect(text(root.querySelector('[data-judge-cal-alert]') as FakeElement)).toContain('The Judge calibration view is unavailable right now. Select Reload panel in a moment.');
       expect(root.querySelectorAll('table')).toHaveLength(2);
       expect(root.querySelectorAll('.opacity-60').length).toBeGreaterThan(0);
     });

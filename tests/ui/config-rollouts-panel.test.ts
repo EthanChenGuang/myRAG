@@ -120,9 +120,30 @@ describe('Rollouts panel', () => {
     const alert = text(ctx.part('alert'));
     expect(alert).toContain('Rollouts are switched off');
     expect(ctx.part('alert').querySelector('code')?.textContent).toBe('RAG_ROLLOUTS');
+    expect(ctx.part('alert').querySelector('code')?.className).toContain('whitespace-nowrap');
+    expect(ctx.part('alert').querySelector('code')?.className).not.toContain('break-all');
     expect(ctx.root.querySelectorAll('button')).toHaveLength(0);
     expect(ctx.root.querySelector('table')).toBeNull();
     expect(ctx.root.querySelector('form')).toBeNull();
+  });
+
+  it('Recent rollouts below md keeps What and State; Candidate and Ended move under What as 12px lines', async () => {
+    const ended = { id: ROLLOUT_ID, kind: 'embedding_profile', candidate: ['profile-b'], state: 'promoted', endedAt: '2026-11-20T00:00:00.000Z' };
+    const ctx = setup({ replies: { [LIST]: { ok: true, status: 200, body: listBody([], [ended]) } } });
+    await ctx.panel.mount();
+    const region = ctx.part('content').querySelector('[role="region"]') as FakeElement;
+    expect(region.getAttribute('tabindex')).toBe('0');
+    expect(region.className).toContain('focus-visible:outline');
+    const heads = region.querySelectorAll('thead th');
+    expect(heads.map((h) => h.className.includes('hidden md:table-cell'))).toEqual([false, true, false, true]);
+    const cells = region.querySelectorAll('tbody tr')[0].childNodes.filter((n): n is FakeElement => n instanceof FakeElement);
+    expect(cells.map((c) => c.className.includes('hidden md:table-cell'))).toEqual([false, true, false, true]);
+    const narrow = cells[0].querySelector('[data-rollouts-recent-narrow]') as FakeElement;
+    expect(narrow.className).toContain('md:hidden');
+    expect(narrow.className).toContain('text-xs');
+    expect(text(narrow)).toContain('profile-b');
+    expect(narrow.querySelector('time')?.getAttribute('datetime')).toBe('2026-11-20T00:00:00.000Z');
+    expect(region.querySelectorAll('.break-all')).toHaveLength(0);
   });
 
   it('401 shows the sign-in message; 5xx the unavailable sentence with Reload panel', async () => {

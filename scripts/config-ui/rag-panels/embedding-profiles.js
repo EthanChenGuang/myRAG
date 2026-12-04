@@ -31,6 +31,42 @@ const EMBEDDING_PROFILES_LABELS = {
       'With OpenRouter, document and query text is sent to OpenRouter (openrouter.ai) with the OpenRouter key, which passes it to DeepInfra; new vectors record host openrouter. Run npm run rag:embedding -- verify-route bge-m3 before using it with stored vectors.',
     'RAG_BGE_M3_VIA.opt.deepinfra': 'DeepInfra, as today',
     'RAG_BGE_M3_VIA.opt.openrouter': 'OpenRouter, pinned to DeepInfra',
+    "panel.refresh": "Refresh",
+    "panel.loading": "Loading embedding profiles…",
+    "rollback.button": "Rollback active profile",
+    "rollback.none": "There is no previous profile to roll back to.",
+    "rollback.title": "Make {id} active again?",
+    "rollback.body": "This returns every workspace in this deployment from {current} to {id}, the profile that was active before. Retrieval uses the vectors of {id} from then on.",
+    "rollback.keep": "Keep current profile",
+    "rollback.confirm": "Roll back to {id}",
+    "rollback.running": "Rolling back…",
+    "rollback.done": "{id} is the active embedding profile again.",
+    "profile.active": "{id} (active)",
+    "profile.summary": "{status} · {dims} dims · {completeness}",
+    "status.available": "available",
+    "status.backfilling": "backfilling",
+    "status.active": "active",
+    "status.retired": "retired",
+    "completeness.measured": "{percent}% complete",
+    "completeness.none": "not measured",
+    "completeness.unavailable": "unavailable",
+    "completeness.legacy_column": "stored in the legacy column",
+    "evidence.yes": "Yes — evidence on file",
+    "evidence.no": "No evidence",
+    "serving.blockTitle": "Serving",
+    "refusal.incomplete": "Some chunks have no vector for this profile yet. Finish the re-embed, then try again.",
+    "refusal.incompleteCount": "{count} chunks have no vector for this profile yet. Finish the re-embed, then try again.",
+    "refusal.eval_missing": "No comparison evidence is on file for this profile. Record the evidence with the embedding CLI, then try again.",
+    "refusal.eval_failed": "The recorded comparison evidence did not pass the gate, so this profile cannot be activated.",
+    "refusal.eval_stale": "The recorded comparison evidence no longer matches this profile. Record new evidence, then try again.",
+    "refusal.model_mismatch": "The model of this profile does not match the vectors stored for it.",
+    "refusal.pre_migration_missing": "A required database migration is missing. Apply the pending migrations, then try again.",
+    "refusal.already_active": "This profile is already active.",
+    "refusal.scoped_profile": "This profile is bound to document types and cannot become the profile for every workspace.",
+    "refusal.no_previous": "There is no previous profile to roll back to.",
+    "refusal.no_active": "No profile is active, so there is nothing to roll back.",
+    "refusal.unknown_profile": "This profile no longer exists. Select Refresh to reload the list.",
+    "refusal.unknown": "The server refused with {code}.",
     listSeparator: ', ',
   },
   zh: {
@@ -60,6 +96,42 @@ const EMBEDDING_PROFILES_LABELS = {
       '选择 OpenRouter 时，文档和查询文本会发送到 OpenRouter（openrouter.ai），使用 OpenRouter 密钥，再由它转给 DeepInfra；新向量记录主机 openrouter。在已有向量上使用之前，请先运行 npm run rag:embedding -- verify-route bge-m3。',
     'RAG_BGE_M3_VIA.opt.deepinfra': 'DeepInfra（与现在相同）',
     'RAG_BGE_M3_VIA.opt.openrouter': 'OpenRouter（固定使用 DeepInfra）',
+    "panel.refresh": "刷新",
+    "panel.loading": "正在加载向量配置…",
+    "rollback.button": "回滚当前配置",
+    "rollback.none": "没有可回滚到的上一个配置。",
+    "rollback.title": "重新启用 {id}？",
+    "rollback.body": "这会把此部署中所有工作区从 {current} 切回之前启用的 {id}。此后检索将使用 {id} 的向量。",
+    "rollback.keep": "保留当前配置",
+    "rollback.confirm": "回滚到 {id}",
+    "rollback.running": "正在回滚…",
+    "rollback.done": "{id} 已重新成为当前的向量配置。",
+    "profile.active": "{id}（当前）",
+    "profile.summary": "{status} · {dims} 维 · {completeness}",
+    "status.available": "可用",
+    "status.backfilling": "回填中",
+    "status.active": "当前",
+    "status.retired": "已停用",
+    "completeness.measured": "已完成 {percent}%",
+    "completeness.none": "未统计",
+    "completeness.unavailable": "无法统计",
+    "completeness.legacy_column": "存放在旧列中",
+    "evidence.yes": "有，已记录证据",
+    "evidence.no": "无证据",
+    "serving.blockTitle": "服务方式",
+    "refusal.incomplete": "部分切块还没有此配置的向量。请先完成重新向量化，然后再试。",
+    "refusal.incompleteCount": "还有 {count} 个切块没有此配置的向量。请先完成重新向量化，然后再试。",
+    "refusal.eval_missing": "此配置没有对比证据记录。请用向量配置命令行记录证据，然后再试。",
+    "refusal.eval_failed": "已记录的对比证据未通过门槛，因此无法启用此配置。",
+    "refusal.eval_stale": "已记录的对比证据与此配置不再一致。请记录新的证据，然后再试。",
+    "refusal.model_mismatch": "此配置的模型与为它存储的向量不一致。",
+    "refusal.pre_migration_missing": "缺少必需的数据库迁移。请先应用待执行的迁移，然后再试。",
+    "refusal.already_active": "此配置已经是当前配置。",
+    "refusal.scoped_profile": "此配置已绑定到文档类型，不能成为所有工作区的配置。",
+    "refusal.no_previous": "没有可回滚到的上一个配置。",
+    "refusal.no_active": "当前没有启用的配置，无法回滚。",
+    "refusal.unknown_profile": "此配置已不存在。请选择“刷新”重新加载列表。",
+    "refusal.unknown": "服务器拒绝了请求：{code}。",
     listSeparator: '、',
   },
   it: {
@@ -89,6 +161,42 @@ const EMBEDDING_PROFILES_LABELS = {
       "Con OpenRouter, il testo di documenti e query viene inviato a OpenRouter (openrouter.ai) con la chiave OpenRouter, che lo passa a DeepInfra; i nuovi vettori registrano l'host openrouter. Esegui npm run rag:embedding -- verify-route bge-m3 prima di usarlo con vettori già salvati.",
     'RAG_BGE_M3_VIA.opt.deepinfra': 'DeepInfra, come oggi',
     'RAG_BGE_M3_VIA.opt.openrouter': 'OpenRouter, vincolato a DeepInfra',
+    "panel.refresh": "Aggiorna",
+    "panel.loading": "Caricamento dei profili di embedding…",
+    "rollback.button": "Ripristina il profilo precedente",
+    "rollback.none": "Non c’è un profilo precedente da ripristinare.",
+    "rollback.title": "Riattivare {id}?",
+    "rollback.body": "Questo riporta tutti gli spazi di lavoro di questa installazione da {current} a {id}, il profilo attivo in precedenza. Da quel momento il recupero usa i vettori di {id}.",
+    "rollback.keep": "Mantieni il profilo attuale",
+    "rollback.confirm": "Ripristina {id}",
+    "rollback.running": "Ripristino…",
+    "rollback.done": "{id} è di nuovo il profilo di embedding attivo.",
+    "profile.active": "{id} (attivo)",
+    "profile.summary": "{status} · {dims} dimensioni · {completeness}",
+    "status.available": "disponibile",
+    "status.backfilling": "in riempimento",
+    "status.active": "attivo",
+    "status.retired": "ritirato",
+    "completeness.measured": "completo al {percent}%",
+    "completeness.none": "non misurato",
+    "completeness.unavailable": "non disponibile",
+    "completeness.legacy_column": "nella colonna legacy",
+    "evidence.yes": "Sì, prove registrate",
+    "evidence.no": "Nessuna prova",
+    "serving.blockTitle": "Servizio",
+    "refusal.incomplete": "Alcuni chunk non hanno ancora un vettore per questo profilo. Completa il nuovo embedding, poi riprova.",
+    "refusal.incompleteCount": "{count} chunk non hanno ancora un vettore per questo profilo. Completa il nuovo embedding, poi riprova.",
+    "refusal.eval_missing": "Per questo profilo non ci sono prove di confronto registrate. Registrale con la CLI degli embedding, poi riprova.",
+    "refusal.eval_failed": "Le prove di confronto registrate non hanno superato la soglia, quindi questo profilo non può essere attivato.",
+    "refusal.eval_stale": "Le prove di confronto registrate non corrispondono più a questo profilo. Registra nuove prove, poi riprova.",
+    "refusal.model_mismatch": "Il modello di questo profilo non corrisponde ai vettori salvati per esso.",
+    "refusal.pre_migration_missing": "Manca una migrazione del database necessaria. Applica le migrazioni in sospeso, poi riprova.",
+    "refusal.already_active": "Questo profilo è già attivo.",
+    "refusal.scoped_profile": "Questo profilo è associato a tipi di documento e non può diventare il profilo di tutti gli spazi di lavoro.",
+    "refusal.no_previous": "Non c’è un profilo precedente da ripristinare.",
+    "refusal.no_active": "Nessun profilo è attivo, quindi non c’è nulla da ripristinare.",
+    "refusal.unknown_profile": "Questo profilo non esiste più. Seleziona Aggiorna per ricaricare l’elenco.",
+    "refusal.unknown": "Il server ha rifiutato con {code}.",
     listSeparator: ', ',
   },
 };
@@ -147,23 +255,64 @@ function formatActivationRefusal(body) {
   return 'activation_refused: unknown';
 }
 
+/** The gate's reason code without its prefix: "activation_refused: incomplete" -> "incomplete". */
+function embeddingProfilesReasonCode(body) {
+  const raw = body && typeof body.reason === 'string' && body.reason ? body.reason : body && typeof body.error === 'string' ? body.error : '';
+  const match = /^(?:activation|rollback)_refused:\s*([a-z_]+)/.exec(raw);
+  return match ? match[1] : raw;
+}
+
+const EMBEDDING_PROFILES_REASON_KEYS = {
+  incomplete: 'refusal.incomplete',
+  eval_missing: 'refusal.eval_missing',
+  eval_failed: 'refusal.eval_failed',
+  eval_stale: 'refusal.eval_stale',
+  eval_target_mismatch: 'refusal.eval_stale',
+  eval_run_mismatch: 'refusal.eval_stale',
+  eval_baseline_mismatch: 'refusal.eval_stale',
+  model_mismatch: 'refusal.model_mismatch',
+  pre_migration_missing: 'refusal.pre_migration_missing',
+  already_active: 'refusal.already_active',
+  scoped_profile: 'refusal.scoped_profile',
+  no_previous: 'refusal.no_previous',
+  no_active: 'refusal.no_active',
+  unknown_profile: 'refusal.unknown_profile',
+};
+
+/** A refusal as a sentence: { known: true, text } for a known reason, else { known: false, code, text } with the code in a sentence. */
+function activationRefusalSentence(result, locale) {
+  const body = (result && result.body) || {};
+  if (result && result.status === 404) return { known: true, text: embeddingProfilesLabel('refusal.unknown_profile', locale) };
+  const code = embeddingProfilesReasonCode(body);
+  if (code === 'incomplete' && Number.isFinite(body.missing_chunks)) {
+    return { known: true, text: embeddingProfilesLabel('refusal.incompleteCount', locale, { count: body.missing_chunks }) };
+  }
+  const key = EMBEDDING_PROFILES_REASON_KEYS[code];
+  if (key) return { known: true, text: embeddingProfilesLabel(key, locale) };
+  const shown = code || 'unknown';
+  return { known: false, code: shown, text: embeddingProfilesLabel('refusal.unknown', locale, { code: shown }) };
+}
+
 function buildProfileRowView(profile, options) {
   const chosen = embeddingProfilesCodes(options && options.chosenLanguages);
   const languages = embeddingProfilesCodes(profile.supportedLanguages);
   const declared = new Set(languages);
+  const locale = (options && options.locale) || 'en';
+  const label = (key, vars) => embeddingProfilesLabel(key, locale, vars);
   const completeness = profile.completeness;
   let completenessText = '';
   if (completeness && completeness.state === 'measured') {
-    completenessText = `${completeness.percent ?? 0}% complete`;
+    completenessText = label('completeness.measured', { percent: completeness.percent ?? 0 });
   } else if (completeness && completeness.state) {
-    completenessText = completeness.state;
+    completenessText = label('completeness.' + completeness.state) || String(completeness.state);
   } else {
-    completenessText = 'not measured';
+    completenessText = label('completeness.none');
   }
+  const statusCode = String(profile.status || 'unknown');
   return {
     id: String(profile.id || ''),
-    summary: `${profile.status || 'unknown'} · ${profile.dims || '?'} dims · ${completenessText}`,
-    evidence: profile.has_evidence ? 'Yes — evidence on file' : 'No evidence',
+    summary: label('profile.summary', { status: label('status.' + statusCode) || statusCode, dims: profile.dims || '?', completeness: completenessText }),
+    evidence: profile.has_evidence ? label('evidence.yes') : label('evidence.no'),
     hasEvidence: Boolean(profile.has_evidence),
     status: String(profile.status || ''),
     languages,
@@ -202,8 +351,17 @@ class EmbeddingProfilesPanel {
   mount(root) {
     this.listEl = root.querySelector('[data-rag-profiles-list]');
     this.statusEl = root.querySelector('[data-rag-profiles-status]');
-    root.querySelector('[data-rag-profiles-refresh]')?.addEventListener('click', () => this.load());
-    root.querySelector('[data-rag-profiles-rollback]')?.addEventListener('click', () => this.rollback());
+    const refresh = root.querySelector('[data-rag-profiles-refresh]');
+    if (refresh) {
+      refresh.textContent = this.t('panel.refresh');
+      refresh.addEventListener('click', () => this.load());
+    }
+    this.rollbackBtn = root.querySelector('[data-rag-profiles-rollback]');
+    if (this.rollbackBtn) {
+      this.rollbackBtn.textContent = this.t('rollback.button');
+      this.rollbackBtn.addEventListener('click', () => this.confirmRollback());
+    }
+    this.syncRollback();
     this.mountServing();
     this.load();
   }
@@ -216,7 +374,7 @@ class EmbeddingProfilesPanel {
     host.className = 'min-w-0 mt-6 border-t border-base-300 pt-6';
     const title = document.createElement('h4');
     title.className = 'text-base font-semibold mb-4 text-balance';
-    this.fillModelLabel(title);
+    title.textContent = this.t('serving.blockTitle');
     host.appendChild(title);
     host.appendChild(group);
     this.listEl.parentElement.appendChild(host);
@@ -241,27 +399,61 @@ class EmbeddingProfilesPanel {
     }
   }
 
+  /** text: a sentence, or a node (an unknown code inside a sentence). */
   setStatus(text, isError, options) {
     const render = () => {
       if (!this.statusEl) return;
-      this.statusEl.textContent = text || '';
+      if (text && typeof text === 'object') this.statusEl.replaceChildren(text);
+      else this.statusEl.textContent = text || '';
       this.statusEl.classList.toggle('text-error', Boolean(isError));
     };
     if (EMBEDDING_PROFILES_PANEL_STATUS) EMBEDDING_PROFILES_PANEL_STATUS(this.statusEl, render, isError, options);
     else render();
   }
 
+  async request(path, init) {
+    try {
+      return (await ragFetch(path, init)) || { ok: false, thrown: true, status: 0, body: null };
+    } catch {
+      return { ok: false, thrown: true, status: 0, body: null };
+    }
+  }
+
+  failureText(result) {
+    if (result && typeof result.message === 'string' && result.message) return result.message;
+    return typeof authMessage === 'function' ? authMessage((result && result.status) || 0) : '';
+  }
+
+  /** The profile a rollback makes active: the active profile's previous one, when it is still listed. */
+  rollbackTarget() {
+    const active = this.profiles.find((p) => p && p.id === this.activeId);
+    const previous = active && typeof active.previous_active_id === 'string' ? active.previous_active_id : null;
+    return previous && this.profiles.some((p) => p && p.id === previous) ? previous : null;
+  }
+
+  syncRollback() {
+    if (!this.rollbackBtn || this.rollingBack) return;
+    const target = this.rollbackTarget();
+    this.rollbackBtn.disabled = !target;
+    if (target) this.rollbackBtn.removeAttribute('title');
+    else this.rollbackBtn.setAttribute('title', this.t('rollback.none'));
+  }
+
   async load() {
-    this.setStatus('Loading embedding profiles…', false);
+    this.setStatus(this.t('panel.loading'), false);
     if (this.listEl) this.listEl.replaceChildren();
-    const result = await ragFetch('admin/embedding-profiles?completeness=true', { method: 'GET' });
+    const result = await this.request('admin/embedding-profiles?completeness=true', { method: 'GET' });
     if (!result.ok) {
-      this.setStatus(result.message || authMessage(result.status), true);
+      this.profiles = [];
+      this.activeId = null;
+      this.syncRollback();
+      this.setStatus(this.failureText(result), true);
       return;
     }
     this.activeId = result.body && result.body.active;
     this.profiles = (result.body && result.body.profiles) || [];
     this.render();
+    this.syncRollback();
     this.setStatus('', false);
   }
 
@@ -276,7 +468,7 @@ class EmbeddingProfilesPanel {
 
       const title = document.createElement('h4');
       title.className = 'font-semibold break-words';
-      title.textContent = view.id + (view.id === this.activeId ? ' (active)' : '');
+      title.textContent = view.id === this.activeId ? this.t('profile.active', { id: view.id }) : view.id;
       row.appendChild(title);
 
       const meta = document.createElement('p');
@@ -380,33 +572,82 @@ class EmbeddingProfilesPanel {
     this.setStatus(this.t('activate.done', { id: profileId }), false, { toast: true });
   }
 
-  /** Returns null on success, else the sentence to show. */
-  async activate(profileId) {
-    let result;
-    try {
-      result = await ragFetch(`admin/embedding-profiles/${encodeURIComponent(profileId)}/activate`, {
-        method: 'POST',
-        body: '{}',
-      });
-    } catch {
-      result = { ok: false, status: 0, message: authMessage(0), body: null };
-    }
-    if (!result.ok) {
-      const refusal = formatActivationRefusal(result.body || {});
-      return result.status === 409 ? refusal : result.message || refusal;
-    }
-    return null;
+  /** A failed activate or rollback as one sentence: the gate's reason for 404 and 409, else the request's own message. */
+  refusalText(result) {
+    if (result.status === 409 || result.status === 404) return activationRefusalSentence(result, this.locale).text;
+    return this.failureText(result) || activationRefusalSentence(result, this.locale).text;
   }
 
-  async rollback() {
-    if (!globalThis.confirm('Rollback to the previous active embedding profile?')) return;
-    const result = await ragFetch('admin/embedding-profiles/rollback', { method: 'POST', body: '{}' });
-    if (!result.ok) {
-      const refusal = formatActivationRefusal(result.body || {});
-      this.setStatus(result.status === 409 ? refusal : result.message || refusal, true);
+  /** Returns null on success, else the sentence to show. */
+  async activate(profileId) {
+    const result = await this.request(`admin/embedding-profiles/${encodeURIComponent(profileId)}/activate`, {
+      method: 'POST',
+      body: '{}',
+    });
+    return result.ok ? null : this.refusalText(result);
+  }
+
+  /** Rollback switches every workspace back to the previous profile: it runs only after a confirmation naming that profile. */
+  async confirmRollback() {
+    const target = this.rollbackTarget();
+    if (!target) {
+      this.setStatus(this.t('rollback.none'), true);
+      return;
+    }
+    if (!EMBEDDING_PROFILES_CONFIRM || this.rollingBack) return;
+    this.rollingBack = true;
+    let failure = null;
+    let restored = target;
+    let confirmed = false;
+    try {
+      confirmed = await EMBEDDING_PROFILES_CONFIRM(document, {
+        title: this.t('rollback.title', { id: target }),
+        body: [this.t('rollback.body', { id: target, current: this.activeId || '' })],
+        keepLabel: this.t('rollback.keep'),
+        confirmLabel: this.t('rollback.confirm', { id: target }),
+        runningLabel: this.t('rollback.running'),
+        opener: this.rollbackBtn,
+        fallbackFocus: this.statusEl,
+        onConfirm: async () => {
+          const result = await this.request('admin/embedding-profiles/rollback', { method: 'POST', body: '{}' });
+          if (result.ok) {
+            if (result.body && typeof result.body.restored === 'string' && result.body.restored) restored = result.body.restored;
+            return null;
+          }
+          failure = result;
+          const refusal = activationRefusalSentence(result, this.locale);
+          if (result.status === 409 && !refusal.known) return null;
+          return { keepOpen: true, message: this.refusalText(result) };
+        },
+      });
+    } finally {
+      this.rollingBack = false;
+    }
+    if (failure && failure.status === 409) {
+      const refusal = activationRefusalSentence(failure, this.locale);
+      if (!refusal.known) {
+        this.setStatus(this.codeSentence(refusal.code), true);
+        return;
+      }
+    }
+    if (!confirmed) {
+      this.syncRollback();
       return;
     }
     await this.load();
+    this.setStatus(this.t('rollback.done', { id: restored }), false, { toast: true });
+  }
+
+  /** An unknown refusal code in monospace inside the sentence (ragUiCodeSentence), plain text without the helper. */
+  codeSentence(code) {
+    const helper =
+      typeof ragUiCodeSentence === 'function'
+        ? ragUiCodeSentence
+        : typeof require !== 'undefined'
+          ? require('./rag-ui.js').ragUiCodeSentence
+          : null;
+    const template = this.t('refusal.unknown');
+    return helper ? helper(document, this.locale, code, template) : this.t('refusal.unknown', { code });
   }
 }
 
@@ -437,5 +678,5 @@ if (typeof window !== 'undefined') {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { buildProfileRowView, formatActivationRefusal };
+  module.exports = { buildProfileRowView, formatActivationRefusal, activationRefusalSentence, EMBEDDING_PROFILES_LABELS };
 }

@@ -20,7 +20,7 @@ interface StubCapture {
 
 function loadRagFetch() {
   return require('../../scripts/config-ui/rag-panels/rag-fetch.js') as {
-    authMessage: (status: number, appUrl?: string) => string;
+    authMessage: (status: number, appUrl?: string, locale?: string) => string;
     buildRagFetchInit: (apiPath: string, init?: RequestInit) => { url: string; init: RequestInit };
     ragFetch: (apiPath: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; message?: string; body: unknown }>;
   };
@@ -51,13 +51,21 @@ function loadEmbeddingProfiles() {
 }
 
 describe('RAG panel helpers', () => {
-  it('authMessage points to the main app for 401 and 403 and retries on 503', () => {
+  it('authMessage: 401 sign in, 403 not an admin, 404 off, 503 retry, 5xx a next step, in en, zh and it', () => {
     const { authMessage } = loadRagFetch();
     const app = 'http://localhost:3000';
     expect(authMessage(401, app)).toContain(app);
     expect(authMessage(401, app)).toMatch(/sign in/i);
-    expect(authMessage(403, app)).toContain(app);
+    expect(authMessage(403, app)).toContain('not an admin');
+    expect(authMessage(403, app)).not.toMatch(/sign in to/i);
+    expect(authMessage(404, app)).toContain('not available in this deployment');
     expect(authMessage(503, app)).toMatch(/retry/i);
+    expect(authMessage(500, app)).toContain('(500)');
+    expect(authMessage(500, app)).toContain('Reload panel');
+    expect(authMessage(418, app)).toBe('Request failed (418).');
+    expect(authMessage(403, app, 'zh')).toContain('不是这里的管理员');
+    expect(authMessage(404, app, 'it')).toContain('non è disponibile');
+    expect(authMessage(500, app, 'zh')).toContain('500');
   });
 
   it('buildRagFetchInit uses same-origin credentials and does not add Authorization', () => {
@@ -437,7 +445,8 @@ describe('Embedding profiles panel: declared languages and BGE-M3 serving', () =
     const host = group.parentElement!;
     expect(host.parentElement).toBe(list.parentElement);
     expect(host.parentElement!.children.indexOf(host)).toBeGreaterThan(host.parentElement!.children.indexOf(list));
-    expect(host.querySelector('h4')?.textContent).toBe('BGE-M3 serving');
+    expect(host.querySelector('h4')?.textContent).toBe('Serving');
+    expect(host.querySelectorAll('label').filter((l) => l.textContent.trim() === 'BGE-M3 serving')).toHaveLength(1);
     const select = page.doc.getElementById('RAG_BGE_M3_SERVING')!;
     expect(group.querySelector('label')?.getAttribute('for')).toBe('RAG_BGE_M3_SERVING');
     expect(select.querySelectorAll('option').map((o) => [o.getAttribute('value'), o.textContent])).toEqual([
@@ -480,7 +489,7 @@ describe('Embedding profiles panel: declared languages and BGE-M3 serving', () =
     await page.init();
     expect(page.calls).toHaveLength(2);
     expect(page.root.querySelectorAll('[data-rag-settings-group="bge"]')).toHaveLength(1);
-    expect(page.root.querySelectorAll('h4').filter((el) => el.textContent === 'BGE-M3 serving')).toHaveLength(1);
+    expect(page.root.querySelectorAll('h4').filter((el) => el.textContent === 'Serving')).toHaveLength(1);
     page.calls.length = 0;
     page.root.querySelector('[data-rag-profiles-refresh]')!.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -492,5 +501,256 @@ describe('Embedding profiles panel: declared languages and BGE-M3 serving', () =
     await page.init();
     expect(page.card('bge-m3-1024').querySelectorAll('button').map((b) => b.textContent)).toEqual(['Activate']);
     expect(page.card('openai-3-small-1536').querySelectorAll('button')).toEqual([]);
+  });
+});
+
+const DOC_TYPES_HTML = (() => {
+  const html = fs.readFileSync('scripts/config-ui/index.html', 'utf8');
+  const start = html.indexOf('<section id="rag-administration-doc-types"');
+  return html.slice(start, html.indexOf('</section>', start) + '</section>'.length);
+})();
+
+function loadDocTypesPage(options: { locale?: string; load?: 'ok' | 'fail' | 'thrown'; failPutAt?: number; items?: Json[] } = {}) {
+  const doc = new FakeDocument();
+  const holder = doc.createElement('div');
+  doc.body.appendChild(holder);
+  holder.innerHTML = DOC_TYPES_HTML;
+  const calls: { path: string; method: string; body?: string }[] = [];
+  let puts = 0;
+  const context: Json = {
+    document: doc,
+    console: { log() {}, error() {}, warn() {}, info() {}, debug() {} },
+    navigator: { language: options.locale ?? 'en-US' },
+    location: { origin: 'http://config.local', search: '', hash: '' },
+    setTimeout,
+    clearTimeout,
+    URLSearchParams,
+    ragFetch: async (apiPath: string, init?: { method?: string; body?: string }) => {
+      const method = init?.method ?? 'GET';
+      calls.push({ path: apiPath, method, body: init?.body });
+      if (method === 'PUT') {
+        puts += 1;
+        if (options.failPutAt === puts) return { ok: false, status: 503, message: 'Temporarily unavailable.', body: null };
+        return { ok: true, status: 200, body: { success: true } };
+      }
+      if (options.load === 'thrown') return { ok: false, thrown: true, status: 0, message: 'Cannot reach the server.', body: null };
+      if (options.load === 'fail') return { ok: false, status: 503, message: 'Temporarily unavailable.', body: null };
+      return { ok: true, status: 200, body: { items: options.items ?? [{ source_kind: 'tenant', doc_type: 'general' }] } };
+    },
+    authMessage: () => 'Sign in first.',
+  };
+  context.window = context;
+  vm.createContext(context);
+  for (const file of ['scripts/config-ui/rag-panels/rag-ui.js', 'scripts/config-ui/rag-panels/doc-types.js']) {
+    new vm.Script(fs.readFileSync(file, 'utf8'), { filename: file }).runInContext(context);
+  }
+  const root = doc.getElementById('rag-administration-doc-types') as FakeElement;
+  const flush = async () => {
+    for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  return {
+    doc,
+    root,
+    calls,
+    flush,
+    async init() {
+      (context.initDocTypesPanel as () => void)();
+      await flush();
+    },
+    save: () => root.querySelector('[data-rag-doc-types-save]') as FakeElement,
+    status: () => (root.querySelector('[data-rag-doc-types-status]') as FakeElement).textContent,
+    labels: () => root.querySelectorAll('label').map((l) => l.textContent),
+  };
+}
+
+describe('Doc types panel (MEDIUM: one instance, guarded Save, localized sources)', () => {
+  it('a second menu visit reloads the same panel, so one Save click sends one request per source', async () => {
+    const page = loadDocTypesPage();
+    await page.init();
+    await page.init();
+    await page.init();
+    page.calls.length = 0;
+    page.save().click();
+    await page.flush();
+    expect(page.calls.filter((c) => c.method === 'PUT')).toHaveLength(6);
+  });
+
+  it('Save stays disabled while the load fails, and a thrown request ends the loading line', async () => {
+    const page = loadDocTypesPage({ load: 'thrown' });
+    await page.init();
+    expect(page.status()).toBe('Cannot reach the server.');
+    expect(page.save().disabled).toBe(true);
+    page.save().click();
+    await page.flush();
+    expect(page.calls.filter((c) => c.method === 'PUT')).toEqual([]);
+    expect(page.status()).not.toContain('Defaults saved');
+  });
+
+  it('Save is disabled during the save and enabled again after', async () => {
+    const page = loadDocTypesPage();
+    await page.init();
+    expect(page.save().disabled).toBe(false);
+    page.save().click();
+    expect(page.save().disabled).toBe(true);
+    page.save().click();
+    await page.flush();
+    expect(page.calls.filter((c) => c.method === 'PUT')).toHaveLength(6);
+    expect(page.save().disabled).toBe(false);
+    expect(page.status()).toBe('Defaults saved.');
+  });
+
+  it('a failure in the middle says which sources were saved and which were not', async () => {
+    const page = loadDocTypesPage({ failPutAt: 3 });
+    await page.init();
+    page.save().click();
+    await page.flush();
+    expect(page.status()).toBe('Saved: Workspace default, Config UI upload. Not saved: Chat upload, Cloud connectors, Web scraper, Image upload. Temporarily unavailable.');
+  });
+
+  it('labels each source by name in en, zh and it, and an unknown source by its id in a code element', async () => {
+    const en = loadDocTypesPage({ items: [{ source_kind: 'ai_to_rag', doc_type: 'general' }] });
+    await en.init();
+    expect(en.labels()).toEqual(['Workspace default', 'Config UI upload', 'Chat upload', 'Cloud connectors', 'Web scraper', 'Image upload', 'Source ai_to_rag']);
+    expect(en.root.querySelector('label code')?.textContent).toBe('ai_to_rag');
+    const zh = loadDocTypesPage({ locale: 'zh-CN' });
+    await zh.init();
+    expect(zh.labels()).toEqual(['工作区默认值', 'Config UI 上传', '聊天上传', '云端连接器', '网页抓取', '图片上传']);
+    const it_ = loadDocTypesPage({ locale: 'it-IT', load: 'fail' });
+    await it_.init();
+    expect(it_.status()).toBe('Temporarily unavailable.');
+    const it2 = loadDocTypesPage({ locale: 'it-IT' });
+    await it2.init();
+    expect(it2.labels()[0]).toBe('Predefinito dello spazio di lavoro');
+  });
+});
+
+function loadRollbackPage(options: { locale?: string; previous?: string | null; rollback?: { status: number; body?: Json }; confirm?: boolean } = {}) {
+  const doc = new FakeDocument();
+  const holder = doc.createElement('div');
+  doc.body.appendChild(holder);
+  holder.innerHTML = PROFILES_HTML;
+  const calls: { path: string; method: string }[] = [];
+  const dialogs: Json[] = [];
+  const list = {
+    success: true,
+    active: 'profile-b',
+    profiles: [
+      { id: 'profile-a', status: 'available', dims: 1536, has_evidence: true, previous_active_id: null },
+      { id: 'profile-b', status: 'active', dims: 1024, has_evidence: true, previous_active_id: options.previous === undefined ? 'profile-a' : options.previous },
+    ],
+  };
+  const context: Json = {
+    document: doc,
+    console: { log() {}, error() {}, warn() {}, info() {}, debug() {} },
+    navigator: { language: options.locale ?? 'en-US' },
+    location: { origin: 'http://config.local', search: '', hash: '' },
+    setTimeout,
+    clearTimeout,
+    ragFetch: async (apiPath: string, init?: { method?: string }) => {
+      calls.push({ path: apiPath, method: init?.method ?? 'GET' });
+      if (apiPath.endsWith('/rollback')) {
+        const reply = options.rollback ?? { status: 200, body: { success: true, restored: 'profile-a' } };
+        return { ok: reply.status === 200, status: reply.status, body: reply.body ?? null };
+      }
+      return { ok: true, status: 200, body: JSON.parse(JSON.stringify(list)) };
+    },
+    authMessage: () => 'Sign in first.',
+    ragUiConfirmDialog: async (_doc: unknown, opts: Json) => {
+      dialogs.push(opts);
+      if (options.confirm === false) return false;
+      const outcome = await (opts.onConfirm as () => Promise<{ keepOpen?: boolean; message?: string } | null>)();
+      if (outcome && outcome.keepOpen) {
+        opts.lastError = outcome.message;
+        return false;
+      }
+      return true;
+    },
+  };
+  context.window = context;
+  vm.createContext(context);
+  const stub = context.ragUiConfirmDialog;
+  const uiFile = 'scripts/config-ui/rag-panels/rag-ui.js';
+  new vm.Script(fs.readFileSync(uiFile, 'utf8'), { filename: uiFile }).runInContext(context);
+  context.ragUiConfirmDialog = stub;
+  const file = 'scripts/config-ui/rag-panels/embedding-profiles.js';
+  new vm.Script(fs.readFileSync(file, 'utf8'), { filename: file }).runInContext(context);
+  const root = doc.getElementById('rag-administration-profiles') as FakeElement;
+  const flush = async () => {
+    for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  return {
+    root,
+    calls,
+    dialogs,
+    flush,
+    async init() {
+      (context.initEmbeddingProfilesPanel as () => void)();
+      await flush();
+    },
+    rollback: () => root.querySelector('[data-rag-profiles-rollback]') as FakeElement,
+    status: () => root.querySelector('[data-rag-profiles-status]') as FakeElement,
+  };
+}
+
+describe('Embedding profiles rollback (MEDIUM: confirmation naming the profile, refusal sentences)', () => {
+  it('asks first, naming the profile that becomes active, and sends nothing when kept', async () => {
+    const page = loadRollbackPage({ confirm: false });
+    await page.init();
+    page.rollback().click();
+    await page.flush();
+    expect(page.dialogs).toHaveLength(1);
+    expect(page.dialogs[0].title).toBe('Make profile-a active again?');
+    expect((page.dialogs[0].body as string[]).join(' ')).toContain('from profile-b to profile-a');
+    expect(page.dialogs[0].runningLabel).toBe('Rolling back…');
+    expect(page.dialogs[0].opener).toBe(page.rollback());
+    expect(page.calls.filter((c) => c.method === 'POST')).toEqual([]);
+  });
+
+  it('rolls back after confirmation and reports the profile that is active again', async () => {
+    const page = loadRollbackPage();
+    await page.init();
+    page.rollback().click();
+    await page.flush();
+    expect(page.calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual(['admin/embedding-profiles/rollback']);
+    expect(page.status().textContent).toBe('profile-a is the active embedding profile again.');
+  });
+
+  it('is disabled when there is no previous profile', async () => {
+    const page = loadRollbackPage({ previous: null });
+    await page.init();
+    expect(page.rollback().disabled).toBe(true);
+    expect(page.rollback().getAttribute('title')).toBe('There is no previous profile to roll back to.');
+  });
+
+  it('shows a known refusal as a sentence in the dialog, in zh too', async () => {
+    const page = loadRollbackPage({ rollback: { status: 409, body: { success: false, reason: 'rollback_refused: incomplete', missing_chunks: 12 } } });
+    await page.init();
+    page.rollback().click();
+    await page.flush();
+    expect(page.dialogs[0].lastError).toBe('12 chunks have no vector for this profile yet. Finish the re-embed, then try again.');
+    const zh = loadRollbackPage({ locale: 'zh-CN', rollback: { status: 409, body: { success: false, reason: 'rollback_refused: no_previous' } } });
+    await zh.init();
+    expect(zh.rollback().textContent).toBe('回滚当前配置');
+    zh.rollback().click();
+    await zh.flush();
+    expect(zh.dialogs[0].lastError).toBe('没有可回滚到的上一个配置。');
+  });
+
+  it('wraps an unknown refusal code in a code element inside a sentence', async () => {
+    const page = loadRollbackPage({ rollback: { status: 409, body: { success: false, reason: 'rollback_refused: brand_new_reason' } } });
+    await page.init();
+    page.rollback().click();
+    await page.flush();
+    expect(page.status().textContent).toBe('The server refused with brand_new_reason.');
+    expect(page.status().querySelector('code')?.textContent).toBe('brand_new_reason');
+  });
+
+  it('localizes the row summary, the active mark and the evidence line', async () => {
+    const page = loadRollbackPage({ locale: 'it-IT' });
+    await page.init();
+    const texts = page.root.querySelectorAll('article').map((a) => a.textContent);
+    expect(texts.join(' ')).toContain('profile-b (attivo)');
+    expect(texts.join(' ')).toContain('attivo · 1024 dimensioni · non misurato');
+    expect(texts.join(' ')).toContain('Sì, prove registrate');
   });
 });

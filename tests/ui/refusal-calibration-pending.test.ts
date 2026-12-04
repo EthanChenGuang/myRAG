@@ -193,7 +193,7 @@ describe('RefusalCalibrationPanel with the derived marks', () => {
   it('shows Not calibrated, Stale and the pending badge together, each on its own line, with the hint line', async () => {
     const r = await rendered(status([cell({ status: 'uncalibrated', threshold: null, stale: true, pending: { reason: 'tokenizer', since: '2026-11-20', changed_keys: ['RAG_EXAMPLE_SETTING'] } })]));
     try {
-      const table = r.root.querySelector('[role="region"]') as FakeElement;
+      const table = r.root.querySelectorAll('[role="region"]').find((region) => region.querySelector('[data-refusal-badges]')) as FakeElement;
       const row = table.querySelector('tbody tr') as FakeElement;
       const badges = row.querySelector('[data-refusal-badges]') as FakeElement;
       expect(badges.className).toContain('flex-col');
@@ -278,6 +278,56 @@ describe('RefusalCalibrationPanel with the derived marks', () => {
     try {
       expect(text(r.root)).toContain(XSS);
       expect(injectedElements(r.root)).toEqual([]);
+    } finally {
+      r.restore();
+    }
+  });
+});
+
+describe('RefusalCalibrationPanel error mapping and the model matrix region', () => {
+  type Mapper = (result: unknown, locale: Locale, ctx?: Record<string, unknown>) => Message & { signIn?: boolean; off?: boolean };
+  const mapper = () => (load() as unknown as { mapRefusalError: Mapper }).mapRefusalError;
+
+  it('maps 403 to the not-an-admin or workspace sentence, 404 to the off sentence and any 5xx to the panel sentence', () => {
+    const map = mapper();
+    const admin = map({ ok: false, status: 403, body: { error: 'Admin access required' } }, 'en');
+    expect(admin).toMatchObject({ key: 'error.forbidden', signIn: true });
+    expect(admin.text).toContain('is not an admin here');
+    expect(map({ ok: false, status: 403, body: { error: 'Forbidden' } }, 'en').key).toBe('error.workspace');
+    expect(map({ ok: false, status: 401, body: {} }, 'en').key).toBe('error.signIn');
+    const off = map({ ok: false, status: 404, body: {} }, 'en');
+    expect(off).toMatchObject({ key: 'error.off', off: true });
+    expect(off.text).not.toContain('Request failed');
+    for (const status of [500, 502, 503]) expect(map({ ok: false, status, body: {} }, 'en').key).toBe('error.unavailable');
+    expect(map({ ok: false, status: 500, body: { error: 'refusal_status_unavailable' } }, 'en').key).toBe('error.statusUnreadable');
+  });
+
+  it('a 404 renders a neutral alert with Reload panel; the status line under it is for screen readers only', async () => {
+    await withDoc(async (doc) => {
+      const { RefusalCalibrationPanel } = load();
+      const root = panelRoot(doc);
+      await new RefusalCalibrationPanel(root, { fetcher: async () => ({ ok: false, status: 404, body: {} }), locale: 'en' }).mount();
+      const alert = root.querySelector('[data-refusal-alert] .alert') as FakeElement;
+      expect(alert.className).not.toContain('alert-error');
+      expect(text(alert)).toContain('not available in this deployment');
+      expect(alert.querySelectorAll('button').map((b) => text(b))).toEqual(['Reload panel']);
+      expect((root.querySelector('[data-refusal-status]') as FakeElement).className).toContain('sr-only');
+    });
+  });
+
+  it('the model matrix scrolls in a focusable labelled region with its visible caption outside', async () => {
+    const r = await rendered(status([cell({})]));
+    try {
+      const regions = r.root.querySelectorAll('[role="region"]');
+      const matrix = regions.find((region) => text(region).includes('Reranker model') && !region.querySelector('[data-refusal-badges]')) as FakeElement;
+      expect(matrix).toBeTruthy();
+      expect(matrix.getAttribute('tabindex')).toBe('0');
+      expect(matrix.getAttribute('aria-label')).toBe('Reranker model by use and question language');
+      expect(matrix.className).toContain('focus-visible:outline');
+      expect((matrix.querySelector('caption') as FakeElement).className).toContain('sr-only');
+      const visible = matrix.parentNode as FakeElement;
+      expect(text(visible.childNodes[0] as FakeElement)).toBe('Reranker model by use and question language');
+      for (const td of matrix.querySelectorAll('td.font-mono')) expect(td.className).not.toContain('break-all');
     } finally {
       r.restore();
     }

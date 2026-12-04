@@ -461,6 +461,49 @@ describe('MonitorPanel: alert list and actions', () => {
     });
   });
 
+  it('with browser NodeLists (no array methods), Acknowledge focuses the new Resolve button and Resolve moves to the next heading', async () => {
+    const original = FakeElement.prototype.querySelectorAll;
+    await withDoc(async (doc) => {
+      const { MonitorPanel } = load();
+      let posts = 0;
+      const { fetcher } = fakeFetcher((path, init) => {
+        if (init?.method === 'POST') {
+          posts += 1;
+          return posts === 1
+            ? { ok: true, status: 200, body: { alert: alert({ status: 'acknowledged', acknowledged_at: '2026-11-25T08:00:00Z' }) } }
+            : { ok: true, status: 200, body: { alert: alert({ status: 'resolved' }) } };
+        }
+        return { ok: true, status: 200, body: { monitor: summary(), counts: { open: 2, acknowledged: 0 }, alerts: [alert(), alert({ id: uuid(2), rule: 'zero_result_rate' })], next_cursor: null } };
+      });
+      const section = root(doc);
+      await new MonitorPanel(section, { fetcher, locale: 'en', config: ON }).mount();
+      const ack = buttonsByText(entries(section)[0], 'Acknowledge alert')[0];
+      // A browser NodeList has forEach, item and an iterator, but no find, map or indexOf.
+      FakeElement.prototype.querySelectorAll = function nodeList(this: FakeElement, selector: string) {
+        const items = original.call(this, selector);
+        const list: Record<string | number | symbol, unknown> = { length: items.length, item: (i: number) => items[i] ?? null, forEach: items.forEach.bind(items), [Symbol.iterator]: () => items[Symbol.iterator]() };
+        items.forEach((item, i) => (list[i] = item));
+        return list as unknown as FakeElement[];
+      };
+      try {
+        ack.click();
+        await flush();
+        await flush();
+        const first = entries(section)[0];
+        expect(doc.activeElement).toBe(original.call(first, 'button').find((b) => text(b).trim() === 'Resolve alert'));
+        (doc.activeElement as FakeElement).click();
+        await flush();
+        const dialog = doc.body.querySelector('dialog') as FakeElement;
+        original.call(dialog, 'button').find((b) => text(b).trim() === 'Resolve alert')!.click();
+        await flush();
+        await flush();
+        expect(text(doc.activeElement)).toBe('Searches with no result');
+      } finally {
+        FakeElement.prototype.querySelectorAll = original;
+      }
+    });
+  });
+
   it('a 409 on an action reloads the list and says error.alertGone', async () => {
     await withDoc(async (doc) => {
       const { MonitorPanel } = load();

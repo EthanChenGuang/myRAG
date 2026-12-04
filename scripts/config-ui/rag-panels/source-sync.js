@@ -474,6 +474,30 @@ function sourceSyncAppUrl(fallback) {
   return 'http://localhost:3000';
 }
 
+/** The 403 sentence of rag-fetch.js: another workspace when the route answered "forbidden" (any case), else not an admin. */
+function sourceSyncForbidden(body, locale) {
+  const err = body && typeof body.error === 'string' ? body.error.trim().toLowerCase() : '';
+  const key = err === 'forbidden' ? 'error.workspace' : 'error.forbidden';
+  let fn = null;
+  if (typeof window !== 'undefined' && typeof window.ragFetchLabel === 'function') fn = window.ragFetchLabel;
+  else if (typeof require !== 'undefined') {
+    try {
+      fn = require('./rag-fetch.js').ragFetchLabel;
+    } catch {
+      fn = null;
+    }
+  }
+  const text = fn ? fn(key, locale) : null;
+  if (typeof text === 'string' && text) return { key, message: text };
+  return {
+    key,
+    message:
+      key === 'error.workspace'
+        ? 'Your admin account is not a member of this workspace. Choose another workspace under Document Processing, Upload Destination.'
+        : 'Your account is signed in but is not an admin here. Ask an admin of this deployment or workspace to give you access, then reload the Config UI.',
+  };
+}
+
 const SOURCE_SYNC_KNOWN_CODES = new Set(['not_found', 'invalid_argument', 'run_not_pending', 'confirmation_expired', 'unavailable']);
 
 function mapSourceSyncError(result, locale, context, appUrl) {
@@ -483,9 +507,8 @@ function mapSourceSyncError(result, locale, context, appUrl) {
   const code = body && typeof body.error === 'string' ? body.error : '';
   const msg = (key, vars) => ({ key, message: sourceSyncLabel(key, loc, vars) });
   if (result && result.thrown) return { ...msg('error.network'), kind: 'network' };
-  if (status === 401 || status === 403) {
-    return { ...msg('error.signIn', { appUrl: sourceSyncAppUrl(appUrl) }), kind: 'auth' };
-  }
+  if (status === 401) return { ...msg('error.signIn', { appUrl: sourceSyncAppUrl(appUrl) }), kind: 'auth' };
+  if (status === 403) return { ...sourceSyncForbidden(body, loc), kind: 'auth' };
   if (context === 'list') {
     if (status === 404) return { ...msg('error.off'), kind: 'off' };
     if (status === 503 || (status >= 500 && status < 600)) return { ...msg('list.unavailable'), kind: 'unavailable' };

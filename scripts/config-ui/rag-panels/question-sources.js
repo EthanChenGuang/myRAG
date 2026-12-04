@@ -965,7 +965,8 @@ class QuestionSourcesPanel {
       const mapped = this.mapError(result, 'tab.sample', true);
       if (mapped.kind === 'signIn' || mapped.kind === 'switchedOff') return this.sampleFailed(result);
       this.setStatus(this.m('run.failed'), true);
-      return;
+      this.focusSampleRun();
+      return undefined;
     }
     this.sample.data = result.body && typeof result.body === 'object' ? result.body : {};
     this.sample.updatedAt = new Date();
@@ -975,10 +976,19 @@ class QuestionSourcesPanel {
       const view = questionSourcesSampleView({ missing: run.missing }, this.locale);
       if (view.kind === 'needs') {
         this.setStatus(view.needs[0], true);
-        return;
+        this.focusSampleRun();
+        return undefined;
       }
     }
     this.setStatus(this.t('run.done', { count: questionSourcesCount(run.added, this.locale) }), false, { toast: true });
+    this.focusSampleRun();
+    return undefined;
+  }
+
+  /** The button was disabled during the request, so focus fell to the page; it goes back to Run sample now. */
+  focusSampleRun() {
+    const button = this.sampleRun;
+    if (button && button.isConnected !== false && typeof button.focus === 'function') button.focus();
   }
 
   // -------------------------------------------------------------------------------------------------------------------------------------

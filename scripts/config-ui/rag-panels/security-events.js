@@ -607,8 +607,6 @@ class SecurityEventsPanel {
       selected: 'alerts',
       onSelect: (id) => this.load(id, 'tab'),
     });
-    this.tabs.tablist.classList.add('!flex');
-    for (const button of Array.from(this.tabs.tablist.querySelectorAll('button'))) button.classList.add('whitespace-nowrap', 'h-auto', 'min-h-8', 'py-2');
     const panes = [this.tabs.tablist];
     for (const id of ['alerts', 'uploaders', 'events', 'previews']) {
       this.hosts[id] = this.el('div', { className: 'min-w-0', attrs: { 'data-security-view': id } });

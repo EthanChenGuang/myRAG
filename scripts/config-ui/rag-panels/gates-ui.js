@@ -58,7 +58,7 @@ const GATES_UI_LABELS = {
     'workspace.line': 'Workspace: {name}',
     'value.on': 'On',
     'value.off': 'Off',
-    'error.unavailable': '{view} is unavailable right now. Select Reload panel in a moment.',
+    'error.unavailable': 'The {view} view is unavailable right now. Select Reload panel in a moment.',
     'error.switchedOffApp': 'The app answered that this feature is off. If you just saved the setting, restart the app, then select Reload panel.',
     'error.unknownCode': 'The app returned a code this page does not know: {code}. Select Reload panel; if it comes back, check the app log.',
     'settings.saveHint': 'These settings are saved with Save All Changes at the top of the page and apply after the app restarts.',
@@ -120,7 +120,7 @@ const GATES_UI_LABELS = {
     'workspace.line': '工作区：{name}',
     'value.on': '开启',
     'value.off': '关闭',
-    'error.unavailable': '{view}暂时不可用。请稍后点击“重新加载面板”。',
+    'error.unavailable': '“{view}”视图暂时不可用。请稍后点击“重新加载面板”。',
     'error.switchedOffApp': '应用返回该功能处于关闭状态。如果刚保存了设置，请重启应用，然后点击“重新加载面板”。',
     'error.unknownCode': '应用返回了本页面无法识别的代码：{code}。请点击“重新加载面板”；如果再次出现，请查看应用日志。',
     'settings.saveHint': '这些设置通过页面顶部的“Save All Changes”保存，应用重启后生效。',
@@ -182,7 +182,7 @@ const GATES_UI_LABELS = {
     'workspace.line': 'Area di lavoro: {name}',
     'value.on': 'Attivo',
     'value.off': 'Disattivato',
-    'error.unavailable': '{view} non è disponibile in questo momento. Seleziona Ricarica pannello tra poco.',
+    'error.unavailable': 'La vista {view} non è disponibile in questo momento. Seleziona Ricarica pannello tra poco.',
     'error.switchedOffApp': "L’app ha risposto che la funzione è disattivata. Se hai appena salvato l’impostazione, riavvia l’app e seleziona Ricarica pannello.",
     'error.unknownCode': "L’app ha restituito un codice che questa pagina non conosce: {code}. Seleziona Ricarica pannello; se si ripete, controlla il log dell’app.",
     'settings.saveHint': "Queste impostazioni si salvano con Save All Changes in cima alla pagina e valgono dopo il riavvio dell’app.",
@@ -278,7 +278,25 @@ function gatesUiSegmentsText(segments) {
     .join('');
 }
 
+/** The shared 403 sentences of rag-fetch.js (error.forbidden, error.workspace), so the copy lives in one table. */
+function gatesUiFetchTemplate(key, locale) {
+  let label = null;
+  if (typeof window !== 'undefined' && typeof window.ragFetchLabel === 'function') label = window.ragFetchLabel;
+  else if (typeof require === 'function') {
+    try {
+      label = require('./rag-fetch.js').ragFetchLabel;
+    } catch {
+      label = null;
+    }
+  }
+  const text = typeof label === 'function' ? label(key, locale) : null;
+  if (typeof text === 'string' && text) return text;
+  if (key === 'error.workspace') return 'Your admin account is not a member of this workspace. Choose another workspace under Document Processing, Upload Destination.';
+  return 'Your account is signed in but is not an admin here. Ask an admin of this deployment or workspace to give you access, then reload the Config UI.';
+}
+
 function gatesUiSharedTemplate(key, locale) {
+  if (key === 'error.forbidden' || key === 'error.workspace') return gatesUiFetchTemplate(key, locale);
   let text = null;
   if (typeof window !== 'undefined' && typeof window.ingestLabel === 'function') text = window.ingestLabel(key, locale, {});
   else if (typeof require === 'function') {
@@ -296,7 +314,7 @@ function gatesUiSharedTemplate(key, locale) {
 
 /** A message from any panel's label table: { key, segments, text }. */
 function gatesUiMessageFrom(table, key, locale, vars) {
-  const shared = key === 'error.signIn' || key === 'error.network' || key === 'error.generic';
+  const shared = key === 'error.signIn' || key === 'error.network' || key === 'error.generic' || key === 'error.forbidden' || key === 'error.workspace';
   const template = shared ? gatesUiSharedTemplate(key, gatesUiLocale(locale)) : gatesUiTemplateFrom(table, key, locale);
   const segments = gatesUiFill(template === null ? key : template, vars || {});
   return { key, segments, text: gatesUiSegmentsText(segments) };
@@ -422,11 +440,12 @@ function gatesUiAlert(tone, icon, message, extras, lang) {
   return gatesUiEl('div', { className: 'alert alert-' + tone + ' items-start justify-items-start text-left' }, [gatesUiIcon(icon, 'mt-0.5'), body]);
 }
 
-/** Writes a message into a panel's status region; an error gets text-error and a leading icon. */
-function gatesUiStatus(host, message, isError) {
+/** Writes a message into a panel's status region; an error gets text-error and a leading icon, and stays for screen readers only when an alert already shows it. */
+function gatesUiStatus(host, message, isError, shownInAlert) {
   if (!host) return;
   host.replaceChildren();
   host.classList.toggle('text-error', Boolean(isError));
+  host.classList.toggle('sr-only', Boolean(isError && shownInAlert));
   if (isError) host.appendChild(gatesUiIcon('bi-exclamation-circle', 'mr-1'));
   if (typeof message === 'string') host.appendChild(document.createTextNode(message));
   else gatesUiAppendMessage(host, message);
@@ -592,7 +611,7 @@ function gatesUiEvidenceTable(checks, locale) {
     out.appendChild(
       gatesUiEl('details', null, [
         gatesUiEl('summary', {
-          className: 'text-sm cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+          className: 'text-sm cursor-pointer rounded min-h-6 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
           text: gatesUiLabel('checks.showAll', locale, { count: gatesUiNumber(rows.hidden.length, locale) }),
         }),
         gatesUiEvidenceTableEl(rows.hidden, locale, caption),
@@ -747,17 +766,25 @@ function gatesUiConfirm(opts) {
 // Errors and requests (UI-SPEC 8.2)
 
 /**
- * Maps a request result to { kind, key, segments, text }. ctx: { view, switchedOn, appUrl }. Kinds: network, signIn, switchedOff, off,
- * unavailable, generic.
+ * Maps a request result to { kind, key, segments, text }. ctx: { view, switchedOn, appUrl }. Kinds: network, signIn (401 sign-in, 403
+ * not an admin or another workspace), switchedOff (404 unless switchedOn is false), off, unavailable (5xx), generic.
  */
 function gatesUiMapError(result, locale, ctx) {
   const c = ctx || {};
   if (!result || typeof result !== 'object' || result.thrown) return { ...gatesUiMessage('error.network', locale), kind: 'network' };
   const status = typeof result.status === 'number' ? result.status : 0;
-  if (status === 401 || status === 403) return { ...gatesUiMessage('error.signIn', locale, { appUrl: gatesUiAppUrl(c.appUrl) }), kind: 'signIn' };
-  if (status === 404 && c.switchedOn === true) return { ...gatesUiMessage('error.switchedOffApp', locale), kind: 'switchedOff' };
+  if (status === 401) return { ...gatesUiMessage('error.signIn', locale, { appUrl: gatesUiAppUrl(c.appUrl) }), kind: 'signIn' };
+  if (status === 403) {
+    const body = result.body && typeof result.body === 'object' ? result.body : {};
+    const err = typeof body.error === 'string' ? body.error.trim().toLowerCase() : '';
+    return { ...gatesUiMessage(err === 'forbidden' ? 'error.workspace' : 'error.forbidden', locale), kind: 'signIn' };
+  }
   if (status === 404 && c.switchedOn === false) return { key: 'off', segments: [], text: '', kind: 'off' };
-  if (status === 500 || status === 503) return { ...gatesUiMessage('error.unavailable', locale, { view: c.view || '' }), kind: 'unavailable' };
+  if (status === 404) return { ...gatesUiMessage('error.switchedOffApp', locale), kind: 'switchedOff' };
+  if (status >= 500 && status <= 599) {
+    if (c.view) return { ...gatesUiMessage('error.unavailable', locale, { view: c.view }), kind: 'unavailable' };
+    return { ...gatesUiMessage('error.generic', locale, { status }), kind: 'unavailable' };
+  }
   return { ...gatesUiMessage('error.generic', locale, { status: status || '?' }), kind: 'generic' };
 }
 

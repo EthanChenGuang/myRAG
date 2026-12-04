@@ -195,7 +195,7 @@ describe('Embedding profiles: Activate asks first', () => {
     await page.init();
     page.activateButton().click();
     await page.flush();
-    expect(page.dialogs[0].lastError).toBe('no_evidence');
+    expect(page.dialogs[0].lastError).toBe('The server refused with no_evidence.');
   });
 
   it('the button and dialog read in zh', async () => {

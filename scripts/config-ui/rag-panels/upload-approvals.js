@@ -637,7 +637,7 @@ class UploadApprovalsPanel {
       if (source === 'first' || source === 'refresh') this.announce(this.t('tab.pending', { count: ui.ragUiFormatNumber(this.view.total, this.locale) }));
       return;
     }
-    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('list.unavailable') });
+    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('list.unavailable'), list: true });
     if (mapped.kind === 'signIn' || mapped.kind === 'workspace') {
       this.view = null;
       this.loadAlert = null;
@@ -650,7 +650,7 @@ class UploadApprovalsPanel {
       );
       this.setPendingCount('—');
     } else {
-      this.loadAlert = ui.ragUiUnavailableAlert(this.doc, this.locale, mapped.message, () => this.refresh());
+      this.loadAlert = ui.ragUiLoadAlert(this.doc, this.locale, mapped, () => this.refresh());
       this.renderAlerts();
       if (this.view) ui.ragUiListBusy(this.pendingHost, true, true);
       else this.pendingHost.replaceChildren();
@@ -869,12 +869,12 @@ class UploadApprovalsPanel {
       if (source === 'first' || source === 'refresh') this.announce(this.t('exempt.loaded', { count: ui.ragUiFormatNumber(this.exemptions.total, this.locale) }));
       return;
     }
-    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('exempt.unavailable') });
+    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('exempt.unavailable'), list: true });
     const reload = () => this.loadExemptions('refresh');
     let alert;
     if (mapped.kind === 'signIn') alert = ui.ragUiSignInAlert(this.doc, this.locale, () => this.refresh());
     else if (mapped.kind === 'workspace') alert = ui.ragUiAlert(this.doc, { tone: 'warning', icon: 'person-lock', body: [mapped.message], actions: [ui.ragUiReloadButton(this.doc, this.locale, reload)] });
-    else alert = ui.ragUiUnavailableAlert(this.doc, this.locale, mapped.message, reload);
+    else alert = ui.ragUiLoadAlert(this.doc, this.locale, mapped, reload);
     if (this.exemptions && mapped.kind !== 'signIn' && mapped.kind !== 'workspace') {
       this.renderExemptions(alert);
       ui.ragUiListBusy(this.exemptHost, true, true);

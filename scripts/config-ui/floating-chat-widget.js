@@ -66,7 +66,7 @@ class FloatingChatWidget {
                     font-size: 24px;
                     cursor: pointer;
                     box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-                    transition: all 0.3s ease;
+                    transition: transform 0.3s ease, box-shadow 0.3s ease;
                 "
             >
                 💬

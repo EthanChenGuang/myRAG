@@ -484,12 +484,8 @@ class GlossaryView {
 
   /** Typed values in an open form ask before the page is left (web-design-guidelines: unsaved changes). */
   bindUnload() {
-    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
-    window.addEventListener('beforeunload', (event) => {
-      if (!this.form || !this.form.dirty) return;
-      event.preventDefault();
-      event.returnValue = '';
-    });
+    const register = this.ui().ragUiRegisterUnsaved;
+    if (typeof register === 'function') register('glossary', () => Boolean(this.form && this.form.dirty));
   }
 
   refresh() {
@@ -658,7 +654,7 @@ class GlossaryView {
 
   failed(result, hadContent) {
     const ui = this.ui();
-    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('view.unavailable') });
+    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('view.unavailable'), list: true });
     const reload = () => this.load();
     if (mapped.kind === 'signIn' || mapped.kind === 'workspace') {
       this.list = null;
@@ -669,11 +665,11 @@ class GlossaryView {
       this.hosts.alert.replaceChildren(
         mapped.kind === 'signIn'
           ? ui.ragUiSignInAlert(this.doc, this.locale, reload)
-          : ui.ragUiAlert(this.doc, { tone: 'warning', icon: 'person-lock', body: [mapped.message], actions: [ui.ragUiReloadButton(this.doc, this.locale, reload)] }),
+          : ui.ragUiLoadAlert(this.doc, this.locale, mapped, reload),
       );
     } else {
       const message = mapped.kind === 'network' || mapped.kind === 'unavailable' ? this.t('view.unavailable') : mapped.message;
-      this.hosts.alert.replaceChildren(ui.ragUiUnavailableAlert(this.doc, this.locale, message, reload));
+      this.hosts.alert.replaceChildren(ui.ragUiLoadAlert(this.doc, this.locale, { ...mapped, message }, reload));
       if (hadContent) ui.ragUiListBusy(this.hosts.results, true, true);
       else this.hosts.results.replaceChildren();
     }
