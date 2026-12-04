@@ -39,7 +39,7 @@ Planner decision recorded in plan 01 (A2 guard): **refuse, not warn**. Site secr
 ## Owner actions, in order (all in plan 02)
 
 1. 「开始部署 Docling 侧车 Railway 每月上限 30 美元」 + 「共用一个侧车」: Railway Hobby plan, usage alert 25 USD and hard limit 30 USD (https://railway.com/workspace/usage), project from the GitHub repo (https://railway.com/new), Root Directory `rag-sidecar`, config file `/rag-sidecar/railway.json`, 4 GB / 2 vCPU, sealed `RAG_SIDECAR_SECRET_MED` (generated locally with `openssl rand -hex 32`), `PORT` = `8000`, generated domain. Never set `RAG_SIDECAR_SECRET`, `REDIS_URL`, `RAG_INGEST_WORKER` or any Supabase variable on the host.
-2. 「先医疗站接侧车」: on rag-med (https://vercel.com/chenguangregis-gmailcoms-projects/rag-med/settings/environment-variables) set `RAG_SIDECAR_URL` and `RAG_SIDECAR_SECRET` (the MED value, Sensitive) for Production and Preview, redeploy, run the admin provider test.
+2. 「先医疗站接侧车」: on rag-med (https://vercel.com/chenguangregis-gmailcoms-projects/rag-med/settings/environment-variables) set `RAG_SIDECAR_URL` and `RAG_SIDECAR_SECRET` (the MED value, Sensitive) for Production only, redeploy, run the admin provider test.
 3. Proof uploads on the medical site: three public PDFs one at a time (small, medium, large with resume), one file above 5 MB to record the pre-existing 4.5 MB Vercel limit.
 4. 「正式站接侧车」 (after the proof passed): sealed `RAG_SIDECAR_SECRET_PROD` on Railway (off-hours), then `RAG_SIDECAR_URL` and `RAG_SIDECAR_SECRET` (the PROD value) on myrag (https://vercel.com/chenguangregis-gmailcoms-projects/myrag/settings/environment-variables), redeploy, provider test on both sites, one upload.
 5. 「正式站改用 Docling 优先」 (optional, separate): `RAG_PARSER` = `docling` on myrag, redeploy, one upload.
