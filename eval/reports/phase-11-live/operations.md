@@ -22,3 +22,11 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T17:44 | GET | Supabase Management API: project list | access check: medical, legal, finance listed; production not listed | 200 |
 | 2026-12-04T17:44 | GET | Supabase Management API: one project (finance reference, sha256 prefix aac7c337) | status, region, Postgres version | 200 |
 | 2026-12-04T17:44 | GET | Supabase Management API: organisation ChenGuang's Org | plan of the organisation (pro) | 200 |
+| 2026-12-04T17:46 | GET | Vercel connector: get_project `rag-fin` | step 1: link and settings (fields not returned) | 200 |
+| 2026-12-04T17:46 | GET | Vercel connector: list_deployments `rag-fin` | step 1: 0 deployments | 200 |
+| 2026-12-04T17:46 | PATCH (write) | Vercel connector: update_project `rag-fin` | step 2: previewDeploymentsDisabled, Ignored Build Step, nodeVersion 22.x | 200 |
+| 2026-12-04T17:47 | GET | api.vercel.com REST: project `rag-fin` | try to read the preview field | 403 |
+| 2026-12-04T17:48 | GET | Supabase connector: get_publishable_keys (finance reference) | step 3: anon key | error (no permission: connector account) |
+| 2026-12-04T17:54 | GET | Supabase Management API: api-keys (finance reference) | step 3 and owner exception for O-4: anon and service_role keys, values not printed to any file | 200 |
+| 2026-12-04T17:55 | POST (write) | Vercel connector: create_project_env `rag-fin` (six names, Production and Preview) | steps 3 and 4 | 200 |
+| 2026-12-04T17:55 | GET | Vercel connector: filter_project_envs `rag-fin` (no decrypt) | step 5: names-only read, 6 names | 200 |

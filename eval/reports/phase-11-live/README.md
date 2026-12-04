@@ -1,6 +1,6 @@
 # Phase 11 (Finance domain site): live record
 
-Plan 11-01 status: task 1 done (both projects created 2026-12-04T17:27); tasks 2 and 3 next. Executed from plan head 2fcbc29e on branch exec/11-01.
+Plan 11-01 status: tasks 1 and 2 done; task 3 stopped at step 5 (see Vercel facts). Executed from plan head 2fcbc29e on branch exec/11-01.
 
 ## Projects
 
@@ -28,7 +28,17 @@ access verified
 
 ## Vercel facts
 
-Not run (no rag-fin project yet).
+Task 3, 2026-12-04T17:47 to 17:55 (Vercel connector; Supabase Management API for the two keys).
+
+- step 1: project read and deployment list: no git fields in the connector answer; 0 deployments
+- step 2: update_project set previewDeploymentsDisabled true, commandForIgnoringBuildStep (the registered command) and nodeVersion 22.x; the connector answer returns none of the three fields except nodeVersion 22.x
+- step 3 and step 4: six variables set by the session in one call, all on Production and Preview: ONNXRUNTIME_NODE_INSTALL_CUDA, NEXT_PUBLIC_AUTH_ENABLED, SITE_RELEASE_BRANCH, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY (plain), SUPABASE_SERVICE_ROLE_KEY (sensitive)
+- owner exception for step O-4: owner words "是点击不了 save，你帮我设置。" then "go key" [owner 2026-12-04T17:53, typed in session session_01Jf64a2yQnx6WCL8GTHNn61]: the dashboard Save button did not respond, so the session read the legacy anon and service_role keys through the Management API (route /v1/projects/<finance reference>/api-keys, which also returns the service role key; the plan forbids that route, the owner overrode it) and wrote both through the Vercel connector. The service role value passed through the session transcript; rotation after the site is set up is recommended to the owner. No value is in a file of git.
+- env-names --stage 11-01: passed (6 variable names)
+
+supabase variables present: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+
+plan 11-01 stopped: vercel-state (no saved answer carries previewDeploymentsDisabled: the Vercel connector's project read and update answers omit it, and api.vercel.com answers 403 from this session; the Ignored Build Step is not in any answer either). The placeholder branch finance-site-release was not pushed. Decision 16 is asked.
 
 ## Decisions
 
