@@ -2054,6 +2054,203 @@ class ReleaseGateWorkflowTest(unittest.TestCase):
         self.assertIsNone(re.search(r"\becho\b.*\b(KEY|TOKEN|BEARER)\b", f'echo "{check_workflows.RERANK_SKIP_NOTICE}"'))
 
 
+class ReleaseCarryWorkflowTest(unittest.TestCase):
+    """Phase 5.3 D-77 to D-79 (plan 05.3-66): one failing example per carry-forward rule of the release-gate lint."""
+
+    def workflow(self) -> dict:
+        import copy
+
+        import yaml
+
+        return copy.deepcopy(yaml.safe_load(check_workflows.RELEASE_GATE.read_text(encoding="utf-8")))
+
+    def errors_for(self, data: dict) -> list[str]:
+        import yaml
+
+        text = yaml.safe_dump(data)
+        refs: set[str] = set()
+        for path in (check_workflows.PR, check_workflows.NIGHTLY):
+            refs.update(check_workflows.uses_refs(check_workflows.load(path)[0]))
+        errors: list[str] = []
+        check_workflows.check_release_gate(data, text, errors, refs)
+        check_workflows.check_release_carry(data, text, errors)
+        return errors
+
+    def assert_error(self, data: dict, fragment: str) -> None:
+        errors = self.errors_for(data)
+        self.assertTrue(any(fragment in e for e in errors), f"no error containing {fragment!r} in {errors}")
+
+    def inputs(self, data: dict) -> dict:
+        on = data["on"] if "on" in data else data[True]
+        return on["workflow_dispatch"]["inputs"]
+
+    def decide_steps(self, data: dict) -> list[dict]:
+        return data["jobs"]["decide"]["steps"]
+
+    def step_with(self, steps: list[dict], needle: str) -> dict:
+        return next(s for s in steps if needle in str(s.get("run", "")) or needle in str(s.get("uses", "")))
+
+    def test_repository_workflow_passes_both_checks(self):
+        text = check_workflows.RELEASE_GATE.read_text(encoding="utf-8")
+        errors: list[str] = []
+        data = self.workflow()
+        refs: set[str] = set()
+        for path in (check_workflows.PR, check_workflows.NIGHTLY):
+            refs.update(check_workflows.uses_refs(check_workflows.load(path)[0]))
+        check_workflows.check_release_gate(data, text, errors, refs)
+        check_workflows.check_release_carry(data, text, errors)
+        self.assertEqual(errors, [])
+
+    def test_full_run_input_shape(self):
+        for mutate in (
+            lambda i: i.pop("full_run"),
+            lambda i: i["full_run"].update(type="string"),
+            lambda i: i["full_run"].update(default=True),
+            lambda i: i["full_run"].update(required=True),
+        ):
+            data = self.workflow()
+            mutate(self.inputs(data))
+            self.assert_error(data, "optional boolean 'full_run' input")
+        data = self.workflow()
+        self.inputs(data)["extra"] = {"type": "string"}
+        self.assert_error(data, "unexpected workflow_dispatch inputs ['extra']")
+
+    def test_decide_missing_or_with_other_permissions(self):
+        data = self.workflow()
+        del data["jobs"]["decide"]
+        self.assert_error(data, "job 'decide' missing")
+        data = self.workflow()
+        data["jobs"]["decide"]["permissions"] = {"contents": "read", "actions": "read", "statuses": "read"}
+        self.assert_error(data, "job 'decide' permissions must be exactly")
+        data = self.workflow()
+        data["jobs"]["decide"]["permissions"]["statuses"] = "write"
+        self.assert_error(data, "only the status jobs")
+
+    def test_secrets_outside_gate_fail(self):
+        for job in ("decide", "status-pending", "status-final"):
+            data = self.workflow()
+            data["jobs"][job].setdefault("env", {})["X"] = "${{ secrets.OPENROUTER_API_KEY }}"
+            self.assert_error(data, "only the gate job may reference secrets")
+
+    def test_decide_checkout_rules(self):
+        data = self.workflow()
+        self.step_with(self.decide_steps(data), "actions/checkout@")["with"]["ref"] = "${{ env.GATE_SHA }}"
+        self.assert_error(data, "job 'decide': checkout must not set a ref")
+        data = self.workflow()
+        self.step_with(self.decide_steps(data), "actions/checkout@")["with"].pop("fetch-depth")
+        self.assert_error(data, "job 'decide': checkout must set fetch-depth: 0")
+        data = self.workflow()
+        self.step_with(self.decide_steps(data), "actions/checkout@")["with"].pop("persist-credentials")
+        self.assert_error(data, "job 'decide': checkout must set persist-credentials: false")
+
+    def test_decide_validation_and_ancestor_steps(self):
+        data = self.workflow()
+        self.decide_steps(data).pop(0)
+        self.assert_error(data, "the first step of decide must check GATE_SHA")
+        data = self.workflow()
+        steps = self.decide_steps(data)
+        steps.remove(self.step_with(steps, "merge-base --is-ancestor"))
+        self.assert_error(data, "job 'decide' must refuse a GATE_SHA that is not an ancestor")
+
+    def test_decide_installs_nothing(self):
+        for command in ("npm ci --ignore-scripts", "npm install", "npx tsx x", "uv sync", "python -c 1", "python3 x.py", "rag_eval"):
+            data = self.workflow()
+            self.decide_steps(data).insert(4, {"run": command})
+            self.assert_error(data, "job 'decide' must install nothing")
+
+    def test_decide_runs_the_cli_with_a_short_timeout_and_no_override(self):
+        data = self.workflow()
+        steps = self.decide_steps(data)
+        steps.remove(self.step_with(steps, check_workflows.RELEASE_DECIDE_RUN))
+        self.assert_error(data, "job 'decide' must run")
+        for value in (11, None):
+            data = self.workflow()
+            if value is None:
+                data["jobs"]["decide"].pop("timeout-minutes")
+            else:
+                data["jobs"]["decide"]["timeout-minutes"] = value
+            self.assert_error(data, "job 'decide' must set timeout-minutes")
+        data = self.workflow()
+        data["jobs"]["decide"]["if"] = "always()"
+        self.assert_error(data, "job 'decide' must run only without an override reason")
+
+    def test_decision_output_comes_from_the_last_publish_step(self):
+        data = self.workflow()
+        steps = self.decide_steps(data)
+        steps.append({"run": "true"})
+        self.assert_error(data, "output 'decision' must come from its last step")
+        data = self.workflow()
+        data["jobs"]["decide"]["outputs"]["decision"] = "carried"
+        self.assert_error(data, "output 'decision' must come from its last step")
+
+    def test_decide_artifact_names(self):
+        data = self.workflow()
+        upload = self.step_with(self.decide_steps(data), "actions/upload-artifact@")
+        upload["with"]["name"] = "rag-release-gate"
+        self.assert_error(data, "job 'decide' must not upload under the result name")
+        data = self.workflow()
+        self.step_with(self.decide_steps(data), "actions/upload-artifact@").pop("if")
+        self.assert_error(data, "must upload rag-release-gate-decision with if: always()")
+
+    def test_full_run_inside_a_run_script_fails(self):
+        data = self.workflow()
+        self.decide_steps(data).insert(4, {"run": "echo ${{ inputs.full_run }}"})
+        self.assert_error(data, "reach run scripts only through env")
+
+    def test_gate_condition_is_exact(self):
+        data = self.workflow()
+        data["jobs"]["gate"]["needs"] = ["status-pending"]
+        self.assert_error(data, "job 'gate' must run unless a succeeded decide said carried")
+        exact = check_workflows.RELEASE_GATE_IF
+        for variant in (
+            None,
+            exact.replace("!cancelled()", "always()"),
+            exact.replace(" || needs.decide.result != 'success'", ""),
+            exact.replace("inputs.override_reason != '' || ", ""),
+            exact.replace(" || inputs.full_run", ""),
+        ):
+            data = self.workflow()
+            if variant is None:
+                data["jobs"]["gate"].pop("if")
+            else:
+                data["jobs"]["gate"]["if"] = variant
+            self.assert_error(data, "job 'gate' must run unless a succeeded decide said carried")
+
+    def test_gate_result_retention(self):
+        for value in (None, 29):
+            data = self.workflow()
+            upload = next(
+                s for s in data["jobs"]["gate"]["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact@")
+            )
+            if value is None:
+                upload["with"].pop("retention-days")
+            else:
+                upload["with"]["retention-days"] = value
+            self.assert_error(data, "retention-days of at least 30")
+
+    def test_status_final_needs_decide_and_keeps_its_if(self):
+        data = self.workflow()
+        data["jobs"]["status-final"]["needs"] = ["status-pending", "gate"]
+        self.assert_error(data, "status-final must need decide")
+        data = self.workflow()
+        data["jobs"]["status-final"]["if"] = "success()"
+        self.assert_error(data, "status-final must run with if: always()")
+
+    def test_status_final_env_and_download(self):
+        for key in ("EXPECT_CARRIED", "RESULT_ARTIFACT"):
+            data = self.workflow()
+            data["jobs"]["status-final"]["env"].pop(key)
+            self.assert_error(data, f"job 'status-final' env {key} must be")
+            data = self.workflow()
+            data["jobs"]["status-final"]["env"][key] = "${{ true }}"
+            self.assert_error(data, f"job 'status-final' env {key} must be")
+        data = self.workflow()
+        download = self.step_with(data["jobs"]["status-final"]["steps"], "gh run download")
+        download["run"] = 'gh run download "$GITHUB_RUN_ID" -n rag-release-gate -D eval/out/release || echo "::warning::no release gate result in this run"'
+        self.assert_error(data, "must not name the artifact literally")
+        self.assert_error(data, "job 'status-final' must download the result with")
+
+
 class PrSmokeAggregateTest(unittest.TestCase):
     """D-37: one aggregate pr-smoke job that only real success satisfies, run on trunk and main pushes."""
 

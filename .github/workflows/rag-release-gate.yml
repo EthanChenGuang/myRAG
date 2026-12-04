@@ -13,6 +13,11 @@ on:
         required: false
         type: string
         default: ''
+      full_run:
+        description: Force a full run even when the gate could cite an earlier run
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +35,8 @@ jobs:
   # T-05.3-391: the commit statuses are posted only by the two status jobs. They run this workflow's own code (github.sha,
   # which promote-production.mjs requires to be on the default branch), never code of the gated sha, and read only the result
   # artifact. The gate job runs the gated sha's code with read permissions only, after refusing a sha that is not on main.
+  # D-77: the decide job runs this workflow's own code with read permissions and no secret; the gate job (the only job
+  # with model secrets) is skipped only when a succeeded decide said carried.
   status-pending:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -62,8 +69,58 @@ jobs:
           gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GATE_SHA"
           -f state=pending -f context=rag-release-gate -f description="release gate running"
           -f target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
-  gate:
+  decide:
     needs: [status-pending]
+    if: inputs.override_reason == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      statuses: read
+      checks: read
+    env:
+      GATE_SHA: ${{ inputs.sha || github.sha }}
+    outputs:
+      decision: ${{ steps.publish.outputs.decision }}
+    steps:
+      - name: Validate the commit sha
+        run: |
+          if ! printf '%s' "$GATE_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::sha must be a full 40-character lowercase commit sha"
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Refuse a sha that is not on main
+        run: |
+          if ! git merge-base --is-ancestor "$GATE_SHA" origin/main; then
+            echo "::error::the sha is not an ancestor of main; nothing is decided"
+            exit 1
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Decide carried or full (no model call, read-only token)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FULL_RUN: ${{ inputs.full_run }}
+        run: node scripts/ci/release-carry-cli.mjs decide --out eval/out/decision
+      - name: Upload the carry decision
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rag-release-gate-decision
+          path: eval/out/decision
+          if-no-files-found: warn
+      - name: Publish the decision (last step)
+        id: publish
+        run: node scripts/ci/release-carry-cli.mjs publish eval/out/decision
+  gate:
+    needs: [status-pending, decide]
+    if: ${{ !cancelled() && needs.status-pending.result == 'success' && (inputs.override_reason != '' || inputs.full_run || needs.decide.result != 'success' || needs.decide.outputs.decision != 'carried') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -156,8 +213,9 @@ jobs:
           name: rag-release-gate
           path: eval/out/release
           if-no-files-found: warn
+          retention-days: 90
   status-final:
-    needs: [status-pending, gate]
+    needs: [status-pending, decide, gate]
     if: always() && needs.status-pending.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -168,6 +226,8 @@ jobs:
     env:
       GATE_SHA: ${{ inputs.sha || github.sha }}
       RESULT_FILE: eval/out/release/release-gate.json
+      EXPECT_CARRIED: ${{ needs.decide.result == 'success' && needs.decide.outputs.decision == 'carried' && needs.gate.result == 'skipped' }}
+      RESULT_ARTIFACT: ${{ (needs.decide.result == 'success' && needs.decide.outputs.decision == 'carried' && needs.gate.result == 'skipped') && 'rag-release-gate-decision' || 'rag-release-gate' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -178,7 +238,7 @@ jobs:
       - name: Download the release gate result of this run (a missing result posts failure)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download "$GITHUB_RUN_ID" -n rag-release-gate -D eval/out/release || echo "::warning::no release gate result in this run"
+        run: gh run download "$GITHUB_RUN_ID" -n "$RESULT_ARTIFACT" -D eval/out/release || echo "::warning::no release gate result in this run"
       - name: Post the release gate status
         if: always()
         env:

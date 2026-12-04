@@ -1540,12 +1540,39 @@ RELEASE_GATE_OVERRIDE = "python -m rag_eval.release_gate override"
 RELEASE_GATE_POSTER = "node scripts/ci/post-release-status.mjs"
 RELEASE_GATE_SHA_PATTERN = "^[0-9a-f]{40}$"
 RELEASE_GATE_ANCESTOR = 'git merge-base --is-ancestor "$GATE_SHA" origin/main'
-RELEASE_GATE_DOWNLOAD = 'gh run download "$GITHUB_RUN_ID" -n rag-release-gate'
+RELEASE_GATE_DOWNLOAD = 'gh run download "$GITHUB_RUN_ID" -n "$RESULT_ARTIFACT" -D eval/out/release'
 RELEASE_GATE_TARGET_URL = "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
 
 def _step_index(steps: list[dict], needle: str) -> int | None:
     return next((i for i, step in enumerate(steps) if needle in str(step.get("run", ""))), None)
+
+
+# Phase 5.3 D-77 to D-79: release-gate carry-forward (plan 05.3-66).
+RELEASE_GATE_INPUTS = {"sha", "override_reason", "full_run"}
+RELEASE_DECIDE_JOB = "decide"
+RELEASE_DECIDE_PERMISSIONS = {"contents": "read", "actions": "read", "statuses": "read", "checks": "read"}
+RELEASE_DECISION_ARTIFACT = "rag-release-gate-decision"
+RELEASE_DECIDE_RUN = "node scripts/ci/release-carry-cli.mjs decide --out eval/out/decision"
+RELEASE_DECIDE_PUBLISH = "node scripts/ci/release-carry-cli.mjs publish eval/out/decision"
+RELEASE_DECIDE_TIMEOUT_MAX = 10
+RELEASE_GATE_IF = (
+    "${{ !cancelled() && needs.status-pending.result == 'success' && (inputs.override_reason != '' || inputs.full_run"
+    " || needs.decide.result != 'success' || needs.decide.outputs.decision != 'carried') }}"
+)
+RELEASE_EXPECT_CARRIED = (
+    "${{ needs.decide.result == 'success' && needs.decide.outputs.decision == 'carried' && needs.gate.result == 'skipped' }}"
+)
+RELEASE_RESULT_ARTIFACT = (
+    "${{ (needs.decide.result == 'success' && needs.decide.outputs.decision == 'carried' && needs.gate.result == 'skipped')"
+    " && 'rag-release-gate-decision' || 'rag-release-gate' }}"
+)
+RELEASE_RESULT_RETENTION_MIN = 30
+RELEASE_DOWNLOAD_FALLBACK = 'echo "::warning::no release gate result in this run"'
+
+
+def _nospace(value: object) -> str:
+    return re.sub(r"\s+", "", str(value))
 
 
 def check_release_gate(data: dict, text: str, errors: list[str], known_refs: set[str] | None = None) -> None:
@@ -1564,9 +1591,17 @@ def check_release_gate(data: dict, text: str, errors: list[str], known_refs: set
         errors.append(f"{name}: workflow_dispatch needs a required 'sha' input")
     if "override_reason" not in inputs or (inputs.get("override_reason") or {}).get("required"):
         errors.append(f"{name}: workflow_dispatch needs an optional 'override_reason' input")
-    extra = sorted(set(inputs) - {"sha", "override_reason"})
+    extra = sorted(set(inputs) - RELEASE_GATE_INPUTS)
     if extra:
         errors.append(f"{name}: unexpected workflow_dispatch inputs {extra}")
+    full_run = inputs.get("full_run")
+    if (
+        not isinstance(full_run, dict)
+        or full_run.get("type") != "boolean"
+        or full_run.get("default") is not False
+        or full_run.get("required") not in (False, None)
+    ):
+        errors.append(f"{name}: workflow_dispatch needs an optional boolean 'full_run' input with default false (D-78)")
     other = sorted(str(t) for t in set(trig) - {"workflow_dispatch"})
     if other:
         errors.append(f"{name}: only the manual workflow_dispatch trigger is allowed (each run spends judge calls), got {other}")
@@ -1625,6 +1660,8 @@ def check_release_gate(data: dict, text: str, errors: list[str], known_refs: set
         errors.append(f"{name}: job '{RELEASE_GATE_JOB}' permissions must be exactly {RELEASE_GATE_JOB_PERMISSIONS}, got {job.get('permissions')!r}")
     if "status-pending" not in _needs(job):
         errors.append(f"{name}: gate must need status-pending, so the pending status is posted before the gate runs")
+    if RELEASE_DECIDE_JOB not in _needs(job):
+        errors.append(f"{name}: job 'gate' must run unless a succeeded decide said carried (it must need decide)")
     env = job.get("env") or {}
     if "inputs.sha" not in str(env.get("GATE_SHA", "")) or "github.sha" not in str(env.get("GATE_SHA", "")):
         errors.append(f"{name}: job env GATE_SHA must come from inputs.sha or github.sha")
@@ -1724,6 +1761,8 @@ def check_release_gate(data: dict, text: str, errors: list[str], known_refs: set
         needs = _needs(final_job)
         if RELEASE_GATE_JOB not in needs or "status-pending" not in needs:
             errors.append(f"{name}: status-final must need gate and status-pending")
+        if RELEASE_DECIDE_JOB not in needs:
+            errors.append(f"{name}: status-final must need decide, gate and status-pending")
         if str(final_job.get("if", "")).replace(" ", "") != "always()&&needs.status-pending.result=='success'":
             errors.append(f"{name}: status-final must run with if: always() && needs.status-pending.result == 'success'")
         fsteps = all_steps(final_job)
@@ -1744,6 +1783,92 @@ def check_release_gate(data: dict, text: str, errors: list[str], known_refs: set
                 errors.append(f"{name}: the status posting step must come after the result download")
             if "GH_TOKEN" not in (fsteps[poster].get("env") or {}):
                 errors.append(f"{name}: the status posting step must receive GH_TOKEN through step env")
+
+
+def check_release_carry(data: dict, text: str, errors: list[str]) -> None:
+    """D-77 to D-79: the decide job, the conditional gate job and the one result artifact of status-final."""
+    name = "rag-release-gate"
+    jobs = data.get("jobs") or {}
+    for jname, job in jobs.items():
+        if jname != RELEASE_GATE_JOB and "secrets." in yaml_text(job or {}):
+            errors.append(f"{name}: job '{jname}': only the gate job may reference secrets")
+
+    decide = jobs.get(RELEASE_DECIDE_JOB)
+    if decide is None:
+        errors.append(f"{name}: job '{RELEASE_DECIDE_JOB}' missing")
+    else:
+        if decide.get("permissions") != RELEASE_DECIDE_PERMISSIONS:
+            errors.append(f"{name}: job 'decide' permissions must be exactly {RELEASE_DECIDE_PERMISSIONS}, got {decide.get('permissions')!r}")
+        if "override_reason == ''" not in str(decide.get("if", "")):
+            errors.append(f"{name}: job 'decide' must run only without an override reason (if: inputs.override_reason == '')")
+        timeout = decide.get("timeout-minutes")
+        if not isinstance(timeout, int) or timeout > RELEASE_DECIDE_TIMEOUT_MAX:
+            errors.append(f"{name}: job 'decide' must set timeout-minutes of at most {RELEASE_DECIDE_TIMEOUT_MAX}")
+        if "status-pending" not in _needs(decide):
+            errors.append(f"{name}: job 'decide' must need status-pending")
+        steps = all_steps(decide)
+        if next((i for i, s in enumerate(steps) if RELEASE_GATE_SHA_PATTERN in str(s.get("run", "")) and "GATE_SHA" in str(s.get("run", ""))), None) != 0:
+            errors.append(f"{name}: the first step of decide must check GATE_SHA against {RELEASE_GATE_SHA_PATTERN}")
+        checkout = next((i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/checkout@")), None)
+        if checkout is None:
+            errors.append(f"{name}: job 'decide' must check out this workflow's own ref")
+        else:
+            cwith = steps[checkout].get("with") or {}
+            if "ref" in cwith:
+                errors.append(f"{name}: job 'decide': checkout must not set a ref; it runs this workflow's own code, never the gated sha")
+            if cwith.get("fetch-depth") != 0:
+                errors.append(f"{name}: job 'decide': checkout must set fetch-depth: 0 (the decision reads history)")
+            if cwith.get("persist-credentials") is not False:
+                errors.append(f"{name}: job 'decide': checkout must set persist-credentials: false")
+        _check_ancestor(name, RELEASE_DECIDE_JOB, steps, checkout, errors)
+        for step in steps:
+            run = str(step.get("run", ""))
+            if re.search(r"\bnpm\s+(ci|install)\b|\bnpx\b|\buv\b|\bpython3?\b|rag_eval", run) or str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
+                errors.append(f"{name}: job 'decide' must install nothing and run no gate code; it runs only release-carry-cli.mjs")
+        if _step_index(steps, RELEASE_DECIDE_RUN) is None:
+            errors.append(f"{name}: job 'decide' must run '{RELEASE_DECIDE_RUN}'")
+        uploads = [s for s in steps if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
+        if any(str((s.get("with") or {}).get("name", "")) == RELEASE_GATE_CONTEXT for s in uploads):
+            errors.append(f"{name}: job 'decide' must not upload under the result name {RELEASE_GATE_CONTEXT}")
+        if not any(
+            str((s.get("with") or {}).get("name", "")) == RELEASE_DECISION_ARTIFACT and _nospace(s.get("if", "")).startswith("always()")
+            for s in uploads
+        ):
+            errors.append(f"{name}: job 'decide' must upload {RELEASE_DECISION_ARTIFACT} with if: always()")
+        last = steps[-1] if steps else {}
+        outputs = decide.get("outputs") or {}
+        if (
+            RELEASE_DECIDE_PUBLISH not in str(last.get("run", ""))
+            or not last.get("id")
+            or _nospace(outputs.get("decision", "")) != f"${{{{steps.{last.get('id')}.outputs.decision}}}}"
+        ):
+            errors.append(f"{name}: job 'decide' output 'decision' must come from its last step, '{RELEASE_DECIDE_PUBLISH}'")
+
+    gate = jobs.get(RELEASE_GATE_JOB) or {}
+    if _nospace(gate.get("if", "")) != _nospace(RELEASE_GATE_IF):
+        errors.append(f"{name}: job 'gate' must run unless a succeeded decide said carried (if: {RELEASE_GATE_IF})")
+    gate_uploads = [
+        s
+        for s in all_steps(gate)
+        if str(s.get("uses", "")).startswith("actions/upload-artifact@") and str((s.get("with") or {}).get("name", "")) == RELEASE_GATE_CONTEXT
+    ]
+    retention = [(s.get("with") or {}).get("retention-days") for s in gate_uploads]
+    if not retention or not all(isinstance(r, int) and r >= RELEASE_RESULT_RETENTION_MIN for r in retention):
+        errors.append(f"{name}: the {RELEASE_GATE_CONTEXT} upload must set retention-days of at least {RELEASE_RESULT_RETENTION_MIN} (the upper bound of N)")
+
+    final = jobs.get("status-final") or {}
+    fenv = final.get("env") or {}
+    if _nospace(fenv.get("EXPECT_CARRIED", "")) != _nospace(RELEASE_EXPECT_CARRIED):
+        errors.append(f"{name}: job 'status-final' env EXPECT_CARRIED must be {RELEASE_EXPECT_CARRIED}")
+    if _nospace(fenv.get("RESULT_ARTIFACT", "")) != _nospace(RELEASE_RESULT_ARTIFACT):
+        errors.append(f"{name}: job 'status-final' env RESULT_ARTIFACT must be {RELEASE_RESULT_ARTIFACT}")
+    for step in all_steps(final):
+        run = str(step.get("run", ""))
+        if "gh run download" in run:
+            if RELEASE_GATE_DOWNLOAD not in run or RELEASE_DOWNLOAD_FALLBACK not in run:
+                errors.append(f"{name}: job 'status-final' must download with '{RELEASE_GATE_DOWNLOAD} || {RELEASE_DOWNLOAD_FALLBACK}'")
+            if re.search(r"-n\s+['\"]?rag-release-gate", run):
+                errors.append(f"{name}: job 'status-final' must not name the artifact literally; it reads RESULT_ARTIFACT")
 
 
 def _needs(job: dict) -> list[str]:
@@ -2017,6 +2142,7 @@ def main() -> int:
             if path.exists():
                 known_refs.update(uses_refs(load(path)[0]))
         check_release_gate(*load(RELEASE_GATE), errors, known_refs)
+        check_release_carry(*load(RELEASE_GATE), errors)
         check_no_ray_extra("rag-release-gate", RELEASE_GATE.read_text(encoding="utf-8"), errors)
     else:
         errors.append(f"missing {RELEASE_GATE.relative_to(ROOT)}")
