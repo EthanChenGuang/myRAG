@@ -1659,3 +1659,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 15:06Z PENDING: when 519nZ reports revised head, spawn 11-01 (owner says `create finance projects` there) + 11-08; send owner the 11-01 link.
 - 15:07Z OWNER said 「部署 train 68+69」 (this session): consent to deploy main after train 69 merges to all three sites (myrag, rag-med, rag-leg) via release branches.
 - 15:30Z train 69 PR #198 MERGED 32/32 -> main 036062be. Release branches ff to 036062be. Deploys: myrag dpl_ESY1iRj6, rag-med dpl_8KbqSkVS (API, release branches), rag-leg dpl_B4QZK257 (auto from Git link). Builder 5vs66 can be archived.
+- 15:23Z train 69 builder 5vs66 archived (merge done by me via gh api, 036062be).
+- 15:23Z OWNER (in 2W7Eb): 10-06 pt shortfall -> a, accept (exec/10-06 a6682860). Waiting lawyer returned.csv.
