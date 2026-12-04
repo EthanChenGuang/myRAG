@@ -1677,3 +1677,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 16:50Z OWNER 已批准 pending prompts; sessions were disconnected, nudged 2v58y/38N4/3gwt9/2yQnx at 17:05Z.
 - 17:16Z 10-10 DONE exec/10-10 25e02588 -> next train. 30/30 pattern tests HTTP 200 on rag-leg, 6/6 accepted, 0 saved; tenant dir re-uploaded eval-artifacts/legal-tenant/2026-12-04/. Deferred: rag:rules loader needs OPENAI_API_KEY on dry run. Archive after its turn ends.
 - 17:16Z 2v58y and 38N4 RUNNING again; 11-01 still waiting on Vercel List Teams prompt.
+- 17:19Z 38N4 medical planner resumed: plans 08.1-30..33, G30-G33, amendment 44, D-58 (no collision, highest on main 29).
+- 17:27Z 11-01 WAITING (exec/11-01 baa77861): owner typed `create finance projects` 15:48Z, but its Supabase connector sees only the FREE org (biyibndjlhbghshpmwua), not ChenGuang's Org (Pro). Nothing created. Owner: reconnect Supabase connector with the Pro-org account, or create myrag-finance in dashboard and send Reference ID.
