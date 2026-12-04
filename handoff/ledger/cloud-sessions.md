@@ -1715,3 +1715,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:59Z SET rag-med RAG_CHUNKING_PUBLISH_WRITE=active (production+preview, plain); takes effect at next deploy. Relayed: 4s7qp continue with trimmed sources; 10-05 idle until legal fix lands; 38N4 record decisions in 08.1-OWNER-POINTS (not yet archived).
 - 20:00Z CORRECTION: D-22 relay to 4s7qp was blocked by the permission classifier; not sent. Owner to tell 4s7qp directly (trim sources, refetch, continue task 4).
 - 20:11Z PLAN 08.1 owner answers recorded plan/medical-chunking 0f0352fa -> train 71. 38N4 archived.
+- 20:24Z TRAIN 70 MERGED PR #199 -> main 842ea7b8 (32/32 green). Contains 1026 (medical lexical latency), 11-08, 10-10(+10-04), quick-med-feature-compare, 11-01. Owner desk: handoff/train70-live.sql (medical index + 1026). aUxy7 to archive.
