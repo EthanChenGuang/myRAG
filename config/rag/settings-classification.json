@@ -459,6 +459,10 @@
       "mechanism": "reparse"
     },
     {
+      "name": "RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK",
+      "side": "query"
+    },
+    {
       "name": "RAG_LANGID_SIDECAR",
       "side": "query"
     },

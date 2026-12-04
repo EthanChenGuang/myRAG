@@ -820,6 +820,9 @@ RAG_CONFIG_GATE_LIVE=false
 # Weekly representative sample into the review queue (needs RAG_RETRIEVAL_LOG=masked_query and RAG_DOMAIN_EXPERT_REVIEW=true)
 # Representative sample
 RAG_REPRESENTATIVE_SAMPLE=false
+# Multi-tenant only: set after the judge models' data-retention terms were recorded (judge calibration export sends tenant text to them)
+# Multi-tenant judge calibration acknowledgement
+RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK=false
 
 # -----------------------------
 # RAG: Vector backends
