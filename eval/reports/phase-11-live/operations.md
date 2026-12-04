@@ -38,3 +38,6 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T17:59 | GET | Vercel REST: /v9/projects/rag-fin | step 7: read-back | 200 |
 | 2026-12-04T17:59 | GET | Vercel REST: /v6/deployments (rag-fin) | step 7: 0 deployments after the push | 200 |
 | 2026-12-04T17:59 | GET | Vercel REST: /v10/projects/rag-fin/env (no decrypt) | step 7: names-only read, 6 names | 200 |
+| 2026-12-04T18:00 | local | target check (finance reference, sha256 prefix aac7c337) | plan 11-04 task 1 start | ok |
+| 2026-12-04T18:01 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1: empty check (public tables, supabase_migrations) | 201 |
+| 2026-12-04T18:03 | git push | GitHub: ops/orchestrator-briefs eval-finance/apply_schema.py | plan 11-04 task 1: apply script registered before its first call | ok |
