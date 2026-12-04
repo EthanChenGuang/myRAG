@@ -89,7 +89,7 @@ export function githubClient(fetchImpl, api, token, repo, { timeoutMs = REQUEST_
       if (!Array.isArray(body)) throw new CarryError('github_body');
       return body;
     },
-    checkRuns: async (sha) => request(`${shaPath(sha)}/check-runs?check_name=${encodeURIComponent(PR_SMOKE_CHECK)}&per_page=100`),
+    checkRuns: async (sha) => request(`${shaPath(sha)}/check-runs?check_name=${encodeURIComponent(PR_SMOKE_CHECK)}`),
   };
 }
 

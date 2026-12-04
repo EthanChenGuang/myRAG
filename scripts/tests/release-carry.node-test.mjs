@@ -1254,8 +1254,10 @@ test('githubClient sends GET only, with a timeout signal, and throws codes witho
   assert.ok(calls.every((c) => c.init.method === 'GET' && c.init.signal instanceof AbortSignal));
   assert.ok(calls.every((c) => c.init.headers.Authorization === 'Bearer placeholder-token'));
   assert.ok(calls.some((c) => c.url.includes('/actions/workflows/rag-release-gate.yml/runs?branch=main&per_page=100&page=1')));
-  const check = await githubClient(async () => ({ status: 404, json: async () => ({}) }), undefined, 't', REPO_NAME).checkRuns(ANCHOR_SHA);
+  const checkCalls = [];
+  const check = await githubClient(async (url) => (checkCalls.push(url), { status: 404, json: async () => ({}) }), undefined, 't', REPO_NAME).checkRuns(ANCHOR_SHA);
   assert.equal(check.status, 404);
+  assert.deepEqual(checkCalls, [`https://api.github.com/repos/${REPO_NAME}/commits/${ANCHOR_SHA}/check-runs?check_name=pr-smoke`]);
 });
 
 test('anchorResultReader runs gh with an argument array and accepts only a small regular file', async () => {
