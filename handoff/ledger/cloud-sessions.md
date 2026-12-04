@@ -1513,3 +1513,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 04:31Z SPAWN quick-batch low gaps session_01Jf64a4v4Sf4XeZ7AufsoAc (exec/quick-batch-low-gaps; may take a migration number above 1023).
 - 04:31Z SPAWN quick-batch test/CI gaps session_01Jf64a5vwZ3ZHcQ2kAAZYzw (exec/quick-batch-test-gaps).
 - MIGRATION MAP: 0993 and 1023 are in train 60. The next numbers above 1023 are open; the low-gaps batch may claim one.
+- 04:51Z quick-batch low gaps DONE exec/quick-batch-low-gaps 92ed44f4 -> train 61. Fixed: backend_build_failed reason code, webhook retry of disabled entries, vendor judge row, 03.3 F-3, 03.2.1 OR-3, 03.1.1 naming, 05.3 dead code, 7 invoker grants (migration 1024 plus 0410 block). dsp L1 deferred until #189 merges. Archived.
+- MIGRATION MAP: 1024 exec/quick-batch-low-gaps (grants only; operator applies 1024 or re-runs 0410).

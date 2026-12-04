@@ -106,3 +106,9 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - (01:34Z) After train 60: if any deployment sets RAG_MONITOR_WEBHOOK_URL, set RAG_MONITOR_WEBHOOK_SECRET (32+ chars) or the webhook stops sending (security fix 05.3). Multi-tenant judge calibration needs RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK=true after retention terms recorded.
 - 2026-12-04 backlog: Vercel rag-leg project builds fail on every commit (no env vars). Configure it or turn off its Git builds.
 - HNSW recall probe for a small tenant behind a large one: optional, low risk (0/400 at production params). Recommendation: defer.
+- Low-gaps batch, owner decisions:
+  - 03.3 F-5 (UI copy, or the API ignores the field).
+  - 05.3 pyyaml re-lock.
+  - 06 W-4 decompose cap: recommendation is to fix the threat text, not the code.
+  - Unsigned monitor webhook allowed by D-26: keep it, or refuse it?
+  - Docs mention of 1024 and backend_build_failed.
