@@ -1516,3 +1516,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 04:51Z quick-batch low gaps DONE exec/quick-batch-low-gaps 92ed44f4 -> train 61. Fixed: backend_build_failed reason code, webhook retry of disabled entries, vendor judge row, 03.3 F-3, 03.2.1 OR-3, 03.1.1 naming, 05.3 dead code, 7 invoker grants (migration 1024 plus 0410 block). dsp L1 deferred until #189 merges. Archived.
 - MIGRATION MAP: 1024 exec/quick-batch-low-gaps (grants only; operator applies 1024 or re-runs 0410).
 - 04:56Z #189 ts-tsx 3/3 red: defaults-equal-phase54 eval-pin check failed on RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK, added by quick 261204-sgb. Builder added an explicit LATER_PIN_ADDITIONS list; the three 5.4 switches still match exactly. New head b4c8211b, CI re-running.
+- 05:02Z MERGED #185 (chat 'searching…' status) -> main 278fc1b5. #189 train 60 re-running at b4c8211b.
