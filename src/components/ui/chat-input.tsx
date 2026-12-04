@@ -3124,11 +3124,14 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
         }
       } as any;
 
-      // Call our wrapped parent handler with the event
+      // Call our wrapped parent handler with the event; it resolves only when the response has finished
+      const submittedText = input;
       await wrappedParentHandleSubmit(event);
 
-      // Double-check that input is cleared after parent handler
-      clearInputField();
+      // Double-check that the sent text is cleared, but keep a next question typed or pasted while it streamed. When
+      // this composer unmounted meanwhile (first message moves the chat to the docked composer), the sent text was
+      // already cleared before the request and the shared input belongs to the composer now on screen.
+      if (textareaRef.current?.value === submittedText) clearInputField();
 
       // Clear the temporary document after submission
       if (tempDoc) {

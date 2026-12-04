@@ -49,6 +49,6 @@ describe('composer textarea while a response is pending or streaming', () => {
   it('keeps text typed or pasted during the stream when the awaited submit returns', () => {
     const after = src.slice(src.indexOf('await wrappedParentHandleSubmit(event);'), src.indexOf('// Clear the temporary document after submission'));
     expect(after).not.toMatch(/^\s*clearInputField\(\);/m);
-    expect(after).toMatch(/textareaRef\.current\.value === submittedText\) clearInputField\(\)/);
+    expect(after).toMatch(/if \(textareaRef\.current\?\.value === submittedText\) clearInputField\(\)/);
   });
 });
