@@ -38,6 +38,11 @@ ALTER TABLE public.chunking_profiles ADD COLUMN IF NOT EXISTS retired_by text;
 ALTER TABLE public.chunking_profiles ADD COLUMN IF NOT EXISTS hold_reason text;
 ALTER TABLE public.chunking_profiles ADD COLUMN IF NOT EXISTS held_at timestamptz;
 
+-- The SET NULL foreign key from rag_dup_clusters.representative_chunk_id had no index, so every deleted chunk scanned the table.
+CREATE INDEX IF NOT EXISTS rag_dup_clusters_representative_chunk_idx
+  ON public.rag_dup_clusters (representative_chunk_id)
+  WHERE representative_chunk_id IS NOT NULL;
+
 -- The retire report and the gate: blockers in a fixed order (legacy, active, rollout_active, rebuild_open, held) and warnings that never
 -- refuse. Raises chunking_retire_refused:unknown_profile or :ambiguous_profile (55000) when the doc type cannot be resolved.
 CREATE OR REPLACE FUNCTION public.rag_chunking_retire_check(p_profile_id text, p_doc_type text DEFAULT NULL)
@@ -469,6 +474,206 @@ AS $$
   SELECT 'dup_clusters', 'dup_clusters', (SELECT pg_catalog.count(*) FROM public.rag_dup_clusters c)
 $$;
 
+-- One bounded batch of a purge for one tenant. p_apply = false counts, p_apply = true deletes the same id sets, so the dry counts equal the
+-- deleted counts when nothing else writes. Profile scope: every chunk of a retired profile (current and not-current versions), its parents
+-- that no remaining chunk references, its table rows for documents that keep no chunk of it, and the saved rebuild vectors of the deleted
+-- chunks. The six chunk-keyed stores go by cascade; the delete triggers handle the outbox, duplicate clusters, lexical statistics and scope
+-- centroids. No purge hook is called. scope_centroids is the tenant's centroid row count before this call's deletes (report line only).
+-- One call is one transaction; at the statement timeout it is rolled back whole (57014) and earlier calls stay done.
+CREATE OR REPLACE FUNCTION public.rag_chunking_purge_batch(
+  p_tenant_key text,
+  p_scope text,
+  p_profile_id text,
+  p_doc_type text,
+  p_classes text[],
+  p_after uuid,
+  p_limit integer,
+  p_apply boolean
+)
+RETURNS TABLE (
+  documents integer,
+  chunks bigint,
+  chunks_with_vector bigint,
+  chunk_embeddings bigint,
+  parents bigint,
+  table_rows bigint,
+  saved_vectors bigint,
+  scope_centroids bigint,
+  by_class jsonb,
+  next_after uuid,
+  has_more boolean
+)
+LANGUAGE plpgsql
+VOLATILE
+SECURITY INVOKER
+SET search_path = ''
+SET statement_timeout = '120s'
+AS $$
+#variable_conflict use_column
+DECLARE
+  v_after uuid := COALESCE(p_after, '00000000-0000-0000-0000-000000000000'::uuid);
+  v_status text;
+  v_docs uuid[];
+  v_chunks uuid[];
+  v_parents uuid[];
+  v_table_docs uuid[];
+  v_last uuid;
+  v_centroids bigint;
+  v_chunk_count bigint;
+  v_vector_count bigint;
+  v_embedding_count bigint;
+  v_table_count bigint;
+  v_saved_count bigint;
+  v_by_class jsonb;
+  v_more boolean;
+BEGIN
+  PERFORM public.rag_assert_tenant_key(p_tenant_key);
+  IF p_scope IS NULL OR p_scope NOT IN ('profile', 'stale') THEN
+    RAISE EXCEPTION 'invalid_scope: profile or stale' USING ERRCODE = '22023';
+  END IF;
+  IF p_limit IS NULL OR p_limit < 1 OR p_limit > 200 THEN
+    RAISE EXCEPTION 'invalid_limit: 1 to 200' USING ERRCODE = '22023';
+  END IF;
+  IF p_apply IS NULL THEN
+    RAISE EXCEPTION 'invalid_apply: true or false' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_scope = 'stale' THEN
+    RAISE EXCEPTION 'invalid_scope: stale is not available' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_profile_id IS NULL OR p_doc_type IS NULL OR p_classes IS NOT NULL THEN
+    RAISE EXCEPTION 'invalid_scope: profile scope takes a profile id and a doc type and no classes' USING ERRCODE = '22023';
+  END IF;
+  IF p_profile_id = 'legacy' THEN
+    RAISE EXCEPTION 'chunking_purge_refused:legacy' USING ERRCODE = '55000';
+  END IF;
+  SELECT cp.status INTO v_status FROM public.chunking_profiles cp WHERE cp.id = p_profile_id AND cp.doc_type = p_doc_type;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'chunking_purge_refused:unknown_profile' USING ERRCODE = '55000';
+  END IF;
+  IF v_status <> 'retired' THEN
+    RAISE EXCEPTION 'chunking_purge_refused:not_retired (status %)', v_status USING ERRCODE = '55000';
+  END IF;
+
+  SELECT pg_catalog.count(*) INTO v_centroids FROM public.rag_scope_centroids sc WHERE sc.tenant_key = p_tenant_key;
+
+  IF p_apply THEN
+    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('rag_chunking_purge:' || p_tenant_key, 0));
+  END IF;
+
+  SELECT pg_catalog.array_agg(x.id ORDER BY x.id) INTO v_docs
+    FROM (
+      SELECT d.id
+        FROM public.documents d
+       WHERE d.tenant_key = p_tenant_key
+         AND d.id > v_after
+         AND (
+           EXISTS (
+             SELECT 1 FROM public.document_chunks c
+              WHERE c.document_id = d.id AND c.tenant_key = p_tenant_key
+                AND c.chunking_profile_id = p_profile_id AND c.chunking_profile_id <> 'legacy'
+                AND COALESCE(c.doc_type, d.doc_type) = p_doc_type)
+           OR (d.doc_type = p_doc_type AND EXISTS (
+             SELECT 1 FROM public.document_parents dp
+              WHERE dp.document_id = d.id AND dp.tenant_key = p_tenant_key AND dp.chunking_profile_id = p_profile_id
+                AND NOT EXISTS (
+                  SELECT 1 FROM public.document_chunks c
+                   WHERE c.parent_id = dp.id
+                     AND NOT (c.chunking_profile_id = p_profile_id AND COALESCE(c.doc_type, d.doc_type) = p_doc_type))))
+         )
+       ORDER BY d.id
+       LIMIT p_limit) x;
+  v_docs := COALESCE(v_docs, ARRAY[]::uuid[]);
+  v_last := v_docs[pg_catalog.cardinality(v_docs)];
+
+  SELECT COALESCE(pg_catalog.array_agg(c.id), ARRAY[]::uuid[]) INTO v_chunks
+    FROM public.document_chunks c
+    JOIN public.documents d ON d.id = c.document_id
+   WHERE c.tenant_key = p_tenant_key
+     AND c.document_id = ANY (v_docs)
+     AND c.chunking_profile_id = p_profile_id
+     AND c.chunking_profile_id <> 'legacy'
+     AND COALESCE(c.doc_type, d.doc_type) = p_doc_type;
+
+  SELECT COALESCE(pg_catalog.array_agg(dp.id), ARRAY[]::uuid[]) INTO v_parents
+    FROM public.document_parents dp
+    JOIN public.documents d ON d.id = dp.document_id
+   WHERE dp.tenant_key = p_tenant_key
+     AND dp.document_id = ANY (v_docs)
+     AND dp.chunking_profile_id = p_profile_id
+     AND NOT EXISTS (SELECT 1 FROM public.document_chunks c WHERE c.parent_id = dp.id AND NOT (c.id = ANY (v_chunks)))
+     AND (EXISTS (SELECT 1 FROM public.document_chunks c WHERE c.parent_id = dp.id) OR d.doc_type = p_doc_type);
+
+  SELECT COALESCE(pg_catalog.array_agg(u.id), ARRAY[]::uuid[]) INTO v_table_docs
+    FROM pg_catalog.unnest(v_docs) AS u(id)
+   WHERE NOT EXISTS (
+     SELECT 1 FROM public.document_chunks c
+      WHERE c.document_id = u.id AND c.tenant_key = p_tenant_key
+        AND c.chunking_profile_id = p_profile_id AND NOT (c.id = ANY (v_chunks)));
+
+  SELECT pg_catalog.count(*), pg_catalog.count(*) FILTER (WHERE c.embedding IS NOT NULL)
+    INTO v_chunk_count, v_vector_count
+    FROM public.document_chunks c WHERE c.tenant_key = p_tenant_key AND c.id = ANY (v_chunks);
+  SELECT pg_catalog.count(*) INTO v_embedding_count FROM public.chunk_embeddings e WHERE e.chunk_id = ANY (v_chunks);
+  SELECT pg_catalog.count(*) INTO v_table_count
+    FROM public.rag_table_rows t
+   WHERE t.tenant_key = p_tenant_key AND t.document_id = ANY (v_table_docs) AND t.chunking_profile_id = p_profile_id;
+  SELECT pg_catalog.count(*) INTO v_saved_count
+    FROM public.rag_rebuild_saved_vectors s
+   WHERE s.tenant_key = p_tenant_key AND s.document_id = ANY (v_docs) AND s.chunk_id = ANY (v_chunks);
+
+  SELECT COALESCE(pg_catalog.jsonb_object_agg(k.cls, pg_catalog.jsonb_build_object(
+           'documents', k.docs, 'chunks', k.chunks, 'chunks_with_vector', k.with_vector, 'parents', k.parents)), '{}'::jsonb)
+    INTO v_by_class
+    FROM (
+      SELECT public.rag_chunking_version_class(d.status, d.is_current, d.superseded_by, d.metadata) AS cls,
+             pg_catalog.count(DISTINCT d.id) AS docs,
+             (SELECT pg_catalog.count(*) FROM public.document_chunks c
+               WHERE c.id = ANY (v_chunks) AND c.document_id = ANY (pg_catalog.array_agg(d.id))) AS chunks,
+             (SELECT pg_catalog.count(*) FROM public.document_chunks c
+               WHERE c.id = ANY (v_chunks) AND c.embedding IS NOT NULL AND c.document_id = ANY (pg_catalog.array_agg(d.id))) AS with_vector,
+             (SELECT pg_catalog.count(*) FROM public.document_parents dp
+               WHERE dp.id = ANY (v_parents) AND dp.document_id = ANY (pg_catalog.array_agg(d.id))) AS parents
+        FROM public.documents d
+       WHERE d.id = ANY (v_docs)
+       GROUP BY 1
+    ) k;
+
+  IF p_apply THEN
+    DELETE FROM public.rag_rebuild_saved_vectors s
+     WHERE s.tenant_key = p_tenant_key AND s.document_id = ANY (v_docs) AND s.chunk_id = ANY (v_chunks);
+    DELETE FROM public.document_chunks c WHERE c.tenant_key = p_tenant_key AND c.id = ANY (v_chunks);
+    DELETE FROM public.document_parents dp WHERE dp.tenant_key = p_tenant_key AND dp.id = ANY (v_parents);
+    DELETE FROM public.rag_table_rows t
+     WHERE t.tenant_key = p_tenant_key AND t.document_id = ANY (v_table_docs) AND t.chunking_profile_id = p_profile_id;
+  END IF;
+
+  v_more := v_last IS NOT NULL AND EXISTS (
+    SELECT 1
+      FROM public.documents d
+     WHERE d.tenant_key = p_tenant_key
+       AND d.id > v_last
+       AND (
+         EXISTS (
+           SELECT 1 FROM public.document_chunks c
+            WHERE c.document_id = d.id AND c.tenant_key = p_tenant_key
+              AND c.chunking_profile_id = p_profile_id AND c.chunking_profile_id <> 'legacy'
+              AND COALESCE(c.doc_type, d.doc_type) = p_doc_type)
+         OR (d.doc_type = p_doc_type AND EXISTS (
+           SELECT 1 FROM public.document_parents dp
+            WHERE dp.document_id = d.id AND dp.tenant_key = p_tenant_key AND dp.chunking_profile_id = p_profile_id
+              AND NOT EXISTS (
+                SELECT 1 FROM public.document_chunks c
+                 WHERE c.parent_id = dp.id
+                   AND NOT (c.chunking_profile_id = p_profile_id AND COALESCE(c.doc_type, d.doc_type) = p_doc_type))))
+       ));
+
+  RETURN QUERY SELECT pg_catalog.cardinality(v_docs), v_chunk_count, v_vector_count, v_embedding_count,
+    pg_catalog.cardinality(v_parents)::bigint, v_table_count, v_saved_count, v_centroids, v_by_class, v_last, v_more;
+END
+$$;
+
 REVOKE ALL ON FUNCTION public.rag_chunking_retire_check(text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rag_chunking_retire_check(text, text) TO service_role;
 REVOKE ALL ON FUNCTION public.rag_retire_chunking_profile(text, text, text) FROM PUBLIC, anon, authenticated;
@@ -484,6 +689,9 @@ REVOKE ALL ON FUNCTION public.rag_chunking_usage_page(text, uuid, integer) FROM 
 GRANT EXECUTE ON FUNCTION public.rag_chunking_usage_page(text, uuid, integer) TO service_role;
 REVOKE ALL ON FUNCTION public.rag_chunking_storage() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rag_chunking_storage() TO service_role;
+
+REVOKE ALL ON FUNCTION public.rag_chunking_purge_batch(text, text, text, text, text[], uuid, integer, boolean) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rag_chunking_purge_batch(text, text, text, text, text[], uuid, integer, boolean) TO service_role;
 
 NOTIFY pgrst, 'reload schema';
 

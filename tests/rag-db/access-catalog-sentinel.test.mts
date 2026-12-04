@@ -259,7 +259,7 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
   {
     reason:
       'Chunking profile retire and purge (1027, 09-01): service_role only, operator CLI (npm run rag:chunking) only, tenant-checked where tenant-scoped; returns counts, byte sizes, class names, profile ids, document ids as a paging cursor and tenant keys, never chunk, parent or document text.',
-    functions: ['rag_chunking_retire_check', 'rag_chunking_tenants', 'rag_chunking_usage_page', 'rag_chunking_storage'],
+    functions: ['rag_chunking_retire_check', 'rag_chunking_tenants', 'rag_chunking_usage_page', 'rag_chunking_storage', 'rag_chunking_purge_batch'],
   },
   {
     reason: 'Phase 4.3 access or visibility helper: it applies or reports the labels itself (0922, 0921).',
