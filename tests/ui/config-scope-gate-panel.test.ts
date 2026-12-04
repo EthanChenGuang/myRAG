@@ -731,7 +731,9 @@ describe('Scope gate panel: thresholds', () => {
     expect(rows[0]!.textContent).toContain('n = 123');
     expect(rows[2]!.textContent).not.toContain('In use');
     expect(rows[2]!.textContent).toContain('Not calibrated');
-    expect(rows[2]!.textContent).toContain('None');
+    const noThreshold = rows[2]!.querySelectorAll('td')[2]!;
+    expect(noThreshold.querySelector('[aria-hidden="true"]')!.textContent).toBe('—');
+    expect(noThreshold.querySelector('.sr-only')!.textContent).toBe('No threshold');
     expect(rows[2]!.textContent).not.toContain('upper bound');
     for (const cell of block.querySelectorAll('td')) expect(cell.className).not.toMatch(/text-(success|error|warning|info)/);
     expect(block.textContent).not.toMatch(/at most|≤|within target|meets the target/);

@@ -101,6 +101,8 @@ describe('gatesUiMountBanner', () => {
       expect(banner.getAttribute('role')).toBeNull();
       expect(banner.getAttribute('lang')).toBe('en');
       expect(text(banner)).toContain('Needs attention');
+      expect((banner.querySelector('h2') as FakeElement).getAttribute('id')).toBe('rag-attention-banner-title');
+      expect((banner.querySelector('i') as FakeElement).className).not.toContain('mt-0.5');
       const rows = banner.querySelectorAll('li');
       expect(rows).toHaveLength(1);
       expect(text(rows[0])).toContain('Open monitoring alerts: 3');
@@ -262,6 +264,13 @@ describe('index.html wiring', () => {
 
   it('#rag-attention-banner is the first child of the main content block', () => {
     expect(html).toMatch(/<!-- Main Content -->\s*<div class="p-6">\s*<div id="rag-attention-banner"[^>]*><\/div>/);
+  });
+
+  it('#rag-attention-banner is a polite status region named by the banner heading', () => {
+    const tag = html.match(/<div id="rag-attention-banner"[^>]*>/)?.[0] ?? '';
+    expect(tag).toContain('role="status"');
+    expect(tag).toContain('aria-live="polite"');
+    expect(tag).toContain('aria-labelledby="rag-attention-banner-title"');
   });
 
   it('loads gates-ui.js right after rag-fetch.js', () => {

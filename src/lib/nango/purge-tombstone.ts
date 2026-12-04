@@ -1,4 +1,5 @@
 import { logger } from '@/lib/logger';
+import type { getSupabaseAdmin } from '@/lib/supabase';
 import { isPurgeTombstoned, nangoOwnerScope } from '@/lib/rag';
 import type { SyncStats } from './types';
 
@@ -36,4 +37,46 @@ export function skipByTombstone(verdict: TombstoneVerdict, stats: SyncStats): bo
     if (verdict === 'withdrawn') stats.withdrawn = (stats.withdrawn ?? 0) + 1;
     else stats.skipped++;
     return true;
+}
+
+type SupabaseAdmin = NonNullable<ReturnType<typeof getSupabaseAdmin>>;
+
+export interface UnchangedRecordInput {
+    userId: string;
+    connectionId: string;
+    fileId: string;
+    documentId: string | null;
+}
+
+async function documentExists(admin: SupabaseAdmin, documentId: string | null): Promise<boolean | null> {
+    if (!documentId) return false;
+    try {
+        const { data, error } = await admin.from('documents').select('id').eq('id', documentId).limit(1);
+        if (error) return null;
+        return Array.isArray(data) && data.length > 0;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * The unchanged-file skip trusts the sync record. An admin purge deletes the record and the document, so a record whose
+ * document is gone may have been restored outside the purge (D-06.3-21): before skipping it, the tombstone is checked.
+ * True when the file must not be skipped as unchanged: withdrawn (the stale record is removed) or the lookup failed.
+ * False keeps the skip: the document exists, its existence is unknown, or no admin purge withdrew the file.
+ */
+export async function unchangedRecordWithdrawn(admin: SupabaseAdmin, input: UnchangedRecordInput, stats: SyncStats): Promise<boolean> {
+    if ((await documentExists(admin, input.documentId)) !== false) return false;
+    const verdict = await purgeTombstoneCheck(input.userId, input.connectionId)(input.fileId);
+    if (verdict === 'clear') return false;
+    if (verdict === 'withdrawn') {
+        const { error } = await admin
+            .from('nango_sync_records')
+            .delete()
+            .eq('user_id', input.userId)
+            .eq('connection_id', input.connectionId)
+            .eq('file_id', input.fileId);
+        if (error) logger.warn('Nango', 'Stale sync record of a withdrawn file not removed', { connectionId: input.connectionId });
+    }
+    return skipByTombstone(verdict, stats);
 }

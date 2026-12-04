@@ -356,6 +356,7 @@ export {
   noInformationText,
   noKnowledgeBaseResponse,
   noKnowledgeBaseResponseLanguage,
+  legacyRefusalLanguage,
   refusalTextTurn,
   type RefusalLanguageInput,
 } from './generation/messages';

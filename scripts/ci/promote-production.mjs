@@ -52,6 +52,14 @@ export function runProblem(run, { repo, sha, defaultBranch, runId }) {
   return null;
 }
 
+const DESCRIPTION_LOG_RE = /^[A-Za-z0-9 :,._-]{1,100}$/;
+
+// D-80: log-only; acceptance never reads the description.
+function describe(description) {
+  if (typeof description !== 'string' || description === '') return '';
+  return DESCRIPTION_LOG_RE.test(description) ? `: ${description}` : ': (description withheld)';
+}
+
 /**
  * Decides on the newest rag-release-gate status of a commit (statuses newest first). Only success counts, and only
  * when posted by a user whose repository permission is admin (O-5, research Pitfall 10) or by the Actions bot through a run
@@ -83,7 +91,7 @@ export async function acceptedStatus(statuses, permissionOf, provenance = null) 
     }
     const problem = runProblem(run, { repo: provenance.repo, sha: provenance.sha, defaultBranch, runId });
     if (problem !== null) return refused(problem);
-    return { accepted: true, state, creator: login, runId };
+    return { accepted: true, state, creator: login, runId, description: typeof newest.description === 'string' ? newest.description : '' };
   }
   if (type !== 'User' || !LOGIN_RE.test(login)) {
     return { accepted: false, state, creator: login, reason: `status creator ${login || 'unknown'} is neither ${ACTIONS_BOT} nor a repository admin` };
@@ -94,7 +102,7 @@ export async function acceptedStatus(statuses, permissionOf, provenance = null) 
   } catch {
     permission = null;
   }
-  if (permission === 'admin') return { accepted: true, state, creator: login };
+  if (permission === 'admin') return { accepted: true, state, creator: login, description: typeof newest.description === 'string' ? newest.description : '' };
   return {
     accepted: false,
     state,
@@ -238,7 +246,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
     error(`[Promote] ${short}: ${decision.reason}; nothing promoted`);
     return EXIT_STOPPED;
   }
-  log(`[Promote] ${short}: ${STATUS_CONTEXT} success by ${decision.creator}${decision.runId ? ` (run ${decision.runId})` : ''}`);
+  log(`[Promote] ${short}: ${STATUS_CONTEXT} success by ${decision.creator}${decision.runId ? ` (run ${decision.runId})` : ''}${describe(decision.description)}`);
 
   let deployment;
   try {

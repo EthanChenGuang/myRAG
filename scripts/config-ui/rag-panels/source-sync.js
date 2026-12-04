@@ -357,27 +357,16 @@ function sourceSyncStates(row) {
   return paused.concat(states.filter((s) => s !== 'paused'));
 }
 
-function sourceSyncGroup(row) {
-  const states = sourceSyncStates(row);
-  if (states.includes('paused')) return 0;
-  if (states.includes('overdue')) return 1;
-  if (states.includes('failed') || states.includes('incomplete')) return 2;
-  return 3;
-}
-
-function sourceSyncSortRows(rows) {
-  const text = (v) => (typeof v === 'string' ? v : '');
-  return rows
-    .map((row, index) => ({ row, index }))
-    .sort((a, b) => {
-      const g = sourceSyncGroup(a.row) - sourceSyncGroup(b.row);
-      if (g) return g;
-      const p = text(a.row.provider_name).localeCompare(text(b.row.provider_name));
-      if (p) return p;
-      const o = text(a.row.owner && a.row.owner.label).localeCompare(text(b.row.owner && b.row.owner.label));
-      return o || a.index - b.index;
-    })
-    .map((entry) => entry.row);
+// D-06.3-16: rows keep the server order (newest connection first, id tiebreak) across pages; a row already shown is not repeated.
+function sourceSyncMergeRows(rows) {
+  const seen = new Set();
+  return rows.filter((row) => {
+    const id = row && typeof row.id === 'string' ? row.id : null;
+    if (id === null) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
 }
 
 function buildPausedRunView(run, locale, now, limits) {
@@ -761,7 +750,7 @@ class SourceSyncPanel {
     this.renderAlert('');
     const body = result.body || {};
     const items = Array.isArray(body.items) ? body.items : [];
-    this.rows = sourceSyncSortRows(append ? this.rows.concat(items) : items);
+    this.rows = sourceSyncMergeRows(append ? this.rows.concat(items) : items);
     this.total = Number(body.total) || this.rows.length;
     this.limits = body.limits || {};
     this.loaded = true;
@@ -1154,7 +1143,14 @@ class SourceSyncPanel {
     const error = sourceSyncEl('p', 'alert alert-error text-sm mt-2 break-words');
     error.setAttribute('role', 'alert');
     const runError = this.runErrors.get(run.id);
-    error.textContent = runError || '';
+    const runErrorText = runError && typeof runError === 'object' ? runError.message : runError;
+    error.textContent = runErrorText || '';
+    if (runError && typeof runError === 'object' && runError.code) {
+      const code = sourceSyncEl('span', 'font-mono', runError.code);
+      code.setAttribute('lang', 'en');
+      code.setAttribute('translate', 'no');
+      error.append(document.createTextNode(' '), code);
+    }
     error.hidden = !runError;
     if (!runError) error.classList.add('hidden');
     inner.appendChild(error);
@@ -1267,7 +1263,7 @@ class SourceSyncPanel {
       this.announce(mapped.message);
       return;
     }
-    this.runErrors.set(run.id, mapped.message + (mapped.code ? ' ' + mapped.code : ''));
+    this.runErrors.set(run.id, mapped.code ? { message: mapped.message, code: mapped.code } : mapped.message);
     this.render();
     this.focusRunButton(view.connection, this.t('action.dismiss'), run.id);
   }
@@ -1310,7 +1306,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     SOURCE_SYNC_LABELS,
     sourceSyncLabel,
-    sourceSyncSortRows,
+    sourceSyncMergeRows,
     buildSourceSyncRowView,
     buildPausedRunView,
     mapSourceSyncError,

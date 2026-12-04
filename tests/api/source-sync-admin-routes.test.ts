@@ -378,7 +378,7 @@ describe('GET /api/rag/admin/source-sync/connections', () => {
     vi.useRealTimers();
   });
 
-  it('lists the admin tenant connections with state, paused run, file names and limits, paused first then overdue', async () => {
+  it('lists the admin tenant connections with state, paused run, file names and limits, in the SQL order (newest first)', async () => {
     const loaded = await load();
     state.session = { id: ADMIN_ID };
     state.users = { [OWNER_ID]: 'owner@example.test' };
@@ -430,8 +430,9 @@ describe('GET /api/rag/admin/source-sync/connections', () => {
     const body = await response.json();
     expect(state.rpcCalls).toEqual([{ fn: 'rag_source_sync_admin_connections', args: { p_actor: ADMIN_ID, p_limit: 20, p_offset: 0 } }]);
     expect(body).toMatchObject({ success: true, total: 3, limit: 20, offset: 0, limits: { max_age_days: 7, max_delete_share: 0.3 } });
-    expect(body.items.map((item: Row) => item.id)).toEqual([CONN_THREE, CONN_TWO, CONN_ONE_OK]);
-    const [paused, overdue, ok] = body.items;
+    // D-06.3-16: the page keeps the SQL order (newest first, id tiebreak); it is never regrouped by state.
+    expect(body.items.map((item: Row) => item.id)).toEqual([CONN_ONE_OK, CONN_TWO, CONN_THREE]);
+    const [ok, overdue, paused] = body.items;
     expect(paused).toMatchObject({
       provider: 'dropbox',
       provider_name: 'Dropbox',
