@@ -18,7 +18,7 @@ import { ExtendedFormEvent } from '@/types/events';
 import type { ProcessedDocument } from './permanent-doc-upload-button';
 import { UnifiedUploadButton } from './unified-upload-button';
 import { ComposerModelPill } from './composer-model-pill';
-import { getComposerState } from '@/lib/chat-composer-state';
+import { getComposerState, isComposerTextareaDisabled } from '@/lib/chat-composer-state';
 import { useChatStore } from '@/lib/chat-store';
 import { useShallow } from 'zustand/react/shallow';
 import { v4 as uuidv4 } from 'uuid';
@@ -2842,6 +2842,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   // Update handleFormSubmit to use our wrapped version
   const handleFormSubmit = async (e: ExtendedFormEvent) => {
     e.preventDefault();
+    if (parentIsLoading) return;
 
     // IMPORTANT: Immediately set DOM class to hide suggestions
     document.body.classList.add('form-submitting');
@@ -4275,6 +4276,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
       setIsDocumentSelectorOpen(true);
     }
 
+    // The field stays editable while a response streams, but Enter must not queue a send or add a newline then.
+    if (e.key === "Enter" && !e.shiftKey && parentIsLoading) {
+      e.preventDefault();
+      return;
+    }
+
     // Add default enter key behavior
     if (e.key === "Enter" && !e.shiftKey && !parentIsLoading && !isProcessingDoc) {
       // Check if 3D generation is active with an image
@@ -4666,7 +4673,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                       onChange={optimizedHandleInputChange}
                       placeholder={isGenerating3D ? t('generate3DModel') : t('messagePlaceholder')}
                       spellCheck={false}
-                      disabled={parentIsLoading || isProcessingDoc || isRecording || isTranscribing || isMediaLoading}
+                      disabled={isComposerTextareaDisabled({ isResponding: parentIsLoading, isProcessingDoc, isRecording, isTranscribing, isMediaLoading })}
                       className="w-full resize-none bg-transparent px-3 focus:outline-none placeholder-gray-500 dark:placeholder-gray-400 max-h-[250px] overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent py-2 sm:py-3 leading-6 sm:leading-relaxed min-h-[42px] mobile-textarea relative z-10 text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-words"
                       onKeyDown={handleKeyDown}
                       onFocus={handleComposerFocus}
