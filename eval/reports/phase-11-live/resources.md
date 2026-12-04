@@ -113,3 +113,29 @@ No Italian finance set is both admitted and suitable: the only native set with I
 No Chinese finance set is both admitted and suitable: FinEval, CFLUE and CFBenchmark (B-08 to B-10) are non-commercial and have no documents, the FinMTEB components (B-11) state no licence, and T2Ranking (B-12) is admitted but general web search, so it is auxiliary.
 
 licence register recorded: 62 rows
+
+## Public identifier lists (rules G5-5 and G5-6)
+
+Task 2 opened no benchmark file before the rows and the suitability lines above were on the remote (`register --use eval B-01 B-02 B-13`: ok). Identifier columns only; each example was parsed in memory, its identifier kept and the rest dropped; no benchmark file and no example text was written to disk.
+
+- identifiers finqa dev: 224 (from 883 examples)
+- identifiers finqa test: 278 (from 1147 examples)
+- identifiers convfinqa dev: 173 (from 421 examples)
+- identifiers docfinqa dev: 197 (from 780 examples)
+- identifiers docfinqa test: 241 (from 922 examples)
+- identifiers reserve reserve: 74 (from 150 examples)
+- identifiers vidore-fin test: 6 (from 6 examples)
+- examples without an issuer or a year: finqa dev 0, finqa test 0, convfinqa dev 0, docfinqa dev 19, docfinqa test 4, reserve 0, vidore-fin test 0
+- identifiers moved to test by the cross-set rule: 249
+- public-ids.json sha256: 97c78c04bdb8f2531b722f34373356a4292baa67ea2209e32d931321bb376d18
+- source revision finqa: `czyssrs/FinQA` branch `main` as served on 2026-12-04 (the GitHub API is closed to this session, so no commit id was read); files dev.json sha256 a847fb7e0d61a3125a1e2909852df6b89f1ee64d2c5ff1bf689e332214deee51, test.json sha256 831dbfb2e785dbc227f895ce3f24046433467aec67b09db2bd6ac7692a8a30dc
+- source revision convfinqa: `czyssrs/ConvFinQA` branch `main` as served on 2026-12-04; data.zip (member data/dev.json) sha256 d764271fae60d81b62e6d58dfc481807ebc8cfbcd633811241723c4a2101072a
+- source revision docfinqa: `kensho/DocFinQA` at 64ebaff62f692495bcc182f45cf9a9606251b19b (file hashes equal the Hub's LFS object ids)
+- source revision reserve: `PatronusAI/financebench` at e04404e3a97f69f79c14d42f24981a1c9c3bcd18 (`company` and `doc_name` only); FinDER not read: its data file has no column naming the filing (viewer feature list read, file not opened)
+- source revision vidore-fin: `vidore/vidore_v3_finance_en` at 7f432c176d82e27546501ad8064a713ac3071809, `pdfs/metadata.csv` (file names give issuer and year)
+- docfinqa keys: DocFinQA files carry no id and no company field; an example takes the ticker and year of the FinQA example (FinQA authors' train, dev or test file, read in memory only) with the same question after whitespace normalisation; unmatched or ambiguous examples are the counts without an issuer or a year above
+- tatqa: not listed (its files do not name the reports: the card, the README and the file listing name no company)
+- vidore-fin listed: 6 issuers from file names (kind `name`)
+- benchmark text kept: none
+- list pushed to `ops/orchestrator-briefs` under `eval-finance/`: public_ids.py sha256 edee2c038aa1558eee7e1da3b74d3e04c2c57e345c0883b692c2511b43cbd352, public-ids.json sha256 97c78c04bdb8f2531b722f34373356a4292baa67ea2209e32d931321bb376d18
+public identifier lists recorded
