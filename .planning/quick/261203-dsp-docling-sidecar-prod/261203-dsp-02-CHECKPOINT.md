@@ -1,51 +1,47 @@
-# 261203-dsp-02 checkpoint: Railway host not created yet (2026-12-04)
+# 261203-dsp-02 checkpoint: Railway host created, waiting on GitHub access and the secret (2026-12-04)
 
-Status: **blocked at Task 2, before any Railway write.** Nothing was created, deployed or billed. No secret was generated, read or stored. No Vercel variable was read or changed.
+Owner approved the Railway API writes directly in the executor session (「你用这个权限来做上面的事情」) and set the budget: at most 20 USD a month, with idle (App Sleeping) to keep cost down. No secret was generated, read or stored by the agent. Vercel untouched.
 
-## What happened
+## Done by API
 
-- Branch `exec/quick-dsp-02` from origin/main `55691887deef99fe7421bbd5f8bb1df2d2a7840f`. Plan 01 files are on main (`rag-sidecar/Dockerfile.railway`, `rag-sidecar/railway.json`). Railway will build that SHA.
-- Railway API (backboard.railway.com/graphql/v2, workspace token injected by the proxy) answers:
-  - `projects`: empty list (workspace has no projects).
-  - `regions`: `europe-west4-drams3a` (Amsterdam, EU West) exists. It matches `railway.json`.
-  - `me`, `externalWorkspaces` and `githubRepos`: `Not Authorized`. A workspace token can't read user-scoped data, so **whether the Railway GitHub app can see EthanChenGuang/myRAG could not be checked by API**.
-- The `projectCreate` mutation was **refused by this session's permission guard** (auto-mode classifier: paid or production-changing action). The plan's standing rules agree ("Agents run no paid step … no Railway create, deploy or variable write"). The orchestrator's message relays the owner's 「开始部署 Docling 侧车」, but the session did not route around the guard.
+| Item | Value |
+|---|---|
+| Workspace | Hobby plan |
+| Usage limits | email alert **15 USD**, hard limit **19 USD** (owner ceiling 20 USD/month) |
+| Project | `rag-sidecar` (id f7492227-fd64-422d-a24f-a689ba12ff22), environment `production` |
+| Service | `docling-sidecar` (id 6e873bd0-a1ee-4af3-a059-a179bed4af32) |
+| Root Directory | `rag-sidecar` |
+| Dockerfile | `Dockerfile.railway` (set on the service) |
+| Watch paths | `/rag-sidecar/**` |
+| Healthcheck | `/ready`, timeout 300 s |
+| Restart | ON_FAILURE, 10 retries |
+| Region / replicas | `europe-west4-drams3a` (EU West, Amsterdam), 1 replica requested (the API reads it back as null until the first deploy; check after deploy) |
+| Resources | limits 4 GB RAM / 2 vCPU |
+| App Sleeping | **on** (owner budget decision, replaces the plan's always-on) |
+| Variables | `PORT=8000` (plain); no secret, no REDIS_URL, no worker or Supabase variables |
+| Domain | `https://docling-sidecar-production.up.railway.app` -> port 8000 |
 
-## Two ways forward (owner or orchestrator picks)
+Deviations from the plan:
+- The Railway config file path `/rag-sidecar/railway.json` is refused by the API ("Config as Code is deprecated"). The same settings are set directly on the service. `railway.json` stays in the repo and the service no longer relies on it.
+- Sleeping on instead of always-on. Effect: after about 10 minutes without traffic the container sleeps and costs almost nothing. The first parse after sleeping waits for start-up and model load. The app's `parse_pending` and resume loop covers that, though the first upload is slower. A parse job held in memory during a sleep is lost, and the app resubmits it once. Always-on at about 2 GB idle would cost about 20 USD/month for RAM alone, which exceeds the ceiling.
+- Usage limits 15/19 instead of 25/30 (owner ceiling).
 
-A. **Owner does Task 2 in the dashboard** (about 15 minutes; steps below). Then Claude only verifies.
-B. **Owner allows the agent to write to Railway**: the owner adds a Bash permission rule for `backboard.railway.com` calls in this project's Claude settings, or says the go-ahead directly in the executor session. Claude then creates the project, service, region, replica and resource settings, PORT and the domain by API. The sealed secret and the usage limits stay owner steps either way.
+## Blocked: GitHub access
 
-## Owner steps (option A, in order)
+`serviceConnect` (repo EthanChenGuang/myRAG, branch main) answers "User does not have access to the repo": the Railway GitHub app is not installed on the repo yet.
 
-1. **Plan and limits.** https://railway.com/workspace/usage → Set Usage Limits: custom email alert **25 USD**, hard limit **30 USD** (the 30 USD cap phrase is still to be confirmed). The workspace must be on Hobby or higher, because 4 GB / 2 vCPU is above the trial limit. Plans: https://railway.com/pricing
-2. **GitHub app.** https://github.com/apps/railway-app/installations/new (or Railway → Account → Integrations → GitHub): give it access to **EthanChenGuang/myRAG only**. If this connection is missing, step 3 does not list the repo.
-3. **New project.** https://railway.com/new → Deploy from GitHub repo → `EthanChenGuang/myRAG`, branch `main`. Name the project `rag-sidecar`. The first build may start at once and fail or stay unhealthy until steps 4-6 are done. That is expected.
-4. **Service → Settings**
-   - Source → Root Directory: `rag-sidecar`
-   - Config-as-code → Railway Config File: `/rag-sidecar/railway.json` (absolute path)
-   - Check that it then shows: builder Dockerfile `Dockerfile.railway`, healthcheck `/ready` (timeout 300), region **EU West (Amsterdam)** with **1 replica**, Serverless/App Sleeping **off**
-   - Resource limits: memory **4 GB**, CPU **2 vCPU**
-   - Worker stays off: add no worker variable
-5. **Secret (owner only).** In a local terminal run `openssl rand -hex 32` and save the output in the password manager as "rag-sidecar MED". Never paste it into chat, git or a screenshot.
-6. **Service → Variables**
-   - `RAG_SIDECAR_SECRET_MED` = that value, then menu → **Seal**
-   - `PORT` = `8000` (plain, not secret; review finding L3)
-   - Do **not** add `RAG_SIDECAR_SECRET`, `REDIS_URL`, `RAG_INGEST_WORKER`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` or `RAG_APP_INTERNAL_URL`
-7. **Deploy.** The build log must show the Dockerfile.railway steps, the Docling/torch install and `docling-tools models download`. If the build is short and has none of them, add the variable `RAILWAY_DOCKERFILE_PATH` = `Dockerfile.railway` and redeploy. The deployment turns healthy only when `/ready` is 200, and that needs the secret from step 6.
-8. **Networking.** Settings → Networking → Generate Domain, target port **8000**. Send the domain to the orchestrator (it is not a secret). Also note the build duration shown on the deployment.
+## Owner steps left
 
-Resume signal: "sidecar deployed <domain>" and "limits set 25/30".
+1. **GitHub app:** open https://github.com/apps/railway-app/installations/new (or Railway -> Account Settings -> Integrations -> GitHub), install it on account EthanChenGuang, "Only select repositories" -> `myRAG`.
+2. **Secret:** run `openssl rand -hex 32` locally and save the output in your password manager as "rag-sidecar MED". Then go to https://railway.com/project/f7492227-fd64-422d-a24f-a689ba12ff22 -> service `docling-sidecar` -> Variables -> New Variable `RAG_SIDECAR_SECRET_MED` = that value -> menu -> **Seal**. Never paste it into chat or git.
+3. Tell Claude "GitHub 已授权、密钥已加". Claude then connects the repo (branch main), which starts the first build, and checks the build log (Dockerfile.railway steps, Docling/torch, `docling-tools models download`), `/health`, `/ready`, the 401 checks, the region, the replica count, the variable names, build time and memory.
 
-## What Claude verifies after the resume (read-only)
+Without step 2 the first deploy builds but fails its `/ready` healthcheck (503 "sidecar secret not configured"). That is expected.
 
-- `curl https://<domain>/health` returns 200, and `/ready` returns 200 `status: ready`, over valid TLS. `/v1/info` returns 401 without the header and with a 48-character placeholder (plan Appendix D).
-- Railway API: deployment SUCCESS, region `europe-west4-drams3a`, 1 replica, sleeping off, and only the variable **names** `RAG_SIDECAR_SECRET_MED` and `PORT` (plus `RAILWAY_*`). Also build time and memory use from the metrics.
+## Later (D2, owner only)
 
-## Cost estimate (unchanged from FINDINGS)
+Vercel rag-med Production: `RAG_SIDECAR_URL=https://docling-sidecar-production.up.railway.app` and `RAG_SIDECAR_SECRET` (Sensitive, same value as MED), then redeploy.
 
-About 22-26 USD/month at idle (about 2 GB RAM, low CPU; RAM 10 USD/GB-month, vCPU 20 USD/vCPU-month), plus the Hobby plan (5 USD including 5 USD of usage). A 25 USD alert and a 30 USD hard limit cover that. Reaching the hard limit takes the sidecar offline: medical goes back to no parser, production to LlamaParse only.
+## Cost estimate with sleeping
 
-## Not in scope here
-
-Vercel wiring (D2: `RAG_SIDECAR_URL`, `RAG_SIDECAR_SECRET` on rag-med, later myrag) is owner-only and comes later.
+While awake: about 2 GB idle RAM (about 0.0139 USD/h) plus CPU during parses. With low traffic (a few hours awake a day), expect about 5-10 USD/month on top of the Hobby plan's included 5 USD. The hard limit of 19 USD stops the service before 20. If the hard limit is hit, the service goes offline: medical goes back to no parser, production to LlamaParse only.
