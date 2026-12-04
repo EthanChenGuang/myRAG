@@ -1705,3 +1705,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - MIGRATION MAP: 1026 fix/medical-lexical-latency.
 - 19:31Z TRAIN 70 builder session_01Jf64a4aUxy7zDfpk6um8YE: fix/medical-lexical-latency, exec/11-08, exec/10-10, exec/quick-med-feature-compare, exec/11-01 after redaction sha.
 - 19:31Z legal debug session_01Jf64a4RXTjmWs4uL4RHm55 blocked on owner permission prompt (read-only SQL).
+- 19:36Z TRAIN 70 PR #199 open (head 78a87094, base 036062be): fix/medical-lexical-latency 98c6400db, exec/11-08 c24517df, exec/10-10 25e02588 (+10-04), exec/quick-med-feature-compare 4d5f7707. Fast gates green; CI pending. exec/11-01 waits for redaction sha. Live SQL handoff/train70-live.sql (8878cfef).
