@@ -1710,3 +1710,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:45Z 11-04 exec/11-04 2b72bf94 email redacted (verified clean). Smoke OS-04-2: owner asked 11-04 to run it, then interrupted and said wait; partial smoke.jsonl (6 lines) in PRIV, nothing committed. Waiting on owner in that session.
 - 19:46Z 11-02 exec/11-02 904c2d52 email redacted (verified clean). All branch tips now clean of the address; history unchanged (owner decision). 11-02 stays at D-22 stop.
 - 19:47Z TRAIN 70: exec/11-01 4a3dd17b merged; PR #199 head 52932710. Fast gates green; CI rerunning.
+- 19:57Z PLAN 08.1-30..33 (medical chunking/keyword/rerank/validation) DONE plan/medical-chunking 153ca0dc, plan-check PASS iter 4 -> train 71. Owner points C-S1..C-S11 in 08.1-OWNER-POINTS.md. Execution blocked until train 70 merged + 1026 live + rag-med deployed. 38N4 archived.
