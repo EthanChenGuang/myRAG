@@ -205,8 +205,15 @@ async function runChecks(deps: AccessStartupDeps, explicit: boolean): Promise<Ac
 
   await checkVectorSyncAccess(admin, deps, timeoutMs, reasons, objects);
 
-  const capabilities = await deps.backendCapabilities();
-  if (capabilities?.accessFilter !== true) reasons.push('backend_without_access_filter');
+  let capabilities: BackendCapabilities | undefined;
+  let built = true;
+  try {
+    capabilities = await deps.backendCapabilities();
+  } catch {
+    built = false;
+  }
+  if (!built) reasons.push('backend_build_failed');
+  else if (capabilities?.accessFilter !== true) reasons.push('backend_without_access_filter');
 
   await logDrift(admin, timeoutMs);
   return finish(flagValue);
