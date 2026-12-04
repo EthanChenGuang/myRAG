@@ -207,4 +207,14 @@ describe('chunk-alias citations on a later turn with history', () => {
     expect(timing[0]).toMatch(/"modelToFirstTokenMs":\d+/);
     expect(timing[0]).toMatch(/"retrievalMs":\d+/);
   });
+
+  it('sends no Gmail or Drive-upload instructions when the request offers no MCP tool', async () => {
+    process.env.RAG_CITATIONS = 'true';
+    await post(HISTORY, citedData(model));
+    const system = systemPrompt();
+    expect(system).not.toContain('google_drive_upload_file');
+    expect(system).not.toContain('ANY Gmail tool');
+    expect(system).not.toContain('generated media as an attachment');
+    expect(prompt().filter((message) => message.role === 'system')).toHaveLength(6);
+  });
 });
