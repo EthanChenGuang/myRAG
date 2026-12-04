@@ -522,6 +522,67 @@ describe('MonitorPanel: alert list and actions', () => {
     });
   });
 
+  it('a 404 naming a missing alert reloads the list and says error.alertGone', async () => {
+    await withDoc(async (doc) => {
+      const { MonitorPanel } = load();
+      const { fetcher, calls } = fakeFetcher((path, init) => {
+        if (init?.method === 'POST') return { ok: false, status: 404, body: { success: false, error: 'Alert not found' } };
+        return { ok: true, status: 200, body: { monitor: summary(), counts: { open: 1, acknowledged: 0 }, alerts: [alert()], next_cursor: null } };
+      });
+      const section = root(doc);
+      await new MonitorPanel(section, { fetcher, locale: 'en', config: ON }).mount();
+      buttonsByText(section, 'Acknowledge alert')[0].click();
+      await flush();
+      await flush();
+      await flush();
+      expect(calls.filter((c) => c.method === 'GET')).toHaveLength(2);
+      expect(text(section.querySelector('[data-monitor-status]'))).toContain('This alert changed since the list was loaded.');
+    });
+  });
+
+  it('a bare 404 on an action while the saved switch is on reports the app switch, not a missing alert', async () => {
+    await withDoc(async (doc) => {
+      const { MonitorPanel } = load();
+      const { fetcher, calls } = fakeFetcher((path, init) => {
+        if (init?.method === 'POST') return { ok: false, status: 404, body: { success: false, error: 'Not found' } };
+        return { ok: true, status: 200, body: { monitor: summary(), counts: { open: 1, acknowledged: 0 }, alerts: [alert()], next_cursor: null } };
+      });
+      const section = root(doc);
+      await new MonitorPanel(section, { fetcher, locale: 'en', config: ON }).mount();
+      buttonsByText(section, 'Acknowledge alert')[0].click();
+      await flush();
+      await flush();
+      await flush();
+      expect(calls.filter((c) => c.method === 'GET')).toHaveLength(1);
+      const status = text(section.querySelector('[data-monitor-status]'));
+      expect(status).toContain('The app answered that this feature is off.');
+      expect(status).not.toContain('This alert changed');
+      expect(entries(section)).toHaveLength(0);
+    });
+  });
+
+  it('a bare 404 on an action after the switch was turned off moves the panel to its off state', async () => {
+    await withDoc(async (doc) => {
+      const { MonitorPanel } = load();
+      let on = true;
+      const { fetcher, calls } = fakeFetcher((path, init) => {
+        if (init?.method === 'POST') return { ok: false, status: 404, body: { success: false, error: 'Not found' } };
+        return { ok: true, status: 200, body: { monitor: summary(), counts: { open: 1, acknowledged: 0 }, alerts: [alert()], next_cursor: null } };
+      });
+      const section = root(doc);
+      await new MonitorPanel(section, { fetcher, locale: 'en', config: () => ({ RAG_MONITOR: on ? 'true' : 'false' }) }).mount();
+      on = false;
+      buttonsByText(section, 'Acknowledge alert')[0].click();
+      await flush();
+      await flush();
+      await flush();
+      expect(calls.filter((c) => c.method === 'GET')).toHaveLength(1);
+      expect(text(section)).toContain('Monitoring is off');
+      expect(text(section.querySelector('[data-monitor-status]'))).not.toContain('This alert changed');
+      expect(entries(section)).toHaveLength(0);
+    });
+  });
+
   it('Run monitor now: run.running, then run.done with the counts; the list and the banner reload', async () => {
     await withDoc(async (doc) => {
       const { MonitorPanel } = load();
