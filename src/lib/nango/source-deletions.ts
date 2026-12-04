@@ -634,6 +634,80 @@ export interface ListingGuardInput {
     admin?: SupabaseAdmin;
 }
 
+interface OpenAwaitingRun {
+    candidateCount: number;
+    fileIds: string[];
+}
+
+/**
+ * The connection's newest unexpired awaiting_confirmation run of the owner's tenant, or null. A read failure is logged
+ * and answers null, so the caller keeps the pre-merge behaviour.
+ */
+async function readOpenAwaitingRun(admin: SupabaseAdmin, connection: SourceConnectionRow, tenantKey: string | null): Promise<OpenAwaitingRun | null> {
+    if (tenantKey === null) return null;
+    try {
+        const { data, error } = await admin
+            .from('rag_source_reconcile_runs')
+            .select('id, candidate_count, candidate_file_ids, created_at, expires_at')
+            .eq('connection_id', connection.id)
+            .eq('tenant_key', tenantKey)
+            .eq('status', 'awaiting_confirmation');
+        if (error) {
+            logger.warn(SOURCE_RECONCILE, 'Open paused run not read', { connectionId: connection.id, code: (error as { code?: string }).code ?? null });
+            return null;
+        }
+        const now = Date.now();
+        const open = ((data ?? []) as Array<Record<string, unknown>>)
+            .filter((row) => {
+                const expires = typeof row.expires_at === 'string' ? Date.parse(row.expires_at) : Number.NaN;
+                return Number.isFinite(expires) && expires > now;
+            })
+            .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')) || String(b.id ?? '').localeCompare(String(a.id ?? '')))[0];
+        if (!open) return null;
+        const fileIds = Array.isArray(open.candidate_file_ids) ? open.candidate_file_ids.filter((id): id is string => typeof id === 'string' && id !== '') : [];
+        const count = typeof open.candidate_count === 'number' && Number.isFinite(open.candidate_count) ? open.candidate_count : fileIds.length;
+        return { candidateCount: Math.max(count, fileIds.length), fileIds };
+    } catch (error) {
+        logger.warn(SOURCE_RECONCILE, 'Open paused run not read', { connectionId: connection.id, code: (error as { code?: string } | null)?.code ?? null });
+        return null;
+    }
+}
+
+function mergeCandidates(open: OpenAwaitingRun, fileIds: readonly string[]): { fileIds: string[]; count: number } {
+    const known = new Set(open.fileIds);
+    const added = Array.from(new Set(fileIds)).filter((fileId) => !known.has(fileId));
+    return { fileIds: [...open.fileIds, ...added], count: open.candidateCount + added.length };
+}
+
+/**
+ * D-06.3-09 (owner decision 2026-12-04): deletions that arrive while the connection has an open paused run are merged
+ * into that run and the merged set is re-guarded against the delete share. When the merged set still pauses, the new
+ * ids are recorded into the open run (migration 1025 merges the record, keeps the run id and its window) and nothing is
+ * removed; otherwise the open run is left for the admin and the caller removes its own ids. Without an open run the
+ * answer is { merged: false, paused: false } and nothing is recorded.
+ */
+export async function mergeIntoOpenPausedRun(input: {
+    connection: SourceConnectionRow;
+    fileIds: readonly string[];
+    totalRecords: number;
+    share?: number;
+    admin?: SupabaseAdmin;
+}): Promise<{ open: boolean; paused: boolean }> {
+    const admin = resolveAdmin(input.admin);
+    const tenantKey = connectionTenantKey(input.connection);
+    const open = await readOpenAwaitingRun(admin, input.connection, tenantKey);
+    if (open === null) return { open: false, paused: false };
+    const merged = mergeCandidates(open, input.fileIds);
+    if (!shouldPauseListingRemoval(merged.count, input.totalRecords, input.share ?? maxDeleteShare())) return { open: true, paused: false };
+    logger.warn(SOURCE_RECONCILE, 'Deletions merged into the open paused run', {
+        connectionId: input.connection.id,
+        candidates: merged.count,
+        total: input.totalRecords,
+    });
+    await recordReconcileRun(admin, input.connection, tenantKey, 'sync', 'awaiting_confirmation', { total: input.totalRecords, candidates: merged.count }, merged.fileIds);
+    return { open: true, paused: true };
+}
+
 /**
  * The mass-delete pause of D-09 for full-listing removals. A listing diff that would remove more than the share of the
  * connection's sync records and at least the floor removes nothing: it records an awaiting_confirmation run with the
@@ -645,12 +719,22 @@ export async function guardListingRemoval(input: ListingGuardInput): Promise<{ p
     const share = input.share ?? maxDeleteShare();
     const orphans = input.orphanFileIds.length;
     const tenantKey = connectionTenantKey(input.connection);
-    const counts: ReconcileRunCounts = {
-        ...(input.listedCount !== undefined ? { listed: input.listedCount } : {}),
-        total: input.totalRecords,
-        candidates: orphans,
-    };
-    if (shouldPauseListingRemoval(orphans, input.totalRecords, share)) {
+    const listed = input.listedCount !== undefined ? { listed: input.listedCount } : {};
+    const counts: ReconcileRunCounts = { ...listed, total: input.totalRecords, candidates: orphans };
+    // D-06.3-09: with a paused run open, the merged set is what the share guards; a pause joins that run (no second alert).
+    const open = orphans > 0 ? await readOpenAwaitingRun(admin, input.connection, tenantKey) : null;
+    if (open !== null) {
+        const merged = mergeCandidates(open, input.orphanFileIds);
+        if (shouldPauseListingRemoval(merged.count, input.totalRecords, share)) {
+            logger.warn(SOURCE_RECONCILE, 'Listing removal merged into the open paused run', {
+                connectionId: input.connection.id,
+                candidates: merged.count,
+                total: input.totalRecords,
+            });
+            await recordReconcileRun(admin, input.connection, tenantKey, input.origin, 'awaiting_confirmation', { ...listed, total: input.totalRecords, candidates: merged.count }, merged.fileIds);
+            return { paused: true };
+        }
+    } else if (shouldPauseListingRemoval(orphans, input.totalRecords, share)) {
         logger.warn(SOURCE_RECONCILE, 'Listing removal paused for confirmation', {
             connectionId: input.connection.id,
             candidates: orphans,
