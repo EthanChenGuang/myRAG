@@ -17656,6 +17656,35 @@
       "stage": "b",
       "test_split_budget": 3
     },
+    "ReleaseCarryForwardConfig": {
+      "always_affecting": [
+        {
+          "pattern": "eval/config/release-carry-forward.json",
+          "reason": "the carry rule protects itself"
+        }
+      ],
+      "fingerprint_files": [
+        {
+          "name": "carry_rule",
+          "path": "eval/config/release-carry-forward.json"
+        }
+      ],
+      "fingerprint_recorded": [
+        "judge_running",
+        "effective_config"
+      ],
+      "max_age_days": null,
+      "non_affecting": [
+        {
+          "pattern": "docs/**",
+          "reason": "prose documentation read by no gate step"
+        }
+      ],
+      "provenance": {
+        "source": "defaults"
+      },
+      "schema_version": 1
+    },
     "ReleaseGateConfig": {
       "config_hash": null,
       "provenance": {
@@ -17677,6 +17706,7 @@
     },
     "ReleaseGateResult": {
       "actor": "github-actions[bot]",
+      "carried_from": null,
       "changed_gate_files": [],
       "created_at": "2026-01-05T06:00:00Z",
       "gate_file_hashes": {
@@ -17684,6 +17714,7 @@
         "quality_gates": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "release_gate": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       },
+      "gate_input_fingerprint": null,
       "override_reason": null,
       "parts": [
         {
@@ -27076,6 +27107,130 @@
           "source": "defaults"
         },
         "schema_version": 2
+      }
+    },
+    "ReleaseGateResult:carried": {
+      "model": "ReleaseGateResult",
+      "value": {
+        "actor": "github-actions[bot]",
+        "carried_from": {
+          "anchor_created_at": "2026-01-05T06:00:00Z",
+          "anchor_parts": [
+            {
+              "part": "nightly_absolute",
+              "reason": null,
+              "result": "passed"
+            },
+            {
+              "part": "judge_floors",
+              "reason": null,
+              "result": "passed"
+            },
+            {
+              "part": "ship_check",
+              "reason": "population_legacy",
+              "result": "not_applicable"
+            },
+            {
+              "part": "pr_smoke",
+              "reason": null,
+              "result": "passed"
+            }
+          ],
+          "anchor_result_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "anchor_run_id": 1,
+          "anchor_sha": "0123456789abcdef0123456789abcdef01234567",
+          "differing_paths": 1,
+          "max_age_days": 7,
+          "rule_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "changed_gate_files": [],
+        "created_at": "2026-01-06T06:00:00Z",
+        "gate_file_hashes": {},
+        "gate_input_fingerprint": null,
+        "override_reason": null,
+        "parts": [
+          {
+            "part": "nightly_absolute",
+            "reason": "carried_forward",
+            "result": "passed"
+          },
+          {
+            "part": "judge_floors",
+            "reason": "carried_forward",
+            "result": "passed"
+          },
+          {
+            "part": "ship_check",
+            "reason": "carried_forward",
+            "result": "not_applicable"
+          },
+          {
+            "part": "pr_smoke",
+            "reason": null,
+            "result": "passed"
+          }
+        ],
+        "report_hashes": {},
+        "result": "passed",
+        "sha": "cccccccccccccccccccccccccccccccccccccccc",
+        "skip_reason": null,
+        "source": "ci"
+      }
+    },
+    "ReleaseGateResult:fingerprinted": {
+      "model": "ReleaseGateResult",
+      "value": {
+        "actor": "github-actions[bot]",
+        "carried_from": null,
+        "changed_gate_files": [],
+        "created_at": "2026-01-05T06:00:00Z",
+        "gate_file_hashes": {
+          "noise": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "quality_gates": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "release_gate": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "gate_input_fingerprint": {
+          "files": {
+            "carry_rule": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "quality_gates": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "golden_set_version": 1,
+          "recorded": {
+            "effective_config": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "judge_running": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
+        "override_reason": null,
+        "parts": [
+          {
+            "part": "nightly_absolute",
+            "reason": null,
+            "result": "passed"
+          },
+          {
+            "part": "judge_floors",
+            "reason": null,
+            "result": "passed"
+          },
+          {
+            "part": "ship_check",
+            "reason": "population_legacy",
+            "result": "not_applicable"
+          },
+          {
+            "part": "pr_smoke",
+            "reason": null,
+            "result": "passed"
+          }
+        ],
+        "report_hashes": {
+          "nightly": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "result": "passed",
+        "sha": "0123456789abcdef0123456789abcdef01234567",
+        "skip_reason": null,
+        "source": "ci"
       }
     },
     "RetrievalFilters:attributes": {

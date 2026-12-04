@@ -264,7 +264,12 @@ from rag_sidecar.contracts.red_team_gate import (
     RunSweepRow,
     RunVerdictCoverage,
 )
-from rag_sidecar.contracts.release_gate import ReleaseGateConfig, ReleaseGatePart, ReleaseGateResult
+from rag_sidecar.contracts.release_gate import (
+    ReleaseCarryForwardConfig,
+    ReleaseGateConfig,
+    ReleaseGatePart,
+    ReleaseGateResult,
+)
 from rag_sidecar.contracts.config_change import (
     ConfigChangeRecord,
     ConfigGateCheck,
@@ -500,6 +505,7 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (JudgeCalibrationCell, "serialization"),
     (JudgeSeedCase, "validation"),
     (ReleaseGateConfig, "validation"),
+    (ReleaseCarryForwardConfig, "validation"),
     (ReleaseGatePart, "serialization"),
     (ReleaseGateResult, "serialization"),
     (ConfigGateLayer, "serialization"),
