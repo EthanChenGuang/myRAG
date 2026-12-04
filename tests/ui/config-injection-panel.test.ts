@@ -269,7 +269,7 @@ function jsonFetch(status: number, body: unknown): { fetcher: typeof fetch; call
 describe('Prompt-injection defense card: detector summary (D-18, A-12)', () => {
   it('renders the versions, counts, Prompt Guard model, revision, threshold, the language note and Lakera types', () => {
     const { renderInjectionDefenseSummary, PROMPT_GUARD_LANGUAGE_NOTE } = loadPanel();
-    expect(PROMPT_GUARD_LANGUAGE_NOTE).toBe('Prompt Guard: en and it only; on CPU it runs inline only in eval runs and fills a warm cache for chat');
+    expect(PROMPT_GUARD_LANGUAGE_NOTE).toBe('Prompt Guard: en and it only; on CPU it runs inline only in eval runs and fills a warm cache for chat.');
     const container = new FakeElement('div');
     renderInjectionDefenseSummary(container, SUMMARY, fakeDoc);
     const text = container.textContent;
@@ -321,7 +321,7 @@ describe('Prompt-injection defense card: detector summary (D-18, A-12)', () => {
     await expect(loadInjectionDefenseSummary(container, { fetcher: makeFetcher(), doc: fakeDoc })).resolves.toBeUndefined();
     expect(container.children).toHaveLength(1);
     expect(container.children[0].getAttribute('role')).toBe('status');
-    expect(container.textContent).toMatch(/^Detector summary unavailable/);
+    expect(container.textContent).toMatch(/^The detector summary could not be loaded\. Check that the Config UI server is running, then reload the page\./);
     expect(container.textContent).not.toContain('abcdef012345');
   });
 });

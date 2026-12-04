@@ -157,6 +157,16 @@ describe('Rollouts panel', () => {
     button(down.part('alert'), 'Reload panel');
   });
 
+  it('403 shows the not-an-admin sentence from ragUiMapError, 403 Forbidden the workspace sentence', async () => {
+    const admin = setup({ replies: { [LIST]: { ok: false, status: 403, body: { error: 'Admin access required' } } } });
+    await admin.panel.mount();
+    expect(text(admin.part('alert'))).toContain('not an admin here');
+    expect(text(admin.part('alert'))).not.toContain('sign-in required');
+    const member = setup({ replies: { [LIST]: { ok: false, status: 403, body: { error: 'Forbidden' } } }, locale: 'it' });
+    await member.panel.mount();
+    expect(text(member.part('alert'))).toContain('non è membro di questo spazio di lavoro');
+  });
+
   it('empty: the centred block under New rollout', async () => {
     const ctx = setup({ replies: { [LIST]: { ok: true, status: 200, body: listBody([], []) } } });
     await ctx.panel.mount();

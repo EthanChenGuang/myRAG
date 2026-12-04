@@ -127,6 +127,26 @@ function bindingsText(key, values) {
   return template.replace(/\{(\w+)\}/g, (match, name) => (values && values[name] !== undefined && values[name] !== null ? String(values[name]) : match));
 }
 
+/** 401 keeps the sign-in sentence; 403 takes ragUiMapError's not-an-admin or workspace sentence when rag-ui.js is loaded. */
+function bindingsAuthText(result) {
+  const status = result && result.status;
+  if (status === 403) {
+    let mapError = typeof ragUiMapError === 'function' ? ragUiMapError : null;
+    if (!mapError && typeof require === 'function') {
+      try {
+        mapError = require('./rag-ui.js').ragUiMapError;
+      } catch {
+        mapError = null;
+      }
+    }
+    if (mapError) {
+      const mapped = mapError(result, bindingsLocale());
+      if (mapped && mapped.kind === 'workspace') return mapped.message;
+    }
+  }
+  return authMessage(status);
+}
+
 function bindingsLocale() {
   const lang = (typeof navigator !== 'undefined' && navigator.language) || 'en';
   if (lang.startsWith('zh')) return 'zh';
@@ -405,14 +425,15 @@ class EmbeddingBindingsPanel {
     }
   }
 
-  showSignIn(status) {
+  showSignIn(result) {
+    const status = result && result.status;
     this.signedOut = true;
     this.formOpen = false;
     this.formHost?.replaceChildren();
     this.newBtn?.setAttribute('aria-expanded', 'false');
     if (this.contentEl) this.contentEl.hidden = true;
     const reload = bindingsEl('button', { cls: 'btn btn-sm', text: bindingsText('action.reload'), attrs: { type: 'button' }, on: { click: () => this.load() } });
-    this.alertEl?.replaceChildren(bindingsAlert('warning', 'bi-person-lock', [bindingsEl('p', { cls: 'text-sm', text: authMessage(status) }), reload]));
+    this.alertEl?.replaceChildren(bindingsAlert('warning', 'bi-person-lock', [bindingsEl('p', { cls: 'text-sm', text: bindingsAuthText(result) }), reload]));
   }
 
   /** One error alert with Try again; `lead` is the outcome of a mutation whose reload failed, so it shows in the same alert. */
@@ -443,7 +464,7 @@ class EmbeddingBindingsPanel {
       if (this.listEl && first) this.listEl.replaceChildren();
       if (result.status === 401 || result.status === 403) {
         this.setStatus('', false);
-        this.showSignIn(result.status);
+        this.showSignIn(result);
         return result;
       }
       if (this.contentEl) this.contentEl.hidden = false;
@@ -760,7 +781,7 @@ class EmbeddingBindingsPanel {
       this.setStatus(bindingsText('refusal.status', { reason }), true);
     } else if (result.status === 401 || result.status === 403) {
       this.setBusy(false);
-      this.showSignIn(result.status);
+      this.showSignIn(result);
       return;
     } else if (result.status === 503 || result.network) {
       this.setStatus(bindingsText('error.unconfirmed'), true);
@@ -1012,7 +1033,7 @@ class EmbeddingBindingsPanel {
       return;
     }
     if (result.status === 401 || result.status === 403) {
-      this.showSignIn(result.status);
+      this.showSignIn(result);
       return;
     }
     if (result.status === 400) {

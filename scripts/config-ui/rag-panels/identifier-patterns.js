@@ -106,7 +106,7 @@ const IDENTIFIER_PATTERNS_LABELS = {
     'form.pattern': 'Pattern',
     'form.patternHelp':
       'A regular expression that matches one whole identifier and nothing around it. It reads Unicode text, so \\d, \\p{L} and \\p{N} work.',
-    'form.patternPlaceholder': '[A-Z]{2}-\\d{4}…',
+    'form.patternPlaceholder': '[A-Z]{2}-\\d{4}',
     'form.count': '{count} of {max} characters',
     'form.ignoreCase': 'Ignore letter case',
     'form.ignoreCaseHelp': 'Finds the identifier in upper and lower case. The stored form ignores case either way.',
@@ -249,7 +249,7 @@ const IDENTIFIER_PATTERNS_LABELS = {
     'form.namePlaceholder': '两个字母、连字符、四位数字…',
     'form.pattern': '模式',
     'form.patternHelp': '一个正则表达式，匹配一个完整的标识符，不包含其前后的内容。它按 Unicode 文本读取，因此可以使用 \\d、\\p{L} 和 \\p{N}。',
-    'form.patternPlaceholder': '[A-Z]{2}-\\d{4}…',
+    'form.patternPlaceholder': '[A-Z]{2}-\\d{4}',
     'form.count': '{count} / {max} 个字符',
     'form.ignoreCase': '不区分大小写',
     'form.ignoreCaseHelp': '大写和小写的写法都能找到。无论是否勾选，存储形式都不区分大小写。',
@@ -385,7 +385,7 @@ const IDENTIFIER_PATTERNS_LABELS = {
     'form.pattern': 'Modello',
     'form.patternHelp':
       "Un’espressione regolare che corrisponde a un identificatore intero e a nient’altro intorno. Legge testo Unicode, quindi \\d, \\p{L} e \\p{N} funzionano.",
-    'form.patternPlaceholder': '[A-Z]{2}-\\d{4}…',
+    'form.patternPlaceholder': '[A-Z]{2}-\\d{4}',
     'form.count': '{count} di {max} caratteri',
     'form.ignoreCase': 'Ignora maiuscole e minuscole',
     'form.ignoreCaseHelp': "Trova l’identificatore sia in maiuscolo sia in minuscolo. La forma memorizzata ignora comunque la differenza.",

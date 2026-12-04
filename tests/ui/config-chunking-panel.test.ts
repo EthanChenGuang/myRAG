@@ -878,14 +878,24 @@ describe('runChunkingBuild (UI-SPEC section 14 row 2)', () => {
 describe('mapChunkingError (UI-SPEC section 8)', () => {
   const { mapChunkingError } = loadChunkingPanel();
 
-  it('401 and 403 give the shared sign-in message with the app address filled in', () => {
-    for (const status of [401, 403]) {
-      const mapped = mapChunkingError({ ok: false, status, body: { error: 'Admin authentication required' } }, 'list', 'en', { appUrl: 'https://app.example.test' });
-      expect(mapped.signIn).toBe(true);
-      expect(mapped.text).toContain('https://app.example.test');
-      expect(mapped.text).not.toContain('{appUrl}');
-      expect(mapped.text).not.toMatch(/password/i);
-    }
+  it('401 gives the shared sign-in message with the app address filled in', () => {
+    const mapped = mapChunkingError({ ok: false, status: 401, body: { error: 'Admin authentication required' } }, 'list', 'en', { appUrl: 'https://app.example.test' });
+    expect(mapped.signIn).toBe(true);
+    expect(mapped.text).toContain('https://app.example.test');
+    expect(mapped.text).not.toContain('{appUrl}');
+    expect(mapped.text).not.toMatch(/password/i);
+  });
+
+  it.each(['en', 'zh', 'it'] as const)('403 goes through ragUiMapError: not-an-admin or workspace sentence, never sign-in (%s)', (locale) => {
+    const ui = require('../../scripts/config-ui/rag-panels/rag-ui.js') as { RAG_UI_LABELS: Record<Locale, Record<string, string>> };
+    const admin = mapChunkingError({ ok: false, status: 403, body: { error: 'Admin access required' } }, 'list', locale, { appUrl: 'https://app.example.test' });
+    expect(admin.signIn).toBeFalsy();
+    expect(admin.key).toBe('error.forbidden');
+    expect(admin.text).toBe(ui.RAG_UI_LABELS[locale]['error.forbidden']);
+    const member = mapChunkingError({ ok: false, status: 403, body: { error: 'Forbidden' } }, 'activate', locale);
+    expect(member.signIn).toBeFalsy();
+    expect(member.key).toBe('error.workspace');
+    expect(member.text).toBe(ui.RAG_UI_LABELS[locale]['error.workspace']);
   });
 
   it('maps the per-route 503, 500, 404, 409 and 400 answers', () => {

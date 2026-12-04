@@ -1798,7 +1798,10 @@ class MonitorPanel {
       return;
     }
     const start = [this.filterFieldset];
-    if (this.multiTenant()) start.push(this.workspaceControl);
+    if (this.multiTenant()) {
+      if (this.workspaceSelect.childNodes.length === 0) this.renderWorkspaceOptions();
+      start.push(this.workspaceControl);
+    }
     this.toolbar.replaceChildren(...start, this.toolbarEnd);
     if (this.toolbar.parentNode !== view) view.insertBefore(this.toolbar, this.alertsBody);
   }

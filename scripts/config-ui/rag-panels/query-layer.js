@@ -75,13 +75,35 @@ function renderCalibration(doc, calibration) {
     row.appendChild(id);
     row.appendChild(queryLayerElement(doc, 'td', 'tabular-nums', formatDistance(profile.max_distance)));
     row.appendChild(queryLayerElement(doc, 'td', '', profile.source === 'calibrated' ? 'Calibrated' : 'Default'));
-    row.appendChild(queryLayerElement(doc, 'td', 'tabular-nums', typeof profile.fitted_at === 'string' ? profile.fitted_at.slice(0, 10) : '–'));
+    row.appendChild(queryLayerFittedCell(doc, profile.fitted_at));
     body.appendChild(row);
   }
   table.appendChild(head);
   table.appendChild(body);
-  section.appendChild(table);
+  const region = queryLayerElement(doc, 'div', 'overflow-x-auto');
+  region.appendChild(table);
+  section.appendChild(region);
   return section;
+}
+
+/** The Fitted cell: a <time datetime> with the date formatted by Intl (the card is English), or a dash. */
+function queryLayerFittedCell(doc, fittedAt) {
+  const cell = queryLayerElement(doc, 'td', 'tabular-nums');
+  const date = typeof fittedAt === 'string' ? new Date(fittedAt) : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    cell.textContent = '–';
+    return cell;
+  }
+  let text = fittedAt.slice(0, 10);
+  try {
+    text = new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(date);
+  } catch {
+    // keep the ISO date
+  }
+  const time = queryLayerElement(doc, 'time', '', text);
+  time.setAttribute('datetime', fittedAt);
+  cell.appendChild(time);
+  return cell;
 }
 
 function renderQueryLayerStatus(container, status, doc = globalThis.document) {
