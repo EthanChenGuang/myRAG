@@ -1548,3 +1548,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 08:37Z Train 65 PR #194 opened (bf25a46e; leftovers; local gates pass; no SQL). CI running.
 - 09:13Z MERGED #194 train 65 (32/32, clean) -> main fdad302c56ce50cae5283eceeae5eccc384500e0. Builder archived. Owner testing #182 preview on phone.
 - 10:15Z OWNER phone test #182 preview (Edge iOS, Wispr Flow keyboard): citations glued correctly (Q1). Reported large gap between composer and keyboard when focused -> on main too (463e802f 88px clearance). SPAWN /gsd-debug ios-keyboard-gap.
+- 09:23Z OWNER phone test Q2/Q3/Q4: Q2,Q3 refused (below_similarity_floor, correct for an RCP corpus); Q4 answered with NO citation chips; cannot scroll during Thinking; thinking slow (Q4: RAG 2075ms, AI 14088ms, search 1.1-4.7s). SPAWN debug 1TpHV (citations+latency, fix/rag-med-citations-latency), debug 2qfDd (scroll while thinking, fix/chat-scroll-while-thinking), debug 1jDVm (iOS keyboard gap). #182 still held.
