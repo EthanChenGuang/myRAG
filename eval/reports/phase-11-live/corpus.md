@@ -116,5 +116,72 @@ licences confirmed
 
 No HTTP 429, no firewall refusal. The four Financial Stability Report issues were fetched a second time after a fix of the section-page prefix (the first fetch had stored the landing page only); both fetches are in the log.
 
-requests logged: 702
+requests logged: 724 [702 at the end of task 2; 22 Italian PDF requests of task 3 added]
 download complete
+
+## Task 3: conversion, screen, groups and split (2026-12-04)
+
+### Conversion
+
+HTML, XHTML and inline XBRL read with the standard-library HTML parser (no DTD, no external entity or reference loaded); scripts, styles, images, navigation, the inline-XBRL header and elements styled `display:none` dropped; headings from the source's h1 to h6; tables as pipe tables with one header row and one separator row (leading header rows flattened, spanned labels repeated in header rows only, lone currency signs, ')' and '%' joined to their number, empty columns dropped, a unit line written as text above its table; one-column and one-row tables as paragraphs). ESEF reports were read from the repository's XHTML report file (no report package was opened). Counted per file with a scratch copy of the two patterns of `markdown-tables.ts`.
+
+Converted: 229 HTML and XHTML documents; 4 Ministry of Finance pages hold their text only in attachments and gave no text (not in the manifest).
+
+PDF-only documents (rule G5-13): after the HTML and XHTML conversion Italian had 7 groups in DEV (under 8), so its PDF-only candidates were fetched (22 Italian guideline PDFs, 7 EBA and 15 ESMA; 22 more requests) and converted locally with pdfplumber 0.11.4 in the scratch environment; English and Chinese were not short by groups. Chinese holds 359,152 tokens, under the 1.8 M of the composition, but it has no PDF-only candidate in `work/candidates.json` (the CSRC annual reports were not resolved and the Ministry's attachments were not listed), so no Chinese PDF was fetched.
+
+pdf-local documents it: 22
+pdf-local documents en: 0
+pdf-local documents zh: 0
+
+### Personal-data screen
+
+personal-data documents screened: 251
+personal-data documents dropped: 0
+- national identification number (it, us, zh): 0
+- health or criminal-record term next to a person: 0
+- private contact next to a person: 0
+- documents with officer data published by law (names, roles, pay; kept, open owner item): en 46, zh 9, it 4
+
+### Groups, marks and split
+
+group rule: (a) per report series or document family (owner decision 15)
+
+Identical versions dropped: 0. Lineages with more than one version: 1 (an ESEF filing filed twice).
+
+never-TRAIN groups: 5
+- finqa: 3 groups (AAL test; AAP, AAPL dev)
+- docfinqa: 3 groups (AAL test; AAP, AAPL dev)
+- convfinqa: 2 groups (AAL test; AAP dev)
+- vidore-fin: 2 groups (BAC, JPM test, by name for fiscal 2024)
+
+G5-10: PASS
+
+groups train: 91
+groups dev: 32
+groups test: 33
+G5-11: PASS
+
+Shares by groups: train 58.3%, dev 20.5%, test 21.2%. Shares by tokens: train 51.1%, dev 21.9%, test 27.0%. Seed 42, strata by the languages of the group and its most frequent document kind; strata under five groups pooled.
+
+paired documents: 42
+pairs en-it: 42
+pairs en-zh: 0
+pairs it-zh: 0
+
+tables kept: 10070
+tables without a header row: 0
+
+Groups per language in DEV and TEST: zh 15 and 15, en 12 and 13, it 11 and 12; no language is under the group floor, so no thin line stands.
+
+manifest rows: 251
+manifest sha256 (before the size stop): 42c2dfaeb8ffa19474ea31f87da79afdb591f140c59abd4584fb53096120c356
+
+### Size (D-22)
+
+corpus tokens: 29487764
+
+Per language: en 13,362,912 (research estimate 5.9 M), it 15,765,700 (6.0 M), zh 359,152 (1.8 M). The Italian and English ESEF annual reports (C-02) hold 18.6 M tokens, against 3.7 M in the research's estimate; the SEC 10-K filings 5.5 M against 3.6 M. Nothing was trimmed.
+
+Contact search run early (2026-12-04, `env-present SEC_EDGAR_USER_AGENT --absent-from` over the private corpus directory, the scratch directory, the record directory and the ops-branch files): the full contact line stands in no file; the address part of it stands in two files that plan 11-01 wrote and pushed, `README.md` (line 14) and `operations.md` (line 15), inside the name of the Supabase organisation the connector showed. No file this plan wrote holds it. Task 4's search will name the same two files.
+
+waiting for the owner: corpus above 20 M tokens (D-22)
