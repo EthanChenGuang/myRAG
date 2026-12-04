@@ -32,6 +32,14 @@ unit>` of the plan's price file as it stood in the starting commit of each run.
 Saved answers (rule V-15). A reading that rests on a call (the Management API, the Vercel connector, a script of the
 plan) is checked on the saved, unedited answer of that call, never on a line a session wrote about it. A registered read
 query is printed by `sql --name <name>`; the saved request must hold exactly that text.
+
+Session environment (11-CONTEXT A-17, A-18; rule V-16). Two values reach a session only through its environment and are
+written nowhere: the Anthropic key `MYRAG_EVAL_ANTHROPIC_KEY` and the SEC contact `SEC_EDGAR_USER_AGENT`. `env-present`
+and the `preflight` of a step that generates on the direct Anthropic API read them by presence; no command prints,
+stores or compares a value with a record, and `env-present --absent-from` names a file that holds the contact by its
+path only. A generation usage line (units `input_tokens`, `output_tokens`, `batch_input_tokens`, `batch_output_tokens`)
+belongs to a step registered for the direct Anthropic API, with one of its registered models, or to a registered
+exception; `anthropic-route` reads the record line of either.
 """
 import argparse
 import csv
@@ -100,6 +108,22 @@ STEP_CAPS = {
 # A cap of a step whose refusal leaves only a part of the step unrun: the step starts for its other cap when the record
 # carries the registered reading of that part and the owner's answer is `not approved` (rule V-5).
 CAP_PART = {('OS-07-1', '4/exp3'): r'exp3: not run \(cap not approved\)'}
+# Rule V-16 (11-CONTEXT A-18): an LLM generation step runs on the direct Anthropic API with the key of
+# MYRAG_EVAL_ANTHROPIC_KEY. The steps that generate, each with the models registered for it; the units of a generation
+# usage line (the `batch_` units are Message Batches, at half the listed price); and the steps that run through the
+# application's own model path, each with the registered reason it is not on Anthropic.
+ANTHROPIC_PROVIDER, ANTHROPIC_ROW, ANTHROPIC_BASE = 'Anthropic', 'E-06', 'https://api.anthropic.com'
+ANTHROPIC_KEY_VARIABLE = 'MYRAG_EVAL_ANTHROPIC_KEY'
+ANTHROPIC_REFUSED = ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'FT_ANTHROPIC_API_KEY')
+ANTHROPIC_MODELS = {'OS-03-1': ('claude-haiku-5-5',), 'OS-06-1': ('claude-sonnet-5-5', 'claude-opus-5-5')}
+GENERATION_UNITS = ('input_tokens', 'output_tokens', 'batch_input_tokens', 'batch_output_tokens')
+NOT_ON_ANTHROPIC = {
+    'OS-04-2': 'the deployed site runs the product\'s own model path; on the empty knowledge base the strict refusal is produced before generation',
+    'OS-05-2': 'the eval route of the product builds its answer model with the OpenRouter provider; the direct Claude path is the Phase 5 switch RAG_CLAUDE_CITATIONS, which the baseline does not set',
+}
+# 11-CONTEXT A-17: values a session receives in its environment at run time and never writes anywhere.
+SEC_CONTACT_VARIABLE = 'SEC_EDGAR_USER_AGENT'
+SESSION_VARIABLES = (SEC_CONTACT_VARIABLE, ANTHROPIC_KEY_VARIABLE)
 # Rule V-7 (11-CONTEXT D-12): the word the owner types to start each owner-started step, or the reply that ends it.
 STEP_WORDS = {'OS-04-1': 'release finance', 'OS-04-2': 'smoke done', 'OS-06-1': 'start golden draft', 'OS-07-1': 'start exp2 exp3'}
 FAILS = []
@@ -608,6 +632,113 @@ def utc_minute():
     return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M')
 
 
+def anthropic_route_problem(environ=None):
+    """Rule V-16: the conditions of the repository's own guard (`eval/src/rag_eval/golden_review/credentials.py`,
+    `resolve_anthropic_key`), read from the environment by presence only. Returns None, or a reason that names a
+    variable and never a value."""
+    env = os.environ if environ is None else environ
+    found = [name for name in ANTHROPIC_REFUSED if name in env]
+    if found:
+        return f'{found[0]} is set (another Anthropic variable set)'
+    if 'ANTHROPIC_BASE_URL' in env and env['ANTHROPIC_BASE_URL'] not in (ANTHROPIC_BASE, ANTHROPIC_BASE + '/'):
+        return 'ANTHROPIC_BASE_URL names another address (base address)'
+    key = env.get(ANTHROPIC_KEY_VARIABLE) or ''
+    if not key.strip():
+        return f'{ANTHROPIC_KEY_VARIABLE} is not set or empty (key not set)'
+    if not all('!' <= char <= '~' for char in key):
+        return f'{ANTHROPIC_KEY_VARIABLE} holds whitespace or a character a request header cannot carry (key not set)'
+    return None
+
+
+def cmd_env_present(args):
+    """A value the session receives in its environment at run time (11-CONTEXT A-17, A-18) is present. Presence only:
+    the value is never printed or written anywhere. With `--absent-from`, the files under the named paths are read and
+    a file that holds the value (or the address inside it) fails the check by its path, never by the value."""
+    for name in args.names:
+        if name not in SESSION_VARIABLES:
+            fail(f'{name} is no registered session variable ({", ".join(SESSION_VARIABLES)})')
+        elif name == ANTHROPIC_KEY_VARIABLE:
+            problem = anthropic_route_problem()
+            if problem:
+                fail(f'{problem}: record "waiting for the owner: <step id> (Anthropic route: <reason>)" (rule V-16)')
+            else:
+                print(f'{name}: set')
+        else:
+            said = os.environ.get(name) or ''
+            if not said.strip() or '@' not in said or not all(' ' <= char <= '~' for char in said):
+                fail(f'{name} is not set, or does not hold one printable line with a name and an email address: record "waiting for the owner: SEC contact ({name} not set)" (decision 5 (a))')
+            else:
+                print(f'{name}: set')
+    if args.absent_from and not FAILS:
+        for name in args.names:
+            said = (os.environ.get(name) or '').strip()
+            needles = {said.lower().encode()} | {token.strip('<>()[],;:"\'').lower().encode() for token in said.split() if '@' in token}
+            needles = sorted(needle for needle in needles if len(needle) >= 6)
+            if not needles:
+                fail(f'{name}: the value is too short to be searched in files')
+                continue
+            read, hits = 0, []
+            for top in args.absent_from:
+                if os.path.isfile(top):
+                    files = [top]
+                elif os.path.isdir(top):
+                    files = []
+                    for folder, folders, names in os.walk(top):
+                        folders[:] = sorted(entry for entry in folders if entry not in SKIPPED_FOLDERS)
+                        files.extend(os.path.join(folder, entry) for entry in sorted(names))
+                else:
+                    fail(f'{top} does not exist: nothing was read')
+                    continue
+                for path in files:
+                    if not os.path.isfile(path) or os.path.islink(path):
+                        continue
+                    read += 1
+                    if holds_any(path, needles):
+                        hits.append(path)
+            if hits:
+                fail(f'{name}: the value stands in {len(hits)} file(s): {", ".join(hits[:5])} (rule G5-9: it is sent to sec.gov hosts and written nowhere)')
+            elif not FAILS:
+                print(f'{name}: in no file ({read} files read)')
+
+
+SKIPPED_FOLDERS = ('.git', 'node_modules', 'venv', '.venv', '__pycache__')
+
+
+def holds_any(path, needles, block=1 << 20):
+    """True when the file holds one of the byte strings, compared in lower case; read in blocks, never whole."""
+    keep = max(len(needle) for needle in needles) - 1
+    tail = b''
+    try:
+        with open(path, 'rb') as handle:
+            while True:
+                chunk = handle.read(block)
+                if not chunk:
+                    return False
+                window = tail + chunk.lower()
+                if any(needle in window for needle in needles):
+                    return True
+                tail = window[-keep:] if keep else b''
+    except OSError:
+        return False
+
+
+def cmd_anthropic_route(args):
+    """Rule V-16, the record line of a step: `anthropic route (<step>): direct API, <models>` for a step that generates
+    on the direct Anthropic API, `not on Anthropic (<step>): <registered reason>` for a step that runs through the
+    application's own model path."""
+    for step in args.steps:
+        if step in ANTHROPIC_MODELS:
+            label, wanted = f'anthropic route ({step})', 'direct API, ' + ', '.join(ANTHROPIC_MODELS[step])
+        elif step in NOT_ON_ANTHROPIC:
+            label, wanted = f'not on Anthropic ({step})', NOT_ON_ANTHROPIC[step]
+        else:
+            fail(f'step {step} is no step rule V-16 registers ({", ".join(sorted(ANTHROPIC_MODELS) + sorted(NOT_ON_ANTHROPIC))})')
+            continue
+        said = value(args.record, label)
+        if said is not None and plain(said) != wanted:
+            fail(f'{args.record}: "{label}: {plain(said)[:60]}" is not the registered line "{wanted}"')
+
+
 def cmd_preflight(args):
     """The first command of every paid or live step (rules V-6, V-7, V-11): every check that must hold before anything is sent."""
     record = text(args.record) if os.path.isfile(args.record) else ''
@@ -633,6 +764,14 @@ def cmd_preflight(args):
         fail(f'the checkout holds {", ".join(env_files)}: no step is started from a checkout with an environment file (rule V-14)')
     if args.egress:
         check_egress(args.record, args.egress_file, args.egress_decision_file or args.decision_file, args.egress, args.must_allow)
+    # Rule V-16: a step that generates on the direct Anthropic API starts only with the key of the one registered
+    # variable, the provider's own address, no other Anthropic variable set, and vendor row E-06 recorded as allowed.
+    if args.step in ANTHROPIC_MODELS:
+        problem = anthropic_route_problem()
+        if problem:
+            fail(f'step {args.step} runs on the direct Anthropic API (rule V-16): {problem}; nothing is sent and no other route is taken (record "waiting for the owner: {args.step} (Anthropic route: <reason>)")')
+        if not has_line(record, r'egress ' + ANTHROPIC_ROW + r': allowed`?\s*$'):
+            fail(f'{args.record}: no line "egress {ANTHROPIC_ROW}: allowed": step {args.step} sends text to Anthropic (rules V-11, V-16)')
     automatic, owner = step_lists(args.owner_steps)
     if args.step not in automatic | owner:
         fail(f'step {args.step} is in neither list of {args.owner_steps}, Part 3')
@@ -1051,9 +1190,18 @@ def checked_marks(args):
     return usable, langs, second
 
 
+def reviewer_named(record):
+    """Rule G3-5 (11-CONTEXT A-17): no mark counts before the owner has named the reviewer to the orchestrator. The
+    record holds `reviewer named: yes [...]` and never the name."""
+    said = value(record, 'reviewer named', need=False) if record and os.path.isfile(record) else None
+    if said is None or plain(said) != 'yes':
+        fail(f'{record}: no line "reviewer named: yes [owner <UTC time>, relayed by the orchestrator]": the review is not counted before the owner has named the reviewer to the orchestrator (record "waiting for the owner: reviewer name"; the name itself is written to no file)')
+
+
 def cmd_golden_review(args):
     """Rule G3-5: the returned marks are of the checked draft and reach the sample size of owner decision 8."""
     usable, _, _ = checked_marks(args)
+    reviewer_named(args.record or args.draft_sha_record)
     needed = args.min if args.min is not None else sample_size(args.decision_file)
     if needed is not None and len(usable) < needed:
         fail(f'{len(usable)} of the returned marks belong to an item of the draft and to a reader of its languages, at least {needed} needed (G3-5)')
@@ -1214,6 +1362,7 @@ def id_parts(item):
 def cmd_golden_freeze(args):
     """Rules G3-5 to G3-7 at the freeze: ids, halves, hashes, counts and the reviewer's approvals."""
     usable, langs, second = checked_marks(args)
+    reviewer_named(args.record)
     needed = args.min if args.min is not None else sample_size(args.decision_file)
     if needed is not None and len(usable) < needed:
         fail(f'{len(usable)} usable marks, at least {needed} needed (G3-5)')
@@ -1552,6 +1701,14 @@ def cmd_spend(args):
         else:
             fail('a usage line does not carry a quantity the provider reported or a registered computed one (reported_by must be response, computed or provider_report)')
             break
+        # Rule V-16: a generation usage line belongs to a step registered for the direct Anthropic API, with one of its
+        # registered models, or to a step registered as an exception; a step registered for Anthropic generates nowhere else.
+        if key[2] in GENERATION_UNITS:
+            if step in ANTHROPIC_MODELS:
+                if key[0] != ANTHROPIC_PROVIDER or key[1] not in ANTHROPIC_MODELS[step]:
+                    fail(f'a generation usage line of step {step} names {key[0]} {key[1]}: rule V-16 registers Anthropic with {", ".join(ANTHROPIC_MODELS[step])} for it, on no other route')
+            elif step not in NOT_ON_ANTHROPIC:
+                fail(f'a generation usage line names step {step}, which rule V-16 registers neither for the direct Anthropic API nor as an exception')
         seen_kinds.add((step, kind, key[0]))
         seen_models.add((step, kind, key[0].lower(), key[1]))
         if quantity > 0:
@@ -3251,6 +3408,10 @@ def build_parser():
             path('--file', required=True), path('--manifest', required=True), path('--root', required=True), path('--record', required=True))
     command('golden-spot', cmd_golden_spot, 'the machine spot check per type on its last round, recomputed from the spot-check file (G3-4)',
             path('--file', required=True), path('--record', required=True))
+    command('anthropic-route', cmd_anthropic_route, 'the record line of a step under rule V-16: on the direct Anthropic API with its registered models, or a registered exception',
+            path('--record', required=True), path('steps', nargs='+'))
+    command('env-present', cmd_env_present, 'a registered session variable is set in the environment (presence only; the value is never printed); with --absent-from, no file under the paths holds it (A-17, V-16, G5-9)',
+            path('names', nargs='+'), path('--absent-from', nargs='+', default=[]))
     command('ops-rows', cmd_ops_rows, 'the rows of the operations table equal the calls the plan\'s code logged, and the count line says so (V-9)',
             path('--operations', required=True), path('--calls', required=True), path('--label', required=True), path('--prefix'))
     command('golden-review', cmd_golden_review, 'the returned marks belong to the checked draft and reach the sample size of decision 8 (G3-5)',
