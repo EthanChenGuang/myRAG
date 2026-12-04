@@ -28,7 +28,8 @@ const TRACE = 'c'.repeat(32);
 const GROUP = 'g:00000000-0000-4000-8000-0000000043f1';
 const SET_HASH = '0123456789abcdef'.repeat(4);
 const QUERY = 'Which synthetic module stores the sample records?';
-const HIDDEN = 'Synthetic restricted sentence marker 5521 stores the sample records.';
+const MARKER = 'zorvelquint';
+const HIDDEN = `Synthetic restricted sentence ${MARKER} stores the sample records.`;
 const ANSWER = `${HIDDEN} [S1].`;
 
 const LANGFUSE: LangfuseConfig = {
@@ -104,14 +105,14 @@ function context(input: AnswerFinishInput): AnswerPendingContext {
 function expectStripped(entry: Exported | undefined): void {
   expect(entry?.trace).not.toBeNull();
   const text = JSON.stringify(entry?.trace);
-  expect(text).not.toContain('5521');
+  expect(text).not.toContain(MARKER);
   expect(text).not.toContain(QUERY);
   expect(entry?.trace?.review).toEqual({ model: expect.any(String), citedCount: expect.any(Number) });
 }
 
 function expectFull(entry: Exported | undefined): void {
   expect(entry?.trace?.review?.query).toBe(QUERY);
-  expect(entry?.trace?.review?.context).toContain('5521');
+  expect(entry?.trace?.review?.context).toContain(MARKER);
 }
 
 beforeEach(() => {
@@ -123,6 +124,13 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe('restricted marker', () => {
+  it('cannot occur in a millisecond timestamp, a hex trace id or a uuid', () => {
+    expect(MARKER).toMatch(/[g-z]/i);
+    expect(MARKER).not.toMatch(/^[0-9a-f-]+$/i);
+  });
 });
 
 describe('exportReviewCandidate with access groups (T-04.3-143)', () => {
@@ -394,14 +402,14 @@ describe('semantic-cache hit review content (cached sources count as kept)', () 
     finish(hitResult(new Map([['doc-cached', [GROUP]]])), true);
     await settle();
     expect(langfuseCalls).toHaveLength(1);
-    expect(JSON.stringify(langfuseCalls[0])).not.toContain('5521');
+    expect(JSON.stringify(langfuseCalls[0])).not.toContain(MARKER);
     expect(JSON.stringify(langfuseCalls[0])).not.toContain(QUERY);
   });
 
   it('drops the cached answer when the cached source has no known label set', async () => {
     finish(hitResult(new Map()), true);
     await settle();
-    expect(JSON.stringify(langfuseCalls[0])).not.toContain('5521');
+    expect(JSON.stringify(langfuseCalls[0])).not.toContain(MARKER);
   });
 
   it('keeps the cached answer for open cached sources and while access is off', async () => {
@@ -409,6 +417,6 @@ describe('semantic-cache hit review content (cached sources count as kept)', () 
     finish(hitResult(), false);
     await settle(2);
     expect(langfuseCalls).toHaveLength(2);
-    for (const trace of langfuseCalls) expect(trace.review?.answer).toContain('5521');
+    for (const trace of langfuseCalls) expect(trace.review?.answer).toContain(MARKER);
   });
 });
