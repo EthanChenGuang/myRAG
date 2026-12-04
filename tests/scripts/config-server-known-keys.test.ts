@@ -92,3 +92,13 @@ describe('config server writes only known env names into .env.local (UI-REVIEW B
   });
 });
 
+describe('known env name list', () => {
+  it('covers every upper-case field id and updateConfig name the Config UI uses', () => {
+    const { knownEnvNames } = require('../../scripts/config-known-env.js') as { knownEnvNames: () => Set<string> };
+    const known = knownEnvNames();
+    const html = fs.readFileSync(path.join(__dirname, '../../scripts/config-ui/index.html'), 'utf8');
+    const fieldIds = [...html.matchAll(/<(?:input|select|textarea)\b[^>]*\bid="([A-Z][A-Z0-9_]*)"/g)].map((m) => m[1]!);
+    const updated = [...html.matchAll(/updateConfig\(\s*'([A-Z][A-Z0-9_]*)'/g)].map((m) => m[1]!);
+    expect([...new Set([...fieldIds, ...updated])].filter((name) => !known.has(name))).toEqual([]);
+  });
+});
