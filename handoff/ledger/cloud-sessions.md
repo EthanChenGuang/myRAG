@@ -1626,3 +1626,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 13:19Z SPAWN legal wave 3: 10-05 session_01Jf64a58RahFJb6zRffuy65, 10-06 session_01Jf64a2W7Ebo5BgPxj2fkC4, 10-09 session_01Jf64a2gtP9L4cYYLatMLZr, 10-10 session_01Jf64a3nZihV6oWaTPZGe8F (opus; base 989a134e + merge exec/10-04).
 - 13:13Z train 68 PR #197 head 7b325b96 opened by builder; fast gates green; CI running.
 - 13:22Z keep-warm owner steps sent (medical first): owner sets RAG_KEEP_WARM + secret, says deploy, runs supabase/optional/keep-warm-schedule.sql in medical SQL editor.
+- 13:23Z 10-09 CHECKPOINT exec/10-09 1956cee8 (EuroVoc fetched; waits owner IATE TBX export -> eval-artifacts/terminology/, reply 'export uploaded' or 'no export' => decision 34 (b)). Archived; resume with new session.
