@@ -1727,3 +1727,5 @@ Signatures were NOT covered by this; they are asked for separately.
   - fast AGENTS.md refusal wording 5YLWa (sonnet, exec/quick-agents-refusal-doc)
   - plan chunking-profile cleanup command 4JU3i (fable, plan/chunking-cleanup; C-S7)
   - train 71 builder 1AgAS (opus: plan/phase-11-finance 1425ba3b, plan/medical-chunking 0f0352fa, + docs fix if ready)
+- 21:09Z 10-11 DONE exec/10-11 19a33ad5 -> train 72. Public-dev probes not run (decision 25 = not approved per README, owner 2026-11-30). $0. Archived.
+- RULE SLIP: my 10-11 brief said decision 25 pre-approved the pilot; it was "not approved". Executor caught it via phase10_checks. Fix: verify a decision's recorded value before citing it in a brief.
