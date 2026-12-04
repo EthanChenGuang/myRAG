@@ -406,6 +406,8 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T18:45 | POST (write) | finance project REST: organization_members | W-04-2: 3 operator admin rows | 201 |
 | 2026-12-04T18:45 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 4: registered query `operator-account` | 201 |
 | 2026-12-04T18:45 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 4: registered query `site-tenants` | 201 |
+| 2026-12-04T18:46 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 task 4: service role key into the bucket-copy process (answer not saved) | 200 |
+| 2026-12-04T18:46 | POST (write) | finance project storage (service role) | plan 11-04 task 4: copy of PRIV/site and PRIV/preflight to eval-artifacts site/11-04/ | 200 |
 
 ## Write runs
 

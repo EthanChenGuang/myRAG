@@ -306,3 +306,7 @@ organisations: 3
 - organisation E: isolation check (empty for good), collaborative, id sha256 prefix `3b074f47272b`, tenant key sha256 of `o:<id>` `00753ea20ac3`
 
 operator account: created (role only)
+
+Preflight OS-04-2 at head 59b9e1eb, 2026-12-04T18:45Z, saved to `preflight/preflight-OS-04-2.txt`; last line `ok preflight`. Said `ready for the smoke` (18:46Z).
+
+waiting for the owner: OS-04-2 (the smoke)
