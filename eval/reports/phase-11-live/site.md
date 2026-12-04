@@ -259,3 +259,9 @@ Release push (18:30:00Z): `git push origin 036062be…:refs/heads/finance-site-r
 deployed by owner word: 036062be6bbbf8c6f58f8753f9850c65e8b3e78c
 
 Because the branch already held the deploy commit, the production build was started by one call, after the owner's word, the preflight and the linked read: `POST /v13/deployments` with git source github `myRAG`, ref `finance-site-release`, sha 036062be…, target production (18:30:08Z) → `dpl_GmbtW5quyQFqKeeo4ZBnUdPDziSE`, INITIALIZING. This is the route the plan gives for a retry ("one new production build of the deploy commit on finance-site-release ... without a push"), used here for the first build; recorded as a deviation.
+
+Deployment list read once a minute (18:31Z to 18:34Z: BUILDING ×3, READY), last answers saved as `deployments.released.json` and `vercel-project.released.json`. `vercel-state --stage released` ok (one deployment, from `finance-site-release` at the deploy commit, production, READY, created after the owner's word); `schema-pair --stage after-push` ok.
+
+deployment state: READY
+
+Deployment `dpl_GmbtW5quyQFqKeeo4ZBnUdPDziSE`, region dub1, aliases `rag-fin.vercel.app`, `rag-fin-chenguangregis-gmailcoms-projects.vercel.app`, `rag-fin-git-finance-si-2b74b6-chenguangregis-gmailcoms-projects.vercel.app`.

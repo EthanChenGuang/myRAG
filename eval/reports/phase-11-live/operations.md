@@ -382,3 +382,9 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T18:30 | git push | GitHub: 036062be to refs/heads/finance-site-release | plan 11-04 task 3 step 4: release push (Everything up-to-date) | ok |
 | 2026-12-04T18:30 | GET | Vercel REST: /v6/deployments (rag-fin) | plan 11-04 task 3: after the push, 0 deployments | 200 |
 | 2026-12-04T18:30 | POST (write) | Vercel REST: /v13/deployments (rag-fin, git source finance-site-release@036062be, target production) | plan 11-04 task 3: start the release build after the owner's word | 200 |
+| 2026-12-04T18:31 | GET | Vercel REST: /v6/deployments (rag-fin) | plan 11-04 task 3 step 5: poll 1 (BUILDING) | 200 |
+| 2026-12-04T18:32 | GET | Vercel REST: /v6/deployments (rag-fin) | plan 11-04 task 3 step 5: poll 2 (BUILDING) | 200 |
+| 2026-12-04T18:33 | GET | Vercel REST: /v6/deployments (rag-fin) | plan 11-04 task 3 step 5: poll 3 (BUILDING) | 200 |
+| 2026-12-04T18:34 | GET | Vercel REST: /v6/deployments (rag-fin) | plan 11-04 task 3 step 5: poll 4 (READY) | 200 |
+| 2026-12-04T18:34 | GET | Vercel REST: /v9/projects/rag-fin | plan 11-04 task 3 step 5: project after the release (saved) | 200 |
+| 2026-12-04T18:34 | GET | Vercel REST: /v13/deployments/<id> | plan 11-04 task 3 step 5: region and aliases | 200 |
