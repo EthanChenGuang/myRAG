@@ -1661,3 +1661,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 15:30Z train 69 PR #198 MERGED 32/32 -> main 036062be. Release branches ff to 036062be. Deploys: myrag dpl_ESY1iRj6, rag-med dpl_8KbqSkVS (API, release branches), rag-leg dpl_B4QZK257 (auto from Git link). Builder 5vs66 can be archived.
 - 15:23Z train 69 builder 5vs66 archived (merge done by me via gh api, 036062be).
 - 15:23Z OWNER (in 2W7Eb): 10-06 pt shortfall -> a, accept (exec/10-06 a6682860). Waiting lawyer returned.csv.
+- 15:24Z spawned 11-01 executor session_01Jf64a2yQnx6WCL8GTHNn61 (permission default; waits for planner rev-2 head from me; owner types create finance projects there). TODO: send it the head when 519nZ reports.
