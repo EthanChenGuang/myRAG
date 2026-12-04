@@ -1558,3 +1558,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 09:55Z OWNER DECISION (in person): upgrade medical DB fsgaeysipkukqoocgzbx compute Micro -> Medium (owner does it in the Supabase dashboard); keep chat server warm -> SPAWN quick exec/quick-keep-warm (opt-in switch, default off).
 - 10:03Z Train 66 PR #195 opened (9d79eb88; supersedes #182). rag-med PREVIEW deploy dpl_3Vwk9cqJ3ND1gVY2eavSR1zfdzR3 (preview target, not prod) for owner phone recheck.
 - 10:25Z OWNER (in person): 'Phone test ok' on train 66 preview. Merge #195 when 32/32 green + clean.
+- 10:29Z OWNER reported: pasting into composer unreliable on iPhone (Edge, Wispr Flow). SPAWN /gsd-debug fix/composer-paste (base ci/merge-train-66) -> train 67.
