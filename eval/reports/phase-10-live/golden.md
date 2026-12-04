@@ -38,6 +38,67 @@ Route: scratch driver `golden_draft.py` in the plan's scratch directory `$S` (ou
 
 Tested offline on 2026-12-04 with the driver's fake mode (no network, output in the scratch directory, not under the private golden directory): every subcommand ran, every item validated against `GoldenItem`, `checks` wrote the checked file, and `draft` without a saved `ok preflight` refused to start.
 
-step OS-06-1: prepared, waiting for the owner (route B estimate $7.10, `eval/reports/phase-10-live/prices-10-06.md`)
+step OS-06-1: prepared (route B estimate $7.10, `eval/reports/phase-10-live/prices-10-06.md`)
 
 Registration proof (rule V-12): `phase10_checks.py pushed --registered eval/reports/phase-10-live/prices-10-06.md` ok at `1b2238e1` (gates, configs, checks and the price file committed and on `origin/exec/10-06`). A dry run of the preflight of OS-06-1 at `1b2238e1` printed `ok preflight`; it was kept in the scratch directory only, not as the step's preflight file (the owner's own run is the one that counts).
+
+## Step OS-06-1: run and machine checks
+
+owner started OS-06-1: 2026-12-04T14:02
+
+The owner typed "start OS-06-1 route B" in the executor session at 2026-12-04T14:02Z (the start phrase the orchestrator relayed for route B); the session then ran the owner's preflight (saved, `ok preflight`, head `e2ca4dd3`) and the commands of the step in that session. `run-head.txt` and `run-head-spotcheck.txt`: `e2ca4dd37dde149291293b9857f11564fbf9de29`.
+
+Run notes (all spend below is counted in the usage file):
+- First draft pass: the drafting model spent its 700-token cap on thinking for many `multi_unit` and `point_in_time` calls (replies without JSON). The pass was stopped after `point_in_time` DEV; two diagnostic calls confirmed the cause; thinking was turned off for the drafting model (`between_tools`, the setting this model takes for no thinking) and the cap raised to 1,200. The four affected files were moved aside unused (`discarded-thinking-cap/`) and those two types drafted again as the first attempt; `rule_lookup` and `norm_reference` of the first pass were kept.
+- Checks after the draft: `rule_lookup` TEST 59 kept for a target of 60, so `rule_lookup` was redrafted once (named by the checks).
+- Spot check: the second model (`claude-opus-5-5`, adaptive thinking at low effort, the only thinking mode it accepts) read 60 items, 5 or 6 per type. Six types were above 10%. Reading the reasons showed three driver faults besides real errors: article numbers with suffixes such as `sexiesdecies` were read as the base article (two different articles paired as versions), the checker saw only the first 4,000 characters of a long unit, and decision items were checked without the Motivazione they were drafted from. Faults fixed; drafting prompt tightened (the answer says only what the quotes contain; quotes up to 60 words). The six named types were redrafted once each and re-read (same count per type).
+
+### Counts per type and half (checked draft, `draft-checked.jsonl`)
+
+| type | DEV drafted | DEV kept | TEST drafted | TEST kept | target per half |
+|---|---|---|---|---|---|
+| rule_lookup | 69 | 69 | 69 | 67 | 60 |
+| norm_reference | 32 | 32 | 30 | 30 | 30 |
+| multi_unit | 35 | 34 | 35 | 35 | 30 |
+| point_in_time | 35 | 35 | 27 | 24 | 30 |
+| definition | 35 | 35 | 35 | 35 | 30 |
+| decision | 35 | 35 | 35 | 35 | 30 |
+| paraphrase | 35 | 35 | 35 | 33 | 30 |
+| refusal kind 1 | 18 | 18 | 18 | 18 | 15 |
+| refusal kind 2 | 18 | 18 | 18 | 18 | 15 |
+| refusal kind 3 | 17 | 17 | 18 | 18 | 15 |
+| refusal kind 4 | 18 | 18 | 18 | 18 | 15 |
+
+checked items: 677 (DEV 346, TEST 331)
+dropped by the checks: 8 (quote not verbatim in the named unit); no item dropped for split, duplicate question or refusal-kind rule
+norm_reference citation spellings in the set: 5 (s1 to s5)
+below target after the redrafts: point_in_time TEST (24 of 30; drafted from the three TEST A-hist acts, its one redraft used). Not padded (G3-3); read at the freeze.
+
+draft file sha256: 295bf2ab81edfe37de2106704116ab2395bebe2f7d1f618290683a09ac8882c0
+
+### Spot check (G3-4)
+
+| type | first read: read / errors | after its redraft: read / errors |
+|---|---|---|
+| rule_lookup | 5 / 2 | 5 / 0 |
+| norm_reference | 5 / 0 | not redrafted |
+| multi_unit | 6 / 3 | 6 / 0 |
+| point_in_time | 5 / 3 | 5 / 0 |
+| definition | 6 / 1 | 6 / 0 |
+| decision | 6 / 1 | 6 / 0 |
+| paraphrase | 5 / 4 | 5 / 0 |
+| refusal kinds 1 to 4 | 22 / 0 | not redrafted |
+
+### Spend
+
+usage lines: 3150 (one per unit per paid call, `reported_by` response)
+actual OS-06-1: $10.14
+
+### Rules
+
+G3-1: PASS (every gold unit of every checked item is in a manifest group of the item's own split; no TRAIN group)
+G3-2: PASS (every quote of the checked draft is found verbatim in its named unit of the corpus Markdown)
+G3-3 (count only, read at the freeze): 677 checked; point_in_time TEST below its floor (24 of 30)
+G3-4: PASS
+draft complete
+machine checks recorded
