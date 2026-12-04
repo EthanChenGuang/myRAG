@@ -62,3 +62,29 @@ test('passes when shared code lives outside ignored paths; ignored src tests are
   });
   assert.deepEqual(checkVercelIgnoreImports(root).violations, []);
 });
+
+test('flags App Router files that .vercelignore removes from the upload', () => {
+  const root = fixture({
+    '.vercelignore': 'test/\ntests/\n*.test.ts\n',
+    'src/app/api/things/test/route.ts': 'export async function POST() {}\n',
+    'src/app/api/things/[id]/route.ts': 'export async function GET() {}\n',
+  });
+  const result = checkVercelIgnoreImports(root);
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.ignoredAppFiles, ['src/app/api/things/test/route.ts']);
+});
+
+test('anchored test directories leave App Router routes named test in the upload', () => {
+  const rules = parseIgnore('/test/\n/tests/\n/voice-agent/test/\n');
+  assert.equal(isIgnored(rules, 'tests/rag/a.test.ts'), true);
+  assert.equal(isIgnored(rules, 'voice-agent/test/a.ts'), true);
+  assert.equal(isIgnored(rules, 'src/app/api/whatsapp/test/route.ts'), false);
+  assert.equal(isIgnored(rules, 'src/app/api/rag/admin/providers/test/route.ts'), false);
+});
+
+test('the repository .vercelignore removes no file under src/app', () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+  const result = checkVercelIgnoreImports(root);
+  assert.deepEqual(result.ignoredAppFiles, []);
+  assert.equal(result.ok, true);
+});
