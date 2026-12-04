@@ -385,7 +385,26 @@ function refusalSegmentsText(segments) {
   return segments.map((s) => (s.text !== undefined ? s.text : s.code !== undefined ? s.code : s.mono !== undefined ? s.mono : s.time.text)).join('');
 }
 
+/** The shared sentences of rag-fetch.js (403 not an admin or another workspace, 404 not in this deployment), so the copy lives in one table. */
+function refusalFetchTemplate(key, locale) {
+  let label = null;
+  if (typeof window !== 'undefined' && typeof window.ragFetchLabel === 'function') label = window.ragFetchLabel;
+  else if (typeof require === 'function') {
+    try {
+      label = require('./rag-fetch.js').ragFetchLabel;
+    } catch {
+      label = null;
+    }
+  }
+  const text = typeof label === 'function' ? label(key, locale) : null;
+  if (typeof text === 'string' && text) return text;
+  if (key === 'error.workspace') return 'Your admin account is not a member of this workspace. Choose another workspace under Document Processing, Upload Destination.';
+  if (key === 'error.off') return 'This view is not available in this deployment: its switch is off, or the main app has no such route. Turn it on and restart the main app, then select Reload panel.';
+  return 'Your account is signed in but is not an admin here. Ask an admin of this deployment or workspace to give you access, then reload the Config UI.';
+}
+
 function refusalSharedTemplate(key, locale) {
+  if (key === 'error.forbidden' || key === 'error.workspace' || key === 'error.off') return refusalFetchTemplate(key, locale);
   let text = null;
   if (typeof window !== 'undefined' && typeof window.ingestLabel === 'function') text = window.ingestLabel(key, locale, {});
   else if (typeof require === 'function') {
@@ -402,7 +421,7 @@ function refusalSharedTemplate(key, locale) {
 }
 
 function refusalMessage(key, locale, vars) {
-  const shared = key === 'error.signIn' || key === 'error.network' || key === 'error.generic';
+  const shared = ['error.signIn', 'error.network', 'error.generic', 'error.forbidden', 'error.workspace', 'error.off'].includes(key);
   const template = shared ? refusalSharedTemplate(key, refusalLocale(locale)) : refusalTemplate(key, locale);
   const segments = refusalFill(template === null ? key : template, vars || {});
   return { key, segments, text: refusalSegmentsText(segments) };
@@ -673,9 +692,14 @@ function mapRefusalError(result, locale, ctx) {
   if (!result || result.thrown) return refusalMessage('error.network', locale);
   const status = typeof result.status === 'number' ? result.status : 0;
   const body = result.body && typeof result.body === 'object' ? result.body : {};
-  if (status === 401 || status === 403) return { ...refusalMessage('error.signIn', locale, { appUrl: refusalAppUrl(c.appUrl) }), signIn: true };
-  if (status === 503) return refusalMessage('error.unavailable', locale);
+  if (status === 401) return { ...refusalMessage('error.signIn', locale, { appUrl: refusalAppUrl(c.appUrl) }), signIn: true };
+  if (status === 403) {
+    const err = typeof body.error === 'string' ? body.error.trim().toLowerCase() : '';
+    return { ...refusalMessage(err === 'forbidden' ? 'error.workspace' : 'error.forbidden', locale), signIn: true };
+  }
+  if (status === 404) return { ...refusalMessage('error.off', locale), off: true };
   if (status === 500 && body.error === 'refusal_status_unavailable') return refusalMessage('error.statusUnreadable', locale);
+  if (status >= 500 && status <= 599) return refusalMessage('error.unavailable', locale);
   return refusalMessage('error.generic', locale, { status: status || '?' });
 }
 
@@ -736,7 +760,7 @@ function refusalAlert(tone, icon, message, extra, lang) {
   if (lang) text.setAttribute('lang', lang);
   const body = refusalEl('div', { cls: 'flex flex-col gap-2 items-start min-w-0 max-w-prose' }, [text]);
   for (const node of extra || []) if (node) body.appendChild(node);
-  return refusalEl('div', { cls: 'alert alert-' + tone + ' items-start text-left' }, [refusalIcon(icon, 'mt-0.5'), body]);
+  return refusalEl('div', { cls: (tone ? 'alert alert-' + tone : 'alert') + ' items-start text-left' }, [refusalIcon(icon, 'mt-0.5'), body]);
 }
 
 /** The rate cell (UI-SPEC section 6.9): point estimate, 95% upper bound, n, and a neutral mark. */
@@ -850,6 +874,7 @@ class RefusalCalibrationPanel {
       if (!host) return;
       host.replaceChildren();
       host.classList.toggle('text-error', Boolean(isError));
+      host.classList.toggle('sr-only', Boolean(isError && options && options.shownInAlert));
       if (isError) host.appendChild(refusalIcon('bi-exclamation-circle', 'mr-1'));
       if (typeof message === 'string') host.appendChild(document.createTextNode(message));
       else refusalAppendMessage(host, message);
@@ -898,12 +923,16 @@ class RefusalCalibrationPanel {
       if (mapped.signIn) {
         if (this.hosts.content) this.hosts.content.hidden = true;
         if (this.hosts.alert) this.hosts.alert.replaceChildren(refusalAlert('warning', 'bi-person-lock', mapped, [this.reloadButton()]));
+      } else if (mapped.off) {
+        if (this.hosts.alert) this.hosts.alert.replaceChildren(refusalAlert('', 'bi-toggle-off', mapped, [this.reloadButton()]));
+        if (this.status) this.body.classList.add('opacity-60');
+        else this.body.replaceChildren();
       } else {
         if (this.hosts.alert) this.hosts.alert.replaceChildren(refusalAlert('error', 'bi-exclamation-octagon', mapped, [this.reloadButton()]));
         if (this.status) this.body.classList.add('opacity-60');
         else this.body.replaceChildren();
       }
-      this.setStatus(mapped, true);
+      this.setStatus(mapped, true, { shownInAlert: true });
       return;
     }
     if (this.hosts.alert) this.hosts.alert.replaceChildren();
@@ -937,7 +966,7 @@ class RefusalCalibrationPanel {
       const tbody = refusalEl('tbody');
       for (const row of summary.models) {
         const cells = [refusalEl('th', { cls: 'font-normal text-sm', text: row.use, attrs: { scope: 'row' } })];
-        for (const model of row.models) cells.push(refusalEl('td', { cls: 'font-mono text-xs break-all', text: model, attrs: { translate: 'no' } }));
+        for (const model of row.models) cells.push(refusalEl('td', { cls: 'font-mono text-xs break-words min-w-24', text: model, attrs: { translate: 'no' } }));
         tbody.appendChild(refusalEl('tr', null, cells));
       }
       const head = refusalEl('tr', null, [refusalEl('td')]);
@@ -945,12 +974,16 @@ class RefusalCalibrationPanel {
         head.appendChild(refusalEl('th', { cls: 'text-xs font-semibold', text: refusalLanguageName(language, this.locale), attrs: { scope: 'col' } }));
       }
       nodes.push(
-        refusalEl('div', { cls: 'overflow-x-auto' }, [
-          refusalEl('table', { cls: 'table table-sm' }, [
-            refusalEl('caption', { cls: 'text-left text-xs font-semibold text-base-content/70 pb-1', text: this.t('models.caption') }),
-            refusalEl('thead', null, [head]),
-            tbody,
-          ]),
+        refusalEl('div', { cls: 'flex flex-col gap-1 min-w-0' }, [
+          refusalEl('p', { cls: 'text-xs font-semibold text-base-content/70', text: this.t('models.caption'), attrs: { 'aria-hidden': 'true' } }),
+          refusalEl(
+            'div',
+            {
+              cls: 'overflow-x-auto rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+              attrs: { tabindex: '0', role: 'region', 'aria-label': this.t('models.caption') },
+            },
+            [refusalEl('table', { cls: 'table table-sm' }, [refusalEl('caption', { cls: 'sr-only', text: this.t('models.caption') }), refusalEl('thead', null, [head]), tbody])],
+          ),
         ]),
       );
     }
@@ -1113,7 +1146,7 @@ class RefusalCalibrationPanel {
     nodes.push(
       refusalEl('details', { cls: 'mt-4' }, [
         refusalEl('summary', {
-          cls: 'text-sm cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+          cls: 'text-sm cursor-pointer rounded min-h-6 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
           text: this.t('legend.summary'),
         }),
         legend,
