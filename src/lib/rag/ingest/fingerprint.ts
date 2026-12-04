@@ -207,11 +207,12 @@ function chunkPrepFor(stored: IngestFingerprintParts, proposed: Record<string, s
   return part.boilerplate || part.section_rules || part.section_outline ? part : null;
 }
 
-/** Proposed names whose effect stored parts cannot show, in a fixed order: RAG_SECTION_RULES=on and a non-empty RAG_SECTION_OUTLINES. */
+/** Proposed names whose effect stored parts cannot show, in a fixed order: RAG_SECTION_RULES=on, a non-empty RAG_SECTION_OUTLINES, RAG_SECTION_PATH_FIT=true. */
 export function rechunkDryRunKeys(proposed: Record<string, string | undefined>): string[] {
   const keys: string[] = [];
   if (has(proposed, 'RAG_SECTION_RULES') && (proposed.RAG_SECTION_RULES ?? '').trim().toLowerCase() === 'on') keys.push('RAG_SECTION_RULES');
   if (has(proposed, 'RAG_SECTION_OUTLINES') && (proposed.RAG_SECTION_OUTLINES ?? '').trim() !== '') keys.push('RAG_SECTION_OUTLINES');
+  if (has(proposed, 'RAG_SECTION_PATH_FIT') && (proposed.RAG_SECTION_PATH_FIT ?? '').trim().toLowerCase() === 'true') keys.push('RAG_SECTION_PATH_FIT');
   return keys;
 }
 

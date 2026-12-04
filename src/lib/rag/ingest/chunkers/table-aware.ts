@@ -51,7 +51,7 @@ export function chunkTableSection(
   options: MarkdownChunkOptions,
   warnings: Set<string>,
 ): ChunkDraft[] {
-  const path = fitSectionPath(fullPath, options.maxTokens);
+  const path = options.sectionPathFit === true ? fitSectionPath(fullPath, options.maxTokens) : fullPath;
   const chunks: ChunkDraft[] = [];
   const fits = (content: string): boolean =>
     countTokens(buildEmbeddingText({ section_path: path, content })) <= options.maxTokens;

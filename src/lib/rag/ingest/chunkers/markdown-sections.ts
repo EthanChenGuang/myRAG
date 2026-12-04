@@ -20,6 +20,8 @@ export interface MarkdownChunkOptions {
   repeatTableHeader: boolean;
   /** The sentence splitter of each over-long block (D-15); the legacy shared set when absent. */
   sentences?: BlockSplitter;
+  /** RAG_SECTION_PATH_FIT: shorten a section path that leaves no room for content (fitSectionPath); absent or false is today's path. */
+  sectionPathFit?: boolean;
 }
 
 type UnitKind = 'paragraph' | 'list' | 'fence' | 'row';
@@ -179,7 +181,7 @@ export function chunkSection(fullPath: string[], lines: string[], options: Markd
   const drafts: ChunkDraft[] = [];
   const units = toUnits(lines);
   if (units.length === 0) return drafts;
-  const path = fitSectionPath(fullPath, options.maxTokens);
+  const path = options.sectionPathFit === true ? fitSectionPath(fullPath, options.maxTokens) : fullPath;
   const prefixTokens = countTokens(buildEmbeddingText({ section_path: path, content: '' }));
   const contentBudget = Math.max(1, options.maxTokens - prefixTokens);
   const sentencesOf = options.sentences ?? legacyBlockSplitter;

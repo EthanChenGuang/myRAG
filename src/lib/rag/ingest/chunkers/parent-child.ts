@@ -29,6 +29,8 @@ export interface ChildDraft extends ChunkDraft {
 export interface ParentChildTableOptions {
   /** D-20 (RAG_TABLE_HEADER_REPEAT=always): header-less continuation tables take the previous header before parents are cut. */
   carryTableHeader?: boolean;
+  /** RAG_SECTION_PATH_FIT: parents and children shorten a section path that leaves no room for content; absent or false is today's cut. */
+  sectionPathFit?: boolean;
 }
 
 export interface ParentChildResult {
@@ -48,21 +50,32 @@ function parentCap(profile: ParentChildProfile): number {
 }
 
 /** Whole sections, clauses or tables up to the cap, cut by the chunker kind the processing profile names. */
-function structureParents(markdown: string, chunker: ChunkerConfig, cap: number, sentences: BlockSplitter): { drafts: ChunkDraft[]; warnings: string[] } {
+function structureParents(
+  markdown: string,
+  chunker: ChunkerConfig,
+  cap: number,
+  sentences: BlockSplitter,
+  sectionPathFit: boolean,
+): { drafts: ChunkDraft[]; warnings: string[] } {
   const chunk = CHUNKERS[chunker.kind];
   if (!chunk) throw new ChunkerUnavailableError(chunker.kind);
-  const result = chunk(markdown, { ...chunker, max_tokens: cap, overlap_tokens: 0, min_chunk_tokens: 0 }, sentences);
+  const result = chunk(markdown, { ...chunker, max_tokens: cap, overlap_tokens: 0, min_chunk_tokens: 0 }, sentences, sectionPathFit);
   return { drafts: result.captionOnly === true ? [] : result.chunks, warnings: result.warnings };
 }
 
 /** Windows of at most `cap` tokens that end at sentence boundaries and stay inside one heading section; a window that starts inside a table repeats its header. */
-function fixedParents(markdown: string, cap: number, sentences: BlockSplitter): ChunkDraft[] {
-  return chunkMarkdownSections(markdown, { maxTokens: cap, overlapTokens: 0, minChunkTokens: 0, repeatTableHeader: true, sentences });
+function fixedParents(markdown: string, cap: number, sentences: BlockSplitter, sectionPathFit: boolean): ChunkDraft[] {
+  return chunkMarkdownSections(markdown, { maxTokens: cap, overlapTokens: 0, minChunkTokens: 0, repeatTableHeader: true, sentences, sectionPathFit });
 }
 
 /** Children of one parent: text packed to the child budget, tables by whole rows with the header row repeated. */
 function childrenOf(parent: ParentDraft, options: MarkdownChunkOptions, warnings: Set<string>): ChunkDraft[] {
-  return chunkTableSection(fitSectionPath(parent.section_path, options.maxTokens), parent.content.split('\n'), options, warnings);
+  return chunkTableSection(childPathOf(parent, options), parent.content.split('\n'), options, warnings);
+}
+
+/** The parent's section path for its children: fitted to the child budget under RAG_SECTION_PATH_FIT, else unchanged. */
+function childPathOf(parent: ParentDraft, options: MarkdownChunkOptions): string[] {
+  return options.sectionPathFit === true ? fitSectionPath(parent.section_path, options.maxTokens) : parent.section_path;
 }
 
 /**
@@ -95,7 +108,9 @@ export function chunkParentChild(
     minChunkTokens: Math.min(chunker.min_chunk_tokens, Math.floor(profile.childTokens / 2)),
     repeatTableHeader: true,
     sentences,
+    sectionPathFit: tables.sectionPathFit === true,
   };
+  const sectionPathFit = childOptions.sectionPathFit === true;
 
   if (profile.parentMode === 'none') {
     const chunk = CHUNKERS[chunker.kind];
@@ -106,7 +121,7 @@ export function chunkParentChild(
       overlap_tokens: 0,
       min_chunk_tokens: childOptions.minChunkTokens,
       repeat_table_header: true,
-    }, sentences);
+    }, sentences, sectionPathFit);
     for (const warning of result.warnings) warnings.add(warning);
     const children = result.captionOnly === true ? [] : mark(result.chunks.map((draft): ChildDraft => ({ ...draft, section_path: [...draft.section_path], parent_index: null })));
     return withOutline({ parents: [], children, warnings: [...warnings] });
@@ -115,11 +130,11 @@ export function chunkParentChild(
   const cap = parentCap(profile);
   let drafts: ChunkDraft[];
   if (profile.parentMode === 'structure') {
-    const built = structureParents(markdown, chunker, cap, sentences);
+    const built = structureParents(markdown, chunker, cap, sentences, sectionPathFit);
     drafts = built.drafts;
     for (const warning of built.warnings) warnings.add(warning);
   } else {
-    drafts = fixedParents(markdown, cap, sentences);
+    drafts = fixedParents(markdown, cap, sentences, sectionPathFit);
   }
 
   const parents: ParentDraft[] = [];
@@ -135,7 +150,7 @@ export function chunkParentChild(
 
   const children: ChildDraft[] = [];
   for (const parent of parents) {
-    const childPath = fitSectionPath(parent.section_path, childOptions.maxTokens);
+    const childPath = childPathOf(parent, childOptions);
     for (const draft of childrenOf(parent, childOptions, warnings)) {
       children.push({ ...draft, section_path: [...childPath], parent_index: parent.parent_index });
     }

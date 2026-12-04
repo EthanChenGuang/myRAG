@@ -22,8 +22,11 @@ export interface ChunkSource {
   chunks?: readonly DoclingChunk[] | null;
 }
 
-/** `sentences` picks the sentence splitter of each over-long block (D-15); absent, the legacy shared set. */
-export type Chunker = (_markdown: string, _config: ChunkerConfig, _sentences?: BlockSplitter) => ChunkResult;
+/**
+ * `sentences` picks the sentence splitter of each over-long block (D-15); absent, the legacy shared set. `sectionPathFit` (RAG_SECTION_PATH_FIT)
+ * shortens a section path that leaves no room for content; absent or false is today's path.
+ */
+export type Chunker = (_markdown: string, _config: ChunkerConfig, _sentences?: BlockSplitter, _sectionPathFit?: boolean) => ChunkResult;
 
 /** Raised for a chunker kind that no plan has registered yet. */
 export class ChunkerUnavailableError extends Error {
@@ -36,27 +39,28 @@ export class ChunkerUnavailableError extends Error {
   }
 }
 
-const budget = (config: ChunkerConfig, sentences: BlockSplitter = legacyBlockSplitter) => ({
+const budget = (config: ChunkerConfig, sentences: BlockSplitter = legacyBlockSplitter, sectionPathFit?: boolean) => ({
   maxTokens: config.max_tokens,
   overlapTokens: config.overlap_tokens,
   minChunkTokens: config.min_chunk_tokens,
   repeatTableHeader: config.repeat_table_header,
   sentences,
+  ...(sectionPathFit === true ? { sectionPathFit: true } : {}),
 });
 
 /** Chunkers by profile chunker kind. */
 export const CHUNKERS: Partial<Record<ChunkerKind, Chunker>> = {
-  markdown_sections: (markdown, config, sentences) => ({ chunks: chunkMarkdownSections(markdown, budget(config, sentences)), warnings: [] }),
-  table_aware: (markdown, config, sentences) => chunkTableAware(markdown, budget(config, sentences)),
-  invoice: (markdown, config) => chunkInvoice(markdown, budget(config)),
+  markdown_sections: (markdown, config, sentences, fit) => ({ chunks: chunkMarkdownSections(markdown, budget(config, sentences, fit)), warnings: [] }),
+  table_aware: (markdown, config, sentences, fit) => chunkTableAware(markdown, budget(config, sentences, fit)),
+  invoice: (markdown, config, _sentences, fit) => chunkInvoice(markdown, budget(config, undefined, fit)),
   image_caption: () => chunkImageCaption(),
-  legal_clauses: (markdown, config, sentences) =>
+  legal_clauses: (markdown, config, sentences, fit) =>
     chunkLegalClauses(markdown, {
-      ...budget(config, sentences),
+      ...budget(config, sentences, fit),
       clause_patterns: config.clause_patterns ?? [],
       lead_in_phrases: config.lead_in_phrases ?? [],
     }),
-  rule_sections: (markdown, config, sentences) => chunkRuleSections(markdown, { ...budget(config, sentences), rules: config.section_rules }),
+  rule_sections: (markdown, config, sentences, fit) => chunkRuleSections(markdown, { ...budget(config, sentences, fit), rules: config.section_rules }),
 };
 
 /** Kinds whose chunks may come from Docling's HybridChunker instead of the Markdown chunkers. */
@@ -85,6 +89,8 @@ export interface ChunkDocumentOptions {
   tableHeaderRepeat?: 'profile' | 'always';
   /** RAG_SECTION_OUTLINES: the loaded outlines and the document's tenant key; absent or null is today's chunking. */
   sectionOutline?: SectionOutlineInput | null;
+  /** RAG_SECTION_PATH_FIT: shorten a section path that leaves no room for content; absent or false is today's path. */
+  sectionPathFit?: boolean;
 }
 
 /** The chunker config with the effective header flag (D-19); the profile's own object when nothing changes, so profile mode is today's call. */
@@ -122,9 +128,10 @@ export function chunkDocument(chunker: ChunkerConfig, parse: ChunkSource, option
 function chunkMarkdown(chunk: Chunker, chunker: ChunkerConfig, markdown: string, options: ChunkDocumentOptions): ChunkResult {
   const config = withEffectiveHeader(chunker, options.tableHeaderRepeat);
   const sentences = blockSplitterForIngest(options.languageAwareIngest);
-  if (!effectiveTableHeader(options.tableHeaderRepeat, chunker).carryTableHeader) return chunk(markdown, config, sentences);
+  const fit = options.sectionPathFit === true ? true : undefined;
+  if (!effectiveTableHeader(options.tableHeaderRepeat, chunker).carryTableHeader) return chunk(markdown, config, sentences, fit);
   // D-20: header-less continuation tables take the previous table's header before any chunker cuts them.
   const carry = carryTableHeaders(markdown);
-  const result = chunk(carry.markdown, config, sentences);
+  const result = chunk(carry.markdown, config, sentences, fit);
   return { ...result, chunks: markCarriedChunks(result.chunks, carry) };
 }

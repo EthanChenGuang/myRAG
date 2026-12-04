@@ -315,6 +315,7 @@ async function dualWriteProfiles(
         lexical: await ingestLexical(ctx),
         ...(attributeHeader !== undefined ? { attributeHeader } : {}),
         sectionOutline,
+        ...(ctx.config?.sectionPathFit === true ? { sectionPathFit: true } : {}),
       },
       ctx.work.parseText ?? '',
       profile,

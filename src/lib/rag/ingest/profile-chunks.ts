@@ -39,6 +39,8 @@ export interface ProfileDocument {
   attributeHeader?: { header: string; stamp: string | null } | null;
   /** RAG_SECTION_OUTLINES: the loaded outlines and the document's tenant key; absent or null is today's cut. */
   sectionOutline?: SectionOutlineInput | null;
+  /** RAG_SECTION_PATH_FIT: shorten a section path that leaves no room for content; absent or false is today's cut. */
+  sectionPathFit?: boolean;
 }
 
 export interface BuiltProfileChunks {
@@ -75,7 +77,10 @@ export function buildProfileChunks(document: ProfileDocument, parseMarkdown: str
     { childTokens: profile.childTokens, parentMode: profile.parentMode, parentTokens: profile.parentTokens },
     withEffectiveHeader(document.chunker, document.tableHeaderRepeat),
     blockSplitterForIngest(document.languageAwareIngest),
-    { carryTableHeader: effectiveTableHeader(document.tableHeaderRepeat, document.chunker).carryTableHeader },
+    {
+      carryTableHeader: effectiveTableHeader(document.tableHeaderRepeat, document.chunker).carryTableHeader,
+      ...(document.sectionPathFit === true ? { sectionPathFit: true } : {}),
+    },
     document.sectionOutline ?? null,
   );
   const outlineStamp = cut.sectionOutline ? { section_outline: sectionOutlineStamp(cut.sectionOutline) } : null;

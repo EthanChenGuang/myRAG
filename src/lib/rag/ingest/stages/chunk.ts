@@ -93,6 +93,7 @@ async function run(ctx: StageContext): Promise<StageOutcome> {
   const options: ChunkDocumentOptions = { languageAwareIngest: ctx.config?.languageAwareIngest, tableHeaderRepeat: ctx.config?.tableHeaderRepeat };
   const sectionOutline = sectionOutlineInputFor(ctx.config?.sectionOutlinesPath, identity.tenantKey);
   if (sectionOutline !== null) options.sectionOutline = sectionOutline;
+  if (ctx.config?.sectionPathFit === true) options.sectionPathFit = true;
   let result;
   try {
     result = chunkDocument(chunker, {

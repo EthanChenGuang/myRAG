@@ -488,6 +488,7 @@ async function prepare(
         tableHeaderRepeat: config.tableHeaderRepeat,
         ...(attributeHeader !== undefined ? { attributeHeader } : {}),
         sectionOutline: sectionOutlineInputFor(config.sectionOutlinesPath, doc.tenantKey),
+        ...(config.sectionPathFit ? { sectionPathFit: true } : {}),
       },
       cleaned.markdown,
       profile,

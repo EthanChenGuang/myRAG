@@ -848,6 +848,11 @@
       "mechanism": "rechunk"
     },
     {
+      "name": "RAG_SECTION_PATH_FIT",
+      "side": "ingestion",
+      "mechanism": "rechunk"
+    },
+    {
       "name": "RAG_SECTION_RULES",
       "side": "ingestion",
       "mechanism": "rechunk"
