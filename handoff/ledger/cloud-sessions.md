@@ -1668,3 +1668,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 15:33Z chunking lookup (1J2Bp) done: medical 1,609 docs / 45,033 legacy chunks, 6 med-* experiment profiles (3 ready, 3 building, ~385k variant rows, not active); legal 218 docs / 9,098 legacy chunks. All 3 sites v2 + unified.
 - 15:33Z OWNER: 「把医疗站切块比较排成下一步」 -> spawned planner session_01Jf64a38N4Uzr82xMbnw2sr (fable, /gsd-plan-phase, branch plan/medical-chunking).
 - 15:36Z DEPLOYED train 68+69 (036062be) to all three: myrag dpl_ESY1iRj6, rag-med dpl_8KbqSkVS, rag-leg dpl_B4QZK257, all READY. /auth 200 x3; identifier-patterns/test 401 (was 405) x3 -> vercelignore fix live. Resumed 10-10 (3gwt9); told 2v58y to proceed with RAG_CITATIONS prod + redeploy from dpl_8KbqSkVS.
+- 15:40Z OWNER: medical sequence into plan: 1 lexical (current compare) -> 2 reranker + refusal recalibration (VOYAGE_API_KEY or Cohere) -> 3 parent-child -> 4 combined validation + ship check. Scope added to planner 38N4.
