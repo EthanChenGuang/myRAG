@@ -733,3 +733,136 @@ def test_reranker_skipped_fails_the_gate(env, monkeypatch):
     assert code == 1
     assert result.result == "failed"
     assert status_for(result)[0] == "failure"
+
+
+# Phase 5.3 D-74, D-79: the gate-input fingerprint of a full run; the poster refuses a carried result.
+
+_RULE_NAMES = sorted(
+    entry["name"]
+    for entry in json.loads(
+        (
+            Path(release_gate.REPO_ROOT) / "eval/config/release-carry-forward.json"
+        ).read_text(encoding="utf-8")
+    )["fingerprint_files"]
+)
+
+
+def test_fingerprint_recorded_on_a_passing_run(env):
+    code, result = _run(env)
+    assert code == 0 and result is not None
+    assert result.gate_input_fingerprint is not None
+    assert sorted(result.gate_input_fingerprint.files) == _RULE_NAMES
+    assert result.gate_input_fingerprint.recorded.get("effective_config") == EFFECTIVE
+    ReleaseGateResult.model_validate(result.model_dump(mode="json"))
+
+
+def test_fingerprint_recorded_on_failed_and_skipped_runs(env):
+    env["state"]["outcome"] = _outcome(absolute=("failed", "false_answer_rate"))
+    code, result = _run(env)
+    assert code == 1 and result is not None and result.result == "failed"
+    assert result.gate_input_fingerprint is not None
+    env["state"]["outcome"] = _outcome(floors=("skipped", "judge_keys_missing"))
+    code, result = _run(env)
+    assert code == 1 and result is not None and result.result == "skipped"
+    assert result.gate_input_fingerprint is not None
+
+
+def test_fingerprint_error_changes_nothing_else(env, monkeypatch, capsys):
+    code_ok, baseline = _run(env)
+    capsys.readouterr()
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("secret detail /path")
+
+    monkeypatch.setattr(release_gate.release_fingerprint, "build_fingerprint", boom)
+    code, result = _run(env)
+    out = capsys.readouterr().out
+    assert code == code_ok
+    assert result is not None and baseline is not None
+    assert result.gate_input_fingerprint is None
+    assert result.parts == baseline.parts and result.result == baseline.result
+    lines = [
+        line
+        for line in out.splitlines()
+        if line.startswith("[Release Gate] fingerprint not recorded:")
+    ]
+    assert lines == ["[Release Gate] fingerprint not recorded: RuntimeError"]
+    assert "secret detail" not in out
+
+
+def test_fingerprint_none_is_left_out(env, monkeypatch):
+    monkeypatch.setattr(
+        release_gate.release_fingerprint, "build_fingerprint", lambda *a, **k: None
+    )
+    code, result = _run(env)
+    assert code == 0 and result is not None
+    assert result.gate_input_fingerprint is None
+    ReleaseGateResult.model_validate(result.model_dump(mode="json"))
+
+
+def test_build_result_without_the_fingerprint_keyword_is_unchanged():
+    config = release_gate.ReleaseGateConfig.model_validate_json(
+        release_gate.RELEASE_GATE_CONFIG.read_bytes()
+    )
+    parts = {
+        "nightly_absolute": ReleaseGatePart(part="nightly_absolute", result="passed")
+    }
+    kwargs = {
+        "sha": SHA,
+        "config": config,
+        "parts": parts,
+        "source": "ci",
+        "gate_hashes": {},
+        "changed": [],
+        "report_hashes": {},
+        "created_at": "2026-11-27T00:00:00Z",
+    }
+    without = release_gate.build_result(**kwargs)
+    with_none = release_gate.build_result(**kwargs, gate_input_fingerprint=None)
+    assert without == with_none
+    assert without.gate_input_fingerprint is None
+
+
+def test_post_refuses_a_carried_result(env, capsys):
+    anchor_parts = [
+        {"part": "nightly_absolute", "result": "passed"},
+        {"part": "judge_floors", "result": "passed"},
+        {
+            "part": "ship_check",
+            "result": "not_applicable",
+            "reason": "population_legacy",
+        },
+        {"part": "pr_smoke", "result": "passed"},
+    ]
+    carried = _result(
+        parts=[
+            {
+                "part": "nightly_absolute",
+                "result": "passed",
+                "reason": "carried_forward",
+            },
+            {"part": "judge_floors", "result": "passed", "reason": "carried_forward"},
+            {
+                "part": "ship_check",
+                "result": "not_applicable",
+                "reason": "carried_forward",
+            },
+            {"part": "pr_smoke", "result": "passed"},
+        ],
+        carried_from={
+            "anchor_sha": OTHER_SHA,
+            "anchor_run_id": 7,
+            "anchor_created_at": "2026-11-26T00:00:00Z",
+            "anchor_result_sha256": EFFECTIVE,
+            "rule_sha256": EFFECTIVE,
+            "max_age_days": 7,
+            "differing_paths": 1,
+            "anchor_parts": anchor_parts,
+        },
+    )
+    assert _post(env, carried) == release_gate.EXIT_INPUT
+    assert (
+        "error: a carried result is posted only by the status-final job"
+        in capsys.readouterr().err
+    )
+    assert env["github"].requests == []
