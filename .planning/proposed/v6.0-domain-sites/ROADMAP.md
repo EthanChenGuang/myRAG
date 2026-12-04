@@ -109,7 +109,7 @@ Plans:
 ### Phase 9: Structure, Time & Reference Capabilities (PROPOSED)
 **Goal**: A tenant can ingest documents made of nested numbered units that exist in several dated versions and cite one another, so that an answer cites the exact unit, a question about a past date gets the version valid on that date, and a reference written in a question finds the unit it names; all rules are tenant data, and nothing domain-specific is in the repository
 **Depends on**: v5.0 on trunk: Phase 3.3 (section rule sets, document attributes, pattern worker), Phase 4.2 (version scope, identifier index), Phase 4.1.1 (terminology aliases), Phase 3.2 (effective dates), Phase 6 (date normalisation); the Phase 10 baseline failure report (plan 10-07) for priorities
-**Requirements**: CAP-01, CAP-02, CAP-03, CAP-04, CAP-05, CAP-06, CAP-07, CAP-08, CAP-09, CAP-10 (CAP-11 and CAP-12 optional, each on an owner decision)
+**Requirements**: CAP-01, CAP-02, CAP-03, CAP-04, CAP-05, CAP-06, CAP-07, CAP-08, CAP-09, CAP-10 (CAP-11 and CAP-12 optional, each on an owner decision); CAP-13 (request 22 of Phase 8.1, plan 09-01, planned ahead of the phase)
 **Success Criteria** (what must be TRUE):
   1. With every new switch off, ingestion output and the eval results of both fixture modes equal the pre-phase baselines exactly (paired differences zero), no new column holds a value, and each switch is mirrored in every config location (`check-config` passes).
   2. With unit locators on and a tenant rule set with inline entries, a synthetic document is cut so that each chunk records the units it holds, inserted numbers sort correctly, a later piece of a split section carries the lead-in, and a citation names the unit path.
@@ -119,6 +119,10 @@ Plans:
   6. The synthetic fixture items for unit citation, point-in-time and reference lookup pass the pre-registered gates with the switches on, and no other slice drops beyond the noise band.
 **Live verification**: Apply the phase's migrations on the legal project and check grants; import the legal tenant's rule, pattern and alias files (kept outside the repository) and run the capability arms of Phase 10 on the real golden set.
 **Plans**: not planned yet. Estimated 20 to 28 plans; migration block to be claimed at planning time (the next free block above 1019 on trunk then).
+
+Plans:
+- [ ] 09-01-PLAN.md: Chunking profile retire and purge command (CAP-13; Phase 9 request 22). Planned ahead of the phase on 2026-12-04 by the relayed owner decision C-S7. It depends on no other CAP requirement and none depends on it. Migration number 1027 is reserved for it. The live apply is an owner checkpoint. The other plans of the phase are not planned yet.
+
 **UI hint**: yes (switch controls only)
 
 ### Phase 10: Legal Domain Site (PROPOSED)

@@ -33,6 +33,7 @@ Source: `.planning/research/legal/GAP-ANALYSIS.md`, section 4.
 - [ ] **CAP-10** (PROPOSED): Proof: with every CAP switch off, both fixture modes equal the committed baselines (paired differences zero) and no new column holds a value; a neutral synthetic fixture with nested numbered units, three versions of one document and cross-references has golden items for unit citation, point-in-time and reference lookup, and passes pre-registered gates with the switches on while no other slice drops beyond the noise band; two-tenant tests show no key, pattern or alias crossing tenants.
 - [ ] **CAP-11** (PROPOSED, optional, deferred by default): Structured markup input: an in-process parser for XML and HTML driven by a tenant element map (heading levels, body, skipped), with external entities and DTD loading disabled and size and depth caps, producing the Markdown the chunkers read.
 - [ ] **CAP-12** (PROPOSED, optional, owner decision): History vectors: lineages marked "history kept" keep dense vectors for superseded versions, so point-in-time retrieval is not lexical-only; storage cost reported before it is turned on.
+- [ ] **CAP-13** (PROPOSED; source: Phase 9 request 22 of `phases/08.1-medical-site-tuning/08.1-PHASE9-REQUESTS.md`, not the gap analysis; planned ahead of the phase as plan 09-01 by the relayed owner decision C-S7): Chunking profile retire and purge. An operator command on `npm run rag:chunking` retires a chunking profile (the registry status `retired`, which nothing wrote before) and purges, per tenant and in bounded batches, the rows that serve nobody: the chunks, parents and derived-store rows of a retired profile, and the chunk-level rows of dead versions by named class (by default only versions that failed). Every destructive path prints a report with counts first and changes nothing without `--apply`. The active profile, `legacy`, and a profile that a running rollout, an open rebuild run or an operator hold names are refused. Every new function is service-role only and checks the tenant key. It adds no switch and no variable: it acts only when an operator runs it. Applying the migration to a live database and running `--apply` on one are owner steps behind a checkpoint with a backup note. It is domain-neutral and depends on no other CAP requirement.
 
 ## Domain site (SITE) — PROPOSED, Phase 10 (Legal); reused by Phase 11 (Finance)
 
@@ -101,6 +102,7 @@ How the ids map:
 | CAP-10 | Phase 9 | Proposed |
 | CAP-11 | Phase 9 (optional, deferred by default) | Proposed |
 | CAP-12 | Phase 9 (optional, owner decision) | Proposed |
+| CAP-13 | Phase 9 (plan 09-01, planned ahead of the phase by the relayed owner decision C-S7) | Proposed |
 | SITE-01 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
 | SITE-02 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
 | SITE-03 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
@@ -140,8 +142,8 @@ Coverage (PROPOSED), checked against the ids defined above:
 | Block | Ids | Mapped |
 |-------|-----|--------|
 | ENV | 8 (ENV-01 to ENV-08) | 8 to Phase 8 |
-| CAP | 12 (CAP-01 to CAP-12) | 12 to Phase 9, CAP-11 and CAP-12 optional |
+| CAP | 13 (CAP-01 to CAP-13) | 13 to Phase 9, CAP-11 and CAP-12 optional; CAP-13 is plan 09-01, planned ahead of the phase |
 | SITE | 12 (SITE-01 to SITE-12) | Legal 12 to Phase 10; Finance 12 to Phase 11; Medical 11 to Phase 8.1, SITE-10 not instantiated |
 | DOM | 14 (DOM-01 to DOM-14) | Medical 14 to Phase 8.1; Legal 14 to Phase 10; Finance 14 to Phase 11 |
 
-46 ids, each with a phase. No instance is in two phases.
+47 ids, each with a phase. No instance is in two phases.
