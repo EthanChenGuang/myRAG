@@ -210,7 +210,7 @@ for (const mode of MODES) {
       await relabel(documentId, chunkId, [`g:${groupA}`]);
       const refused = await labelWith(OUTSIDER, itemId, documentId, chunkId);
       assert.equal(refused.ok, false);
-      assert.deepEqual(refused, { ok: false, reason: 'invalid_evidence', span: 0, detail: 'chunk_not_servable' });
+      assert.deepEqual(refused, { ok: false, reason: 'not_found' }, 'the relabel narrowed the item itself (0993), so the outside expert no longer reaches it');
       assert.equal((await rows(db, 'SELECT label FROM rag_review_items WHERE id = $1', [itemId]))[0]?.label, null, 'nothing was written');
       const accepted = await labelWith(MEMBER, itemId, documentId, chunkId);
       assert.equal(accepted.ok, true, 'the group member can still cite it');
