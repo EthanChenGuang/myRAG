@@ -1,0 +1,11 @@
+{
+  "env": {
+    "RAG_ATTRIBUTE_FILTER": "soft",
+    "RAG_CONTEXT_TAGGING": "true",
+    "RAG_DOC_ATTRIBUTES": "true",
+    "RAG_INGEST_PIPELINE": "unified",
+    "RAG_INJECTION_CHECK": "drop"
+  },
+  "name": "c-attr-filter",
+  "overrides": {}
+}

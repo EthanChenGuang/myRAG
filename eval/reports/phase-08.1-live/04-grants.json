@@ -1,0 +1,359 @@
+[
+  {
+    "object": "hybrid_search_chunks(p_tenant_key text, p_profile_id text, p_query_embedding vector, p_lexical_tokens text[], p_dense_limit integer, p_lexical_limit integer, p_date_from date, p_date_to date, p_sources text[], p_document_ids uuid[], p_doc_types text[], p_languages text[], p_iterative_scan text, p_exact_scan_cutoff integer, p_lexical_languages text[], p_supplier text, p_amount_min numeric, p_amount_max numeric, p_currency text, p_chunking_override jsonb, p_include_undated boolean, p_scopes text[], p_scopes_include_untagged boolean, p_effective_on date, p_version_scope jsonb, p_identifiers_norm text[], p_access_keys text[], p_access_all boolean)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "hybrid_search_chunks(p_tenant_key text, p_profile_id text, p_query_embedding vector, p_lexical_tokens text[], p_dense_limit integer, p_lexical_limit integer, p_date_from date, p_date_to date, p_sources text[], p_document_ids uuid[], p_doc_types text[], p_languages text[], p_iterative_scan text, p_exact_scan_cutoff integer, p_lexical_languages text[], p_supplier text, p_amount_min numeric, p_amount_max numeric, p_currency text, p_chunking_override jsonb, p_include_undated boolean, p_scopes text[], p_scopes_include_untagged boolean, p_effective_on date, p_version_scope jsonb, p_identifiers_norm text[], p_access_keys text[], p_access_all boolean)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "hybrid_search_chunks(p_tenant_key text, p_profile_id text, p_query_embedding vector, p_lexical_tokens text[], p_dense_limit integer, p_lexical_limit integer, p_date_from date, p_date_to date, p_sources text[], p_document_ids uuid[], p_doc_types text[], p_languages text[], p_iterative_scan text, p_exact_scan_cutoff integer, p_lexical_languages text[], p_supplier text, p_amount_min numeric, p_amount_max numeric, p_currency text, p_chunking_override jsonb, p_include_undated boolean, p_scopes text[], p_scopes_include_untagged boolean, p_effective_on date, p_version_scope jsonb, p_identifiers_norm text[], p_access_keys text[], p_access_all boolean)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_bm25_search_chunks(p_tenant_key text, p_profile_id text, p_query_embedding vector, p_lexical_tokens text[], p_lexical_limit integer, p_date_from date, p_date_to date, p_sources text[], p_document_ids uuid[], p_doc_types text[], p_languages text[], p_lexical_languages text[], p_supplier text, p_amount_min numeric, p_amount_max numeric, p_currency text, p_chunking_override jsonb, p_include_undated boolean, p_scopes text[], p_scopes_include_untagged boolean, p_effective_on date, p_version_scope jsonb, p_identifiers_norm text[], p_k1 double precision, p_b double precision, p_candidate_limit integer, p_access_keys text[], p_access_all boolean, p_df_mode text)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_bm25_search_chunks(p_tenant_key text, p_profile_id text, p_query_embedding vector, p_lexical_tokens text[], p_lexical_limit integer, p_date_from date, p_date_to date, p_sources text[], p_document_ids uuid[], p_doc_types text[], p_languages text[], p_lexical_languages text[], p_supplier text, p_amount_min numeric, p_amount_max numeric, p_currency text, p_chunking_override jsonb, p_include_undated boolean, p_scopes text[], p_scopes_include_untagged boolean, p_effective_on date, p_version_scope jsonb, p_identifiers_norm text[], p_k1 double precision, p_b double precision, p_candidate_limit integer, p_access_keys text[], p_access_all boolean, p_df_mode text)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_bm25_search_chunks(p_tenant_key text, p_profile_id text, p_query_embedding vector, p_lexical_tokens text[], p_lexical_limit integer, p_date_from date, p_date_to date, p_sources text[], p_document_ids uuid[], p_doc_types text[], p_languages text[], p_lexical_languages text[], p_supplier text, p_amount_min numeric, p_amount_max numeric, p_currency text, p_chunking_override jsonb, p_include_undated boolean, p_scopes text[], p_scopes_include_untagged boolean, p_effective_on date, p_version_scope jsonb, p_identifiers_norm text[], p_k1 double precision, p_b double precision, p_candidate_limit integer, p_access_keys text[], p_access_all boolean, p_df_mode text)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_apply_import(p_actor uuid, p_layer_key text, p_rows jsonb, p_mode text, p_expected_version bigint)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_apply_import(p_actor uuid, p_layer_key text, p_rows jsonb, p_mode text, p_expected_version bigint)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_apply_import(p_actor uuid, p_layer_key text, p_rows jsonb, p_mode text, p_expected_version bigint)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_audit_immutable()",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_audit_immutable()",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_audit_immutable()",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_corpus_df(p_tenant_key text, p_tokens text[])",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_corpus_df(p_tenant_key text, p_tokens text[])",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_corpus_df(p_tenant_key text, p_tokens text[])",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_decide_candidate(p_actor uuid, p_candidate_id uuid, p_action text, p_entry_id uuid)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_decide_candidate(p_actor uuid, p_candidate_id uuid, p_action text, p_entry_id uuid)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_decide_candidate(p_actor uuid, p_candidate_id uuid, p_action text, p_entry_id uuid)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_delete_entry(p_actor uuid, p_layer_key text, p_entry_id uuid, p_expected_version bigint)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_delete_entry(p_actor uuid, p_layer_key text, p_entry_id uuid, p_expected_version bigint)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_delete_entry(p_actor uuid, p_layer_key text, p_entry_id uuid, p_expected_version bigint)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_effective(p_tenant_key text)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_effective(p_tenant_key text)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_effective(p_tenant_key text)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_list_audit(p_actor uuid, p_layer_key text, p_limit integer, p_offset integer)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_list_audit(p_actor uuid, p_layer_key text, p_limit integer, p_offset integer)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_list_audit(p_actor uuid, p_layer_key text, p_limit integer, p_offset integer)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_list_candidates(p_actor uuid, p_layer_key text, p_limit integer, p_offset integer)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_list_candidates(p_actor uuid, p_layer_key text, p_limit integer, p_offset integer)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_list_candidates(p_actor uuid, p_layer_key text, p_limit integer, p_offset integer)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_list_entries(p_actor uuid, p_layer_key text, p_limit integer, p_offset integer, p_search text, p_kind text, p_source_language text, p_target_language text)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_list_entries(p_actor uuid, p_layer_key text, p_limit integer, p_offset integer, p_search text, p_kind text, p_source_language text, p_target_language text)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_list_entries(p_actor uuid, p_layer_key text, p_limit integer, p_offset integer, p_search text, p_kind text, p_source_language text, p_target_language text)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_purge_misses(p_older_than_days integer)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_purge_misses(p_older_than_days integer)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_purge_misses(p_older_than_days integer)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_read_misses(p_tenant_key text, p_window_days integer)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_read_misses(p_tenant_key text, p_window_days integer)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_read_misses(p_tenant_key text, p_window_days integer)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_record_miss(p_tenant_key text, p_row jsonb)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_record_miss(p_tenant_key text, p_row jsonb)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_record_miss(p_tenant_key text, p_row jsonb)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_set_suppression(p_actor uuid, p_layer_key text, p_shared_entry_id uuid, p_suppressed boolean, p_expected_version bigint)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_set_suppression(p_actor uuid, p_layer_key text, p_shared_entry_id uuid, p_suppressed boolean, p_expected_version bigint)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_set_suppression(p_actor uuid, p_layer_key text, p_shared_entry_id uuid, p_suppressed boolean, p_expected_version bigint)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_upsert_candidates(p_tenant_key text, p_rows jsonb)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_upsert_candidates(p_tenant_key text, p_rows jsonb)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_upsert_candidates(p_tenant_key text, p_rows jsonb)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_upsert_entry(p_actor uuid, p_layer_key text, p_entry jsonb, p_expected_version bigint)",
+    "kind": "function",
+    "role": "anon",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_upsert_entry(p_actor uuid, p_layer_key text, p_entry jsonb, p_expected_version bigint)",
+    "kind": "function",
+    "role": "authenticated",
+    "privilege": "refused",
+    "search_path_empty": true
+  },
+  {
+    "object": "rag_term_upsert_entry(p_actor uuid, p_layer_key text, p_entry jsonb, p_expected_version bigint)",
+    "kind": "function",
+    "role": "service_role",
+    "privilege": "granted",
+    "search_path_empty": true
+  }
+]
