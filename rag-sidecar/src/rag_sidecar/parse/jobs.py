@@ -42,7 +42,7 @@ class QueueFull(Exception):
 class JobSlot:
     job_id: str
     directory: Path
-    owner: bytes = LOCAL_OWNER
+    owner: bytes
 
     @property
     def input_path(self) -> Path:
@@ -54,7 +54,7 @@ class _Job:
     job_id: str
     directory: Path
     future: Future
-    owner: bytes = LOCAL_OWNER
+    owner: bytes
     finished_at: float | None = None
     outcome: str | None = None
     outcome_known: bool = False
@@ -124,7 +124,7 @@ class JobRunner:
                 self._root = Path(tempfile.mkdtemp(prefix="rag-sidecar-parse-"))
             return self._root
 
-    def reserve(self, *, owner: bytes = LOCAL_OWNER) -> JobSlot:
+    def reserve(self, *, owner: bytes) -> JobSlot:
         with self._lock:
             self._sweep_locked()
             if self._active_locked() >= self._settings.parse_workers + self._settings.parse_queue:
@@ -152,7 +152,7 @@ class JobRunner:
             self._reserved.pop(slot.job_id, None)
         shutil.rmtree(slot.directory, ignore_errors=True)
 
-    def submit(self, request: ParseJobRequest, source: bytes | Path, *, owner: bytes = LOCAL_OWNER) -> str:
+    def submit(self, request: ParseJobRequest, source: bytes | Path, *, owner: bytes) -> str:
         slot = self.reserve(owner=owner)
         try:
             if isinstance(source, bytes):
@@ -164,7 +164,7 @@ class JobRunner:
             self.release(slot)
             raise
 
-    def state(self, job_id: str, *, owner: bytes = LOCAL_OWNER) -> ParseJobState | None:
+    def state(self, job_id: str, *, owner: bytes) -> ParseJobState | None:
         if _as_uuid(job_id) is None:
             return None
         with self._lock:
@@ -189,7 +189,7 @@ class JobRunner:
             return ParseJobState(job_id=job_id, status="failed", error_class="result_unreadable")
         return ParseJobState(job_id=job_id, status="succeeded", result=result)
 
-    def delete(self, job_id: str, *, owner: bytes = LOCAL_OWNER) -> bool:
+    def delete(self, job_id: str, *, owner: bytes) -> bool:
         if _as_uuid(job_id) is None:
             return False
         with self._lock:
@@ -203,7 +203,7 @@ class JobRunner:
         shutil.rmtree(job.directory, ignore_errors=True)
         return True
 
-    def artifact(self, job_id: str, name: str, *, owner: bytes = LOCAL_OWNER) -> Path | None:
+    def artifact(self, job_id: str, name: str, *, owner: bytes) -> Path | None:
         if _as_uuid(job_id) is None or not ARTIFACT_NAME.fullmatch(name) or name.startswith("."):
             return None
         with self._lock:
