@@ -1,3 +1,4 @@
+import hmac
 import multiprocessing
 import os
 import re
@@ -26,6 +27,7 @@ RUNNING_MARKER = "running"
 ARTIFACT_DIR = "artifacts"
 ARTIFACT_NAME = re.compile(r"[a-z0-9_.-]{1,64}")
 _EXPIRED_MEMORY = 4096
+LOCAL_OWNER = b"local"
 
 _worker_converter: Converter | None = None
 
@@ -40,6 +42,7 @@ class QueueFull(Exception):
 class JobSlot:
     job_id: str
     directory: Path
+    owner: bytes = LOCAL_OWNER
 
     @property
     def input_path(self) -> Path:
@@ -51,6 +54,7 @@ class _Job:
     job_id: str
     directory: Path
     future: Future
+    owner: bytes = LOCAL_OWNER
     finished_at: float | None = None
     outcome: str | None = None
     outcome_known: bool = False
@@ -111,7 +115,7 @@ class JobRunner:
         self._reserved: dict[str, Path] = {}
         self._jobs: dict[str, _Job] = {}
         self._orphans: set[Future] = set()
-        self._expired: OrderedDict[str, None] = OrderedDict()
+        self._expired: OrderedDict[str, bytes] = OrderedDict()
 
     @property
     def root(self) -> Path:
@@ -120,7 +124,7 @@ class JobRunner:
                 self._root = Path(tempfile.mkdtemp(prefix="rag-sidecar-parse-"))
             return self._root
 
-    def reserve(self) -> JobSlot:
+    def reserve(self, *, owner: bytes = LOCAL_OWNER) -> JobSlot:
         with self._lock:
             self._sweep_locked()
             if self._active_locked() >= self._settings.parse_workers + self._settings.parse_queue:
@@ -129,7 +133,7 @@ class JobRunner:
             directory = self.root / job_id
             directory.mkdir(mode=0o700)
             self._reserved[job_id] = directory
-            return JobSlot(job_id=job_id, directory=directory)
+            return JobSlot(job_id=job_id, directory=directory, owner=owner)
 
     def start(self, slot: JobSlot, request: ParseJobRequest) -> str:
         caps = [cap for cap in (self._settings.page_cap, request.page_cap) if cap is not None]
@@ -137,7 +141,9 @@ class JobRunner:
         with self._lock:
             future = self._submit_locked(args)
             self._reserved.pop(slot.job_id, None)
-            self._jobs[slot.job_id] = _Job(job_id=slot.job_id, directory=slot.directory, future=future)
+            self._jobs[slot.job_id] = _Job(
+                job_id=slot.job_id, directory=slot.directory, future=future, owner=slot.owner
+            )
             future.add_done_callback(lambda _done, job_id=slot.job_id: self._on_done(job_id))
         return slot.job_id
 
@@ -146,8 +152,8 @@ class JobRunner:
             self._reserved.pop(slot.job_id, None)
         shutil.rmtree(slot.directory, ignore_errors=True)
 
-    def submit(self, request: ParseJobRequest, source: bytes | Path) -> str:
-        slot = self.reserve()
+    def submit(self, request: ParseJobRequest, source: bytes | Path, *, owner: bytes = LOCAL_OWNER) -> str:
+        slot = self.reserve(owner=owner)
         try:
             if isinstance(source, bytes):
                 slot.input_path.write_bytes(source)
@@ -158,14 +164,19 @@ class JobRunner:
             self.release(slot)
             raise
 
-    def state(self, job_id: str) -> ParseJobState | None:
+    def state(self, job_id: str, *, owner: bytes = LOCAL_OWNER) -> ParseJobState | None:
         if _as_uuid(job_id) is None:
             return None
         with self._lock:
             self._sweep_locked()
             job = self._jobs.get(job_id)
             if job is None:
-                return ParseJobState(job_id=job_id, status="expired") if job_id in self._expired else None
+                expired_owner = self._expired.get(job_id)
+                if expired_owner is not None and hmac.compare_digest(expired_owner, owner):
+                    return ParseJobState(job_id=job_id, status="expired")
+                return None
+            if not hmac.compare_digest(job.owner, owner):
+                return None
             if not job.future.done():
                 running = (job.directory / RUNNING_MARKER).exists()
                 return ParseJobState(job_id=job_id, status="running" if running else "queued")
@@ -178,26 +189,29 @@ class JobRunner:
             return ParseJobState(job_id=job_id, status="failed", error_class="result_unreadable")
         return ParseJobState(job_id=job_id, status="succeeded", result=result)
 
-    def delete(self, job_id: str) -> bool:
+    def delete(self, job_id: str, *, owner: bytes = LOCAL_OWNER) -> bool:
         if _as_uuid(job_id) is None:
             return False
         with self._lock:
-            job = self._jobs.pop(job_id, None)
-            if job is None:
+            job = self._jobs.get(job_id)
+            if job is None or not hmac.compare_digest(job.owner, owner):
                 return False
+            self._jobs.pop(job_id, None)
             if not job.future.cancel() and not job.future.done():
                 self._orphans.add(job.future)
                 job.future.add_done_callback(self._orphans.discard)
         shutil.rmtree(job.directory, ignore_errors=True)
         return True
 
-    def artifact(self, job_id: str, name: str) -> Path | None:
+    def artifact(self, job_id: str, name: str, *, owner: bytes = LOCAL_OWNER) -> Path | None:
         if _as_uuid(job_id) is None or not ARTIFACT_NAME.fullmatch(name) or name.startswith("."):
             return None
         with self._lock:
             self._sweep_locked()
             job = self._jobs.get(job_id)
-            if job is None or not job.future.done() or self._outcome_locked(job) is not None:
+            if job is None or not hmac.compare_digest(job.owner, owner):
+                return None
+            if not job.future.done() or self._outcome_locked(job) is not None:
                 return None
             directory = job.directory
         result = self._read_result(directory)
@@ -279,7 +293,7 @@ class JobRunner:
             if job.finished_at is not None and now - job.finished_at > ttl:
                 self._jobs.pop(job.job_id, None)
                 shutil.rmtree(job.directory, ignore_errors=True)
-                self._expired[job.job_id] = None
+                self._expired[job.job_id] = job.owner
         while len(self._expired) > _EXPIRED_MEMORY:
             self._expired.popitem(last=False)
 
