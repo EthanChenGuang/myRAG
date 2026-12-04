@@ -199,6 +199,7 @@ export const es = {
   // Input and actions
   messagePlaceholder: "Pregunta lo que quieras",
   sendPrompt: "Enviar prompt",
+  searchingStatus: "Buscando en la base de conocimiento…",
   stopGenerating: "Detener generación",
   useVoice: "Dictar",
   stopRecording: "Detener grabación",

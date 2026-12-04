@@ -200,6 +200,7 @@ export const pt = {
   // Input and actions
   messagePlaceholder: "Pergunte qualquer coisa",
   sendPrompt: "Enviar prompt",
+  searchingStatus: "Pesquisando na base de conhecimento…",
   stopGenerating: "Parar geração",
   useVoice: "Ditar",
   stopRecording: "Parar gravação",

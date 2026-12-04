@@ -199,6 +199,7 @@ export const fr = {
   // Input and actions
   messagePlaceholder: "Demandez n'importe quoi",
   sendPrompt: "Envoyer la demande",
+  searchingStatus: "Recherche dans la base de connaissances…",
   stopGenerating: "Arrêter la génération",
   useVoice: "Dicter",
   stopRecording: "Arrêter l'enregistrement",

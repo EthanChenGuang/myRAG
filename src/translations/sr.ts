@@ -198,6 +198,7 @@ export const sr = {
   // Input and actions
   messagePlaceholder: "Питај било шта",
   sendPrompt: "Пошаљи упит",
+  searchingStatus: "Претрага базе знања…",
   stopGenerating: "Заустави генерисање",
   useVoice: "Диктирај",
   stopRecording: "Заустави снимање",

@@ -203,6 +203,7 @@ export const hi = {
   // Input and actions
   messagePlaceholder: "कुछ भी पूछें",
   sendPrompt: "प्रॉम्प्ट भेजें",
+  searchingStatus: "नॉलेज बेस में खोज रहे हैं…",
   stopGenerating: "जेनरेट करना बंद करें",
   useVoice: "श्रुतलेख",
   stopRecording: "रिकॉर्डिंग बंद करें",

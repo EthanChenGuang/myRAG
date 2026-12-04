@@ -97,6 +97,7 @@ import { separateFollowupLines, splitFollowups } from '@/lib/chat/followups'
 import { answerQualityStrings } from '@/translations/answer-quality'
 import { RelatedQuestions } from './related-questions'
 import { ThinkingIndicator } from './thinking-indicator'
+import { isAwaitingAnswerText } from '@/lib/chat/awaiting-answer-text'
 import { SourceFileLink } from './source-file-link'
 import { SOURCE_LINKS_ENABLED } from '@/lib/source-links/flag'
 import { linkSourceLines, sourceFileIdFromHref, type SourceLineTarget } from '@/lib/source-links/source-line'
@@ -3112,6 +3113,7 @@ ChatMessage = function ({
 
   // IMPORTANT: Check if this is a streaming message by its ID
   const isStreamingMessage = message.id === 'streaming';
+  const awaitingAnswerText = isAI && isLastMessage && (isStreaming || isStreamingMessage) && isAwaitingAnswerText(message.content);
 
   // Function to clean unwanted tool call metadata and SDK streaming artifacts
   const cleanToolCallMetadata = (text: string): string => {
@@ -4766,6 +4768,11 @@ ChatMessage = function ({
                           />
                         </div>
                       ))}
+                    {awaitingAnswerText && (
+                      <div className="flex items-center gap-2 pt-3 ml-0.5">
+                        <ThinkingIndicator />
+                      </div>
+                    )}
 
 
                     {processMessageContent.renderableParts.map((part: ContentPart, index: number) => {

@@ -206,6 +206,7 @@ export const de = {
   // Input and actions
   messagePlaceholder: "Fragen Sie alles",
   sendPrompt: "Eingabe senden",
+  searchingStatus: "Wissensdatenbank wird durchsucht…",
   stopGenerating: "Generierung stoppen",
   useVoice: "Diktieren",
   stopRecording: "Aufnahme stoppen",

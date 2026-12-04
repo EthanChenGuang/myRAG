@@ -199,6 +199,7 @@ export const sw = {
   // Input and actions
   messagePlaceholder: "Uliza chochote",
   sendPrompt: "Tuma swali",
+  searchingStatus: "Inatafuta kwenye hifadhi ya maarifa…",
   stopGenerating: "Acha kutengeneza",
   useVoice: "Diktei",
   stopRecording: "Acha kurekodi",

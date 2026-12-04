@@ -2,10 +2,10 @@
 
 import { useLanguage } from '@/components/providers/language-provider';
 
-/** Shown while an answer is being retrieved and generated: three orbiting dots and a label with a light sweep. */
+/** Shown until the first answer text arrives (retrieval and first token): three orbiting dots and a localized searching label with a light sweep. */
 export function ThinkingIndicator() {
   const { t } = useLanguage();
-  const label = t('thinkingStatus');
+  const label = t('searchingStatus');
   return (
     <div className="chat-thinking" role="status" aria-live="polite">
       <span className="chat-thinking-dots" aria-hidden="true">

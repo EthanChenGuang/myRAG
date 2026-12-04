@@ -203,6 +203,7 @@ export const zh = {
   messagePlaceholder: "询问任何问题",
   sendPrompt: "发送提示",
   thinkingStatus: "思考中",
+  searchingStatus: "正在检索知识库…",
   stopGenerating: "停止生成",
   useVoice: "语音输入",
   stopRecording: "停止录音",

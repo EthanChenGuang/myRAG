@@ -198,6 +198,7 @@ export const hr = {
   // Input and actions
   messagePlaceholder: "Pitaj bilo što",
   sendPrompt: "Pošalji upit",
+  searchingStatus: "Pretraživanje baze znanja…",
   stopGenerating: "Zaustavi generiranje",
   useVoice: "Diktiraj",
   stopRecording: "Zaustavi snimanje",

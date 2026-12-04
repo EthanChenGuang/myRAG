@@ -211,6 +211,7 @@ export const en = {
   messagePlaceholder: "Ask anything",
   sendPrompt: "Send prompt",
   thinkingStatus: "Thinking",
+  searchingStatus: "Searching the knowledge base…",
   stopGenerating: "Stop generating",
   useVoice: "Dictate",
   stopRecording: "Stop recording",

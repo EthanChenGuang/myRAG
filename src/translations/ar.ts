@@ -204,6 +204,7 @@ export const ar = {
   // Input and actions
   messagePlaceholder: "اسأل أي شيء",
   sendPrompt: "إرسال الطلب",
+  searchingStatus: "جارٍ البحث في قاعدة المعرفة…",
   stopGenerating: "إيقاف التوليد",
   useVoice: "الإملاء",
   stopRecording: "إيقاف التسجيل",

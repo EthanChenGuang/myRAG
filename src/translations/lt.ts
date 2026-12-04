@@ -201,6 +201,7 @@ export const lt = {
   // Input and actions
   messagePlaceholder: "Klauskite bet ko",
   sendPrompt: "Siųsti užklausą",
+  searchingStatus: "Ieškoma žinių bazėje…",
   stopGenerating: "Sustabdyti generavimą",
   useVoice: "Diktuoti",
   stopRecording: "Sustabdyti įrašymą",
