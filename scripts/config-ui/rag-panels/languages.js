@@ -864,13 +864,15 @@ class LanguagesPanel {
         icon: finding.tone === 'error' ? 'exclamation-circle' : finding.tone === 'info' ? 'info-circle' : 'exclamation-triangle',
         body: [list],
         role: finding.tone === 'error' ? 'alert' : null,
+        className: 'text-left justify-items-start',
       });
+      for (const code of alert.querySelectorAll('code')) code.className = 'font-mono text-xs break-words [overflow-wrap:anywhere]';
       if (finding.tone === 'error') alert.setAttribute('tabindex', '-1');
       nodes.push(alert);
     }
     if (!this.verified) {
       const key = this.notVerifiedReason ? 'warn.notVerified.' + this.notVerifiedReason : 'warn.notVerified';
-      nodes.push(ui.ragUiAlert(this.doc, { tone: 'warning', icon: 'exclamation-triangle', body: [this.t(key)] }));
+      nodes.push(ui.ragUiAlert(this.doc, { tone: 'warning', icon: 'exclamation-triangle', body: [this.t(key)], className: 'text-left justify-items-start' }));
     }
     this.findingsHost.replaceChildren(...nodes);
     return nodes;
