@@ -50,6 +50,7 @@ DEFAULT_CPUS_PER_ACTOR = 2.0
 APP_RATE_PER_SECOND = 10.0
 HEARTBEAT_SECONDS = 40.0
 IDLE_SECONDS = 2.0
+CLOSE_TIMEOUT_SECONDS = 5.0
 
 EXIT_DONE = 0
 EXIT_FAILED = 1
@@ -344,8 +345,11 @@ class _LoopThread:
         self._thread = threading.Thread(target=self._loop.run_forever, name="ray-runner-loop", daemon=True)
         self._thread.start()
 
-    def run(self, coro: Coroutine[Any, Any, T]) -> T:
-        return asyncio.run_coroutine_threadsafe(coro, self._loop).result()
+    def run(self, coro: Coroutine[Any, Any, T], timeout: float | None = None) -> T:
+        if self._loop.is_closed() or not self._thread.is_alive():
+            coro.close()
+            raise RuntimeError("the actor's event loop is not running")
+        return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout)
 
     @property
     def closed(self) -> bool:
@@ -354,9 +358,11 @@ class _LoopThread:
     def close(self) -> None:
         if self._loop.is_closed():
             return
-        self._loop.call_soon_threadsafe(self._loop.stop)
-        self._thread.join(timeout=5)
-        self._loop.close()
+        if self._thread.is_alive():
+            self._loop.call_soon_threadsafe(self._loop.stop)
+            self._thread.join(timeout=5)
+        if not self._thread.is_alive():
+            self._loop.close()
 
 
 ClientsFactory = Callable[[], tuple[Any, Any, Any]]
@@ -430,10 +436,13 @@ class ProcessJobActor:
                         await aclose()
 
         with contextlib.suppress(Exception):
-            self._loop.run(shutdown())
+            self._loop.run(shutdown(), timeout=CLOSE_TIMEOUT_SECONDS)
         self._loop.close()
 
     def __del__(self) -> None:
+        # At interpreter shutdown the loop thread no longer runs; waiting on it kept the worker process alive.
+        if sys.is_finalizing():
+            return
         with contextlib.suppress(Exception):
             self.close()
 
