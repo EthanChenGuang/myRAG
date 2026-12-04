@@ -1,0 +1,31 @@
+{
+  "env": {
+    "RAG_BEHAVIOR_MODE": "strict",
+    "RAG_CITATIONS": "true",
+    "RAG_CONTEXT_COMPRESSION": "false",
+    "RAG_CONTEXT_EDGE_ORDER": "false",
+    "RAG_CONTEXT_TAGGING": "true",
+    "RAG_DOC_TRANSLATION": "off",
+    "RAG_EMBEDDING_PROFILES": "off",
+    "RAG_GROUNDEDNESS": "false",
+    "RAG_HNSW_ITERATIVE_SCAN": "off",
+    "RAG_INGEST_PIPELINE": "unified",
+    "RAG_INJECTION_CHECK": "drop",
+    "RAG_LEXICAL_SEARCH": "true",
+    "RAG_LEXICAL_TRANSLATION": "false",
+    "RAG_PARENT_CHILD": "false",
+    "RAG_PIPELINE": "v2",
+    "RAG_PRIMARY_LANGUAGE": "it",
+    "RAG_QUERY_FRAMEWORK": "llamaindex",
+    "RAG_QUERY_HYDE": "false",
+    "RAG_QUERY_LAYER": "false",
+    "RAG_QUERY_TRANSLATE": "false",
+    "RAG_REFUSAL_FLOOR": "similarity",
+    "RAG_REFUSAL_THRESHOLD": "false",
+    "RAG_RERANKER": "none",
+    "RAG_RERANK_TIER_CHAT": "quality",
+    "RAG_SUPPORTED_LANGUAGES": "it"
+  },
+  "name": "s1-kw",
+  "overrides": {}
+}
