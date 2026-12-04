@@ -359,6 +359,19 @@ jobs:
           exit 0
       - name: Injection absolute-zero gate under the recommended SEC configuration
         run: npm run test-rag -- --run-config eval/config/runs/sec-recommended.json --out eval/out/smoke-sec --gates-report-only false_refusal_rate
+      - name: Access groups switch-on smoke tier, report-only (RAG_DOC_ACCESS_GROUPS=on; records the gate exit and the paired result, never fails the job)
+        run: |
+          set +e
+          npm run test-rag -- --run-config eval/config/runs/access-groups-on.json --out eval/out/smoke-access-on --gates-mode enforce
+          code=$?
+          jq -e '.paired.all_zero == true' eval/out/smoke-access-on/gate.json > /dev/null 2>&1
+          paired=$?
+          if [ "${code}" -eq 0 ] && [ "${paired}" -eq 0 ]; then
+            echo "::notice title=access-groups-on smoke (report-only)::test-rag exit 0, paired differences all zero; see eval/out/smoke-access-on/gate.json"
+          else
+            echo "::warning title=access-groups-on smoke (report-only)::test-rag exit ${code}, paired all_zero check exit ${paired}; see eval/out/smoke-access-on/gate.json"
+          fi
+          exit 0
       - name: Framework comparison on fixtures, LlamaIndex against LangChain with paired differences
         run: uv run --directory eval python -m rag_eval.compare frameworks --fixtures --out eval/out/frameworks
       - name: Semantic cache near-miss gate on a fresh pair run (any wrong hit fails)
@@ -378,6 +391,7 @@ jobs:
             eval/out/smoke-v2
             eval/out/smoke-v2-negative
             eval/out/smoke-sec
+            eval/out/smoke-access-on
             eval/out/frameworks
             eval/out/cache-pairs
           if-no-files-found: warn
