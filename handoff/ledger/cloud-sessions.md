@@ -1488,3 +1488,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 01:34Z SPAWN code-review sgb + 0993 session_01Jf64a3wUjirKvYpMrqvZWE review/security-gaps.
 - 01:35Z 10-02 DONE exec/10-02 899d92e0 (677 groups, 15.66M tokens, split 58/22/20 by groups, G5-7/G5-8 PASS; 5 deviations incl. Tier A swaps) -> train 60. Scripts on ops eval-legal/ c213f029. Archived 5UPso.
 - 01:36Z SPAWN 10-03 exp1 (cap $1.00, egress rule G5-10, waits on decisions 8/12 if open) session from exec/10-02.
+- 01:40Z CI congestion: 7 pr-smoke runs queued, 1 in progress (job concurrency limit). #183 schema-parity cancelled at 15 min although all steps finished by 01:05:17 -> hung in "Post checkout" cleanup (runner-side, not code); rerun once. #187 queued behind others. Next check 02:04Z.
