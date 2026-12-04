@@ -1,8 +1,10 @@
 import asyncio
 import contextlib
 import os
+import re
 import time
 import uuid
+from pathlib import Path
 
 import httpx
 import pytest
@@ -401,3 +403,18 @@ def test_site_secrets_never_satisfy_the_worker(monkeypatch, make_client):
     client = make_client()
     status, body = ready_reason(client)
     assert status == 503 and body.reason == "worker_env_missing"
+
+
+# Task 3: names-only env template lines
+
+ENV_EXAMPLE = Path(__file__).resolve().parent.parent / ".env.example"
+
+
+def test_env_example_documents_site_secrets_by_name_only():
+    lines = ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
+    assert any(line.startswith("#") and "RAG_SIDECAR_SECRET_<SITE>" in line for line in lines)
+    named = [line for line in lines if re.search(r"RAG_SIDECAR_SECRET_[A-Z0-9_]+=", line)]
+    assert named, "no example site variable"
+    for line in named:
+        assert line.startswith("#"), line
+        assert re.search(r"RAG_SIDECAR_SECRET_[A-Z0-9_]+=\s*$", line), line
