@@ -155,6 +155,8 @@ CACHE_PAIRS_STEP = "npm run test-rag -- --run-config eval/config/runs/query-laye
 CACHE_CHECK_STEP = "python -m rag_eval.calibrate cache --check"
 LAKERA_SECRET = "LAKERA_GUARD_API_KEY"
 RERANK_SECRET = "VOYAGE_API_KEY"
+RERANK_FLAG = "HAS_RERANK_KEY"
+RERANK_SKIP_NOTICE = "::notice::reranker key not configured, a release gate tier that needs it records skipped and the status is failure"
 DOCLING_READY = "steps.docling.outputs.ready == 'true'"
 BGE_M3_JOB = "bge-m3-identity"
 BGE_M3_READY = "steps.bge_m3.outputs.ready == 'true'"
@@ -1547,8 +1549,15 @@ def check_release_gate(data: dict, text: str, errors: list[str], known_refs: set
     for secret in ("OPENROUTER_API_KEY", "OPENAI_API_KEY"):
         if f"secrets.{secret} != ''" not in flag:
             errors.append(f"{name}: job env HAS_JUDGE_KEYS must require secrets.{secret}")
+    if f"secrets.{RERANK_SECRET} != ''" not in str(env.get(RERANK_FLAG, "")):
+        errors.append(f"{name}: job env {RERANK_FLAG} must require secrets.{RERANK_SECRET}")
 
     steps = all_steps(job)
+    rerank_notices = [
+        s for s in steps if RERANK_SKIP_NOTICE in str(s.get("run", "")) and f"{RERANK_FLAG} != 'true'" in str(s.get("if", ""))
+    ]
+    if len(rerank_notices) != 1:
+        errors.append(f"{name}: the gate job must print the reranker notice when {RERANK_FLAG} is not true")
     validate = next((i for i, s in enumerate(steps) if RELEASE_GATE_SHA_PATTERN in str(s.get("run", "")) and "GATE_SHA" in str(s.get("run", ""))), None)
     if validate != 0:
         errors.append(f"{name}: the first step must check GATE_SHA against {RELEASE_GATE_SHA_PATTERN}")
@@ -1581,6 +1590,8 @@ def check_release_gate(data: dict, text: str, errors: list[str], known_refs: set
                 errors.append(f"{name}: the gate step must receive {secret} through step env")
         if "override_reason == ''" not in str(steps[gate].get("if", "")):
             errors.append(f"{name}: the gate step must run only without an override reason")
+        if RERANK_FLAG in str(steps[gate].get("if", "")):
+            errors.append(f"{name}: the gate step must not be conditioned on {RERANK_FLAG}; the runner records skipped")
         if str(gate_env.get(RERANK_SECRET, "")).replace(" ", "") != f"${{{{secrets.{RERANK_SECRET}}}}}":
             errors.append(f"{name}: the gate step must receive {RERANK_SECRET} from repository secrets by name through step env")
     for jname, other_job in jobs.items():
