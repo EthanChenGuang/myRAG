@@ -281,4 +281,10 @@ re-point at go-live: Phase 8 checklist
 
 Write run W-04-1: Auth configuration read (`GET /v1/projects/<ref>/config/auth`, 18:36Z, saved as `auth-config.before.response.json`): `site_url` `http://localhost:3000`, `uri_allow_list` empty. Values to set: `site_url` `https://rag-fin.laoxiang.app`; `uri_allow_list` `https://rag-fin.laoxiang.app/**,https://rag-fin.vercel.app/**` (the `.vercel.app` host is the production alias of the released deployment).
 
-waiting for the owner: go W-04-1
+owner go W-04-1: 2026-12-04T18:37
+
+Write W-04-1: one `PATCH /v1/projects/<ref>/config/auth` with `site_url` and `uri_allow_list` (18:37Z, 200). Read again (saved as `auth-config.after.response.json`): `site_url` `https://rag-fin.laoxiang.app`, `uri_allow_list` `https://rag-fin.laoxiang.app/**,https://rag-fin.vercel.app/**`; `auth-urls` ok.
+
+auth URLs verified
+
+waiting for the owner: sign-up
