@@ -102,3 +102,11 @@ G3-3 (count only, read at the freeze): 677 checked; point_in_time TEST below its
 G3-4: PASS
 draft complete
 machine checks recorded
+
+## Task 2: human review (waiting)
+
+Review pack prepared from `draft-checked.jsonl` (sha256 `295bf2ab…82c0`, the recorded draft file): `eval/golden/private/legal/golden/review/review-pack.csv` (private, UTF-8 CSV, sha256 `34b45a46a4616614365aa010317bd94556df6b3eeaaa65c8ed533f4a3f76018e`). 210 items: every `point_in_time` item (DEV 35, TEST 24), every refusal item of kind 2 (DEV 18, TEST 18) and kind 3 (DEV 17, TEST 18), and 5 per remaining type in each half (seeded choice, seed `20261128:review-pack`): `rule_lookup`, `norm_reference`, `multi_unit`, `definition`, `decision`, `paraphrase`, refusal kinds 1 and 4. Each row: `review_key` (first 16 hex of the SHA-256 of the question), type, half, question, expected answer, quotes, source (document / unit), the source text around the quote, and empty `mark` and `note` columns.
+
+G3-4 is shown to the owner with the pack: `G3-4: PASS` (every type at or below 10% after its one redraft). Shortfall shown with it: `point_in_time` TEST holds 24 checked items for a floor of 30; every one of them is in the pack, and only those the reviewer approves can be frozen (G3-5 at the freeze), so G3-3 will read FAIL for that slice unless the owner decides otherwise.
+
+waiting for the reviewer's marks: `eval/golden/private/legal/golden/review/returned.csv` (columns `review_key`, `mark` = `approve` or `reject`, `note`), at least 150 marked items
