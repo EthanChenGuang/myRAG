@@ -3427,8 +3427,9 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       ctaSystemMessage,
       documentReferenceSystemMessage,
       toolResultSummarySystemMessage,
-      // MCP-only instructions (Gmail, Drive upload) are sent only when the request offers MCP tools
-      ...(useMcpForRequest ? [gmailGeneralSystemMessage, gmailAttachmentSystemMessage, mediaUploadSystemMessage] : []),
+      gmailGeneralSystemMessage,
+      gmailAttachmentSystemMessage,
+      mediaUploadSystemMessage,
       ...budgetNoteMessages(promptBudgetPlan),
       ...citationSession.remindQuestion(citationSession.stripHistory(budgetModelHistory(convertedMessages, promptBudgetPlan))),
     ];
