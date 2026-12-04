@@ -338,7 +338,7 @@ for (const mode of MODES) {
       const out = new Map<string, Record<string, number>>();
       let after: string | null = null;
       for (let guard = 0; guard < 1000; guard += 1) {
-        const page = (await h.query('SELECT * FROM rag_chunking_usage_page($1, $2::uuid, $3)', [tenantKey, after, limit]))[0];
+        const page: Record<string, unknown> | undefined = (await h.query('SELECT * FROM rag_chunking_usage_page($1, $2::uuid, $3)', [tenantKey, after, limit]))[0];
         for (const group of (page?.groups ?? []) as Array<Record<string, unknown>>) {
           if (group.profile_id === null) continue;
           const key = `${group.profile_id}|${group.doc_type}|${group.version_class}`;
@@ -377,7 +377,7 @@ for (const mode of MODES) {
       const classDocs = new Map<string, number>();
       let cursor: string | null = null;
       for (;;) {
-        const page = (await h.query('SELECT * FROM rag_chunking_usage_page($1, $2::uuid, 3)', [a.key, cursor]))[0];
+        const page: Record<string, unknown> | undefined = (await h.query('SELECT * FROM rag_chunking_usage_page($1, $2::uuid, 3)', [a.key, cursor]))[0];
         for (const group of (page?.groups ?? []) as Array<Record<string, unknown>>) {
           if (group.profile_id !== null) continue;
           classDocs.set(String(group.version_class), (classDocs.get(String(group.version_class)) ?? 0) + Number(group.documents));

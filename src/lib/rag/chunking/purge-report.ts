@@ -81,9 +81,13 @@ export function usageLines(input: UsageReportInput): string[] {
     entry.parents += group.parents;
     profiles.set(key, entry);
   }
-  const ordered = [...profiles.values()].sort((left, right) =>
-    left.docType === right.docType ? (left.id < right.id ? -1 : left.id > right.id ? 1 : 0) : left.docType < right.docType ? -1 : 1,
-  );
+  const ordered = [...profiles.entries()]
+    .sort(([left], [right]) => {
+      const [leftId = '', leftType = ''] = left.split('\u0000');
+      const [rightId = '', rightType = ''] = right.split('\u0000');
+      return `${leftType}\u0000${leftId}` < `${rightType}\u0000${rightId}` ? -1 : 1;
+    })
+    .map(([, entry]) => entry);
   for (const entry of ordered) {
     const row = registry.get(pairKey(entry.id, entry.docType));
     const blockers = row ? (row.blockers.length > 0 ? row.blockers.join(',') : 'none') : 'unregistered';
@@ -141,7 +145,8 @@ export interface ProfileRows {
 
 /** The rows of one (profile, doc type) summed over the usage groups. */
 export function profileRows(groups: ChunkingUsageGroup[], profileId: string, docType: string): ProfileRows {
-  const members = groups.filter((group) => group.profileId === profileId && group.docType === docType);
+  const wanted = pairKey(profileId, docType);
+  const members = groups.filter((group) => pairKey(group.profileId, group.docType) === wanted);
   const tenants = new Set<string>();
   for (const group of members) for (const tenant of group.tenants) tenants.add(tenant);
   return {
