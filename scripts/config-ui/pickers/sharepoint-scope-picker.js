@@ -574,7 +574,7 @@ class SharePointScopePickerModal extends (typeof Modal !== 'undefined' ? Modal :
     renderRow(item, covering, kindText) {
         const li = sharePointScopeEl('li', 'flex items-center gap-2 p-2 rounded-md hover:bg-base-200');
         const label = sharePointScopeEl('label', `flex items-center gap-2 min-w-0 flex-1 max-md:min-h-12 ${covering ? 'cursor-default' : 'cursor-pointer'}`);
-        const box = sharePointScopeEl('input', 'checkbox checkbox-sm');
+        const box = sharePointScopeEl('input', 'checkbox checkbox-md md:checkbox-sm');
         box.type = 'checkbox';
         const key = this.itemKey(item);
         if (covering) {
@@ -627,7 +627,7 @@ class SharePointScopePickerModal extends (typeof Modal !== 'undefined' ? Modal :
                 const pathText = sharePointScopeEl('span', 'text-sm break-words min-w-0', entry.path.join(' / '));
                 pathText.setAttribute('translate', 'no');
                 li.appendChild(pathText);
-                const remove = sharePointScopeEl('button', 'btn btn-ghost btn-xs shrink-0', SHAREPOINT_SCOPE_TEXT.remove);
+                const remove = sharePointScopeEl('button', 'btn btn-ghost btn-sm md:btn-xs shrink-0 max-md:min-h-12', SHAREPOINT_SCOPE_TEXT.remove);
                 remove.type = 'button';
                 remove.disabled = this.saving;
                 remove.setAttribute('aria-label', `Remove ${entry.name} from the selection`);
