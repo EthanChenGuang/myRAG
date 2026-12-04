@@ -1679,3 +1679,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 17:16Z 2v58y and 38N4 RUNNING again; 11-01 still waiting on Vercel List Teams prompt.
 - 17:19Z 38N4 medical planner resumed: plans 08.1-30..33, G30-G33, amendment 44, D-58 (no collision, highest on main 29).
 - 17:27Z 11-01 WAITING (exec/11-01 baa77861): owner typed `create finance projects` 15:48Z, but its Supabase connector sees only the FREE org (biyibndjlhbghshpmwua), not ChenGuang's Org (Pro). Nothing created. Owner: reconnect Supabase connector with the Pro-org account, or create myrag-finance in dashboard and send Reference ID.
+- 17:28Z 11-01 task 1 DONE (exec/11-01 2d0bd023): owner authorized token route in-session; myrag-finance created (Pro org, eu-west-1, micro, ref muqcvcufvtfwhmrhqdjc); Vercel rag-fin prj_RGcXefUT6cybdAjoeWvzSAsJZys2 (no git, 0 deployments). Next tasks 2-3; owner step O-4 (paste SUPABASE_SERVICE_ROLE_KEY) in task 3.
