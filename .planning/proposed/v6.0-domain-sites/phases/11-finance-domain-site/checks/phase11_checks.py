@@ -86,6 +86,7 @@ TOTAL_RANGE, NO_ANSWER_SHARE = (900, 1000), (0.15, 0.22)
 PUBLIC_FLOORS = {('finqa', 'dev'): 800, ('finqa', 'test'): 1000, ('convfinqa', 'dev'): 380, ('docfinqa', 'dev'): 700,
                  ('docfinqa', 'test'): 830, ('reserve', 'reserve'): 135}
 PUBLIC_OPTIONAL = {('tatqa', 'dev'), ('tatqa', 'test'), ('vidore-fin', 'test')}
+RESERVE = ('reserve', 'reserve')
 PUBLIC_KEY = re.compile(r'^[A-Z0-9][A-Z0-9.&-]*/(19|20)[0-9]{2}$')
 UNANSWERED = re.compile(r'^(|\(?(open|pending|tbd|todo|unanswered|not answered|not decided|undecided|asked later|later|none|n/a|\?+|-+)\b.*|\?+|-+)$', re.I)
 # Rule V-5: owner decision 4 is recorded once per cap, `decision 4 (<cap id>): approved` or `not approved`.
@@ -346,6 +347,9 @@ def step_opened(bodies, step, preflight_dir):
     return bool(said) and said[-1] == 'ok preflight'
 
 
+REFUSED_WRITE = 'token lacks the permission'
+
+
 def write_ids(prefix, record, log):
     """every write id of one plan (`W-<plan>-<n>`) that a line the check reads names, in the record (go lines,
     `not made` lines and the id a superseded run points to) and in the operations file (report and write lines), each with
@@ -369,6 +373,10 @@ def cmd_owner_go(args):
     run shows other counts), or that stopped part-way, gets no second go: what remains is a new write run with its own id,
     report and go. The first then reads `write <write id>: not made (report superseded by <new write id>)` when it wrote
     nothing; that line may stand beside its go line, never beside a write line, and the new id must have its own lines.
+
+    A call that the project refused after the go wrote nothing: the run reads `write <write id>: not made (token lacks
+    the permission)`. That line too may stand beside the go line (the report still precedes the go), never beside a
+    write line: the refused call is a row of the operations table, not a `write` line.
 
     `--all W-<plan>` adds every write id of that plan found in the record or in the operations file, so a spare
     id (a write run made again) cannot be left out of the check. Rule V-8: a write run whose go is at or after the
@@ -408,8 +416,11 @@ def cmd_owner_go(args):
         unmade = re.findall(LINE + r'write ' + mark + r': not made \(([^)\n]*)\)', record, re.M)
         if unmade:
             successor = re.fullmatch(r'report superseded by (W-[0-9]{2}-[0-9]{1,2})', unmade[-1])
-            if writes or (go and not successor):
+            refused = unmade[-1] == REFUSED_WRITE
+            if writes or (go and not successor and not refused):
                 fail(f'{args.record}: write run {write} is recorded as not made, yet it has a go line or a write line in {args.operations}')
+            if go and refused and (not reports or reports[0] > go[-1]):
+                fail(f'{args.operations}: no line "<UTC time> report {write} ..." at or before the go of {go[-1]}: the report comes first')
             if successor:
                 new = re.escape(successor.group(1))
                 if successor.group(1) == write or successor.group(1)[:4] != write[:4]:
@@ -669,7 +680,7 @@ def cmd_preflight(args):
     if args.step == 'OS-04-1':
         # Rules GS-7 (11-CONTEXT A-02) and GS-6 (D-13): the release push waits for Legal's first deployment, and the pair
         # of commits is in the record, committed and on the remote before it.
-        check_legal_finished(args.decision_file)
+        check_legal_finished(args.record)
         check_schema_pair(args.record, 'before-push')
     code, head = git('rev-parse', 'HEAD')
     if code != 0:
@@ -698,20 +709,27 @@ def answer_reads(answer, wanted):
     return False
 
 
-def check_decisions(record, tokens, listed=False):
+def check_decisions(record, tokens, listed=False, later=None):
     """Tokens `<number>[/<part>][=<value>|<value>...][@<record file>]` (rule V-12).
 
     Without `=` the decision must be answered (a line that is not `open`, `pending` and the like). With `=` its answer must
     start with one of the values, where a one-letter value stands for the option `(<letter>)`: a step that only some
     answers allow names them. `/<part>` reads the line of one part (`decision 4 (<cap id>): ...`); `@<record file>` reads
     the record of the plan that asked the decision instead of the README. With `listed` a token only needs its line (the
-    question was put and recorded; `open` is accepted): the check of the plan that records the decisions."""
+    question was put and recorded; `open` is accepted): the check of the plan that records the decisions.
+
+    `later` (`--later <record>`): a decision whose first answer was a wait (decision 9 (b)) is answered again in the
+    record of the plan that waited, because the README is not written after plan 11-01. When that record carries a
+    line of the decision, its last line there is the answer; otherwise the README's line is."""
     for token in tokens:
         spec, _, where = token.partition('@')
         spec, _, values = spec.partition('=')
         number, _, part = spec.partition('/')
         name = f'decision {number}' + (f' ({part})' if part else '')
         answer = decision_answer(text(where or record), number, part or None)
+        if later and not where and os.path.isfile(later):
+            newer = decision_answer(text(later), number, part or None)
+            answer = newer if newer is not None else answer
         if answer is None:
             fail(f'{name} has no line in {where or record}')
         elif listed:
@@ -723,7 +741,7 @@ def check_decisions(record, tokens, listed=False):
 
 
 def cmd_decisions(args):
-    check_decisions(args.record, args.numbers, args.listed)
+    check_decisions(args.record, args.numbers, args.listed, args.later)
 
 
 def check_egress(record_path, egress_file, decision_file, rows_wanted, must_allow):
@@ -823,15 +841,19 @@ def cmd_public_ids(args):
     """Rules G5-5 and G5-6: the shape of the list, the examples each part was read from, the cross-set rule, the hash."""
     sets, entries = public_list(args.file)
     known = set(PUBLIC_FLOORS) | PUBLIC_OPTIONAL
-    read = {}
+    read, sources = {}, set()
     for one in sets:
         pair = (one.get('set'), one.get('fetched_part')) if isinstance(one, dict) else None
         examples = one.get('examples') if isinstance(one, dict) else None
-        if pair not in known or not isinstance(examples, int) or isinstance(examples, bool) or pair in read \
+        # one object per set and part; the reserve is read from more than one source file (FinanceBench, FinDER) and
+        # has one object per file, each with its own address and hash; its floor is read on their sum.
+        twice = pair in read and (pair != RESERVE or one.get('source') in sources)
+        if pair not in known or not isinstance(examples, int) or isinstance(examples, bool) or twice \
                 or not re.fullmatch(r'[0-9a-f]{64}', str(one.get('sha256'))) or not str(one.get('source', '')).startswith('https://'):
             fail(f'a `sets` object has another shape, set or part, or stands twice: {str(one)[:80]}')
             continue
-        read[pair] = examples
+        sources.add(one.get('source'))
+        read[pair] = read.get(pair, 0) + examples
     counted, final, seen = {}, {}, set()
     for entry in entries:
         if not isinstance(entry, dict) or set(entry) != {'set', 'part', 'fetched_part', 'key', 'kind'} \
@@ -887,6 +909,15 @@ def manifest_rows(path):
     return found
 
 
+def lineages(manifest):
+    """Rule G5-11 (11-CONTEXT D-31): the versions of one document in one language are the manifest rows that agree on
+    `group_id`, `language` and `source_key`; `version_rank` 1 is the oldest."""
+    found = {}
+    for row in manifest:
+        found.setdefault((row['group_id'], row['language'], row['source_key']), []).append(row)
+    return found
+
+
 def group_splits(manifest):
     splits = {}
     for row in manifest:
@@ -916,8 +947,12 @@ def cmd_overlap(args):
     keyed = [row for row in manifest if PUBLIC_KEY.match(row['source_key'] or '')]
     if not parts['ticker']:
         fail('the public lists hold no ticker key: the key normalisation cannot be trusted (G5-10)')
-    if not keyed:
-        fail('no manifest source_key has the form <ISSUER>/<year>: the key normalisation matches nothing (G5-10)')
+    # Under decisions 5 (b) and 10 (c) the corpus holds no company annual report, so no row can carry an issuer key.
+    if not keyed and any(row['doc_kind'] == 'annual_report' for row in manifest):
+        fail('the manifest holds annual reports and no source_key of the form <ISSUER>/<year>: the key normalisation matches nothing (G5-10)')
+    if args.min_shared_issuers < 1:
+        # Only owner decision 5 (b) (no request to sec.gov, so no English company report) lets the comparison run without a shared issuer.
+        check_decisions(args.decision_file, ['5=b'])
     shared = {issuer(row['source_key']) for row in keyed} & {issuer(key) for key in parts['ticker']}
     shared |= {issuer(row['name_key']) for row in manifest if PUBLIC_KEY.match(row['name_key'] or '')} & {issuer(key) for key in parts['name']}
     if len(shared) < args.min_shared_issuers:
@@ -1026,6 +1061,134 @@ def cmd_golden_review(args):
         fail(f'the draft file is not the one recorded as "{args.draft_sha_label}"')
     if args.record and integer(args.record, 'reviewed items') != len(usable):
         fail(f'{args.record}: "reviewed items" differs from the {len(usable)} usable marks of the returned file')
+    # Rule G3-5, rejection rate: per type over its usable marks; a type with at least REJECT_MIN marks and more than
+    # REJECT_SHARE of them `reject` is named. A reading: it stops nothing, and plan 11-07 says it beside that type.
+    drafted = {question_key(item.get('question', '')): item for path in args.draft for item in rows(path)}
+    marked, rejected = {}, {}
+    for key, mark in usable.items():
+        kind = item_kind(drafted[key])
+        marked[kind] = marked.get(kind, 0) + 1
+        rejected[kind] = rejected.get(kind, 0) + (mark == 'reject')
+    for kind in sorted(marked, key=str):
+        print(f'review marks {kind}: marked {marked[kind]}, approved {marked[kind] - rejected[kind]}, rejected {rejected[kind]}')
+    high = sorted(str(kind) for kind in marked if marked[kind] >= REJECT_MIN and rejected[kind] / marked[kind] > REJECT_SHARE)
+    wanted = 'high (' + ', '.join(high) + ')' if high else 'none above 10%'
+    print(f'G3-5 rejection: {wanted}')
+    if args.record and plain(value(args.record, 'G3-5 rejection') or '') != wanted:
+        fail(f'{args.record}: "G3-5 rejection" does not follow the returned marks, which give "{wanted}"')
+
+
+REJECT_MIN, REJECT_SHARE = 10, 0.10
+
+
+def item_kind(item):
+    """The type code of an item (table of group G3) from its category and its type tag; None when they are no registered pair."""
+    tags = item.get('tags') or []
+    return next((kind for kind in TYPE_TAG if TYPE_CATEGORY[kind] == item.get('category') and TYPE_TAG[kind] in tags), None)
+
+
+def cmd_golden_source(args):
+    """Rules G3-1 and G3-2, recomputed from the item file, the manifest and the corpus files: every gold span names one
+    manifest file (by its `md_path` or by the file name of it), that file's group has the item's own split and is never
+    TRAIN, and the quote stands verbatim in the file. No item text is printed."""
+    manifest, items = manifest_rows(args.manifest), rows(args.file)
+    if not manifest or not items:
+        fail(f'{args.file} holds no item, or the manifest is empty')
+        return
+    by_path, by_name = {}, {}
+    for row in manifest:
+        by_path[row['md_path']] = row
+        by_name.setdefault(os.path.basename(row['md_path']), []).append(row)
+    texts, spans, splits, quotes = {}, 0, [], []
+    for item in items:
+        name = item.get('id') or question_key(item.get('question', ''))
+        evidence = item.get('gold_evidence') or []
+        if item.get('answerable') and not evidence:
+            quotes.append(f'item {name}: an answerable item carries no gold evidence')
+        for span in evidence:
+            spans += 1
+            said = str(span.get('document', '')) if isinstance(span, dict) else ''
+            found = [by_path[said]] if said in by_path else by_name.get(said, [])
+            if len(found) != 1:
+                splits.append(f'item {name}: its gold document is {"no" if not found else "more than one"} file of the manifest')
+                continue
+            row = found[0]
+            if row['split'] == 'train' or row['split'] != item.get('split'):
+                splits.append(f'item {name} (split {item.get("split")}): a gold document of a {row["split"]} group')
+            path = os.path.join(args.root, row['md_path'])
+            if path not in texts:
+                try:
+                    with open(path, encoding='utf-8', errors='replace') as handle:
+                        texts[path] = handle.read()
+                except OSError:
+                    texts[path] = None
+                    fail(f'missing file: {path} (restore or rebuild the corpus first)')
+            if texts[path] is not None and (not span.get('quote') or str(span['quote']) not in texts[path]):
+                quotes.append(f'item {name}: a gold quote is not found verbatim in its file')
+    print(f'items: {len(items)}; gold spans: {spans}')
+    reading_agrees(args.record, 'G3-1', splits[:10] + ([f'and {len(splits) - 10} more'] if len(splits) > 10 else []))
+    reading_agrees(args.record, 'G3-2', quotes[:10] + ([f'and {len(quotes) - 10} more'] if len(quotes) > 10 else []))
+    if splits or quotes:
+        fail('G3-1 or G3-2 reads FAIL: plan 11-06 does not close on it (rule V-8, exit D)')
+
+
+SPOT_MIN, SPOT_PER_TYPE, SPOT_ERROR = 95, 10, 0.10
+
+
+def cmd_golden_spot(args):
+    """Rule G3-4, recomputed from the spot-check file: one line per item read by the second model, with `question_key`,
+    `type` (a type code of group G3), `round` (1: the first sample; 2: the sample of a redrafted type) and `verdict`
+    (`ok` or `error`). A type is read on its last round; a type above 10% errors is named in `G3-4: FAIL (<types>)`."""
+    per, seen = {}, set()
+    for line in rows(args.file):
+        kind, stage, verdict, key = line.get('type'), line.get('round'), line.get('verdict'), line.get('question_key')
+        if kind not in TYPE_TAG or stage not in (1, 2) or isinstance(stage, bool) or verdict not in ('ok', 'error') or not key or (key, stage) in seen:
+            fail(f'{args.file}: a line has another shape (question_key, type, round 1 or 2, verdict ok or error), or an item stands twice in one round')
+            return
+        seen.add((key, stage))
+        per.setdefault(kind, {}).setdefault(stage, []).append(verdict)
+    first = sum(len(found.get(1, [])) for found in per.values())
+    if first < SPOT_MIN:
+        fail(f'{args.file}: {first} items in the first sample, at least {SPOT_MIN} expected (G3-4)')
+    high = []
+    for kind in TYPE_TAG:
+        found = per.get(kind, {})
+        if len(found.get(1, [])) < SPOT_PER_TYPE or (2 in found and len(found[2]) < SPOT_PER_TYPE):
+            fail(f'type {kind}: a sample of fewer than {SPOT_PER_TYPE} items (G3-4)')
+            continue
+        last = found[max(found)]
+        print(f'spot check {kind}: round {max(found)}, {last.count("error")} of {len(last)} in error')
+        if last.count('error') / len(last) > SPOT_ERROR + 1e-9:
+            high.append(kind)
+    wanted = 'FAIL (' + ', '.join(high) + ')' if high else 'PASS'
+    print('G3-4: ' + wanted)
+    if plain(value(args.record, 'G3-4') or '') != wanted:
+        fail(f'{args.record}: "G3-4" does not follow the spot-check file, which gives "{wanted}"')
+
+
+def cmd_ops_rows(args):
+    """Rule V-9, recomputed: the rows a plan wrote into the operations table equal the calls its own code logged
+    (`calls.jsonl`: one line per call with `at`, `method`, `endpoint_kind`, `purpose`, `status`), and the count line of
+    the operations file says that number. `--prefix`: only the rows and calls whose purpose starts with it (a file
+    shared by several plans)."""
+    table = []
+    for line in text(args.operations).splitlines():
+        cells = [cell.strip().strip('`') for cell in line.strip().strip('|').split('|')] if line.strip().startswith('|') else []
+        if len(cells) >= 5 and re.match(ISO_MINUTE, cells[0]):
+            table.append(cells)
+    mine = [cells for cells in table if not args.prefix or cells[3].startswith(args.prefix)]
+    calls = rows(args.calls)
+    for call in calls:
+        if any(call.get(field) in (None, '') for field in ('at', 'method', 'endpoint_kind', 'purpose', 'status')) \
+                or (args.prefix and not str(call['purpose']).startswith(args.prefix)):
+            fail(f'{args.calls}: a line lacks at, method, endpoint_kind, purpose or status' + (f', or its purpose does not start with {args.prefix}' if args.prefix else ''))
+            break
+    if not calls or len(mine) != len(calls):
+        fail(f'{args.operations}: {len(mine)} table row(s)' + (f' with a purpose that starts with {args.prefix}' if args.prefix else '') + f', {len(calls)} call(s) in {args.calls}: every call is one row, and a plan that called has at least one (V-9)')
+    said = plain(value(args.operations, args.label) or '')
+    if said != f'{len(calls)} of {len(calls)}':
+        fail(f'{args.operations}: "{args.label}: {said}" is not "{len(calls)} of {len(calls)}"')
+    print(f'{args.label}: {len(mine)} row(s), {len(calls)} call(s)')
 
 
 def split_of(item_id):
@@ -1071,6 +1234,8 @@ def cmd_golden_freeze(args):
             continue
         kind, _, marker = parts
         readable = langs is not None and (second or item_langs(item) <= langs)
+        if usable.get(key) == 'reject':
+            fail(f'item {item["id"]}: a reader rejected it; a rejected item is dropped at the freeze, never frozen and never rewritten (G3-5)')
         if (marker == 'h') != by_reader:
             fail(f'item {item["id"]}: the marker does not follow the returned mark (G3-7)')
         elif kind in ('cv', 'n2', 'n3') and readable and not by_reader:
@@ -1657,7 +1822,8 @@ def plain(raw):
 
 def cmd_line(args):
     """One record line read by its registered form: a bare closing line (`--bare`; provenance in square brackets may follow it), or `<label>: <value>` with the value
-    checked (`--equals`, `--one-of`, `--match`, `--min`, `--max`). A value's provenance in square brackets is not compared."""
+    checked (`--equals`, `--one-of`, `--match`, `--min`, `--max` for a whole number, `--min-usd`, `--max-usd` for an amount
+    written `$<n>.<nn>`). A value's provenance in square brackets is not compared."""
     if args.bare:
         if not has_line(text(args.record), re.escape(args.label) + r'(?: \[[^\n]*\])?`?\s*$'):
             fail(f'{args.record}: no line "{args.label}"')
@@ -1678,6 +1844,12 @@ def cmd_line(args):
         found = re.match(r'^(-?[0-9]+)\b', said)
         if not found or (args.min is not None and int(found.group(1)) < args.min) or (args.max is not None and int(found.group(1)) > args.max):
             fail(f'{args.record}: "{args.label}: {said[:40]}" is not a whole number in the asked range')
+    if args.min_usd is not None or args.max_usd is not None:
+        # an amount as the records write it: `$<dollars>.<two decimals>`
+        found = re.fullmatch(r'\$([0-9]+\.[0-9]{2})', said)
+        amount = float(found.group(1)) if found else None
+        if amount is None or (args.min_usd is not None and amount < args.min_usd - 1e-9) or (args.max_usd is not None and amount > args.max_usd + 1e-9):
+            fail(f'{args.record}: "{args.label}: {said[:40]}" is not an amount `$<n>.<nn>` in the asked range')
 
 
 def cmd_count(args):
@@ -1725,13 +1897,32 @@ def cmd_on_branch(args):
 
 
 def cmd_branch_at(args):
-    """A remote-tracking branch points at the commit a record line names (the placeholder push of rule GS-3, the release push of GS-8)."""
+    """A remote-tracking branch points at the commit a record line names (the placeholder push of rule GS-3, the release push of GS-8).
+
+    `--or <record> <label>`: the branch may instead point at the commit that second line names, when the first commit is
+    an ancestor of it (the placeholder after the release push: the branch then stands at the deploy commit of `site.md`).
+    `--on <branch>`: the commit the first line names is a commit of `origin/<branch>` (the placeholder is a commit of `main`)."""
     found = remote_ref(args.branch)
     said = plain(value(args.record, args.label))
     if not found:
         fail(f'no remote-tracking ref origin/{args.branch}: the action ends with its push or fetch')
-    elif not re.fullmatch(r'[0-9a-f]{7,40}', said) or not found.startswith(said):
-        fail(f'{args.record}: "{args.label}: {said[:40]}" is not the commit origin/{args.branch} points at ({found[:12]})')
+        return
+    if not re.fullmatch(r'[0-9a-f]{7,40}', said):
+        fail(f'{args.record}: "{args.label}: {said[:40]}" is not a commit hash')
+        return
+    if not found.startswith(said):
+        later = ''
+        if args.later and os.path.isfile(args.later[0]):
+            later = plain(value(args.later[0], args.later[1], need=False) or '')
+        if not (re.fullmatch(r'[0-9a-f]{40}', later) and found == later and is_ancestor(said, found)):
+            other = f', nor the commit of "{args.later[1]}" in {args.later[0]} with the first as its ancestor' if args.later else ''
+            fail(f'{args.record}: "{args.label}: {said[:40]}" is not the commit origin/{args.branch} points at ({found[:12]}){other}')
+    if args.on:
+        base = remote_ref(args.on)
+        if not base:
+            fail(f'no remote-tracking ref origin/{args.on}: the action ends with its fetch')
+        elif not is_ancestor(said, base):
+            fail(f'{args.record}: "{args.label}: {said[:40]}" is not a commit of origin/{args.on}')
 
 
 SECRET_NAME = re.compile(r'KEY|SECRET|TOKEN|PASSWORD')
@@ -1901,7 +2092,8 @@ def fact(found, record, name, keys):
                 return node[key], 'answer'
     said = value(record, 'owner confirmed ' + name, need=False) if record and os.path.isfile(record) else None
     if said is not None:
-        return plain(said), 'owner'
+        # only the provenance at the end of the line is taken off: the registered build command itself holds ` [ `
+        return re.sub(r'\s\[[^\[\]]*\]\s*$', '', said).strip().strip('`').strip(), 'owner'
     fail(f'the saved answer carries none of {", ".join(keys)}, and the record has no line "owner confirmed {name}: <value>" (rule GS-3)')
     return None, None
 
@@ -1922,7 +2114,9 @@ def deployments_of(path):
         out.append({'branch': meta.get('githubCommitRef') or source.get('ref') or one.get('branch') or one.get('ref'),
                     'sha': meta.get('githubCommitSha') or source.get('sha') or one.get('sha') or one.get('commit'),
                     'target': one.get('target'), 'state': one.get('readyState') or one.get('state'),
-                    'created': one.get('createdAt') or one.get('created'), 'id': one.get('uid') or one.get('id')})
+                    'created': one.get('createdAt') or one.get('created'), 'id': one.get('uid') or one.get('id'),
+                    'aliases': [str(name) for key in ('alias', 'aliases') for name in (one.get(key) if isinstance(one.get(key), list) else [])],
+                    'assigned': one.get('aliasAssigned')})
     return out
 
 
@@ -1931,23 +2125,57 @@ def minute_ms(minute):
     return datetime.strptime(minute, '%Y-%m-%dT%H:%M').replace(tzinfo=timezone.utc).timestamp() * 1000
 
 
+ATTEMPT = r'(?:earlier attempt \(' + ISO_MINUTE + r'\): )?'
+FAILED_BUILD = ('ERROR', 'CANCELED')
+
+
+def failed_builds(deployments, body, deploy, starts):
+    """Rule GS-8: the failed release builds of a saved deployment list. A production build of the deploy commit on the
+    release branch that ended ERROR or CANCELED may stand in the list when the record names it (`release build failed:
+    <deployment id> <state> <UTC time>`, also behind `earlier attempt (<UTC time>): `), it carries no alias, and it was
+    not created before the owner's first word. Returns the deployments that are such builds."""
+    said = re.findall(LINE + ATTEMPT + r'release build failed: (\S+) (ERROR|CANCELED) ' + ISO_MINUTE, body, re.M)
+    found = [one for one in deployments if one['branch'] == RELEASE_BRANCH and one['sha'] == deploy and one['state'] in FAILED_BUILD]
+    for one in found:
+        if (str(one['id']), one['state']) not in said:
+            fail(f'the failed build {one["id"]} ({one["state"]}) of the release commit has no record line "release build failed: {one["id"]} {one["state"]} <UTC time>" (GS-8)')
+        if one['assigned'] or one['aliases']:
+            fail(f'the failed build {one["id"]} carries an alias ({", ".join(one["aliases"][:3]) or "aliasAssigned"}): a failed build serves no address (GS-8)')
+        if starts and isinstance(one['created'], (int, float)) and one['created'] < minute_ms(min(starts)):
+            fail(f'the failed build {one["id"]} was created before the owner\'s first word of {min(starts)} (rule V-7)')
+    if len(said) != len(found):
+        fail(f'the record names {len(said)} failed release build(s), the saved deployment list holds {len(found)} (GS-8)')
+    return found
+
+
 def cmd_vercel_state(args):
     """Rules GS-3 and GS-8 (11-CONTEXT A-01), from saved, unedited connector answers.
 
     Stage `created` (plan 11-01): previews off, the Ignored Build Step set, no git link, no deployment.
     Stage `linked` (plan 11-04, after the owner's link, before the push): git link with the production branch, previews
     off, still no deployment. Stage `released` (after the push): every deployment comes from the release branch at the
-    deploy commit, one of them is a READY production deployment, and none was created before the owner's word."""
+    deploy commit, one of them is a READY production deployment, and none was created before the owner's word.
+
+    `previewDeploymentsDisabled` is read from the saved project answer or from a saved answer given with `--settings`
+    (the answer of the call that set the field; a `--settings` file that does not exist is passed over); no dashboard
+    page is known to show it, so no line confirms it. The
+    Ignored Build Step is recorded, never relied on (`vercel.json` overrides it), and is read at stage `created` only.
+    A failed release build (rule GS-8) may stand in the list of stages `linked` and `released` when the record names it."""
     project = json_file(args.project)
     if project is None:
         return
     record = args.record
-    previews, how = fact(project, record, 'preview deployments disabled', ['previewDeploymentsDisabled'])
-    if str(previews).lower() != 'true':
-        fail(f'preview deployments are not disabled (read {previews!r} from the {how}) (GS-3)')
-    rule, how = fact(project, record, 'ignored build step', ['commandForIgnoringBuildStep'])
-    if rule is not None and ' '.join(str(rule).split()) != BUILD_RULE:
-        fail(f'the Ignored Build Step is not the registered command (read from the {how}) (GS-3)')
+    body = text(record) if os.path.isfile(record) else ''
+    answers = [project] + [json_file(path) for path in args.settings or [] if os.path.isfile(path)]
+    previews = next((node['previewDeploymentsDisabled'] for one in answers for node in walk(one) if 'previewDeploymentsDisabled' in node), None)
+    if previews is None:
+        fail('no saved answer carries previewDeploymentsDisabled: neither the project read nor a --settings answer (the saved answer of the call that set it); the field has no dashboard page and is not confirmed by a line (GS-3)')
+    elif str(previews).lower() != 'true':
+        fail(f'preview deployments are not disabled (the saved answer reads {previews!r}) (GS-3)')
+    if args.stage == 'created':
+        rule, how = fact(project, record, 'ignored build step', ['commandForIgnoringBuildStep'])
+        if rule is not None and ' '.join(str(rule).split()) != BUILD_RULE:
+            fail(f'the Ignored Build Step is not the registered command (read from the {how}) (GS-3)')
     names = [str(node.get('name')) for node in walk(project) if 'name' in node]
     if VERCEL_PROJECT not in names:
         fail(f'{args.project}: the saved answer does not name the project {VERCEL_PROJECT}')
@@ -1955,10 +2183,14 @@ def cmd_vercel_state(args):
     deployments = deployments_of(args.deployments)
     if deployments is None:
         return
+    deploy = plain(value(record, 'deploy commit', need=False) or '') if body else ''
+    starts = re.findall(LINE + ATTEMPT + r'owner started OS-04-1: (' + ISO_MINUTE + ')', body, re.M)
+    failed = failed_builds(deployments, body, deploy, starts) if args.stage != 'created' else []
     if args.stage in ('created', 'linked'):
-        if deployments:
-            said = '; '.join(f'{one["branch"]} {one["state"]} {one["target"]}' for one in deployments[:5])
-            fail(f'{len(deployments)} deployment(s) exist before the release: {said} (rule GS-3; record the stop "deployment before the release")')
+        early = [one for one in deployments if one not in failed]
+        if early:
+            said = '; '.join(f'{one["branch"]} {one["state"]} {one["target"]}' for one in early[:5])
+            fail(f'{len(early)} deployment(s) exist before the release: {said} (rule GS-3; record the stop "deployment before the release")')
     if args.stage == 'created':
         if isinstance(link, dict) and link:
             fail('the project has a git link; plan 11-01 creates it without one (GS-3)')
@@ -1978,14 +2210,15 @@ def cmd_vercel_state(args):
         if branch != RELEASE_BRANCH:
             fail(f'the production branch reads {branch!r}, {RELEASE_BRANCH} expected (GS-8)')
     if args.stage == 'released':
-        deploy = plain(value(record, 'deploy commit'))
         if not re.fullmatch(r'[0-9a-f]{40}', deploy or ''):
             fail(f'{record}: "deploy commit" is not a full commit hash')
         if not deployments:
             fail('no deployment exists after the release push (GS-8)')
-        started = re.findall(LINE + r'owner started OS-04-1: (' + ISO_MINUTE + ')', text(record), re.M)
+        started = re.findall(LINE + r'owner started OS-04-1: (' + ISO_MINUTE + ')', body, re.M)
         ready = 0
         for one in deployments:
+            if one in failed:
+                continue
             if one['branch'] != RELEASE_BRANCH or one['sha'] != deploy:
                 fail(f'a deployment comes from branch {one["branch"]!r} at {str(one["sha"])[:12]} (state {one["state"]}, target {one["target"]}): not the release commit (rule GS-8; record the stop "deployment from another branch")')
             elif one['target'] == 'production' and one['state'] == 'READY':
@@ -1993,17 +2226,58 @@ def cmd_vercel_state(args):
             if started and isinstance(one['created'], (int, float)) and one['created'] < minute_ms(started[-1]):
                 fail(f'a deployment was created before the owner\'s word of {started[-1]} (rule V-7)')
         if deployments and not ready:
-            fail('no READY production deployment of the release commit (GS-8)')
+            fail('no READY production deployment of the release commit (rule GS-8; record the stop "deployment not READY")')
         if any(not isinstance(one['created'], (int, float)) for one in deployments):
             print('note: a deployment carries no creation time; its order against the owner\'s word is not read')
-    print(f'stage {args.stage}: {len(deployments)} deployment(s)')
+    print(f'stage {args.stage}: {len(deployments)} deployment(s), {len(failed)} of them recorded failed release build(s)')
+
+
+IGNORE_LABEL = 'vercel.json ignoreCommand at the deploy commit'
+IGNORE_FORMS = ('fixed exit 1', 'script keyed on SITE_RELEASE_BRANCH')
+
+
+def cmd_ignore_command(args):
+    """Rule GS-8 (11-CONTEXT A-15): the form of `ignoreCommand` in `vercel.json` at the deploy commit, against the record
+    line. `fixed exit 1`: the command is `exit 1`. `script keyed on SITE_RELEASE_BRANCH`: the command, or a script
+    file of that commit it names, reads the variable. Any other form (or no `ignoreCommand`) fails."""
+    commit = plain(value(args.record, 'deploy commit'))
+    if not re.fullmatch(r'[0-9a-f]{40}', commit or ''):
+        fail(f'{args.record}: "deploy commit" is not a full commit hash')
+        return
+    code, body = git('show', f'{commit}:vercel.json')
+    try:
+        found = json.loads(body) if code == 0 else None
+    except ValueError:
+        found = None
+    if not isinstance(found, dict):
+        fail(f'vercel.json cannot be read as JSON at the deploy commit {commit[:12]}')
+        return
+    command = found.get('ignoreCommand')
+    form = 'none'
+    if isinstance(command, str) and ' '.join(command.split()) == 'exit 1':
+        form = IGNORE_FORMS[0]
+    elif isinstance(command, str):
+        texts = [command]
+        for name in re.findall(r'[\w./-]+\.(?:sh|mjs|cjs|js|ts)\b', command):
+            code, script = git('show', f'{commit}:{name[2:] if name.startswith("./") else name}')
+            if code == 0:
+                texts.append(script)
+        form = IGNORE_FORMS[1] if any('SITE_RELEASE_BRANCH' in one for one in texts) else 'another form'
+    if form not in IGNORE_FORMS:
+        fail(f'vercel.json at the deploy commit carries {form} of ignoreCommand: neither `exit 1` nor a script keyed on SITE_RELEASE_BRANCH (record the stop "vercel.json ignoreCommand")')
+        return
+    said = plain(value(args.record, IGNORE_LABEL) or '')
+    if said != form:
+        fail(f'{args.record}: "{IGNORE_LABEL}: {said[:60]}" differs from the form read at the deploy commit: {form}')
+    print(f'{IGNORE_LABEL}: {form}')
 
 
 def cmd_env_names(args):
     """Rules GS-3 and GS-8: the variables of `rag-fin` against the registered table, from a saved names-only answer.
 
     Every name the stage needs is present on Production (and has its registered type and, where the saved answer shows a
-    value, its registered value); every name the baseline must not carry is absent."""
+    value, its registered value); every name the baseline must not carry is absent; and no other name is set (stage
+    `11-01`: the names of plan 11-01 only; stage `11-04`: those and the names of plan 11-04)."""
     site = site_variables()
     found = json_file(args.env)
     listed = found if isinstance(found, list) else next((node[key] for node in walk(found) for key in ('envs', 'env', 'variables') if isinstance(node.get(key), list)), None)
@@ -2040,27 +2314,33 @@ def cmd_env_names(args):
     for name in site['absent']:
         if name in have:
             fail(f'{args.env}: the variable {name} is set; the baseline deployment does not carry it (GS-8)')
+    # The set is exact: a name the registered table does not list for this stage is not on the project
+    # (a provider key belongs to plan 11-04, not to plan 11-01).
+    known = {one['name'] for one in site['variables'] if one.get('plan') in stages} | set(site['absent'])
+    for name in sorted(set(have) - known):
+        fail(f'{args.env}: the variable {name} is set and configs/site-variables.json does not list it for stage {args.stage} (record "waiting for the owner: Vercel variable {name}" until it is removed)')
     print(f'{len(have)} variable names read')
 
 
-def check_legal_finished(decision_file):
-    """Rule GS-7 (11-CONTEXT A-02): Legal's first deployment is finished. True when `10-04-SUMMARY.md` stands on
-    `origin/main` or `origin/exec/10-04` as last fetched, or the finance README carries the orchestrator's relayed line."""
+def check_legal_finished(record):
+    """Rule GS-7 (11-CONTEXT A-02, A-16): Legal's first deployment is finished. True when `10-04-SUMMARY.md` stands on
+    `origin/main` or `origin/exec/10-04` as last fetched, or the site record of plan 11-04 carries the line its session
+    wrote from the orchestrator's relay."""
     names = ('.planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/10-04-SUMMARY.md', '.planning/phases/10-legal-domain-site/10-04-SUMMARY.md')
     for branch in ('main', 'exec/10-04'):
         for name in names:
             if git('cat-file', '-e', f'refs/remotes/origin/{branch}:{name}')[0] == 0:
                 return f'10-04-SUMMARY.md on origin/{branch}'
-    body = text(decision_file) if os.path.isfile(decision_file) else ''
+    body = text(record) if os.path.isfile(record) else ''
     said = re.findall(LINE + r'legal first deployment finished: (' + ISO_MINUTE + r')\S*, relayed by the orchestrator', body, re.M)
     if said:
         return f'relayed by the orchestrator at {said[-1]}'
-    fail('Legal\'s first deployment is not recorded as finished: no 10-04-SUMMARY.md on origin/main or origin/exec/10-04 as last fetched, and no line "legal first deployment finished: <UTC time>, relayed by the orchestrator" in the README (rule GS-7); the release push waits')
+    fail(f'Legal\'s first deployment is not recorded as finished: no 10-04-SUMMARY.md on origin/main or origin/exec/10-04 as last fetched, and no line "legal first deployment finished: <UTC time>, relayed by the orchestrator" in {record} (rule GS-7); the release push waits')
     return None
 
 
 def cmd_legal_finished(args):
-    found = check_legal_finished(args.decision_file)
+    found = check_legal_finished(args.record)
     if found:
         print('legal first deployment finished: ' + found)
 
@@ -2171,8 +2451,25 @@ def cmd_grants(args):
 
 
 def cmd_auth_urls(args):
-    """Rule GS-9: the saved answer of the auth configuration read names the public address as Site URL and among the redirect URLs."""
-    found = json_file(args.response)
+    """Rule GS-9: the saved answer of the auth configuration read names the public address as Site URL and among the redirect URLs.
+
+    When the token cannot read the Auth configuration there is no such answer (the file is absent, or it carries no
+    `site_url`): the reading is then the two lines of `--record`, `write W-04-1: not made (token lacks the permission)`
+    and the owner's confirmation `owner confirmed auth URLs: <the public address> [owner <UTC time>, words "..."]`."""
+    found = json_file(args.response) if os.path.isfile(args.response) else None
+    if not any('site_url' in node for node in walk(found)):
+        if not args.record:
+            fail(f'{args.response}: no saved answer with `site_url`; the fallback needs --record <site record> (GS-9)')
+            return
+        body = text(args.record)
+        if not has_line(body, r'write W-04-1: not made \(' + re.escape(REFUSED_WRITE) + r'\)'):
+            fail(f'{args.response} holds no readable Auth configuration, and {args.record} has no line "write W-04-1: not made ({REFUSED_WRITE})": the owner\'s confirmation stands in only when the token cannot read the configuration (GS-9)')
+        said = value(args.record, 'owner confirmed auth URLs', need=False)
+        if said is None or plain(said) != SITE_URL or ' [' not in said:
+            fail(f'{args.record}: no line "owner confirmed auth URLs: {SITE_URL} [owner <UTC time>, words "..."]" (GS-9; the owner set the Site URL and the redirect URLs in the dashboard)')
+        else:
+            print('auth URLs: confirmed by the owner (the token cannot read the Auth configuration)')
+        return
     site = next((node['site_url'] for node in walk(found) if 'site_url' in node), None)
     allow = next((node['uri_allow_list'] for node in walk(found) if 'uri_allow_list' in node), None)
     listed = [one.strip() for one in (allow.split(',') if isinstance(allow, str) else (allow or []))]
@@ -2223,6 +2520,19 @@ def cmd_split_check(args):
     for name in ('train', 'dev', 'test'):
         if integer(args.record, 'groups ' + name) != sizes[name]:
             fail(f'{args.record}: "groups {name}" differs from the manifest, which gives {sizes[name]}')
+    # Lineages (D-31): every row names its document; the ranks of one lineage run from 1 without a gap or a repeat,
+    # and its rows are one document (one name key, one fiscal year).
+    several = 0
+    for (group, language, key), found in sorted(lineages(manifest).items()):
+        ranks = sorted(row['version_rank'].strip() for row in found)
+        if not key.strip():
+            problems.append(f'a row of group {group} has no source_key: its lineage cannot be read')
+        elif ranks != [str(n) for n in range(1, len(found) + 1)]:
+            problems.append(f'lineage {key} ({language}) has the version ranks {", ".join(ranks)}: 1 to {len(found)} expected, each once')
+        elif len({(row['name_key'], row['fiscal_year']) for row in found}) != 1:
+            problems.append(f'lineage {key} ({language}) holds rows of more than one name key or fiscal year')
+        several += len(found) > 1
+    print(f'lineages with more than one version: {several}')
     reading_agrees(args.record, 'G5-11', problems)
     if problems:
         fail('G5-11 reads FAIL: plan 11-02 does not close on it (rule V-8, exit D)')
@@ -2267,7 +2577,8 @@ def cmd_lang_shares(args):
     if total_tokens > SIZE_STOP:
         fail(f'the corpus holds {total_tokens} tokens, above 20 M: the plan stops after the manifest and reports (record "waiting for the owner: corpus above 20 M tokens (D-22)")')
     decided = text(args.decision_file) if os.path.isfile(args.decision_file) else ''
-    nine = decision_answer(decided, '9') or ''
+    # Decision 9 (b) is a wait; the owner's later answer is a line `decision 9: ...` of the record itself (rule G5-12).
+    nine = decision_answer(text(args.record), '9') or decision_answer(decided, '9') or ''
     low = []
     for code in LANGS:
         mine = [row for row in manifest if row['language'] == code]
@@ -2423,7 +2734,7 @@ def reading_word(found, metric='recall_at_10'):
 RULE_OF = {'g1': {'dense': 'G1-4', 'lexical': 'G1-7', 'fusion': 'G1-7', 'rerank': 'G1-8'},
            'g4': {'dense': 'G4-3', 'lexical': 'G4-2', 'fusion': 'G4-4', 'rerank': 'G4-5'}}
 NOT_RUN_ARM = ('not run (cap)', 'not run (owner decision 11)', 'not run (cap not approved)', 'not run (dropped by G1-6)', 'not run (no admitted reranker)',
-               'not run (no price line)', 'not run (local model not loadable)')
+               'not run (no price line)', 'not run (local model not loadable)', 'not run (verdict not admitted)', 'not run (host not reachable)')
 
 
 def cmd_readings(args):
@@ -2467,6 +2778,8 @@ def cmd_readings(args):
         if not status.startswith('run'):
             if status not in NOT_RUN_ARM:
                 fail(f'{args.results}: arm {name} has the status "{status}", which is no registered reading')
+            if status == 'not run (host not reachable)' and not has_line(text(args.record), r'host skipped by the owner: \S+ \[owner ' + ISO_MINUTE):
+                fail(f'{args.record}: arm {name} reads "{status}" and no line "host skipped by the owner: <host> [owner <UTC time>, words "..."]" stands: only the owner\'s reply `skip <host>` leaves a host out (rule G1-4)')
             lines.append((f'{rule} {name}', status, False))
             continue
         words = {}
@@ -2498,6 +2811,17 @@ def cmd_readings(args):
                      if isinstance(found, dict) and isinstance(found.get('n'), int) and found['n'] >= MIN_CELL and reading_word(found) == 'shown worse']
             better = words.get('all') == 'shown better' or words.get('cross') == 'shown better'
             lines.append((f'G4-3 {name}', 'worth a database profile' if better and not worse else 'not worth a database profile', False))
+    if args.exp1:
+        # Rule G4-3: a dense candidate reads `not run (dropped by G1-6)` exactly when the record of the first
+        # experiment dropped it (`G1-6 <arm>: dropped` or `binding candidate dropped`); no other arm carries that reading.
+        first = text(args.exp1)
+        dropped = {name for name, word in dict(re.findall(LINE + r'G1-6 (\S+): ([^\[\n`]*?)`?\s*(?:\[[^\n]*)?$', first, re.M)).items()
+                   if word.strip() in ('dropped', 'binding candidate dropped')}
+        said_dropped = {str(arm.get('name')) for arm in arms if str(arm.get('status')) == 'not run (dropped by G1-6)'}
+        for name in sorted(dropped - said_dropped):
+            fail(f'{args.exp1} drops the arm {name} by rule G1-6, and {args.results} does not list it as "not run (dropped by G1-6)"')
+        for name in sorted(said_dropped - dropped):
+            fail(f'{args.results}: arm {name} reads "not run (dropped by G1-6)", and {args.exp1} has no line that drops it')
     record = text(args.record)
     for label, said, bare in lines:
         print(f'{label}: {said}')
@@ -2546,7 +2870,8 @@ def calc_value(operation, operands):
 
 def cmd_golden_cells(args):
     """Rules G3-3 (composition per half against the registered floors) and G3-8 (contract fields of a finance item),
-    recomputed from a draft or frozen file. `--stage draft` reads the floors only; `--stage freeze` also the totals."""
+    recomputed from a draft or frozen file. `--stage draft` reads the floors only and the record line `G3-3 draft`;
+    `--stage freeze` also the totals, and the record line `G3-3`."""
     items = rows(args.file)
     calcs = {line.get('question_key'): line for line in rows(args.calc)} if args.calc else {}
     problems = []
@@ -2566,6 +2891,9 @@ def cmd_golden_cells(args):
             fail(f'item {name}: `native_review` is set; golden v1 carries the review in the id marker only (G3-8)')
         if (category == 'multi_step_calc') != (item.get('calc') is not None):
             fail(f'item {name}: `calc` stands exactly on multi_step_calc items (G3-8)')
+        elif category == 'multi_step_calc' and (item['calc'].get('paraphrase_group') if isinstance(item['calc'], dict) else None) != 'cvg-' + question_key(item.get('question', '')):
+            # The contract requires the field; golden v1 has no paraphrases, so every item is its own group.
+            fail(f'item {name}: `calc.paraphrase_group` is not `cvg-<question key>` of its own question (G3-8)')
         elif category == 'multi_step_calc' and args.calc:
             side = calcs.get(question_key(item.get('question', '')))
             quotes = ' '.join(str(span.get('quote', '')) for span in item.get('gold_evidence') or [])
@@ -2602,7 +2930,9 @@ def cmd_golden_cells(args):
         problems.append(f'{len(items)} items, outside {TOTAL_RANGE[0]} to {TOTAL_RANGE[1]}')
     if not items:
         fail(args.file + ' holds no item')
-    reading_agrees(args.record, 'G3-3', problems)
+    # The draft and the freeze each have their own line: `G3-3 draft` is the reading of the floors on the draft with its
+    # surplus, `G3-3` the reading that counts, on the frozen file. Neither is read in place of the other.
+    reading_agrees(args.record, 'G3-3 draft' if args.stage == 'draft' else 'G3-3', problems)
     if args.count_label and integer(args.record, args.count_label) != len(items):
         fail(f'{args.record}: "{args.count_label}" differs from the {len(items)} items of {args.file}')
 
@@ -2646,8 +2976,8 @@ def cmd_doc_type(args):
 
 
 def cmd_ingest_check(args):
-    """Rules G2-3 and G2-4: completeness and identity of the baseline ingest, recomputed from the manifest and the saved
-    answer of the registered query `tenant-documents`."""
+    """Rules G2-3 and G2-4: completeness, identity and version lineages (D-31) of the baseline ingest, recomputed from the
+    manifest and the saved answer of the registered query `tenant-documents`."""
     manifest = manifest_rows(args.manifest)
     _, got = sql_rows('tenant-documents', args.request, args.response)
     hashes = {row['sha256_md'] for row in manifest}
@@ -2661,12 +2991,25 @@ def cmd_ingest_check(args):
     foreign = sorted(str(row.get('filename')) for row in got if row.get('file_sha256') not in hashes)
     current = [row.get('file_sha256') for row in ready if row.get('is_current') is True]
     doubled = len(current) - len(set(current))
-    for label, amount in (('manifest files', len(hashes)), ('files ready', done), ('stored documents outside the manifest', len(foreign)), ('files stored twice as current', doubled)):
+    # D-31: an amended filing is a version of its lineage, never a second document. Of the stored files of one lineage
+    # at most one is current, and it is the newest of them.
+    is_current = {row.get('file_sha256') for row in ready if row.get('is_current') is True}
+    versioned = [found for found in lineages(manifest).values() if len(found) > 1]
+    two_current = stale = 0
+    for found in versioned:
+        held = sorted((int(row['version_rank']), row['sha256_md']) for row in found if row['sha256_md'] in stored and row['version_rank'].strip().isdigit())
+        current = [rank for rank, digest in held if digest in is_current]
+        two_current += len(current) > 1
+        stale += len(current) == 1 and bool(held) and current[0] != held[-1][0]
+    for label, amount in (('manifest files', len(hashes)), ('files ready', done), ('stored documents outside the manifest', len(foreign)), ('files stored twice as current', doubled),
+                          ('version lineages', len(versioned)), ('version lineages with two current versions', two_current)):
         if integer(args.record, label) != amount:
             fail(f'{args.record}: "{label}" differs from the recomputed {amount}')
     reading_agrees(args.record, 'G2-3', [] if rate >= 0.99 else [f'{done} of {len(hashes)} manifest files are ready ({rate:.4f}), at least 0.99 needed'])
-    reading_agrees(args.record, 'G2-4', ([f'{len(foreign)} stored document(s) are not a manifest file'] if foreign else []) + ([f'{doubled} manifest file(s) are stored twice as current'] if doubled else []))
-    if rate < 0.99 or foreign or doubled:
+    reading_agrees(args.record, 'G2-4', ([f'{len(foreign)} stored document(s) are not a manifest file'] if foreign else []) + ([f'{doubled} manifest file(s) are stored twice as current'] if doubled else [])
+                   + ([f'{two_current} version lineage(s) are stored with two current versions (D-31)'] if two_current else [])
+                   + ([f'{stale} version lineage(s) have an older version as the current one (D-31)'] if stale else []))
+    if rate < 0.99 or foreign or doubled or two_current or stale:
         fail('G2-3 or G2-4 reads FAIL: plan 11-05 does not close on it (rule V-8, exit D)')
 
 
@@ -2775,7 +3118,8 @@ def cmd_register(args):
         fail('register was given no row and no --count-label')
 
 
-def main():
+def build_parser():
+    """The command-line parser: one sub-command per check. Also used to check the verify lines of the plans for syntax."""
     parser = argparse.ArgumentParser(description='Phase 11 (Finance) check commands: read-only, no network, standard library. '
                                      'Each command prints `ok <command>` and exits 0, or prints `FAIL <command>` with the failed checks and exits 1.',
                                      epilog='Rules: 11-GATES.md. Arguments, inputs and callers of each command: checks/README.md.')
@@ -2792,10 +3136,11 @@ def main():
     command('pushed', cmd_pushed, 'registration proof: gates, owner steps, configs/, checks/ and registration files committed, unchanged and on origin/<branch> (V-4)',
             path('--run-head', action='append'), path('--registered', action='append'))
     command('decisions', cmd_decisions, 'owner decisions by value: <number>[/<part>][=<value>|...][@<record>] (V-12)',
-            path('--record', default=readme), path('--listed', action='store_true'), path('numbers', nargs='+'))
+            path('--record', default=readme), path('--listed', action='store_true'), path('--later'), path('numbers', nargs='+'))
     command('line', cmd_line, 'one record line in its registered form (a bare closing line, or a value checked)',
             path('--record', required=True), path('--label', required=True), path('--bare', action='store_true'), path('--equals'),
-            path('--one-of', nargs='+'), path('--match'), path('--min', type=int), path('--max', type=int), path('--allow-open', action='store_true'))
+            path('--one-of', nargs='+'), path('--match'), path('--min', type=int), path('--max', type=int),
+            path('--min-usd', type=float), path('--max-usd', type=float), path('--allow-open', action='store_true'))
     command('count', cmd_count, 'matching lines of a saved JSON Lines file against a registered number, a floor or a record line',
             path('--file', required=True), path('--where', action='append'), path('--equals', type=int), path('--min', type=int),
             path('--equals-label'), path('--all', action='store_true'))
@@ -2808,21 +3153,25 @@ def main():
             path('--projects'), path('--operations', action='append'))
     command('vercel-state', cmd_vercel_state, 'build control of rag-fin from saved connector answers: stage created, linked or released (GS-3, GS-8)',
             path('--stage', required=True, choices=('created', 'linked', 'released')), path('--project', required=True),
-            path('--deployments', required=True), path('--record', required=True))
+            path('--deployments', required=True), path('--record', required=True), path('--settings', action='append'))
+    command('ignore-command', cmd_ignore_command, 'the form of ignoreCommand in vercel.json at the deploy commit against its record line (GS-8, A-15)',
+            path('--record', default=REC + '/site.md'))
     command('env-names', cmd_env_names, 'variables of rag-fin against configs/site-variables.json, from a saved names-only answer (GS-3, GS-8)',
             path('--stage', required=True, choices=('11-01', '11-04')), path('--env', required=True), path('--decision-file', default=readme))
-    command('legal-finished', cmd_legal_finished, 'the condition of 11-CONTEXT A-02 before the release push (GS-7)', path('--decision-file', default=readme))
+    command('legal-finished', cmd_legal_finished, 'the condition of 11-CONTEXT A-02 before the release push (GS-7)', path('--record', default=REC + '/site.md'))
     command('schema-pair', cmd_schema_pair, 'applied-migration counts at the schema commit, and the D-13 pair of schema and deploy commit (GS-4, GS-6)',
             path('--stage', required=True, choices=('applied', 'before-push', 'after-push')), path('--record', default=REC + '/site.md'),
             path('--request'), path('--response'))
     command('grants', cmd_grants, 'client-executable functions against the allow-list of the grant tests at the schema commit (GS-5)',
             path('--request', required=True), path('--response', required=True), path('--record', default=REC + '/site.md'))
-    command('auth-urls', cmd_auth_urls, 'Site URL and redirect URLs of the saved auth configuration answer (GS-9)', path('--response', required=True))
+    command('auth-urls', cmd_auth_urls, 'Site URL and redirect URLs of the saved auth configuration answer, or the owner\'s confirmation when the token cannot read it (GS-9)',
+            path('--response', required=True), path('--record'))
     command('owner-go', cmd_owner_go, 'write runs: report, then the owner\'s go, then the writes; one go per write run (V-10)',
             path('--record', required=True), path('--operations', required=True), path('--all'), path('--rec', default=REC), path('writes', nargs='*'))
     command('on-branch', cmd_on_branch, 'paths stand on a remote-tracking branch as last pushed or fetched', path('--branch', required=True), path('paths', nargs='+'))
     command('branch-at', cmd_branch_at, 'a remote-tracking branch points at the commit a record line names',
-            path('--branch', required=True), path('--record', required=True), path('--label', required=True))
+            path('--branch', required=True), path('--record', required=True), path('--label', required=True),
+            path('--or', dest='later', nargs=2, metavar=('RECORD', 'LABEL')), path('--on'))
     command('register', cmd_register, 'register rows read `admitted` for a use; row count against a record line (G5-2)',
             path('--file', default=REC + '/resources.md'), path('--verdict', default='admitted'), path('--use', choices=('eval', 'train', 'serve')),
             path('--count-label'), path('--count-record'), path('--prefix', nargs='*'), path('rows', nargs='*'))
@@ -2834,7 +3183,7 @@ def main():
             path('--decision-file', default=readme), path('--must-allow', nargs='*'), path('rows', nargs='+'))
     command('overlap', cmd_overlap, 'never-TRAIN marks recomputed from the manifest and the public lists (G5-10)',
             path('--manifest', required=True), path('--public', required=True), path('--overlap', required=True), path('--record'),
-            path('--min-shared-issuers', type=int, default=1))
+            path('--min-shared-issuers', type=int, default=1), path('--decision-file', default=readme))
     command('split-check', cmd_split_check, 'groups, splits and strata of the corpus manifest (G5-11)', path('--manifest', required=True), path('--record', required=True))
     command('pairing', cmd_pairing, 'official language versions share a pair key, a group and a split (G5-11)', path('--manifest', required=True), path('--record', required=True))
     command('lang-shares', cmd_lang_shares, 'tokens, documents and groups per language; the 20% reading; the size stop (G5-12)',
@@ -2874,7 +3223,8 @@ def main():
             path('--overlap', required=True), path('--record', required=True))
     command('exp1-cells', cmd_exp1_cells, 'questions asked and kept per cell, with the floor readings (G1-1)', path('--questions', required=True), path('--record', required=True))
     command('readings', cmd_readings, 'reading lines recomputed from a results file and the sizes of its sets (G1-4 to G1-8, G4-2 to G4-5)',
-            path('--rules', required=True, choices=('g1', 'g4')), path('--results', required=True), path('--questions'), path('--items'), path('--record', required=True))
+            path('--rules', required=True, choices=('g1', 'g4')), path('--results', required=True), path('--questions'), path('--items'),
+            path('--record', required=True), path('--exp1'))
     command('sql', cmd_sql, 'prints the exact text of a registered read query; sends nothing (V-15)',
             path('--name', required=True, choices=sorted(SQL)), path('--tenant'), path('--user'), path('--owner'),
             path('--org-r'), path('--org-l'), path('--org-e'))
@@ -2897,6 +3247,12 @@ def main():
     command('golden-cells', cmd_golden_cells, 'composition per half against the floors, and the contract fields of a finance item (G3-3, G3-8)',
             path('--file', required=True), path('--record', required=True), path('--stage', required=True, choices=('draft', 'freeze')),
             path('--calc'), path('--count-label'))
+    command('golden-source', cmd_golden_source, 'gold documents of the item\'s own half and gold quotes verbatim in their files, recomputed (G3-1, G3-2)',
+            path('--file', required=True), path('--manifest', required=True), path('--root', required=True), path('--record', required=True))
+    command('golden-spot', cmd_golden_spot, 'the machine spot check per type on its last round, recomputed from the spot-check file (G3-4)',
+            path('--file', required=True), path('--record', required=True))
+    command('ops-rows', cmd_ops_rows, 'the rows of the operations table equal the calls the plan\'s code logged, and the count line says so (V-9)',
+            path('--operations', required=True), path('--calls', required=True), path('--label', required=True), path('--prefix'))
     command('golden-review', cmd_golden_review, 'the returned marks belong to the checked draft and reach the sample size of decision 8 (G3-5)',
             path('--returned', required=True), path('--record'), *draft)
     command('golden-freeze', cmd_golden_freeze, 'ids, halves, hashes, counts and approvals at the freeze (G3-5 to G3-7)',
@@ -2904,8 +3260,11 @@ def main():
             path('--returned', required=True), path('--record', required=True), *draft)
     command('miss-causes', cmd_miss_causes, 'failure causes in the registered order, per cell, and the priorities (G4-7, G4-8)',
             path('--ranks', required=True), path('--misses', required=True), path('--record', required=True))
+    return parser
 
-    args = parser.parse_args()
+
+def main():
+    args = build_parser().parse_args()
     code, top = git('-C', HERE, 'rev-parse', '--show-toplevel')
     if code != 0:
         print('FAIL: not inside the repository', file=sys.stderr)

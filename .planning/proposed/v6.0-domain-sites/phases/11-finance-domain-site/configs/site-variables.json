@@ -40,6 +40,14 @@
       "time": "build"
     },
     {
+      "name": "SITE_RELEASE_BRANCH",
+      "plan": "11-01",
+      "kind": "fixed",
+      "value": "finance-site-release",
+      "set_by": "session",
+      "time": "build"
+    },
+    {
       "name": "NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE",
       "plan": "11-04",
       "kind": "fixed",
