@@ -206,6 +206,7 @@ describe('chunk-alias citations on a later turn with history', () => {
     expect(timing).toHaveLength(1);
     expect(timing[0]).toMatch(/"modelToFirstTokenMs":\d+/);
     expect(timing[0]).toMatch(/"retrievalMs":\d+/);
+    expect(timing[0]).toMatch(/"scopeMs":\d+/);
   });
 
   it('sends no Gmail or Drive-upload instructions when the request offers no MCP tool', async () => {

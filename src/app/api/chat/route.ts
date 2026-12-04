@@ -381,7 +381,6 @@ console.log('API ROUTE: Chat route module loaded');
 console.log('API ROUTE: Environment check -', {
   OPENROUTER_API_KEY_STATUS: env.OPENROUTER_API_KEY ? 'Present' : 'Missing',
   OPENROUTER_API_KEY_LENGTH: env.OPENROUTER_API_KEY ? env.OPENROUTER_API_KEY.length : 0,
-  OPENROUTER_API_KEY_START: env.OPENROUTER_API_KEY ? env.OPENROUTER_API_KEY.substring(0, 7) : 'n/a'
 });
 
 // Initialize AI providers based on configuration
@@ -412,11 +411,7 @@ const openrouterProvider = createOpenRouter({
 
 // Log provider initialization to verify it was created correctly
 console.log('API ROUTE: AI Provider configured:', AI_PROVIDER);
-console.log('API ROUTE: OpenRouter provider initialized:',
-  !!openrouterProvider,
-  'with API key starting with:',
-  env.OPENROUTER_API_KEY ? `${env.OPENROUTER_API_KEY.substring(0, 7)}...` : 'none'
-);
+console.log('API ROUTE: OpenRouter provider initialized:', !!openrouterProvider);
 console.log('API ROUTE: OpenAI provider available:', !!openai);
 
 // Helper function to parse OpenRouter-specific errors
@@ -1579,6 +1574,9 @@ export async function POST(req: Request) {
       });
       if (access.ok) scope = access.scope;
     }
+
+    // Request start to verified tenant and access scope (session, membership and access round trips), for the timing line
+    const scopeResolvedMs = Date.now() - requestReceivedAt;
 
     // D-39: a scopes filter narrows only the verified tenant, and only with values of that tenant's vocabulary
     if (retrievalFilters?.scopes) {
@@ -5070,6 +5068,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                   ...(ragTraceId ? { traceId: ragTraceId } : {}),
                   model: safeModelId,
                   path: claudeStream ? 'claude' : 'openrouter',
+                  scopeMs: scopeResolvedMs,
                   ...timing,
                 }));
               },
