@@ -501,7 +501,7 @@ class RedTeamPanel {
       this.load();
     };
     const reloadButton = () => {
-      const button = this.el('button', { className: 'btn btn-outline md:btn-sm', text: this.t('action.reload'), attrs: { type: 'button' } });
+      const button = this.el('button', { className: 'btn md:btn-sm', text: this.t('action.reload'), attrs: { type: 'button', 'data-red-team-reload': '' } });
       button.addEventListener('click', reload);
       return button;
     };
