@@ -331,3 +331,10 @@ All four answers are the strict "information not available" refusal; none is the
 
 GS-10: FAIL
 plan 11-04 stopped: GS-10 FAIL
+
+decision 16 (11-04): (a) 2026-12-04T20:56 [owner, typed in this session: "16 a: accept the localized strict refusal for zh and it"; the same answer was given earlier in the orchestrator session ("按你的推荐做", about 20:45Z, relayed by the orchestrator)]
+
+The repair is a revision of rule GS-10 and of the registered smoke value and check, which this plan may not edit (rule V-4); it comes as a new commit on the plan branch. Until it lands the stop line stands; after it, the continuation run writes the resumed line, puts this attempt's smoke lines behind `earlier attempt (...)`, runs a new preflight OS-04-2 and the smoke again, and closes the plan.
+
+waiting for the owner: plan revision for GS-10 (decision 16 (a))
+
