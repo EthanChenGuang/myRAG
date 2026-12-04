@@ -68,7 +68,10 @@ export function finishExpand(input: FinishExpandInput, queries: readonly string[
       overCap += 1;
       return;
     }
-    const checked = checkVariant({ kind: 'expand', text, input: query, protectedTokens, ...(glossaryProtected ? { glossaryProtected } : {}) }, limits);
+    const checked = checkVariant(
+      { kind: 'expand', text, input: query, protectedTokens, ...(glossaryProtected ? { glossaryProtected } : {}), language },
+      limits,
+    );
     if (!checked.ok) {
       skipped.push({ ...checked.skip, index });
       return;

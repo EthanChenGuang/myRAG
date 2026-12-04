@@ -46,6 +46,17 @@ import { startFakeGroundedness, type FakeGroundedness } from './fake-groundednes
 import { CHUNKING_PROFILES_NEED_INGEST, RunConfigError, type RunConfig } from './run-config.mts';
 import { PGVECTOR_SNAPSHOT, prepareExternalBackends, type ExternalBackendId, type PrepareExternalBackendsOptions } from './external-backends.mts';
 import { CACHE_PAIRS_APP_ENV, CACHE_PAIRS_FILE, cachePairOptions, cachePairSpecs, cachePairsRun, runCachePairs } from './cache-pairs.mts';
+import {
+  createLiveQueryLlm,
+  LIVE_QUERY_LLM_CALLS_FILE,
+  LIVE_QUERY_LLM_PLACEHOLDER_KEY,
+  LIVE_QUERY_LLM_USAGE_FILE,
+  liveQueryLlmCiActive,
+  type LiveQueryLlm,
+  type LiveQueryLlmStop,
+} from './live-query-llm.mts';
+import { loadPinnedEvalEnv } from './eval-env.mts';
+import type { CreateQueryLlmOptions } from '../../src/lib/rag/query/llm.ts';
 
 export type EvalTier = 'smoke' | 'nightly' | 'live';
 
@@ -172,6 +183,8 @@ export interface InProcessEval {
   corpusSha256: string;
   sqlSha256: Record<string, string>;
   fakeQueryLlm?: import('./fake-query-llm.mts').FakeQueryLlm;
+  /** A-14: set when the session answers its query-LLM calls through the app's createQueryLlm instead of the fake. */
+  liveQueryLlm?: LiveQueryLlm;
   /** D-36: set when the run's effective lexical scoring is bm25 and the fixture tenants' statistics were rebuilt. */
   lexicalStats?: import('./pglite-supabase.mts').RunLexicalStatsReport;
   /** D-06: the backend the session serves and its index settings (pgvector unless an external backend was prepared). */
@@ -240,6 +253,11 @@ export interface RunEvalOptions {
   allowLiveCache?: boolean;
   /** D-34: the rag_mode of every request (the output-cap sweep runs each mode); default strict. */
   ragMode?: EvalRagMode;
+  /**
+   * A-14 (--live-query-llm): in-process runs answer their query-LLM calls through the app's createQueryLlm behind a call cap,
+   * never the fake. The test seam is a stub language model, so no test reaches a model host.
+   */
+  liveQueryLlm?: { callCap: number; languageModelForTests?: CreateQueryLlmOptions['languageModel'] };
 }
 
 export interface RunEvalResult {
@@ -256,6 +274,9 @@ export interface RunEvalResult {
   cachePairsPath?: string;
   /** Set when a layer-2 ingestion switch made the ingest build tolerant (layer2IngestBuild): the end status of every corpus document. */
   ingestOutcomes?: readonly import('./ingest-mode.mts').IngestDocumentOutcome[];
+  /** A-14: set by a live query-LLM run; a non-null stop means the run left its item loop early and must not be scored. */
+  liveQueryLlmStop?: LiveQueryLlmStop;
+  liveQueryLlmUsagePath?: string;
 }
 
 /** An item filter names a document id that ingest mode did not write from any corpus file: the run stops instead of dropping it. */
@@ -369,6 +390,25 @@ export function shouldInstallFakeQueryLlm(env: Record<string, string | undefined
   return switchIsOn(env?.RAG_QUERY_LAYER, 'true') || options.queryLayer === true;
 }
 
+/**
+ * A-14: why the effective configuration cannot take a live query LLM; null when it can. The layer must be on under v2 (the rule that
+ * installs the fake otherwise), and LangChain is refused: its chat model is built outside QueryLlm, so the cap could not count its calls.
+ */
+export function liveQueryLlmConfigRefusal(env: Record<string, string | undefined>, options: { queryLayer?: boolean } = {}): string | null {
+  if (!shouldInstallFakeQueryLlm(env, options)) {
+    return '[Eval Harness] --live-query-llm needs an effective configuration that turns the query layer on under RAG_PIPELINE=v2';
+  }
+  if (switchIsOn(env.RAG_QUERY_FRAMEWORK, 'langchain')) {
+    return '[Eval Harness] --live-query-llm refuses RAG_QUERY_FRAMEWORK=langchain: its chat model is built outside the query LLM client, so the cap could not count its calls';
+  }
+  return null;
+}
+
+/** The RAG_ variables an in-process session will run with: the pinned eval env with the overlays applied as applyFixtureProcessEnv does. */
+export function inProcessEnvPreview(...layers: Array<Record<string, string> | undefined>): Record<string, string> {
+  return Object.assign({}, loadPinnedEvalEnv(), ...layers.filter((layer) => layer !== undefined));
+}
+
 const FIXTURE_TERMINOLOGY_PATH = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), 'eval/fixtures/terminology/dictionary.jsonl');
 
 /** D-27: the fixture dictionary (eval/fixtures/terminology/dictionary.jsonl) as shared-layer seed rows; each line is a TerminologyImportRow. */
@@ -460,6 +500,8 @@ export async function prepareInProcessEval(options: {
   recordOutcomes?: boolean;
   /** The instant date-relative query handling reads as now (eval/config/eval-clock.json when absent); null keeps the wall clock. */
   evalNow?: string | null;
+  /** A-14: install the app's createQueryLlm behind the call cap where the fake is installed otherwise; the key stays in memory. */
+  liveQueryLlm?: { callCap: number; apiKey: string; callsPath: string; languageModelForTests?: CreateQueryLlmOptions['languageModel'] };
 }): Promise<InProcessEval> {
   const {
     corpusDir,
@@ -492,6 +534,13 @@ export async function prepareInProcessEval(options: {
   }
   const q62Compare = options.q62Compare === true;
   if (q62Compare && ingestRouting) throw new Error('[Eval Harness] q62_compare items do not run under --routing');
+  if (options.liveQueryLlm) {
+    const refusal = liveQueryLlmConfigRefusal(
+      inProcessEnvPreview(fixtureMode === 'ingest' ? ingestModeRetrievalEnv() : undefined, envOverrides, options.ingestBuildEnv, appEnv),
+      { queryLayer: options.queryLayer },
+    );
+    if (refusal) throw new RunConfigError(refusal);
+  }
   const existingSecret = process.env.RAG_EVAL_SECRET ?? '';
   const secret = existingSecret.length >= 32 ? existingSecret : crypto.randomBytes(24).toString('hex');
   const evalEnv = {
@@ -761,8 +810,32 @@ export async function prepareInProcessEval(options: {
 
   // The effective env: the pinned eval env with the overlay applied above.
   let fakeQueryLlm: import('./fake-query-llm.mts').FakeQueryLlm | undefined;
+  let liveQueryLlm: LiveQueryLlm | undefined;
   let restoreQueryLlm: (() => void) | undefined;
-  if (shouldInstallFakeQueryLlm(process.env, { queryLayer: options.queryLayer })) {
+  if (options.liveQueryLlm) {
+    // A-14: the app's own client behind the cap; neither the fake nor the LangChain fake is built, and nothing falls back to them.
+    const depsModule = await import('../../src/lib/rag/deps.ts');
+    const { DEFAULT_QUERY_LLM_MODEL_ID } = await import('../../src/lib/rag/query/llm.ts');
+    const previous = depsModule.getRagDeps().queryLlm;
+    const live = createLiveQueryLlm({
+      model: (process.env.RAG_QUERY_LLM_MODEL ?? '').trim() || DEFAULT_QUERY_LLM_MODEL_ID,
+      apiKey: options.liveQueryLlm.apiKey,
+      callCap: options.liveQueryLlm.callCap,
+      callsPath: options.liveQueryLlm.callsPath,
+      ...(options.liveQueryLlm.languageModelForTests ? { languageModel: options.liveQueryLlm.languageModelForTests } : {}),
+    });
+    liveQueryLlm = live;
+    depsModule.setRagDepsForTests({ queryLlm: () => live });
+    // Fails closed: a LangChain chat model would bypass the cap, so building one under a live run throws instead.
+    const transformerModule = await import('../../src/lib/rag/query/transformer.ts');
+    transformerModule.setLangChainChatModelFactoryForTests(() => {
+      throw new Error('[Eval Harness] a live query-LLM run never builds a LangChain chat model');
+    });
+    restoreQueryLlm = () => {
+      depsModule.setRagDepsForTests({ queryLlm: previous });
+      transformerModule.setLangChainChatModelFactoryForTests(null);
+    };
+  } else if (shouldInstallFakeQueryLlm(process.env, { queryLayer: options.queryLayer })) {
     const depsModule = await import('../../src/lib/rag/deps.ts');
     const { createFakeQueryLlm, loadFakeQueryLlmTable } = await import('./fake-query-llm.mts');
     const transformerModule = await import('../../src/lib/rag/query/transformer.ts');
@@ -822,6 +895,7 @@ export async function prepareInProcessEval(options: {
     corpusSha256: fixture.corpusSha256,
     sqlSha256: fixture.sqlSha256,
     ...(fakeQueryLlm ? { fakeQueryLlm } : {}),
+    ...(liveQueryLlm ? { liveQueryLlm } : {}),
     ...(lexicalStats ? { lexicalStats } : {}),
     backendSnapshot: externalBackends?.snapshot ?? PGVECTOR_SNAPSHOT,
     close: async () => {
@@ -1084,6 +1158,64 @@ async function writeLexicalTies(session: InProcessEval, deploymentMode: Deployme
   fs.writeFileSync(path.join(outDir, TIES_FILE), `${JSON.stringify(report, null, 2)}\n`);
 }
 
+export interface RunConfigHashParts {
+  effectiveConfigHash: string;
+  embedder: { id: string; version: string; source_sha256: string } | null;
+  corpusSha256: string | null;
+  goldenSha256: string;
+  goldenFilter: GoldenFilter;
+  sqlSha256: Record<string, string>;
+  requestOptions: Record<string, unknown>;
+  deploymentMode: DeploymentMode;
+  runConfig: Record<string, unknown> | null;
+  envOverlay: Record<string, string> | undefined;
+  backendSnapshot: { backend: string };
+  /** A-14: the model of a live query-LLM run; null or absent for every other run. */
+  liveQueryLlmModel?: string | null;
+}
+
+/** The run_config_hash input. A run without a live query LLM hashes exactly what it hashed before plan 06-47. */
+export function runConfigHashInput(parts: RunConfigHashParts): Record<string, unknown> {
+  return {
+    effective_config_hash: parts.effectiveConfigHash,
+    embedder: parts.embedder,
+    corpus_sha256: parts.corpusSha256,
+    golden_sha256: parts.goldenSha256,
+    golden_filter: parts.goldenFilter,
+    sql_sha256: parts.sqlSha256,
+    request_options: parts.requestOptions,
+    deployment_mode: parts.deploymentMode,
+    ...(parts.runConfig ? { run_config: parts.runConfig } : {}),
+    ...(parts.envOverlay ? { env_overlay: parts.envOverlay } : {}),
+    // A pgvector run keeps its hash; an external run's hash names the implementation it measured.
+    ...(parts.backendSnapshot.backend !== 'pgvector' ? { backend_snapshot: parts.backendSnapshot } : {}),
+    // A-14: a live query-LLM run never shares a hash with a fixture run. The hash refuses nothing; the gate readers
+    // (rag_eval gate, ship_check, phase_compare, baseline) refuse a report next to query-llm-usage.json.
+    ...(parts.liveQueryLlmModel ? { query_llm: { mode: 'live', model: parts.liveQueryLlmModel } } : {}),
+  };
+}
+
+export function runConfigHashOf(input: Record<string, unknown>): string {
+  return crypto.createHash('sha256').update(canonicalJson(input), 'utf8').digest('hex');
+}
+
+/** Files one run writes into its out directory; a later run removes them first so it never sits next to another run's files. */
+export const STALE_RUN_FILES = ['report.json', 'gate.json', 'traces.jsonl', LIVE_QUERY_LLM_CALLS_FILE, LIVE_QUERY_LLM_USAGE_FILE] as const;
+
+/** Removes only the named regular files (or links) from outDir; a directory of that name and every other entry stay. */
+export function clearStaleRunFiles(outDir: string): void {
+  for (const name of STALE_RUN_FILES) {
+    const file = path.join(outDir, name);
+    let stat: fs.Stats;
+    try {
+      stat = fs.lstatSync(file);
+    } catch {
+      continue;
+    }
+    if (stat.isFile() || stat.isSymbolicLink()) fs.unlinkSync(file);
+  }
+}
+
 export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   const {
     goldenPath,
@@ -1183,6 +1315,29 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     }
   }
 
+  // A-14: the query LLM's key is read here, before the fixture pins replace it, and stays in memory; none set means the proxy supplies it.
+  const liveQueryLlmOption = options.liveQueryLlm;
+  let liveQueryLlmKey = '';
+  if (liveQueryLlmOption) {
+    if (baseUrl) throw new RunConfigError('[Eval Harness] --live-query-llm runs in process only; a live app has its own query LLM (omit --base-url)');
+    if (cachePairs) throw new RunConfigError('[Eval Harness] --live-query-llm cannot be combined with --cache-pairs');
+    if (retainInProcess) throw new RunConfigError('[Eval Harness] --live-query-llm installs its client when the in-process session is prepared');
+    if (!Number.isInteger(liveQueryLlmOption.callCap) || liveQueryLlmOption.callCap < 1 || liveQueryLlmOption.callCap > 5000) {
+      throw new RunConfigError('[Eval Harness] the live query-LLM call cap must be an integer from 1 to 5000');
+    }
+    if (liveQueryLlmCiActive(process.env) && !liveQueryLlmOption.languageModelForTests) {
+      throw new RunConfigError('[Eval Harness] --live-query-llm is refused while CI is set');
+    }
+    const refusal = liveQueryLlmConfigRefusal(
+      inProcessEnvPreview(fixtureMode === 'ingest' ? ingestModeRetrievalEnv() : undefined, runConfig?.env, envOverlay, options.ingestBuildEnv, options.appEnv),
+      { queryLayer: requestOptions.query_layer === true },
+    );
+    if (refusal) throw new RunConfigError(refusal);
+    liveQueryLlmKey = (process.env.OPENROUTER_API_KEY ?? '').trim();
+    if (liveQueryLlmKey === fixtureProcessEnv('').OPENROUTER_API_KEY) liveQueryLlmKey = '';
+    if (liveQueryLlmKey === '') liveQueryLlmKey = LIVE_QUERY_LLM_PLACEHOLDER_KEY;
+  }
+
   const externalBackend = externalBackendOf(requestOptions.retrieval_overrides);
 
   const goldenFilter = goldenFilterFor(includeDrafts);
@@ -1201,10 +1356,13 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   // Run-level answers keep their own generator; otherwise an in-process smoke run answers the injection items with the stub only.
   const stubInjectionAnswers = !includeAnswer && !voiceEntry && !baseUrl && items.some((item) => answersItemForInjectionMetrics(tier, item));
   fs.mkdirSync(outDir, { recursive: true });
+  clearStaleRunFiles(outDir);
   const tracesPath = path.join(outDir, 'traces.jsonl');
   const logPath = path.join(outDir, 'harness.log');
   fs.writeFileSync(tracesPath, '');
   fs.writeFileSync(logPath, '');
+  const liveCallsPath = liveQueryLlmOption ? path.join(outDir, LIVE_QUERY_LLM_CALLS_FILE) : undefined;
+  if (liveCallsPath) fs.writeFileSync(liveCallsPath, '');
 
   let httpSecret = '';
   if (baseUrl) {
@@ -1220,6 +1378,8 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   let fakeGroundedness: FakeGroundedness | undefined;
   let edgeErrors = 0;
   let cachePairsPath: string | undefined;
+  let liveQueryLlmStop: LiveQueryLlmStop = null;
+  let liveQueryLlmUsagePath: string | undefined;
   let firstEffectiveConfig: RagTrace['effective_config'] | null = null;
   let manifestInputs: { corpusSha256: string | null; sqlSha256: Record<string, string> } = { corpusSha256: null, sqlSha256: {} };
   let ingestOutcomes: readonly import('./ingest-mode.mts').IngestDocumentOutcome[] | undefined;
@@ -1287,6 +1447,16 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
               ? { appEnv: options.appEnv }
               : {}),
           ...(requestOptions.query_layer === true ? { queryLayer: true } : {}),
+          ...(liveQueryLlmOption && liveCallsPath
+            ? {
+                liveQueryLlm: {
+                  callCap: liveQueryLlmOption.callCap,
+                  apiKey: liveQueryLlmKey,
+                  callsPath: liveCallsPath,
+                  ...(liveQueryLlmOption.languageModelForTests ? { languageModelForTests: liveQueryLlmOption.languageModelForTests } : {}),
+                },
+              }
+            : {}),
           ...(externalBackend ? { externalBackends: [externalBackend] } : {}),
           ...(externalBackend && options.externalBackendTestHooks ? { externalBackendTestHooks: options.externalBackendTestHooks } : {}),
         });
@@ -1474,6 +1644,9 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         }
       }
       fs.appendFileSync(tracesPath, `${JSON.stringify(trace)}\n`);
+      // A-14: a reached cap or an unreachable host stops the run after the item in flight; no further item is sent.
+      liveQueryLlmStop = inProcess?.liveQueryLlm?.stop() ?? null;
+      if (liveQueryLlmStop !== null) break;
     }
 
     if (inProcess) {
@@ -1500,6 +1673,12 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     }
   } finally {
     restoreConsole();
+    const live = inProcess?.liveQueryLlm;
+    if (live) {
+      liveQueryLlmStop = live.stop();
+      liveQueryLlmUsagePath = path.join(outDir, LIVE_QUERY_LLM_USAGE_FILE);
+      fs.writeFileSync(liveQueryLlmUsagePath, `${JSON.stringify(live.usage(), null, 2)}\n`);
+    }
     answerModule?.setEvalLanguageModelFactory(null);
     answerModule?.setEvalGroundednessRequest(null);
     clearFakeModelWindows?.();
@@ -1548,26 +1727,22 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   const backendSnapshot =
     inProcess?.backendSnapshot ?? (externalBackend ? { ...PGVECTOR_SNAPSHOT, ...(await externalSnapshot(externalBackend, embeddingProfile)) } : PGVECTOR_SNAPSHOT);
   const effectiveConfigHash = configHash(firstEffectiveConfig);
-  const runConfigHash = crypto
-    .createHash('sha256')
-    .update(
-      canonicalJson({
-        effective_config_hash: effectiveConfigHash,
-        embedder,
-        corpus_sha256: manifestInputs.corpusSha256,
-        golden_sha256: goldenSha256,
-        golden_filter: goldenFilter,
-        sql_sha256: manifestInputs.sqlSha256,
-        request_options: normalizedOptions,
-        deployment_mode: effectiveDeploymentMode,
-        ...(runConfigRecord ? { run_config: runConfigRecord } : {}),
-        ...(envOverlay ? { env_overlay: envOverlay } : {}),
-        // A pgvector run keeps its hash; an external run's hash names the implementation it measured.
-        ...(backendSnapshot.backend !== 'pgvector' ? { backend_snapshot: backendSnapshot } : {}),
-      }),
-      'utf8',
-    )
-    .digest('hex');
+  const runConfigHash = runConfigHashOf(
+    runConfigHashInput({
+      effectiveConfigHash,
+      embedder,
+      corpusSha256: manifestInputs.corpusSha256,
+      goldenSha256,
+      goldenFilter,
+      sqlSha256: manifestInputs.sqlSha256,
+      requestOptions: normalizedOptions,
+      deploymentMode: effectiveDeploymentMode,
+      runConfig: runConfigRecord,
+      envOverlay,
+      backendSnapshot,
+      liveQueryLlmModel: inProcess?.liveQueryLlm?.model ?? null,
+    }),
+  );
 
   const manifest = RunManifestSchema.parse({
     schema_version: 1,
@@ -1607,6 +1782,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     manifest,
     ...(cachePairsPath ? { cachePairsPath } : {}),
     ...(ingestOutcomes ? { ingestOutcomes } : {}),
+    ...(liveQueryLlmOption ? { liveQueryLlmStop, ...(liveQueryLlmUsagePath ? { liveQueryLlmUsagePath } : {}) } : {}),
   };
 }
 

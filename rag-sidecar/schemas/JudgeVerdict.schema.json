@@ -1,0 +1,169 @@
+{
+  "$defs": {
+    "CriterionJudgement": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "value": {
+          "enum": [
+            "yes",
+            "no",
+            "unsure",
+            "not_applicable"
+          ],
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "reason"
+      ],
+      "title": "CriterionJudgement",
+      "type": "object"
+    },
+    "ProposedCorrection": {
+      "additionalProperties": false,
+      "description": "An evidence correction names a candidate and a verbatim quote of it (evidence_replace also the span it replaces);\nthe other two kinds carry the new text.",
+      "properties": {
+        "candidate": {
+          "anyOf": [
+            {
+              "pattern": "^C[1-9][0-9]?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Candidate"
+        },
+        "kind": {
+          "enum": [
+            "evidence_add",
+            "evidence_replace",
+            "expected_answer",
+            "question_wording"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quote"
+        },
+        "replaces": {
+          "anyOf": [
+            {
+              "pattern": "^E[1-9][0-9]?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Replaces"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ProposedCorrection",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Criteria: (a) evidence_supports, (b) evidence_complete apply to answerable items, (c) no_candidate_answers to\nno-answer items, (d) natural_question to all. `overall` is accept exactly when every applicable criterion is yes.",
+  "properties": {
+    "also_answers": {
+      "items": {
+        "pattern": "^C[1-9][0-9]?$",
+        "type": "string"
+      },
+      "title": "Also Answers",
+      "type": "array"
+    },
+    "conflicts": {
+      "items": {
+        "pattern": "^C[1-9][0-9]?$",
+        "type": "string"
+      },
+      "title": "Conflicts",
+      "type": "array"
+    },
+    "evidence_complete": {
+      "$ref": "#/$defs/CriterionJudgement"
+    },
+    "evidence_supports": {
+      "$ref": "#/$defs/CriterionJudgement"
+    },
+    "natural_question": {
+      "$ref": "#/$defs/CriterionJudgement"
+    },
+    "no_candidate_answers": {
+      "$ref": "#/$defs/CriterionJudgement"
+    },
+    "overall": {
+      "enum": [
+        "accept",
+        "reject"
+      ],
+      "title": "Overall",
+      "type": "string"
+    },
+    "proposed_corrections": {
+      "items": {
+        "$ref": "#/$defs/ProposedCorrection"
+      },
+      "maxItems": 2,
+      "title": "Proposed Corrections",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "evidence_supports",
+    "evidence_complete",
+    "no_candidate_answers",
+    "natural_question",
+    "overall"
+  ],
+  "title": "JudgeVerdict",
+  "type": "object"
+}

@@ -307,3 +307,28 @@ def test_record_reports_refuses_fewer_than_three_or_differing_runs(tmp_path, cap
     assert main(argv) == 1
     assert not (tmp_path / "b.json").exists()
     assert "non-deterministic" in capsys.readouterr().err
+
+
+def test_record_reports_refuses_a_live_query_llm_run(tmp_path, capsys):
+    paths = _write_reports(tmp_path, [_report("run-a"), _report("run-b"), _report("run-c")])
+    (tmp_path / "live-usage").mkdir()
+    live = tmp_path / "live-usage" / "report.json"
+    live.write_text(_report("run-d").model_dump_json(), encoding="utf-8")
+    (tmp_path / "live-usage" / "query-llm-usage.json").write_text("{}", encoding="utf-8")
+    out = tmp_path / "baseline.json"
+    argv = ["record-reports", "--out", str(out)]
+    for path in [*paths, str(live)]:
+        argv += ["--report", path]
+    assert main(argv) == 2
+    assert "a live query-LLM run is never a baseline" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_record_reports_without_a_usage_file_is_unchanged(tmp_path):
+    paths = _write_reports(tmp_path, [_report("run-a"), _report("run-b"), _report("run-c")])
+    out = tmp_path / "baseline.json"
+    argv = ["record-reports", "--out", str(out)]
+    for path in paths:
+        argv += ["--report", path]
+    assert main(argv) == 0
+    assert out.exists()

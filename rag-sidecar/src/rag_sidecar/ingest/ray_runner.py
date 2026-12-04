@@ -50,6 +50,7 @@ DEFAULT_CPUS_PER_ACTOR = 2.0
 APP_RATE_PER_SECOND = 10.0
 HEARTBEAT_SECONDS = 40.0
 IDLE_SECONDS = 2.0
+CLOSE_TIMEOUT_SECONDS = 5.0
 
 EXIT_DONE = 0
 EXIT_FAILED = 1
@@ -344,8 +345,11 @@ class _LoopThread:
         self._thread = threading.Thread(target=self._loop.run_forever, name="ray-runner-loop", daemon=True)
         self._thread.start()
 
-    def run(self, coro: Coroutine[Any, Any, T]) -> T:
-        return asyncio.run_coroutine_threadsafe(coro, self._loop).result()
+    def run(self, coro: Coroutine[Any, Any, T], timeout: float | None = None) -> T:
+        if self._loop.is_closed() or not self._thread.is_alive():
+            coro.close()
+            raise RuntimeError("the actor's event loop is not running")
+        return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout)
 
     @property
     def closed(self) -> bool:
@@ -354,9 +358,11 @@ class _LoopThread:
     def close(self) -> None:
         if self._loop.is_closed():
             return
-        self._loop.call_soon_threadsafe(self._loop.stop)
-        self._thread.join(timeout=5)
-        self._loop.close()
+        if self._thread.is_alive():
+            self._loop.call_soon_threadsafe(self._loop.stop)
+            self._thread.join(timeout=5)
+        if not self._thread.is_alive():
+            self._loop.close()
 
 
 ClientsFactory = Callable[[], tuple[Any, Any, Any]]
@@ -430,10 +436,13 @@ class ProcessJobActor:
                         await aclose()
 
         with contextlib.suppress(Exception):
-            self._loop.run(shutdown())
+            self._loop.run(shutdown(), timeout=CLOSE_TIMEOUT_SECONDS)
         self._loop.close()
 
     def __del__(self) -> None:
+        # At interpreter shutdown the loop thread no longer runs; waiting on it kept the worker process alive.
+        if sys.is_finalizing():
+            return
         with contextlib.suppress(Exception):
             self.close()
 
@@ -464,6 +473,19 @@ def _ray_pass(ray: Any, options: RunnerOptions, bucket: Any, job_ids: list[str])
     return [{key: str(value) for key, value in row.items()} for row in mapped.take_all()]
 
 
+UV_RUN_HOOK_ENV = "RAY_ENABLE_UV_RUN_RUNTIME_ENV"
+
+
+def _disable_uv_run_hook(ray: Any) -> None:
+    """The CLI starts this driver with `uv run`. Ray then starts every worker of a local instance through its own `uv run`
+    wrapper, and at shutdown it stops the wrapper only: the worker under it outlives the runner (one MapWorker per actor
+    per pass). A local instance shares the driver's interpreter and packages, so its workers start without the wrapper."""
+    os.environ[UV_RUN_HOOK_ENV] = "0"
+    constants = getattr(getattr(ray, "_private", None), "ray_constants", None)
+    if constants is not None and hasattr(constants, UV_RUN_HOOK_ENV):
+        setattr(constants, UV_RUN_HOOK_ENV, False)
+
+
 def _init_ray(ray: Any) -> bool:
     """Connects to RAY_ADDRESS when set, otherwise starts a local instance; returns whether this process started Ray."""
     if ray.is_initialized():
@@ -473,6 +495,7 @@ def _init_ray(ray: Any) -> bool:
         ray.init(address=address, log_to_driver=True)
     else:
         os.environ.pop("RAY_ADDRESS", None)
+        _disable_uv_run_hook(ray)
         ray.init(include_dashboard=False, log_to_driver=True)
     return True
 

@@ -21,6 +21,20 @@ describe('send button on touch screens', () => {
     expect(handler).toMatch(/button\.form\?\.requestSubmit\(\)/);
     expect(handler).toMatch(/handleStop\?\.\(\)/);
   });
+
+  it('decides tap vs drag from touch deltas, not touch-vs-rect geometry the iOS keyboard offsets', () => {
+    expect(button).toMatch(/onTouchStart=\{handleSendTouchStart\}/);
+    expect(button).toMatch(/onTouchMove=\{handleSendTouchMove\}/);
+    const handlers = src.slice(src.indexOf('const handleSendTouchStart'), src.indexOf('const handleButtonClick'));
+    expect(handlers).not.toMatch(/getBoundingClientRect/);
+    expect(handlers).toMatch(/start\.moved = true/);
+  });
+
+  it('shows the hover tooltips only on devices that hover, so iOS never spends the first tap on hover', () => {
+    const render = src.slice(src.indexOf('const renderButton = () => {'), src.indexOf('const handleWebSearchToggle'));
+    expect(render).not.toMatch(/(?<!\]:)group-hover:opacity-100/);
+    expect(render.match(/\[@media\(hover:hover\)\]:group-hover:opacity-100/g)?.length).toBe(3);
+  });
 });
 
 describe('thinking indicator', () => {

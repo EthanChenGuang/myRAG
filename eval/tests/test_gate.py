@@ -236,6 +236,30 @@ def test_invalid_input_exits_2(tmp_path):
     assert main(["--report", str(missing), "--baseline", str(missing), "--noise", str(NOISE_PATH), "--out", str(tmp_path / "out")]) == 2
 
 
+def test_a_live_query_llm_run_is_never_a_gate_input(tmp_path, capsys):
+    live = tmp_path / "live"
+    live.mkdir()
+    report_path = live / "report.json"
+    report_path.write_text(_report().model_dump_json(), encoding="utf-8")
+    (live / "query-llm-usage.json").write_text("{}", encoding="utf-8")
+    baseline_path = tmp_path / "baseline.json"
+    baseline_path.write_text(_baseline().model_dump_json(), encoding="utf-8")
+    out = tmp_path / "out"
+    code = main(["--report", str(report_path), "--baseline", str(baseline_path), "--noise", str(NOISE_PATH), "--out", str(out)])
+    assert code == 2
+    assert "a live query-LLM run is never a gate input" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_a_report_without_a_usage_file_is_still_gated(tmp_path):
+    report_path = tmp_path / "report.json"
+    report_path.write_text(_report().model_dump_json(), encoding="utf-8")
+    baseline_path = tmp_path / "baseline.json"
+    baseline_path.write_text(_baseline().model_dump_json(), encoding="utf-8")
+    code = main(["--report", str(report_path), "--baseline", str(baseline_path), "--noise", str(NOISE_PATH), "--out", str(tmp_path / "out")])
+    assert code == 0
+
+
 def test_gate_leaves_baseline_unchanged(tmp_path):
     report_path = tmp_path / "report.json"
     baseline_path = tmp_path / "baseline.json"

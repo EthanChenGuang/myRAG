@@ -10,8 +10,8 @@ import { createFakeLangChainChatModel, type FakeLangChainTable } from '@/lib/rag
 import type { DecomposeResult, SubqFilterContext } from '@/lib/rag/query/llamaindex/decompose';
 import type { QueryLlmRequest } from '@/lib/rag/query/llm';
 import { buildQueryPlan } from '@/lib/rag/query/plan';
-import { loadPrompt, renderPrompt } from '@/lib/rag/query/prompts/render';
-import subqPrompt from '@/lib/rag/query/prompts/llamaindex.subq.v1.json';
+import { loadPrompt, renderDecomposeRules, renderPrompt } from '@/lib/rag/query/prompts/render';
+import subqPrompt from '@/lib/rag/query/prompts/llamaindex.subq.v2.json';
 import langchainDecomposePrompt from '@/lib/rag/query/prompts/langchain.decompose.v1.json';
 import { needsRewrite } from '@/lib/rag/query/rewrite-gate';
 import { subqFilterContextFor } from '@/lib/rag/query/run-layer';
@@ -106,21 +106,24 @@ function shape(result: DecomposeResult) {
 }
 
 describe('switch off: the Phase 6 request', () => {
-  test('native: prompt and JSON schema are byte-identical to Phase 6', async () => {
+  test('native: the prompt is the Phase 6 one plus the decompose rule block (A-13) and the JSON schema is byte-identical to Phase 6', async () => {
     const { native, requests } = frameworks();
     await run(native, Q_VALID);
+    expect(renderDecomposeRules).toBeTypeOf('function');
     const phase6Prompt = renderPrompt(loadPrompt('llamaindex.subq', { 'llamaindex.subq': subqPrompt }), { query_str: Q_VALID }, { language: 'en', maxItems: 4, protectedTokens: [] });
-    expect(requests[0]!.prompt).toBe(phase6Prompt);
+    expect(requests[0]!.prompt).toBe(`${phase6Prompt}\n\n${renderDecomposeRules({ language: 'en', maxItems: 4 })}`);
+    expect(requests[0]!.prompt).not.toContain('Sub-question filters');
     const phase6Schema = SubQuestionsSchema.extend({ questions: z.array(z.string()).max(16) });
     expect(JSON.stringify(await zodSchema(requests[0]!.schema as never).jsonSchema)).toBe(JSON.stringify(await zodSchema(phase6Schema).jsonSchema));
   });
 
-  test('langchain: the SubQuestions contract and the Phase 6 system message', async () => {
+  test('langchain: the SubQuestions contract and the Phase 6 system message plus the decompose rule block (A-13)', async () => {
     const { langchain, lc } = frameworks();
     await run(langchain, Q_VALID);
     expect(lc.structuredRequests[0]!.name).toBe('SubQuestions');
+    expect(renderDecomposeRules).toBeTypeOf('function');
     const phase6System = renderPrompt(loadPrompt('langchain.decompose', { 'langchain.decompose': langchainDecomposePrompt }), {}, { language: 'en', maxItems: 4, protectedTokens: [] });
-    expect(lc.calls[0]!.prompt).toBe(`${phase6System}\n${Q_VALID}`);
+    expect(lc.calls[0]!.prompt).toBe(`${phase6System}\n\n${renderDecomposeRules({ language: 'en', maxItems: 4 })}\n${Q_VALID}`);
     expect(lc.calls[0]!.prompt).not.toContain('Sub-question filters');
   });
 
@@ -154,6 +157,10 @@ describe('switch on: the addendum and the filters schema', () => {
     const addendum = QUERY_TRANSFORM_FINISHERS.decomposeAddendum(CONTEXT);
     expect(requests[0]!.prompt.endsWith(`\n\n${addendum}`)).toBe(true);
     expect(lc.calls[0]!.prompt).toContain(`\n\n${addendum}\n${Q_VALID}`);
+    expect(renderDecomposeRules).toBeTypeOf('function');
+    const rules = renderDecomposeRules({ language: 'en', maxItems: 4 });
+    expect(requests[0]!.prompt.endsWith(`\n\n${rules}\n\n${addendum}`)).toBe(true);
+    expect(lc.calls[0]!.prompt).toContain(`\n\n${rules}\n\n${addendum}\n${Q_VALID}`);
     expect(lc.structuredRequests[0]!.name).toBe('SubQuestionsWithFilters');
     for (const field of ['date_range', 'versions', 'scopes', 'doc_types', 'languages']) expect(addendum).toContain(field);
     expect(addendum).toContain('{"department":["unit-one","unit-two"]}');

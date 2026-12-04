@@ -5,7 +5,7 @@ import { AIMessage, HumanMessage, SystemMessage } from '@langchain/core/messages
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { RunnableLambda } from '@langchain/core/runnables';
 import { CondensedQuerySchema, QueryVariantsSchema } from '@/lib/rag-eval/contracts.generated';
-import { loadPrompt, renderPrompt } from '../prompts/render';
+import { loadPrompt, renderDecomposeRules, renderPrompt } from '../prompts/render';
 import contextualizePrompt from '../prompts/langchain.contextualize.v1.json';
 import decomposePrompt from '../prompts/langchain.decompose.v1.json';
 import hydePrompt from '../prompts/langchain.hyde.v1.json';
@@ -167,6 +167,7 @@ export function createLangChainTransformer(options: CreateLangChainTransformerOp
    * withStructuredOutput SubQuestions. The shared finisher validates the wire bound and applies the D-15 cut to
    * max_sub_questions, so a longer list is cut, never discarded. With required terms in the input (D-03/D-04) the same
    * finisher runs checkDecompositionCompleteness, so both frameworks repair one way. A failure is a skip; an abort propagates.
+   * The system message carries the shared decompose rule block (A-13) after the suffix, as on the native path.
    * With sub-question filters effective (D-06, D-07) the system message ends with the shared addendum and the schema is
    * SubQuestionsWithFilters; the shared finisher then runs parseProposedFilter and narrowFilters on each spec against the
    * request's base filters, exactly as on the native path. With them off the request is the Phase 6 one and any returned
@@ -175,7 +176,9 @@ export function createLangChainTransformer(options: CreateLangChainTransformerOp
   async function decompose(input: TransformDecomposeInput): Promise<DecomposeResult> {
     const { query, language, protectedTokens, signal } = input;
     const limits = input.limits ?? finish.defaultLimits;
-    const base = renderPrompt(loadPrompt(DECOMPOSE_ID, { [DECOMPOSE_ID]: decomposePrompt }), {}, { language, maxItems: limits.maxSubQuestions, protectedTokens });
+    const rendered = renderPrompt(loadPrompt(DECOMPOSE_ID, { [DECOMPOSE_ID]: decomposePrompt }), {}, { language, maxItems: limits.maxSubQuestions, protectedTokens });
+    // A-13: the shared rule block after the suffix, byte-identical to the native decomposer's.
+    const base = `${rendered}\n\n${renderDecomposeRules({ language, maxItems: limits.maxSubQuestions })}`;
     const system = input.subqFilters ? `${base}\n\n${finish.decomposeAddendum(input.subqFilters)}` : base;
     const [json, name] = input.subqFilters ? [SUB_QUESTIONS_WITH_FILTERS_WIRE_JSON, 'SubQuestionsWithFilters'] : [SUB_QUESTIONS_WIRE_JSON, 'SubQuestions'];
     let output: unknown;
