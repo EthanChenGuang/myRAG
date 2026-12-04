@@ -8,7 +8,7 @@ Legal project: `myrag-legal`, reference sha256 prefix `aa0159ea` (plain referenc
 
 schema commit: `035d893d5` (`origin/main` tip on 2026-12-04, "Merge pull request #181"); the SQL files were read from a detached worktree of that commit, nothing merged into this branch.
 
-Empty check before the first write (read query, 2026-12-04T00:35Z): schema `public` held no table; schemas present were `auth`, `extensions`, `realtime`, `storage`, `vault` only; `supabase_migrations` did not exist.
+Empty check before the first write (read query, 2026-12-04T00:35Z, before the first write at 00:35:36Z): schema `public` held no table; schemas present were `auth`, `extensions`, `realtime`, `storage`, `vault` only; `supabase_migrations` did not exist.
 
 Apply order: `supabase/multi-tenant-setup.sql`, then the 152 files of `bash scripts/setup-database.sh --list-migrations multi-tenant` (233 files) that the setup file does not fold, in the listed order. The folded set is the one of `tests/rag-db/schema-equality.test.mts` (`FOLDED_MIGRATION`: 0301-0320, 0351-0359, 0401-0413, 0420-0425, 0440-0442, 0471-0473, 0501-0502, 0531-0537, 0601-0603, 0651-0654, 0701-0707), which matches AGENTS.md section 6. AGENTS.md prescribes no order other than plain number order for a fresh apply (its 0932/0936/0938, 0747/1015, 1012/1013 and 08xx/09xx notes are re-run rules, and number order already satisfies them); its one fresh-apply addition, "then re-run 0410" after the 0920 block and 0940-0945, is followed by a closing run of `0410_security_definer_rpc_grants.sql` (idempotent, every function guarded) after each pass.
 
@@ -175,3 +175,41 @@ re-apply errors: 0
 | 154 | `supabase/migrations/0410_security_definer_rpc_grants.sql` | 200 ok (closing re-run of 0410) | 201 ok (closing re-run of 0410) |
 
 schema applied
+
+## Task 2: catalog checks, buckets, anon probes
+
+Read queries through `POST /database/query` (read-only), 2026-12-04T00:42Z to 00:45Z, after both passes. Functions and tables owned by an extension (`vector`, `pg_trgm`) are left out.
+
+- `rag_*` functions in schema `public`: 586
+functions without empty search_path: 0
+- Client-executable scope, as in the repository's own checks (`tests/helpers/rag-client-grants.ts` and `tests/rag/search-rpc-grants.test.ts`): every SECURITY DEFINER function in `public` (273 of 622 functions), every `rag_*`, `match_chunks_by_profile` and every function with a `p_access_keys` argument. Executable by `anon` or `authenticated`: 16, compared with `AUTHENTICATED_ALLOW_LIST` in `tests/helpers/security-definer-allow-list.ts` by normalised signature, including its `anon` flag:
+  - authenticated only: `create_organization_safe(text,text,uuid,boolean)`, `delete_folder(uuid,boolean)`, `get_nango_stats(uuid)`, `is_admin(uuid)`, `is_subscribed(uuid)`, `move_chats_to_folder(uuid[],uuid)`, `share_personal_organization(uuid)`, `rag_caller_reads_access_sets(text,jsonb)`, `rag_ingest_realtime_topic_allowed(text)`, `rag_is_domain_expert(text)`
+  - anon and authenticated (allow-list `anon: true`): `check_admin_status()`, `is_org_admin(uuid)`, `is_org_member(uuid,uuid)`, `is_org_owner(uuid)`, `rag_access_enforced()`, `rag_caller_access_keys()` (the Phase 4.3 policy helpers AGENTS.md names; `rag_caller_is_access_admin()` and `kb_writes_locked()` are single-tenant and absent here)
+unexpected client-executable functions: 0
+- Outside that scope (not definer, not `rag_*`): 7 SECURITY INVOKER functions of the base schema keep the default client EXECUTE and run under the caller's privileges and RLS: `check_storage_quota(uuid,bigint)`, `get_user_workspace_summary()`, `get_workspace_type(uuid)`, `set_last_updated_timestamp()`, `update_document_url_by_filename(text,text)`, `update_org_storage()`, `update_updated_at_column()`. The repository's grant tests do not cover them; listed for completeness, not counted.
+- Tables in `public`: 123; tables without RLS: 0
+tables without RLS: 0
+- Extension `vector` schema: `public`
+vector extension schema: public
+
+Buckets (`storage.buckets`): `rag-originals` private (created by the setup file, 0311), `eval-artifacts` absent after the setup, so created private by one write (`insert into storage.buckets (id, name, public) values ('eval-artifacts','eval-artifacts', false) on conflict do nothing`, 2026-12-04T00:43:09Z); both now `public = false`. The other buckets are the base schema's public ones (`3d-models`, `backgrounds`, `chat-images`, `chat-videos`). No `storage.objects` policy names `rag-originals` or `eval-artifacts`, so neither anon nor authenticated reads or lists their objects.
+private buckets: rag-originals, eval-artifacts
+
+Anon probes with the project's anon key (read from the Management API into memory for the run only; never printed or stored), 2026-12-04T00:43:38Z to 00:43:43Z:
+
+| Probe | Expected | Result |
+|---|---|---|
+| `POST rest/v1/rpc/rag_assert_tenant_key` (service role only) | refusal | 401, 42501 permission denied |
+| `POST rest/v1/rpc/rag_tenant_language_shares` (service role only) | refusal | 401, 42501 permission denied |
+| `POST rest/v1/rpc/rag_purge_retrieval_log` (service role only) | refusal | 401, 42501 permission denied |
+| `GET rest/v1/rag_semantic_cache` (RLS on, no policy) | refusal | 401, 42501 permission denied |
+| `GET rest/v1/rag_security_events` (RLS on, no policy) | refusal | 401, 42501 permission denied |
+| `GET rest/v1/rag_purge_audit` (RLS on, no policy) | refusal | 401, 42501 permission denied |
+| `GET storage/v1/bucket` | private buckets not visible | 200, empty list |
+| `POST storage/v1/object/list/rag-originals` | nothing listed | 200, empty list (no anon policy on the bucket; it is also empty) |
+| `POST storage/v1/object/list/eval-artifacts` | nothing listed | 200, empty list (no anon policy on the bucket; it is also empty) |
+
+anon probes refused: 6 of 6
+No user was created.
+
+catalog verified

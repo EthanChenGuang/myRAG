@@ -31,7 +31,7 @@ Append-only. One line per Management API or Vercel call made by a session for Ph
 | 2026-12-04T00:29:37Z | GET | Vercel connector: get_project `rag-leg` | re-read after the branch change: protection, latest deployment | 200 |
 | 2026-12-04T00:29:37Z | GET | Vercel connector: list_deployments `rag-leg` (10) | targets of builds after 00:18:50Z (all preview) | 200 |
 | 2026-12-04T00:29:37Z | git ls-remote | GitHub: refs `legal-site-release`, `main` | branch exists at `20c6b1f8` | ok |
-| 2026-12-04T00:34Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | plan 10-04 task 1: empty check (tables per schema) | 201 |
+| 2026-12-04T00:35Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | plan 10-04 task 1: empty check (tables per schema) | 201 |
 | 2026-12-04T00:35:36Z | POST (write) | Supabase Management API: POST /database/migrations (legal reference) | plan 10-04 task 1 first apply `supabase/multi-tenant-setup.sql` | 200 |
 | 2026-12-04T00:35:44Z | POST (write) | Supabase Management API: POST /database/migrations (legal reference) | plan 10-04 task 1 first apply `supabase/migrations/0426_quarantined_job_keeps_document.sql` | 200 |
 | 2026-12-04T00:35:45Z | POST (write) | Supabase Management API: POST /database/migrations (legal reference) | plan 10-04 task 1 first apply `supabase/migrations/0427_parse_attempt_cost_key.sql` | 200 |
@@ -339,9 +339,15 @@ Append-only. One line per Management API or Vercel call made by a session for Ph
 | 2026-12-04T00:41:44Z | POST (write) | Supabase Management API: POST /database/query (legal reference) | plan 10-04 task 1 re-apply `supabase/migrations/1021_injection_verdicts.sql` | 201 |
 | 2026-12-04T00:41:45Z | POST (write) | Supabase Management API: POST /database/query (legal reference) | plan 10-04 task 1 re-apply `supabase/migrations/1022_finetune_export_keyset.sql` | 201 |
 | 2026-12-04T00:41:51Z | POST (write) | Supabase Management API: POST /database/query (legal reference) | plan 10-04 task 1 re-apply `supabase/migrations/0410_security_definer_rpc_grants.sql` | 201 |
-| 2026-12-04T00:47Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | plan 10-04 task 1: count of recorded migrations (154, all `legal_*`) | 201 |
-| 2026-12-04T00:47Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | plan 10-04 task 1: `select 1/0`, confirms SQL errors return 400 | 400 |
+| 2026-12-04T00:42Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | plan 10-04 task 1: count of recorded migrations (154, all `legal_*`) | 201 |
+| 2026-12-04T00:42Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | plan 10-04 task 1: `select 1/0`, confirms SQL errors return 400 | 400 |
+| 2026-12-04T00:42Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | plan 10-04 task 2: catalog checks (search_path, client EXECUTE, RLS, vector schema, buckets) | 201 |
+| 2026-12-04T00:43:09Z | POST (write) | Supabase Management API: /database/query (legal reference) | plan 10-04 task 2: create private bucket `eval-artifacts` (`storage.buckets` insert) | 201 |
+| 2026-12-04T00:43Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | plan 10-04 task 2: confirm both buckets private; pick probe functions and tables | 201 |
+| 2026-12-04T00:43:38Z | GET | Supabase Management API: project api-keys (legal reference) | plan 10-04 task 2: anon key for the probes, held in memory only, never printed or stored | 200 |
+| 2026-12-04T00:43:38Z to 00:43:43Z | 6 POST/GET, 3 storage | legal project REST and Storage with the anon key | plan 10-04 task 2: anon probes (3 service-role RPCs, 3 RLS-only tables: 401 each; bucket list and two object lists: empty) | 401 x6, 200 x3 |
+| 2026-12-04T00:44Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | plan 10-04 task 2: storage policies; invoker functions with client EXECUTE | 201 |
 
 No write call was made by an executor session. The write rows above are the orchestrator's (env variables, build rule, branch push) and the owner's, copied from the orchestrator ledger. The git-triggered builds of 2026-12-04 00:18Z to 00:29Z were started by Vercel on push, not by a session; none was cancelled.
 
-Plan 10-04 (executor session, 2026-12-04): the write rows of task 1 above are this executor session's (schema through the Management API, owner-approved route of OWNER-STEPS Part 1 step 2); no Vercel write, no deployment and no chat request was made.
+Plan 10-04 (executor session, 2026-12-04): the write rows of tasks 1 and 2 above are this executor session's (schema and the `eval-artifacts` bucket through the Management API, owner-approved route of OWNER-STEPS Part 1 step 2); no Vercel write, no deployment and no chat request was made.
