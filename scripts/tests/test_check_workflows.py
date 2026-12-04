@@ -1,5 +1,6 @@
 import importlib.util
 import copy
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -1893,6 +1894,49 @@ class ReleaseGateWorkflowTest(unittest.TestCase):
             errors: list[str] = []
             check_workflows.check_rerank_secret_scope(errors, copy_dir)
         self.assertTrue(any("must be passed to the gate step by name" in e for e in errors), errors)
+
+    def test_rerank_flag_and_notice_pass_on_the_committed_workflow(self):
+        text = check_workflows.RELEASE_GATE.read_text(encoding="utf-8")
+        self.assertIn("HAS_RERANK_KEY", self.workflow()["jobs"]["gate"]["env"])
+        self.assertEqual(self.errors_for(self.workflow(), text), [])
+
+    def test_rerank_flag_missing_fails(self):
+        data = self.workflow()
+        del data["jobs"]["gate"]["env"]["HAS_RERANK_KEY"]
+        self.assert_error(data, "job env HAS_RERANK_KEY must require secrets.VOYAGE_API_KEY")
+
+    def test_rerank_flag_from_another_secret_fails(self):
+        data = self.workflow()
+        data["jobs"]["gate"]["env"]["HAS_RERANK_KEY"] = "${{ secrets.OPENROUTER_API_KEY != '' }}"
+        self.assert_error(data, "job env HAS_RERANK_KEY must require secrets.VOYAGE_API_KEY")
+
+    def _rerank_notice(self, data: dict) -> dict:
+        return self.step(data, "::notice::reranker key not configured")
+
+    def test_rerank_notice_step_missing_fails(self):
+        data = self.workflow()
+        notice = self._rerank_notice(data)
+        data["jobs"]["gate"]["steps"] = [s for s in self.steps(data) if s is not notice]
+        self.assert_error(data, "must print the reranker notice when HAS_RERANK_KEY is not true")
+
+    def test_rerank_notice_text_changed_fails(self):
+        data = self.workflow()
+        self._rerank_notice(data)["run"] = 'echo "::notice::something else"'
+        self.assert_error(data, "must print the reranker notice when HAS_RERANK_KEY is not true")
+
+    def test_rerank_notice_without_the_flag_condition_fails(self):
+        data = self.workflow()
+        self._rerank_notice(data)["if"] = "inputs.override_reason == ''"
+        self.assert_error(data, "must print the reranker notice when HAS_RERANK_KEY is not true")
+
+    def test_rerank_gate_step_conditioned_on_the_flag_fails(self):
+        data = self.workflow()
+        gate = self.step(data, "rag_eval.release_gate run")
+        gate["if"] = "inputs.override_reason == '' && env.HAS_RERANK_KEY == 'true'"
+        self.assert_error(data, "the gate step must not be conditioned on HAS_RERANK_KEY")
+
+    def test_rerank_notice_does_not_trip_the_echo_rule(self):
+        self.assertIsNone(re.search(r"\becho\b.*\b(KEY|TOKEN|BEARER)\b", f'echo "{check_workflows.RERANK_SKIP_NOTICE}"'))
 
 
 class PrSmokeAggregateTest(unittest.TestCase):
