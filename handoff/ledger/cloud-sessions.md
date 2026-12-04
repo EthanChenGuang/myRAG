@@ -1518,3 +1518,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 04:56Z #189 ts-tsx 3/3 red: defaults-equal-phase54 eval-pin check failed on RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK, added by quick 261204-sgb. Builder added an explicit LATER_PIN_ADDITIONS list; the three 5.4 switches still match exactly. New head b4c8211b, CI re-running.
 - 05:02Z MERGED #185 (chat 'searching…' status) -> main 278fc1b5. #189 train 60 re-running at b4c8211b.
 - 05:08Z quick-batch test gaps DONE exec/quick-batch-test-gaps 5fa8e13e -> train 61. Added: RET-12 canary (103 tests), G7 report-only access-groups-on smoke, G11 sentinel coverage, G14 images and WhatsApp canaries, report-only uncited_sentence_rate. No migrations, no product code. Archived.
+- 05:30Z MERGED #189 train 60 (32/32 green) -> main dc4947cf. Builder archived. OWNER DESK: handoff/train60-1204-live.sql (0993 after 0990, then 1023, then re-run 0410; with access groups on, apply 1023 together with the app deploy).
+- 05:30Z SPAWN train 61 builder session_01Jf64a2z9D4off39GWw19Qw: low-gaps (1024) + test-gaps.
+- 05:30Z SPAWN dsp L1 quick session_01Jf64a2zhCZL3EziZSsDHLq on exec/quick-dsp-l1-owner -> train 62.

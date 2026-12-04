@@ -112,3 +112,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
   - 06 W-4 decompose cap: recommendation is to fix the threat text, not the code.
   - Unsigned monitor webhook allowed by D-26: keep it, or refuse it?
   - Docs mention of 1024 and backend_build_failed.
+- Train 60 live SQL on prod (owner desk, needs consent): handoff/train60-1204-live.sql. Then deploy, if the owner agrees.
