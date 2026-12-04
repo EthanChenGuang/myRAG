@@ -105,3 +105,4 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - (00:56Z) Legal 10-02 Tier A update: A06 L.241/1990 -> D.lgs. 42/2004, A16 DPR 633/1972 -> D.lgs. 546/1992, A17 DPR 600/1973 -> D.lgs. 285/1992 (Normattiva only offers pre-built collections without e-mail). Tier A-hist reduced to ~13 codes from the Codici archive. Owner may restore originals if willing to register an e-mail for the async export.
 - (01:34Z) After train 60: if any deployment sets RAG_MONITOR_WEBHOOK_URL, set RAG_MONITOR_WEBHOOK_SECRET (32+ chars) or the webhook stops sending (security fix 05.3). Multi-tenant judge calibration needs RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK=true after retention terms recorded.
 - 2026-12-04 backlog: Vercel rag-leg project builds fail on every commit (no env vars). Configure it or turn off its Git builds.
+- HNSW recall probe for a small tenant behind a large one: optional, low risk (0/400 at production params). Recommendation: defer.
