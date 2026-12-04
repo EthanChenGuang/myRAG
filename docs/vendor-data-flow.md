@@ -11,8 +11,9 @@ Generated from config/rag/vendor-data-flow.json (ADM-04, D-20). Each row is one 
 | `deepinfra` | DeepInfra hosted BGE-M3 embeddings (profile bge-m3-1024, RAG_BGE_M3_SERVING=hosted) | `api.deepinfra.com` | `query`, `chunk_text` | `RAG_BGE_M3_SERVING` | yes | allowed | to_verify | to_verify |
 | `exa` | Exa web search (per-request webSearch toggle, needs EXA_API_KEY) | `api.exa.ai` | `query` | - | yes | allowed | to_verify | to_verify |
 | `ft_endpoint` | Operator fine-tuned embedding endpoint (RAG_FT_SLOT_A/B_BASE_URL; host set by the operator) | `ft-endpoint.operator.invalid` | `query`, `chunk_text` | `RAG_FINETUNE` | yes | allowed | to_verify | to_verify |
-| `judge` | Eval LLM judge (operator-run eval harness: OpenRouter judge models, OpenAI embeddings for metrics) | `openrouter.ai` | `query`, `chunk_text`, `answer` | - | yes | allowed | to_verify | to_verify |
-| `judge` | Eval LLM judge (operator-run eval harness: OpenRouter judge models, OpenAI embeddings for metrics) | `api.openai.com` | `query`, `chunk_text`, `answer` | - | yes | allowed | to_verify | to_verify |
+| `judge` | Eval LLM judge (eval harness: OpenRouter judge models; OpenAI metric embeddings with RAG_EVAL_OPENAI_VIA=openai) | `openrouter.ai` | `query`, `chunk_text`, `answer` | - | yes | allowed | to_verify | to_verify |
+| `judge` | Eval LLM judge (eval harness: OpenRouter judge models; OpenAI metric embeddings with RAG_EVAL_OPENAI_VIA=openai) | `api.openai.com` | `query`, `chunk_text`, `answer` | - | yes | allowed | to_verify | to_verify |
+| `judge_embeddings_openrouter` | Eval judge metric embeddings via OpenRouter (RAG_EVAL_OPENAI_VIA=openrouter; CI picks it when the OpenAI secret is missing) | `openrouter.ai` | `query`, `chunk_text`, `answer` | - | yes | allowed | to_verify | to_verify |
 | `lakera` | Lakera Guard prompt-injection check on retrieved chunks | `api.lakera.ai` | `chunk_text` | `RAG_INJECTION_LAKERA` | yes | requires `RAG_INJECTION_LAKERA_MULTI_TENANT_ACK`=true | to_verify | to_verify |
 | `langfuse` | Langfuse tracing (masked query and answer text only with LANGFUSE_CAPTURE_CONTENT=true) | `cloud.langfuse.com` | `traces` | `LANGFUSE_ENABLED` | yes | allowed | to_verify | to_verify |
 | `llamacloud` | LlamaCloud LlamaParse document parsing | `api.cloud.llamaindex.ai` | `file_bytes` | `RAG_PARSER_ALLOW_CLOUD` | no | allowed | to_verify | to_verify |
@@ -34,6 +35,7 @@ Generated from config/rag/vendor-data-flow.json (ADM-04, D-20). Each row is one 
 - `exa`: none (no managed url or secret variable)
 - `ft_endpoint`: `ft_endpoint`
 - `judge`: none (no managed url or secret variable)
+- `judge_embeddings_openrouter`: none (no managed url or secret variable)
 - `lakera`: `lakera`
 - `langfuse`: `langfuse`
 - `llamacloud`: none (no managed url or secret variable)
@@ -57,6 +59,7 @@ Fields still marked to_verify (operator action: confirm against the vendor terms
 - `exa`: retention, training
 - `ft_endpoint`: retention, training
 - `judge`: retention, training
+- `judge_embeddings_openrouter`: retention, training
 - `lakera`: retention, training
 - `langfuse`: retention, training
 - `llamacloud`: retention, training
