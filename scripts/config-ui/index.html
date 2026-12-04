@@ -9248,6 +9248,13 @@
                                 <h2 class="card-title text-xl lg:text-2xl text-myrag-primary mb-2">🛡️ RAG Administration</h2>
                                 <p class="text-base-content/70 mb-6">Choose languages, manage document-type defaults, ingestion and its changes, held uploads, access groups, tags, versions and translation, source sync and purge records, the embedding and chunking profiles, identifier patterns, check settings before they apply, and follow monitoring alerts, using your existing admin session. Domain experts label failed questions in the Review queue with their own sign-in. Start red-team runs and roll new profiles out to a few workspaces first.</p>
 
+                                <nav class="mb-6" aria-labelledby="rag-administration-jump-title" data-rag-admin-jump>
+                                    <details class="rounded-lg bg-base-200 px-4 py-2" data-rag-admin-jump-details>
+                                        <summary id="rag-administration-jump-title" class="cursor-pointer min-h-8 py-1 font-semibold rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">Jump to a section</summary>
+                                        <ul class="flex flex-wrap gap-2 pt-2" data-rag-admin-jump-list></ul>
+                                    </details>
+                                </nav>
+
                                 <div class="grid gap-6">
                                     <section id="rag-administration-languages" class="card bg-base-200 shadow-md min-w-0 scroll-mt-4" aria-labelledby="rag-languages-title">
                                         <div class="card-body">
@@ -11021,6 +11028,49 @@
         </div>
     </div>
 
+    <script>
+        // RAG administration jump list: one button per visible section, built from the section headings when opened.
+        (function () {
+            function headingOf(section) {
+                const labelledBy = section.getAttribute('aria-labelledby');
+                return (labelledBy && document.getElementById(labelledBy)) || section.querySelector('h3');
+            }
+            function buildJumpList(list) {
+                const grid = document.querySelector('#rag-administration > .card > .card-body > .grid');
+                if (!grid) return;
+                const items = [];
+                for (const section of grid.querySelectorAll(':scope > section[id^="rag-administration-"]')) {
+                    if (section.hidden || section.classList.contains('hidden')) continue;
+                    const heading = headingOf(section);
+                    const label = heading ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
+                    if (!label) continue;
+                    const li = document.createElement('li');
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'btn btn-ghost btn-sm h-auto min-h-8 normal-case font-normal';
+                    button.textContent = label;
+                    button.setAttribute('data-rag-admin-jump-target', section.id);
+                    button.addEventListener('click', function () {
+                        section.scrollIntoView({ block: 'start' });
+                        const target = heading || section;
+                        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+                        target.focus({ preventScroll: true });
+                    });
+                    li.appendChild(button);
+                    items.push(li);
+                }
+                list.replaceChildren(...items);
+            }
+            document.addEventListener('DOMContentLoaded', function () {
+                const details = document.querySelector('[data-rag-admin-jump-details]');
+                const list = document.querySelector('[data-rag-admin-jump-list]');
+                if (!details || !list) return;
+                details.addEventListener('toggle', function () {
+                    if (details.open) buildJumpList(list);
+                });
+            });
+        })();
+    </script>
     <script>
         // Toast notification function - needs to be available globally
         function showToast(message, type = 'info', options = {}) {
