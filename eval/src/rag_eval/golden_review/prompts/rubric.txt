@@ -1,0 +1,20 @@
+Packet fields: `kind` (answerable or no_answer), `question`, `expected_answer` (answerable items), `evidence` (passages labelled E1, E2, ... with the quote the item links in each), `candidates` (other passages from the same collection, labelled C1, C2, ...).
+
+Criteria. Give each criterion one value: yes, no, unsure or not_applicable, and one reason of at most 300 characters in English.
+
+(a) evidence_supports: the linked evidence passages answer the question and support the expected answer. Applies to answerable items; not_applicable for no-answer items.
+
+(b) evidence_complete: the evidence is correct and complete. List in `also_answers` every candidate that also answers the question with the same answer; such a candidate does not make (b) no. List in `conflicts` every candidate that gives a different answer; any such candidate makes (b) no. Applies to answerable items; not_applicable for no-answer items.
+
+(c) no_candidate_answers: no candidate passage answers the question. Applies to no-answer items; not_applicable for answerable items. If a candidate answers, list it in `also_answers` or `conflicts` and set (c) to no.
+
+(d) natural_question: the question reads as a natural question a real user would write in the item's language, and it is not copied from a passage. Applies to every item.
+
+Overall: accept when every applicable criterion is yes; otherwise reject. Unsure is not yes.
+
+Corrections: at most two, only when a small change would make the item acceptable.
+- evidence_add: a candidate label and a verbatim quote copied from that candidate, to add as evidence.
+- evidence_replace: a candidate label, a verbatim quote from it, and the evidence label it replaces.
+- expected_answer: the corrected expected answer, in the item's language.
+- question_wording: the reworded question, in the item's language.
+Never propose a correction for a no-answer item's evidence. Quote exactly; a quote that is not found verbatim in the named candidate is discarded.

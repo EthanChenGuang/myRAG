@@ -2024,6 +2024,33 @@
       "key": "RAG_CONTEXT_COMPRESSION",
       "reason": "no_layer_exercised"
     },
+    "ConsensusRecord": {
+      "accepts": 1,
+      "consensus_class": "owner_queue",
+      "gap": "truncated",
+      "independent_accepts": 0,
+      "item_id": "rv-sample-001",
+      "mechanical_reason": null,
+      "outcomes": [
+        {
+          "judge": "J-A",
+          "outcome": "reject"
+        },
+        {
+          "judge": "J-B",
+          "outcome": "accept"
+        },
+        {
+          "judge": "J-G",
+          "outcome": "truncated"
+        }
+      ],
+      "packet_sha256": "e5f7dd6bd2649def43b5880830fd9ab1b0ee372d59e10836f94a613dfafa050b",
+      "rejects": 1,
+      "rule": "unanimous",
+      "schema_version": 1,
+      "valid": 2
+    },
     "ConversationTurn": {
       "content": "Tell me about leave.",
       "role": "user"
@@ -6028,6 +6055,127 @@
       "split": "dev",
       "tags": []
     },
+    "GoldenReviewConfig": {
+      "candidates": {
+        "cap": 8,
+        "lexical_top_k": 3,
+        "pool_top_k": 5
+      },
+      "consensus": {
+        "audit_needed": 30,
+        "audit_pass_share": 0.05,
+        "audit_second_needed": 60,
+        "audit_second_pass_share": 0.075,
+        "audit_second_share": 0.125,
+        "audit_second_size": 40,
+        "audit_seed": 20261202,
+        "audit_strata": {
+          "multi_span": 10,
+          "no_answer": 10,
+          "other": 20
+        },
+        "correlation_kappa_margin": 0.2,
+        "drafter_vendor": "vendor-a",
+        "drop_audit_fail_share": 0.3,
+        "drop_audit_needed": 8,
+        "drop_audit_size": 10,
+        "max_attempts": 3,
+        "min_independent_accepts": 1,
+        "min_valid_verdicts": 3,
+        "only_split": "dev",
+        "rule": "unanimous",
+        "uncounted_proposer_on_fix": true
+      },
+      "judges": [
+        {
+          "allow_fallbacks": null,
+          "batch": true,
+          "budget_usd": 10.0,
+          "data_collection": null,
+          "key": "J-A",
+          "max_output_tokens": 8000,
+          "model": "model-a-large",
+          "price": {
+            "input_usd_per_mtok": 1.0,
+            "output_usd_per_mtok": 5.0
+          },
+          "provider_order": [],
+          "reasoning_effort": "high",
+          "require_parameters": null,
+          "route": "anthropic_direct",
+          "seed": null,
+          "temperature": null,
+          "vendor": "vendor-a",
+          "zdr": null
+        },
+        {
+          "allow_fallbacks": null,
+          "batch": true,
+          "budget_usd": 5.0,
+          "data_collection": null,
+          "key": "J-B",
+          "max_output_tokens": 8000,
+          "model": "model-a-medium",
+          "price": {
+            "input_usd_per_mtok": 1.0,
+            "output_usd_per_mtok": 5.0
+          },
+          "provider_order": [],
+          "reasoning_effort": "high",
+          "require_parameters": null,
+          "route": "anthropic_direct",
+          "seed": null,
+          "temperature": null,
+          "vendor": "vendor-a",
+          "zdr": null
+        },
+        {
+          "allow_fallbacks": false,
+          "batch": false,
+          "budget_usd": 5.0,
+          "data_collection": "deny",
+          "key": "J-G",
+          "max_output_tokens": 8000,
+          "model": "vendor-g/model-g",
+          "price": {
+            "input_usd_per_mtok": 1.0,
+            "output_usd_per_mtok": 5.0
+          },
+          "provider_order": [
+            "vendor-g"
+          ],
+          "reasoning_effort": "high",
+          "require_parameters": true,
+          "route": "openrouter",
+          "seed": 7,
+          "temperature": 0.0,
+          "vendor": "vendor-g",
+          "zdr": false
+        }
+      ],
+      "max_concurrency": 1,
+      "near_duplicate_threshold": 0.85,
+      "prompts": {
+        "judge_system_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+        "rubric_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+        "translate_system_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+        "version": "gr-v1"
+      },
+      "schema_version": 1,
+      "translator": {
+        "budget_usd": 2.0,
+        "max_output_tokens": 4000,
+        "model": "model-a-medium",
+        "price": {
+          "input_usd_per_mtok": 1.0,
+          "output_usd_per_mtok": 5.0
+        },
+        "route": "anthropic_direct",
+        "target_languages": [
+          "zh"
+        ]
+      }
+    },
     "GoldenSetManifest": {
       "changelog": [
         {
@@ -6683,6 +6831,66 @@
       "provider": "openrouter",
       "temperature": 0.0
     },
+    "JudgeRecord": {
+      "attempt": 1,
+      "cost_usd": 0.0027,
+      "error": null,
+      "item_id": "rv-sample-001",
+      "judge_key": "J-A",
+      "model": "model-a-large",
+      "packet_sha256": "e5f7dd6bd2649def43b5880830fd9ab1b0ee372d59e10836f94a613dfafa050b",
+      "prompt_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+      "round": "first",
+      "schema_version": 1,
+      "usage": {
+        "cache_read_tokens": 800,
+        "cache_write_tokens": 0,
+        "input_tokens": 1200,
+        "output_tokens": 300
+      },
+      "verdict": {
+        "also_answers": [
+          "C2"
+        ],
+        "conflicts": [
+          "C1"
+        ],
+        "evidence_complete": {
+          "reason": "The passage states the count the question asks for.",
+          "value": "no"
+        },
+        "evidence_supports": {
+          "reason": "The passage states the count the question asks for.",
+          "value": "yes"
+        },
+        "natural_question": {
+          "reason": "The passage states the count the question asks for.",
+          "value": "yes"
+        },
+        "no_candidate_answers": {
+          "reason": "The passage states the count the question asks for.",
+          "value": "not_applicable"
+        },
+        "overall": "reject",
+        "proposed_corrections": [
+          {
+            "candidate": "C2",
+            "kind": "evidence_add",
+            "quote": "the lantern holds three wicks",
+            "replaces": null,
+            "text": null
+          },
+          {
+            "candidate": null,
+            "kind": "expected_answer",
+            "quote": null,
+            "replaces": null,
+            "text": "Three wicks."
+          }
+        ],
+        "schema_version": 1
+      }
+    },
     "JudgeReport": {
       "by_category": {
         "general": {
@@ -6753,6 +6961,48 @@
       "reviewed_by": "reviewer-01",
       "unsupported_content": false,
       "variant": "long"
+    },
+    "JudgeVerdict": {
+      "also_answers": [
+        "C2"
+      ],
+      "conflicts": [
+        "C1"
+      ],
+      "evidence_complete": {
+        "reason": "The passage states the count the question asks for.",
+        "value": "no"
+      },
+      "evidence_supports": {
+        "reason": "The passage states the count the question asks for.",
+        "value": "yes"
+      },
+      "natural_question": {
+        "reason": "The passage states the count the question asks for.",
+        "value": "yes"
+      },
+      "no_candidate_answers": {
+        "reason": "The passage states the count the question asks for.",
+        "value": "not_applicable"
+      },
+      "overall": "reject",
+      "proposed_corrections": [
+        {
+          "candidate": "C2",
+          "kind": "evidence_add",
+          "quote": "the lantern holds three wicks",
+          "replaces": null,
+          "text": null
+        },
+        {
+          "candidate": null,
+          "kind": "expected_answer",
+          "quote": null,
+          "replaces": null,
+          "text": "Three wicks."
+        }
+      ],
+      "schema_version": 1
     },
     "LangidRequest": {
       "candidates": [
@@ -12336,6 +12586,27 @@
         "chunk-001"
       ]
     },
+    "OwnerDecisionFile": {
+      "decisions": [
+        {
+          "choice": "accept",
+          "decided_at": "2026-12-02T10:00:00Z",
+          "fix": null,
+          "item_id": "rv-sample-002"
+        },
+        {
+          "choice": "fix",
+          "decided_at": null,
+          "fix": {
+            "index": 0,
+            "judge": "J-A"
+          },
+          "item_id": "rv-sample-001"
+        }
+      ],
+      "queue_sha256": "6ebe25ea45aa2a039a3e4b2b2e370765e8ff95c08bc6cf82c8ae4d659c8ab1d2",
+      "schema_version": 1
+    },
     "OwnerDecisionRecord": {
       "decisions": [
         {
@@ -12834,6 +13105,38 @@
       "timings_ms": {
         "preflight": 10
       }
+    },
+    "PrepareReport": {
+      "chunks_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+      "golden_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+      "items": 3,
+      "mechanical": [
+        {
+          "accepts": 0,
+          "consensus_class": "mechanical_drop",
+          "gap": null,
+          "independent_accepts": 0,
+          "item_id": "rv-sample-003",
+          "mechanical_reason": "quote_not_found",
+          "outcomes": [],
+          "packet_sha256": null,
+          "rejects": 0,
+          "rule": "unanimous",
+          "schema_version": 1,
+          "valid": 0
+        }
+      ],
+      "near_duplicate": 0,
+      "only_split": "dev",
+      "other_split": 1,
+      "packets": 2,
+      "pools": [
+        "pool-a",
+        "pool-b",
+        "lexical"
+      ],
+      "quote_not_found": 1,
+      "schema_version": 1
     },
     "ProbeSet": {
       "document_prompt": "passage: ",
@@ -17719,6 +18022,103 @@
       ],
       "next_cursor": "cursor-0001"
     },
+    "ReviewLedgerEntry": {
+      "audit": null,
+      "consensus_class": "owner_queue",
+      "correction_judge": "J-A",
+      "correction_kind": "evidence_add",
+      "correction_pools": [
+        "pool-b"
+      ],
+      "decision": "fix",
+      "item_id": "rv-sample-001",
+      "line_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+      "mechanical_reason": null,
+      "schema_version": 1,
+      "status": "kept_fixed"
+    },
+    "ReviewPacket": {
+      "candidates": [
+        {
+          "chunk_id": "chunk-a2",
+          "document": "lantern-guide.md",
+          "label": "C1",
+          "pools": [
+            "pool-a",
+            "lexical"
+          ],
+          "quote": null,
+          "section": "",
+          "text": "A spare lantern holds two wicks."
+        },
+        {
+          "chunk_id": "chunk-a3",
+          "document": "lantern-guide.md",
+          "label": "C2",
+          "pools": [
+            "pool-b"
+          ],
+          "quote": null,
+          "section": "",
+          "text": "Yes, the lantern holds three wicks."
+        }
+      ],
+      "evidence": [
+        {
+          "chunk_id": "chunk-a1",
+          "document": "lantern-guide.md",
+          "label": "E1",
+          "pools": [],
+          "quote": "The brass lantern holds three wicks",
+          "section": "Lantern",
+          "text": "The brass lantern holds three wicks."
+        }
+      ],
+      "expected_answer": "Three wicks.",
+      "fix": null,
+      "item_id": "rv-sample-001",
+      "kind": "answerable",
+      "language": "zh",
+      "packet_sha256": "e5f7dd6bd2649def43b5880830fd9ab1b0ee372d59e10836f94a613dfafa050b",
+      "pools_served": [
+        "pool-a",
+        "pool-b",
+        "lexical"
+      ],
+      "question": "How many wicks does the brass lantern hold?",
+      "round": "first",
+      "schema_version": 1
+    },
+    "ReviewQueue": {
+      "entries": [
+        {
+          "accepts": 3,
+          "audit": "keep",
+          "corrections": [],
+          "item_id": "rv-sample-002",
+          "packet_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+          "second_sample": false,
+          "verdicts_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957"
+        },
+        {
+          "accepts": 1,
+          "audit": null,
+          "corrections": [
+            {
+              "index": 0,
+              "judge": "J-A",
+              "kind": "evidence_add"
+            }
+          ],
+          "item_id": "rv-sample-001",
+          "packet_sha256": "e5f7dd6bd2649def43b5880830fd9ab1b0ee372d59e10836f94a613dfafa050b",
+          "second_sample": false,
+          "verdicts_sha256": "18b47ac848f2be8eb147a6a2076ad79bee21ad7aeab200910346ce19f2723edb"
+        }
+      ],
+      "queue_sha256": "6ebe25ea45aa2a039a3e4b2b2e370765e8ff95c08bc6cf82c8ae4d659c8ab1d2",
+      "schema_version": 1
+    },
     "ReviewQueueItem": {
       "answer_masked": "Twenty days per year.",
       "captured_at": "2026-01-01T00:00:00.000Z",
@@ -17735,6 +18135,69 @@
       ],
       "tenant_key": "tenant-a",
       "trace_id": "0123456789abcdef0123456789abcdef"
+    },
+    "ReviewReport": {
+      "agreement": {
+        "all_accept": 1,
+        "all_reject": 0,
+        "incomplete": 1,
+        "mixed": 0
+      },
+      "audit": {
+        "decided": 1,
+        "needed": 1,
+        "outcome": "pass",
+        "rejected": 0,
+        "shown": 1,
+        "wilson_high": 0.79,
+        "wilson_low": 0.0
+      },
+      "counts": {
+        "dropped_consensus": 0,
+        "dropped_fix_failed": 0,
+        "dropped_owner": 0,
+        "kept_consensus": 1,
+        "kept_fixed": 1,
+        "kept_owner": 0,
+        "mechanical_drop": 0,
+        "undecided": 0
+      },
+      "drop_audit": {
+        "accepted": 0,
+        "decided": 0,
+        "needed": 0,
+        "outcome": "empty",
+        "shown": 0
+      },
+      "items": 2,
+      "judges": [
+        {
+          "accept_rate": 0.5,
+          "cost_usd": 0.0054,
+          "errors": 0,
+          "input_tokens": 2400,
+          "key": "J-A",
+          "model": "model-a-large",
+          "others_accept_rate_mean": 0.75,
+          "output_tokens": 600,
+          "valid": 2,
+          "vendor": "vendor-a"
+        }
+      ],
+      "pairs": [
+        {
+          "a": "J-A",
+          "agreement": 1.0,
+          "b": "J-B",
+          "items": 1,
+          "kappa": null,
+          "same_vendor": true
+        }
+      ],
+      "reviewed_items": 2,
+      "reviewed_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+      "same_vendor_correlated": null,
+      "schema_version": 1
     },
     "RewriteGateResult": {
       "lang": "en",
@@ -22693,6 +23156,54 @@
           "tax_id_scheme": "unknown"
         },
         "tax_total": null
+      }
+    },
+    "JudgeRecord:error": {
+      "model": "JudgeRecord",
+      "value": {
+        "attempt": 3,
+        "cost_usd": null,
+        "error": "policy_unavailable",
+        "item_id": "rv-sample-001",
+        "judge_key": "J-G",
+        "model": null,
+        "packet_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+        "prompt_sha256": "3b668ad28a3f544d423b34b9b5971d6fb75203f7dedbc39e90df1db43293b957",
+        "round": "first",
+        "schema_version": 1,
+        "usage": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "verdict": null
+      }
+    },
+    "JudgeVerdict:no_answer_accept": {
+      "model": "JudgeVerdict",
+      "value": {
+        "also_answers": [],
+        "conflicts": [],
+        "evidence_complete": {
+          "reason": "The passage states the count the question asks for.",
+          "value": "not_applicable"
+        },
+        "evidence_supports": {
+          "reason": "The passage states the count the question asks for.",
+          "value": "not_applicable"
+        },
+        "natural_question": {
+          "reason": "The passage states the count the question asks for.",
+          "value": "yes"
+        },
+        "no_candidate_answers": {
+          "reason": "The passage states the count the question asks for.",
+          "value": "yes"
+        },
+        "overall": "accept",
+        "proposed_corrections": [],
+        "schema_version": 1
       }
     },
     "LanguageRegistry:quantity": {

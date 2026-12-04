@@ -1,7 +1,8 @@
 import html
 import math
 import sys
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from pydantic import ValidationError
 from rag_sidecar.contracts.golden import DraftedItemBatch, DraftedItemProposal
@@ -23,8 +24,14 @@ CATEGORY_SHARES = (
 )
 
 
-def _system_prompt(languages: Sequence[str]) -> str:
-    categories = "\n".join(f"- {name}: {meaning}" for name, meaning in CATEGORY_SHARES)
+def _system_prompt(languages: Sequence[str], categories_chosen: Sequence[str] | None = None) -> str:
+    """The drafter's system prompt; with `categories_chosen` (DraftConfig.claude_categories) only those are listed."""
+    shares = CATEGORY_SHARES if categories_chosen is None else [(n, m) for n, m in CATEGORY_SHARES if n in categories_chosen]
+    categories = "\n".join(f"- {name}: {meaning}" for name, meaning in shares)
+    if categories_chosen is None or "no_answer" in categories_chosen:
+        last_style = ";\n- roughly one in seven items must be no_answer questions whose answer is not in the workspace."
+    else:
+        last_style = "."
     return f"""You draft evaluation questions for a retrieval-augmented question answering system. A person will review every item you submit.
 
 You are given documents split into numbered chunks. Call the {TOOL_NAME} tool once with the items you draft.
@@ -43,8 +50,7 @@ Languages: write each question in one of {", ".join(languages)} (zh, en or it) a
 Real users do not write like documentation, so mix the question styles:
 - colloquial wording that differs from the terms used in the document (everyday words instead of the document's vocabulary);
 - ambiguous, short or underspecified questions a hurried user would type, a few words only;
-- some questions with typos, missing accents or keyword-only phrasing;
-- roughly one in seven items must be no_answer questions whose answer is not in the workspace.
+- some questions with typos, missing accents or keyword-only phrasing{last_style}
 
 Do not repeat a question. Do not include personal data. Submit only items you are confident about."""
 
@@ -133,7 +139,7 @@ def draft_with_claude(
         "description": "Submit the drafted golden-set items for this batch of documents.",
         "input_schema": DraftedItemBatch.model_json_schema(),
     }
-    system = _system_prompt(languages)
+    system = _system_prompt(languages, config.claude_categories)
     calls = [
         (units, part)
         for units, count in zip(batches, _split_counts(n, len(batches)))
@@ -167,6 +173,9 @@ def draft_with_claude(
         for proposal in _parse_items(block.input, outcome, languages):
             if proposal.language not in languages:
                 outcome.rejected.append("claude item in a language that was not requested")
+                continue
+            if config.claude_categories is not None and proposal.category not in config.claude_categories:
+                outcome.rejected.append("claude item in a category that was not requested")
                 continue
             outcome.entries.append(DraftedEntry(proposal=proposal, provenance="claude_draft", notes={"drafter": "claude"}))
     return outcome

@@ -29,11 +29,23 @@ class DraftConfig(_Config):
     ragas_styles: list[Literal["PERFECT_GRAMMAR", "POOR_GRAMMAR", "WEB_SEARCH_LIKE", "MISSPELLED"]] = Field(min_length=1)
     ragas_lengths: list[Literal["SHORT", "MEDIUM", "LONG"]] = Field(min_length=1)
     personas: list[DraftPersona] = Field(min_length=1)
+    claude_categories: list[str] | None = None
 
     @model_validator(mode="after")
     def _check_range(self) -> "DraftConfig":
         if self.min_items > self.max_items:
             raise ValueError("min_items must not exceed max_items")
+        if self.claude_categories is not None:
+            from rag_eval.draft.claude_drafter import CATEGORY_SHARES
+
+            known = {name for name, _ in CATEGORY_SHARES}
+            if not self.claude_categories:
+                raise ValueError("claude_categories names at least one category or is left out")
+            if len(set(self.claude_categories)) != len(self.claude_categories):
+                raise ValueError("claude_categories must not repeat")
+            unknown = sorted(set(self.claude_categories) - known)
+            if unknown:
+                raise ValueError(f"unknown claude_categories: {', '.join(unknown)}")
         return self
 
 

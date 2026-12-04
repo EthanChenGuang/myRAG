@@ -1,0 +1,443 @@
+{
+  "$defs": {
+    "AgreementCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "all_accept": {
+          "default": 0,
+          "minimum": 0,
+          "title": "All Accept",
+          "type": "integer"
+        },
+        "all_reject": {
+          "default": 0,
+          "minimum": 0,
+          "title": "All Reject",
+          "type": "integer"
+        },
+        "incomplete": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Incomplete",
+          "type": "integer"
+        },
+        "mixed": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Mixed",
+          "type": "integer"
+        }
+      },
+      "title": "AgreementCounts",
+      "type": "object"
+    },
+    "AuditResult": {
+      "additionalProperties": false,
+      "properties": {
+        "decided": {
+          "minimum": 0,
+          "title": "Decided",
+          "type": "integer"
+        },
+        "needed": {
+          "minimum": 0,
+          "title": "Needed",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "pass",
+            "fail",
+            "incomplete",
+            "second_sample",
+            "empty"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "rejected": {
+          "minimum": 0,
+          "title": "Rejected",
+          "type": "integer"
+        },
+        "shown": {
+          "minimum": 0,
+          "title": "Shown",
+          "type": "integer"
+        },
+        "wilson_high": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wilson High"
+        },
+        "wilson_low": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wilson Low"
+        }
+      },
+      "required": [
+        "outcome",
+        "rejected",
+        "decided",
+        "shown",
+        "needed"
+      ],
+      "title": "AuditResult",
+      "type": "object"
+    },
+    "DropAuditResult": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted": {
+          "minimum": 0,
+          "title": "Accepted",
+          "type": "integer"
+        },
+        "decided": {
+          "minimum": 0,
+          "title": "Decided",
+          "type": "integer"
+        },
+        "needed": {
+          "minimum": 0,
+          "title": "Needed",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "pass",
+            "fail",
+            "incomplete",
+            "second_sample",
+            "empty"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "shown": {
+          "minimum": 0,
+          "title": "Shown",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "outcome",
+        "accepted",
+        "decided",
+        "shown",
+        "needed"
+      ],
+      "title": "DropAuditResult",
+      "type": "object"
+    },
+    "JudgeSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "accept_rate": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Accept Rate"
+        },
+        "cost_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cost Usd"
+        },
+        "errors": {
+          "minimum": 0,
+          "title": "Errors",
+          "type": "integer"
+        },
+        "input_tokens": {
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "key": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "model": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$",
+          "title": "Model",
+          "type": "string"
+        },
+        "others_accept_rate_mean": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Others Accept Rate Mean"
+        },
+        "output_tokens": {
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "valid": {
+          "minimum": 0,
+          "title": "Valid",
+          "type": "integer"
+        },
+        "vendor": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+          "title": "Vendor",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "vendor",
+        "model",
+        "valid",
+        "errors",
+        "accept_rate",
+        "others_accept_rate_mean",
+        "input_tokens",
+        "output_tokens",
+        "cost_usd"
+      ],
+      "title": "JudgeSummary",
+      "type": "object"
+    },
+    "PairAgreement": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
+          "title": "A",
+          "type": "string"
+        },
+        "agreement": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agreement"
+        },
+        "b": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
+          "title": "B",
+          "type": "string"
+        },
+        "items": {
+          "minimum": 0,
+          "title": "Items",
+          "type": "integer"
+        },
+        "kappa": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": -1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kappa"
+        },
+        "same_vendor": {
+          "title": "Same Vendor",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "same_vendor",
+        "items",
+        "agreement"
+      ],
+      "title": "PairAgreement",
+      "type": "object"
+    },
+    "StatusCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "dropped_consensus": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Dropped Consensus",
+          "type": "integer"
+        },
+        "dropped_fix_failed": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Dropped Fix Failed",
+          "type": "integer"
+        },
+        "dropped_owner": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Dropped Owner",
+          "type": "integer"
+        },
+        "kept_consensus": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Kept Consensus",
+          "type": "integer"
+        },
+        "kept_fixed": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Kept Fixed",
+          "type": "integer"
+        },
+        "kept_owner": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Kept Owner",
+          "type": "integer"
+        },
+        "mechanical_drop": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Mechanical Drop",
+          "type": "integer"
+        },
+        "undecided": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Undecided",
+          "type": "integer"
+        }
+      },
+      "title": "StatusCounts",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Counts, rates, agreement, the audits, tokens and dollars; no item text.",
+  "properties": {
+    "agreement": {
+      "$ref": "#/$defs/AgreementCounts"
+    },
+    "audit": {
+      "$ref": "#/$defs/AuditResult"
+    },
+    "counts": {
+      "$ref": "#/$defs/StatusCounts"
+    },
+    "drop_audit": {
+      "$ref": "#/$defs/DropAuditResult"
+    },
+    "items": {
+      "minimum": 0,
+      "title": "Items",
+      "type": "integer"
+    },
+    "judges": {
+      "items": {
+        "$ref": "#/$defs/JudgeSummary"
+      },
+      "title": "Judges",
+      "type": "array"
+    },
+    "pairs": {
+      "items": {
+        "$ref": "#/$defs/PairAgreement"
+      },
+      "title": "Pairs",
+      "type": "array"
+    },
+    "reviewed_items": {
+      "minimum": 0,
+      "title": "Reviewed Items",
+      "type": "integer"
+    },
+    "reviewed_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reviewed Sha256"
+    },
+    "same_vendor_correlated": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Same Vendor Correlated"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items",
+    "counts",
+    "agreement",
+    "judges",
+    "pairs",
+    "same_vendor_correlated",
+    "audit",
+    "drop_audit",
+    "reviewed_items"
+  ],
+  "title": "ReviewReport",
+  "type": "object"
+}
