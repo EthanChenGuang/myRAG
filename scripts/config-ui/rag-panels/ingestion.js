@@ -13,6 +13,9 @@ if (typeof require !== 'undefined') {
 
 const INGESTION_LABELS = {
   en: {
+    "action.delete": "Delete job",
+    "action.deleted": "Deleted the job for “{file}”.",
+    "jobs.loaded": "Jobs: {count}",
     "attempt.cost": "Est. cost",
     "attempt.no": "#",
     "attempt.pages": "Pages",
@@ -248,6 +251,9 @@ const INGESTION_LABELS = {
     "tiers.useProfile": "Profile default"
   },
   zh: {
+    "action.delete": "删除任务",
+    "action.deleted": "已删除“{file}”的任务。",
+    "jobs.loaded": "任务：{count}",
     "attempt.cost": "预估成本",
     "attempt.no": "#",
     "attempt.pages": "页码",
@@ -483,6 +489,9 @@ const INGESTION_LABELS = {
     "tiers.useProfile": "配置默认值"
   },
   it: {
+    "action.delete": "Elimina job",
+    "action.deleted": "Job di “{file}” eliminato.",
+    "jobs.loaded": "Job: {count}",
     "attempt.cost": "Costo stim.",
     "attempt.no": "N.",
     "attempt.pages": "Pagine",
@@ -1088,11 +1097,8 @@ class IngestionPanel {
         const view = buildJobRowView(job, this.locale, job.doc_class ? docLabel(job.doc_class, this.locale) : '');
         const tr = document.createElement('tr');
         const fileTd = document.createElement('td');
-        const fileBtn = document.createElement('button');
-        fileBtn.type = 'button';
-        fileBtn.className = 'btn btn-ghost btn-xs justify-start';
-        fileBtn.textContent = view.filename;
-        fileTd.appendChild(fileBtn);
+        fileTd.className = 'min-w-0 break-all';
+        fileTd.textContent = view.filename;
         tr.appendChild(fileTd);
         const statusTd = document.createElement('td');
         if (view.status === 'pending_review') {
@@ -1132,8 +1138,7 @@ class IngestionPanel {
     }
     if (statusEl) {
       const count = this.jobs.length;
-      const loadedKey = count === 1 ? 'jobs.loaded' : 'jobs.loaded';
-      statusEl.textContent = ingestionLabel(loadedKey, this.locale, { count });
+      statusEl.textContent = ingestionLabel('jobs.loaded', this.locale, { count });
     }
   }
 

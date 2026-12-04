@@ -5,6 +5,15 @@
 /** UI-SPEC 12.7 and 12.9: the strings this panel adds; English is the fallback. */
 const EMBEDDING_PROFILES_LABELS = {
   en: {
+    'activate.button': "Activate",
+    'activate.aria': "Activate {id}",
+    'activate.title': "Activate {id}?",
+    'activate.body': "This makes {id} the active embedding profile for every workspace in this deployment. Retrieval uses its vectors from then on.",
+    'activate.noEvidence': "No comparison evidence is on file for this profile, so the server may refuse to activate it.",
+    'activate.keep': "Keep current profile",
+    'activate.confirm': "Activate profile",
+    'activate.running': "Activating…",
+    'activate.done': "{id} is now the active embedding profile.",
     'profile.languages': 'Languages: {list}',
     'profile.noLanguages': 'none declared',
     'profile.missingLanguage': 'Does not declare {language}, which this deployment supports.',
@@ -25,6 +34,15 @@ const EMBEDDING_PROFILES_LABELS = {
     listSeparator: ', ',
   },
   zh: {
+    'activate.button': "启用",
+    'activate.aria': "启用 {id}",
+    'activate.title': "启用 {id}？",
+    'activate.body': "这会把 {id} 设为此部署中所有工作区的当前向量配置。此后检索将使用它的向量。",
+    'activate.noEvidence': "此配置没有对比证据记录，服务器可能会拒绝启用。",
+    'activate.keep': "保留当前配置",
+    'activate.confirm': "启用配置",
+    'activate.running': "正在启用…",
+    'activate.done': "{id} 现在是当前的向量配置。",
     'profile.languages': '语言：{list}',
     'profile.noLanguages': '未声明',
     'profile.missingLanguage': '未声明支持{language}，而此部署支持该语言。',
@@ -45,6 +63,15 @@ const EMBEDDING_PROFILES_LABELS = {
     listSeparator: '、',
   },
   it: {
+    'activate.button': "Attiva",
+    'activate.aria': "Attiva {id}",
+    'activate.title': "Attivare {id}?",
+    'activate.body': "Questo rende {id} il profilo di embedding attivo per tutti gli spazi di lavoro di questa installazione. Da quel momento il recupero usa i suoi vettori.",
+    'activate.noEvidence': "Per questo profilo non ci sono prove di confronto registrate, quindi il server potrebbe rifiutarne l’attivazione.",
+    'activate.keep': "Mantieni il profilo attuale",
+    'activate.confirm': "Attiva profilo",
+    'activate.running': "Attivazione…",
+    'activate.done': "{id} è ora il profilo di embedding attivo.",
     'profile.languages': 'Lingue: {list}',
     'profile.noLanguages': 'nessuna dichiarata',
     'profile.missingLanguage': 'Non dichiara {language}, che questa installazione supporta.',
@@ -137,12 +164,20 @@ function buildProfileRowView(profile, options) {
     id: String(profile.id || ''),
     summary: `${profile.status || 'unknown'} · ${profile.dims || '?'} dims · ${completenessText}`,
     evidence: profile.has_evidence ? 'Yes — evidence on file' : 'No evidence',
+    hasEvidence: Boolean(profile.has_evidence),
     status: String(profile.status || ''),
     languages,
     missingLanguages: chosen.filter((code) => !declared.has(code)),
     servingMode: profile.servingMode === 'hosted' || profile.servingMode === 'sidecar' ? profile.servingMode : null,
   };
 }
+
+const EMBEDDING_PROFILES_CONFIRM =
+  typeof ragUiConfirmDialog === 'function'
+    ? ragUiConfirmDialog
+    : typeof require !== 'undefined'
+      ? require('./rag-ui.js').ragUiConfirmDialog
+      : null;
 
 const EMBEDDING_PROFILES_PANEL_STATUS =
   typeof ragPanelSetStatus === 'function'
@@ -267,8 +302,9 @@ class EmbeddingProfilesPanel {
         const activateBtn = document.createElement('button');
         activateBtn.type = 'button';
         activateBtn.className = 'btn btn-sm btn-primary mt-2';
-        activateBtn.textContent = 'Activate';
-        activateBtn.addEventListener('click', () => this.activate(view.id));
+        activateBtn.textContent = this.t('activate.button');
+        activateBtn.setAttribute('aria-label', this.t('activate.aria', { id: view.id }));
+        activateBtn.addEventListener('click', () => this.confirmActivate(view.id, view.hasEvidence, activateBtn));
         row.appendChild(activateBtn);
       }
 
@@ -320,17 +356,46 @@ class EmbeddingProfilesPanel {
     return line;
   }
 
-  async activate(profileId) {
-    const result = await ragFetch(`admin/embedding-profiles/${encodeURIComponent(profileId)}/activate`, {
-      method: 'POST',
-      body: '{}',
+  /** Activation changes retrieval for every workspace: it runs only after a confirmation naming the profile. */
+  async confirmActivate(profileId, hasEvidence, opener) {
+    if (!EMBEDDING_PROFILES_CONFIRM) return;
+    const body = [this.t('activate.body', { id: profileId })];
+    if (!hasEvidence) body.push(this.t('activate.noEvidence'));
+    let error = null;
+    const confirmed = await EMBEDDING_PROFILES_CONFIRM(document, {
+      title: this.t('activate.title', { id: profileId }),
+      body,
+      keepLabel: this.t('activate.keep'),
+      confirmLabel: this.t('activate.confirm'),
+      runningLabel: this.t('activate.running'),
+      opener,
+      fallbackFocus: this.statusEl,
+      onConfirm: async () => {
+        error = await this.activate(profileId);
+        return error ? { keepOpen: true, message: error } : null;
+      },
     });
+    if (!confirmed) return;
+    await this.load();
+    this.setStatus(this.t('activate.done', { id: profileId }), false, { toast: true });
+  }
+
+  /** Returns null on success, else the sentence to show. */
+  async activate(profileId) {
+    let result;
+    try {
+      result = await ragFetch(`admin/embedding-profiles/${encodeURIComponent(profileId)}/activate`, {
+        method: 'POST',
+        body: '{}',
+      });
+    } catch {
+      result = { ok: false, status: 0, message: authMessage(0), body: null };
+    }
     if (!result.ok) {
       const refusal = formatActivationRefusal(result.body || {});
-      this.setStatus(result.status === 409 ? refusal : result.message || refusal, true);
-      return;
+      return result.status === 409 ? refusal : result.message || refusal;
     }
-    await this.load();
+    return null;
   }
 
   async rollback() {
