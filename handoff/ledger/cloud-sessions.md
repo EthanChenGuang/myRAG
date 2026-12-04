@@ -1636,3 +1636,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 13:41Z 10-05 (58Rah) running: rank-1 ingest 8/8 jobs failing, diagnosing.
 - 13:41Z PR #197: 30 success, 1 in progress.
 - 13:45Z TRAIN 68 MERGED PR #197 (32/32) -> main 55691887. Live: 1025 then re-run 0410 on each DB that has 0721+0729 (owner desk, handoff/train68-live.sql). Deploy of 55691887 to the three sites awaits owner consent. Builder archived.
+- 13:45Z 10-05 progress (exec/10-05 9b16e2c1+): T1 done; OS-05-1 est $1.23, sample $0.19; rank-1 backfill running (~3-4 h for 677). Findings: env has MEDICAL supabase URL/service key (env.sh overrides+target-checks); openai SDK keep-alive bypassed proxy (fixed via preload, 14 jobs 401 unbilled, re-queued); proxy swaps bearer on legal host -> OS-05-2 probes need route 1 (owner machine) or 2 (live rag-leg). No action yet.
