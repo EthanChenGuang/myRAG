@@ -7,6 +7,7 @@ import pytest
 from rag_eval.nightly_run import NightlyOutcome, run_nightly_tier
 
 GOLDEN = Path("eval/fixtures/golden.jsonl")
+DEFAULT_RERANK = {"value": 0.0, "n": 3}
 
 
 class FakeRunner:
@@ -18,6 +19,7 @@ class FakeRunner:
         codes: dict[str, int] | None = None,
         absolute: dict | None = None,
         write_absolute: bool = True,
+        rerank: dict | None = DEFAULT_RERANK,
     ):
         self.out_dir = out_dir
         self.codes = codes or {}
@@ -25,6 +27,7 @@ class FakeRunner:
             absolute if absolute is not None else {"failed": [], "checks": []}
         )
         self.write_absolute = write_absolute
+        self.rerank = rerank
         self.calls: list[list[str]] = []
         self.envs: list[dict[str, str]] = []
         self.kwargs: list[dict] = []
@@ -56,8 +59,11 @@ class FakeRunner:
                 json.dumps({"effective_config_hash": "a" * 64}), encoding="utf-8"
             )
         if name == "score" and code == 0:
+            report: dict = {"items": [{}, {}, {}]}
+            if self.rerank is not None:
+                report["rerank_skipped_rate"] = self.rerank
             (self.out_dir / "report.json").write_text(
-                json.dumps({"items": [{}, {}, {}]}), encoding="utf-8"
+                json.dumps(report), encoding="utf-8"
             )
         if name == "judge" and code == 0:
             (self.out_dir / "judge.json").write_text("{}", encoding="utf-8")
@@ -367,3 +373,108 @@ def test_base_url_runs_the_live_tier_against_the_app(tmp_path):
     assert harness[harness.index("--base-url") + 1] == "https://app.example.test"
     assert "score" not in runner.steps()
     assert _parts(outcome)["nightly_absolute"] == ("passed", None)
+
+
+def test_run_config_is_passed_to_the_in_process_harness(tmp_path):
+    config = tmp_path / "tier.json"
+    config.write_text("{}", encoding="utf-8")
+    runner = FakeRunner(tmp_path)
+    _run(tmp_path, runner, run_config=config)
+    harness = runner.calls[0]
+    assert harness[-2:] == ["--run-config", str(config.resolve())]
+
+
+def test_no_run_config_means_no_run_config_argument(tmp_path):
+    runner = FakeRunner(tmp_path)
+    _run(tmp_path, runner)
+    assert "--run-config" not in runner.calls[0]
+
+
+def test_reranker_key_missing_skips_before_any_later_step(tmp_path):
+    runner = FakeRunner(tmp_path, codes={"harness": 5})
+    outcome = _run(tmp_path, runner, run_config=GOLDEN, require_rerank=True)
+    assert _parts(outcome) == {
+        "nightly_absolute": ("skipped", "reranker_key_missing"),
+        "judge_floors": ("skipped", "reranker_key_missing"),
+    }
+    assert runner.steps() == ["harness"]
+
+
+def test_require_rerank_with_zero_skips_runs_judge_and_absolute(tmp_path):
+    runner = FakeRunner(tmp_path, rerank={"value": 0.0, "n": 3})
+    outcome = _run(tmp_path, runner, require_rerank=True)
+    assert runner.steps() == ["harness", "score", "judge", "absolute"]
+    assert _parts(outcome)["judge_floors"] == ("passed", None)
+
+
+@pytest.mark.parametrize(
+    "rerank",
+    [
+        {"value": 0.25, "n": 4},
+        {"value": 0.0, "n": 0},
+        {"value": None, "n": 3},
+        {"value": False, "n": 3},
+        None,
+    ],
+)
+def test_require_rerank_fails_a_run_whose_reranker_did_not_run(tmp_path, rerank):
+    runner = FakeRunner(tmp_path, rerank=rerank)
+    outcome = _run(tmp_path, runner, require_rerank=True)
+    assert _parts(outcome) == {
+        "nightly_absolute": ("failed", "reranker_skipped"),
+        "judge_floors": ("failed", "reranker_skipped"),
+    }
+    assert outcome.failed_checks == ("reranker_skipped",)
+    assert runner.steps() == ["harness", "score"]
+
+
+def test_require_rerank_fails_an_unreadable_report(tmp_path):
+    class BrokenReport(FakeRunner):
+        def __call__(self, cmd, **kwargs):
+            result = super().__call__(cmd, **kwargs)
+            if self.step(cmd) == "score":
+                (self.out_dir / "report.json").write_text("{not json", encoding="utf-8")
+            return result
+
+    runner = BrokenReport(tmp_path)
+    outcome = _run(tmp_path, runner, require_rerank=True)
+    assert _parts(outcome)["nightly_absolute"] == ("failed", "reranker_skipped")
+    assert runner.steps() == ["harness", "score"]
+
+
+def test_without_require_rerank_the_metric_is_not_read(tmp_path):
+    runner = FakeRunner(tmp_path, rerank={"value": 0.5, "n": 2})
+    outcome = _run(tmp_path, runner)
+    assert runner.steps() == ["harness", "score", "judge", "absolute"]
+    assert _parts(outcome)["nightly_absolute"] == ("passed", None)
+
+
+def test_run_config_with_base_url_is_refused(tmp_path):
+    with pytest.raises(ValueError):
+        _run(
+            tmp_path,
+            FakeRunner(tmp_path),
+            run_config=GOLDEN,
+            base_url="https://app.example.test",
+        )
+
+
+def test_reranker_key_stays_in_the_child_env(tmp_path):
+    runner = FakeRunner(tmp_path)
+    run_nightly_tier(
+        GOLDEN,
+        tmp_path,
+        runner=runner,
+        env={
+            "PATH": "/usr/bin",
+            "GITHUB_TOKEN": "placeholder-token",
+            "VOYAGE_API_KEY": "placeholder",
+        },
+        exclude_env=["GITHUB_TOKEN"],
+        fingerprint=lambda: None,
+        run_config=GOLDEN,
+        require_rerank=True,
+    )
+    for env in runner.envs:
+        assert env["VOYAGE_API_KEY"] == "placeholder"
+        assert "GITHUB_TOKEN" not in env

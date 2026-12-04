@@ -67,6 +67,7 @@ SHIP_CHECK_CONFIG_MISMATCH = "ship_check_config_mismatch"
 DEFAULTS_UNCHANGED = "defaults_unchanged"
 OVERRIDDEN = "overridden"
 EFFECTIVE_CONFIG_KEY = "effective_config"
+RUN_CONFIG_KEY = "run_config"
 SHIP_CHECK_KEY = "ship_check"
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
 
@@ -74,6 +75,9 @@ _run_nightly = run_nightly_tier
 # Owner decision 2026-11-28: nightly_absolute is report-only until the live ceilings are ratified (05.3 measurement
 # record, nightly-live report-only); judge_floors is read from the same absolute rows and keeps gating.
 NIGHTLY_ABSOLUTE_MODE = "report"
+# Plan 05.3-57 names the registered tier run config here after its registration is pushed (D-63);
+# None runs the tier without a run config.
+NIGHTLY_RUN_CONFIG: Path | None = None
 
 
 class _ApiError(Exception):
@@ -398,6 +402,10 @@ def _cmd_run(args: argparse.Namespace) -> int:
         )
         return EXIT_INPUT
 
+    if NIGHTLY_RUN_CONFIG is not None and not Path(NIGHTLY_RUN_CONFIG).is_file():
+        print("error: cannot read the nightly run config", file=sys.stderr)
+        return EXIT_INPUT
+
     out = resolve_cli_path(args.out)
     token = _token(args.token_env)
     outcome = _run_nightly(
@@ -405,6 +413,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
         out / "nightly",
         exclude_env=[args.token_env, DEFAULT_ADMIN_TOKEN_ENV],
         absolute_mode=NIGHTLY_ABSOLUTE_MODE,
+        run_config=NIGHTLY_RUN_CONFIG,
+        require_rerank=NIGHTLY_RUN_CONFIG is not None,
     )
     parts: dict[str, ReleaseGatePart] = {part.part: part for part in outcome.parts}
     for part in outcome.parts:
@@ -432,6 +442,12 @@ def _cmd_run(args: argparse.Namespace) -> int:
             f"::notice::gate file {GATE_FILES[name].name} differs from the previous released commit's result"
         )
     report_hashes = _report_hashes(outcome)
+    if NIGHTLY_RUN_CONFIG is not None:
+        run_config_hash = _sha256_file(Path(NIGHTLY_RUN_CONFIG))
+        report_hashes[RUN_CONFIG_KEY] = run_config_hash
+        print(
+            f"[Release Gate] nightly run config {Path(NIGHTLY_RUN_CONFIG).name} {run_config_hash[:12]}"
+        )
     if ship_hash is not None:
         report_hashes[SHIP_CHECK_KEY] = ship_hash
     result = build_result(

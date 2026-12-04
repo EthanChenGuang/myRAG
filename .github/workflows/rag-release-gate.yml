@@ -73,6 +73,7 @@ jobs:
       GATE_SHA: ${{ inputs.sha || github.sha }}
       HAS_JUDGE_KEYS: ${{ secrets.OPENROUTER_API_KEY != '' && (secrets.OPENAI_API_KEY != '' || vars.RAG_EVAL_OPENAI_VIA != 'openai') }}
       RAG_EVAL_OPENAI_VIA: ${{ vars.RAG_EVAL_OPENAI_VIA || (secrets.OPENAI_API_KEY == '' && 'openrouter' || 'openai') }}
+      HAS_RERANK_KEY: ${{ secrets.VOYAGE_API_KEY != '' }}
       HAS_APP_RECORD: ${{ secrets.RAG_APP_URL != '' && secrets.RAG_ADMIN_BEARER != '' }}
       RESULT_FILE: eval/out/release/release-gate.json
     steps:
@@ -114,6 +115,9 @@ jobs:
       - name: Notice when judge keys are absent (the gate records skipped, nothing is spent)
         if: env.HAS_JUDGE_KEYS != 'true' && inputs.override_reason == ''
         run: echo "::notice::judge key not configured, the release gate result is skipped and the status is failure"
+      - name: Notice when the reranker key is absent (a tier that needs it records skipped, nothing is spent)
+        if: env.HAS_RERANK_KEY != 'true' && inputs.override_reason == ''
+        run: echo "::notice::reranker key not configured, a release gate tier that needs it records skipped and the status is failure"
       - name: Emergency override (repository admins only)
         id: override
         if: inputs.override_reason != ''
@@ -132,6 +136,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
         run: >-
           uv run --directory eval python -m rag_eval.release_gate run
           --sha "$GATE_SHA" --out eval/out/release
