@@ -184,4 +184,27 @@ describe('chunk-alias citations on a later turn with history', () => {
     await post([{ role: 'user', content: QUESTION }], { ragMode: 'bypass', settings: { model, webSearch: false }, capabilities: { citations: true } });
     expect(textOf(prompt().at(-1)?.content)).toBe(QUESTION);
   });
+
+  it('logs no prompt, history or answer text outside development (counts only)', async () => {
+    process.env.RAG_CITATIONS = 'true';
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    h.state.deltas = ['Quillfeather answer body [S1].'];
+    const history = [
+      { role: 'user', content: 'Tell me about refunds.' },
+      { role: 'assistant', content: 'Marmalade history sentence about refunds.' },
+      { role: 'user', content: QUESTION },
+    ];
+    await post(history, citedData(model));
+    const logged = logSpy.mock.calls.map((args) => args.map((arg) => (typeof arg === 'string' ? arg : JSON.stringify(arg) ?? '')).join(' '));
+    expect(logged.filter((line) => /API ROUTE: (Message|System message) \d+/.test(line))).toEqual([]);
+    for (const prefix of [ '[PARAM DEBUG] Messages being sent', '[AI STEP DEBUG] Text response', '[RAG SYSTEM DEBUG]', '[DEBUG] Context preview', '[DEBUG] System prompt after injection', '[DEBUG] Decoded prompt preview', '[DEBUG] RAG_SYSTEM_PROMPT raw']) {
+      expect(logged.filter((line) => line.includes(prefix))).toEqual([]);
+    }
+    expect(logged.filter((line) => line.includes('Marmalade history sentence'))).toEqual([]);
+    expect(logged.filter((line) => line.includes('Quillfeather answer body'))).toEqual([]);
+    const timing = logged.filter((line) => line.includes('[Chat Timing] first_token'));
+    expect(timing).toHaveLength(1);
+    expect(timing[0]).toMatch(/"modelToFirstTokenMs":\d+/);
+    expect(timing[0]).toMatch(/"retrievalMs":\d+/);
+  });
 });
