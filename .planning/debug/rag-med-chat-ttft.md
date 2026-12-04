@@ -32,8 +32,8 @@ building. Q1 (09:10:00.506 → model start 09:10:03.142, RAG 2 198 ms) shows the
    index, so searches wait on disk. Embed 0.4–0.6 s (OpenAI round trip), assemble 0.26–0.29 s.
 3. **Prompt building, ~40 ms.** Not a cost. The model stream already starts right after retrieval.
 4. **Model TTFT.** Not logged before this fix. The 2026-12-03 probe measured sonnet-4.5 at ≈ 1.4 s first token on a ≈ 12k-token prompt.
-   The prompt carried 9 system messages, three of them (Gmail, Gmail attachments, Drive upload; ≈ 6.5k characters, ≈ 1.6k tokens)
-   for MCP tools that were not offered.
+   The prompt carries 9 system messages, three of them (Gmail, Gmail attachments, Drive upload; ≈ 6.5k characters, ≈ 1.6k tokens)
+   for MCP tools that were not offered (cut deferred, see below).
 5. **After the first token**, the 14 s AI time is mostly the length of the answer (long structured answer); the client renders it token
    by token since 74e4a752.
 
@@ -43,10 +43,6 @@ Estimated Q4 first token ≈ 5.3 s + ≈ 1.4 s ≈ 6.7 s after the request reach
 - **TTFT measurement:** `src/lib/chat/first-token-timer.ts`, wired around both answer streams. One line per answer:
   `[Chat Timing] first_token {"traceId","model","path","scopeMs","requestToFirstTokenMs","modelToFirstTokenMs","retrievalMs","preModelMs"}`,
   numbers and ids only. Tests: `tests/chat/first-token-timer.test.ts`; route test asserts the line exists with numeric fields.
-- **Smaller prompt:** the Gmail, Gmail-attachment and Drive-upload system messages are sent only when the request offers MCP tools
-  (≈ 1.6k fewer prompt tokens per knowledge-base turn; 9 → 6 system messages). These texts describe tools absent from such turns, so no
-  answer can depend on them. RED `tests/rag/citations/later-turn-citations.test.ts` "sends no Gmail or Drive-upload instructions…".
-  Expected gain: a small TTFT cut (≈ 0.1–0.3 s at Sonnet's prefill rate; not measured live).
 - **Log spam and prompt text out of production logs:** `API ROUTE: Message N`, `System message N`, `[PARAM DEBUG] Messages being sent`,
   `[AI STEP DEBUG] Text response`, `[RAG SYSTEM DEBUG]` previews and the `[DEBUG]` prompt/context previews now run only with
   `NODE_ENV=development` (`src/lib/chat/debug-log.ts`); production keeps counts (`Answer chars`, `[RAG SYSTEM] Context: {chars, systemPromptChars}`).
@@ -62,9 +58,10 @@ Estimated Q4 first token ≈ 5.3 s + ≈ 1.4 s ≈ 6.7 s after the request reach
 | keep-warm ping or Vercel Fluid compute / min instances for rag-med | removes the ≈ 2.8 s cold-start part of the pre-retrieval span | ops / plan cost |
 | stream a status part before retrieval (open the UI stream first) | perceived wait ≈ 0 | route restructuring, strict refusal path must stay identical; UI pipeline |
 | faster default model (Haiku 5.5) or `RAG_MODEL_ROUTING=auto` | TTFT ≈ −0.5–1 s, AI time roughly halved | quality trade-off |
+| send the Gmail, Gmail-attachment and Drive-upload system messages only when MCP tools are offered | ≈ 1.6k fewer prompt tokens per knowledge-base turn (≈ 6.5k chars, 9 → 6 system messages); ≈ 0.1–0.3 s TTFT | implemented and reverted on this branch (c1f09812, reverted 24204696): it changes the committed chat characterization baselines (`tests/rag/characterize-chat*.test.ts`, `characterize-defaults.test.ts`), which the CI legacy smoke tiers require to match exactly; needs an owner-approved baseline refresh |
 | drop the CTA / tool-priority / tool-summary system messages on knowledge-base turns | ≈ 0.9k more tokens; shorter answers | changes answer style; needs eval |
 | run embed in parallel with scope resolution | ≈ 0.4–0.6 s | the query embed would run before tenant verification; needs a security review |
 
 ## Gates run
-See the final report on the branch (tsc, typecheck:new, vitest on 66 chat/citation test files plus new ones, check-rag-boundary,
+See the final report on the branch (tsc, typecheck:new, vitest on 66 chat/citation test files plus new ones (5 characterization failures came from the system-message cut, which was reverted; the 3 files then pass), check-rag-boundary,
 check-config, check-language-literals, check-settings-classification). No SQL touched, so no DB tests.
