@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ChunkerUnavailableError, type ChunkerConfig } from '@/lib/rag/ingest/chunkers';
+import { legacyBlockSplitter } from '@/lib/rag/lang/sentences';
 import { chunkParentChild, type ParentChildProfile, type ParentChildResult } from '@/lib/rag/ingest/chunkers/parent-child';
 import { getProcessingProfile } from '@/lib/rag/ingest/profiles/load';
 import { buildEmbeddingText } from '@/lib/rag/ingest/text/embedding-text';
@@ -118,6 +119,25 @@ describe('parent-child chunker', () => {
       }
       for (const row of ROWS) expect(seen.has(row), `row lost: ${row}`).toBe(true);
     }
+  });
+
+  it('RAG_SECTION_PATH_FIT on: structure mode keeps children whole under a heading that is a whole paragraph', () => {
+    const paragraphHeading = Array.from({ length: 120 }, (_, i) => `run on heading text ${i}`).join(' ');
+    const body = Array.from({ length: 40 }, (_, i) => `Plain body sentence ${i} of the sample section text.`).join(' ');
+    const markdown = ['# Part', '', `## ${paragraphHeading}`, '', body, ''].join('\n');
+    const result = chunkParentChild(markdown, STRUCTURE_256, SECTIONS, legacyBlockSplitter, { sectionPathFit: true });
+    const bodyTokens = countTokens(body);
+    expect(result.children.length).toBeLessThanOrEqual(Math.ceil(bodyTokens / 100) + 1);
+    expect(result.children.every((child) => embeddingTokens(child) <= STRUCTURE_256.childTokens)).toBe(true);
+  });
+
+  it('RAG_SECTION_PATH_FIT off (default): children keep the parent path whole, as today', () => {
+    const paragraphHeading = Array.from({ length: 120 }, (_, i) => `run on heading text ${i}`).join(' ');
+    const body = Array.from({ length: 40 }, (_, i) => `Plain body sentence ${i} of the sample section text.`).join(' ');
+    const markdown = ['# Part', '', `## ${paragraphHeading}`, '', body, ''].join('\n');
+    const off = chunkParentChild(markdown, STRUCTURE_256, SECTIONS);
+    expect(off.children.every((child) => child.section_path.includes(paragraphHeading))).toBe(true);
+    expect(chunkParentChild(markdown, STRUCTURE_256, SECTIONS, legacyBlockSplitter, { sectionPathFit: false })).toEqual(off);
   });
 
   it('is deterministic and numbers parents from zero', () => {

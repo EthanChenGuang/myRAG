@@ -47,6 +47,8 @@ export interface IngestEnvInput {
   RAG_EFFECTIVE_DATE_LLM_EXTRACT?: string;
   RAG_DOMAIN_EMBEDDINGS?: string;
   RAG_SECTION_RULES?: string;
+  RAG_SECTION_OUTLINES?: string;
+  RAG_SECTION_PATH_FIT?: string;
   RAG_PAGE_BOILERPLATE?: string;
   RAG_DOC_ATTRIBUTES?: string;
   RAG_ATTRIBUTE_HEADER?: string;
@@ -104,6 +106,10 @@ export interface IngestConfig {
    * active profile of the doc type; `active` writes only the type's active profile, and `rag:rechunk -- --profile <id>` fills the others.
    */
   chunkingPublishWrite: ChunkingPublishWrite;
+  /** RAG_SECTION_OUTLINES: path of the outline file, read by the unified chunk stage and by rag:rechunk; empty is off. */
+  sectionOutlinesPath: string;
+  /** RAG_SECTION_PATH_FIT: the chunkers shorten a section path that leaves no room for chunk content; false (default) is today's path. */
+  sectionPathFit: boolean;
   warnings: string[];
 }
 
@@ -143,6 +149,8 @@ const ENV_NAMES = [
   'RAG_EFFECTIVE_DATE_LLM_EXTRACT',
   'RAG_DOMAIN_EMBEDDINGS',
   'RAG_SECTION_RULES',
+  'RAG_SECTION_OUTLINES',
+  'RAG_SECTION_PATH_FIT',
   'RAG_PAGE_BOILERPLATE',
   'RAG_DOC_ATTRIBUTES',
   'RAG_ATTRIBUTE_HEADER',
@@ -326,6 +334,8 @@ export function loadIngestConfig(env: IngestEnvInput): IngestConfig {
     ...parseTemplatedCollection(env, pipeline, warnings),
     embedCheckpoint: parseFlag('RAG_INGEST_EMBED_CHECKPOINT', env.RAG_INGEST_EMBED_CHECKPOINT, warnings),
     chunkingPublishWrite: parseChoice('RAG_CHUNKING_PUBLISH_WRITE', env.RAG_CHUNKING_PUBLISH_WRITE, ['live', 'active'], 'live', warnings),
+    sectionOutlinesPath: (env.RAG_SECTION_OUTLINES ?? '').trim(),
+    sectionPathFit: parseFlag('RAG_SECTION_PATH_FIT', env.RAG_SECTION_PATH_FIT, warnings),
     warnings,
   };
   memo.set(snapshot, config);
