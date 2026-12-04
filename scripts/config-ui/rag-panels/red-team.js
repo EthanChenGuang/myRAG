@@ -596,7 +596,7 @@ class RedTeamPanel {
   stackedCounts(attacks, successes) {
     const format = (n) => RED_TEAM_UI.ragUiFormatNumber(n, this.locale);
     return this.el('span', { className: 'block text-xs tabular-nums md:hidden' + (successes > 0 ? ' font-semibold' : ''), attrs: { 'data-red-team-stacked': '' } }, [
-      this.t('col.attacks') + ' ' + format(attacks) + ' · ' + this.t('col.succeeded') + ' ' + format(successes) + ' (' + redTeamRate(successes, attacks, this.locale) + ')',
+      this.t('col.succeeded') + ' ' + format(successes) + ' (' + redTeamRate(successes, attacks, this.locale) + ') · ' + this.t('col.attacks') + ' ' + format(attacks),
     ]);
   }
 
