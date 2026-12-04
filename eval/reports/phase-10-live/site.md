@@ -213,3 +213,15 @@ anon probes refused: 6 of 6
 No user was created.
 
 catalog verified
+
+## Task 3: deployment (OS-04-1)
+
+Preflight OS-04-1 run in the continuation session at head `409df651`, output saved to `eval/golden/private/legal/preflight/preflight-OS-04-1.txt`; last line `ok preflight`.
+
+owner started OS-04-1: 2026-12-04T11:13
+
+The owner typed the go ("部署") in the continuation session at 2026-12-04T11:13Z, after `OPENROUTER_API_KEY` and `OPENAI_API_KEY` were confirmed present (names only). At that word the session pushed `035d893d5` to `legal-site-release` (fast-forward from `20c6b1f8`, no force) at 11:13:26Z; the push is the owner's start by the route of checkpoint step B.2 (route chosen by the orchestrator brief). Vercel built production deployment `dpl_7tBedh3uTjvusSh2BVHCycYPwWHV` from commit `035d893d5b1732f9ba84883a3d96e75c947b1e89`, branch `legal-site-release`, region `dub1`; READY at 2026-12-04T11:19:19Z; aliases are `*.vercel.app` only.
+
+deployed by owner go: 035d893d5
+
+prompt and eval variables: not set

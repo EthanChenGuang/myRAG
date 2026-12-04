@@ -373,3 +373,5 @@ Deviation from decision 11 ("copy provider keys from rag-med"): rag-med's keys a
 | 2026-12-04 (continuation) | local | `phase10_checks.py preflight --step OS-04-1` at head `409df651` | output saved to `eval/golden/private/legal/preflight/preflight-OS-04-1.txt` (private, not committed) | `ok preflight` |
 
 prompt and eval variables: not set
+| 2026-12-04T11:13:26Z | git push (write) | GitHub `legal-site-release` 20c6b1f8..035d893d5 (fast-forward) | OS-04-1 on the owner's typed go in this session | ok |
+| 2026-12-04T11:13Z to 11:19Z | GET | Vercel `rag-leg` deployment `dpl_7tBedh3uTjvusSh2BVHCycYPwWHV` state and build events | watch to READY (production, commit 035d893d5) | READY 11:19:19Z |
