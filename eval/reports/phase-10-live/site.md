@@ -225,3 +225,13 @@ The owner typed the go ("部署") in the continuation session at 2026-12-04T11:1
 deployed by owner go: 035d893d5
 
 prompt and eval variables: not set
+
+## Task 3: public address, Auth URLs, sign-up (read and recorded 2026-12-04T12:23Z)
+
+- Domain `rag-leg.laoxiang.app` attached to `rag-leg` (added by the orchestrator at 12:15Z on the owner's step C; Vercel project domain read: `verified: true`, no redirect, no branch).
+- Supabase `myrag-legal` Auth configuration (two fields read only): Site URL `https://rag-leg.laoxiang.app`, Redirect URLs `https://rag-leg.laoxiang.app/**`. The `.vercel.app` redirect of checkpoint step C.2 was not added; not needed by the plan.
+- Auth users of the legal project (counts only): 1 user, 1 confirmed, 1 signed in, created 2026-12-04T12:17Z. The owner's "signed up" reached this session as an orchestrator relay (12:26Z by the orchestrator's clock), not as words typed here; the read above confirms it.
+
+public address verified: rag-leg.laoxiang.app
+re-point at go-live: Phase 8 checklist
+owner signed up

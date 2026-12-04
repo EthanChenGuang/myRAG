@@ -375,3 +375,6 @@ Deviation from decision 11 ("copy provider keys from rag-med"): rag-med's keys a
 prompt and eval variables: not set
 | 2026-12-04T11:13:26Z | git push (write) | GitHub `legal-site-release` 20c6b1f8..035d893d5 (fast-forward) | OS-04-1 on the owner's typed go in this session | ok |
 | 2026-12-04T11:13Z to 11:19Z | GET | Vercel `rag-leg` deployment `dpl_7tBedh3uTjvusSh2BVHCycYPwWHV` state and build events | watch to READY (production, commit 035d893d5) | READY 11:19:19Z |
+| 2026-12-04T12:23Z | GET | Vercel `rag-leg` project domain `rag-leg.laoxiang.app` | step D: verified | 200, verified true |
+| 2026-12-04T12:23:41Z | POST (read-only query) | Supabase Management API: /database/query (legal reference, target check passed) | step D: auth user counts only | 201 |
+| 2026-12-04T12:24Z | GET | Supabase Management API: config/auth (legal reference) | step D: Site URL and Redirect URLs only (other fields discarded unprinted) | 200 |
