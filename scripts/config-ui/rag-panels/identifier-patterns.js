@@ -648,9 +648,10 @@ function mapIdentifierPatternsError(result, call) {
   const body = result.body && typeof result.body === 'object' ? result.body : {};
   const err = typeof body.error === 'string' ? body.error : '';
   const details = Array.isArray(body.details) ? body.details.filter((d) => d && typeof d === 'object') : [];
-  if (status === 401 || (status === 403 && err !== 'Forbidden')) return { key: 'error.signIn', kind: 'signIn' };
-  if (status === 403) return { key: 'error.workspace', kind: 'workspace' };
+  if (status === 401) return { key: 'error.signIn', kind: 'signIn' };
+  if (status === 403) return { key: err.trim().toLowerCase() === 'forbidden' ? 'error.workspace' : 'error.forbidden', kind: 'workspace' };
   if (status === 503) return identifierPatternsUnavailable(c);
+  if (status === 404 && c === 'list') return { key: 'error.off', kind: 'off' };
   if (status === 404 && (c === 'save' || c === 'toggle' || c === 'delete')) {
     if (c === 'delete') return { key: 'delete.done', kind: 'done', reload: true };
     return { key: 'error.patternGone', kind: 'status', reload: true, closeForm: true };
@@ -746,11 +747,6 @@ class IdentifierPatternsPanel {
     this.listSeq = 0;
     this.testSeq = 0;
     this.testRunning = false;
-    this.unloadHandler = (event) => {
-      if (event && typeof event.preventDefault === 'function') event.preventDefault();
-      if (event) event.returnValue = '';
-    };
-    this.unloadBound = false;
   }
 
   t(key, vars) {
@@ -878,6 +874,7 @@ class IdentifierPatternsPanel {
       this.root.setAttribute('lang', this.locale);
       this.host('title').textContent = this.t('panel.title');
       this.bindWorkspace();
+      this.bindUnload();
       this.buildContent();
     }
     this.readWorkspace();
@@ -972,9 +969,9 @@ class IdentifierPatternsPanel {
   }
 
   /** Blocks the panel: the sign-in alert replaces the content, or the workspace alert empties it (UI-SPEC 7). */
-  block(kind) {
+  block(kind, key) {
+    const workspaceKey = key || 'error.workspace';
     this.blocked = kind;
-    this.setBeforeUnload(false);
     const content = this.host('content');
     if (kind === 'signIn') {
       this.alertNode = null;
@@ -985,12 +982,12 @@ class IdentifierPatternsPanel {
       this.alertNode = this.ui().ragUiAlert(this.doc, {
         tone: 'warning',
         icon: 'exclamation-triangle',
-        body: [this.t('error.workspace')],
+        body: [this.t(workspaceKey)],
         actions: [this.ui().ragUiReloadButton(this.doc, this.locale, () => this.reload())],
       });
       this.renderAlert();
       content.replaceChildren();
-      this.setStatus(this.t('error.workspace'), true);
+      this.setStatus(this.t(workspaceKey), true);
     }
   }
 
@@ -1147,11 +1144,11 @@ class IdentifierPatternsPanel {
     }
     const mapped = mapIdentifierPatternsError(result, 'list');
     if (mapped.kind === 'signIn' || mapped.kind === 'workspace') {
-      this.block(mapped.kind);
+      this.block(mapped.kind, mapped.key);
       return;
     }
     this.listError = true;
-    this.alertNode = ui.ragUiUnavailableAlert(this.doc, this.locale, this.message(mapped), () => this.reload());
+    this.alertNode = ui.ragUiLoadAlert(this.doc, this.locale, { kind: mapped.kind, message: this.message(mapped) }, () => this.reload());
     this.renderAlert();
     if (Array.isArray(this.items)) {
       ui.ragUiListBusy(this.hosts.list, true, true);
@@ -1180,7 +1177,7 @@ class IdentifierPatternsPanel {
       this.el('tr', {}, [
         this.el('th', { className: 'font-semibold', text: this.t('col.name'), attrs: { scope: 'col' } }),
         this.el('th', { className: 'font-semibold max-md:hidden', text: this.t('col.pattern'), attrs: { scope: 'col' } }),
-        this.el('th', { className: 'font-semibold', text: this.t('col.status'), attrs: { scope: 'col' } }),
+        this.el('th', { className: 'font-semibold max-md:hidden', text: this.t('col.status'), attrs: { scope: 'col' } }),
         this.el('th', { className: 'font-semibold max-lg:hidden', text: this.t('col.updated'), attrs: { scope: 'col' } }),
         this.el('th', { className: 'font-semibold text-right', text: this.t('col.actions'), attrs: { scope: 'col' } }),
       ]),
@@ -1221,22 +1218,24 @@ class IdentifierPatternsPanel {
     edit.addEventListener('click', () => this.requestForm('edit', item, edit));
     toggle.addEventListener('click', () => this.toggle(item, toggle, [edit, del]));
     del.addEventListener('click', () => this.confirmDelete(item, del));
-    const badge = item.enabled
-      ? this.el('span', { className: 'badge badge-success badge-outline badge-sm gap-1 whitespace-nowrap' }, [this.icon('check-circle'), this.el('span', { text: this.t('status.enabled') })])
-      : this.el('span', { className: 'badge badge-ghost badge-sm gap-1 whitespace-nowrap' }, [this.icon('circle'), this.el('span', { text: this.t('status.disabled') })]);
+    const badge = () =>
+      item.enabled
+        ? this.el('span', { className: 'badge badge-success badge-outline badge-sm gap-1 whitespace-nowrap' }, [this.icon('check-circle'), this.el('span', { text: this.t('status.enabled') })])
+        : this.el('span', { className: 'badge badge-ghost badge-sm gap-1 whitespace-nowrap' }, [this.icon('circle'), this.el('span', { text: this.t('status.disabled') })]);
     const date = item.updatedAt ? this.formatDate(item.updatedAt) : null;
     const updated = date
       ? this.el('time', { text: date, attrs: { datetime: item.updatedAt } })
       : this.el('span', {}, [this.el('span', { text: '—', attrs: { 'aria-hidden': 'true' } }), this.el('span', { className: 'sr-only', text: this.t('list.noDate') })]);
     return this.el('tr', { className: editing ? 'bg-base-100' : '', attrs: { 'aria-current': editing ? 'true' : null } }, [
-      this.el('th', { className: 'text-sm font-normal break-words min-w-0', attrs: { scope: 'row' } }, [
+      this.el('th', { className: 'text-sm font-normal break-words [overflow-wrap:anywhere] min-w-0', attrs: { scope: 'row' } }, [
         this.el('span', { text: item.name }),
         this.el('div', { className: 'md:hidden mt-1' }, this.patternCell(item)),
+        this.el('div', { className: 'md:hidden mt-1', attrs: { 'data-identifier-patterns-stacked': '' } }, [badge()]),
       ]),
       this.el('td', { className: 'max-md:hidden min-w-0' }, this.patternCell(item)),
-      this.el('td', {}, [badge]),
+      this.el('td', { className: 'max-md:hidden' }, [badge()]),
       this.el('td', { className: 'max-lg:hidden text-sm whitespace-nowrap' }, [updated]),
-      this.el('td', {}, [this.el('div', { className: 'flex flex-wrap gap-2 justify-end whitespace-nowrap max-md:flex-col max-md:items-stretch' }, [edit, toggle, del])]),
+      this.el('td', {}, [this.el('div', { className: 'flex flex-wrap gap-2 justify-end md:whitespace-nowrap max-md:flex-col max-md:items-stretch' }, [edit, toggle, del])]),
     ]);
   }
 
@@ -1279,7 +1278,7 @@ class IdentifierPatternsPanel {
 
   async handleWriteError(mapped, id) {
     if (mapped.kind === 'signIn' || mapped.kind === 'workspace') {
-      this.block(mapped.kind);
+      this.block(mapped.kind, mapped.key);
       return;
     }
     if (mapped.closeForm && this.form && this.form.mode === 'edit' && this.form.id === id) this.closeForm({ silent: true, focus: false });
@@ -1367,7 +1366,6 @@ class IdentifierPatternsPanel {
     const opener = this.form ? this.form.opener : null;
     this.form = null;
     this.formEls = null;
-    this.setBeforeUnload(false);
     this.renderForm();
     this.renderToolbar();
     this.renderList();
@@ -1388,15 +1386,10 @@ class IdentifierPatternsPanel {
     this.closeForm({});
   }
 
-  setBeforeUnload(on) {
-    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
-    if (on && !this.unloadBound) {
-      window.addEventListener('beforeunload', this.unloadHandler);
-      this.unloadBound = true;
-    } else if (!on && this.unloadBound) {
-      window.removeEventListener('beforeunload', this.unloadHandler);
-      this.unloadBound = false;
-    }
+  /** A changed form asks before the page is left, through the shared unsaved guard (rag-ui.js). */
+  bindUnload() {
+    const register = this.ui().ragUiRegisterUnsaved;
+    if (typeof register === 'function') register('identifier-patterns', () => !this.blocked && this.formDirty());
   }
 
   /** Builds the form region from this.form. keep: only refresh enabled state when the region exists. */
@@ -1540,7 +1533,6 @@ class IdentifierPatternsPanel {
   }
 
   afterFormChange(patternChanged) {
-    this.setBeforeUnload(this.formDirty());
     this.renderCount();
     this.renderFindings();
     if (patternChanged) this.markStale();
@@ -1660,7 +1652,7 @@ class IdentifierPatternsPanel {
     }
     const mapped = mapIdentifierPatternsError(result, add ? 'add' : 'edit');
     if (mapped.kind === 'signIn' || mapped.kind === 'workspace') {
-      this.block(mapped.kind);
+      this.block(mapped.kind, mapped.key);
       return;
     }
     if (mapped.kind === 'status') {
@@ -1837,7 +1829,7 @@ class IdentifierPatternsPanel {
     }
     const mapped = mapIdentifierPatternsError(result, 'test');
     if (mapped.kind === 'signIn' || mapped.kind === 'workspace') {
-      this.block(mapped.kind);
+      this.block(mapped.kind, mapped.key);
       return;
     }
     if (mapped.kind === 'finding' && mapped.field === 'sample') {
