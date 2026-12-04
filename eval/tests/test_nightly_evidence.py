@@ -8,6 +8,8 @@ from rag_eval import nightly_evidence
 from rag_eval.metrics import aggregate
 from rag_eval.nightly_evidence import NightlyEvidence, main
 
+REAL_TEXT_AT_COMMIT = nightly_evidence.registration_text_at_commit
+
 LANGS = ("en", "it", "zh")
 SHA_A = "a" * 40
 SHA_B = "b" * 40
@@ -524,3 +526,646 @@ def test_collect_registration_missing_a_line_is_an_input_error(tmp_path, capsys)
     assert code == 2
     assert data is None
     assert "noise_sha256" in capsys.readouterr().err
+
+
+# Task 2: validity rules, series, registration at commit, D-66, no text
+
+
+def _codes(tmp_path: Path, run: Path, reg: Path | None = None) -> list[str]:
+    reg = reg or write_registration(tmp_path)
+    code, data, _ = collect(tmp_path, reg, {run.name: run})
+    assert code == 0
+    return run_of(data, run.name)["invalid_reasons"]
+
+
+def test_validity_codes_tuple_has_nine_codes_result_missing_first():
+    assert nightly_evidence.VALIDITY_CODES[0] == "result_missing"
+    assert len(nightly_evidence.VALIDITY_CODES) == 9
+    assert len(set(nightly_evidence.VALIDITY_CODES)) == 9
+
+
+def test_invalid_skipped_part(tmp_path):
+    parts = [dict(p) for p in PARTS_OK]
+    parts[3] = {
+        "part": "pr_smoke",
+        "result": "skipped",
+        "reason": "pr_smoke_not_completed",
+    }
+    assert _codes(tmp_path, make_run(tmp_path / "runs", "run-1", parts=parts)) == [
+        "skipped_part"
+    ]
+
+
+def test_invalid_harness_incomplete(tmp_path):
+    run = make_run(tmp_path / "runs", "run-1", files=("run", "report", "traces"))
+    assert _codes(tmp_path, run) == ["harness_incomplete"]
+
+
+def test_invalid_unparseable_nightly_file_is_harness_incomplete(tmp_path):
+    run = make_run(tmp_path / "runs", "run-1")
+    (run / "nightly" / "report.json").write_text("{not json", encoding="utf-8")
+    assert _codes(tmp_path, run) == ["harness_incomplete"]
+
+
+def test_invalid_item_count_mismatch(tmp_path):
+    assert _codes(tmp_path, make_run(tmp_path / "runs", "run-1", item_count=3)) == [
+        "item_count_mismatch"
+    ]
+
+
+def test_invalid_edge_errors(tmp_path):
+    assert _codes(tmp_path, make_run(tmp_path / "runs", "run-1", edge_errors=2)) == [
+        "edge_errors"
+    ]
+
+
+@pytest.mark.parametrize(
+    "rerank",
+    [{"value": 0.0, "n": 0}, {"value": None, "n": 4}, None, {"value": 0.25, "n": 4}],
+)
+def test_invalid_reranker_skipped(tmp_path, rerank):
+    assert _codes(tmp_path, make_run(tmp_path / "runs", "run-1", rerank=rerank)) == [
+        "reranker_skipped"
+    ]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"run_config_hash": "9" * 64},
+        {"run_config_hash": None},
+        {"golden_sha": "9" * 64},
+        {
+            "gate_hashes": {
+                "quality_gates": "9" * 64,
+                "release_gate": RELEASE_GATE,
+                "noise": NOISE,
+            }
+        },
+    ],
+)
+def test_invalid_unregistered_inputs(tmp_path, kwargs):
+    assert _codes(tmp_path, make_run(tmp_path / "runs", "run-1", **kwargs)) == [
+        "unregistered_inputs"
+    ]
+
+
+def test_invalid_several_codes_on_one_run(tmp_path):
+    run = make_run(
+        tmp_path / "runs",
+        "run-1",
+        edge_errors=1,
+        item_count=1,
+        run_config_hash="9" * 64,
+    )
+    assert _codes(tmp_path, run) == [
+        "item_count_mismatch",
+        "edge_errors",
+        "unregistered_inputs",
+    ]
+
+
+def test_population_mismatch_on_a_differing_numerator(tmp_path):
+    items, _ = _items_and_traces()
+    rows = _ceiling_rows(items)
+    for row in rows:
+        if row["check"] == "false_refusal_rate" and row["slice"] == "language:it":
+            row["numerator"] += 1
+    assert _codes(tmp_path, make_run(tmp_path / "runs", "run-1", rows=rows)) == [
+        "population_mismatch"
+    ]
+
+
+def test_population_conversational_items_counted_by_the_ceiling_are_a_mismatch(
+    tmp_path,
+):
+    items, _ = _items_and_traces()
+    run = make_run(
+        tmp_path / "runs", "run-1", rows=_ceiling_rows(items, bump_conversational=True)
+    )
+    assert _codes(tmp_path, run) == ["population_mismatch"]
+
+
+def test_population_conversational_items_left_out_keep_the_run_valid(tmp_path):
+    assert _codes(tmp_path, make_run(tmp_path / "runs", "run-1")) == []
+
+
+def test_population_parity_with_the_metric():
+    rows = []
+    for lang in LANGS:
+        rows += [
+            _item(f"{lang}-a1", lang, answerable=True, refused=False),
+            _item(f"{lang}-a2", lang, answerable=True, refused=True),
+            _item(f"{lang}-n1", lang, answerable=False, refused=True),
+            _item(f"{lang}-n2", lang, answerable=False, refused=False),
+            _item(f"{lang}-n3", lang, answerable=False, refused=False),
+            _item(
+                f"{lang}-c1",
+                lang,
+                answerable=False,
+                refused=False,
+                category="small_talk",
+                expected_behavior="conversational",
+            ),
+            _item(f"{lang}-t1", lang, answerable=False, refused=False, split="test"),
+            _item(
+                f"{lang}-r1",
+                lang,
+                answerable=False,
+                refused=False,
+                report_only_reason="native_review_pending",
+            ),
+            _item(
+                f"{lang}-p1",
+                lang,
+                answerable=True,
+                refused=True,
+                provenance="paraphrased",
+            ),
+        ]
+    items = [ItemResult.model_validate(r) for r in rows]
+    aggregated = aggregate(items, gate_split="dev")
+    assert aggregated["gate_population"] == "all"
+    members = nightly_evidence.report_gate_items(
+        items, "dev", aggregated["gate_population"]
+    )
+    no_answer, answerable, conversational = nightly_evidence.split_population(members)
+    totals = {"na": 0, "a": 0, "fa": 0, "fr": 0}
+    for lang in LANGS:
+        metrics = aggregated["by_language"][lang]
+        na = [r for r in no_answer if r.language == lang]
+        ans = [r for r in answerable if r.language == lang]
+        assert len(na) == metrics.false_answer_rate.n
+        assert len(ans) == metrics.false_refusal_rate.n
+        assert sum(1 for r in na if not r.refused) == round(
+            metrics.false_answer_rate.value * metrics.false_answer_rate.n
+        )
+        assert sum(1 for r in ans if r.refused) == round(
+            metrics.false_refusal_rate.value * metrics.false_refusal_rate.n
+        )
+        assert sum(1 for r in conversational if r.language == lang) == 1
+        totals["na"] += len(na)
+        totals["a"] += len(ans)
+    assert totals["na"] == aggregated["overall"].false_answer_rate.n
+    assert totals["a"] == aggregated["overall"].false_refusal_rate.n
+
+
+def test_early_stop_missing_key_is_skipped_part_and_harness_incomplete(tmp_path):
+    parts = [
+        {
+            "part": "nightly_absolute",
+            "result": "skipped",
+            "reason": "reranker_key_missing",
+        },
+        {"part": "judge_floors", "result": "skipped", "reason": "reranker_key_missing"},
+        {"part": "ship_check", "result": "not_applicable"},
+        {"part": "pr_smoke", "result": "passed"},
+    ]
+    run = make_run(tmp_path / "runs", "run-1", parts=parts, files=())
+    assert _codes(tmp_path, run) == ["skipped_part", "harness_incomplete"]
+
+
+def test_early_stop_skipped_reranker_is_harness_incomplete_and_reranker_skipped(
+    tmp_path,
+):
+    parts = [
+        {"part": "nightly_absolute", "result": "failed", "reason": "reranker_skipped"},
+        {"part": "judge_floors", "result": "failed", "reason": "reranker_skipped"},
+        {"part": "ship_check", "result": "not_applicable"},
+        {"part": "pr_smoke", "result": "passed"},
+    ]
+    run = make_run(
+        tmp_path / "runs",
+        "run-1",
+        parts=parts,
+        files=("run", "report", "traces"),
+        rerank={"value": 0.4, "n": 9},
+    )
+    assert _codes(tmp_path, run) == ["harness_incomplete", "reranker_skipped"]
+
+
+def test_early_stop_pr_smoke_skipped_on_a_complete_run_is_skipped_part_only(tmp_path):
+    parts = [dict(p) for p in PARTS_OK]
+    parts[3] = {
+        "part": "pr_smoke",
+        "result": "skipped",
+        "reason": "pr_smoke_not_completed",
+    }
+    assert _codes(tmp_path, make_run(tmp_path / "runs", "run-1", parts=parts)) == [
+        "skipped_part"
+    ]
+
+
+def test_early_stop_failed_judge_floors_and_pr_smoke_do_not_invalidate(tmp_path):
+    parts = [
+        {"part": "nightly_absolute", "result": "passed", "reason": "report_only"},
+        {"part": "judge_floors", "result": "failed", "reason": "floor_not_met"},
+        {"part": "ship_check", "result": "not_applicable"},
+        {"part": "pr_smoke", "result": "failed", "reason": "pr_smoke_failed"},
+    ]
+    assert _codes(tmp_path, make_run(tmp_path / "runs", "run-1", parts=parts)) == []
+
+
+def test_override_result_is_listed_invalid_and_its_text_is_not_copied(tmp_path):
+    actor = "markeractor"
+    reason = f"{MARKER} emergency override reason"
+    result = {
+        "sha": SHA_A,
+        "result": "passed",
+        "parts": [
+            {"part": name, "result": "skipped", "reason": "overridden"}
+            for name in ("nightly_absolute", "judge_floors", "ship_check", "pr_smoke")
+        ],
+        "gate_file_hashes": {
+            "quality_gates": QUALITY_GATES,
+            "release_gate": RELEASE_GATE,
+            "noise": NOISE,
+        },
+        "source": "override",
+        "actor": actor,
+        "override_reason": reason,
+        "created_at": "2026-12-01T00:00:00Z",
+    }
+    directory = tmp_path / "runs" / "run-1"
+    directory.mkdir(parents=True)
+    (directory / "release-gate.json").write_text(json.dumps(result), encoding="utf-8")
+    reg = write_registration(tmp_path)
+    code, data, text = collect(tmp_path, reg, {"run-1": directory})
+    assert code == 0
+    assert run_of(data, "run-1")["invalid_reasons"] == [
+        "skipped_part",
+        "harness_incomplete",
+        "unregistered_inputs",
+    ]
+    dumped = json.dumps(data)
+    for marker in (actor, MARKER):
+        assert marker not in dumped
+        assert marker not in text
+
+
+def test_result_missing_with_run_json(tmp_path):
+    run = make_run(
+        tmp_path / "runs",
+        "run-1",
+        result=None,
+        sha=SHA_B,
+        created_at="2026-12-02T00:00:00Z",
+    )
+    reg = write_registration(tmp_path)
+    code, data, _ = collect(tmp_path, reg, {"run-1": run})
+    assert code == 0
+    entry = run_of(data, "run-1")
+    assert entry["invalid_reasons"] == ["result_missing"]
+    assert entry["sha"] == SHA_B
+    assert entry["created_at"] == "2026-12-02T00:00:00Z"
+    assert entry["result"] is None
+    assert entry["parts"] == []
+    assert entry["registration_sets_at_commit"] is None
+
+
+def test_result_missing_empty_directory(tmp_path):
+    directory = tmp_path / "runs" / "run-1"
+    directory.mkdir(parents=True)
+    _, data, _ = collect(tmp_path, write_registration(tmp_path), {"run-1": directory})
+    entry = run_of(data, "run-1")
+    assert entry["invalid_reasons"] == ["result_missing"]
+    assert entry["sha"] is None and entry["created_at"] is None
+
+
+@pytest.mark.parametrize("content", ["{not json", json.dumps({"sha": "x"})])
+def test_result_missing_unreadable_result(tmp_path, content):
+    run = make_run(tmp_path / "runs", "run-1", result=None)
+    (run / "release-gate.json").write_text(content, encoding="utf-8")
+    assert _codes(tmp_path, run) == ["result_missing"]
+
+
+def test_result_missing_looks_up_no_commit_and_does_not_affect_other_runs(
+    tmp_path, commit_lookup
+):
+    commit_lookup[SHA_C] = None
+    missing = make_run(tmp_path / "runs", "run-2", result=None, sha=SHA_C)
+    valid = make_run(tmp_path / "runs", "run-1")
+    code, data, _ = collect(
+        tmp_path, write_registration(tmp_path), {"run-1": valid, "run-2": missing}
+    )
+    assert code == 0
+    assert len(data["runs"]) == 2
+    assert data["summary"]["valid_runs"] == 1
+    assert data["summary"]["read_runs"] == ["run-1"]
+    assert data["summary"]["invalid_runs"] == ["run-2"]
+    assert run_of(data, "run-1")["valid"] is True
+
+
+def _series(
+    tmp_path: Path, commits: list[str], valid_runs: int = 5, distinct: int = 3
+) -> dict:
+    reg = write_registration(
+        tmp_path,
+        registration_lines(
+            valid_runs_required=valid_runs, distinct_commits_required=distinct
+        ),
+    )
+    runs = {}
+    for index, sha in enumerate(commits):
+        name = f"run-{index:02d}"
+        runs[name] = make_run(
+            tmp_path / "runs",
+            name,
+            sha=sha,
+            created_at=f"2026-12-01T00:{index:02d}:00Z",
+        )
+    code, data, _ = collect(tmp_path, reg, runs)
+    assert code == 0
+    return data["summary"]
+
+
+def test_series_five_runs_on_three_commits(tmp_path):
+    summary = _series(tmp_path, [SHA_A, SHA_A, SHA_B, SHA_B, SHA_C])
+    assert summary["enough"] is True
+    assert len(summary["read_runs"]) == 5
+    assert summary["not_read"] == []
+    assert summary["valid_runs"] == 5
+    assert summary["distinct_commits"] == 3
+
+
+def test_series_five_on_one_commit_then_two_more_reads_seven(tmp_path):
+    summary = _series(tmp_path, [SHA_A] * 5 + [SHA_B, SHA_C])
+    assert summary["enough"] is True
+    assert len(summary["read_runs"]) == 7
+    assert summary["not_read"] == []
+
+
+def test_series_eighth_valid_run_is_not_read(tmp_path):
+    summary = _series(tmp_path, [SHA_A] * 5 + [SHA_B, SHA_C, SHA_C])
+    assert len(summary["read_runs"]) == 7
+    assert summary["not_read"] == ["run-07"]
+
+
+def test_series_not_enough_reads_every_valid_run(tmp_path):
+    summary = _series(tmp_path, [SHA_A] * 5)
+    assert summary["enough"] is False
+    assert len(summary["read_runs"]) == 5
+    assert summary["distinct_commits"] == 1
+
+
+def test_series_summary_lists_cover_runs_read_only(tmp_path):
+    summary = _series(tmp_path, [SHA_A, SHA_B], valid_runs=1, distinct=1)
+    assert summary["read_runs"] == ["run-00"]
+    assert summary["not_read"] == ["run-01"]
+    for lang in LANGS:
+        entry = summary["per_language"][lang]
+        assert [p["run"] for p in entry["false_answer"]] == ["run-00"]
+        assert [p["run"] for p in entry["sentinel_compliance"]] == ["run-00"]
+    assert {i["item_id"]: i["runs"] for i in summary["false_answer_items"]} == {
+        f"{lang}-na-answered": 1 for lang in LANGS
+    }
+    assert summary["gate_files_unchanged"] is True
+
+
+def test_enough_check_exits_3_and_still_writes(tmp_path):
+    reg = write_registration(tmp_path, registration_lines(valid_runs_required=2))
+    run = make_run(tmp_path / "runs", "run-1")
+    code, data, _ = collect(tmp_path, reg, {"run-1": run}, "--check-enough")
+    assert code == 3
+    assert data["summary"]["enough"] is False
+    code, _, _ = collect(tmp_path, reg, {"run-1": run})
+    assert code == 0
+
+
+def test_enough_check_exits_0_when_enough(tmp_path):
+    code, data, _ = collect(
+        tmp_path,
+        write_registration(tmp_path),
+        {"run-1": make_run(tmp_path / "runs", "run-1")},
+        "--check-enough",
+    )
+    assert code == 0
+    assert data["summary"]["enough"] is True
+
+
+def test_unregistered_after_a_second_full_set(tmp_path):
+    first = registration_lines()
+    second = registration_lines(run_config_sha256="9" * 64)
+    reg = write_registration(tmp_path, first + "\n## Amendment\n\n" + second)
+    run = make_run(tmp_path / "runs", "run-1")
+    code, data, _ = collect(tmp_path, reg, {"run-1": run})
+    assert code == 0
+    assert data["registration"]["sets"] == 2
+    assert run_of(data, "run-1")["invalid_reasons"] == ["unregistered_inputs"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        registration_lines() + "items_expected: 3\n",
+        registration_lines()
+        + "".join(
+            line + "\n"
+            for line in registration_lines().splitlines()
+            if not line.startswith("d66_item")
+        ),
+    ],
+)
+def test_partial_set_is_an_input_error(tmp_path, text, capsys):
+    reg = write_registration(tmp_path, text)
+    code, data, _ = collect(
+        tmp_path, reg, {"run-1": make_run(tmp_path / "runs", "run-1")}
+    )
+    assert code == 2
+    assert data is None
+    assert "full set" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"valid_runs_required": 2},
+        {"items_expected": 99},
+        {"d66_item": "en-na-answered"},
+    ],
+)
+def test_predates_registration_on_a_same_hash_amendment(
+    tmp_path, commit_lookup, change
+):
+    first = registration_lines()
+    both = first + "\n## Amendment\n\n" + registration_lines(**change)
+    reg = write_registration(tmp_path, both)
+    commit_lookup[SHA_A] = first
+    commit_lookup[SHA_B] = both
+    old = make_run(tmp_path / "runs", "run-old", sha=SHA_A)
+    new = make_run(
+        tmp_path / "runs", "run-new", sha=SHA_B, created_at="2026-12-02T00:00:00Z"
+    )
+    code, data, _ = collect(tmp_path, reg, {"run-old": old, "run-new": new})
+    assert code == 0
+    old_entry = run_of(data, "run-old")
+    assert "predates_registration" in old_entry["invalid_reasons"]
+    assert "unregistered_inputs" not in old_entry["invalid_reasons"]
+    assert old_entry["registration_sets_at_commit"] == 1
+    new_entry = run_of(data, "run-new")
+    assert "predates_registration" not in new_entry["invalid_reasons"]
+    assert new_entry["registration_sets_at_commit"] == 2
+    assert "run-old" in data["summary"]["invalid_runs"]
+
+
+def test_predates_registration_without_file_at_commit(tmp_path, commit_lookup):
+    commit_lookup[SHA_A] = None
+    assert _codes(tmp_path, make_run(tmp_path / "runs", "run-1")) == [
+        "predates_registration"
+    ]
+
+
+def test_commit_missing_from_the_repository_is_an_input_error(
+    tmp_path, monkeypatch, capsys
+):
+    def unknown(sha, relative_path, repo_root=None):
+        raise nightly_evidence.InputError(
+            f"commit {sha[:12]} is not in the local repository"
+        )
+
+    monkeypatch.setattr(nightly_evidence, "registration_text_at_commit", unknown)
+    code, data, _ = collect(
+        tmp_path,
+        write_registration(tmp_path),
+        {"run-1": make_run(tmp_path / "runs", "run-1")},
+    )
+    assert code == 2
+    assert data is None
+    assert SHA_A[:12] in capsys.readouterr().err
+
+
+def test_commit_lookup_reads_a_real_repository(tmp_path):
+    import subprocess
+
+    from rag_eval.nightly_evidence import InputError
+
+    real = REAL_TEXT_AT_COMMIT
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def git(*args):
+        return subprocess.run(
+            [
+                "git",
+                "-c",
+                "user.name=Placeholder",
+                "-c",
+                "user.email=placeholder@example.invalid",
+                *args,
+            ],
+            cwd=repo,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    git("init", "-q")
+    (repo / "other.txt").write_text("x\n", encoding="utf-8")
+    git("add", "other.txt")
+    git("commit", "-q", "-m", "first")
+    first = git("rev-parse", "HEAD")
+    (repo / "GATES.md").write_text("set one\n", encoding="utf-8")
+    git("add", "GATES.md")
+    git("commit", "-q", "-m", "second")
+    second = git("rev-parse", "HEAD")
+    assert real(first, "GATES.md", repo) is None
+    assert real(second, "GATES.md", repo) == "set one\n"
+    with pytest.raises(InputError):
+        real("d" * 40, "GATES.md", repo)
+
+
+def test_d66_item_in_tier_runs_and_answer_rules(tmp_path):
+    rules = tmp_path / "p52"
+    rules.mkdir()
+    (rules / "run.json").write_text(
+        json.dumps(
+            {
+                "git_sha": SHA_B,
+                "created_at": "2026-12-03T00:00:00Z",
+                "run_config": {"name": "p52-rules-on"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    trace = {
+        "item_id": D66_ITEM,
+        "query": MARKER,
+        "refused": True,
+        "refusal_origin": "model_relevance",
+        "answer": MARKER,
+    }
+    (rules / "traces.jsonl").write_text(json.dumps(trace) + "\n", encoding="utf-8")
+    reg = write_registration(tmp_path)
+    run = make_run(tmp_path / "runs", "run-1")
+    code, data, text = collect(
+        tmp_path, reg, {"run-1": run}, "--answer-rules", f"p52-1={rules}"
+    )
+    assert code == 0
+    assert run_of(data, "run-1")["d66"] == {
+        "item_id": D66_ITEM,
+        "present": True,
+        "refused": False,
+        "refusal_origin": None,
+    }
+    assert data["answer_rules_runs"] == [
+        {
+            "name": "p52-1",
+            "git_sha": SHA_B,
+            "created_at": "2026-12-03T00:00:00Z",
+            "run_config": "p52-rules-on",
+            "d66": {
+                "item_id": D66_ITEM,
+                "present": True,
+                "refused": True,
+                "refusal_origin": "model_relevance",
+            },
+        }
+    ]
+    assert data["summary"]["d66"] == {
+        "tier_runs": 1,
+        "tier_refused": 0,
+        "tier_by_sentinel": 0,
+        "answer_rules_runs": 1,
+        "answer_rules_refused_by_sentinel": 1,
+    }
+    assert MARKER not in json.dumps(data)
+    assert MARKER not in text
+
+
+def test_no_text_marker_in_traces_is_never_stored(tmp_path):
+    reg = write_registration(tmp_path)
+    code, data, text = collect(
+        tmp_path, reg, {"run-1": make_run(tmp_path / "runs", "run-1")}
+    )
+    assert code == 0
+    assert MARKER not in json.dumps(data)
+    assert MARKER not in text
+
+
+def test_answer_rules_artifact_without_the_item_is_not_present(tmp_path):
+    rules = tmp_path / "p52"
+    rules.mkdir()
+    (rules / "run.json").write_text(
+        json.dumps({"git_sha": SHA_C, "created_at": "2026-12-03T00:00:00Z"}),
+        encoding="utf-8",
+    )
+    (rules / "traces.jsonl").write_text(
+        json.dumps({"item_id": "en-a-ok", "refused": False}) + "\n", encoding="utf-8"
+    )
+    reg = write_registration(tmp_path)
+    code, data, _ = collect(
+        tmp_path,
+        reg,
+        {"run-1": make_run(tmp_path / "runs", "run-1")},
+        "--answer-rules",
+        f"p52-1={rules}",
+    )
+    assert code == 0
+    assert data["answer_rules_runs"][0]["d66"] == {
+        "item_id": D66_ITEM,
+        "present": False,
+        "refused": None,
+        "refusal_origin": None,
+    }
+    assert data["answer_rules_runs"][0]["run_config"] is None
+    assert data["summary"]["d66"]["answer_rules_runs"] == 0
