@@ -15,3 +15,4 @@ Empty check (read query, 2026-12-04T18:01Z, before any write): schema `public` h
 The list at the schema commit: `bash scripts/setup-database.sh --list-migrations multi-tenant` gives 237 files; the folded-migration pattern of `tests/rag-db/schema-equality.test.mts` equals the helper's `FOLDED`; 156 files are not folded. Planned calls: first pass 158 (setup file, 156 files, closing 0410), re-apply 157 (156 files, closing 0410). Script: `eval-finance/apply_schema.py` on `ops/orchestrator-briefs` (dry run gives 158 and 157 calls).
 
 owner word schema apply: apply finance schema [owner 2026-12-04T18:17Z, typed in the executor session]
+owner reply O-6: keys set [owner 2026-12-04T18:19Z, typed in the executor session; checked by the names-only read of task 3]
