@@ -1530,3 +1530,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 06:15Z SPAWN security quick session_01Jf64a5kgRQeyAH15NrGLkx fix/config-ui-autosave-scope. BLOCKER 1: the global auto-save POSTs panel inputs (emails, answers, user ids) to /api/config and the gate check.
 - 06:15Z SPAWN UI quick-batch session_01Jf64a5tYBxoZAhu1kwkiQt exec/quick-batch-config-ui-high: BLOCKER 2 keyboard tabs plus the HIGH findings. Medium and low later.
 - 06:19Z MERGED #190 train 61 (32/32) -> main 1ad3387e. Builder archived. OWNER DESK: handoff/train61-live.sql (1024, then re-run 0410). Train 62 queue: dsp L1 (db87cd8e), section-outlines, config-ui autosave fix, config-ui high batch.
+- 06:25Z SECURITY autosave scope DONE fix/config-ui-autosave-scope 758bb503 (client and server accept only known env names). Archived.
+- 06:25Z SPAWN train 62 builder session_01Jf64a4qmy29VZuMGgiCBfu: autosave fix + dsp L1; section-outlines and the config-ui-high batch may join on my message.
