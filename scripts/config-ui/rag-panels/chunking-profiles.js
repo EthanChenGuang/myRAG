@@ -1101,6 +1101,19 @@ function chunkingBody(result) {
   return result && result.body && typeof result.body === 'object' ? result.body : {};
 }
 
+/** ragUiMapError from rag-ui.js: the page's global in the browser, the module under Node. Null when neither is present. */
+function chunkingSharedMapError() {
+  if (typeof ragUiMapError === 'function') return ragUiMapError;
+  if (typeof require === 'function') {
+    try {
+      return require('./rag-ui.js').ragUiMapError;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 /**
  * Maps a ragFetch result (or { thrown: true }) of a route to the UI-SPEC section 8 message. ctx: { id, type, appUrl, done, total }.
  * Flags: signIn (replace the panel), reload (reload the list), field (the form field to mark), findings (finding codes), paused.
@@ -1120,6 +1133,13 @@ function mapChunkingError(result, route, locale, ctx) {
     if (route === 'create') return msg('error.createUnavailable');
     if (route === 'report') return msg('report.unavailable');
     return msg('error.network');
+  }
+  if (status === 403) {
+    const shared = chunkingSharedMapError();
+    if (shared) {
+      const mapped = shared(result, chunkingLocale(locale));
+      if (mapped && mapped.kind === 'workspace') return { key: mapped.key, segments: [{ text: mapped.message }], text: mapped.message, forbidden: true };
+    }
   }
   if (status === 401 || status === 403) return msg('error.signIn', { appUrl: chunkingAppUrl(c.appUrl) }, { signIn: true });
   if (status === 503) {
