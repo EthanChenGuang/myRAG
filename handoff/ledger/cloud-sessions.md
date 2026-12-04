@@ -1533,3 +1533,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 06:25Z SECURITY autosave scope DONE fix/config-ui-autosave-scope 758bb503 (client and server accept only known env names). Archived.
 - 06:25Z SPAWN train 62 builder session_01Jf64a4qmy29VZuMGgiCBfu: autosave fix + dsp L1; section-outlines and the config-ui-high batch may join on my message.
 - 06:31Z config-ui HIGH batch DONE exec/quick-batch-config-ui-high 5d1f7a3e (BLOCKER 2 and 13 HIGH fixed; contrast at least 5.45:1; no page scrolls sideways at 360px). Added to train 62. Archived. Medium and low deferred to a later batch.
+- 06:34Z Train 62 PR #191 opened (5b7035d3): autosave scope fix, dsp L1 and config-ui-high. No migrations. Gates pass: 2893 UI tests, sidecar 506.
