@@ -24,3 +24,20 @@ Counts from the driver's own slot builder and prompts, before any call (`cl100k_
 - `estimate total OS-06-1: $7.10`
 
 The driver's hard counter refuses the call that could cross $15.00 (cap of G3-6, D-14), counting every earlier usage line.
+
+## Route B (owner's choice, 2026-12-04 about 13:50Z, relayed by the orchestrator)
+
+The owner chose to call Anthropic directly with the evaluation key `MYRAG_EVAL_ANTHROPIC_KEY` instead of OpenRouter. The OpenRouter lines above are not used by any call of this plan (no call was made through OpenRouter). Prices read on Anthropic's own price page, `https://platform.claude.com/docs/en/about-claude/pricing` (table "Model pricing": base input tokens and output tokens), on 2026-12-04; no caching or batch is used.
+
+price E-06 Anthropic claude-sonnet-5-5 input_tokens: 0.000002
+price E-06 Anthropic claude-sonnet-5-5 output_tokens: 0.00001
+price E-06 Anthropic claude-opus-5-5 input_tokens: 0.000004
+price E-06 Anthropic claude-opus-5-5 output_tokens: 0.00002
+
+### Estimate OS-06-1, route B (same token counts as above; same prices per token)
+
+- `estimate OS-06-1 Anthropic claude-sonnet-5-5 input_tokens: 930000` (730,000 draft + 200,000 redrafts)
+- `estimate OS-06-1 Anthropic claude-sonnet-5-5 output_tokens: 391000` (281,000 draft + 110,000 redrafts)
+- `estimate OS-06-1 Anthropic claude-opus-5-5 input_tokens: 273000`
+- `estimate OS-06-1 Anthropic claude-opus-5-5 output_tokens: 12000`
+- `estimate total OS-06-1 (route B): $7.10`
