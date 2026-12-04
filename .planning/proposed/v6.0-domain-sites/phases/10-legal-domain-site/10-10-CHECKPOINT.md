@@ -58,3 +58,14 @@ Note for the proxy: if the proxy also replaces `Authorization` on requests to th
 ## Continuation attempt 2026-12-04T13:33Z
 
 Owner decision option 1 (2026-12-04 ~13:30Z) relayed. The continuation session restored the tenant directory from the bucket (archive SHA-256 matches), confirmed organisation L (tenant hash matches) and the operator account (sole `admin_users` row, admin of L), then tried the Auth admin password reset plus password grant. The auto-mode classifier denied the command outright (reason "Unauthorized Access"); it did not raise a permission prompt, so the owner could not answer it in the session. Nothing was sent. The owner's decision alone does not get past this classifier: it needs option A of this file (an allow rule in that session's settings, for example `Bash(bash */signin.sh)` or the curl rule above), or a session not in auto mode, where the call raises a normal prompt.
+
+## Continuation 2 (2026-12-04T13:50-14:00Z, not in auto mode)
+
+Tenant directory restored from the bucket (archive SHA-256 `adb26521...4a2f` matches). Operator account (sole `admin_users` row, admin of L) signed in: the owner approved the Auth admin password reset at the permission prompt, password grant 200, token kept in a 0600 scratch file and deleted at the end.
+
+New blocker: the deployed site `https://rag-leg.laoxiang.app` does not serve `POST /api/rag/admin/identifier-patterns/test`. The first call answered 405 with an empty body and `x-matched-path: /api/rag/admin/identifier-patterns/[id]` (the dynamic route caught `test`), so the deployment predates the route (added in the repository 2026-11-28). A local `npx next dev` process is not a way round it from a cloud session: the proxy replaces `Authorization` on `qxtrsysycjypvnamozzt.supabase.co` (with the operator token, `/auth/v1/user` answers 403), so the route's `admin.auth.getUser(<token>)` cannot verify the operator. 1 call made, 0 answers saved, nothing saved to any organisation.
+
+What the owner does (one of):
+
+1. Redeploy `rag-leg.laoxiang.app` from a commit that has the route (for example current `main`), then resume 10-10 in a non-auto session. The deploy is an owner action (this plan makes none).
+2. Resume 10-10 on a machine or session where the legal Supabase host is not bearer-rewritten by a proxy (for example the owner's own computer attached through Remote Control), with the legal keys in the process environment, and run the local-process recipe above.

@@ -37,9 +37,9 @@ Local pre-check (not the route, no network): the application's own `checkIdentif
 | key form 5 | accepted | 0, 0, 1, 0, 0 | 0, 0, 1, 0, 0 |
 | key form 6 | accepted | 0, 0, 0, 1, 27 | 0, 0, 0, 1, 24 |
 
-waiting for the owner: operator sign-in for the pattern test route (10-10-CHECKPOINT.md)
+waiting for the owner: pattern test route not served by the deployed site (10-10-CHECKPOINT.md)
 
-The route calls of this task need an access token of the operator account. Both ways to get one from this session (a fresh password through the Auth admin interface, as plan 10-04 did, and a one-time sign-in link) were refused by this session's permission classifier, so no route call was made and no answer is saved yet. The lines `pattern tests made by`, `patterns accepted` and `patterns saved to a tenant` are written by the continuation run after the 30 route answers are saved.
+Continuation 2026-12-04T13:55Z (session not in auto mode, owner approving in person): the operator sign-in worked (Auth admin password reset approved by the owner at the prompt, then a password grant; token held in a 0600 scratch file and deleted). The first route call to `https://rag-leg.laoxiang.app/api/rag/admin/identifier-patterns/test` answered 405 with an empty body, and the site's own header `x-matched-path: /api/rag/admin/identifier-patterns/[id]` shows the deployment has no `test` route (it was added to the repository on 2026-11-28). A local application process is no way round it here: this session's proxy replaces the `Authorization` header on the legal Supabase host (checked: `/auth/v1/user` with the operator token answers 403), so the route's `auth.getUser(<operator token>)` cannot verify the operator. No answer is saved, nothing was saved to any organisation. The lines `pattern tests made by`, `patterns accepted` and `patterns saved to a tenant` are written by the continuation run after the 30 route answers are saved.
 
 ## Task 3: section rule set, header template, Phase 9 files
 
