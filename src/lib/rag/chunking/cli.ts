@@ -20,6 +20,19 @@ export type ParsedChunkingArgs =
   | { ok: true; command: 'hold'; profileId: string; docType: string | null; reason: string }
   | { ok: true; command: 'release'; profileId: string; docType: string | null }
   | { ok: true; command: 'usage'; tenantKey: string | null; batchSize: number }
+  | {
+      ok: true;
+      command: 'purge';
+      scope: 'profile' | 'stale';
+      profileId: string | null;
+      docType: string | null;
+      includeSuperseded: boolean;
+      tenantKey: string | null;
+      allTenants: boolean;
+      batchSize: number;
+      apply: boolean;
+      databaseHost: string | null;
+    }
   | { ok: false; error: string };
 
 const PROFILE_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -44,6 +57,8 @@ export const USAGE = [
   '       npm run rag:chunking -- hold <id> | --profile <id> [--doc-type <type>] --reason <text>',
   '       npm run rag:chunking -- release <id> | --profile <id> [--doc-type <type>]',
   '       npm run rag:chunking -- usage [--tenant <key>] [--batch-size <n>]',
+  '       npm run rag:chunking -- purge --profile <id> [--doc-type <type>] (--tenant <key> | --all-tenants) [--batch-size <n>] [--dry-run | --apply --database-host <host>]',
+  '       npm run rag:chunking -- purge --stale (--tenant <key> | --all-tenants) [--include-superseded] [--batch-size <n>] [--dry-run | --apply --database-host <host>]',
   'exit codes: 0 done, 1 database error, missing service key or rows left after --apply, 2 wrong arguments, invalid profile or decision, or report only, 3 refused by a gate',
 ].join('\n');
 
@@ -229,6 +244,47 @@ export function parseChunkingArgs(argv: string[]): ParsedChunkingArgs {
       if (!batch.ok) return batch;
       return { ok: true, command: 'usage', tenantKey, batchSize: batch.value };
     }
+    case 'purge': {
+      const flags = parseFlags(rest, ['--profile', '--doc-type', '--tenant', '--batch-size', '--database-host'], [
+        '--stale',
+        '--include-superseded',
+        '--all-tenants',
+        '--dry-run',
+        '--apply',
+      ]);
+      if (!flags.ok) return flags;
+      const profileId = flags.values.get('--profile') ?? null;
+      const stale = flags.flags.has('--stale');
+      if (profileId === null && !stale) return { ok: false, error: 'purge needs a target: --profile <id> or --stale' };
+      if (profileId !== null && stale) return { ok: false, error: 'purge takes one target: --profile <id> or --stale, not both' };
+      if (profileId !== null && !PROFILE_ID.test(profileId)) return { ok: false, error: '--profile needs a profile id' };
+      const typeName = flags.values.get('--doc-type') ?? null;
+      if (typeName !== null && stale) return { ok: false, error: '--doc-type goes with --profile, not with --stale' };
+      if (typeName !== null && !DOC_TYPE.test(typeName)) return { ok: false, error: '--doc-type needs a document type name' };
+      const includeSuperseded = flags.flags.has('--include-superseded');
+      if (includeSuperseded && !stale) return { ok: false, error: '--include-superseded goes with --stale' };
+      const tenantKey = flags.values.get('--tenant') ?? null;
+      const allTenants = flags.flags.has('--all-tenants');
+      if ((tenantKey === null) === !allTenants) return { ok: false, error: 'purge needs exactly one of --tenant <key> and --all-tenants' };
+      if (tenantKey !== null && !TENANT_KEY.test(tenantKey)) return { ok: false, error: '--tenant needs a tenant key: s:default, u:<uuid> or o:<uuid>' };
+      const batch = parseBatchSize(flags.values, 10);
+      if (!batch.ok) return batch;
+      const mode = applyMode(flags);
+      if (!mode.ok) return mode;
+      return {
+        ok: true,
+        command: 'purge',
+        scope: stale ? 'stale' : 'profile',
+        profileId,
+        docType: typeName,
+        includeSuperseded,
+        tenantKey,
+        allTenants,
+        batchSize: batch.value,
+        apply: mode.apply,
+        databaseHost: mode.databaseHost,
+      };
+    }
     case 'release': {
       const target = profileTarget('release', rest, []);
       if (!target.ok) return target;
@@ -249,6 +305,16 @@ export function configuredDatabaseHost(): string | null {
   } catch {
     return null;
   }
+}
+
+/** Exit code of an applied purge: 0 when every tenant finished with nothing left in scope, else 1 (error, timeout, interrupt, rows left). */
+export function purgeExitCode(result: import('./purge-ops').PurgeResult): 0 | 1 {
+  if (result.interrupted) return 1;
+  const failed = result.tenants.some((tenant) => tenant.error !== null);
+  const left = result.tenants.some(
+    (tenant) => tenant.remaining === null || tenant.remaining.chunks + tenant.remaining.parents + tenant.remaining.tableRows + tenant.remaining.savedVectors > 0,
+  );
+  return failed || left ? 1 : 0;
 }
 
 async function registryWithBlockers(
@@ -398,6 +464,64 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
       const storage = await purgeOps.readChunkingStorage(options);
       for (const line of report.usageLines({ ...usage, registry, storage: storage.facts, storageError: storage.error })) io.out(line);
       return 0;
+    }
+
+    if (parsed.command === 'purge') {
+      const purgeOps = await import('./purge-ops');
+      const report = await import('./purge-report');
+      const host = configuredDatabaseHost();
+      if (host === null) {
+        io.err('[RAG Chunking] NEXT_PUBLIC_SUPABASE_URL is not a URL: the report cannot name the target database');
+        return 1;
+      }
+      const target = parsed.tenantKey !== null ? { tenantKey: parsed.tenantKey } : { allTenants: true as const };
+      let scope: import('./purge-ops').PurgeScope;
+      if (parsed.scope === 'profile') {
+        const profiles = await ops.listChunkingProfiles(options);
+        const docType = purgeOps.resolvePurgeDocType(profiles, parsed.profileId as string, parsed.docType);
+        scope = { scope: 'profile', profileId: parsed.profileId as string, docType };
+      } else {
+        scope = { scope: 'stale', classes: parsed.includeSuperseded ? ['failed', 'superseded'] : ['failed'] };
+      }
+      const usage = scope.scope === 'stale' ? await purgeOps.readChunkingUsage(target, options) : null;
+      const storage = await purgeOps.readChunkingStorage(options);
+      const hostMatches = parsed.databaseHost === host;
+      const apply = parsed.apply && hostMatches;
+      const result = await purgeOps.purgeChunkingScope(
+        { ...scope, target, batchSize: parsed.batchSize, apply },
+        {
+          ...options,
+          onReport: (tenants) => {
+            const lines = report.purgeReportLines({
+              host,
+              mode: deploymentModeName(),
+              scope,
+              tenants,
+              storage: storage.facts,
+              apply,
+              includeSuperseded: parsed.includeSuperseded,
+              usage,
+            });
+            for (const line of lines) io.out(line);
+          },
+          onEvent: (event) => {
+            for (const line of report.purgeEventLines(event)) (event.kind === 'tenant_error' || event.kind === 'timeout' ? io.err : io.out)(line);
+          },
+        },
+      );
+      if (parsed.apply && !hostMatches) {
+        io.err('[RAG Chunking] --database-host does not match the host of the report: nothing written');
+        return 2;
+      }
+      if (!apply) return 2;
+      if (result.interrupted) {
+        io.err('[RAG Chunking] interrupted between batches: run the same command again to finish');
+        return 1;
+      }
+      for (const line of report.purgeAfterLines(result.tenants)) io.out(line);
+      const deletedAny = result.tenants.some((tenant) => tenant.deleted.chunks + tenant.deleted.parents + tenant.deleted.tableRows + tenant.deleted.savedVectors > 0);
+      for (const line of report.followUpLines(storage.facts, deletedAny)) io.out(line);
+      return purgeExitCode(result);
     }
 
     if (parsed.command === 'retire') {

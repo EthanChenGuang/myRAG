@@ -1,5 +1,5 @@
 import { tenantHash } from '../lexical/stats-cli';
-import type { ChunkingClassTotal, ChunkingStorageFact, ChunkingTenantTotal, ChunkingUsageGroup } from './purge-ops';
+import type { ChunkingClassTotal, ChunkingStorageFact, ChunkingTenantTotal, ChunkingUsageGroup, PurgeCounts, PurgeEvent, PurgeScope, TenantPurge } from './purge-ops';
 import type { ChunkingRetireCheck } from './profile-ops';
 
 // Report lines of rag:chunking usage, retire and purge. Pure functions: counts, ids, class names, codes and tenant-key hashes only, never a
@@ -187,4 +187,152 @@ export function retireAfterLines(check: ChunkingRetireCheck, rows: ProfileRows |
     `${P} rows left to purge: chunks=${rows.chunks} parents=${rows.parents}`,
     `${P} next: npm run rag:chunking -- purge --profile ${check.profileId} --doc-type ${check.docType} --tenant <key> | --all-tenants`,
   ];
+}
+
+export interface PurgeReportInput {
+  host: string;
+  mode: string;
+  scope: PurgeScope;
+  tenants: TenantPurge[];
+  storage: ChunkingStorageFact[] | null;
+  apply: boolean;
+  includeSuperseded?: boolean;
+  usage?: { groups: ChunkingUsageGroup[]; classes: ChunkingClassTotal[] } | null;
+}
+
+function countsText(counts: PurgeCounts): string {
+  return `documents=${counts.documents} chunks=${counts.chunks} with_vector=${counts.chunksWithVector} chunk_embeddings=${counts.chunkEmbeddings} parents=${counts.parents} table_rows=${counts.tableRows} saved_vectors=${counts.savedVectors}`;
+}
+
+/** The effect lines: what the delete triggers on document_chunks do to serving, each printed only with a count above zero. */
+function effectLines(input: PurgeReportInput): string[] {
+  const lines: string[] = [];
+  for (const tenant of input.tenants) {
+    if (tenant.scopeCentroids > 0 && tenant.before.chunks > 0) {
+      lines.push(
+        `${P} tenant ${tenantHash(tenant.tenantKey)} effect: scope centroids=${tenant.scopeCentroids} are all cleared by the first deleted chunk; with RAG_SCOPE_GATE on the scope gate answers unsure for this tenant until npm run rag:scope-centroids has rebuilt them`,
+      );
+    }
+  }
+  const targets = storageValue(input.storage, 'sync_targets_enabled') ?? 0;
+  if (targets > 0) {
+    lines.push(
+      `${P} effect: vector sync targets enabled=${targets}; each purged document adds one outbox row per target, and a tenant whose outbox age passes RAG_VECTOR_SYNC_MAX_LAG_SECONDS is answered from pgvector until npm run rag:vector-sync -- drain has run`,
+    );
+  }
+  const lexical = storageValue(input.storage, 'lexical_stats_tenants') ?? 0;
+  if (lexical > 0) {
+    lines.push(`${P} effect: lexical statistics tenants=${lexical}; the deleted rows are staged by the trigger and folded by this command after each tenant`);
+  }
+  const clusters = storageValue(input.storage, 'dup_clusters') ?? 0;
+  if (clusters > 0) {
+    lines.push(`${P} effect: duplicate clusters=${clusters}; clusters of deleted chunks are marked dirty until npm run rag:dup-clusters has run`);
+  }
+  return lines;
+}
+
+function staleClassLines(input: PurgeReportInput): string[] {
+  if (input.scope.scope !== 'stale') return [];
+  const lines: string[] = [];
+  const purged = new Set(input.scope.classes);
+  const byClass: Record<string, Record<string, number>> = {};
+  for (const tenant of input.tenants) {
+    for (const [cls, entry] of Object.entries(tenant.byClass)) {
+      const into = byClass[cls] ?? {};
+      for (const [key, value] of Object.entries(entry)) into[key] = (into[key] ?? 0) + value;
+      byClass[cls] = into;
+    }
+  }
+  for (const versionClass of NOT_CURRENT_CLASSES) {
+    const members = (input.usage?.groups ?? []).filter((group) => group.versionClass === versionClass);
+    const documents = input.usage?.classes.find((entry) => entry.versionClass === versionClass)?.documents ?? 0;
+    const chunks = members.reduce((sum, group) => sum + group.chunks, 0);
+    const withVector = members.reduce((sum, group) => sum + group.chunksWithVector, 0);
+    const parents = members.reduce((sum, group) => sum + group.parents, 0);
+    lines.push(
+      `${P} not-current class ${versionClass} documents=${documents} chunks=${chunks} with_vector=${withVector} parents=${parents} purge=${purged.has(versionClass) ? 'yes' : 'no'} excluded=${byClass[versionClass]?.excluded ?? 0}`,
+    );
+  }
+  const total = input.tenants.reduce(
+    (sum, tenant) => {
+      for (const key of Object.keys(sum) as Array<keyof PurgeCounts>) sum[key] += tenant.before[key];
+      return sum;
+    },
+    { documents: 0, chunks: 0, chunksWithVector: 0, chunkEmbeddings: 0, parents: 0, tableRows: 0, savedVectors: 0 } as PurgeCounts,
+  );
+  lines.push(
+    `${P} in scope: documents=${total.documents} chunks=${total.chunks} with_vector=${total.chunksWithVector} parents=${total.parents} table_rows=${total.tableRows} saved_vectors=${total.savedVectors}`,
+  );
+  return lines;
+}
+
+/** The purge report before any delete: host, scope, per-tenant before counts, environment counts and the effect lines. */
+export function purgeReportLines(input: PurgeReportInput): string[] {
+  const lines = [hostLine(input.host, input.mode)];
+  if (input.scope.scope === 'profile') {
+    lines.push(`${P} purge scope=profile profile=${input.scope.profileId} doc_type=${input.scope.docType} status=retired`);
+  } else {
+    if (input.includeSuperseded) {
+      lines.push(
+        `${P} warning: superseded versions are read by history retrieval (RAG_VERSION_SCOPE) and by point-in-time questions; purging them removes that history`,
+      );
+    }
+    lines.push(`${P} purge scope=stale classes=${input.scope.classes.join(',')}`);
+  }
+  for (const tenant of input.tenants) lines.push(`${P} tenant ${tenantHash(tenant.tenantKey)} before: ${countsText(tenant.before)}`);
+  lines.push(...staleClassLines(input));
+  lines.push(`${P} vector sync targets enabled: ${storageValue(input.storage, 'sync_targets_enabled') ?? 'not available'}`);
+  lines.push(`${P} lexical statistics tenants: ${storageValue(input.storage, 'lexical_stats_tenants') ?? 'not available'}`);
+  lines.push(`${P} duplicate clusters: ${storageValue(input.storage, 'dup_clusters') ?? 'not available'}`);
+  lines.push(...effectLines(input));
+  if (!input.apply) lines.push(`${P} report only, nothing written`);
+  return lines;
+}
+
+/** One line per event of the apply pass. */
+export function purgeEventLines(event: PurgeEvent): string[] {
+  if (event.kind === 'batch') {
+    return [`${P} tenant ${tenantHash(event.tenantKey)} batch ${event.index}: documents=${event.counts.documents} chunks=${event.counts.chunks} parents=${event.counts.parents} ms=${event.ms}`];
+  }
+  if (event.kind === 'timeout') {
+    return [
+      `${P} tenant ${tenantHash(event.tenantKey)} batch ${event.index} timed out: nothing of this batch was deleted; run the same command again with a smaller --batch-size`,
+    ];
+  }
+  if (event.kind === 'tenant_error') return [`${P} tenant ${tenantHash(event.tenantKey)} failed (${event.code ?? 'unknown'})`];
+  const tenant = event.tenant;
+  return [`${P} tenant ${tenantHash(tenant.tenantKey)} deleted: ${countsText(tenant.deleted)} batches=${tenant.batches} lexical_folded=${tenant.lexicalFolded}`];
+}
+
+/** The closing totals of an apply: what is left in scope. */
+export function purgeAfterLines(tenants: TenantPurge[]): string[] {
+  const remaining = tenants.reduce((sum, tenant) => sum + (tenant.remaining?.chunks ?? 0), 0);
+  const remainingParents = tenants.reduce((sum, tenant) => sum + (tenant.remaining?.parents ?? 0), 0);
+  const remainingRows = tenants.reduce(
+    (sum, tenant) =>
+      sum + (tenant.remaining ? tenant.remaining.chunks + tenant.remaining.parents + tenant.remaining.tableRows + tenant.remaining.savedVectors : 0),
+    0,
+  );
+  const lines = [`${P} after: tenants=${tenants.length} chunks=${remaining} parents=${remainingParents} remaining: ${remainingRows}`];
+  if (remainingRows > 0) lines.push(`${P} rows remain: run the same command again`);
+  return lines;
+}
+
+/** The operator follow-up after an apply that deleted a row: REINDEX CONCURRENTLY, then VACUUM (ANALYZE), then the rebuild commands. */
+export function followUpLines(storage: ChunkingStorageFact[] | null, deletedAny: boolean): string[] {
+  if (!deletedAny) return [];
+  const indexes = chunkIndexes(storage);
+  const lines = [
+    `${P} follow-up, run by the operator outside this command (neither step runs inside this command, a function or a transaction):`,
+    `${P} step 1: REINDEX INDEX CONCURRENTLY for each HNSW index (SHARE UPDATE EXCLUSIVE lock, reads and writes continue; needs disk for a second copy and maintenance_work_mem):`,
+  ];
+  if (indexes.length === 0) lines.push(`${P}   REINDEX INDEX CONCURRENTLY public.idx_document_chunks_embedding;`);
+  for (const entry of indexes) lines.push(`${P}   REINDEX INDEX CONCURRENTLY public.${entry.index};`);
+  lines.push(`${P}   then check that no index with the suffix _ccnew is left`);
+  lines.push(`${P} step 2: VACUUM (ANALYZE) (SHARE UPDATE EXCLUSIVE lock, reads and writes continue):`);
+  for (const table of ['document_chunks', 'document_parents', 'chunk_embeddings', 'rag_table_rows']) lines.push(`${P}   VACUUM (ANALYZE) public.${table};`);
+  lines.push(`${P} step 3: npm run rag:chunking -- usage (the index bytes fall after step 1; the database bytes fall only after a VACUUM FULL, a separate owner decision)`);
+  lines.push(`${P} step 4: npm run rag:lexstats -- check; npm run rag:scope-centroids -- --tenant <key> where the scope gate is on; npm run rag:dup-clusters where duplicate clusters are on; npm run rag:vector-sync -- drain and status where a target is enabled`);
+  lines.push(`${P} guide: README_RAG_PIPELINE.md, section "Chunking profile retire and purge"`);
+  return lines;
 }

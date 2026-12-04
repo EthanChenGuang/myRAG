@@ -102,7 +102,7 @@ const REFUSAL = /^chunking_(activation|retire|purge)_refused:([a-z_]+)/;
 
 export type Row = Record<string, unknown>;
 
-function asRow(value: unknown): Row | null {
+export function asRow(value: unknown): Row | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Row) : null;
 }
 
@@ -116,8 +116,8 @@ export function count(row: Row, key: string): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-/** The one RPC helper of the chunking operations: service-role call, abort between calls, refusal prefixes mapped to their classes. */
-export async function callChunkingRpc(fn: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<Row[]> {
+/** The one RPC helper of the chunking operations, raw: service-role call, abort between calls, refusal prefixes mapped to their classes. */
+export async function callChunkingRpcRaw(fn: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown[]> {
   const admin = getRagDeps().adminClient();
   if (!admin) throw new RetrievalBackendError(fn, 'admin_unavailable');
   let request = (admin as unknown as RpcClient).rpc(fn, args);
@@ -134,7 +134,12 @@ export async function callChunkingRpc(fn: string, args: Record<string, unknown>,
     }
     throw new RetrievalBackendError(fn, response.error.code ?? null);
   }
-  return rpcRows(response.data).map(asRow).filter((row): row is Row => row !== null);
+  return rpcRows(response.data);
+}
+
+/** The RPC helper for set-returning functions: the rows of callChunkingRpcRaw that are objects. */
+export async function callChunkingRpc(fn: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<Row[]> {
+  return (await callChunkingRpcRaw(fn, args, signal)).map(asRow).filter((row): row is Row => row !== null);
 }
 
 export function firstRow(rows: Row[], fn: string): Row {

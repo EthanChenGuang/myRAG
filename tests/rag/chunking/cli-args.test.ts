@@ -132,3 +132,158 @@ describe('rag:chunking usage', () => {
     expect(lines).toContain('[RAG Chunking] vector index bytes: not available');
   });
 });
+
+describe('rag:chunking purge', () => {
+  const MT = 'u:00000000-0000-4000-8000-0000000000a1';
+  it.each([
+    [['purge', '--profile', 'p-rp-b', '--tenant', MT], { command: 'purge', scope: 'profile', profileId: 'p-rp-b', tenantKey: MT, allTenants: false, batchSize: 10, apply: false }],
+    [['purge', '--profile', 'p-rp-b', '--doc-type', 'general', '--all-tenants', '--batch-size', '5', '--dry-run'], { scope: 'profile', docType: 'general', allTenants: true, batchSize: 5, apply: false }],
+    [['purge', '--profile', 'p-rp-b', '--tenant', 's:default', '--apply', '--database-host', HOST], { apply: true, databaseHost: HOST }],
+    [['purge', '--stale', '--tenant', MT], { scope: 'stale', includeSuperseded: false, profileId: null }],
+    [['purge', '--stale', '--all-tenants', '--include-superseded'], { scope: 'stale', includeSuperseded: true, allTenants: true }],
+  ])('accepts %j', (argv, expected) => {
+    expect(parseChunkingArgs(argv)).toMatchObject({ ok: true, ...expected });
+  });
+
+  it.each([
+    [['purge', '--tenant', MT], 'purge needs a target'],
+    [['purge', '--profile', 'p-rp-b', '--stale', '--tenant', MT], 'not both'],
+    [['purge', '--profile', 'p-rp-b'], 'exactly one of --tenant <key> and --all-tenants'],
+    [['purge', '--profile', 'p-rp-b', '--tenant', MT, '--all-tenants'], 'exactly one of --tenant <key> and --all-tenants'],
+    [['purge', '--profile', 'p-rp-b', '--tenant', MT, '--apply'], '--apply needs --database-host'],
+    [['purge', '--profile', 'p-rp-b', '--tenant', MT, '--batch-size', '0'], '--batch-size needs an integer from 1 to 200'],
+    [['purge', '--profile', 'p-rp-b', '--tenant', MT, '--batch-size', '201'], '--batch-size needs an integer from 1 to 200'],
+    [['purge', '--profile', 'p-rp-b', '--tenant', 'x:bad'], '--tenant needs a tenant key'],
+    [['purge', '--profile', 'p-rp-b', '--tenant', MT, '--include-superseded'], '--include-superseded goes with --stale'],
+    [['purge', '--stale', '--doc-type', 'general', '--tenant', MT], '--doc-type goes with --profile'],
+  ])('rejects %j', (argv, message) => {
+    const parsed = parseChunkingArgs(argv);
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) expect(parsed.error).toContain(message);
+  });
+});
+
+describe('purgeChunkingScope with a fake RPC', () => {
+  const T = 'u:00000000-0000-4000-8000-0000000000a1';
+  const page = (over: Record<string, unknown> = {}) => ({
+    documents: 1,
+    chunks: 2,
+    chunks_with_vector: 1,
+    chunk_embeddings: 0,
+    parents: 1,
+    table_rows: 0,
+    saved_vectors: 0,
+    scope_centroids: 3,
+    by_class: {},
+    next_after: '00000000-0000-4000-8000-000000000001',
+    has_more: true,
+    ...over,
+  });
+
+  it('stops before the next call when the signal aborts and keeps the counts so far', async () => {
+    const { purgeChunkingScope } = await import('@/lib/rag/chunking/purge-ops');
+    const controller = new AbortController();
+    const calls: Array<Record<string, unknown>> = [];
+    const rpc = async (fn: string, args: Record<string, unknown>) => {
+      calls.push({ fn, ...args });
+      if (fn !== 'rag_chunking_purge_batch') return [0];
+      if (args.p_apply === true) {
+        controller.abort();
+        return [page()];
+      }
+      return [page({ has_more: false })];
+    };
+    const result = await purgeChunkingScope(
+      { scope: 'profile', profileId: 'p-rp-b', docType: 'general', target: { tenantKey: T }, batchSize: 1, apply: true },
+      { rpc, signal: controller.signal },
+    );
+    expect(result.interrupted).toBe(true);
+    expect(result.tenants[0]?.deleted.chunks).toBe(2);
+    expect(calls.filter((call) => call.p_apply === true)).toHaveLength(1);
+    const { purgeExitCode } = await import('@/lib/rag/chunking/cli');
+    expect(purgeExitCode(result)).toBe(1);
+  });
+
+  it('reports a statement timeout as batch_timeout with the first call kept, and exit 1', async () => {
+    const { purgeChunkingScope } = await import('@/lib/rag/chunking/purge-ops');
+    const { RetrievalBackendError } = await import('@/lib/rag/backend/supabase-rpc');
+    const { purgeEventLines } = await import('@/lib/rag/chunking/purge-report');
+    let applyCalls = 0;
+    const lines: string[] = [];
+    const rpc = async (fn: string, args: Record<string, unknown>) => {
+      if (fn !== 'rag_chunking_purge_batch') return [0];
+      if (args.p_apply === true) {
+        applyCalls += 1;
+        if (applyCalls === 2) throw new RetrievalBackendError(fn, '57014');
+        return [page()];
+      }
+      return [page({ has_more: false })];
+    };
+    const result = await purgeChunkingScope(
+      { scope: 'profile', profileId: 'p-rp-b', docType: 'general', target: { tenantKey: T }, batchSize: 1, apply: true },
+      { rpc, onEvent: (event) => lines.push(...purgeEventLines(event)) },
+    );
+    expect(result.tenants[0]?.error).toBe('batch_timeout');
+    expect(result.tenants[0]?.deleted.chunks).toBe(2);
+    expect(lines.some((line) => line.includes('batch 2 timed out: nothing of this batch was deleted; run the same command again with a smaller --batch-size'))).toBe(true);
+    const { purgeExitCode } = await import('@/lib/rag/chunking/cli');
+    expect(purgeExitCode(result)).toBe(1);
+  });
+
+  it('gives exit 1 when rows remain after the apply and 0 when none do', async () => {
+    const { purgeChunkingScope } = await import('@/lib/rag/chunking/purge-ops');
+    const { purgeExitCode } = await import('@/lib/rag/chunking/cli');
+    const runWith = async (remaining: number) => {
+      let applied = false;
+      const rpc = async (fn: string, args: Record<string, unknown>) => {
+        if (fn !== 'rag_chunking_purge_batch') return [0];
+        if (args.p_apply === true) {
+          applied = true;
+          return [page({ has_more: false })];
+        }
+        return [page({ has_more: false, chunks: applied ? remaining : 2, parents: applied ? 0 : 1 })];
+      };
+      return purgeChunkingScope({ scope: 'profile', profileId: 'p-rp-b', docType: 'general', target: { tenantKey: T }, batchSize: 10, apply: true }, { rpc });
+    };
+    expect(purgeExitCode(await runWith(1))).toBe(1);
+    expect(purgeExitCode(await runWith(0))).toBe(0);
+  });
+
+  it('prints each effect line only with its count above zero, before the report-only line', async () => {
+    const { purgeReportLines } = await import('@/lib/rag/chunking/purge-report');
+    const { emptyCounts } = await import('@/lib/rag/chunking/purge-ops');
+    const tenant = (key: string, centroids: number, chunks: number) => ({
+      tenantKey: key,
+      before: { ...emptyCounts(), chunks },
+      byClass: {},
+      scopeCentroids: centroids,
+      deleted: emptyCounts(),
+      batches: 0,
+      lexicalFolded: 0,
+      remaining: null,
+      error: null,
+      errorCode: null,
+    });
+    const storage = (targets: number, lexical: number, clusters: number) => [
+      { name: 'sync_targets_enabled', kind: 'sync_targets_enabled', value: targets },
+      { name: 'lexical_stats_tenants', kind: 'lexical_stats_tenants', value: lexical },
+      { name: 'dup_clusters', kind: 'dup_clusters', value: clusters },
+    ];
+    const base = { host: HOST, mode: 'multi-tenant', scope: { scope: 'profile' as const, profileId: 'p-rp-b', docType: 'general' }, apply: false };
+    const B = 'u:00000000-0000-4000-8000-0000000000b2';
+    const lines = purgeReportLines({ ...base, tenants: [tenant(T, 4, 2), tenant(B, 5, 0)], storage: storage(2, 1, 6) });
+    const effects = lines.filter((line) => line.includes('effect:'));
+    expect(effects.filter((line) => line.includes('scope centroids='))).toHaveLength(1);
+    expect(effects.some((line) => line.includes('scope centroids=4 are all cleared by the first deleted chunk'))).toBe(true);
+    expect(effects.some((line) => line.includes('effect: vector sync targets enabled=2;'))).toBe(true);
+    expect(effects.some((line) => line.includes('effect: lexical statistics tenants=1;'))).toBe(true);
+    expect(effects.some((line) => line.includes('effect: duplicate clusters=6;'))).toBe(true);
+    const last = lines.indexOf('[RAG Chunking] report only, nothing written');
+    expect(last).toBe(lines.length - 1);
+    for (const effect of effects) expect(lines.indexOf(effect)).toBeLessThan(last);
+    expect(lines.join('\n')).not.toContain(T);
+
+    const quiet = purgeReportLines({ ...base, tenants: [tenant(T, 0, 2)], storage: storage(0, 0, 0) });
+    expect(quiet.filter((line) => line.includes('effect:'))).toEqual([]);
+  });
+});

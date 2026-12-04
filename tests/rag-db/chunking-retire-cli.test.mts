@@ -170,6 +170,101 @@ function usageSuite(mode: DeploymentMode, ctx: () => Context): void {
   });
 }
 
+const PURGE_TOKEN = 'zqpurgetok';
+
+function purgeSuite(mode: DeploymentMode, ctx: () => Context): void {
+  const seedProfile = async (profileId: string, tenants: Tenant[]): Promise<void> => {
+    const { h } = ctx();
+    await h.create(profileId, GENERAL);
+    for (const tenant of tenants) {
+      const doc = await h.seedNeutral(tenant, `${PURGE_TOKEN}${profileId.slice(-1)}`, GENERAL);
+      await h.fillNeutral(doc, tenant, profileId, `${PURGE_TOKEN}${profileId.slice(-1)}`);
+    }
+    await h.retire(profileId, GENERAL);
+  };
+  const centroid = (tenant: Tenant) =>
+    ctx().h.query(
+      `INSERT INTO rag_scope_centroids (tenant_key, embedding_profile_id, group_kind, group_key, centroid, dims, member_count)
+       VALUES ($1, 'openai-3-small-1536', 'tenant', 'tenant/all', '[1,0,0]'::halfvec, 3, 1) ON CONFLICT DO NOTHING`,
+      [tenant.key],
+    );
+  const count = async (sql: string, params: unknown[] = []) => Number((await ctx().h.query(sql, params))[0]?.n);
+
+  test(`purge --profile is report first, prints the effects, then deletes with --apply (${mode})`, async () => {
+    const { run, a, h, host, fixture } = ctx();
+    const { tenantHash } = await import('@/lib/rag/lexical/stats-cli');
+    await seedProfile('p-rp-p', [a]);
+    const inScope = await count(`SELECT count(*)::int AS n FROM document_chunks WHERE tenant_key = $1 AND chunking_profile_id = 'p-rp-p'`, [a.key]);
+    assert.equal(inScope, 2);
+
+    const quiet = await run(['purge', '--profile', 'p-rp-p', '--tenant', a.key]);
+    assert.equal(quiet.code, 2, quiet.text);
+    assert.ok(!/effect: scope centroids=/.test(quiet.text), 'no centroid line without centroid rows');
+
+    await centroid(a);
+    const target = String((await h.query('SELECT target FROM rag_vector_sync_targets ORDER BY target LIMIT 1'))[0]?.target);
+    await fixture.db.query('UPDATE rag_vector_sync_targets SET enabled = (target = $1)', [target]);
+    try {
+      const report = await run(['purge', '--profile', 'p-rp-p', '--tenant', a.key]);
+      assert.equal(report.code, 2, report.text);
+      assert.match(report.text, new RegExp(`tenant ${tenantHash(a.key)} before: documents=1 chunks=2 with_vector=0 chunk_embeddings=0 parents=1`));
+      assert.match(report.text, new RegExp(`tenant ${tenantHash(a.key)} effect: scope centroids=1 are all cleared`));
+      assert.match(report.text, /effect: vector sync targets enabled=1;/);
+      assert.match(report.text, /report only, nothing written/);
+      assert.equal(await count('SELECT count(*)::int AS n FROM rag_scope_centroids WHERE tenant_key = $1', [a.key]), 1, 'a report-only run deleted a centroid');
+      assert.equal(await count(`SELECT count(*)::int AS n FROM document_chunks WHERE chunking_profile_id = 'p-rp-p'`), 2);
+
+      const applied = await run(['purge', '--profile', 'p-rp-p', '--tenant', a.key, '--apply', '--database-host', host]);
+      assert.equal(applied.code, 0, applied.text);
+      const lines = applied.text.split('\n');
+      const firstBatch = lines.findIndex((line) => / batch 1: /.test(line));
+      const effect = lines.findIndex((line) => /effect: scope centroids=/.test(line));
+      assert.ok(effect >= 0 && firstBatch > effect, 'the effect lines come before the first batch line');
+      assert.match(applied.text, new RegExp(`tenant ${tenantHash(a.key)} deleted: documents=1 chunks=2 with_vector=0 chunk_embeddings=0 parents=1`));
+      assert.match(applied.text, /remaining: 0/);
+      assert.match(applied.text, /REINDEX INDEX CONCURRENTLY public\.idx_document_chunks_embedding;/);
+      assert.match(applied.text, /VACUUM \(ANALYZE\) public\.document_chunks;/);
+      assert.ok(!applied.text.includes(a.key), 'a raw tenant key was printed');
+      assert.ok(!applied.text.includes(PURGE_TOKEN), 'chunk text was printed');
+      assert.equal(await count(`SELECT count(*)::int AS n FROM document_chunks WHERE chunking_profile_id = 'p-rp-p'`), 0);
+    } finally {
+      await fixture.db.query('UPDATE rag_vector_sync_targets SET enabled = false');
+    }
+  });
+
+  test(`purge refuses a profile that is not retired with exit 3 (${mode})`, async () => {
+    const { run, a, h } = ctx();
+    await h.create('p-rp-q', GENERAL);
+    const refused = await run(['purge', '--profile', 'p-rp-q', '--tenant', a.key, '--apply', '--database-host', ctx().host]);
+    assert.equal(refused.code, 3, refused.text);
+    assert.match(refused.text, /refused: not_retired/);
+  });
+
+  test(`purge --all-tenants covers every tenant and prints hashes only (${mode})`, async () => {
+    const { run, a, b, host } = ctx();
+    const { tenantHash } = await import('@/lib/rag/lexical/stats-cli');
+    await seedProfile('p-rp-s', b ? [a, b] : [a]);
+    const all = await run(['purge', '--profile', 'p-rp-s', '--all-tenants', '--apply', '--database-host', host]);
+    assert.equal(all.code, 0, all.text);
+    assert.equal(await count(`SELECT count(*)::int AS n FROM document_chunks WHERE chunking_profile_id = 'p-rp-s'`), 0);
+    const deleted = new Set((all.text.match(/tenant ([0-9a-f]{12}) deleted: documents=1/g) ?? []).map((line) => line.slice(7, 19)));
+    if (mode === 'multi-tenant') {
+      assert.ok(b, 'the multi-tenant fixture has a second tenant');
+      assert.deepEqual(deleted, new Set([tenantHash(a.key), tenantHash(b.key)]));
+      assert.ok(!all.text.includes(b.key));
+    } else {
+      assert.deepEqual(deleted, new Set([tenantHash(a.key)]));
+      await seedProfile('p-rp-t', [a]);
+      const named = await run(['purge', '--profile', 'p-rp-t', '--tenant', 's:default', '--apply', '--database-host', host]);
+      assert.equal(named.code, 0, named.text);
+      assert.match(named.text, /tenant [0-9a-f]{12} deleted: documents=1 chunks=2/);
+      const wrong = await run(['purge', '--profile', 'p-rp-t', '--tenant', `u:${'0'.repeat(8)}-0000-4000-8000-${'0'.repeat(12)}`]);
+      assert.equal(wrong.code, 2, wrong.text);
+    }
+    assert.ok(!all.text.includes(a.key));
+  });
+}
+
 describe('chunking retire CLI, in-process on the two-tenant database', () => {
   let fixture: FixtureDatabase;
   let a: Tenant;
@@ -206,6 +301,7 @@ describe('chunking retire CLI, in-process on the two-tenant database', () => {
 
   retireSuite('multi-tenant', () => ({ fixture, a, b, h, host, run }));
   usageSuite('multi-tenant', () => ({ fixture, a, b, h, host, run }));
+  purgeSuite('multi-tenant', () => ({ fixture, a, b, h, host, run }));
 });
 
 describe('chunking retire CLI, child process on a single-tenant database', () => {
@@ -234,4 +330,5 @@ describe('chunking retire CLI, child process on a single-tenant database', () =>
 
   retireSuite('single-tenant', () => ({ fixture, a, b: null, h, host, run }));
   usageSuite('single-tenant', () => ({ fixture, a, b: null, h, host, run }));
+  purgeSuite('single-tenant', () => ({ fixture, a, b: null, h, host, run }));
 });
