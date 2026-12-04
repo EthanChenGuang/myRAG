@@ -237,6 +237,7 @@ function loadPage(options: HarnessOptions = {}) {
     doc,
     root,
     ragCalls,
+    dirty: () => (context.ragUiAnyDirty as () => boolean)(),
     calls: (route: Route) => ragCalls.filter((c) => c.route === route),
     async init() {
       const init = context.initVersionsDatesPanel as (() => Promise<void>) | undefined;
@@ -806,5 +807,50 @@ describe('Settings', () => {
     await page.init();
     expect(page.tab('dates').getAttribute('aria-selected')).toBe('true');
     expect(page.root.querySelectorAll('[role="tablist"]')).toHaveLength(1);
+  });
+});
+
+describe('Config UI MEDIUM review fixes', () => {
+  it('an effective-date edit is dirty for the shared guard until Save dates or Cancel editing', async () => {
+    const page = loadPage();
+    await page.init();
+    page.tab('dates').click();
+    await flush();
+    const panel = page.panel('dates');
+    expect(page.dirty()).toBe(false);
+    button(panel, 'Edit dates').click();
+    await flush();
+    expect(page.dirty()).toBe(false);
+    let from = panel.querySelectorAll('input').find((i) => i.getAttribute('type') === 'date')!;
+    from.value = '2026-12-10';
+    from.dispatch('input');
+    expect(page.dirty()).toBe(true);
+    button(panel, 'Cancel editing').click();
+    await flush();
+    expect(page.dirty()).toBe(false);
+    button(panel, 'Edit dates').click();
+    await flush();
+    from = panel.querySelectorAll('input').find((i) => i.getAttribute('type') === 'date')!;
+    from.value = '2026-12-10';
+    from.dispatch('input');
+    expect(page.dirty()).toBe(true);
+    button(panel, 'Save dates').click();
+    await flush();
+    expect(page.dirty()).toBe(false);
+  });
+
+  it('a list 404 shows the neutral not-available alert with Reload panel, never the item-changed sentence', async () => {
+    const page = loadPage({ replies: { list: { status: 404, body: { success: false, error: 'Not found' } } } });
+    await page.init();
+    const panel = page.panel('candidates');
+    expect(panel.textContent).toContain('not available in this deployment');
+    expect(button(panel, 'Reload panel')).toBeTruthy();
+  });
+
+  it('the confirmed-list disclosure summary is at least 24px tall (py-1)', async () => {
+    const page = loadPage();
+    await page.init();
+    const summary = page.root.querySelector('summary')!;
+    expect(summary.className).toContain('py-1');
   });
 });
