@@ -1749,3 +1749,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 22:38Z SPAWN train 73 builder gtgfA (opus) base b55958f5: plan/08.1-27-credential-text cb5a4a91, plan/chunking-cleanup 24dd6954.
 - 22:38Z SPAWN exec 09-01 zxa3p (opus) base b55958f5 + plan/chunking-cleanup; tasks 1-5, task 6 owner checkpoint (no live apply).
 - 22:59Z OWNER said (this session): going to rest; continue autonomously. Owner-gated items stay queued (no relayed approvals). Train 73 PR #202 head 1259dd72 CI running; exec 09-01 running.
+- 23:08Z OWNER DESK 42PQv: train70-live steps 1-3 APPLIED on medical DB fsgaeysipkukqoocgzbx after the owner's phrase in that session (~23:07Z). Index valid (359,814 rows, 2.6 MB); 1026 live on both functions, grants service_role only; long-question lexical leg 1090 ms (was 65-68 s). Step 4 not run. Archived.
