@@ -396,7 +396,7 @@ describe('SourceSyncPanel in a fake DOM', () => {
     expect(table).toBeTruthy();
     expect(table!.querySelector('caption')!.textContent).toBe('Connections and their reconcile status');
     const rowHeaders = table!.querySelectorAll('th').filter((th) => th.getAttribute('scope') === 'row');
-    expect(rowHeaders.map((th) => th.querySelector('div')!.textContent)).toEqual(['Provider B', 'Provider A']);
+    expect(rowHeaders.map((th) => th.querySelector('div')!.textContent)).toEqual(['Provider A', 'Provider B']); // D-06.3-16: server order, never regrouped
     const group = env.root.querySelector('[role="group"]');
     expect(group).toBeTruthy();
     expect(group!.getAttribute('aria-label')).toBe('Paused run for Provider B');

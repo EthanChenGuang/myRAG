@@ -305,6 +305,21 @@ for (const mode of MODES) {
       assert.match((await failure(db, modeSql, [PLAIN, c.id, 'soft']))!.message, /not_admin/);
     });
 
+    test('D-06.3-16: admin_connections pages newest connection first with the id as a stable tiebreak', async () => {
+      const ids = ['00000000-0000-4000-8000-00000000f003', '00000000-0000-4000-8000-00000000f001', '00000000-0000-4000-8000-00000000f002'];
+      const at = ['2099-01-02T00:00:00Z', '2099-01-01T00:00:00Z', '2099-01-01T00:00:00Z'];
+      for (const [i, id] of ids.entries()) {
+        await db.query("INSERT INTO public.nango_connections (id, user_id, connection_id, provider, status, connected_at) VALUES ($1, $2, $3, $5, 'connected', $4)", [
+          id, USER_A, `conn-order-${i}`, at[i], `provider-order-${i}`,
+        ]);
+      }
+      const full = (await rows(listSql, [USER_A, 500, 0])).map((row) => String(row.connection_id));
+      assert.deepEqual(full.slice(0, 3), [ids[0], ids[1], ids[2]], 'newest first, equal times by id');
+      const paged: string[] = [];
+      for (let offset = 0; offset < full.length; offset += 2) paged.push(...(await rows(listSql, [USER_A, 2, offset])).map((row) => String(row.connection_id)));
+      assert.deepEqual(paged, full, 'pages concatenate to the full order');
+    });
+
     test('admin_connections lists the admin tenant connections with counts and the newest awaiting run', async () => {
       const c = await connection(USER_A);
       await addNangoDocument(USER_A, c.nangoId);
