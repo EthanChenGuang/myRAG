@@ -3,6 +3,7 @@ import { EmbeddingProfileMismatch } from '../../embeddings/mrl';
 import { ProfileUnavailableError, type EmbeddingProfile } from '../../embeddings/active-profile';
 import { canonicalModelId, getEmbeddingProviderFor } from '../../embeddings/registry';
 import { resolveEmbeddingTargets, type EmbeddingTarget } from '../embedding-targets';
+import { sectionOutlineInputFor } from '../outline';
 import { BYTES_PER_VECTOR_DIM, PROFILE_WRITE_MAX_BYTES, buildProfileChunks, liveProfilesByDocType, planProfileWrites, writeProfileCall } from '../profile-chunks';
 import { buildEmbeddingText, EMBEDDING_TEXT_VERSION, templateHeaderFor } from '../text/embedding-text';
 import { attributeHeaderEnabled, documentHeadersFor, type StoredAttributeHeader } from '../attributes/header';
@@ -299,6 +300,7 @@ async function dualWriteProfiles(
   const profiles = ctx.config?.chunkingPublishWrite === 'active' ? live.filter((profile) => profile.status === 'active') : live;
   const done = new Set(resume?.done ?? []);
   const vectorBytes = targets.reduce((sum, target) => sum + target.profile.dims * BYTES_PER_VECTOR_DIM, 0);
+  const sectionOutline = profiles.length > 0 ? sectionOutlineInputFor(ctx.config?.sectionOutlinesPath, identity.tenantKey) : null;
 
   for (const profile of profiles) {
     if (done.has(profile.id)) continue;
@@ -312,6 +314,7 @@ async function dualWriteProfiles(
         tableHeaderRepeat: ctx.config?.tableHeaderRepeat,
         lexical: await ingestLexical(ctx),
         ...(attributeHeader !== undefined ? { attributeHeader } : {}),
+        sectionOutline,
       },
       ctx.work.parseText ?? '',
       profile,

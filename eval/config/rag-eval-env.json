@@ -192,6 +192,7 @@
   "RAG_SCOPE_GATE": "false",
   "RAG_SCOPE_TAGS": "false",
   "RAG_SCOPE_TAG_SUGGEST": "false",
+  "RAG_SECTION_OUTLINES": "",
   "RAG_SECTION_RULES": "off",
   "RAG_SECURITY_EVENTS": "false",
   "RAG_SEMANTIC_CACHE": "off",

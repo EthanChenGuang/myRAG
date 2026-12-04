@@ -5,6 +5,7 @@ import { ATTRIBUTE_HEADER_STAMP_KEY, ATTRIBUTE_HEADER_STAMP_NONE } from './attri
 import { lexicalStampMetadata, type IngestLexical } from './lexical-options';
 import { withEffectiveHeader, type ChunkerConfig } from './chunkers';
 import { chunkParentChild } from './chunkers/parent-child';
+import { sectionOutlineStamp, type SectionOutlineInput, type SectionOutlineReport } from './outline';
 import { contentHash } from './hash';
 import { effectiveTableHeader } from './routing/effective-settings';
 import { buildEmbeddingText, EMBEDDING_TEXT_VERSION } from './text/embedding-text';
@@ -36,6 +37,8 @@ export interface ProfileDocument {
    * and the document has no stamped header (the chunks get the clearing value); absent while it is off (today's output).
    */
   attributeHeader?: { header: string; stamp: string | null } | null;
+  /** RAG_SECTION_OUTLINES: the loaded outlines and the document's tenant key; absent or null is today's cut. */
+  sectionOutline?: SectionOutlineInput | null;
 }
 
 export interface BuiltProfileChunks {
@@ -45,6 +48,8 @@ export interface BuiltProfileChunks {
   children: ProfileChildWrite[];
   embeddingTexts: string[];
   warnings: string[];
+  /** Set only when a section outline cut the Markdown. */
+  sectionOutline?: SectionOutlineReport;
 }
 
 /** The live non-legacy profiles (building, ready or active) grouped by the doc type they belong to. Retired profiles and `legacy` are left out. */
@@ -71,7 +76,9 @@ export function buildProfileChunks(document: ProfileDocument, parseMarkdown: str
     withEffectiveHeader(document.chunker, document.tableHeaderRepeat),
     blockSplitterForIngest(document.languageAwareIngest),
     { carryTableHeader: effectiveTableHeader(document.tableHeaderRepeat, document.chunker).carryTableHeader },
+    document.sectionOutline ?? null,
   );
+  const outlineStamp = cut.sectionOutline ? { section_outline: sectionOutlineStamp(cut.sectionOutline) } : null;
   const parents: ProfileParentWrite[] = cut.parents.map((parent) => ({
     parent_index: parent.parent_index,
     section_path: parent.section_path,
@@ -119,10 +126,13 @@ export function buildProfileChunks(document: ProfileDocument, parseMarkdown: str
         total_chunks: cut.children.length,
         ...stamps,
         ...headerStamp,
+        ...outlineStamp,
       },
     };
   });
-  return { parents, children, embeddingTexts, warnings: cut.warnings };
+  const built: BuiltProfileChunks = { parents, children, embeddingTexts, warnings: cut.warnings };
+  if (cut.sectionOutline) built.sectionOutline = cut.sectionOutline;
+  return built;
 }
 
 /** About 1 MB of JSON per writer call, vectors included, so no single statement runs into the database's statement timeout. */
