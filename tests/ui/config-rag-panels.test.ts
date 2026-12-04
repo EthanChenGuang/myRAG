@@ -20,7 +20,7 @@ interface StubCapture {
 
 function loadRagFetch() {
   return require('../../scripts/config-ui/rag-panels/rag-fetch.js') as {
-    authMessage: (status: number, appUrl?: string) => string;
+    authMessage: (status: number, appUrl?: string, locale?: string) => string;
     buildRagFetchInit: (apiPath: string, init?: RequestInit) => { url: string; init: RequestInit };
     ragFetch: (apiPath: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; message?: string; body: unknown }>;
   };

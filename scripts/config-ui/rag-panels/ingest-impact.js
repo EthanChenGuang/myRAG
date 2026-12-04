@@ -1126,7 +1126,7 @@ class IngestImpactPanel {
       this.renderRebuilds();
       this.announceLoad(source, previous);
     } else {
-      const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('rebuilds.unavailable') });
+      const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('rebuilds.unavailable'), list: true });
       if (mapped.kind === 'signIn') {
         this.view = null;
         this.loadAlert = null;
@@ -1134,7 +1134,7 @@ class IngestImpactPanel {
         ui.ragUiListBusy(this.rebuildsHost, false);
         this.rebuildsHost.replaceChildren(ui.ragUiSignInAlert(this.doc, this.locale, () => this.refresh()));
       } else {
-        this.loadAlert = ui.ragUiUnavailableAlert(this.doc, this.locale, mapped.message, () => this.refresh());
+        this.loadAlert = ui.ragUiLoadAlert(this.doc, this.locale, mapped, () => this.refresh());
         this.renderAlerts();
         if (hadContent) ui.ragUiListBusy(this.rebuildsHost, true, true);
         else this.rebuildsHost.replaceChildren();

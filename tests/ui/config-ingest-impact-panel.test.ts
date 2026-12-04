@@ -843,3 +843,23 @@ describe('UI review 07 H-1: the add-language dialog uses the preview counts', ()
     await expect(promise).resolves.toBe(true);
   });
 });
+
+describe('rebuild list load failures (Config UI MEDIUM review: one error mapping)', () => {
+  it('a 404 shows the neutral not-available sentence, never "changed by someone else"', async () => {
+    const page = loadImpactPage({ replies: { coverage: { status: 404, body: { error: 'Not found' } } } });
+    await mountPanel(page);
+    const text = page.root!.textContent;
+    expect(text).toContain('not available in this deployment');
+    expect(text).not.toContain('changed by someone else');
+    const alert = page.root!.querySelectorAll('.alert').find((a) => a.textContent.includes('not available in this deployment'))!;
+    expect(alert.className).not.toContain('alert-error');
+  });
+
+  it('a 403 that is not "Forbidden" says the account is not an admin, as a warning', async () => {
+    const page = loadImpactPage({ replies: { coverage: { status: 403, body: { error: 'Admin access required' } } } });
+    await mountPanel(page);
+    const alert = page.root!.querySelectorAll('.alert').find((a) => a.textContent.includes('not an admin'))!;
+    expect(alert).toBeDefined();
+    expect(alert.className).toContain('alert-warning');
+  });
+});
