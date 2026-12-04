@@ -44,7 +44,7 @@ from rag_eval.calibrate.refusal import (
     fit_threshold,
 )
 from rag_eval.gate import _report_slices as report_slices
-from rag_eval.gate import evaluate_gate
+from rag_eval.gate import LIVE_QUERY_LLM_REFUSAL, evaluate_gate, is_live_query_llm_report
 from rag_eval.golden_io import load_golden
 from rag_eval.harness_runner import (
     HARNESS_SCRIPT,
@@ -3063,6 +3063,8 @@ def run_arm_comparison(spec: ArmComparisonSpec | Path, runs_manifest: Path, out:
     for name, entry in manifest.items():
         if not isinstance(entry, dict) or not isinstance(entry.get("off"), str) or not isinstance(entry.get("on"), str):
             raise ComparisonError(f"arm runs: {name} needs off and on report paths")
+        if any(is_live_query_llm_report(resolve_cli_path(entry[side])) for side in ("off", "on")):
+            raise ComparisonError(LIVE_QUERY_LLM_REFUSAL)
         try:
             runs[name] = (load_arm_run(resolve_cli_path(entry["off"])), load_arm_run(resolve_cli_path(entry["on"])))
         except (OSError, ValueError, ValidationError) as exc:

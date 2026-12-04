@@ -10,9 +10,11 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const CORPUS_DIR = path.join(REPO_ROOT, 'eval/fixtures/corpus');
 const ROUTE_PATH = '/api/internal/rag/run';
 
-// Synthetic comparison over a fixture document; the scripted decomposer keeps only the first year.
+// Synthetic comparison over a fixture document; the scripted decomposer keeps only the first year. The committed script is a
+// lone rewritten question, which A-13 treats as not compound before the repair runs, so this test scripts two sub-questions.
 const QUESTION = 'How did the launch rules of the Marrowfield Rocketry Club differ between 2025 and 2026?';
 const KEPT = 'What were the launch rules of the Marrowfield Rocketry Club in 2025?';
+const SECOND = 'Who set the launch rules of the Marrowfield Rocketry Club in 2025?';
 const CLONED = 'What were the launch rules of the Marrowfield Rocketry Club in 2026?';
 
 interface TraceBody {
@@ -65,8 +67,15 @@ before(async () => {
   await verifyV2Startup();
 });
 
+function twoPartTable() {
+  const table = fakeModule.loadFakeQueryLlmTable();
+  const key = fakeModule.normalizeFakeQuery(QUESTION);
+  const entries = table.entries.filter((entry) => !(entry.transform === 'decompose' && fakeModule.normalizeFakeQuery(entry.query) === key));
+  return { ...table, entries: [...entries, { transform: 'decompose' as const, query: QUESTION, output: { questions: [KEPT, SECOND] } }] };
+}
+
 beforeEach(() => {
-  fake = fakeModule.createFakeQueryLlm();
+  fake = fakeModule.createFakeQueryLlm({ table: twoPartTable() });
   depsModule.setRagDepsForTests({ queryLlm: () => fake });
 });
 
@@ -86,7 +95,7 @@ describe('Phase 6.2 tracer: decomposition completeness through the eval route', 
     assert.ok(plan.gate.transforms.includes('decompose'));
     assert.ok(fake.calls.some((call) => call.transform === 'decompose'), 'the fake decomposer was called');
 
-    assert.deepEqual(plan.sub_questions, [KEPT, CLONED]);
+    assert.deepEqual(plan.sub_questions, [KEPT, SECOND, CLONED]);
     assert.ok(plan.sub_questions.some((q) => q.includes('2025')));
     assert.ok(plan.sub_questions.some((q) => q.includes('2026')));
 
@@ -102,7 +111,8 @@ describe('Phase 6.2 tracer: decomposition completeness through the eval route', 
       subVariants.map((variant) => [variant.text, variant.sub_question_index]),
       [
         [KEPT, 0],
-        [CLONED, 1],
+        [SECOND, 1],
+        [CLONED, 2],
       ],
     );
     const indexes = subVariants.map((variant) => plan.variants.indexOf(variant));
@@ -113,7 +123,7 @@ describe('Phase 6.2 tracer: decomposition completeness through the eval route', 
     assert.equal(json.stage_status.search, 'ok');
   });
 
-  test('with the completeness switch off the same decomposition keeps the single sub-question and no completeness record', async () => {
+  test('with the completeness switch off the same decomposition keeps its two sub-questions and no completeness record', async () => {
     const previous = process.env.RAG_QUERY_DECOMPOSE_COMPLETENESS;
     process.env.RAG_QUERY_DECOMPOSE_COMPLETENESS = 'false';
     configModule.resetRagConfigForTests();
@@ -122,7 +132,7 @@ describe('Phase 6.2 tracer: decomposition completeness through the eval route', 
       assert.equal(status, 200);
       const plan = json.query_plan;
       assert.ok(plan);
-      assert.deepEqual(plan.sub_questions, [KEPT]);
+      assert.deepEqual(plan.sub_questions, [KEPT, SECOND]);
       assert.equal(plan.completeness, undefined);
     } finally {
       process.env.RAG_QUERY_DECOMPOSE_COMPLETENESS = previous;

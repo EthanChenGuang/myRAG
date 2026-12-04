@@ -7,7 +7,7 @@ import { QUERY_TRANSFORM_FINISHERS, getQueryTransformer, type QueryTransformer }
 import { collectRequiredTerms, type RequiredTermSources } from '@/lib/rag/query/completeness';
 import { needsRewrite, type Lang } from '@/lib/rag/query/rewrite-gate';
 import { resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
-import { createFakeQueryLlm, type FakeQueryLlmTable } from '../../../eval/harness/fake-query-llm.mts';
+import { createFakeQueryLlm, normalizeFakeQuery, type FakeQueryLlmTable } from '../../../eval/harness/fake-query-llm.mts';
 
 const NOW = new Date('2026-06-15T12:00:00Z');
 const signal = () => new AbortController().signal;
@@ -15,15 +15,30 @@ const signal = () => new AbortController().signal;
 const PROTECTED_DROP = '比较 QX-210 和 QX-220 的状态码含义有什么区别？';
 
 /**
- * The committed table plus the protected-token drop: the committed table keeps every protected code by rule
- * (fake-query-llm.test.ts), so the one script that drops a code lives here.
+ * Two-element decompositions that each drop one required term. The committed table keeps every protected code by rule
+ * (fake-query-llm.test.ts), so the script that drops a code lives here; the committed one-element scripts of the other
+ * cases are replaced here, because a lone rewritten question is "not compound" (A-13) and never reaches the repair.
  */
+const LOCAL_DECOMPOSITIONS: Record<string, string[]> = {
+  'Compare the sample index last year and this year.': ['What was the sample index last year?', 'How was the sample index computed last year?'],
+  'Quali sono le regole del modulo campione per la zona alfa e per la zona beta?': [
+    'Quali sono le regole del modulo campione per la zona alfa?',
+    'Chi approva le regole del modulo campione per la zona alfa?',
+  ],
+  [PROTECTED_DROP]: ['QX-210 的状态码含义是什么？', 'QX-210 的状态码在哪里查看？'],
+  'How do the Alder Module and the Birch Module differ in setup?': ['How is the Alder Module set up?', 'What does the Alder Module need before setup?'],
+  'What does the sample guide say about 2024 and the Alder Module?': [
+    'What does the sample guide say about 2024?',
+    'Where does the sample guide mention 2024?',
+  ],
+};
+
 function buildTable(): FakeLangChainTable {
   const committed = JSON.parse(readFileSync(join(process.cwd(), 'eval/fixtures/query-llm/transforms.json'), 'utf8')) as FakeLangChainTable;
-  return {
-    ...committed,
-    entries: [...committed.entries, { transform: 'decompose', query: PROTECTED_DROP, output: { questions: ['QX-210 的状态码含义是什么？'] } }],
-  };
+  const local = new Set(Object.keys(LOCAL_DECOMPOSITIONS).map((query) => normalizeFakeQuery(query)));
+  const kept = committed.entries.filter((entry) => !(entry.transform === 'decompose' && local.has(normalizeFakeQuery(entry.query))));
+  const added = Object.entries(LOCAL_DECOMPOSITIONS).map(([query, questions]) => ({ transform: 'decompose' as const, query, output: { questions } }));
+  return { ...committed, entries: [...kept, ...added] };
 }
 
 function frameworks(): { native: QueryTransformer; langchain: QueryTransformer } {
@@ -51,7 +66,7 @@ const CASES: DropCase[] = [
     name: 'en period (R2 span)',
     query: 'Compare the sample index last year and this year.',
     language: 'en',
-    expected: ['What was the sample index last year?', 'What was the sample index this year?'],
+    expected: ['What was the sample index last year?', 'How was the sample index computed last year?', 'What was the sample index this year?'],
     action: 'added',
   },
   {
@@ -61,6 +76,7 @@ const CASES: DropCase[] = [
     sources: { vocabulary: [{ label: 'Zona Alfa', aliases: [] }, { label: 'Zona Beta', aliases: [] }] },
     expected: [
       'Quali sono le regole del modulo campione per la zona alfa?',
+      'Chi approva le regole del modulo campione per la zona alfa?',
       'Quali sono le regole del modulo campione per la zona beta?',
     ],
     action: 'added',
@@ -69,21 +85,25 @@ const CASES: DropCase[] = [
     name: 'zh protected token',
     query: PROTECTED_DROP,
     language: 'zh',
-    expected: ['QX-210 的状态码含义是什么？', 'QX-220 的状态码含义是什么？'],
+    expected: ['QX-210 的状态码含义是什么？', 'QX-210 的状态码在哪里查看？', 'QX-220 的状态码含义是什么？'],
     action: 'added',
   },
   {
     name: 'en entity',
     query: 'How do the Alder Module and the Birch Module differ in setup?',
     language: 'en',
-    expected: ['How is the Alder Module set up?', 'How is the Birch Module set up?'],
+    expected: ['How is the Alder Module set up?', 'What does the Alder Module need before setup?', 'How is the Birch Module set up?'],
     action: 'added',
   },
   {
     name: 'en no sibling: the original is added',
     query: 'What does the sample guide say about 2024 and the Alder Module?',
     language: 'en',
-    expected: ['What does the sample guide say about 2024?', 'What does the sample guide say about 2024 and the Alder Module?'],
+    expected: [
+      'What does the sample guide say about 2024?',
+      'Where does the sample guide mention 2024?',
+      'What does the sample guide say about 2024 and the Alder Module?',
+    ],
     action: 'added',
   },
   {

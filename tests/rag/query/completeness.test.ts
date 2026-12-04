@@ -191,7 +191,7 @@ describe('switch off: the D-15 checks unchanged', () => {
   it('finishDecompose without required terms equals checkSubQuestions for every post-checks case', () => {
     for (const questions of cases) {
       const protectedTokens = questions.length === 1 ? [] : tokens;
-      const expected = checkSubQuestions({ questions, input, protectedTokens }, LIMITS);
+      const expected = checkSubQuestions({ questions, input, protectedTokens, language: 'en' }, LIMITS);
       const result = finishDecompose({ query: input, language: 'en', protectedTokens }, { questions });
       expect(result.variants.map((v) => v.text)).toEqual(expected.subQuestions.map((q) => q.trim()));
       expect(result.skipped).toEqual(expected.skipped);

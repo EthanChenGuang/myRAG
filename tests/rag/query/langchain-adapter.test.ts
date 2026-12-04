@@ -14,7 +14,7 @@ import { QUERY_TRANSFORM_FINISHERS, type QueryTransformer } from '@/lib/rag/quer
 import { llamaindexCondense } from '@/lib/rag/query/llamaindex/condense';
 import { nativeExpand } from '@/lib/rag/query/llamaindex/expand';
 import { nativeHyde } from '@/lib/rag/query/llamaindex/hyde';
-import { renderPrompt } from '@/lib/rag/query/prompts/render';
+import { renderDecomposeRules, renderPrompt } from '@/lib/rag/query/prompts/render';
 import type { Lang } from '@/lib/rag/query/rewrite-gate';
 import { resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
 import { CondensedQuerySchema, HypotheticalDocumentSchema, QueryVariantsSchema } from '@/lib/rag-eval/contracts.generated';
@@ -375,5 +375,18 @@ describe('hyde', () => {
       expect(source).not.toMatch(/import\(\s*['"][^'"]*(?:hyde|vectorstores)/u);
     }
     expect(total).toBeGreaterThan(10);
+  });
+});
+
+describe('decompose prompt (A-13)', () => {
+  const QUESTION = 'compare the inputs and the outputs of gadget QX-310 and gadget QX-320';
+
+  test('the system message is the vendored decomposition text, the shared suffix and the shared rule block; the question is the human message', async () => {
+    const { transformer, fake } = langchain([{ transform: 'decompose', query: QUESTION, output: { questions: ['what are the inputs and outputs of gadget QX-310', 'what are the inputs and outputs of gadget QX-320'] } }]);
+    await transformer.decompose({ query: QUESTION, language: 'it', protectedTokens: ['QX-310'], signal: signal() });
+    const prompt = fake.calls[0].prompt;
+    expect(prompt.startsWith('Perform query decomposition.')).toBe(true);
+    expect(renderDecomposeRules).toBeTypeOf('function');
+    expect(prompt.endsWith(`${suffixFor('it', 4, ['QX-310'])}\n\n${renderDecomposeRules({ language: 'it', maxItems: 4 })}\n${QUESTION}`)).toBe(true);
   });
 });

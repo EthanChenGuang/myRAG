@@ -1393,6 +1393,15 @@ def test_a_schema3_spec_needs_the_runs_manifest(tmp_path: Path):
     assert main(["--spec", str(PHASE32_SPEC), "--out", str(tmp_path / "out")]) == 2
 
 
+def test_a_live_query_llm_arm_report_is_never_a_gate_input(tmp_path: Path, capsys):
+    spec, runs_path = _arm_world(tmp_path, _all_arms())
+    (tmp_path / "table_header_repeat" / "query-llm-usage.json").write_text("{}", encoding="utf-8")
+    out = tmp_path / "out"
+    assert main(["--spec", str(spec), "--runs", str(runs_path), "--out", str(out)]) == 2
+    assert "a live query-LLM run is never a gate input" in capsys.readouterr().err
+    assert not (out / "comparison.json").exists()
+
+
 def test_an_arm_records_its_run_ids_and_the_counting_rows_of_every_gated_slice(tmp_path: Path):
     off = _arm_items() + [_arm_item("it-drafted-001", "it", "table_split", report_only_reason="native_review_pending")]
     on = _arm_items() + [_arm_item("it-drafted-001", "it", "table_split", hit=False, report_only_reason="native_review_pending")]

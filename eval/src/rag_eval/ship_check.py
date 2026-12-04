@@ -30,6 +30,7 @@ from rag_eval.config_files import load_gate_population
 from rag_eval.draft import writer
 from rag_eval.draft.writer import PrivatePathError, assert_private_path
 from rag_eval.failure_report import file_stamp, write_text
+from rag_eval.gate import LIVE_QUERY_LLM_REFUSAL, is_live_query_llm_report
 from rag_eval.metrics import report_gate_items
 from rag_eval.paired import _bootstrap_interval, _slice_members, item_metrics
 from rag_eval.paths import REPO_ROOT, resolve_cli_path
@@ -186,6 +187,10 @@ def main(argv: list[str] | None = None) -> int:
     except PrivatePathError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_PRIVATE
+
+    if any(is_live_query_llm_report(resolve_cli_path(path)) for path in (args.baseline, args.candidate)):
+        print(f"error: {LIVE_QUERY_LLM_REFUSAL}", file=sys.stderr)
+        return EXIT_INPUT
 
     try:
         if args.resamples < 1:
