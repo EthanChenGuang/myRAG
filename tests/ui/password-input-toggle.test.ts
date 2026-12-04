@@ -55,7 +55,7 @@ describe('PasswordInputView', () => {
     expect(input.props.name).toBe('password');
     expect(input.props.id).toBe('pw');
     expect(input.props.autoComplete).toBe('current-password');
-    expect(String(input.props.className)).toMatch(/\bpr-12\b/);
+    expect(String(input.props.className)).toMatch(/(^|\s)!pr-12(\s|$)/);
     expect(button.props['aria-controls']).toBe('pw');
     expect(String(button.props.className)).toMatch(/\bw-11\b/);
     expect(String(button.props.className)).toMatch(/focus-visible:ring-2/);
