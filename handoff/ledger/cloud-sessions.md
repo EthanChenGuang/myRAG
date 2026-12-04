@@ -1465,3 +1465,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 00:34Z MERGED PR #181 (review-export marker) -> main 035d893d. Told glue session 3dKbm to merge main into fix/ios-send-button (#179) to clear the red shard.
 - 00:35Z Archived 2K7CG (team-workspace, PR #184) and 3roi5 (debug medical re-import, PR #186); unpushed_work false, CI running.
 - 00:33Z SPAWN 10-04 tasks 1-2 (legal DB schema via Mgmt API, qxtrsysycjypvnamozzt only) session_01Jf64a3Dj1yLnDqZjXbTZWn exec/10-04 from exec/10-01; stops at task-3 CHECKPOINT (owner OS-04-1/2, build rule restore).
+- 00:34Z TRAIN 59 (3ABCv) building as ci/merge-train-59c edd9ce8e on train-58: golden-cross-review, 06-46, 06-gap-46, medical-golden-review (review 0C/0H/4M/9L). SKIPPED feat/section-outlines (1293 behind, changes default chunking without switch) -> needs rebase + switch later (quick). Waits for #183, then opens PR.
