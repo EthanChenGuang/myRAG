@@ -1,4 +1,6 @@
 import { previousTurnLanguage, resolveAnswerLanguage, type TurnMessage } from '../lang/answer-language';
+import { detectLanguageWithConfidence } from '../lang/detect';
+import { getLanguagePack } from '../lang/registry';
 import { getLanguageSettings, languageVariablesUnset } from '../lang/settings';
 import { fixedText } from '../lang/texts';
 import type { TextsSource } from './answer-turn';
@@ -19,9 +21,49 @@ export function knowledgeBaseUnavailableMessage(language: string): string {
   return UNAVAILABLE_MESSAGES[knowledgeBaseUnavailableLanguage(language)];
 }
 
+const LEGACY_BASE_LANGUAGE = 'en';
+const SPANISH = 'es';
+const SPANISH_MARKS = /[¿¡]/;
+const SPANISH_WORDS = /\b(qué|como|cómo|cuándo|dónde|por qué|porque|quién|cuál|cuánto|para qué|el|la|los|las|un|una|es|son|está|están|puede|puedo|hacer|tiene|tengo|hay|sobre|con|sin|desde|hasta|después|antes|mientras|aunque|entonces|también|además|ahora|hoy|ayer|mañana|aquí|allí|muy|más|menos|todo|nada|algo|alguien|nadie)\b/g;
+
+/** A registry language detected by its stopwords (Latin-script packs), other than the legacy base language. */
+function stopwordRegistryLanguage(code: string | null): code is string {
+  if (!code || code === LEGACY_BASE_LANGUAGE) return false;
+  return (getLanguagePack(code)?.stopwords.detection.length ?? 0) > 0;
+}
+
+/** Detection-stopword hits of one registry language in a text (the words detect.ts counts). */
+function stopwordHits(text: string, code: string): number {
+  const stopwords = new Set(getLanguagePack(code)?.stopwords.detection ?? []);
+  if (stopwords.size === 0) return 0;
+  let hits = 0;
+  for (const match of text.toLowerCase().matchAll(/\p{L}+/gu)) {
+    if (stopwords.has(match[0])) hits += 1;
+  }
+  return hits;
+}
+
+/**
+ * The legacy text-source language of a strict refusal and the unavailable message (languages unset or RAG_REGISTRY_TEXTS off).
+ * A non-English UI language is kept. On an English UI a question whose registry detection-stopword language (other than English)
+ * has more hits than the Spanish word list answers in that language; otherwise today's Spanish heuristic decides.
+ */
+export function legacyRefusalLanguage(question: string, uiLanguage: string): string {
+  if (uiLanguage !== LEGACY_BASE_LANGUAGE) return uiLanguage;
+  if (!question) return LEGACY_BASE_LANGUAGE;
+  if (SPANISH_MARKS.test(question)) return SPANISH;
+  const spanishHits = question.toLowerCase().match(SPANISH_WORDS)?.length ?? 0;
+  const detected = detectLanguageWithConfidence(question);
+  if (detected.confident && stopwordRegistryLanguage(detected.language) && stopwordHits(question, detected.language) > spanishHits) {
+    return detected.language;
+  }
+  return spanishHits > 0 ? SPANISH : LEGACY_BASE_LANGUAGE;
+}
+
 /** The language code noKnowledgeBaseResponse renders for a requested language; never the requested string itself. */
 export function noKnowledgeBaseResponseLanguage(language: string): string {
-  return language === 'es' ? 'es' : 'en';
+  if (language === SPANISH) return SPANISH;
+  return stopwordRegistryLanguage(language) ? language : LEGACY_BASE_LANGUAGE;
 }
 
 /** Today's English strict refusal (moved verbatim from the chat route); registry `notices.no_information` (en) equals it (D-10). */
@@ -44,7 +86,10 @@ export const LEGACY_NO_INFORMATION_ES = `# Información no disponible
 
 /** The strict-mode "information not available" answer (knowledge base empty for the query, web search off). */
 export function noKnowledgeBaseResponse(language: string): string {
-  return noKnowledgeBaseResponseLanguage(language) === 'es' ? LEGACY_NO_INFORMATION_ES : LEGACY_NO_INFORMATION_EN;
+  const rendered = noKnowledgeBaseResponseLanguage(language);
+  if (rendered === SPANISH) return LEGACY_NO_INFORMATION_ES;
+  // A Latin-script registry language other than English reads its registry text (the legacy tables have none)
+  return rendered === LEGACY_BASE_LANGUAGE ? LEGACY_NO_INFORMATION_EN : fixedText('notices.no_information', rendered);
 }
 
 /** The part of an AnswerTurn the fixed texts read; `answerLanguage` is set whenever `textsSource` is `registry`. */
