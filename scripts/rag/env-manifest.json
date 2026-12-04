@@ -3530,6 +3530,33 @@
       "provider": "webhook"
     },
     {
+      "name": "RAG_KEEP_WARM",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "observability",
+      "label": "Keep chat function warm",
+      "type": "bool",
+      "requires": [],
+      "default": "false",
+      "help": "true lets a scheduled GET or HEAD on /api/chat with the keep-warm secret answer 204 after loading the chat modules and opening a connection to Supabase; it reads no row and runs no retrieval or model. false answers 405 as before."
+    },
+    {
+      "name": "RAG_KEEP_WARM_SECRET",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "observability",
+      "label": "Keep-warm secret",
+      "type": "secret",
+      "requires": [
+        "RAG_KEEP_WARM=true"
+      ],
+      "default": "",
+      "provider": "app",
+      "help": "At least 32 characters; with a shorter value every ping answers 405. Sent as x-keep-warm-secret or Authorization: Bearer (set CRON_SECRET to the same value for Vercel Cron). Generate one with openssl rand -hex 32."
+    },
+    {
       "name": "RAG_MONITOR_WEBHOOK_URL",
       "status": "managed",
       "knownGaps": [],

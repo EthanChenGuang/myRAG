@@ -991,6 +991,12 @@ RAG_MONITOR_WEBHOOK_URL=
 # Optional HMAC-SHA256 signing secret for webhook deliveries, at least 32 characters (never logged)
 # Monitor webhook signing secret
 RAG_MONITOR_WEBHOOK_SECRET=
+# Keep the chat function warm: a scheduled GET /api/chat with the secret below answers 204 (false: GET answers 405 as before)
+# Keep chat function warm
+RAG_KEEP_WARM=false
+# Secret the keep-warm scheduler sends (x-keep-warm-secret or Authorization: Bearer), at least 32 characters (never logged)
+# Keep-warm secret
+RAG_KEEP_WARM_SECRET=
 
 # -----------------------------
 # RAG: Sidecar

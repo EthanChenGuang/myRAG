@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { env } from '@/lib/env';
+import { PasswordInput } from '@/components/ui/password-input';
 
 export default function SignUp() {
   const [email, setEmail] = useState('');
@@ -121,7 +122,10 @@ export default function SignUp() {
             </label>
             <input
               id="email"
+              name="email"
               type="email"
+              autoComplete="email"
+              spellCheck={false}
               placeholder="you@example.com"
               value={email}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
@@ -133,13 +137,15 @@ export default function SignUp() {
             <label htmlFor="password" className={`block text-sm font-medium ${labelColor}`}>
               Password
             </label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
+              name="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
               required
-              className={`w-full px-3 py-2 border ${inputBorderColor} rounded-md focus:outline-none focus:ring-2 ${ringColor} ${inputBgColor} ${inputTextColor}`}
+              toggleClassName={`rounded-r-md ${subTextColor}`}
+              className={`h-11 w-full px-3 py-2 border ${inputBorderColor} rounded-md focus:outline-none focus:ring-2 ${ringColor} ${inputBgColor} ${inputTextColor}`}
             />
           </div>
           {error && (
@@ -152,7 +158,7 @@ export default function SignUp() {
             disabled={loading}
             className={`w-full ${buttonBgColor} text-white py-2 px-4 rounded-md focus:outline-none focus:ring-2 ${ringColor} focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed`}
           >
-            {loading ? 'Creating account...' : 'Create account'}
+            {loading ? 'Creating account…' : 'Create account'}
           </button>
         </form>
       </div>
