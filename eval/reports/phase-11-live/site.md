@@ -352,3 +352,17 @@ earlier attempt (2026-12-04T20:57): smoke answer (out of domain): information no
 
 The orchestrator then committed the registered form of the revision as Amendment 1 of `11-GATES.md` on `plan/phase-11-finance` (1425ba3b: gate amendment, check helper, plan verify), and named it as the one allowed merge; merged into this branch (2774488d), the three conflicting files taken from the plan branch, so this session's interim revision a9a2f13f is superseded. The 20:57 lines above stand as an earlier attempt; preflight and smoke are run again under the merged helper.
 
+Preflight OS-04-2 (after Amendment 1) at head 30543ab8, 2026-12-04T21:00Z, saved to `preflight/preflight-OS-04-2.txt` (earlier ones kept as `.earlier.txt`, `.earlier2.txt`); last line `ok preflight`.
+
+Smoke after Amendment 1 (21:00Z). Who sent each request: this session (executor of plan 11-04), signed in as the operator account, at the owner's request ("你来帮我做冒烟测试", "你来帮我做这件事儿"); the owner sent none. Each question a full sentence in a fresh ghost chat (a new chat id per question, no history), `POST https://rag-fin.laoxiang.app/api/chat`, organisation L, web search off; the out-of-domain question in English. Log `smoke.jsonl` (question text not kept; earlier logs `smoke.earlier*.jsonl`).
+- Admin: `POST /api/admin/login` 200; `GET /api/admin/check` 200 `isAdmin: true`; `GET /api/admin/status` 200 `isAdmin: true`; `GET /api/organizations` 200: Eval reference, Finance index, Isolation check.
+
+owner confirmed admin pages [owner 2026-12-04T20:39Z and 20:5xZ, words "你来帮我做冒烟测试" / "你来帮我做这件事儿": delegated to the session; confirmed by the session with the operator account through the routes the admin tab and the workspace switcher call, 21:00Z]
+
+smoke answer (zh): information not available (strict refusal in the question language) ["暂无相关信息 … 我在知识库中没有找到这项信息。网络搜索已关闭 …"; sent by the session as the operator account, 21:00Z]
+smoke answer (en): information not available (shipped English text) ["Information Not Available … I couldn't find this information in your knowledge base …"; sent by the session as the operator account, 21:00Z]
+smoke answer (it): information not available (strict refusal in the question language) ["Informazione non disponibile … Non ho trovato questa informazione nella base di conoscenza …"; sent by the session as the operator account, 21:00Z]
+smoke answer (out of domain): information not available (shipped English text) ["Information Not Available …"; sent by the session as the operator account, 21:00Z]
+
+waiting for the owner: OS-04-2 (the smoke)
+
