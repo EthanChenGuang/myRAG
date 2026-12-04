@@ -309,7 +309,7 @@ app.post('/api/config', async (req, res) => {
       return res.status(400).json({ success: false, error: 'hidden_text_needs_sidecar' });
     }
 
-    for (const name of ['RAG_EVAL_SECRET', 'RAG_SIDECAR_SECRET', 'RAG_VOICE_TOKEN_SECRET', 'VOYAGE_API_KEY', 'DEEPINFRA_API_KEY', 'COHERE_API_KEY', 'LAKERA_GUARD_API_KEY', 'RAG_EMBED_FEEDBACK_SECRET', 'RAG_VECTOR_SYNC_SECRET', 'RAG_MONITOR_WEBHOOK_SECRET']) {
+    for (const name of ['RAG_EVAL_SECRET', 'RAG_SIDECAR_SECRET', 'RAG_VOICE_TOKEN_SECRET', 'VOYAGE_API_KEY', 'DEEPINFRA_API_KEY', 'COHERE_API_KEY', 'LAKERA_GUARD_API_KEY', 'RAG_EMBED_FEEDBACK_SECRET', 'RAG_VECTOR_SYNC_SECRET', 'RAG_MONITOR_WEBHOOK_SECRET', 'RAG_KEEP_WARM_SECRET']) {
       const value = fullValues[name];
       if (typeof value === 'string' && value.length > 0 && value.length < 32) {
         console.warn(`[Config] ${name} is ${value.length} characters; at least 32 are required or the endpoint answers 503`);
@@ -745,6 +745,8 @@ ${fullValues.RAG_CONFIG_GATE_LIVE !== undefined ? `RAG_CONFIG_GATE_LIVE=${fullVa
 ${fullValues.RAG_MONITOR !== undefined ? `RAG_MONITOR=${fullValues.RAG_MONITOR}` : 'RAG_MONITOR=false'}
 ${fullValues.RAG_MONITOR_WEBHOOK_URL !== undefined ? `RAG_MONITOR_WEBHOOK_URL=${fullValues.RAG_MONITOR_WEBHOOK_URL}` : 'RAG_MONITOR_WEBHOOK_URL='}
 ${fullValues.RAG_MONITOR_WEBHOOK_SECRET !== undefined ? `RAG_MONITOR_WEBHOOK_SECRET=${fullValues.RAG_MONITOR_WEBHOOK_SECRET}` : 'RAG_MONITOR_WEBHOOK_SECRET='}
+${fullValues.RAG_KEEP_WARM !== undefined ? `RAG_KEEP_WARM=${fullValues.RAG_KEEP_WARM}` : 'RAG_KEEP_WARM=false'}
+${fullValues.RAG_KEEP_WARM_SECRET !== undefined ? `RAG_KEEP_WARM_SECRET=${fullValues.RAG_KEEP_WARM_SECRET}` : 'RAG_KEEP_WARM_SECRET='}
 ${fullValues.RAG_REPRESENTATIVE_SAMPLE !== undefined ? `RAG_REPRESENTATIVE_SAMPLE=${fullValues.RAG_REPRESENTATIVE_SAMPLE}` : 'RAG_REPRESENTATIVE_SAMPLE=false'}
 ${fullValues.RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK !== undefined ? `RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK=${fullValues.RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK}` : 'RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK=false'}
 
@@ -1822,6 +1824,8 @@ RAG_CONFIG_GATE_LIVE=${getEnvValue('RAG_CONFIG_GATE_LIVE') || 'false'}
 RAG_MONITOR=${getEnvValue('RAG_MONITOR') || 'false'}
 RAG_MONITOR_WEBHOOK_URL=${getEnvValue('RAG_MONITOR_WEBHOOK_URL') || ''}
 RAG_MONITOR_WEBHOOK_SECRET=${getEnvValue('RAG_MONITOR_WEBHOOK_SECRET') || ''}
+RAG_KEEP_WARM=${getEnvValue('RAG_KEEP_WARM') || 'false'}
+RAG_KEEP_WARM_SECRET=${getEnvValue('RAG_KEEP_WARM_SECRET') || ''}
 RAG_REPRESENTATIVE_SAMPLE=${getEnvValue('RAG_REPRESENTATIVE_SAMPLE') || 'false'}
 RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK=${getEnvValue('RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK') || 'false'}
 
@@ -2390,6 +2394,8 @@ RAG_CONFIG_GATE_LIVE=${getEnvValue('RAG_CONFIG_GATE_LIVE') || 'false'}
 RAG_MONITOR=${getEnvValue('RAG_MONITOR') || 'false'}
 RAG_MONITOR_WEBHOOK_URL=${getEnvValue('RAG_MONITOR_WEBHOOK_URL') || ''}
 RAG_MONITOR_WEBHOOK_SECRET=${getEnvValue('RAG_MONITOR_WEBHOOK_SECRET') || ''}
+RAG_KEEP_WARM=${getEnvValue('RAG_KEEP_WARM') || 'false'}
+RAG_KEEP_WARM_SECRET=${getEnvValue('RAG_KEEP_WARM_SECRET') || ''}
 RAG_REPRESENTATIVE_SAMPLE=${getEnvValue('RAG_REPRESENTATIVE_SAMPLE') || 'false'}
 RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK=${getEnvValue('RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK') || 'false'}
 

@@ -167,9 +167,19 @@ import { writeCustomChunk, buildDocumentSources } from '@/lib/ui-stream-chunks';
 import { usedDocumentIdsMetadata } from '@/lib/chat-share-access';
 import { chatTextDebugEnabled } from '@/lib/chat/debug-log';
 import { withFirstTokenTiming } from '@/lib/chat/first-token-timer';
+import { handleKeepWarm, postOnlyOptions } from '@/lib/chat/keep-warm';
 
 // Use Node.js runtime instead of Edge
 export const runtime = 'nodejs';
+
+// RAG_KEEP_WARM: a scheduled GET (or HEAD) with the secret keeps this function warm; otherwise it answers 405 as before
+export async function GET(req: Request) {
+  return handleKeepWarm(req);
+}
+
+export function OPTIONS() {
+  return postOnlyOptions();
+}
 
 interface StepToolCall {
   toolCallId: string;
@@ -1461,6 +1471,21 @@ export async function POST(req: Request) {
     return { ragTraceId: ragTrace.collector.traceId, refusal: true };
   };
 
+  // The tenant scope comes from the session and a membership check, never from the body alone
+  let sessionUserPromise: Promise<{ id: string } | null> | null = null;
+  const getSessionUser = () => {
+    sessionUserPromise ??= (async () => {
+      const { createClient: createSSRClient } = await import('@/lib/supabase/server');
+      const sbSSR = await createSSRClient();
+      const { data: userRes } = await sbSSR.auth.getUser();
+      return userRes?.user?.id ? { id: userRes.user.id } : null;
+    })();
+    return sessionUserPromise;
+  };
+  // Multi-tenant scope resolution always reads the session user; start that lookup while the body arrives. Only the timing moves:
+  // the repair, membership and access checks still run in their order, on this same memoized result.
+  if (isMultiTenant()) getSessionUser().catch(() => undefined);
+
   try {
     const requestBody = await req.json();
     // D-06: groups never come from the body; a claim is ignored and logged once per request
@@ -1524,18 +1549,6 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
-
-    // The tenant scope comes from the session and a membership check, never from the body alone
-    let sessionUserPromise: Promise<{ id: string } | null> | null = null;
-    const getSessionUser = () => {
-      sessionUserPromise ??= (async () => {
-        const { createClient: createSSRClient } = await import('@/lib/supabase/server');
-        const sbSSR = await createSSRClient();
-        const { data: userRes } = await sbSSR.auth.getUser();
-        return userRes?.user?.id ? { id: userRes.user.id } : null;
-      })();
-      return sessionUserPromise;
-    };
 
     const resolveToolOwnerId = async (): Promise<string | null> => {
       try {
