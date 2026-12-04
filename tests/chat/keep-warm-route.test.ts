@@ -48,7 +48,9 @@ describe('GET /api/chat (keep-warm ping)', () => {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-placeholder';
     h.capture.reset();
     h.retrieval.mockReset();
-    h.supabase.reset();
+    h.supabase.store.reset();
+    h.supabase.client.from.mockClear();
+    h.supabase.client.rpc.mockClear();
     h.ssr.auth.getUser.mockClear();
     fetchSpy = vi.fn(async () => new Response(null, { status: 200 }));
     vi.stubGlobal('fetch', fetchSpy);
@@ -69,8 +71,9 @@ describe('GET /api/chat (keep-warm ping)', () => {
   function expectNothingTouched() {
     expect(h.retrieval).not.toHaveBeenCalled();
     expect(h.capture.streamText).not.toHaveBeenCalled();
-    expect(h.supabase.calls).toEqual([]);
-    expect(h.supabase.rpcCalls).toEqual([]);
+    expect(h.supabase.store.calls).toEqual([]);
+    expect(h.supabase.client.from).not.toHaveBeenCalled();
+    expect(h.supabase.client.rpc).not.toHaveBeenCalled();
     expect(h.ssr.auth.getUser).not.toHaveBeenCalled();
   }
 
