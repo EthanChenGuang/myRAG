@@ -1552,3 +1552,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 09:24Z debug ios-composer-keyboard-gap RESOLVED fix/ios-composer-keyboard-gap 37119cf5 -> train 66. Edge clearance 40px (was 88), Firefox 64, Safari 0; re-measure after focus. Simulated only; owner device check needed. Archived.
 - 09:35Z OWNER opening a NEW owner-desk session (current account) for train60-1204-live.sql then train61-live.sql; old desk session_01X342smENMnyrGEa4FK53eB not found. Prompt given in orchestrator chat; desk reports back here.
 - 09:44Z debug chat-scroll-while-thinking RESOLVED fix/chat-scroll-while-thinking 376f8e0a -> train 66. Root cause: 400ms smooth scrollTo interval during loading pulled every touch drag back; touch/keys now stop follow. Chromium touch emulation only; owner device check. Archived.
+- 09:47Z OWNER confirmed prod project = ppvywaxrycaxrtrrditl (owner, in this session); new desk running read-only prechecks for train60-1204/train61 live SQL.
