@@ -39,3 +39,25 @@ Dropped by the D-30 rule (Irish region not confirmed on the vendor page, or not 
 ## Notes for 08-18
 - The probe (`scripts/rag/latency-probe-server.mjs`) needs an always-on or warm process. On Vercel and Lambda the first request can include warm-up time, so record it separately.
 - Cheapest Irish always-on options on the vendor pages: Azure Container Apps with 1 minimum replica (≈ $4–6/mo, inside the free grant for a short probe), Lambda with provisioned concurrency (≈ $5–6/mo), Fargate (≈ $11–13/mo). A probe lasting a few hours on any of them costs well under $1, but every option needs an account; Azure and Heroku need a card on file.
+
+## Second pass: cheaper options (owner request, 2026-12-04)
+
+Read on the vendors' own pages and price APIs on 2026-12-04 by a research sub-agent. Monthly figures assume 730 h; anything not on a vendor page is unconfirmed.
+
+| Option | Region | Smallest 512 MB option, monthly | Always on? | Unit | Ops burden | Sources |
+|---|---|---|---|---|---|---|
+| AWS Lambda on demand + Function URL, pinged every 5 min | eu-west-1 | ≈ $0 inside the free tier (1M requests, 400k GB-s); free-tier terms for new credit-based accounts unconfirmed | No (scale to zero; concurrent requests still cold-start; SnapStart for Python 3.12+ costs extra) | zip or container | none; HTTPS URL | https://aws.amazon.com/lambda/pricing/ ; https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html ; https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html |
+| AWS Lightsail instance, IPv6-only | eu-west-1 | $3.50 (512 MB, 2 vCPU, 20 GB) | Yes | VM | OS patching, TLS; IPv6 reachability from Vercel and to Supabase unconfirmed | https://aws.amazon.com/lightsail/pricing/ ; https://docs.aws.amazon.com/lightsail/latest/userguide/understanding-regions-and-availability-zones-in-amazon-lightsail.html |
+| AWS EC2 t4g.nano, IPv6-only | eu-west-1 | $3.36 + EBS (unconfirmed) | Yes | VM | as above + VPC IPv6 setup | AWS EC2 price feed, EU (Ireland) |
+| AWS Lightsail instance, public IPv4 | eu-west-1 | $5.00 | Yes | VM | OS patching, TLS | https://aws.amazon.com/lightsail/pricing/ |
+| Azure Functions Flex, 1 always-ready instance | northeurope | ≈ $5.26 baseline + usage | Warm | code package (containers in preview) | rewrite into the Functions model | https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan ; https://prices.azure.com/api/retail/prices |
+| AWS EC2 t4g.nano, public IPv4 | eu-west-1 | $7.01 + EBS | Yes | VM | OS patching, TLS | https://aws.amazon.com/vpc/pricing/ |
+| **AWS Lightsail container service, Nano** | eu-west-1 | **$7.00** (512 MB, 0.25 vCPU) | **Yes** | **container image** | **none**: managed HTTPS, env vars | https://aws.amazon.com/lightsail/pricing/ ; https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-container-services-deployments.html |
+| Azure VM B1ls + IPv4 | northeurope | $7.81 + disk | Yes | VM | OS patching, TLS | Azure retail price API |
+| Azure App Service B1 Linux | northeurope | $13.14 | Yes | container | none | Azure retail price API |
+
+Ruled out: Azure App Service F1 (no Always On, 60 CPU minutes per day); Cloudflare Workers Python (no Irish region, placement only near eu-west-1; Pyodide runtime, httpx/Pydantic support unconfirmed).
+
+Rejected, no Irish region on the vendor's page: Google Cloud (London, Belgium), Oracle OCI, Hetzner, DigitalOcean, Akamai/Linode, Vultr, Scaleway, Render, Northflank. OVHcloud has a Dublin marketing page, but no Dublin region in its Public Cloud list, so unconfirmed. Contabo, UpCloud and Clever Cloud could not be checked (pages blocked). Small Irish VPS hosts appear only in third-party listings.
+
+Note: only AWS eu-west-1 is the same provider and region as Vercel dub1 and both Supabase projects. Azure North Europe is in Ireland but crosses providers, so the probe decides whether that matters.
