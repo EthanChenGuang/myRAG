@@ -309,4 +309,8 @@ operator account: created (role only)
 
 Preflight OS-04-2 at head 59b9e1eb, 2026-12-04T18:45Z, saved to `preflight/preflight-OS-04-2.txt`; last line `ok preflight`. Said `ready for the smoke` (18:46Z).
 
+earlier attempt (2026-12-04T18:47): owner started OS-04-2: 2026-12-04T18:47
+Owner's words (2026-12-04T18:47Z, typed in this session, after the passed preflight): "你来帮我做冒烟测试" ("you do the smoke test for me"). The session asks the four questions and checks the admin pages as the operator account; this deviates from rule V-13 (no session sends a chat request) by the owner's explicit choice, as on Legal (10-04). The owner's acceptance word `smoke done` is asked after the results are shown.
+The session's smoke command was interrupted by the owner while it ran (the owner said to stop and wait); it ran in part (its private log holds 6 lines, not yet read). No smoke result is recorded.
+
 waiting for the owner: OS-04-2 (the smoke)
