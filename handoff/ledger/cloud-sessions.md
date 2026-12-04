@@ -1748,3 +1748,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - MIGRATION MAP: 1027 exec/09-01 (chunking_profile_retire_purge).
 - 22:38Z SPAWN train 73 builder gtgfA (opus) base b55958f5: plan/08.1-27-credential-text cb5a4a91, plan/chunking-cleanup 24dd6954.
 - 22:38Z SPAWN exec 09-01 zxa3p (opus) base b55958f5 + plan/chunking-cleanup; tasks 1-5, task 6 owner checkpoint (no live apply).
+- 22:59Z OWNER said (this session): going to rest; continue autonomously. Owner-gated items stay queued (no relayed approvals). Train 73 PR #202 head 1259dd72 CI running; exec 09-01 running.
