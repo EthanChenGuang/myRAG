@@ -13,6 +13,8 @@
 -- owner, which rag_review_items_guard lets through).
 -- SECURITY INVOKER (clients cannot change a document label: rag_documents_access_guard), empty search_path, service_role only. The
 -- trigger exists only when rag_review_items exists; re-run this file after creating it. Common file: nothing differs by mode.
+-- Backfill (WR-01): after the trigger, items narrowed before this file was applied get the current labels of their documents appended
+-- the same way; sets already held are skipped, so a re-run adds nothing.
 -- Not folded into the setup files. Idempotent. Re-running 0990 later keeps this trigger (0990 does not touch documents triggers).
 
 BEGIN;
@@ -71,6 +73,51 @@ BEGIN
     FOR EACH ROW
     WHEN (OLD.access_groups IS DISTINCT FROM NEW.access_groups)
     EXECUTE FUNCTION public.rag_access_groups_propagate_review_items();
+
+  -- Backfill (WR-01): items whose documents were relabelled before this file was applied. Each item that already carries access_sets
+  -- gets the current label of every document it names appended, each label normalised by rag_review_access_sets(..., false) like the
+  -- trigger. A set the item already holds is skipped, so a re-run adds nothing; an item already holding the unknown key (admin only) is
+  -- left as it is. Append only: never widens. NULL rows stay NULL.
+  WITH items AS (
+    SELECT i.id, i.tenant_key, i.candidates, i.snapshot,
+      public.rag_review_access_sets(i.tenant_key, i.access_sets, NULL, false) AS sets
+    FROM public.rag_review_items AS i
+    WHERE i.access_sets IS NOT NULL AND pg_catalog.jsonb_typeof(i.access_sets) = 'array'
+  ), named AS (
+    SELECT it.id, it.tenant_key, pg_catalog.lower(c ->> 'document_id') AS doc
+    FROM items AS it,
+      pg_catalog.jsonb_array_elements(CASE WHEN pg_catalog.jsonb_typeof(it.candidates) = 'array' THEN it.candidates ELSE '[]'::jsonb END) AS c
+    WHERE pg_catalog.jsonb_typeof(c) = 'object'
+    UNION
+    SELECT it.id, it.tenant_key, pg_catalog.lower(e #>> '{}')
+    FROM items AS it,
+      pg_catalog.jsonb_array_elements(CASE WHEN pg_catalog.jsonb_typeof(it.snapshot -> 'document_ids') = 'array' THEN it.snapshot -> 'document_ids' ELSE '[]'::jsonb END) AS e
+    UNION
+    SELECT it.id, it.tenant_key, ch.document_id::text
+    FROM items AS it,
+      pg_catalog.jsonb_array_elements(CASE WHEN pg_catalog.jsonb_typeof(it.snapshot -> 'chunk_ids') = 'array' THEN it.snapshot -> 'chunk_ids' ELSE '[]'::jsonb END) AS e
+      JOIN public.document_chunks ch ON ch.id::text = pg_catalog.lower(e #>> '{}')
+  ), additions AS (
+    SELECT n.id, pg_catalog.jsonb_agg(DISTINCT ns.value) AS added
+    FROM named AS n
+      JOIN public.documents d ON d.id::text = n.doc AND d.tenant_key = n.tenant_key
+      JOIN items AS it ON it.id = n.id
+      CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(public.rag_review_access_sets(
+        n.tenant_key,
+        pg_catalog.jsonb_build_array(pg_catalog.to_jsonb(coalesce(d.access_groups, '{}'::text[]))),
+        NULL,
+        false)) AS ns(value)
+    WHERE NOT EXISTS (SELECT 1 FROM pg_catalog.jsonb_array_elements(it.sets) AS h(value) WHERE h.value = ns.value)
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_catalog.jsonb_array_elements(it.sets) AS h(value)
+        WHERE h.value = '["g:00000000-0000-0000-0000-000000000000"]'::jsonb
+      )
+    GROUP BY n.id
+  )
+  UPDATE public.rag_review_items AS i
+  SET access_sets = public.rag_review_access_sets(i.tenant_key, i.access_sets || a.added, NULL, false)
+  FROM additions AS a
+  WHERE i.id = a.id;
 END
 $trigger$;
 

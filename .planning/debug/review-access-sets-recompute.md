@@ -45,5 +45,11 @@ existing `rag_caller_reads_access_sets` seam.
   relabel; before it was reachable and refused only at the chunk check). `tests/rag-db/access-migrations-apply.test.mts` applies 0993.
 
 ## Operator
-Apply 0993 after 0990 on the live database, then re-run 0410. Items narrowed before 0993 is applied are not retro-fixed; a relabel after
-apply fixes them (re-saving a label with the same keys does not fire: the trigger needs a change).
+Apply 0993 after 0990 on the live database, then re-run 0410. Items narrowed before 0993 is applied are fixed by its backfill (below).
+
+## Follow-up: backfill (review WR-01, 2026-12-04)
+0993 now ends with an append-only backfill after the trigger: every item with access_sets gets the current label of each document it
+names (same three id sources as the trigger), normalised by `rag_review_access_sets(..., false)`. Sets the item already holds are
+skipped, and an item already holding the unknown key is left alone, so a re-run adds nothing; NULL rows stay NULL; it never widens.
+Test: `review-items-relabel-access-sets` test 4 (RED before the backfill: the outside expert still read an item narrowed with the
+trigger absent; green after, with a re-run idempotency check).
