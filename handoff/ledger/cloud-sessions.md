@@ -1656,3 +1656,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 15:01Z OWNER Phase 11 decisions (this session): 1 approve; 2 a; 3 en; 4 all five ($46); 5 a (contact given, kept out of git); 6 a reviewer unknown (open); 7 b; 8 300; 9 c; 10 a; 11 yes E-01..E-06; 12 a; 13 a; 14 a; 15 a. Relayed to planner 519nZ.
 - 15:01Z OWNER RULE: any LLM step that can run on Anthropic must use direct Anthropic key MYRAG_EVAL_ANTHROPIC_KEY (owner $200 credit), not OpenRouter. Relayed to 519nZ, 58Rah; include in all new briefs.
 - 15:04Z OWNER PRIORITY RULE recorded at top of handoff/standing-rules.md: Anthropic API key = env MYRAG_EVAL_ANTHROPIC_KEY (network environment), always.
+- 15:06Z PENDING: when 519nZ reports revised head, spawn 11-01 (owner says `create finance projects` there) + 11-08; send owner the 11-01 link.
