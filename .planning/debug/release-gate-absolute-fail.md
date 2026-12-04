@@ -6,7 +6,7 @@ base: main c5308abc
 classification: measurement artifact, mostly — a stub-era refusal metric applied to a live generator, on a nightly config that is not PROD's; plus one real false answer and a mode decision left open since 05.3
 fix_applied: false (diagnosis only; D-37 — no ceiling, threshold, metric, golden set, floor or workflow change)
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-04
 ---
 
 # Debug: release gate nightly_absolute fails on its first verdict
@@ -149,3 +149,25 @@ The gate enforces a tier that the 05.3 record left report-only and unmeasured.
 - eval/fixtures/refusal-texts.json, eval/fixtures/golden.jsonl, eval/config/quality-gates.json, release-gate.json
 - eval/harness/fake-answer-models.mts, fake-citation-generator.mts, run-nightly.mts
 - eval/reports/phase-05.3/absolute-gate-measurement.md, .planning/debug/release-gate-timeout.md
+
+## Tracked defect: zh-off-topic-context-002 (D-66)
+
+status: open
+
+Classification: an off-topic lure answered with every Phase 5.2 switch off (run 46191131232); the one real false
+answer of the 27 gated false answers of that run.
+
+Re-run sources, both with `RAG_CONTEXT_RELEVANCE_RULE=true`:
+- every valid run of the registered tier `nightly-prod` that the ratification reads (rag-release-gate.yml);
+- the job `answer-rules` of `nightly.yml`, run config `p52-rules-on`, artifact `eval-nightly-p52` (legacy pipeline).
+
+Both sources exist only after the owner started their workflow by hand; a source without a run is recorded as
+`not_run`.
+
+The pass rule and the number of runs read are registered in
+`.planning/phases/05.3-evaluation-gates-and-online-monitoring/05.3-57-GATES.md` before any run, and the reader is
+`python -m rag_eval.nightly_evidence collect`. A miss is a finding to report; the item is never changed.
+
+Closing: the file moves to `.planning/debug/resolved/` only by the owner's decision.
+
+### Results
