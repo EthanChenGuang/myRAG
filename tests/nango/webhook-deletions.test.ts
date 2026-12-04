@@ -128,6 +128,19 @@ const storedCursor = (memory: Memory) =>
 const runs = (memory: Memory) => memory.rpcs.filter((call) => call.name === 'rag_source_reconcile_run_record').map((call) => call.args);
 const changeFeedRuns = (memory: Memory) => runs(memory).filter((args) => args.p_origin === 'change_feed');
 
+const openAwaitingRun = (ids: string[], extra: Row = {}): Row => ({
+  id: 'run-open',
+  connection_id: CONNECTION_ROW_ID,
+  tenant_key: `u:${OWNER}`,
+  origin: 'sync',
+  status: 'awaiting_confirmation',
+  candidate_count: ids.length,
+  candidate_file_ids: ids,
+  created_at: new Date(Date.now() - 60_000).toISOString(),
+  expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+  ...extra,
+});
+
 let logged: string[] = [];
 
 describe('/api/nango/webhook sync deletions (D-04, D-05, D-32, D-33)', () => {
@@ -324,6 +337,48 @@ describe('/api/nango/webhook sync deletions (D-04, D-05, D-32, D-33)', () => {
     expect((feedRuns[1].p_candidate_file_ids as string[]).length).toBe(10);
     expect(runs(memory).some((args) => args.p_status === 'awaiting_confirmation')).toBe(false);
     expect(storedCursor(memory)).toBe('cur-file-60');
+  });
+
+  it('D-06.3-09: a second full-sync webhook while paused merges into the open run instead of adding one', async () => {
+    const synced = fileIds(10);
+    const memory = seed(synced);
+    memory.tables.rag_source_reconcile_runs = [openAwaitingRun(synced.slice(0, 7))];
+    state.pages = [pageOf(synced.slice(5, 8))];
+
+    expect((await deliver(syncBody({ checkpoints: { from: null, to: 'cp-2' } }))).status).toBe(200);
+
+    expect(syncRecords(memory)).toEqual([...synced].sort());
+    const awaiting = runs(memory).filter((args) => args.p_status === 'awaiting_confirmation');
+    expect(awaiting).toHaveLength(1);
+    expect(awaiting[0]).toMatchObject({ p_candidate_file_ids: synced.slice(0, 8), p_counts: { total: 10, candidates: 8 } });
+    expect(storedCursor(memory)).toBeNull();
+  });
+
+  it('D-06.3-09: incremental deletions while a run is paused are merged into it, not applied and not dropped', async () => {
+    const synced = fileIds(10);
+    const memory = seed(synced);
+    memory.tables.rag_source_reconcile_runs = [openAwaitingRun(synced.slice(0, 7))];
+    state.pages = [pageOf(['file-9'])];
+
+    expect((await deliver(syncBody())).status).toBe(200);
+
+    expect(syncRecords(memory)).toEqual([...synced].sort());
+    expect(changeFeedRuns(memory)).toHaveLength(0);
+    const awaiting = runs(memory).filter((args) => args.p_status === 'awaiting_confirmation');
+    expect(awaiting).toHaveLength(1);
+    expect(awaiting[0]).toMatchObject({ p_candidate_file_ids: [...synced.slice(0, 7), 'file-9'], p_counts: { total: 10, candidates: 8 } });
+    expect(storedCursor(memory)).toBeNull();
+  });
+
+  it('D-06.3-09: incremental deletions with no open run are applied as before', async () => {
+    const memory = seed(['file-1', 'file-2']);
+    memory.tables.rag_source_reconcile_runs = [openAwaitingRun(['file-1'], { status: 'dismissed' })];
+    state.pages = [pageOf(['file-1'])];
+
+    await deliver(syncBody());
+
+    expect(syncRecords(memory)).toEqual(['file-2']);
+    expect(changeFeedRuns(memory)).toHaveLength(1);
   });
 
   it('type auth: 200 and no document change', async () => {

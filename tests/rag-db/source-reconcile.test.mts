@@ -146,6 +146,64 @@ for (const mode of MODES) {
       assert.equal((await connectionRow(c.id)).last_full_reconcile_at, null);
     });
 
+    test('D-06.3-09: an awaiting record merges into the open awaiting run of the connection instead of adding a second one', async () => {
+      const c = await connection(USER_A);
+      const first = await awaiting(USER_A, c, ['file-1', 'file-2', 'file-3']);
+      const before = await runRow(first);
+      const merged = await rows(recordSql, [
+        keyOf(USER_A), c.id, 'sync', 'awaiting_confirmation', JSON.stringify({ listed: 6, total: 12, candidates: 5 }), ['file-3', 'file-4', 'file-5'],
+      ]);
+      assert.equal(String(merged[0]!.run_id), first, 'the open run id is returned');
+      assert.equal((merged[0]!.expires_at as Date).getTime(), (before.expires_at as Date).getTime(), 'a merge never extends the window');
+      const open = await rows("SELECT id FROM public.rag_source_reconcile_runs WHERE connection_id = $1 AND status = 'awaiting_confirmation'", [c.id]);
+      assert.equal(open.length, 1, 'one awaiting run per connection');
+      const run = await runRow(first);
+      assert.deepEqual(run.candidate_file_ids, ['file-1', 'file-2', 'file-3', 'file-4', 'file-5']);
+      assert.equal(run.candidate_count, 5);
+      assert.equal(run.total_count, 12);
+      assert.equal(run.listed_count, 6);
+      assert.equal(run.origin, 'scheduled', 'the open run keeps its origin');
+      assert.equal((await connectionRow(c.id)).last_reconcile_status, 'paused');
+      const confirmed = await rows(decideSql, [USER_A, first, 'confirm']);
+      assert.deepEqual(confirmed[0]!.candidate_file_ids, ['file-1', 'file-2', 'file-3', 'file-4', 'file-5'], 'confirm returns the merged set');
+    });
+
+    test('D-06.3-09: an expired, decided or other connection run is not merged into; other statuses still insert', async () => {
+      const c = await connection(USER_A);
+      const expired = await awaiting(USER_A, c, ['old-1']);
+      await db.query("UPDATE public.rag_source_reconcile_runs SET expires_at = now() - interval '1 second' WHERE id = $1", [expired]);
+      const fresh = await awaiting(USER_A, c, ['new-1']);
+      assert.notEqual(fresh, expired);
+      assert.equal((await runRow(expired)).status, 'expired');
+      assert.deepEqual((await runRow(fresh)).candidate_file_ids, ['new-1']);
+
+      await rows(decideSql, [USER_A, fresh, 'dismiss']);
+      const afterDismiss = await awaiting(USER_A, c, ['new-2']);
+      assert.notEqual(afterDismiss, fresh);
+      assert.deepEqual((await runRow(afterDismiss)).candidate_file_ids, ['new-2']);
+
+      const other = await connection(USER_A);
+      const otherRun = await awaiting(USER_A, other, ['x-1']);
+      assert.notEqual(otherRun, afterDismiss, 'another connection of the same tenant has its own run');
+      assert.deepEqual((await runRow(afterDismiss)).candidate_file_ids, ['new-2']);
+
+      const completed = await rows(recordSql, [keyOf(USER_A), c.id, 'change_feed', 'completed', JSON.stringify({ candidates: 1 }), ['new-3']]);
+      assert.notEqual(String(completed[0]!.run_id), afterDismiss);
+      assert.deepEqual((await runRow(afterDismiss)).candidate_file_ids, ['new-2'], 'a completed record never touches the open run');
+    });
+
+    test('D-06.3-09: the merged candidate ids stay capped at 2000 and the count keeps the full number', async () => {
+      const c = await connection(USER_A);
+      const firstIds = Array.from({ length: 1500 }, (_, i) => `a-${i}`);
+      const secondIds = Array.from({ length: 1000 }, (_, i) => `b-${i}`);
+      const first = await awaiting(USER_A, c, firstIds);
+      await rows(recordSql, [keyOf(USER_A), c.id, 'sync', 'awaiting_confirmation', JSON.stringify({ total: 3000, candidates: 2500 }), secondIds]);
+      const run = await runRow(first);
+      assert.equal((run.candidate_file_ids as string[]).length, 2000);
+      assert.deepEqual((run.candidate_file_ids as string[]).slice(0, 1500), firstIds);
+      assert.equal(run.candidate_count, 2500);
+    });
+
     test('record refuses bad arguments, foreign tenant keys and keys of the other mode', async () => {
       const c = await connection(USER_A);
       assert.match((await failure(db, recordSql, [keyOf(USER_A), c.id, 'webhook', 'completed', '{}', []]))!.message, /^invalid_argument$/);
@@ -253,8 +311,13 @@ for (const mode of MODES) {
       await addNangoDocument(USER_A, c.nangoId);
       await addNangoDocument(USER_A, c.nangoId, false);
       await awaiting(USER_A, c, ['old-1']);
-      const newest = await awaiting(USER_A, c, ['new-1', 'new-2']);
-      await db.query("UPDATE public.rag_source_reconcile_runs SET created_at = created_at + interval '1 second' WHERE id = $1", [newest]);
+      // A second open run can only exist from before 1025 (a record now merges into the open run); insert it directly.
+      const newest = String(
+        (await rows(
+          "INSERT INTO public.rag_source_reconcile_runs (connection_id, tenant_key, origin, status, total_count, candidate_count, candidate_file_ids, created_at, expires_at) VALUES ($1, $2, 'scheduled', 'awaiting_confirmation', 10, 2, $3::text[], now() + interval '1 second', now() + interval '24 hours') RETURNING id",
+          [c.id, keyOf(USER_A), ['new-1', 'new-2']],
+        ))[0]!.id,
+      );
       const list = await rows(listSql, [USER_A, 100, 0]);
       const mine = list.find((row) => row.connection_id === c.id);
       assert.ok(mine, 'own connection listed');
