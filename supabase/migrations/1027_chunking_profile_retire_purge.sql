@@ -1,0 +1,2 @@
+-- 1027: chunking profile retire and purge (plan 09-01, CAP-13).
+-- Number claim only; the body follows in a later commit.
