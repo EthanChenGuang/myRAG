@@ -58,3 +58,41 @@ describe('release carry-forward contract (Phase 5.3 D-72 to D-79)', () => {
     }
   });
 });
+
+describe('carried results built by release-carry.mjs parse through the generated Zod (plan 05.3-65)', () => {
+  const SHA = 'f'.repeat(40);
+  const anchorParts = [
+    { part: 'nightly_absolute', result: 'passed', reason: null },
+    { part: 'judge_floors', result: 'passed', reason: null },
+    { part: 'ship_check', result: 'not_applicable', reason: 'population_legacy' },
+    { part: 'pr_smoke', result: 'passed', reason: null },
+  ];
+  const decision = {
+    decision: 'carried',
+    reason: null,
+    maxAgeDays: 7,
+    differingPaths: 2,
+    affectingPaths: [],
+    ruleSha256: 'b'.repeat(64),
+    candidate: null,
+    anchor: { sha: 'e'.repeat(40), runId: 100, createdAt: '2026-11-30T10:00:00Z', resultSha256: 'a'.repeat(64), parts: anchorParts },
+  };
+  const smokes = [
+    { part: 'pr_smoke', result: 'passed', reason: null },
+    { part: 'pr_smoke', result: 'failed', reason: 'pr_smoke_failed' },
+    { part: 'pr_smoke', result: 'skipped', reason: 'pr_smoke_not_completed' },
+  ];
+
+  it.each(smokes)('pr_smoke $result', async (prSmoke) => {
+    const { buildCarriedResult } = await import('../scripts/ci/release-carry.mjs');
+    const result = buildCarriedResult({
+      targetSha: SHA,
+      decision,
+      prSmoke,
+      requiredParts: ['nightly_absolute', 'judge_floors', 'ship_check', 'pr_smoke'],
+      nowMs: Date.parse('2026-12-02T10:00:00Z'),
+    });
+    expect(ReleaseGateResultSchema.safeParse(result).success).toBe(true);
+    expect(Object.keys(result).sort()).toEqual(Object.keys(fixture.variants['ReleaseGateResult:carried'].value).sort());
+  });
+});

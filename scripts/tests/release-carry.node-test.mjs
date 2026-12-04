@@ -1002,3 +1002,276 @@ test('compareFingerprint is false without a fingerprint', () => {
   const rule = JSON.parse(w.history[3].files[RULE_PATH]);
   assert.equal(compareFingerprint(rule, null, fakeGit(w.history), TARGET_SHA), false);
 });
+
+// ---- Plan 05.3-65: fresh pr-smoke parity, carried result, summary, command line
+
+import os from 'node:os';
+import {
+  buildCarriedResult,
+  decisionRecord,
+  prSmokeFromResponse,
+  renderSummary,
+  reportOnlyWarnings,
+} from '../ci/release-carry.mjs';
+import { anchorResultReader, githubClient, main as cliMain } from '../ci/release-carry-cli.mjs';
+import { statusFromResult } from '../ci/post-release-status.mjs';
+
+const PR_SMOKE_CASES = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/tests/fixtures/pr-smoke-cases.json'), 'utf8')).cases;
+
+test('prSmokeFromResponse matches every case of pr-smoke-cases.json (Python parity)', () => {
+  let compared = 0;
+  for (const c of PR_SMOKE_CASES) {
+    const part = prSmokeFromResponse(c.http_status, c.body);
+    assert.deepEqual({ result: part.result, reason: part.reason }, c.expected, c.name);
+    compared += 1;
+  }
+  assert.equal(compared, PR_SMOKE_CASES.length);
+  assert.equal(new Set(PR_SMOKE_CASES.map((c) => c.name)).size, PR_SMOKE_CASES.length);
+});
+
+async function carriedDecision() {
+  const w = world();
+  return { w, d: await decideIn(w) };
+}
+
+const REQUIRED = ['nightly_absolute', 'judge_floors', 'ship_check', 'pr_smoke'];
+const SMOKE_PASSED = { part: 'pr_smoke', result: 'passed', reason: null };
+const SMOKE_FAILED = { part: 'pr_smoke', result: 'failed', reason: 'pr_smoke_failed' };
+const SMOKE_SKIPPED = { part: 'pr_smoke', result: 'skipped', reason: 'pr_smoke_not_completed' };
+
+test('buildCarriedResult: passed, failed and skipped pr_smoke map through statusFromResult', async () => {
+  const { d } = await carriedDecision();
+  const build = (prSmoke) => buildCarriedResult({ targetSha: TARGET_SHA, decision: d, prSmoke, requiredParts: REQUIRED, nowMs: NOW });
+  const passed = build(SMOKE_PASSED);
+  assert.equal(passed.result, 'passed');
+  assert.equal(passed.created_at, '2026-12-02T10:00:00Z');
+  assert.equal(passed.gate_input_fingerprint, null);
+  assert.deepEqual(passed.parts.map((p) => p.part), REQUIRED);
+  assert.deepEqual(passed.parts.slice(0, 3).map((p) => p.reason), ['carried_forward', 'carried_forward', 'carried_forward']);
+  assert.equal(passed.parts[2].result, 'not_applicable');
+  assert.deepEqual(passed.carried_from.anchor_parts, d.anchor.parts);
+  assert.equal(passed.carried_from.anchor_run_id, ANCHOR_RUN);
+  assert.equal(passed.carried_from.max_age_days, 7);
+  assert.deepEqual(statusFromResult(passed, TARGET_SHA, { expectCarried: true }), {
+    state: 'success',
+    description: `carried from ${ANCHOR_SHA.slice(0, 12)} run ${ANCHOR_RUN} 2026-11-30`,
+  });
+  const failed = build(SMOKE_FAILED);
+  assert.equal(failed.result, 'failed');
+  assert.deepEqual(statusFromResult(failed, TARGET_SHA, { expectCarried: true }), { state: 'failure', description: 'failed: pr_smoke' });
+  const skipped = build(SMOKE_SKIPPED);
+  assert.equal(skipped.skip_reason, 'pr_smoke_not_completed');
+  assert.deepEqual(statusFromResult(skipped, TARGET_SHA, { expectCarried: true }), { state: 'failure', description: 'skipped: pr_smoke_not_completed' });
+});
+
+test('renderSummary: decision, N, anchor link, counts and parts; full names its reason', async () => {
+  const { d } = await carriedDecision();
+  const text = renderSummary(d, { serverUrl: SERVER, repo: REPO_NAME, targetSha: TARGET_SHA, prSmoke: SMOKE_PASSED });
+  assert.match(text, /\*\*carried\*\*/);
+  assert.match(text, /N: 7 days/);
+  assert.ok(text.includes(`[${ANCHOR_RUN}](${SERVER}/${REPO_NAME}/actions/runs/${ANCHOR_RUN})`));
+  assert.match(text, /Differing paths: 2/);
+  assert.match(text, /`ship_check`: not_applicable \(population_legacy\)/);
+  const off = renderSummary({ decision: 'full', reason: 'carry_forward_off', maxAgeDays: null, affectingPaths: [] }, { targetSha: TARGET_SHA });
+  assert.match(off, /\*\*full\*\* \(`carry_forward_off`\)/);
+  assert.match(off, /N: off/);
+  const failedSmoke = renderSummary(d, { serverUrl: SERVER, repo: REPO_NAME, targetSha: TARGET_SHA, prSmoke: SMOKE_FAILED });
+  assert.match(failedSmoke, /pr-smoke is not passed on this commit\. Nothing was spent\. Dispatch again after pr-smoke is green\./);
+});
+
+test('renderSummary: affecting paths are capped, cut and cannot leave the code block', () => {
+  const planted = ['::error::x', 'a\nb', 'x```y', 'z'.repeat(300), ...Array.from({ length: 30 }, (_, i) => `src/f${i}.ts`)];
+  const text = renderSummary({ decision: 'full', reason: 'affecting_paths', maxAgeDays: 7, affectingPaths: planted, differingPaths: 34 });
+  const lines = text.split('\n');
+  const open = lines.indexOf('```text');
+  const close = lines.indexOf('```', open + 1);
+  assert.ok(open > 0 && close > open);
+  assert.equal(close - open - 1, 20);
+  assert.equal(lines.filter((l) => l.startsWith('```')).length, 2);
+  for (const l of lines.slice(open + 1, close)) assert.ok(l.length <= 200 && !l.includes('`'));
+  assert.ok(lines.slice(0, open).every((l) => !l.startsWith('::')));
+  assert.ok(lines.slice(close + 1).every((l) => !l.startsWith('::')));
+  assert.ok(text.includes('34 affecting paths in total') || text.includes(`${planted.length} affecting paths in total`));
+});
+
+test('reportOnlyWarnings and decisionRecord', async () => {
+  const parts = [
+    { part: 'nightly_absolute', result: 'passed', reason: 'report_only_ceilings' },
+    { part: 'judge_floors', result: 'passed', reason: null },
+  ];
+  assert.deepEqual(reportOnlyWarnings(parts), ['::warning::nightly_absolute is report-only, not gating: report_only_ceilings']);
+  const { d } = await carriedDecision();
+  const record = decisionRecord(d, { targetSha: TARGET_SHA, nowMs: NOW });
+  assert.equal(record.decision, 'carried');
+  assert.equal(record.reason, null);
+  assert.equal(record.anchor_run_id, ANCHOR_RUN);
+  assert.equal(record.max_age_days, 7);
+});
+
+// command line
+
+function tmpDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'release-carry-cli-'));
+}
+
+const CLI_ENV = {
+  GITHUB_REPOSITORY: REPO_NAME,
+  GATE_SHA: TARGET_SHA,
+  GITHUB_RUN_ID: String(CURRENT_RUN),
+  GITHUB_SERVER_URL: SERVER,
+  GH_TOKEN: 'placeholder-token',
+  FULL_RUN: 'false',
+};
+
+function cliDeps(w, extra = {}) {
+  const base = depsOf(w);
+  const lines = [];
+  let checkRunCalls = 0;
+  const github = {
+    ...base.github,
+    checkRuns: async () => {
+      checkRunCalls += 1;
+      return { status: 200, body: { check_runs: [{ id: 1, status: 'completed', conclusion: 'success', completed_at: '2026-12-01T00:00:00Z' }] } };
+    },
+  };
+  return {
+    deps: { github, git: base.git, readAnchorResult: base.readAnchorResult, now: () => w.now, log: (l) => lines.push(l), error: (l) => lines.push(l), ...extra },
+    lines,
+    checkRunCalls: () => checkRunCalls,
+  };
+}
+
+test('cli decide: a carried decision writes both files, the summary and one log line', async () => {
+  const w = world();
+  w.history[3].files['docs/::warning::planted.md'] = 'x';
+  const dir = tmpDir();
+  const summary = path.join(dir, 'summary.md');
+  const { deps, lines, checkRunCalls } = cliDeps(w);
+  const code = await cliMain(['decide', '--out', dir], { ...CLI_ENV, GITHUB_STEP_SUMMARY: summary }, deps);
+  assert.equal(code, 0);
+  const record = JSON.parse(fs.readFileSync(path.join(dir, 'decision.json'), 'utf8'));
+  assert.equal(record.decision, 'carried');
+  const result = JSON.parse(fs.readFileSync(path.join(dir, 'release-gate.json'), 'utf8'));
+  assert.equal(result.result, 'passed');
+  assert.equal(result.sha, TARGET_SHA);
+  assert.equal(checkRunCalls(), 1);
+  assert.match(fs.readFileSync(summary, 'utf8'), /\*\*carried\*\*/);
+  assert.deepEqual(lines, [`[Release Gate] ${TARGET_SHA.slice(0, 12)} decision: carried from run ${ANCHOR_RUN}`]);
+  assert.ok(lines.every((l) => !l.includes('planted')));
+});
+
+test('cli decide: a full decision writes decision.json only and removes a stale result', async () => {
+  const w = world();
+  w.history[3].files['src/a.ts'] = 'changed';
+  w.history[3].files['src/planted-path.ts'] = 'x';
+  const dir = tmpDir();
+  fs.writeFileSync(path.join(dir, 'release-gate.json'), '{"stale":true}');
+  const { deps, lines } = cliDeps(w);
+  assert.equal(await cliMain(['decide', '--out', dir], CLI_ENV, deps), 0);
+  assert.equal(fs.existsSync(path.join(dir, 'release-gate.json')), false);
+  const record = JSON.parse(fs.readFileSync(path.join(dir, 'decision.json'), 'utf8'));
+  assert.equal(record.reason, 'affecting_paths');
+  assert.deepEqual(lines, [`[Release Gate] ${TARGET_SHA.slice(0, 12)} decision: full (affecting_paths)`]);
+  assert.ok(lines.every((l) => !l.includes('planted-path')));
+});
+
+test('cli decide: FULL_RUN true is forced_full_run without GitHub; other values are decision_error', async () => {
+  for (const [value, reason] of [['true', 'forced_full_run'], ['maybe', 'decision_error']]) {
+    const w = world();
+    const dir = tmpDir();
+    const { deps } = cliDeps(w);
+    assert.equal(await cliMain(['decide', '--out', dir], { ...CLI_ENV, FULL_RUN: value }, deps), 0);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'decision.json'), 'utf8')).reason, reason, value);
+    assert.deepEqual(w.calls, [], value);
+  }
+});
+
+test('cli decide: bad environment values give decision_error; a missing --out is usage', async () => {
+  for (const patch of [{ GATE_SHA: 'main' }, { GITHUB_REPOSITORY: 'x' }, { GITHUB_RUN_ID: '0' }, { GITHUB_SERVER_URL: 'http://github.com' }]) {
+    const w = world();
+    const dir = tmpDir();
+    const { deps } = cliDeps(w);
+    assert.equal(await cliMain(['decide', '--out', dir], { ...CLI_ENV, ...patch }, deps), 0);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'decision.json'), 'utf8')).reason, 'decision_error', JSON.stringify(patch));
+  }
+  assert.equal(await cliMain(['decide'], CLI_ENV, cliDeps(world()).deps), 2);
+  assert.equal(await cliMain(['other'], CLI_ENV, cliDeps(world()).deps), 2);
+});
+
+test('cli decide: a GitHub stub that never resolves ends at the deadline as decision_error', async () => {
+  const w = world();
+  const dir = tmpDir();
+  const { deps } = cliDeps(w, { deadlineMs: 50, now: () => Date.now() });
+  deps.github = { ...deps.github, defaultBranch: () => new Promise(() => {}) };
+  w.now = Date.now();
+  assert.equal(await cliMain(['decide', '--out', dir], CLI_ENV, deps), 0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'decision.json'), 'utf8')).reason, 'decision_error');
+});
+
+test('cli decide: a carried decision with a failing pr-smoke read writes a skipped carried result', async () => {
+  const w = world();
+  const dir = tmpDir();
+  const { deps } = cliDeps(w);
+  deps.github = { ...deps.github, checkRuns: async () => { throw new Error('network'); } };
+  await cliMain(['decide', '--out', dir], CLI_ENV, deps);
+  const result = JSON.parse(fs.readFileSync(path.join(dir, 'release-gate.json'), 'utf8'));
+  assert.equal(result.result, 'skipped');
+  assert.equal(result.skip_reason, 'pr_smoke_not_completed');
+});
+
+test('cli publish: carried only when the record and the result agree for GATE_SHA', async () => {
+  const w = world();
+  const dir = tmpDir();
+  await cliMain(['decide', '--out', dir], CLI_ENV, cliDeps(w).deps);
+  const output = path.join(dir, 'out.txt');
+  const publish = async (env = {}) => {
+    fs.writeFileSync(output, '');
+    assert.equal(await cliMain(['publish', dir], { ...CLI_ENV, GITHUB_OUTPUT: output, ...env }, {}), 0);
+    return fs.readFileSync(output, 'utf8');
+  };
+  assert.equal(await publish(), 'decision=carried\n');
+  assert.equal(await publish({ GATE_SHA: ANCHOR_SHA }), 'decision=full\n');
+  const result = JSON.parse(fs.readFileSync(path.join(dir, 'release-gate.json'), 'utf8'));
+  fs.writeFileSync(path.join(dir, 'release-gate.json'), JSON.stringify({ ...result, carried_from: null }));
+  assert.equal(await publish(), 'decision=full\n');
+  fs.rmSync(path.join(dir, 'release-gate.json'));
+  assert.equal(await publish(), 'decision=full\n');
+  assert.equal(await cliMain(['publish', dir], CLI_ENV, {}), 2);
+});
+
+test('githubClient sends GET only, with a timeout signal, and throws codes without bodies', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init });
+    if (url.endsWith(`/repos/${REPO_NAME}`)) return { status: 200, json: async () => ({ default_branch: 'main' }) };
+    if (url.includes('/statuses')) return { status: 500, json: async () => ({ message: 'secret body' }) };
+    return { status: 200, json: async () => ({ total_count: 0, workflow_runs: [] }) };
+  };
+  const gh = githubClient(fetchImpl, 'https://api.github.com', 'placeholder-token', REPO_NAME, { timeoutMs: 1000 });
+  await gh.listWorkflowRuns(1);
+  await assert.rejects(gh.statuses(ANCHOR_SHA), (err) => err.code === 'github_http' && !String(err.message).includes('secret'));
+  await assert.rejects(gh.run('1; rm'), { code: 'bad_run_id' });
+  assert.ok(calls.every((c) => c.init.method === 'GET' && c.init.signal instanceof AbortSignal));
+  assert.ok(calls.every((c) => c.init.headers.Authorization === 'Bearer placeholder-token'));
+  assert.ok(calls.some((c) => c.url.includes('/actions/workflows/rag-release-gate.yml/runs?branch=main&per_page=100&page=1')));
+  const check = await githubClient(async () => ({ status: 404, json: async () => ({}) }), undefined, 't', REPO_NAME).checkRuns(ANCHOR_SHA);
+  assert.equal(check.status, 404);
+});
+
+test('anchorResultReader runs gh with an argument array and accepts only a small regular file', async () => {
+  const seen = [];
+  const writer = (content, symlink = false) => (cmd, args) => {
+    seen.push([cmd, ...args]);
+    const dir = args[args.indexOf('-D') + 1];
+    const file = path.join(dir, 'release-gate.json');
+    if (symlink) fs.symlinkSync('/etc/hostname', file);
+    else if (content !== null) fs.writeFileSync(file, content);
+  };
+  const read = (exec) => anchorResultReader(exec, fs, REPO_NAME, { timeoutMs: 1000 })(ANCHOR_RUN);
+  assert.equal((await read(writer('{"a":1}'))).bytes.toString(), '{"a":1}');
+  assert.deepEqual(seen[0], ['gh', 'run', 'download', String(ANCHOR_RUN), '-R', REPO_NAME, '-n', 'rag-release-gate', '-D', seen[0][9]]);
+  await assert.rejects(read(writer(Buffer.alloc(1024 * 1024 + 1))), { code: 'bad_artifact' });
+  await assert.rejects(read(writer(null)), { code: 'download_failed' });
+  await assert.rejects(read(writer('x', true)), { code: 'bad_artifact' });
+  await assert.rejects(read(() => { throw new Error('gh failed'); }), { code: 'download_failed' });
+});

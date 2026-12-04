@@ -638,3 +638,157 @@ export async function decide(input, deps) {
     return full(REASONS.decision_error);
   }
 }
+
+// ---- Fresh pr-smoke read, carried result and summary (plan 05.3-65; D-76, D-79)
+
+export const PR_SMOKE_CHECK = 'pr-smoke';
+export const PR_SMOKE_NOT_COMPLETED = 'pr_smoke_not_completed';
+export const PR_SMOKE_FAILED = 'pr_smoke_failed';
+export const SUMMARY_PATH_CAP = 20;
+export const SUMMARY_PATH_LENGTH = 200;
+const CARRIED_FORWARD_REASON = 'carried_forward';
+
+export function prSmokeSkipped() {
+  return { part: 'pr_smoke', result: 'skipped', reason: PR_SMOKE_NOT_COMPLETED };
+}
+
+// A port of steps 3 to 6 of pr_smoke_part (eval/src/rag_eval/release_gate.py); the Python side is the reference.
+export function prSmokeFromResponse(httpStatus, body) {
+  if (httpStatus !== 200 || !isPlainObject(body)) return prSmokeSkipped();
+  const listed = Array.isArray(body.check_runs) ? body.check_runs : [];
+  const runs = listed.filter((run) => isPlainObject(run) && run.status === 'completed');
+  if (runs.length === 0) return prSmokeSkipped();
+  const keyOf = (run) => [String(run.completed_at || ''), Math.trunc(Number(run.id || 0)) || 0];
+  let latest = runs[0];
+  let best = keyOf(latest);
+  for (const run of runs.slice(1)) {
+    const key = keyOf(run);
+    if (key[0] > best[0] || (key[0] === best[0] && key[1] > best[1])) {
+      latest = run;
+      best = key;
+    }
+  }
+  if (latest.conclusion === 'success') return { part: 'pr_smoke', result: 'passed', reason: null };
+  return { part: 'pr_smoke', result: 'failed', reason: PR_SMOKE_FAILED };
+}
+
+function utcSecond(ms) {
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
+function outcomeOf(parts) {
+  if (parts.some((p) => p.result === 'failed')) return ['failed', null];
+  const skipped = parts.find((p) => p.result === 'skipped');
+  if (skipped) return ['skipped', skipped.reason];
+  return ['passed', null];
+}
+
+// D-79 (1): the result of a carried run; the three carried parts copy the anchor, pr_smoke is read fresh.
+export function buildCarriedResult({ targetSha, decision, prSmoke, requiredParts, nowMs }) {
+  const anchor = decision.anchor;
+  const parts = requiredParts.map((name) => {
+    if (name === 'pr_smoke') return { part: 'pr_smoke', result: prSmoke.result, reason: prSmoke.reason ?? null };
+    const source = anchor.parts.find((p) => p.part === name);
+    return { part: name, result: source.result, reason: CARRIED_FORWARD_REASON };
+  });
+  const [result, skipReason] = outcomeOf(parts);
+  return {
+    sha: targetSha,
+    result,
+    skip_reason: skipReason,
+    parts,
+    gate_file_hashes: {},
+    changed_gate_files: [],
+    source: 'ci',
+    actor: 'github-actions[bot]',
+    override_reason: null,
+    report_hashes: {},
+    gate_input_fingerprint: null,
+    carried_from: {
+      anchor_sha: anchor.sha,
+      anchor_run_id: anchor.runId,
+      anchor_created_at: anchor.createdAt,
+      anchor_result_sha256: anchor.resultSha256,
+      rule_sha256: decision.ruleSha256,
+      max_age_days: decision.maxAgeDays,
+      differing_paths: decision.differingPaths,
+      anchor_parts: anchor.parts,
+    },
+    created_at: utcSecond(nowMs),
+  };
+}
+
+export function safePath(value) {
+  let out = '';
+  for (const ch of String(value).slice(0, SUMMARY_PATH_LENGTH)) {
+    const code = ch.codePointAt(0);
+    const control = code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029;
+    out += control || ch === '`' ? '?' : ch;
+  }
+  return out;
+}
+
+export function reportOnlyWarnings(anchorParts) {
+  return (Array.isArray(anchorParts) ? anchorParts : [])
+    .filter((p) => typeof p?.reason === 'string' && p.reason.startsWith('report_only') && CODE_RE.test(p.reason) && CODE_RE.test(p.part))
+    .map((p) => `::warning::${p.part} is report-only, not gating: ${p.reason}`);
+}
+
+function runUrlOf(serverUrl, repo, runId) {
+  return `${String(serverUrl).replace(/\/+$/, '')}/${repo}/actions/runs/${runId}`;
+}
+
+// D-79 (3): the job summary; paths only inside one fenced block, nothing else from the difference.
+export function renderSummary(decision, extras = {}) {
+  const { serverUrl = 'https://github.com', repo = '', targetSha = '', prSmoke = null } = extras;
+  const lines = ['## rag-release-gate carry-forward', ''];
+  const carried = decision.decision === 'carried';
+  lines.push(carried ? '- Decision: **carried** (no model call, $0)' : `- Decision: **full** (\`${decision.reason}\`)`);
+  if (SHA_RE.test(targetSha)) lines.push(`- Target: \`${targetSha}\``);
+  lines.push(`- Maximum carry age N: ${Number.isInteger(decision.maxAgeDays) ? `${decision.maxAgeDays} days` : 'off'}`);
+  const runId = carried ? decision.anchor?.runId : decision.candidate?.runId;
+  if (Number.isSafeInteger(runId) && runId > 0 && REPO_FORM_RE.test(repo)) {
+    lines.push(`- ${carried ? 'Anchor' : 'Candidate'} run: [${runId}](${runUrlOf(serverUrl, repo, runId)})`);
+  }
+  if (Number.isInteger(decision.differingPaths)) lines.push(`- Differing paths: ${decision.differingPaths}`);
+  if (carried && Array.isArray(decision.anchor?.parts)) {
+    lines.push('- Anchor parts:');
+    for (const p of decision.anchor.parts) {
+      if (CODE_RE.test(String(p.part)) && CODE_RE.test(String(p.result))) {
+        lines.push(`  - \`${p.part}\`: ${p.result}${typeof p.reason === 'string' && CODE_RE.test(p.reason) ? ` (${p.reason})` : ''}`);
+      }
+    }
+  }
+  if (carried && prSmoke && prSmoke.result !== 'passed') {
+    lines.push('');
+    lines.push(
+      'The status is failure because pr-smoke is not passed on this commit. Nothing was spent. Dispatch again after pr-smoke is green.',
+    );
+  }
+  const affecting = Array.isArray(decision.affectingPaths) ? decision.affectingPaths : [];
+  if (decision.reason === REASONS.affecting_paths && affecting.length > 0) {
+    lines.push('', 'Affecting paths:', '', '```text');
+    for (const p of affecting.slice(0, SUMMARY_PATH_CAP)) lines.push(safePath(p));
+    lines.push('```', '', `${affecting.length} affecting paths in total`);
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+// The content of decision.json: codes, counts, shas, ids and capped paths only.
+export function decisionRecord(decision, { targetSha, nowMs }) {
+  const affecting = Array.isArray(decision.affectingPaths) ? decision.affectingPaths : [];
+  const run = decision.decision === 'carried' ? decision.anchor : decision.candidate;
+  return {
+    decision: decision.decision === 'carried' ? 'carried' : 'full',
+    reason: decision.decision === 'carried' ? null : decision.reason,
+    target_sha: targetSha,
+    max_age_days: Number.isInteger(decision.maxAgeDays) ? decision.maxAgeDays : null,
+    anchor_run_id: run && Number.isSafeInteger(run.runId) ? run.runId : null,
+    anchor_sha: run && typeof run.sha === 'string' && SHA_RE.test(run.sha) ? run.sha : null,
+    differing_paths: Number.isInteger(decision.differingPaths) ? decision.differingPaths : null,
+    affecting_paths: affecting.slice(0, SUMMARY_PATH_CAP).map(safePath),
+    affecting_total: affecting.length,
+    rule_sha256: typeof decision.ruleSha256 === 'string' ? decision.ruleSha256 : null,
+    created_at: utcSecond(nowMs),
+  };
+}
