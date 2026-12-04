@@ -103,6 +103,12 @@ Out of scope: any SQL change (the SQL functions are called as they are, not one 
   - `HttpQueryLlm` (the real query-LLM client) is deferred to stage 4, with the `/v1/query/transform` decision (D-34).
   - The boundary rule is unchanged.
   - The two uncommitted test edits are discarded.
+- **2026-12-04, 08-17 Task 1 and 08-19 Tasks 1-3:** 「验收；approved: tools；context-in-ts、stage-record-only、retrieve-only」. Typed in the executor session.
+  - Stage 3 accepted.
+  - 08-17 go-ahead: the region read is done through the session's Supabase and Vercel tools (read-only, region strings only).
+  - D-24: `context-in-ts` (parent expansion, injection check and token-budget assembly stay in TS).
+  - D-35: `stage-record-only` (a Python failure or timeout is a `python_runtime` stage record excluded from the result-status derivation; TS decides the status).
+  - D-34: `retrieve-only` (production gets `POST /v1/retrieve` only; no `/v1/query/transform`; `HttpQueryLlm` therefore not built in stage 4).
 </decisions>
 
 <canonical_refs>
