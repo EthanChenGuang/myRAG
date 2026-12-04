@@ -388,3 +388,5 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T18:34 | GET | Vercel REST: /v6/deployments (rag-fin) | plan 11-04 task 3 step 5: poll 4 (READY) | 200 |
 | 2026-12-04T18:34 | GET | Vercel REST: /v9/projects/rag-fin | plan 11-04 task 3 step 5: project after the release (saved) | 200 |
 | 2026-12-04T18:34 | GET | Vercel REST: /v13/deployments/<id> | plan 11-04 task 3 step 5: region and aliases | 200 |
+| 2026-12-04T18:34 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 task 3: service role key into the bucket-copy process (answer not saved) | 200 |
+| 2026-12-04T18:34 | POST (write) | finance project storage (service role) | plan 11-04 task 3: copy of PRIV/site and PRIV/preflight to eval-artifacts site/11-04/ | 200 |

@@ -265,3 +265,11 @@ Deployment list read once a minute (18:31Z to 18:34Z: BUILDING ×3, READY), last
 deployment state: READY
 
 Deployment `dpl_GmbtW5quyQFqKeeo4ZBnUdPDziSE`, region dub1, aliases `rag-fin.vercel.app`, `rag-fin-chenguangregis-gmailcoms-projects.vercel.app`, `rag-fin-git-finance-si-2b74b6-chenguangregis-gmailcoms-projects.vercel.app`.
+
+Release hold ended: orchestrator told 2026-12-04T18:35Z. Private files copied to the bucket (`site/11-04/priv-11-04-20261204T183452Z.tar.gz`, sha256 43847ddb1a55a9b46c962f3c4d67c40bc0e1c3d95ecb300328d19675e898c948).
+
+## Task 4: address, Auth URLs, accounts, smoke (OS-04-2)
+
+Decision 14 reads (a) (2026-12-04T18:35Z).
+
+waiting for the owner: domain
