@@ -502,3 +502,123 @@ describe('Embedding profiles panel: declared languages and BGE-M3 serving', () =
     expect(page.card('openai-3-small-1536').querySelectorAll('button')).toEqual([]);
   });
 });
+
+const DOC_TYPES_HTML = (() => {
+  const html = fs.readFileSync('scripts/config-ui/index.html', 'utf8');
+  const start = html.indexOf('<section id="rag-administration-doc-types"');
+  return html.slice(start, html.indexOf('</section>', start) + '</section>'.length);
+})();
+
+function loadDocTypesPage(options: { locale?: string; load?: 'ok' | 'fail' | 'thrown'; failPutAt?: number; items?: Json[] } = {}) {
+  const doc = new FakeDocument();
+  const holder = doc.createElement('div');
+  doc.body.appendChild(holder);
+  holder.innerHTML = DOC_TYPES_HTML;
+  const calls: { path: string; method: string; body?: string }[] = [];
+  let puts = 0;
+  const context: Json = {
+    document: doc,
+    console: { log() {}, error() {}, warn() {}, info() {}, debug() {} },
+    navigator: { language: options.locale ?? 'en-US' },
+    location: { origin: 'http://config.local', search: '', hash: '' },
+    setTimeout,
+    clearTimeout,
+    URLSearchParams,
+    ragFetch: async (apiPath: string, init?: { method?: string; body?: string }) => {
+      const method = init?.method ?? 'GET';
+      calls.push({ path: apiPath, method, body: init?.body });
+      if (method === 'PUT') {
+        puts += 1;
+        if (options.failPutAt === puts) return { ok: false, status: 503, message: 'Temporarily unavailable.', body: null };
+        return { ok: true, status: 200, body: { success: true } };
+      }
+      if (options.load === 'thrown') return { ok: false, thrown: true, status: 0, message: 'Cannot reach the server.', body: null };
+      if (options.load === 'fail') return { ok: false, status: 503, message: 'Temporarily unavailable.', body: null };
+      return { ok: true, status: 200, body: { items: options.items ?? [{ source_kind: 'tenant', doc_type: 'general' }] } };
+    },
+    authMessage: () => 'Sign in first.',
+  };
+  context.window = context;
+  vm.createContext(context);
+  for (const file of ['scripts/config-ui/rag-panels/rag-ui.js', 'scripts/config-ui/rag-panels/doc-types.js']) {
+    new vm.Script(fs.readFileSync(file, 'utf8'), { filename: file }).runInContext(context);
+  }
+  const root = doc.getElementById('rag-administration-doc-types') as FakeElement;
+  const flush = async () => {
+    for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  return {
+    doc,
+    root,
+    calls,
+    flush,
+    async init() {
+      (context.initDocTypesPanel as () => void)();
+      await flush();
+    },
+    save: () => root.querySelector('[data-rag-doc-types-save]') as FakeElement,
+    status: () => (root.querySelector('[data-rag-doc-types-status]') as FakeElement).textContent,
+    labels: () => root.querySelectorAll('label').map((l) => l.textContent),
+  };
+}
+
+describe('Doc types panel (MEDIUM: one instance, guarded Save, localized sources)', () => {
+  it('a second menu visit reloads the same panel, so one Save click sends one request per source', async () => {
+    const page = loadDocTypesPage();
+    await page.init();
+    await page.init();
+    await page.init();
+    page.calls.length = 0;
+    page.save().click();
+    await page.flush();
+    expect(page.calls.filter((c) => c.method === 'PUT')).toHaveLength(6);
+  });
+
+  it('Save stays disabled while the load fails, and a thrown request ends the loading line', async () => {
+    const page = loadDocTypesPage({ load: 'thrown' });
+    await page.init();
+    expect(page.status()).toBe('Cannot reach the server.');
+    expect(page.save().disabled).toBe(true);
+    page.save().click();
+    await page.flush();
+    expect(page.calls.filter((c) => c.method === 'PUT')).toEqual([]);
+    expect(page.status()).not.toContain('Defaults saved');
+  });
+
+  it('Save is disabled during the save and enabled again after', async () => {
+    const page = loadDocTypesPage();
+    await page.init();
+    expect(page.save().disabled).toBe(false);
+    page.save().click();
+    expect(page.save().disabled).toBe(true);
+    page.save().click();
+    await page.flush();
+    expect(page.calls.filter((c) => c.method === 'PUT')).toHaveLength(6);
+    expect(page.save().disabled).toBe(false);
+    expect(page.status()).toBe('Defaults saved.');
+  });
+
+  it('a failure in the middle says which sources were saved and which were not', async () => {
+    const page = loadDocTypesPage({ failPutAt: 3 });
+    await page.init();
+    page.save().click();
+    await page.flush();
+    expect(page.status()).toBe('Saved: Workspace default, Config UI upload. Not saved: Chat upload, Cloud connectors, Web scraper, Image upload. Temporarily unavailable.');
+  });
+
+  it('labels each source by name in en, zh and it, and an unknown source by its id in a code element', async () => {
+    const en = loadDocTypesPage({ items: [{ source_kind: 'ai_to_rag', doc_type: 'general' }] });
+    await en.init();
+    expect(en.labels()).toEqual(['Workspace default', 'Config UI upload', 'Chat upload', 'Cloud connectors', 'Web scraper', 'Image upload', 'Source ai_to_rag']);
+    expect(en.root.querySelector('label code')?.textContent).toBe('ai_to_rag');
+    const zh = loadDocTypesPage({ locale: 'zh-CN' });
+    await zh.init();
+    expect(zh.labels()).toEqual(['工作区默认值', 'Config UI 上传', '聊天上传', '云端连接器', '网页抓取', '图片上传']);
+    const it_ = loadDocTypesPage({ locale: 'it-IT', load: 'fail' });
+    await it_.init();
+    expect(it_.status()).toBe('Temporarily unavailable.');
+    const it2 = loadDocTypesPage({ locale: 'it-IT' });
+    await it2.init();
+    expect(it2.labels()[0]).toBe('Predefinito dello spazio di lavoro');
+  });
+});
