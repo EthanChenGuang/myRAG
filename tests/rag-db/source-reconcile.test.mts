@@ -187,6 +187,13 @@ for (const mode of MODES) {
       assert.notEqual(otherRun, afterDismiss, 'another connection of the same tenant has its own run');
       assert.deepEqual((await runRow(afterDismiss)).candidate_file_ids, ['new-2']);
 
+      const capped = await connection(USER_A);
+      const capRun = await awaiting(USER_A, capped, ['cap-1']);
+      await db.query("UPDATE public.rag_source_reconcile_runs SET pause_reason = 'purge_daily_cap' WHERE id = $1", [capRun]);
+      const sharePause = await awaiting(USER_A, capped, ['share-1']);
+      assert.notEqual(sharePause, capRun, 'a purge-cap hold is never a merge target');
+      assert.deepEqual((await runRow(capRun)).candidate_file_ids, ['cap-1']);
+
       const completed = await rows(recordSql, [keyOf(USER_A), c.id, 'change_feed', 'completed', JSON.stringify({ candidates: 1 }), ['new-3']]);
       assert.notEqual(String(completed[0]!.run_id), afterDismiss);
       assert.deepEqual((await runRow(afterDismiss)).candidate_file_ids, ['new-2'], 'a completed record never touches the open run');

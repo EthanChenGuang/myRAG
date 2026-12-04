@@ -1,13 +1,14 @@
 -- 1025: one open paused run per connection (Phase 6.3, owner decision D-06.3-09, 2026-12-04).
 -- Redefines rag_source_reconcile_run_record (0721) with the same signature, grants and checks. An awaiting_confirmation record for a
--- connection that already has an unexpired awaiting run of the same tenant no longer inserts a second run: the new candidate file ids
+-- connection that already has an unexpired share-pause awaiting run (pause_reason not purge_daily_cap; the 0729 cap hold is never a
+-- merge target) of the same tenant no longer inserts a second run: the new candidate file ids
 -- are merged into the open run (its ids first, then the new ones not yet present, capped at 2000), candidate_count becomes the
 -- largest of the stored count, the passed count and the merged cardinality, total_count and listed_count take the newest values, and
 -- the open run's id and unchanged expires_at are returned (a merge never extends the 24-hour confirmation window). The caller
 -- re-guards the merged set against the delete share before recording (src/lib/nango/source-deletions.ts guardListingRemoval).
 -- Every other status inserts a run exactly as 0721 did. SECURITY DEFINER, empty search_path, executable by service_role only.
 -- Re-run notes: re-running 0721 puts back the inserting body; re-run this file after it, then 0410. Idempotent; not folded into the
--- setup files.
+-- setup files. Needs 0729 (pause_reason).
 
 BEGIN;
 
@@ -94,6 +95,7 @@ BEGIN
      WHERE r.connection_id = p_connection_id
        AND r.tenant_key = p_tenant_key
        AND r.status = 'awaiting_confirmation'
+       AND r.pause_reason IS DISTINCT FROM 'purge_daily_cap'
        AND r.expires_at > now()
      ORDER BY r.created_at DESC, r.id DESC
      LIMIT 1

@@ -226,13 +226,14 @@ describe('mass-delete pause (D-09, D-33)', () => {
       expect(memory.tables.rag_source_reconcile_runs?.[0]?.status).toBe('awaiting_confirmation');
     });
 
-    it('an expired run, a decided run, another connection and another tenant are not merged into', async () => {
+    it('an expired run, a decided run, a purge-cap hold, another connection and another tenant are not merged into', async () => {
       const memory = createNangoMemoryAdmin({
         rag_source_reconcile_runs: [
           openRun(ids(7, 'expired'), { id: 'run-expired', expires_at: new Date(Date.now() - 1_000).toISOString() }),
           openRun(ids(7, 'dismissed'), { id: 'run-dismissed', status: 'dismissed' }),
           openRun(ids(7, 'other'), { id: 'run-other', connection_id: '00000000-0000-4000-8000-00000000d0ff' }),
           openRun(ids(7, 'foreign'), { id: 'run-foreign', tenant_key: `u:${TWO_TENANT_IDS.userB}` }),
+          openRun(ids(7, 'cap'), { id: 'run-cap', pause_reason: 'purge_daily_cap' }),
         ],
       });
       const outcome = await guardListingRemoval({

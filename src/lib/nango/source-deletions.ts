@@ -640,7 +640,7 @@ interface OpenAwaitingRun {
 }
 
 /**
- * The connection's newest unexpired awaiting_confirmation run of the owner's tenant, or null. A read failure is logged
+ * The connection's newest unexpired share-pause awaiting_confirmation run of the owner's tenant, or null. A read failure is logged
  * and answers null, so the caller keeps the pre-merge behaviour.
  */
 async function readOpenAwaitingRun(admin: SupabaseAdmin, connection: SourceConnectionRow, tenantKey: string | null): Promise<OpenAwaitingRun | null> {
@@ -648,7 +648,7 @@ async function readOpenAwaitingRun(admin: SupabaseAdmin, connection: SourceConne
     try {
         const { data, error } = await admin
             .from('rag_source_reconcile_runs')
-            .select('id, candidate_count, candidate_file_ids, created_at, expires_at')
+            .select('id, candidate_count, candidate_file_ids, created_at, expires_at, pause_reason')
             .eq('connection_id', connection.id)
             .eq('tenant_key', tenantKey)
             .eq('status', 'awaiting_confirmation');
@@ -659,6 +659,8 @@ async function readOpenAwaitingRun(admin: SupabaseAdmin, connection: SourceConne
         const now = Date.now();
         const open = ((data ?? []) as Array<Record<string, unknown>>)
             .filter((row) => {
+                // The purge daily-cap hold (0729) is its own run and never a merge target.
+                if (row.pause_reason === 'purge_daily_cap') return false;
                 const expires = typeof row.expires_at === 'string' ? Date.parse(row.expires_at) : Number.NaN;
                 return Number.isFinite(expires) && expires > now;
             })
