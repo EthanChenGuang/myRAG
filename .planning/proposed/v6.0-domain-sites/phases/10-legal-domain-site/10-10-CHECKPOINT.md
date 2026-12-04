@@ -69,3 +69,7 @@ What the owner does (one of):
 
 1. Redeploy `rag-leg.laoxiang.app` from a commit that has the route (for example current `main`), then resume 10-10 in a non-auto session. The deploy is an owner action (this plan makes none).
 2. Resume 10-10 on a machine or session where the legal Supabase host is not bearer-rewritten by a proxy (for example the owner's own computer attached through Remote Control), with the legal keys in the process environment, and run the local-process recipe above.
+
+## Resolved (2026-12-04T15:36Z)
+
+Train 69 (main `036062be`) went live on `rag-leg` (`dpl_B4QZK257`). Continuation 3 signed the operator in (owner approved at the prompt), made the 30 route calls on the deployed site (all `success` true), re-uploaded the tenant directory and closed tasks 2 and 3. See `10-10-SUMMARY.md`.

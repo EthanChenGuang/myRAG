@@ -37,9 +37,26 @@ Local pre-check (not the route, no network): the application's own `checkIdentif
 | key form 5 | accepted | 0, 0, 1, 0, 0 | 0, 0, 1, 0, 0 |
 | key form 6 | accepted | 0, 0, 0, 1, 27 | 0, 0, 0, 1, 24 |
 
-waiting for the owner: pattern test route not served by the deployed site (10-10-CHECKPOINT.md)
+Earlier attempt (2026-12-04T13:57Z): the deployed site did not serve the route yet (405, `x-matched-path` `[id]`); one call, no answer kept. The orchestrator then put train 69 (main `036062be`) live on the site (deployment `dpl_B4QZK257`, READY), after which the route answered 401 without a session.
 
-Continuation 2026-12-04T13:55Z (session not in auto mode, owner approving in person): the operator sign-in worked (Auth admin password reset approved by the owner at the prompt, then a password grant; token held in a 0600 scratch file and deleted). The first route call to `https://rag-leg.laoxiang.app/api/rag/admin/identifier-patterns/test` answered 405 with an empty body, and the site's own header `x-matched-path: /api/rag/admin/identifier-patterns/[id]` shows the deployment has no `test` route (it was added to the repository on 2026-11-28). A local application process is no way round it here: this session's proxy replaces the `Authorization` header on the legal Supabase host (checked: `/auth/v1/user` with the operator token answers 403), so the route's `auth.getUser(<operator token>)` cannot verify the operator. No answer is saved, nothing was saved to any organisation. The lines `pattern tests made by`, `patterns accepted` and `patterns saved to a tenant` are written by the continuation run after the 30 route answers are saved.
+Route tests 2026-12-04T15:36Z on `https://rag-leg.laoxiang.app` (the deployed site, same code; no local process), organisation L, operator account signed in with a fresh password set through the Auth admin interface (owner approved at the permission prompt) and a password grant; the token was held in a 0600 scratch file and deleted after the calls. 30 calls (6 patterns x 5 samples), each answer saved unedited as `tenant/pattern-tests/<p>-<s>.response.json`; all 30 answered HTTP 200 with `success` true, `truncated` false, and no saved pattern of the workspace was tested (`tested.pattern_ids` empty).
+
+pattern tests made by: session, operator account (test route only, nothing saved)
+
+The route merges overlapping matches and the built-in rule wins on the same span, so "draft matches" are what a pattern adds beyond the built-in identifier rule. Built-in matches per sample (the same in every call except where a draft span overlaps): 55, 176, 60, 58, 82. Draft spans equal the local pre-check spans, except two that the built-in rule already covers (pattern 4 sample 1, pattern 5 sample 3). "Not an act of the corpus" counts draft matches whose number and year are not those of any act in the side files, as in the pre-check.
+
+| Pattern | Route | Draft matches per sample (1-5) | Not an act of the corpus (1-5) |
+|---|---|---|---|
+| key form 1 | accepted | 0, 0, 0, 0, 0 | n/a |
+| key form 2 | accepted | 0, 0, 0, 0, 0 | n/a |
+| key form 3 | accepted | 0, 0, 0, 0, 0 | n/a |
+| key form 4 | accepted | 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0 |
+| key form 5 | accepted | 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0 |
+| key form 6 | accepted | 0, 0, 0, 1, 27 | 0, 0, 0, 1, 24 |
+
+patterns accepted: 6 of 6
+patterns saved to a tenant: 0
+identifier pattern file sha256: 9f07c61c83fd52c8be5e017fd212a508a0f09c7602c7cb6506f60500751b96aa (unchanged: no pattern rewritten or dropped)
 
 ## Task 3: section rule set, header template, Phase 9 files
 
@@ -68,4 +85,6 @@ Phase 9 files prepared: 3
 Phase 9 arms run: 0
 hand-off note: none
 
-Private bucket: the tenant directory as `eval-artifacts/legal-tenant/2026-12-04/legal-tenant-2026-12-04.tar.gz` (SHA-256 `adb26521...4a2f`) with `SHA256SUMS.tenant`, 2026-12-04T13:25Z (to be uploaded again after task 2). Script: `eval-legal/tenant_files.py` on `ops/orchestrator-briefs`.
+Private bucket: the tenant directory as `eval-artifacts/legal-tenant/2026-12-04/legal-tenant-2026-12-04.tar.gz` with `SHA256SUMS.tenant`; first upload 2026-12-04T13:25Z (SHA-256 `adb26521...4a2f`), replaced after task 2 at 2026-12-04T15:38Z with the 30 route answers added (55 entries, SHA-256 `8786610b2d344d42dff12528daaf2c87aa2dabf1475c0e82966a4493b20c20ae`, download re-checked). Script: `eval-legal/tenant_files.py` on `ops/orchestrator-briefs`.
+
+tenant files recorded

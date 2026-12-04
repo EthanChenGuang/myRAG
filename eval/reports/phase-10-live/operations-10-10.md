@@ -19,3 +19,8 @@ One line per call: kind, target and status only. Target check before every call:
 | 2026-12-04T13:55Z | POST | Supabase Auth `token?grant_type=password` (legal project) | operator access token (0600 scratch file, deleted after) | 200 |
 | 2026-12-04T13:57Z | POST | `https://rag-leg.laoxiang.app/api/rag/admin/identifier-patterns/test` (pattern 1, sample 1) | pattern test route | 405, empty body, `x-matched-path` `[id]`: route not in the deployment; remaining 29 calls not made |
 | 2026-12-04T13:59Z | GET (read) | Supabase Auth `user` (legal project), operator token | check whether the proxy keeps a user bearer on this host (for a local app process) | 403: bearer replaced by the proxy; local process cannot verify the operator |
+| 2026-12-04T15:36Z | GET (read) | Supabase REST `admin_users`, `organization_members` (legal project) | continuation 3: ids of the operator account and organisation L (tenant hash matches) | 200 |
+| 2026-12-04T15:36Z | PUT (write) | Supabase Auth admin `users/<operator>` (legal project) | fresh random operator password, owner approved at the permission prompt; held in memory only | 200 |
+| 2026-12-04T15:36Z | POST | Supabase Auth `token?grant_type=password` (legal project) | operator access token (0600 scratch file, deleted after the calls) | 200 |
+| 2026-12-04T15:36Z | POST x30 | `https://rag-leg.laoxiang.app/api/rag/admin/identifier-patterns/test` (deployment `dpl_B4QZK257`, train 69) | pattern test route, 6 patterns x 5 samples, organisation L; saves nothing | 30 x 200, `success` true |
+| 2026-12-04T15:38Z | PUT (write) | Supabase storage, private bucket `eval-artifacts` (legal project), `legal-tenant/2026-12-04/` | tenant directory re-uploaded with the route answers, checksum file | 200, 200; download checksum OK |
