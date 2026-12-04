@@ -1000,7 +1000,7 @@ class IdentifierPatternsPanel {
     const notes = [];
     const index = this.doc.getElementById('RAG_IDENTIFIER_INDEX');
     if (index && !index.checked) {
-      const open = this.el('button', { className: 'btn btn-link btn-sm px-0', text: this.t('action.openSwitches'), attrs: { type: 'button' } });
+      const open = this.el('button', { className: 'btn btn-link btn-sm px-0 text-info-content underline', text: this.t('action.openSwitches'), attrs: { type: 'button' } });
       open.addEventListener('click', () => this.openSwitches());
       notes.push(
         this.el('div', { className: 'alert alert-info text-sm items-start text-left justify-items-start' }, [
