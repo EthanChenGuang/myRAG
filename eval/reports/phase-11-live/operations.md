@@ -12,7 +12,7 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 |---|---|---|---|---|
 | 2026-12-04T17:05 | GET | Vercel connector: list_teams | find the team | 200 |
 | 2026-12-04T17:06 | GET | Vercel connector: list_projects (search `rag-`, names only) | find the team whose list names rag-med and rag-leg; confirm no rag-fin | 200 |
-| 2026-12-04T17:06 | GET | Supabase connector: list_organizations | find ChenGuang's Org | 200 (only "chen.guang.regis@gmail.com's Org" listed) |
+| 2026-12-04T17:06 | GET | Supabase connector: list_organizations | find ChenGuang's Org | 200 (only "<owner email>'s Org" listed) |
 | 2026-12-04T17:07 | GET | Supabase connector: get_organization | plan of the listed organisation | 200 (plan free) |
 | 2026-12-04T17:26 | GET | Supabase Management API: organisations (proxy token) | find ChenGuang's Org | 200 |
 | 2026-12-04T17:26 | GET | Supabase Management API: organisation ChenGuang's Org | plan (pro) | 200 |
