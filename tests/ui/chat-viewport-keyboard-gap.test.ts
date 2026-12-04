@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { computeKeyboardInset, keyboardChromeClearance } from '@/lib/hooks/use-chat-viewport';
 
@@ -62,5 +64,13 @@ describe('composer placement above the iOS keyboard', () => {
     expect(p.sendClear).toBeGreaterThan(0);
     expect(p.gap).toBeGreaterThanOrEqual(4);
     expect(p.gap).toBeLessThanOrEqual(24);
+  });
+
+  it('re-measures after the keyboard settles, since late keyboard and bar changes can arrive without an event', () => {
+    const src = readFileSync(path.resolve(__dirname, '../../src/lib/hooks/use-chat-viewport.ts'), 'utf8');
+    expect(src).toMatch(/SETTLE_REMEASURE_MS = \[150, 450\]/);
+    expect(src).toMatch(/document\.addEventListener\('focusin', settle\)/);
+    expect(src).toMatch(/vv\?\.addEventListener\('resize', settle\)/);
+    expect(src).toMatch(/settleTimers\.forEach\(\(t\) => window\.clearTimeout\(t\)\);\n      vv\?\.removeEventListener/);
   });
 });
