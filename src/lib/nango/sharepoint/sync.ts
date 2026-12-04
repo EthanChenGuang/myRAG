@@ -15,6 +15,7 @@ import { isSharePointProvider, sharePointIntegrationKey, type SharePointProvider
 import {
     GraphDeltaFeed,
     clearDeltaCursor,
+    clearDeselectedDeltaCursors,
     commitDeltaCursor,
     readDeltaCursor,
     type GraphChangePage,
@@ -385,6 +386,14 @@ export async function syncSharePointConnection(
     const transport = options.transport ?? nangoGraphTransport(sharePointIntegrationKey(provider), connectionId);
 
     const { drives, resolved, siteOfDrive } = await selectedDrives(selection, transport, { deadline, signal, now, sleep: options.sleep });
+    if (resolved) {
+        try {
+            const cleared = await clearDeselectedDeltaCursors(admin, connection.id, drives);
+            if (cleared > 0) logger.info(LOG, 'Delta links of deselected drives dropped', { drives: cleared });
+        } catch (error) {
+            logger.warn(LOG, 'Delta links of deselected drives not dropped', { error: error instanceof Error ? error.message.slice(0, 64) : 'unknown' });
+        }
+    }
     const loadedRecords = await loadSyncRecords(admin, connection);
     if (loadedRecords === null) throw new Error('Sync records could not be read');
     const recordsById = new Map(loadedRecords.map((record) => [record.file_id, record]));

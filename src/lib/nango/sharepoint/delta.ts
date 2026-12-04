@@ -244,7 +244,7 @@ export async function commitDeltaCursor(client: DeltaTokenClient, input: DeltaCu
     if (error) throw new Error('delta_cursor_write_failed');
 }
 
-/** Drops the stored links of one drive (after a 410, or when the drive leaves the selection). */
+/** Drops the stored links of one drive (after a 410; clearDeselectedDeltaCursors calls it when the drive leaves the selection). */
 export async function clearDeltaCursor(client: DeltaTokenClient, key: DeltaCursorKey): Promise<void> {
     const { error } = await client
         .from(DELTA_TOKENS_TABLE)
@@ -253,4 +253,20 @@ export async function clearDeltaCursor(client: DeltaTokenClient, key: DeltaCurso
         .eq('feed', GRAPH_DELTA_FEED)
         .eq('feed_key', key.driveId);
     if (error) throw new Error('delta_cursor_clear_failed');
+}
+
+/**
+ * Drops the stored links of every drive of this connection that is not in `selectedDriveIds` (the drive left the selection). The caller
+ * passes a completely resolved drive list only. Returns the number of drives cleared.
+ */
+export async function clearDeselectedDeltaCursors(client: DeltaTokenClient, connectionRowId: string, selectedDriveIds: readonly string[]): Promise<number> {
+    const { data, error } = await client.from(DELTA_TOKENS_TABLE).select('feed_key').eq('connection_id', connectionRowId).eq('feed', GRAPH_DELTA_FEED);
+    if (error) throw new Error('delta_cursor_read_failed');
+    const selected = new Set(selectedDriveIds);
+    const stale = new Set<string>();
+    for (const row of (data ?? []) as Array<{ feed_key?: unknown }>) {
+        if (typeof row.feed_key === 'string' && !selected.has(row.feed_key)) stale.add(row.feed_key);
+    }
+    for (const driveId of stale) await clearDeltaCursor(client, { connectionRowId, driveId });
+    return stale.size;
 }
