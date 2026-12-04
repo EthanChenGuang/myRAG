@@ -192,6 +192,11 @@
             font-weight: 600;
         }
 
+        .menu-item:focus-visible {
+            outline: 2px solid #FF6417;
+            outline-offset: 2px;
+        }
+
         /* Menu item hover state */
         .menu-item:hover:not(.active) {
             background-color: rgba(0, 0, 0, 0.05);
@@ -758,7 +763,8 @@
             z-index: 9999;
             border-right: 1px solid oklch(var(--b3));
             transform: translateX(-100%);
-            transition: transform 0.3s ease-in-out;
+            transition: transform 0.3s ease-in-out, visibility 0s linear 0.3s;
+            visibility: hidden;
             overflow: hidden;
             display: flex;
             flex-direction: column;
@@ -766,6 +772,20 @@
 
         .mobile-drawer.open .drawer-panel {
             transform: translateX(0);
+            visibility: visible;
+            transition: transform 0.3s ease-in-out;
+        }
+
+        .drawer-panel .nav-scroll-container {
+            overscroll-behavior: contain;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .drawer-panel,
+            .mobile-drawer.open .drawer-panel,
+            .drawer-backdrop {
+                transition: none;
+            }
         }
 
         /* Dark mode drawer */
@@ -1218,6 +1238,11 @@
             transition: all 0.2s ease;
         }
 
+        /* Drawer links must not animate the inherited visibility, or focus() cannot land on them as the drawer opens. */
+        .drawer-panel .menu-item {
+            transition-property: background-color, color, transform;
+        }
+
         /* Notification styles */
         .notification {
             position: fixed;
@@ -1503,8 +1528,17 @@
         }
 
         /* Button text in dark mode */
-        [data-theme="dark"] .btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent) {
+        [data-theme="dark"] .btn:not(.btn-primary):not(.btn-secondary):not(.btn-accent):not(.btn-error):not(.btn-warning):not(.btn-success):not(.btn-info):not(.btn-outline):not(.btn-link) {
             color: rgba(255, 255, 255, 0.85);
+        }
+
+        /* Outline tone buttons in light mode: DaisyUI's amber and red text is below 4.5:1 on light surfaces */
+        [data-theme="light"] .btn-outline.btn-warning:not(:hover):not(:disabled) {
+            color: #92400e;
+        }
+
+        [data-theme="light"] .btn-outline.btn-error:not(:hover):not(:disabled) {
+            color: #b91c1c;
         }
 
         /* Input placeholders */
@@ -2014,31 +2048,31 @@
         <nav id="desktop-sidebar" class="desktop-sidebar">
             <div class="nav-scroll-container">
                 <div class="sidebar-header">Menu</div>
-                <ul class="sidebar-menu">
-                    <li><a class="menu-item active" data-tab="deployment">Deployment Mode</a></li>
-                    <li><a class="menu-item" data-tab="features">Features</a></li>
-                    <li><a class="menu-item" data-tab="ai">AI Models</a></li>
-                    <li><a class="menu-item" data-tab="media">Media Generation</a></li>
-                    <li><a class="menu-item" data-tab="database">Database</a></li>
-                    <li><a class="menu-item" data-tab="auth">Authentication</a></li>
-                    <li><a class="menu-item" data-tab="rag-modes">RAG Modes</a></li>
-                    <li><a class="menu-item" data-tab="rag-settings">RAG Settings</a></li>
-                    <li><a class="menu-item" data-tab="document-processing">Document Processing</a></li>
-                    <li><a class="menu-item" data-tab="images">Image RAG Uploads</a></li>
-                    <li><a class="menu-item" data-tab="connectors">Connectors</a></li>
-                    <li><a class="menu-item" data-tab="web-scraper">Web Scraper</a></li>
-                    <li><a class="menu-item" data-tab="rag-prompt">System Prompt</a></li>
-                    <li><a class="menu-item" data-tab="rag-administration">RAG administration</a></li>
-                    <li><a class="menu-item" data-tab="admin">Admin</a></li>
-                    <li><a class="menu-item" data-tab="branding">Branding & UI</a></li>
-                    <li><a class="menu-item" data-tab="saved-chats">Saved Chats</a></li>
-                    <li><a class="menu-item" data-tab="suggestions">Suggestions</a></li>
-                    <li><a class="menu-item" data-tab="embed">Embed Widget</a></li>
-                    <li><a class="menu-item" data-tab="audio">Audio</a></li>
-                    <li><a class="menu-item" data-tab="payment">Payment</a></li>
-                    <li><a class="menu-item" data-tab="email">Email</a></li>
-                    <li><a class="menu-item" data-tab="whatsapp">WhatsApp</a></li>
-                    <li><a class="menu-item" data-tab="advanced">MCP Config</a></li>
+                <ul class="sidebar-menu" aria-label="Configuration sections">
+                    <li><a class="menu-item active" href="#deployment" data-tab="deployment" aria-current="page">Deployment Mode</a></li>
+                    <li><a class="menu-item" href="#features" data-tab="features">Features</a></li>
+                    <li><a class="menu-item" href="#ai" data-tab="ai">AI Models</a></li>
+                    <li><a class="menu-item" href="#media" data-tab="media">Media Generation</a></li>
+                    <li><a class="menu-item" href="#database" data-tab="database">Database</a></li>
+                    <li><a class="menu-item" href="#auth" data-tab="auth">Authentication</a></li>
+                    <li><a class="menu-item" href="#rag-modes" data-tab="rag-modes">RAG Modes</a></li>
+                    <li><a class="menu-item" href="#rag-settings" data-tab="rag-settings">RAG Settings</a></li>
+                    <li><a class="menu-item" href="#document-processing" data-tab="document-processing">Document Processing</a></li>
+                    <li><a class="menu-item" href="#images" data-tab="images">Image RAG Uploads</a></li>
+                    <li><a class="menu-item" href="#connectors" data-tab="connectors">Connectors</a></li>
+                    <li><a class="menu-item" href="#web-scraper" data-tab="web-scraper">Web Scraper</a></li>
+                    <li><a class="menu-item" href="#rag-prompt" data-tab="rag-prompt">System Prompt</a></li>
+                    <li><a class="menu-item" href="#rag-administration" data-tab="rag-administration">RAG administration</a></li>
+                    <li><a class="menu-item" href="#admin" data-tab="admin">Admin</a></li>
+                    <li><a class="menu-item" href="#branding" data-tab="branding">Branding & UI</a></li>
+                    <li><a class="menu-item" href="#saved-chats" data-tab="saved-chats">Saved Chats</a></li>
+                    <li><a class="menu-item" href="#suggestions" data-tab="suggestions">Suggestions</a></li>
+                    <li><a class="menu-item" href="#embed" data-tab="embed">Embed Widget</a></li>
+                    <li><a class="menu-item" href="#audio" data-tab="audio">Audio</a></li>
+                    <li><a class="menu-item" href="#payment" data-tab="payment">Payment</a></li>
+                    <li><a class="menu-item" href="#email" data-tab="email">Email</a></li>
+                    <li><a class="menu-item" href="#whatsapp" data-tab="whatsapp">WhatsApp</a></li>
+                    <li><a class="menu-item" href="#advanced" data-tab="advanced">MCP Config</a></li>
                 </ul>
             </div>
         </nav>
@@ -2052,8 +2086,8 @@
                     <!-- Mobile Layout (single row) -->
                     <div class="mobile-header">
                         <div class="mobile-header-row-1">
-                            <button class="mobile-hamburger-btn" data-action="toggle-drawer">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                            <button type="button" class="mobile-hamburger-btn" data-action="toggle-drawer" aria-label="Open menu" aria-controls="mobile-drawer" aria-expanded="false">
+                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                     stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M4 6h16M4 12h16M4 18h16"></path>
@@ -2077,8 +2111,8 @@
 
                     <!-- Desktop Layout (single row) -->
                     <div class="desktop-header">
-                        <button class="desktop-hamburger-btn" data-action="toggle-drawer">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                        <button type="button" class="desktop-hamburger-btn" data-action="toggle-drawer" aria-label="Open menu" aria-controls="mobile-drawer" aria-expanded="false">
+                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                 stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M4 6h16M4 12h16M4 18h16"></path>
@@ -9193,7 +9227,7 @@
                                         </div>
                                     </section>
 
-                                    <section id="rag-administration-doc-types" class="card bg-base-200 shadow-md">
+                                    <section id="rag-administration-doc-types" class="card bg-base-200 shadow-md min-w-0">
                                         <div class="card-body">
                                             <h3 class="text-lg font-semibold mb-2">Document types</h3>
                                             <p class="text-sm text-base-content/70 mb-4">Tenant and per-source defaults for the selected workspace.</p>
@@ -9206,7 +9240,7 @@
                                         </div>
                                     </section>
 
-                                    <section id="rag-administration-ingestion" class="card bg-base-200 shadow-md">
+                                    <section id="rag-administration-ingestion" class="card bg-base-200 shadow-md min-w-0">
                                         <div class="card-body">
                                             <h3 class="text-lg font-semibold mb-2" data-ingestion-title>Ingestion</h3>
                                             <p class="text-sm text-base-content/70 mb-4 max-w-prose" data-ingestion-description></p>
@@ -9214,7 +9248,7 @@
                                             <div data-ingestion-budget class="mb-6"></div>
                                             <div class="tabs tabs-bordered mb-4" role="tablist" aria-label="Ingestion views">
                                                 <button type="button" class="tab tab-active" role="tab" data-ingestion-tab="jobs" aria-selected="true">Jobs</button>
-                                                <button type="button" class="tab" role="tab" data-ingestion-tab="tiers" aria-selected="false">Tier bounds</button>
+                                                <button type="button" class="tab" role="tab" data-ingestion-tab="tiers" aria-selected="false" hidden>Tier bounds</button>
                                                 <button type="button" class="tab" role="tab" data-ingestion-tab="settings" aria-selected="false">Settings</button>
                                             </div>
                                             <div data-ingestion-panel="jobs">
@@ -9879,7 +9913,7 @@
                                     </section>
                                     <!-- rag-ingest-impact:end -->
 
-                                    <section id="rag-administration-quarantine" class="card bg-base-200 shadow-md">
+                                    <section id="rag-administration-quarantine" class="card bg-base-200 shadow-md min-w-0">
                                         <div class="card-body">
                                             <h3 class="text-lg font-semibold mb-2">Quarantine</h3>
                                             <div data-rag-quarantine-status class="text-sm mb-2" role="status" aria-live="polite"></div>
@@ -10045,10 +10079,10 @@
                                     </section>
                                     <!-- rag-terminology:end -->
 
-                                    <section id="rag-administration-profiles" class="card bg-base-200 shadow-md">
+                                    <section id="rag-administration-profiles" class="card bg-base-200 shadow-md min-w-0">
                                         <div class="card-body">
                                             <h3 class="text-lg font-semibold mb-2">Embedding profiles</h3>
-                                            <div data-rag-profiles-status class="text-sm mb-2" role="status" aria-live="polite"></div>
+                                            <div data-rag-profiles-status class="text-sm mb-2" role="status" aria-live="polite" tabindex="-1"></div>
                                             <div class="flex gap-2 mb-4">
                                                 <button type="button" class="btn btn-outline btn-sm" data-rag-profiles-refresh>Refresh</button>
                                                 <button type="button" class="btn btn-outline btn-sm" data-rag-profiles-rollback>Rollback active profile</button>
@@ -10908,8 +10942,8 @@
         <div class="drawer-panel">
             <div class="flex items-center justify-between p-4">
                 <h2 class="text-lg font-bold">Menu</h2>
-                <button class="btn btn-square btn-ghost" onclick="mobileDrawer.close()">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                <button type="button" class="btn btn-square btn-ghost" onclick="mobileDrawer.close()" aria-label="Close menu">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
                         stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M6 18L18 6M6 6l12 12" />
@@ -10917,28 +10951,31 @@
                 </button>
             </div>
             <div class="nav-scroll-container">
-                <ul class="menu menu-vertical w-full">
-                    <li><a class="menu-item active" data-tab="features">Features</a></li>
-                    <li><a class="menu-item" data-tab="ai">AI Models</a></li>
-                    <li><a class="menu-item" data-tab="media">Media Generation</a></li>
-                    <li><a class="menu-item" data-tab="database">Database</a></li>
-                    <li><a class="menu-item" data-tab="deployment">Deployment Mode</a></li>
-                    <li><a class="menu-item" data-tab="auth">Authentication</a></li>
-                    <li><a class="menu-item" data-tab="rag-modes">RAG Modes</a></li>
-                    <li><a class="menu-item" data-tab="rag-settings">RAG Settings</a></li>
-                    <li><a class="menu-item" data-tab="document-processing">Document Processing</a></li>
-                    <li><a class="menu-item" data-tab="rag-prompt">System Prompt</a></li>
-                    <li><a class="menu-item" data-tab="rag-administration">RAG administration</a></li>
-                    <li><a class="menu-item" data-tab="admin">Admin</a></li>
-                    <li><a class="menu-item" data-tab="branding">Branding & UI</a></li>
-                    <li><a class="menu-item" data-tab="saved-chats">Saved Chats</a></li>
-                    <li><a class="menu-item" data-tab="suggestions">Suggestions</a></li>
-                    <li><a class="menu-item" data-tab="embed">Embed Widget</a></li>
-                    <li><a class="menu-item" data-tab="audio">Audio</a></li>
-                    <li><a class="menu-item" data-tab="payment">Payment</a></li>
-                    <li><a class="menu-item" data-tab="email">Email</a></li>
-                    <li><a class="menu-item" data-tab="whatsapp">WhatsApp</a></li>
-                    <li><a class="menu-item" data-tab="advanced">MCP Config</a></li>
+                <ul class="menu menu-vertical w-full" aria-label="Configuration sections">
+                    <li><a class="menu-item active" href="#deployment" data-tab="deployment" aria-current="page">Deployment Mode</a></li>
+                    <li><a class="menu-item" href="#features" data-tab="features">Features</a></li>
+                    <li><a class="menu-item" href="#ai" data-tab="ai">AI Models</a></li>
+                    <li><a class="menu-item" href="#media" data-tab="media">Media Generation</a></li>
+                    <li><a class="menu-item" href="#database" data-tab="database">Database</a></li>
+                    <li><a class="menu-item" href="#auth" data-tab="auth">Authentication</a></li>
+                    <li><a class="menu-item" href="#rag-modes" data-tab="rag-modes">RAG Modes</a></li>
+                    <li><a class="menu-item" href="#rag-settings" data-tab="rag-settings">RAG Settings</a></li>
+                    <li><a class="menu-item" href="#document-processing" data-tab="document-processing">Document Processing</a></li>
+                    <li><a class="menu-item" href="#images" data-tab="images">Image RAG Uploads</a></li>
+                    <li><a class="menu-item" href="#connectors" data-tab="connectors">Connectors</a></li>
+                    <li><a class="menu-item" href="#web-scraper" data-tab="web-scraper">Web Scraper</a></li>
+                    <li><a class="menu-item" href="#rag-prompt" data-tab="rag-prompt">System Prompt</a></li>
+                    <li><a class="menu-item" href="#rag-administration" data-tab="rag-administration">RAG administration</a></li>
+                    <li><a class="menu-item" href="#admin" data-tab="admin">Admin</a></li>
+                    <li><a class="menu-item" href="#branding" data-tab="branding">Branding & UI</a></li>
+                    <li><a class="menu-item" href="#saved-chats" data-tab="saved-chats">Saved Chats</a></li>
+                    <li><a class="menu-item" href="#suggestions" data-tab="suggestions">Suggestions</a></li>
+                    <li><a class="menu-item" href="#embed" data-tab="embed">Embed Widget</a></li>
+                    <li><a class="menu-item" href="#audio" data-tab="audio">Audio</a></li>
+                    <li><a class="menu-item" href="#payment" data-tab="payment">Payment</a></li>
+                    <li><a class="menu-item" href="#email" data-tab="email">Email</a></li>
+                    <li><a class="menu-item" href="#whatsapp" data-tab="whatsapp">WhatsApp</a></li>
+                    <li><a class="menu-item" href="#advanced" data-tab="advanced">MCP Config</a></li>
                 </ul>
             </div>
         </div>
@@ -12055,6 +12092,28 @@
                     return;
                 }
 
+                document.addEventListener('keydown', (event) => {
+                    if (!this.isOpen) return;
+                    if (event.key === 'Escape') {
+                        this.close();
+                        return;
+                    }
+                    if (event.key !== 'Tab') return;
+                    // Keep focus inside the open drawer; the backdrop covers everything else.
+                    const focusables = Array.from(this.element.querySelectorAll('.drawer-panel button, .drawer-panel a[href]'));
+                    if (focusables.length === 0) return;
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    const inside = this.element.contains(document.activeElement);
+                    if (event.shiftKey && (document.activeElement === first || !inside)) {
+                        event.preventDefault();
+                        last.focus();
+                    } else if (!event.shiftKey && (document.activeElement === last || !inside)) {
+                        event.preventDefault();
+                        first.focus();
+                    }
+                });
+
                 // Add click handler to backdrop
                 const backdrop = this.element.querySelector('.drawer-backdrop');
                 if (backdrop) {
@@ -12073,23 +12132,37 @@
                 console.log('Mobile drawer initialized');
             },
 
+            setExpanded: function (expanded) {
+                document.querySelectorAll('[data-action="toggle-drawer"]').forEach(btn => {
+                    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                    btn.setAttribute('aria-label', expanded ? 'Close menu' : 'Open menu');
+                });
+            },
+
             open: function () {
                 if (this.element) {
+                    this.opener = document.activeElement;
                     this.element.classList.add('open');
                     this.isOpen = true;
                     // Prevent body scrolling when drawer is open
                     document.body.style.overflow = 'hidden';
-                    console.log('Drawer opened');
+                    this.setExpanded(true);
+                    const target = this.element.querySelector('.menu-item.active') || this.element.querySelector('.menu-item');
+                    if (target) target.focus();
                 }
             },
 
             close: function () {
                 if (this.element) {
+                    const wasOpen = this.isOpen;
                     this.element.classList.remove('open');
                     this.isOpen = false;
                     // Restore body scrolling
                     document.body.style.overflow = '';
-                    console.log('Drawer closed');
+                    this.setExpanded(false);
+                    if (wasOpen && this.element.contains(document.activeElement) && this.opener && typeof this.opener.focus === 'function') {
+                        this.opener.focus();
+                    }
                 }
             },
 
@@ -12142,11 +12215,13 @@
                 // Remove active class from all menu items
                 menuItems.forEach(mi => {
                     mi.classList.remove('active');
+                    mi.removeAttribute('aria-current');
                 });
 
                 // Update all menu items with the same data-tab
                 document.querySelectorAll(`.menu-item[data-tab="${targetTab}"]`).forEach(item => {
                     item.classList.add('active');
+                    item.setAttribute('aria-current', 'page');
                 });
 
                 // Hide all tab contents
@@ -12261,10 +12336,22 @@
             });
 
             // Handle browser back/forward navigation for hash changes
+            // A hash that names a tab opens it through its menu item, so every listener bound to that item's click
+            // (tab init above and the RAG panels) runs on reload and back/forward exactly as on a click.
+            function openTabFromHash(hash, deferClick) {
+                const item = document.querySelector(`#desktop-sidebar .menu-item[data-tab="${CSS.escape(hash)}"]`);
+                if (!activateTab(hash, false)) return false;
+                if (item) {
+                    if (deferClick) setTimeout(() => item.click(), 0);
+                    else item.click();
+                }
+                return true;
+            }
+
             window.addEventListener('hashchange', function () {
                 const hash = window.location.hash.slice(1);
                 if (hash) {
-                    activateTab(hash, false);
+                    openTabFromHash(hash, false);
                 }
             });
 
@@ -12272,32 +12359,12 @@
             const initialHash = window.location.hash.slice(1);
             if (initialHash) {
                 console.log('Restoring tab from URL hash:', initialHash);
-                if (activateTab(initialHash, false)) {
-                    // Initialize tab-specific functionality if needed
-                    if (initialHash === 'rag-prompt') {
-                        setTimeout(() => initSystemPrompt(), 100);
-                    } else if (initialHash === 'admin') {
-                        setTimeout(() => initAdminManagement(), 100);
-                    } else if (initialHash === 'advanced') {
-                        setTimeout(() => initMcpConfig(), 100);
-                    } else if (initialHash === 'deployment') {
-                        setTimeout(() => initDeploymentMode(), 100);
-                    } else if (initialHash === 'suggestions') {
-                        setTimeout(() => suggestionsManager.init(), 100);
-                    } else if (initialHash === 'document-processing') {
-                        setTimeout(() => {
-                            if (window.documentManager) window.documentManager.init();
-                            if (window.documentProcessor) window.documentProcessor.loadWorkspaces();
-                        }, 100);
-                    } else if (initialHash === 'connectors') {
-                        setTimeout(() => {
-                            if (window.connectorsConfig && typeof window.connectorsConfig.loadConfiguration === 'function') {
-                                window.connectorsConfig.loadConfiguration();
-                            }
-                        }, 100);
-                    } else if (initialHash === 'whatsapp') {
-                        setTimeout(() => initWhatsAppConfig(), 100);
-                    }
+                if (openTabFromHash(initialHash, true) && initialHash === 'connectors') {
+                    setTimeout(() => {
+                        if (window.connectorsConfig && typeof window.connectorsConfig.loadConfiguration === 'function') {
+                            window.connectorsConfig.loadConfiguration();
+                        }
+                    }, 100);
                 }
             }
 

@@ -1011,22 +1011,22 @@ class RefusalCalibrationPanel {
       ]);
     const groupHead = (key) => [
       refusalEl('th', { cls: 'text-xs font-semibold text-center hidden lg:table-cell', text: this.t(key), attrs: { scope: 'colgroup', colspan: '2' } }),
-      refusalEl('th', { cls: 'text-xs font-semibold text-center lg:hidden', text: this.t(key), attrs: { scope: 'colgroup', colspan: '1' } }),
+      refusalEl('th', { cls: 'text-xs font-semibold text-center hidden md:table-cell lg:hidden', text: this.t(key), attrs: { scope: 'colgroup', colspan: '1' } }),
     ];
     const head1 = refusalEl('tr', null, [
       th('col.model', '', { rowspan: '2' }),
-      th('col.language', '', { rowspan: '2' }),
+      th('col.language', 'hidden md:table-cell', { rowspan: '2' }),
       th('col.pairing', 'hidden md:table-cell', { rowspan: '2' }),
-      th('col.status', '', { rowspan: '2' }),
-      th('col.threshold', 'text-right', { rowspan: '2' }),
+      th('col.status', 'hidden md:table-cell', { rowspan: '2' }),
+      th('col.threshold', 'text-right hidden md:table-cell', { rowspan: '2' }),
       ...groupHead('group.dev'),
       ...groupHead('group.holdout'),
       th('col.recorded', 'hidden lg:table-cell', { rowspan: '2' }),
     ]);
     const head2 = refusalEl('tr', null, [
-      thSub('col.falseRefusal', 'col.falseRefusalSub'),
+      thSub('col.falseRefusal', 'col.falseRefusalSub', 'hidden md:table-cell'),
       thSub('col.correctRefusal', 'col.correctRefusalSub', 'hidden lg:table-cell'),
-      thSub('col.falseRefusal', 'col.falseRefusalSub'),
+      thSub('col.falseRefusal', 'col.falseRefusalSub', 'hidden md:table-cell'),
       thSub('col.correctRefusal', 'col.correctRefusalSub', 'hidden lg:table-cell'),
     ]);
     const tbody = refusalEl('tbody');
@@ -1052,20 +1052,37 @@ class RefusalCalibrationPanel {
       if (row.pending) statusCell.push(refusalMessageEl('div', 'text-xs text-base-content/70 mt-1 break-words', row.pending.hint));
       tbody.appendChild(
         refusalEl('tr', null, [
-          refusalEl('th', { cls: 'font-normal align-top min-w-40', attrs: { scope: 'row' } }, [
+          refusalEl('th', { cls: 'font-normal align-top md:min-w-40', attrs: { scope: 'row' } }, [
             refusalEl('div', { cls: 'text-sm', text: row.provider }),
             refusalEl('div', { cls: 'font-mono text-xs break-all', text: row.model, attrs: { translate: 'no' } }),
+            // Below 768px the other columns are hidden and their values stack here (UI-SPEC 05.3).
+            refusalEl('div', { cls: 'md:hidden mt-2 flex flex-col gap-1 text-sm', attrs: { 'data-refusal-stacked': '' } }, [
+              refusalEl('div', { text: this.t('col.language') + ': ' + row.language }),
+              refusalEl('div', { cls: 'text-xs text-base-content/70', text: row.pairing }),
+              refusalEl('div', { cls: 'flex flex-wrap gap-1' }, [
+                refusalEl('span', { cls: statusCls + ' h-auto whitespace-nowrap', text: row.statusLabel }),
+                row.fixture ? refusalEl('span', { cls: 'badge badge-info badge-outline badge-sm h-auto whitespace-nowrap', text: row.fixtureLabel }) : null,
+                row.stale ? refusalEl('span', { cls: 'badge badge-warning badge-outline badge-sm h-auto whitespace-nowrap', text: row.staleLabel }) : null,
+                row.pending ? refusalEl('span', { cls: 'badge badge-warning badge-outline badge-sm h-auto whitespace-nowrap', text: row.pending.label }) : null,
+              ]),
+              refusalEl('div', { cls: 'tabular-nums', text: this.t('col.threshold') + ': ' + row.threshold }),
+              refusalEl('div', { cls: 'flex flex-wrap items-baseline gap-1' }, [
+                refusalEl('span', { text: this.t('group.dev') + ':' }),
+                refusalRateCell(row.dev.falseRefusal, this.locale),
+              ]),
+              refusalEl('div', { cls: 'flex flex-wrap items-baseline gap-1' }, [
+                refusalEl('span', { text: this.t('group.holdout') + ':' }),
+                refusalRateCell(row.holdout.falseRefusal, this.locale),
+              ]),
+            ]),
           ]),
-          refusalEl('td', { cls: 'align-top' }, [
-            refusalEl('div', { cls: 'text-sm', text: row.language }),
-            refusalEl('div', { cls: 'text-xs text-base-content/70 md:hidden', text: row.pairing }),
-          ]),
+          refusalEl('td', { cls: 'align-top hidden md:table-cell' }, [refusalEl('div', { cls: 'text-sm', text: row.language })]),
           refusalEl('td', { cls: 'align-top text-sm hidden md:table-cell', text: row.pairing }),
-          refusalEl('td', { cls: row.pending ? 'align-top min-w-48' : 'align-top min-w-40' }, statusCell),
-          refusalEl('td', { cls: 'align-top text-right tabular-nums text-sm', text: row.threshold }),
-          refusalEl('td', { cls: 'align-top' }, [refusalRateCell(row.dev.falseRefusal, this.locale)]),
+          refusalEl('td', { cls: (row.pending ? 'align-top min-w-48' : 'align-top min-w-40') + ' hidden md:table-cell' }, statusCell),
+          refusalEl('td', { cls: 'align-top text-right tabular-nums text-sm hidden md:table-cell', text: row.threshold }),
+          refusalEl('td', { cls: 'align-top hidden md:table-cell' }, [refusalRateCell(row.dev.falseRefusal, this.locale)]),
           refusalEl('td', { cls: 'align-top hidden lg:table-cell' }, [refusalCorrectCell(row.dev.correctRefusal, this.locale)]),
-          refusalEl('td', { cls: 'align-top' }, [refusalRateCell(row.holdout.falseRefusal, this.locale)]),
+          refusalEl('td', { cls: 'align-top hidden md:table-cell' }, [refusalRateCell(row.holdout.falseRefusal, this.locale)]),
           refusalEl('td', { cls: 'align-top hidden lg:table-cell' }, [refusalCorrectCell(row.holdout.correctRefusal, this.locale)]),
           refusalEl('td', { cls: 'align-top text-sm tabular-nums hidden lg:table-cell' }, [
             row.recorded ? refusalEl('time', { text: row.recorded.text, attrs: { datetime: row.recorded.iso } }) : null,
