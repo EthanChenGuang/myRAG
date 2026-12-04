@@ -2,6 +2,10 @@
 // execFile. This module prints nothing and reads no file from the working tree: callers pass bytes read from
 // git objects.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { GATE_WORKFLOW_PATH, STATUS_CONTEXT, acceptedStatus, runProblem } from './promote-production.mjs';
+
+export { GATE_WORKFLOW_PATH, STATUS_CONTEXT };
 
 export const RULE_PATH = 'eval/config/release-carry-forward.json';
 export const CARRY_MAX_AGE_LIMIT = 30;
@@ -268,4 +272,369 @@ export function classify(entries, rule, specialEntries = []) {
     if (isAffecting(entry.path, rule)) affecting.add(entry.path);
   }
   return { total: entries.length, affecting: [...affecting].sort() };
+}
+
+// ---- The decision (Phase 5.3 D-70, D-71, D-73 to D-75; plan 05.3-64)
+
+export const REASONS = Object.freeze({
+  carry_forward_off: 'carry_forward_off',
+  forced_full_run: 'forced_full_run',
+  no_anchor: 'no_anchor',
+  anchor_not_passed: 'anchor_not_passed',
+  anchor_too_old: 'anchor_too_old',
+  affecting_paths: 'affecting_paths',
+  rule_changed: 'rule_changed',
+  fingerprint_mismatch: 'fingerprint_mismatch',
+  population_real: 'population_real',
+  unknown_part: 'unknown_part',
+  decision_error: 'decision_error',
+});
+export const RESULT_ARTIFACT = 'rag-release-gate';
+export const PAGE_CAP = 10;
+export const KNOWN_PARTS = Object.freeze(['nightly_absolute', 'judge_floors', 'ship_check', 'pr_smoke']);
+export const RESULT_KEYS = Object.freeze([
+  'actor',
+  'carried_from',
+  'changed_gate_files',
+  'created_at',
+  'gate_file_hashes',
+  'gate_input_fingerprint',
+  'override_reason',
+  'parts',
+  'report_hashes',
+  'result',
+  'sha',
+  'skip_reason',
+  'source',
+]);
+export const POPULATION_PATH = 'eval/config/gate-population.json';
+export const RELEASE_GATE_PATH = 'eval/config/release-gate.json';
+export const ARTIFACT_MAX_BYTES = 20 * 1024 * 1024;
+export const RESULT_MAX_BYTES = 1024 * 1024;
+export const CLOCK_SLACK_SECONDS = 120;
+const DAY_SECONDS = 86400;
+const TITLE_RE = /^rag-release-gate ([0-9a-f]{40})$/;
+const STRICT_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+const GITHUB_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/;
+const REPO_FORM_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+const SHA256_HEX_RE = /^[a-f0-9]{64}$/;
+
+export function sha256Hex(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+function parseTime(value, strict = false) {
+  if (typeof value !== 'string' || !(strict ? STRICT_TIME_RE : GITHUB_TIME_RE).test(value)) return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+export function runSha(run) {
+  const match = TITLE_RE.exec(String(run?.display_title ?? ''));
+  return match ? match[1] : null;
+}
+
+// Every run of the gate workflow on the default branch, unfiltered; a short or malformed listing throws.
+export async function listGateRuns(github) {
+  const runs = [];
+  let total = null;
+  for (let page = 1; page <= PAGE_CAP; page += 1) {
+    const body = await github.listWorkflowRuns(page);
+    if (!isPlainObject(body) || !Array.isArray(body.workflow_runs) || !Number.isInteger(body.total_count)) {
+      throw new CarryError('listing_incomplete');
+    }
+    total = body.total_count;
+    runs.push(...body.workflow_runs);
+    if (runs.length >= total) return runs.slice(0, total);
+    if (body.workflow_runs.length === 0) break;
+  }
+  throw new CarryError('listing_incomplete');
+}
+
+// Runs of the target and its ancestors, nearest first, then newest, then highest id; the current run is left out.
+export function orderCandidates(runs, git, targetSha, currentRunId) {
+  const distances = new Map();
+  const distanceOf = (sha) => {
+    if (distances.has(sha)) return distances.get(sha);
+    let distance = null;
+    if (sha === targetSha) distance = 0;
+    else if (git.hasCommit(sha) && git.isAncestor(sha, targetSha)) distance = git.distance(sha, targetSha);
+    distances.set(sha, distance);
+    return distance;
+  };
+  const listed = [];
+  for (const run of runs) {
+    const sha = runSha(run);
+    if (sha === null || String(run.id) === String(currentRunId)) continue;
+    const distance = distanceOf(sha);
+    if (distance === null) continue;
+    listed.push({ run, sha, distance, created: Date.parse(run.created_at) || 0, id: Number(run.id) || 0 });
+  }
+  listed.sort((a, b) => a.distance - b.distance || b.created - a.created || b.id - a.id);
+  return listed.map(({ run, sha, distance }) => ({ run, sha, distance }));
+}
+
+async function isCarriedRun(run, github) {
+  let jobs;
+  let artifacts;
+  try {
+    [jobs, artifacts] = await Promise.all([github.jobs(run.id), github.artifacts(run.id)]);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(jobs) || !Array.isArray(artifacts)) return false;
+  const gate = jobs.find((job) => job && job.name === 'gate');
+  if (!gate || gate.conclusion !== 'skipped') return false;
+  return !artifacts.some((artifact) => artifact && artifact.name === RESULT_ARTIFACT);
+}
+
+// The walk of D-71: the first full run decides alone; carried runs are stepped over, a pending run stops the search.
+export async function findAnchor(ordered, github) {
+  for (const entry of ordered) {
+    if (entry.run.status !== 'completed') return { stop: REASONS.anchor_not_passed, candidate: entry };
+    if (await isCarriedRun(entry.run, github)) continue;
+    return { candidate: entry };
+  }
+  return { stop: REASONS.no_anchor };
+}
+
+function resultArtifact(artifacts, runId) {
+  if (!Array.isArray(artifacts)) return null;
+  const named = artifacts.filter((a) => a && a.name === RESULT_ARTIFACT);
+  if (named.length !== 1) return null;
+  const artifact = named[0];
+  if (artifact.expired !== false) return null;
+  if (String(artifact.workflow_run?.id) !== String(runId)) return null;
+  if (!Number.isInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 0 || artifact.size_in_bytes > ARTIFACT_MAX_BYTES) return null;
+  if (parseTime(artifact.created_at) === null) return null;
+  return artifact;
+}
+
+async function readResult(runId, artifact, deps) {
+  const { bytes } = await deps.readAnchorResult(runId, artifact);
+  const buffer = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes ?? '');
+  if (buffer.length === 0 || buffer.length > RESULT_MAX_BYTES) return null;
+  let result;
+  try {
+    result = JSON.parse(buffer.toString('utf8'));
+  } catch {
+    return null;
+  }
+  return isPlainObject(result) ? { result, buffer } : null;
+}
+
+function cleanParts(parts) {
+  return (
+    Array.isArray(parts) &&
+    parts.length > 0 &&
+    parts.every(
+      (p) =>
+        isPlainObject(p) &&
+        KNOWN_PARTS.includes(p.part) &&
+        (p.result === 'passed' || (p.result === 'not_applicable' && p.part === 'ship_check')),
+    )
+  );
+}
+
+function notPassed(result) {
+  return result.result !== 'passed' || result.source === 'override' || result.source === 'local_prerelease';
+}
+
+// D-71: all must hold; never throws (an exception is no_anchor).
+export async function validateAnchor(run, ctx, deps) {
+  const no = { ok: false, reason: REASONS.no_anchor };
+  try {
+    const anchorSha = runSha(run);
+    if (anchorSha === null) return no;
+    const fresh = await deps.github.run(run.id);
+    if (!isPlainObject(fresh) || String(fresh.id) !== String(run.id) || runSha(fresh) !== anchorSha) return no;
+    if (fresh.status === 'completed' && fresh.conclusion !== 'success') {
+      try {
+        const artifact = resultArtifact(await deps.github.artifacts(fresh.id), fresh.id);
+        const read = artifact ? await readResult(fresh.id, artifact, deps) : null;
+        if (read && read.result.sha === anchorSha && notPassed(read.result)) return { ok: false, reason: REASONS.anchor_not_passed };
+      } catch {
+        return no;
+      }
+      return no;
+    }
+    if (runProblem(fresh, { repo: ctx.repo, sha: anchorSha, defaultBranch: ctx.defaultBranch, runId: fresh.id }) !== null) return no;
+    if (fresh.run_attempt !== 1) return no;
+    const statuses = await deps.github.statuses(anchorSha);
+    const decision = await acceptedStatus(statuses, async () => null, {
+      repo: ctx.repo,
+      sha: anchorSha,
+      serverUrl: ctx.serverUrl,
+      runOf: (id) => deps.github.run(id),
+      defaultBranchOf: async () => ctx.defaultBranch,
+    });
+    if (!decision.accepted || decision.runId === undefined || String(decision.runId) !== String(fresh.id)) return no;
+    const artifact = resultArtifact(await deps.github.artifacts(fresh.id), fresh.id);
+    if (!artifact) return no;
+    const read = await readResult(fresh.id, artifact, deps);
+    if (!read) return no;
+    const { result, buffer } = read;
+    if (!Object.keys(result).every((key) => RESULT_KEYS.includes(key))) return no;
+    if (result.sha !== anchorSha) return no;
+    if (notPassed(result)) return { ok: false, reason: REASONS.anchor_not_passed };
+    if (result.source !== 'ci') return no;
+    if (result.carried_from !== undefined && result.carried_from !== null) return no;
+    const fp = result.gate_input_fingerprint;
+    if (!isPlainObject(fp) || !isPlainObject(fp.files) || Object.keys(fp.files).length === 0) return no;
+    if (!cleanParts(result.parts)) return no;
+    const created = parseTime(result.created_at, true);
+    const started = parseTime(fresh.run_started_at);
+    const artifactCreated = parseTime(artifact.created_at);
+    if (created === null || started === null || artifactCreated === null) return no;
+    if (created < started || created > artifactCreated + CLOCK_SLACK_SECONDS * 1000) return no;
+    return {
+      ok: true,
+      anchor: {
+        sha: anchorSha,
+        runId: Number(fresh.id),
+        createdAt: result.created_at,
+        createdMs: created,
+        artifactCreatedMs: artifactCreated,
+        resultSha256: sha256Hex(buffer),
+        parts: result.parts,
+        fingerprint: fp,
+      },
+    };
+  } catch {
+    return no;
+  }
+}
+
+export function ageSeconds(anchor, nowMs) {
+  return Math.floor((nowMs - Math.min(anchor.createdMs, anchor.artifactCreatedMs)) / 1000);
+}
+
+export function withinAge(age, maxAgeDays) {
+  return Number.isInteger(maxAgeDays) && maxAgeDays >= 1 && age <= maxAgeDays * DAY_SECONDS;
+}
+
+// D-74: every listed file at the target equals the anchor's record, no extra names, every recorded name present.
+export function compareFingerprint(rule, fingerprint, git, targetSha) {
+  if (!isPlainObject(fingerprint) || !isPlainObject(fingerprint.files)) return false;
+  const files = fingerprint.files;
+  const listed = rule.fingerprint_files.map((entry) => entry.name);
+  if (Object.keys(files).some((name) => !listed.includes(name))) return false;
+  for (const entry of rule.fingerprint_files) {
+    const recorded = files[entry.name];
+    if (typeof recorded !== 'string' || !SHA256_HEX_RE.test(recorded)) return false;
+    if (!git.exists(targetSha, entry.path)) return false;
+    if (sha256Hex(git.blob(targetSha, entry.path)) !== recorded) return false;
+  }
+  const recordedMap = isPlainObject(fingerprint.recorded) ? fingerprint.recorded : {};
+  return rule.fingerprint_recorded.every((name) => typeof recordedMap[name] === 'string' && SHA256_HEX_RE.test(recordedMap[name]));
+}
+
+function readJsonAt(git, sha, path) {
+  if (!git.exists(sha, path)) return null;
+  try {
+    return JSON.parse(git.blob(sha, path).toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function knownParts(config) {
+  const parts = config?.required_parts;
+  return (
+    Array.isArray(parts) &&
+    parts.length === KNOWN_PARTS.length &&
+    new Set(parts).size === parts.length &&
+    KNOWN_PARTS.every((name) => parts.includes(name))
+  );
+}
+
+// D-70: carried or full with exactly one reason; every doubt is full, any error is full with decision_error.
+export async function decide(input, deps) {
+  const out = {
+    decision: 'full',
+    reason: REASONS.decision_error,
+    maxAgeDays: null,
+    anchor: null,
+    differingPaths: null,
+    affectingPaths: [],
+    ruleSha256: null,
+    candidate: null,
+  };
+  const full = (reason, extra = {}) => ({ ...out, ...extra, decision: 'full', reason, anchor: null });
+  try {
+    const { targetSha, repo, serverUrl, currentRunId, fullRun } = input ?? {};
+    if (typeof targetSha !== 'string' || !SHA_RE.test(targetSha)) return full(REASONS.decision_error);
+    if (typeof repo !== 'string' || !REPO_FORM_RE.test(repo) || repo.includes('..')) return full(REASONS.decision_error);
+    if (!/^[1-9][0-9]{0,19}$/.test(String(currentRunId ?? ''))) return full(REASONS.decision_error);
+    if (fullRun === true) return full(REASONS.forced_full_run);
+    if (fullRun !== false && fullRun !== undefined) return full(REASONS.decision_error);
+    const { git, github } = deps;
+    const step = () => {
+      if (typeof deps.now !== 'function' || !Number.isFinite(deps.deadline) || deps.now() > deps.deadline) {
+        throw new CarryError('deadline');
+      }
+    };
+
+    step();
+    if (!git.exists(targetSha, RULE_PATH)) return full(REASONS.carry_forward_off);
+    const ruleBytes = git.blob(targetSha, RULE_PATH);
+    out.ruleSha256 = sha256Hex(ruleBytes);
+    const rule = parseRule(ruleBytes);
+    if (rule === null || rule.max_age_days === null) return full(REASONS.carry_forward_off);
+    out.maxAgeDays = rule.max_age_days;
+    const population = readJsonAt(git, targetSha, POPULATION_PATH);
+    if (!isPlainObject(population) || population.mode !== 'legacy') return full(REASONS.population_real);
+    if (!knownParts(readJsonAt(git, targetSha, RELEASE_GATE_PATH))) return full(REASONS.unknown_part);
+
+    step();
+    const defaultBranch = await github.defaultBranch();
+    if (typeof defaultBranch !== 'string' || defaultBranch === '') return full(REASONS.decision_error);
+    step();
+    const runs = await listGateRuns(github);
+    step();
+    const ordered = orderCandidates(runs, git, targetSha, currentRunId);
+    const found = await findAnchor(ordered, github);
+    const candidate = found.candidate ? { runId: Number(found.candidate.run.id), sha: found.candidate.sha } : null;
+    out.candidate = candidate;
+    if (found.stop) return full(found.stop);
+
+    step();
+    const checked = await validateAnchor(found.candidate.run, { repo, serverUrl, defaultBranch }, deps);
+    if (!checked.ok) return full(checked.reason);
+    const anchor = checked.anchor;
+
+    const age = ageSeconds(anchor, deps.now());
+    if (age < -CLOCK_SLACK_SECONDS) return full(REASONS.no_anchor);
+    if (!withinAge(age, rule.max_age_days)) return full(REASONS.anchor_too_old);
+
+    step();
+    if (!git.exists(anchor.sha, RULE_PATH) || git.blobId(anchor.sha, RULE_PATH) !== git.blobId(targetSha, RULE_PATH)) {
+      return full(REASONS.rule_changed);
+    }
+
+    step();
+    const entries = treeDifference(git, anchor.sha, targetSha);
+    const classified = classify(entries, rule, git.specialEntries(targetSha));
+    out.differingPaths = classified.total;
+    out.affectingPaths = classified.affecting;
+    if (classified.affecting.length > 0) return full(REASONS.affecting_paths);
+
+    step();
+    if (!compareFingerprint(rule, anchor.fingerprint, git, targetSha)) return full(REASONS.fingerprint_mismatch);
+
+    return {
+      ...out,
+      decision: 'carried',
+      reason: null,
+      anchor: {
+        sha: anchor.sha,
+        runId: anchor.runId,
+        createdAt: anchor.createdAt,
+        resultSha256: anchor.resultSha256,
+        parts: anchor.parts,
+      },
+    };
+  } catch {
+    return full(REASONS.decision_error);
+  }
 }

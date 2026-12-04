@@ -397,3 +397,608 @@ test('the inputs of the recorded fingerprint values are affecting', () => {
     assert.equal(isAffecting(p, RULE), true, p);
   }
 });
+
+// ---- Plan 05.3-64: the decision (D-70, D-71, D-73 to D-75), stubbed GitHub, git and artifact reader
+
+import {
+  CarryError,
+  REASONS,
+  RESULT_KEYS,
+  ageSeconds,
+  compareFingerprint,
+  decide,
+  findAnchor,
+  listGateRuns,
+  orderCandidates,
+  sha256Hex,
+  validateAnchor,
+  withinAge,
+} from '../ci/release-carry.mjs';
+
+const REPO_NAME = 'example-owner/example-repo';
+const SERVER = 'https://github.com';
+const BOT_USER = { login: 'github-actions[bot]', type: 'Bot' };
+const C0 = '0'.repeat(39) + '1';
+const ANCHOR_SHA = 'e'.repeat(40);
+const MID_SHA = 'd'.repeat(40);
+const TARGET_SHA = 'f'.repeat(40);
+const FOREIGN_SHA = '9'.repeat(40);
+const H = 'a'.repeat(64);
+const ANCHOR_RUN = 100;
+const CURRENT_RUN = 999;
+const NOW = Date.parse('2026-12-02T10:00:00Z');
+
+function baseFiles() {
+  const rule = { ...JSON.parse(RULE_BYTES.toString('utf8')), max_age_days: 7, provenance: { source: 'owner_decision' } };
+  const files = {
+    [RULE_PATH]: JSON.stringify(rule),
+    'eval/config/gate-population.json': JSON.stringify({ mode: 'legacy', min_items: 100, provenances: ['production'] }),
+    'eval/config/release-gate.json': JSON.stringify({ required_parts: ['nightly_absolute', 'judge_floors', 'ship_check', 'pr_smoke'] }),
+    'README.md': 'v0',
+    'src/a.ts': 'export {};',
+  };
+  for (const { path: p } of rule.fingerprint_files) if (!(p in files)) files[p] = `content of ${p}`;
+  return files;
+}
+
+function fakeGit(history) {
+  const index = new Map(history.map((c, i) => [c.sha, i]));
+  const filesOf = (sha) => {
+    if (!index.has(sha)) throw new CarryError('git_failed');
+    return history[index.get(sha)].files;
+  };
+  const treeId = (sha) => sha256Hex(JSON.stringify(Object.entries(filesOf(sha)).sort()));
+  return {
+    exists: (sha, p) => p in filesOf(sha),
+    blob: (sha, p) => {
+      const files = filesOf(sha);
+      if (!(p in files)) throw new CarryError('git_failed');
+      return Buffer.from(files[p]);
+    },
+    blobId: (sha, p) => sha256Hex(Buffer.from(filesOf(sha)[p])),
+    hasCommit: (sha) => index.has(sha),
+    isAncestor: (a, b) => {
+      if (!index.has(a) || !index.has(b)) throw new CarryError('git_failed');
+      return index.get(a) <= index.get(b);
+    },
+    distance: (a, b) => index.get(b) - index.get(a),
+    isShallow: () => false,
+    treeId,
+    diffNames: (a, b) => {
+      const fa = filesOf(a);
+      const fb = filesOf(b);
+      const entries = [];
+      for (const p of new Set([...Object.keys(fa), ...Object.keys(fb)])) {
+        if (!(p in fa)) entries.push({ status: 'A', path: p });
+        else if (!(p in fb)) entries.push({ status: 'D', path: p });
+        else if (fa[p] !== fb[p]) entries.push({ status: 'M', path: p });
+      }
+      return entries;
+    },
+    specialEntries: () => [],
+  };
+}
+
+function gateRunOf(id, sha, extra = {}) {
+  return {
+    id,
+    path: '.github/workflows/rag-release-gate.yml',
+    head_branch: 'main',
+    head_sha: TARGET_SHA,
+    event: 'workflow_dispatch',
+    status: 'completed',
+    conclusion: 'success',
+    display_title: `rag-release-gate ${sha}`,
+    repository: { full_name: REPO_NAME },
+    run_attempt: 1,
+    run_started_at: '2026-11-30T09:00:00Z',
+    created_at: '2026-11-30T09:00:00Z',
+    ...extra,
+  };
+}
+
+function resultFor(sha, files, extra = {}) {
+  const rule = JSON.parse(files[RULE_PATH]);
+  const fp = {};
+  for (const { name, path: p } of rule.fingerprint_files) fp[name] = sha256Hex(Buffer.from(files[p]));
+  return {
+    sha,
+    result: 'passed',
+    skip_reason: null,
+    parts: [
+      { part: 'nightly_absolute', result: 'passed', reason: null },
+      { part: 'judge_floors', result: 'passed', reason: null },
+      { part: 'ship_check', result: 'not_applicable', reason: 'population_legacy' },
+      { part: 'pr_smoke', result: 'passed', reason: null },
+    ],
+    gate_file_hashes: {},
+    changed_gate_files: [],
+    source: 'ci',
+    actor: 'github-actions[bot]',
+    override_reason: null,
+    report_hashes: {},
+    gate_input_fingerprint: { files: fp, recorded: { judge_running: H, effective_config: H }, golden_set_version: 14 },
+    carried_from: null,
+    created_at: '2026-11-30T10:00:00Z',
+    ...extra,
+  };
+}
+
+function artifactOf(runId, extra = {}) {
+  return { id: runId * 10, name: 'rag-release-gate', expired: false, size_in_bytes: 2048, workflow_run: { id: runId }, created_at: '2026-11-30T10:01:00Z', ...extra };
+}
+
+function successStatus(runId, extra = {}) {
+  return { context: 'rag-release-gate', state: 'success', description: 'passed', creator: BOT_USER, target_url: `${SERVER}/${REPO_NAME}/actions/runs/${runId}`, ...extra };
+}
+
+/** A passing world: the anchor two commits back, a documentation-only difference; each test changes one thing. */
+function world() {
+  const f0 = baseFiles();
+  const f1 = { ...f0, 'README.md': 'v1' };
+  const f2 = { ...f1, 'README.md': 'v2', 'docs/new.md': 'doc' };
+  const w = {
+    history: [
+      { sha: C0, files: f0 },
+      { sha: ANCHOR_SHA, files: f0 },
+      { sha: MID_SHA, files: f1 },
+      { sha: TARGET_SHA, files: f2 },
+    ],
+    runs: [gateRunOf(ANCHOR_RUN, ANCHOR_SHA)],
+    jobs: {},
+    artifacts: { [ANCHOR_RUN]: [artifactOf(ANCHOR_RUN)] },
+    statuses: { [ANCHOR_SHA]: [successStatus(ANCHOR_RUN)] },
+    results: {},
+    calls: [],
+    now: NOW,
+    input: { targetSha: TARGET_SHA, repo: REPO_NAME, serverUrl: SERVER, currentRunId: CURRENT_RUN, fullRun: false },
+    pageSize: 100,
+    totalCount: null,
+  };
+  w.results[ANCHOR_RUN] = Buffer.from(JSON.stringify(resultFor(ANCHOR_SHA, f0)));
+  return w;
+}
+
+function depsOf(w) {
+  const record = (name) => w.calls.push(name);
+  const github = {
+    defaultBranch: async () => (record('defaultBranch'), 'main'),
+    listWorkflowRuns: async (page) => {
+      record('listWorkflowRuns');
+      const start = (page - 1) * w.pageSize;
+      return { total_count: w.totalCount ?? w.runs.length, workflow_runs: w.runs.slice(start, start + w.pageSize) };
+    },
+    run: async (id) => (record('run'), w.runs.find((r) => String(r.id) === String(id)) ?? null),
+    jobs: async (id) => (record('jobs'), w.jobs[id] ?? [{ name: 'status-pending', conclusion: 'success' }, { name: 'gate', conclusion: 'success' }]),
+    artifacts: async (id) => (record('artifacts'), w.artifacts[id] ?? []),
+    statuses: async (sha) => (record('statuses'), w.statuses[sha] ?? []),
+  };
+  return {
+    github,
+    git: fakeGit(w.history),
+    readAnchorResult: async (runId) => {
+      record('readAnchorResult');
+      if (!(runId in w.results)) throw new Error('no artifact');
+      return { bytes: w.results[runId] };
+    },
+    now: () => w.now,
+    deadline: w.now + 60_000,
+  };
+}
+
+const decideIn = (w) => decide(w.input, depsOf(w));
+const setResult = (w, runId, mutate) => {
+  const value = JSON.parse(w.results[runId].toString('utf8'));
+  mutate(value);
+  w.results[runId] = Buffer.from(JSON.stringify(value));
+};
+
+test('decide: the passing world carries from the anchor two commits back', async () => {
+  const w = world();
+  const d = await decideIn(w);
+  assert.equal(d.decision, 'carried', JSON.stringify(d));
+  assert.equal(d.reason, null);
+  assert.equal(d.anchor.sha, ANCHOR_SHA);
+  assert.notEqual(d.anchor.sha, TARGET_SHA);
+  assert.equal(d.anchor.runId, ANCHOR_RUN);
+  assert.equal(d.anchor.createdAt, '2026-11-30T10:00:00Z');
+  assert.equal(d.anchor.resultSha256, sha256Hex(w.results[ANCHOR_RUN]));
+  assert.equal(d.maxAgeDays, 7);
+  assert.equal(d.differingPaths, 2);
+  assert.deepEqual(d.affectingPaths, []);
+  assert.equal(d.ruleSha256, sha256Hex(Buffer.from(w.history[3].files[RULE_PATH])));
+});
+
+test('decide: forced_full_run makes no GitHub call', async () => {
+  const w = world();
+  w.input.fullRun = true;
+  const d = await decideIn(w);
+  assert.equal(d.reason, REASONS.forced_full_run);
+  assert.equal(d.decision, 'full');
+  assert.deepEqual(w.calls, []);
+});
+
+test('decide: carry_forward_off for a missing rule, an invalid rule or max_age_days null, without GitHub calls', async () => {
+  const cases = {
+    missing: (files) => delete files[RULE_PATH],
+    invalid: (files) => (files[RULE_PATH] = '{not json'),
+    nullN: (files) => (files[RULE_PATH] = RULE_BYTES.toString('utf8')),
+  };
+  for (const [name, mutate] of Object.entries(cases)) {
+    const w = world();
+    mutate(w.history[3].files);
+    const d = await decideIn(w);
+    assert.equal(d.reason, REASONS.carry_forward_off, name);
+    assert.equal(d.anchor, null, name);
+    assert.deepEqual(w.calls, [], name);
+  }
+});
+
+test('decide: population_real for mode real or an unreadable population file', async () => {
+  for (const value of [JSON.stringify({ mode: 'real' }), '{bad', undefined]) {
+    const w = world();
+    if (value === undefined) delete w.history[3].files['eval/config/gate-population.json'];
+    else w.history[3].files['eval/config/gate-population.json'] = value;
+    assert.equal((await decideIn(w)).reason, REASONS.population_real, String(value));
+  }
+});
+
+test('decide: unknown_part for a required part list other than the four names', async () => {
+  for (const parts of [
+    ['nightly_absolute', 'judge_floors', 'ship_check', 'pr_smoke', 'manual_review'],
+    ['nightly_absolute', 'judge_floors', 'ship_check'],
+    ['nightly_absolute', 'judge_floors', 'pr_smoke'],
+    ['nightly_absolute', 'judge_floors', 'ship_check', 'ship_check'],
+  ]) {
+    const w = world();
+    w.history[3].files['eval/config/release-gate.json'] = JSON.stringify({ required_parts: parts });
+    assert.equal((await decideIn(w)).reason, REASONS.unknown_part, parts.join(','));
+  }
+});
+
+test('decide: a second dispatch on an already gated sha is no_anchor, never carried', async () => {
+  const w = world();
+  w.input.targetSha = ANCHOR_SHA;
+  w.statuses[ANCHOR_SHA] = [
+    { context: 'rag-release-gate', state: 'pending', description: 'release gate running', creator: BOT_USER, target_url: `${SERVER}/${REPO_NAME}/actions/runs/${CURRENT_RUN}` },
+    successStatus(ANCHOR_RUN),
+  ];
+  const d = await decideIn(w);
+  assert.equal(d.decision, 'full');
+  assert.equal(d.reason, REASONS.no_anchor);
+  assert.equal(d.anchor, null);
+});
+
+test('decide: anchor_too_old at N days plus one second; exactly N days carries', async () => {
+  const created = Date.parse('2026-11-30T10:00:00Z');
+  const w = world();
+  w.now = created + 7 * 86400 * 1000;
+  assert.equal((await decideIn(w)).decision, 'carried');
+  const old = world();
+  old.now = created + (7 * 86400 + 1) * 1000;
+  assert.equal((await decideIn(old)).reason, REASONS.anchor_too_old);
+});
+
+test('decide: rule_changed when the rule blob differs between anchor and target', async () => {
+  const w = world();
+  const rule = JSON.parse(w.history[3].files[RULE_PATH]);
+  rule.non_affecting = [...rule.non_affecting];
+  rule.always_affecting = [...rule.always_affecting, { pattern: 'newdir/**', reason: 'a reason long enough' }];
+  w.history[3].files[RULE_PATH] = JSON.stringify(rule);
+  assert.equal((await decideIn(w)).reason, REASONS.rule_changed);
+});
+
+test('decide: the age check comes before rule_changed and the path check after it', async () => {
+  const w = world();
+  w.history[3].files[RULE_PATH] = w.history[3].files[RULE_PATH] + ' ';
+  w.history[3].files['src/a.ts'] = 'changed';
+  w.now = NOW + 30 * 86400 * 1000;
+  assert.equal((await decideIn(w)).reason, REASONS.anchor_too_old);
+  w.now = NOW;
+  assert.equal((await decideIn(w)).reason, REASONS.rule_changed);
+});
+
+test('decide: affecting_paths lists the affecting paths; a non-affecting-only difference carries', async () => {
+  const w = world();
+  w.history[3].files['src/a.ts'] = 'changed';
+  w.history[3].files['voice-agent/x.ts'] = 'new';
+  const d = await decideIn(w);
+  assert.equal(d.reason, REASONS.affecting_paths);
+  assert.deepEqual(d.affectingPaths, ['src/a.ts', 'voice-agent/x.ts']);
+  assert.equal(d.anchor, null);
+});
+
+test('decide: fingerprint_mismatch cases', async () => {
+  const cases = {
+    unequalValue: (w) => setResult(w, ANCHOR_RUN, (r) => (r.gate_input_fingerprint.files.noise = H)),
+    missingName: (w) => setResult(w, ANCHOR_RUN, (r) => delete r.gate_input_fingerprint.files.noise),
+    extraName: (w) => setResult(w, ANCHOR_RUN, (r) => (r.gate_input_fingerprint.files.extra = H)),
+    missingRecorded: (w) => setResult(w, ANCHOR_RUN, (r) => delete r.gate_input_fingerprint.recorded.judge_running),
+  };
+  for (const [name, mutate] of Object.entries(cases)) {
+    const w = world();
+    mutate(w);
+    assert.equal((await decideIn(w)).reason, REASONS.fingerprint_mismatch, name);
+  }
+});
+
+test('decide: a listed file missing at the target is fingerprint_mismatch', async () => {
+  const w = world();
+  const rule = JSON.parse(w.history[3].files[RULE_PATH]);
+  const p = rule.fingerprint_files.find((e) => e.name === 'noise').path;
+  for (const c of w.history) delete c.files[p];
+  setResult(w, ANCHOR_RUN, (r) => (r.gate_input_fingerprint.files.noise = H));
+  assert.equal((await decideIn(w)).reason, REASONS.fingerprint_mismatch);
+});
+
+test('decide: an equal fingerprint with a changed guard path is affecting_paths (threat 8)', async () => {
+  const w = world();
+  w.history[3].files['scripts/ci/post-release-status.mjs'] = 'changed';
+  assert.equal((await decideIn(w)).reason, REASONS.affecting_paths);
+});
+
+test('decide follows the blobs at the target, not a working tree', async () => {
+  const w = world();
+  const deps = depsOf(w);
+  const workingTree = { [RULE_PATH]: '{}', 'eval/config/gate-population.json': JSON.stringify({ mode: 'real' }) };
+  deps.readWorkingTree = () => workingTree;
+  assert.equal((await decide(w.input, deps)).decision, 'carried');
+});
+
+test('decide: decision_error for throwing stubs, an incomplete listing, a passed deadline and a rejected promise', async () => {
+  const cases = {
+    gitThrows: (deps) => (deps.git.isShallow = () => { throw new Error('boom'); }),
+    githubThrows: (deps) => (deps.github.defaultBranch = async () => { throw new Error('boom'); }),
+    listingRejects: (deps) => (deps.github.listWorkflowRuns = () => Promise.reject(new Error('boom'))),
+    listingShort: (deps) => (deps.github.listWorkflowRuns = async () => ({ total_count: 5, workflow_runs: [] })),
+    deadline: (deps) => (deps.deadline = NOW - 1),
+    noNow: (deps) => (deps.now = undefined),
+  };
+  for (const [name, mutate] of Object.entries(cases)) {
+    const w = world();
+    const deps = depsOf(w);
+    mutate(deps);
+    const d = await decide(w.input, deps);
+    assert.equal(d.decision, 'full', name);
+    assert.equal(d.reason, REASONS.decision_error, name);
+    assert.equal(d.anchor, null, name);
+  }
+});
+
+test('decide: an anchor reader that throws is no_anchor (validation never throws)', async () => {
+  const w = world();
+  const deps = depsOf(w);
+  deps.readAnchorResult = async () => { throw new Error('download failed'); };
+  assert.equal((await decide(w.input, deps)).reason, REASONS.no_anchor);
+});
+
+test('decide: bad input is decision_error', async () => {
+  for (const patch of [{ targetSha: 'main' }, { repo: 'not a repo' }, { currentRunId: 'x' }, { fullRun: 'yes' }]) {
+    const w = world();
+    Object.assign(w.input, patch);
+    assert.equal((await decideIn(w)).reason, REASONS.decision_error, JSON.stringify(patch));
+  }
+});
+
+test('decide: every full reason has no anchor and carried always has one', async () => {
+  const w = world();
+  const carried = await decideIn(w);
+  assert.ok(carried.anchor);
+  const f = world();
+  f.history[3].files['src/a.ts'] = 'x';
+  assert.equal((await decideIn(f)).anchor, null);
+  assert.equal(Object.keys(REASONS).length, 11);
+});
+
+// listing and walk (Task 1)
+
+test('listGateRuns reads pages until total_count and refuses a short or malformed listing', async () => {
+  const runs = Array.from({ length: 250 }, (_, i) => gateRunOf(i + 1, ANCHOR_SHA));
+  const pager = (total, list) => ({ listWorkflowRuns: async (page) => ({ total_count: total, workflow_runs: list.slice((page - 1) * 100, page * 100) }) });
+  assert.equal((await listGateRuns(pager(250, runs))).length, 250);
+  await assert.rejects(listGateRuns(pager(260, runs)), { code: 'listing_incomplete' });
+  const many = Array.from({ length: 1100 }, (_, i) => gateRunOf(i + 1, ANCHOR_SHA));
+  await assert.rejects(listGateRuns(pager(1100, many)), { code: 'listing_incomplete' });
+  await assert.rejects(listGateRuns({ listWorkflowRuns: async () => ({ total_count: 1 }) }), { code: 'listing_incomplete' });
+  await assert.rejects(listGateRuns({ listWorkflowRuns: async () => null }), { code: 'listing_incomplete' });
+});
+
+test('orderCandidates: distance, then newest, then highest id; the current run and foreign titles are left out', () => {
+  const w = world();
+  const git = fakeGit(w.history);
+  const runs = [
+    gateRunOf(1, C0, { created_at: '2026-11-29T00:00:00Z' }),
+    gateRunOf(2, ANCHOR_SHA, { created_at: '2026-11-29T00:00:00Z' }),
+    gateRunOf(3, ANCHOR_SHA, { created_at: '2026-11-30T00:00:00Z' }),
+    gateRunOf(4, TARGET_SHA),
+    gateRunOf(CURRENT_RUN, TARGET_SHA),
+    gateRunOf(5, ANCHOR_SHA, { display_title: 'something else' }),
+    gateRunOf(6, MID_SHA, { created_at: '2026-11-30T00:00:00Z' }),
+    gateRunOf(7, MID_SHA, { created_at: '2026-11-30T00:00:00Z' }),
+  ];
+  const ordered = orderCandidates(runs, git, TARGET_SHA, CURRENT_RUN).map((e) => e.run.id);
+  assert.deepEqual(ordered, [4, 7, 6, 3, 2, 1]);
+});
+
+test('orderCandidates: a sha the clone does not hold is dropped without calling isAncestor', () => {
+  const w = world();
+  const git = fakeGit(w.history);
+  let asked = false;
+  const original = git.isAncestor;
+  git.isAncestor = (a, b) => {
+    if (a === FOREIGN_SHA) asked = true;
+    return original(a, b);
+  };
+  const runs = [gateRunOf(1, ANCHOR_SHA), gateRunOf(2, FOREIGN_SHA, { created_at: '2026-12-01T00:00:00Z' })];
+  const without = orderCandidates([runs[0]], git, TARGET_SHA, CURRENT_RUN).map((e) => e.run.id);
+  const withForeign = orderCandidates(runs, git, TARGET_SHA, CURRENT_RUN).map((e) => e.run.id);
+  assert.deepEqual(withForeign, without);
+  assert.equal(asked, false);
+});
+
+test('orderCandidates: a run on a commit that is not an ancestor is never a candidate', () => {
+  const w = world();
+  w.history.push({ sha: 'c'.repeat(40), files: w.history[3].files });
+  const git = fakeGit(w.history);
+  const ordered = orderCandidates([gateRunOf(1, 'c'.repeat(40)), gateRunOf(2, ANCHOR_SHA)], git, TARGET_SHA, CURRENT_RUN);
+  assert.deepEqual(ordered.map((e) => e.run.id), [2]);
+});
+
+test('findAnchor: a carried run on the target is stepped over to the full run behind it', async () => {
+  const w = world();
+  w.runs.push(gateRunOf(200, TARGET_SHA, { created_at: '2026-12-01T00:00:00Z' }));
+  w.jobs[200] = [{ name: 'decide', conclusion: 'success' }, { name: 'gate', conclusion: 'skipped' }];
+  w.artifacts[200] = [{ name: 'rag-release-gate-decision' }];
+  const deps = depsOf(w);
+  const ordered = orderCandidates(w.runs, deps.git, TARGET_SHA, CURRENT_RUN);
+  const found = await findAnchor(ordered, deps.github);
+  assert.equal(found.candidate.run.id, ANCHOR_RUN);
+  const d = await decide(w.input, deps);
+  assert.equal(d.decision, 'carried');
+  assert.equal(d.anchor.runId, ANCHOR_RUN);
+});
+
+test('findAnchor: a pending run nearer than an older success ends with anchor_not_passed', async () => {
+  const w = world();
+  w.runs.push(gateRunOf(201, MID_SHA, { status: 'in_progress', conclusion: null }));
+  const d = await decideIn(w);
+  assert.equal(d.reason, REASONS.anchor_not_passed);
+  assert.equal(d.candidate.runId, 201);
+});
+
+test('findAnchor: a failed full run nearer than an older success decides alone', async () => {
+  const w = world();
+  w.runs.push(gateRunOf(202, MID_SHA, { conclusion: 'failure' }));
+  w.artifacts[202] = [artifactOf(202)];
+  w.results[202] = Buffer.from(JSON.stringify(resultFor(MID_SHA, w.history[2].files, { result: 'failed', parts: [{ part: 'nightly_absolute', result: 'failed', reason: 'false_answer_rate' }] })));
+  const d = await decideIn(w);
+  assert.equal(d.reason, REASONS.anchor_not_passed);
+  assert.equal(d.candidate.runId, 202);
+});
+
+test('findAnchor: a skipped gate job with a result artifact, or unreadable jobs, is not stepped over', async () => {
+  const w = world();
+  w.runs.push(gateRunOf(203, TARGET_SHA));
+  w.jobs[203] = [{ name: 'gate', conclusion: 'skipped' }];
+  w.artifacts[203] = [artifactOf(203)];
+  const deps = depsOf(w);
+  let found = await findAnchor(orderCandidates(w.runs, deps.git, TARGET_SHA, CURRENT_RUN), deps.github);
+  assert.equal(found.candidate.run.id, 203);
+  deps.github.jobs = async () => { throw new Error('boom'); };
+  found = await findAnchor(orderCandidates(w.runs, deps.git, TARGET_SHA, CURRENT_RUN), deps.github);
+  assert.equal(found.candidate.run.id, 203);
+  assert.deepEqual(await findAnchor([], deps.github), { stop: REASONS.no_anchor });
+});
+
+test('decide: two runs on one sha, the newer decides', async () => {
+  const w = world();
+  w.runs.push(gateRunOf(204, ANCHOR_SHA, { created_at: '2026-11-30T12:00:00Z', conclusion: 'failure' }));
+  assert.equal((await decideIn(w)).candidate.runId, 204);
+});
+
+// validation (Task 2)
+
+async function validateIn(w) {
+  const deps = depsOf(w);
+  const run = w.runs.find((r) => r.id === ANCHOR_RUN);
+  return validateAnchor(run, { repo: REPO_NAME, serverUrl: SERVER, defaultBranch: 'main' }, deps);
+}
+
+test('validateAnchor accepts the passing anchor', async () => {
+  const v = await validateIn(world());
+  assert.equal(v.ok, true);
+  assert.equal(v.anchor.runId, ANCHOR_RUN);
+});
+
+const NOT_PASSED_CASES = {
+  resultFailed: (w) => setResult(w, ANCHOR_RUN, (r) => { r.result = 'failed'; r.parts[0] = { part: 'nightly_absolute', result: 'failed', reason: 'x' }; }),
+  resultSkipped: (w) => setResult(w, ANCHOR_RUN, (r) => { r.result = 'skipped'; r.skip_reason = 'judge_keys_missing'; }),
+  sourceOverride: (w) => setResult(w, ANCHOR_RUN, (r) => { r.source = 'override'; r.override_reason = 'synthetic emergency reason'; }),
+  sourceLocal: (w) => setResult(w, ANCHOR_RUN, (r) => (r.source = 'local_prerelease')),
+  conclusionFailureWithFailedResult: (w) => {
+    w.runs[0].conclusion = 'failure';
+    setResult(w, ANCHOR_RUN, (r) => (r.result = 'failed'));
+  },
+};
+for (const [name, mutate] of Object.entries(NOT_PASSED_CASES)) {
+  test(`validateAnchor: anchor_not_passed when ${name}`, async () => {
+    const w = world();
+    mutate(w);
+    const v = await validateIn(w);
+    assert.equal(v.ok, false);
+    assert.equal(v.reason, REASONS.anchor_not_passed);
+  });
+}
+
+const NO_ANCHOR_CASES = {
+  anotherPath: (w) => (w.runs[0].path = '.github/workflows/spoof.yml'),
+  anotherBranch: (w) => (w.runs[0].head_branch = 'feature'),
+  anotherRepository: (w) => (w.runs[0].repository = { full_name: 'other-owner/other-repo' }),
+  conclusionFailureNothingReadable: (w) => { w.runs[0].conclusion = 'failure'; delete w.results[ANCHOR_RUN]; },
+  statusNotSuccess: (w) => (w.statuses[ANCHOR_SHA] = [successStatus(ANCHOR_RUN, { state: 'failure' })]),
+  statusFromAnotherRun: (w) => {
+    w.runs.push(gateRunOf(300, ANCHOR_SHA, { created_at: '2026-11-29T00:00:00Z' }));
+    w.statuses[ANCHOR_SHA] = [successStatus(300)];
+  },
+  statusWithoutRunUrl: (w) => (w.statuses[ANCHOR_SHA] = [successStatus(ANCHOR_RUN, { target_url: undefined })]),
+  statusByAdminUser: (w) => (w.statuses[ANCHOR_SHA] = [successStatus(ANCHOR_RUN, { creator: { login: 'octo-admin', type: 'User' } })]),
+  secondAttempt: (w) => (w.runs[0].run_attempt = 2),
+  noArtifact: (w) => (w.artifacts[ANCHOR_RUN] = []),
+  twoArtifacts: (w) => (w.artifacts[ANCHOR_RUN] = [artifactOf(ANCHOR_RUN), artifactOf(ANCHOR_RUN, { id: 7 })]),
+  expiredArtifact: (w) => (w.artifacts[ANCHOR_RUN] = [artifactOf(ANCHOR_RUN, { expired: true })]),
+  foreignArtifact: (w) => (w.artifacts[ANCHOR_RUN] = [artifactOf(ANCHOR_RUN, { workflow_run: { id: 5 } })]),
+  hugeArtifact: (w) => (w.artifacts[ANCHOR_RUN] = [artifactOf(ANCHOR_RUN, { size_in_bytes: 20 * 1024 * 1024 + 1 })]),
+  readerThrows: (w) => delete w.results[ANCHOR_RUN],
+  bytesTooLarge: (w) => (w.results[ANCHOR_RUN] = Buffer.alloc(1024 * 1024 + 1, 0x20)),
+  notJson: (w) => (w.results[ANCHOR_RUN] = Buffer.from('{not json')),
+  unknownKey: (w) => setResult(w, ANCHOR_RUN, (r) => (r.extra = 1)),
+  anotherSha: (w) => setResult(w, ANCHOR_RUN, (r) => (r.sha = MID_SHA)),
+  carriedBlock: (w) => setResult(w, ANCHOR_RUN, (r) => (r.carried_from = { anchor_sha: C0 })),
+  noFingerprint: (w) => setResult(w, ANCHOR_RUN, (r) => (r.gate_input_fingerprint = null)),
+  partNotPassed: (w) => setResult(w, ANCHOR_RUN, (r) => (r.parts[1] = { part: 'judge_floors', result: 'skipped', reason: 'x' })),
+  dateOnlyCreatedAt: (w) => setResult(w, ANCHOR_RUN, (r) => (r.created_at = '2026-11-30')),
+  createdBeforeRunStart: (w) => setResult(w, ANCHOR_RUN, (r) => (r.created_at = '2026-11-30T08:59:59Z')),
+  createdLongAfterArtifact: (w) => setResult(w, ANCHOR_RUN, (r) => (r.created_at = '2026-11-30T10:03:01Z')),
+};
+for (const [name, mutate] of Object.entries(NO_ANCHOR_CASES)) {
+  test(`validateAnchor: no_anchor when ${name}`, async () => {
+    const w = world();
+    mutate(w);
+    const v = await validateIn(w);
+    assert.equal(v.ok, false);
+    assert.equal(v.reason, REASONS.no_anchor);
+  });
+}
+
+test('validateAnchor: created_at exactly 120 seconds after the artifact is accepted', async () => {
+  const w = world();
+  setResult(w, ANCHOR_RUN, (r) => (r.created_at = '2026-11-30T10:03:00Z'));
+  assert.equal((await validateIn(w)).ok, true);
+});
+
+test('ageSeconds counts from the older of the result and the artifact; withinAge boundary; null never carries', () => {
+  const anchor = { createdMs: Date.parse('2026-11-30T10:00:00Z'), artifactCreatedMs: Date.parse('2026-11-30T09:59:00Z') };
+  assert.equal(ageSeconds(anchor, Date.parse('2026-11-30T10:00:00Z')), 60);
+  assert.equal(withinAge(7 * 86400, 7), true);
+  assert.equal(withinAge(7 * 86400 + 1, 7), false);
+  assert.equal(withinAge(0, null), false);
+});
+
+test('decide: a clock more than 120 seconds ahead of now is no_anchor', async () => {
+  const w = world();
+  w.now = Date.parse('2026-11-30T09:57:59Z');
+  w.runs[0].run_started_at = '2026-11-30T09:00:00Z';
+  const d = await decideIn(w);
+  assert.equal(d.reason, REASONS.no_anchor);
+});
+
+test('the result key set equals the committed schema', () => {
+  const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'rag-sidecar/schemas/ReleaseGateResult.schema.json'), 'utf8'));
+  assert.deepEqual(Object.keys(schema.properties).sort(), [...RESULT_KEYS].sort());
+});
+
+test('compareFingerprint is false without a fingerprint', () => {
+  const w = world();
+  const rule = JSON.parse(w.history[3].files[RULE_PATH]);
+  assert.equal(compareFingerprint(rule, null, fakeGit(w.history), TARGET_SHA), false);
+});
