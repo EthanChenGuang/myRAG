@@ -1470,3 +1470,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 00:35Z SPAWN debug 04.3 G6 access_sets recompute session_01Jf64a4o2XoWYmY5SM49SEJ fix/review-access-sets-recompute.
 - 00:35Z SPAWN quick-batch security gaps (unsigned webhook, judge export MT ack, 0723 access groups, access-startup backend, delta token, pgvector DF) session_01Jf64a2RhaUBs1K6D39cJD1 exec/quick-batch-security-gaps.
 - QUEUED (later batches): test/CI gaps (04.2 RET-12 canary, 04.3 G7/G11/G14, 05.2 uncited_sentence_rate); low code gaps (03.3 F-3/F-5, 03.2.1 OR-3, 03.1.1 naming, 05.3 dead code/pyyaml, 06 output-guard hash pin, decompose cap); UI /gsd-ui-review on config-ui panels; 06.3 W5 old attachments purge (owner accept or debug); AGENTS.md doc fixes need owner request.
+- 00:41Z PLAN 261203-dsp Docling sidecar prod DONE plan/docling-sidecar-prod 5580df1b (check PASS iter 4). D3 needs sidecar code (plan 01); D4 config-only; A3: connecting sidecar to prod changes invoice/scanned profiles; A7 vars Production-only. Archived 5UTLp.
+- 00:41Z SPAWN exec 261203-dsp-01 session_01Jf64a1fLau2YgjYDGru3RL exec/261203-dsp-01 from main.
