@@ -943,7 +943,8 @@ class LanguagesPanel {
       return;
     }
     this.updateControls();
-    this.announce(ui.ragUiMapError(result, this.locale, { unavailable: this.t('list.unavailable') }).message, true);
+    const unavailable = result && result.status === 503 ? this.t('list.unavailable') : undefined;
+    this.announce(ui.ragUiMapError(result, this.locale, { unavailable }).message, true);
   }
 
   applySaved(answer) {

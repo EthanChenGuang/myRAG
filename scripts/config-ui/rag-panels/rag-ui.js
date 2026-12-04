@@ -12,6 +12,7 @@ if (typeof require !== 'undefined') {
   }
 }
 
+/** error.forbidden, error.off and error.server repeat rag-fetch.js RAG_FETCH_LABELS word for word (a test keeps them equal). */
 const RAG_UI_LABELS = {
   en: {
     'evidence.inert': 'Shown as text. Never a link.',
@@ -23,6 +24,9 @@ const RAG_UI_LABELS = {
     'panel.updated': 'Updated {time}',
     'error.workspace':
       'Your admin account is not a member of this workspace. Choose another workspace under Document Processing, Upload Destination.',
+    'error.forbidden': 'Your account is signed in but is not an admin here. Ask an admin of this deployment or workspace to give you access, then reload the Config UI.',
+    'error.off': 'This view is not available in this deployment: its switch is off or the main app does not have this route. Turn it on, restart the main app, then select Reload panel.',
+    'error.server': 'The server could not complete the request ({status}). Check that the Config UI server and the main app are running and look at their logs, then select Reload panel.',
     'error.changed': 'This item was changed by someone else. The list has been reloaded.',
     'error.outcomeUnknown':
       'The server did not answer, so the change may or may not have been made. The list has been reloaded; check it before trying again.',
@@ -43,6 +47,9 @@ const RAG_UI_LABELS = {
     'panel.workspace': '工作区：{name}',
     'panel.updated': '更新于 {time}',
     'error.workspace': '你的管理员账号不是此工作区的成员。请在“文档处理 → 上传目标”中选择其他工作区。',
+    'error.forbidden': '你的账号已登录，但不是这里的管理员。请让此部署或工作区的管理员为你开通权限，然后重新加载 Config UI。',
+    'error.off': '此部署中没有此视图：它的开关已关闭，或主应用没有这个路由。请开启它并重启主应用，然后选择“重新加载面板”。',
+    'error.server': '服务器无法完成请求（{status}）。请确认 Config UI 服务器和主应用正在运行并查看它们的日志，然后选择“重新加载面板”。',
     'error.changed': '此项已被其他人更改。列表已重新加载。',
     'error.outcomeUnknown': '服务器没有响应，更改可能已生效也可能没有。列表已重新加载，请确认后再重试。',
     'error.invalid': '请求未被接受：{detail}',
@@ -60,6 +67,9 @@ const RAG_UI_LABELS = {
     'panel.updated': 'Aggiornato alle {time}',
     'error.workspace':
       'Il tuo account amministratore non è membro di questo spazio di lavoro. Scegline un altro in Document Processing, Upload Destination.',
+    'error.forbidden': 'Il tuo account ha effettuato l’accesso ma non è amministratore qui. Chiedi a un amministratore di questo deployment o spazio di lavoro di darti accesso, poi ricarica la Config UI.',
+    'error.off': 'Questa vista non è disponibile in questo deployment: il suo interruttore è spento oppure l’app principale non ha questa route. Attivalo, riavvia l’app principale, poi seleziona Ricarica pannello.',
+    'error.server': 'Il server non è riuscito a completare la richiesta ({status}). Verifica che il server della Config UI e l’app principale siano in esecuzione e controlla i loro log, poi seleziona Ricarica pannello.',
     'error.changed': 'Questo elemento è stato modificato da qualcun altro. L’elenco è stato ricaricato.',
     'error.outcomeUnknown':
       'Il server non ha risposto, quindi la modifica potrebbe essere avvenuta o no. L’elenco è stato ricaricato: controllalo prima di riprovare.',
@@ -217,7 +227,7 @@ function ragUiAlert(doc, { tone, icon, title, body, role, actions, className }) 
     doc,
     'div',
     {
-      className: 'alert alert-' + (tone || 'info') + ' items-start text-sm' + (className ? ' ' + className : ''),
+      className: 'alert' + (tone === 'neutral' ? '' : ' alert-' + (tone || 'info')) + ' items-start text-sm' + (className ? ' ' + className : ''),
       attrs: { role: role || null },
     },
     children,
@@ -307,7 +317,10 @@ const RAG_UI_STATE_ACTIONS = new Set(['activate', 'rollback', 'confirm', 'undo']
 
 /**
  * UI-SPEC 8.2. Maps a { ok, status, body } or { thrown } result to { key, kind, message, reload?, field?, code?, reason? }.
- * options.unavailable: the view's own unavailable sentence; options.action: the action that was running.
+ * options.unavailable: the view's own unavailable sentence (503 and other 5xx); options.action: the action that was running;
+ * options.list: the request loads a list or view, so a 404 means the feature is not available here (kind 'off'), not that
+ * an item changed. 401 asks to sign in (kind 'signIn'); 403 is kind 'workspace' (access refused) with the not-an-admin
+ * sentence, or the not-a-member sentence when the route answered "Forbidden" (any case).
  * Panel-specific codes (language save, tag_exists, gate reasons) are handled by the panel before or after this mapper.
  */
 function ragUiMapError(result, locale, options) {
@@ -321,10 +334,13 @@ function ragUiMapError(result, locale, options) {
     }
     return { key: 'error.network', kind: 'network', message: ragUiSharedLabel('error.network', locale) };
   }
-  if (status === 401 || (status === 403 && err !== 'Forbidden')) {
-    return { key: 'error.signIn', kind: 'signIn', message: ragUiSharedLabel('error.signIn', locale) };
+  if (status === 401) return { key: 'error.signIn', kind: 'signIn', message: ragUiSharedLabel('error.signIn', locale) };
+  if (status === 403) {
+    if (err.trim().toLowerCase() === 'forbidden') {
+      return { key: 'error.workspace', kind: 'workspace', message: ragUiLabel('error.workspace', locale) };
+    }
+    return { key: 'error.forbidden', kind: 'workspace', message: ragUiLabel('error.forbidden', locale) };
   }
-  if (status === 403) return { key: 'error.workspace', kind: 'workspace', message: ragUiLabel('error.workspace', locale) };
   if (status === 503) {
     if (err === 'languages_not_configured') {
       return { key: 'error.languagesNotConfigured', kind: 'unavailable', message: ragUiLabel('error.languagesNotConfigured', locale) };
@@ -333,6 +349,10 @@ function ragUiMapError(result, locale, options) {
       return { key: 'error.approvalNeedsUnified', kind: 'unavailable', message: ragUiLabel('error.approvalNeedsUnified', locale) };
     }
     return { key: 'unavailable', kind: 'unavailable', message: opts.unavailable || ragUiSharedLabel('error.unavailable', locale) };
+  }
+  if (typeof status === 'number' && status >= 500) {
+    if (opts.unavailable) return { key: 'unavailable', kind: 'unavailable', message: opts.unavailable };
+    return { key: 'error.server', kind: 'unavailable', message: ragUiLabel('error.server', locale, { status }) };
   }
   if (status === 400) {
     if (err === 'hidden_text_needs_sidecar') {
@@ -345,6 +365,7 @@ function ragUiMapError(result, locale, options) {
     if (detail && typeof detail.path === 'string') mapped.field = detail.path;
     return mapped;
   }
+  if (status === 404 && opts.list) return { key: 'error.off', kind: 'off', message: ragUiLabel('error.off', locale) };
   if (status === 404 || (status === 409 && RAG_UI_CHANGED_CODES.has(err))) {
     return { key: 'error.changed', kind: 'changed', message: ragUiLabel('error.changed', locale), reload: true };
   }
@@ -358,6 +379,22 @@ function ragUiMapError(result, locale, options) {
     };
   }
   return { key: 'error.generic', kind: 'generic', message: ragUiSharedLabel('error.generic', locale, { status: status || '?' }) };
+}
+
+/**
+ * The alert for a failed list or view load: sign-in (warning), switched off or missing (neutral, kind 'off'), everything
+ * else (error). Every variant carries Reload panel. Takes a ragUiMapError result.
+ */
+function ragUiLoadAlert(doc, locale, mapped, onReload) {
+  const kind = mapped && mapped.kind;
+  const message = (mapped && mapped.message) || ragUiSharedLabel('error.unavailable', locale);
+  if (kind === 'signIn' || kind === 'workspace') {
+    return ragUiAlert(doc, { tone: 'warning', icon: 'person-lock', body: [message], actions: [ragUiReloadButton(doc, locale, onReload)] });
+  }
+  if (kind === 'off') {
+    return ragUiAlert(doc, { tone: 'neutral', icon: 'toggle-off', body: [message], actions: [ragUiReloadButton(doc, locale, onReload)] });
+  }
+  return ragUiUnavailableAlert(doc, locale, message, onReload);
 }
 
 /** An unknown code, state, kind, signal or reason: the code in monospace inside a full sentence (UI-SPEC 7.1). */
@@ -378,7 +415,7 @@ function ragUiNextId(prefix) {
  */
 function ragUiSubTabs(doc, { label, idPrefix, tabs, selected, onSelect }) {
   const prefix = idPrefix || ragUiNextId('rag-tabs');
-  const tablist = ragUiEl(doc, 'div', { className: 'tabs tabs-bordered flex flex-wrap mb-4', attrs: { role: 'tablist', 'aria-label': label } });
+  const tablist = ragUiEl(doc, 'div', { className: 'tabs tabs-bordered !flex flex-wrap mb-4', attrs: { role: 'tablist', 'aria-label': label } });
   const buttons = [];
   const panels = {};
   let current = selected || (tabs[0] && tabs[0].id);
@@ -403,7 +440,7 @@ function ragUiSubTabs(doc, { label, idPrefix, tabs, selected, onSelect }) {
     const tabId = prefix + '-tab-' + tab.id;
     const panelId = prefix + '-panel-' + tab.id;
     const button = ragUiEl(doc, 'button', {
-      className: 'tab h-auto min-h-8 py-1',
+      className: 'tab h-auto min-h-8 py-2 whitespace-nowrap',
       id: tabId,
       text: tab.label,
       attrs: { type: 'button', role: 'tab', 'aria-controls': panelId },
@@ -490,6 +527,9 @@ function ragUiConfirmDialog(doc, { title, body, keepLabel, confirmLabel, running
       try {
         if (typeof onConfirm === 'function') outcome = await onConfirm();
         confirmed = !(outcome && outcome.keepOpen);
+      } catch {
+        outcome = { keepOpen: true, message: ragUiLabel('error.outcomeUnknown', ragUiBrowserLocale()) };
+        confirmed = false;
       } finally {
         running = false;
         restore();
@@ -590,6 +630,48 @@ function ragUiUnavailableAlert(doc, locale, message, onReload) {
   });
 }
 
+/**
+ * The shared unsaved-change guard (web-design-guidelines: warn before leaving with unsaved changes). A panel registers a
+ * function that says whether it holds unsaved edits; one beforeunload listener on the window asks before the page is left
+ * when any registered function returns true. Registering the same key again replaces the earlier function. Returns the
+ * function that removes the registration.
+ */
+const ragUiDirtySources = new Map();
+let ragUiUnloadBoundTo = null;
+
+function ragUiAnyDirty() {
+  for (const isDirty of ragUiDirtySources.values()) {
+    try {
+      if (isDirty()) return true;
+    } catch {
+      // A failing check counts as clean; it must never block leaving the page.
+    }
+  }
+  return false;
+}
+
+function ragUiUnloadListener(event) {
+  if (!ragUiAnyDirty()) return;
+  if (event && typeof event.preventDefault === 'function') event.preventDefault();
+  if (event) event.returnValue = '';
+}
+
+function ragUiRegisterUnsaved(key, isDirty, win) {
+  const target = win || (typeof window !== 'undefined' ? window : null);
+  if (typeof isDirty !== 'function') return () => {};
+  ragUiDirtySources.set(key, isDirty);
+  if (target && typeof target.addEventListener === 'function' && ragUiUnloadBoundTo !== target) {
+    if (ragUiUnloadBoundTo && typeof ragUiUnloadBoundTo.removeEventListener === 'function') {
+      ragUiUnloadBoundTo.removeEventListener('beforeunload', ragUiUnloadListener);
+    }
+    target.addEventListener('beforeunload', ragUiUnloadListener);
+    ragUiUnloadBoundTo = target;
+  }
+  return () => {
+    if (ragUiDirtySources.get(key) === isDirty) ragUiDirtySources.delete(key);
+  };
+}
+
 /** A running action: spinner and in-flight text on the button, sibling buttons disabled. Returns the restore function. */
 function ragUiButtonBusy(doc, button, runningText, siblings) {
   const before = Array.from(button.childNodes);
@@ -614,6 +696,8 @@ if (typeof window !== 'undefined') {
   window.RAG_UI_LABELS = RAG_UI_LABELS;
   window.ragUiLabel = ragUiLabel;
   window.ragUiResolveLocale = ragUiResolveLocale;
+  window.ragUiRegisterUnsaved = ragUiRegisterUnsaved;
+  window.ragUiAnyDirty = ragUiAnyDirty;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -649,6 +733,9 @@ if (typeof module !== 'undefined' && module.exports) {
     ragUiReloadButton,
     ragUiSignInAlert,
     ragUiUnavailableAlert,
+    ragUiLoadAlert,
     ragUiButtonBusy,
+    ragUiRegisterUnsaved,
+    ragUiAnyDirty,
   };
 }

@@ -533,7 +533,7 @@ describe('Languages panel states (UI-SPEC 6.2.2, 7.2)', () => {
     const page = await mounted({ post: { status: 500, body: { success: false, error: 'Language settings could not be saved' } } });
     buttonByText(page.content, 'Save languages').click();
     await flush();
-    expect(page.status.textContent).toContain('Request failed (500).');
+    expect(page.status.textContent).toContain('The server could not complete the request (500).');
     expect(page.mirror('RAG_SUPPORTED_LANGUAGES').value).toBe('');
     const network = await mounted({ post: { status: 0, throws: true } });
     buttonByText(network.content, 'Save languages').click();

@@ -636,12 +636,13 @@ describe('sync, label check, settings, alerts and errors (A-03, A-08, D-03, D-07
 
   it('the error mapper splits 403 by body.error and maps writes (UI-SPEC 8.2)', () => {
     const { mapAccessGroupsError } = loadModule();
-    expect(mapAccessGroupsError({ status: 403, body: { error: 'Admin access required' } }, 'en').kind).toBe('signIn');
+    expect(mapAccessGroupsError({ status: 403, body: { error: 'Admin access required' } }, 'en')).toMatchObject({ key: 'error.forbidden', kind: 'workspace' });
     expect(mapAccessGroupsError({ status: 403, body: { error: 'Forbidden' } }, 'en').kind).toBe('workspace');
     expect(mapAccessGroupsError({ status: 401, body: {} }, 'en').kind).toBe('signIn');
     expect(mapAccessGroupsError({ thrown: true }, 'en', { write: true }).key).toBe('error.outcomeUnknown');
     expect(mapAccessGroupsError({ thrown: true }, 'en').key).toBe('error.network');
     expect(mapAccessGroupsError({ status: 404, body: {} }, 'en', { write: true }).key).toBe('error.changed');
+    expect(mapAccessGroupsError({ status: 404, body: {} }, 'en').key).toBe('error.off');
     expect(mapAccessGroupsError({ status: 409, body: { error: 'whatever' } }, 'en', { write: true }).key).toBe('error.changed');
     expect(mapAccessGroupsError({ status: 400, body: { error: 'invalid_key' } }, 'en').key).toBe('form.badKey');
     expect(mapAccessGroupsError({ status: 400, body: { error: 'reserved_key' } }, 'en').key).toBe('form.reservedKey');

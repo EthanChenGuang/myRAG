@@ -484,12 +484,8 @@ class GlossaryView {
 
   /** Typed values in an open form ask before the page is left (web-design-guidelines: unsaved changes). */
   bindUnload() {
-    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
-    window.addEventListener('beforeunload', (event) => {
-      if (!this.form || !this.form.dirty) return;
-      event.preventDefault();
-      event.returnValue = '';
-    });
+    const register = this.ui().ragUiRegisterUnsaved;
+    if (typeof register === 'function') register('glossary', () => Boolean(this.form && this.form.dirty));
   }
 
   refresh() {

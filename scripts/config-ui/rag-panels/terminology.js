@@ -1152,12 +1152,8 @@ class TerminologyPanel {
 
   /** An unsaved draft in the editor asks before the page is left (web-design-guidelines: unsaved changes). */
   bindUnload() {
-    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
-    window.addEventListener('beforeunload', (event) => {
-      if (!this.editor || !this.editor.dirty) return;
-      event.preventDefault();
-      event.returnValue = '';
-    });
+    const register = this.ui().ragUiRegisterUnsaved;
+    if (typeof register === 'function') register('terminology', () => Boolean(this.editor && this.editor.dirty));
   }
 
   bindWorkspace() {

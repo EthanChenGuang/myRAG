@@ -51,13 +51,21 @@ function loadEmbeddingProfiles() {
 }
 
 describe('RAG panel helpers', () => {
-  it('authMessage points to the main app for 401 and 403 and retries on 503', () => {
+  it('authMessage: 401 sign in, 403 not an admin, 404 off, 503 retry, 5xx a next step, in en, zh and it', () => {
     const { authMessage } = loadRagFetch();
     const app = 'http://localhost:3000';
     expect(authMessage(401, app)).toContain(app);
     expect(authMessage(401, app)).toMatch(/sign in/i);
-    expect(authMessage(403, app)).toContain(app);
+    expect(authMessage(403, app)).toContain('not an admin');
+    expect(authMessage(403, app)).not.toMatch(/sign in to/i);
+    expect(authMessage(404, app)).toContain('not available in this deployment');
     expect(authMessage(503, app)).toMatch(/retry/i);
+    expect(authMessage(500, app)).toContain('(500)');
+    expect(authMessage(500, app)).toContain('Reload panel');
+    expect(authMessage(418, app)).toBe('Request failed (418).');
+    expect(authMessage(403, app, 'zh')).toContain('不是这里的管理员');
+    expect(authMessage(404, app, 'it')).toContain('non è disponibile');
+    expect(authMessage(500, app, 'zh')).toContain('500');
   });
 
   it('buildRagFetchInit uses same-origin credentials and does not add Authorization', () => {

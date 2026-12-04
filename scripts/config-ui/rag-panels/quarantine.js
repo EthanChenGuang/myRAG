@@ -715,9 +715,6 @@ class QuarantinePanel {
       selected: 'quarantined',
       onSelect: (id) => this.onSelect(id),
     });
-    // DaisyUI lays tabs out as an equal-width grid, which breaks "Not checked: 2" over three lines at 360px; whole tabs wrap instead.
-    this.tabs.tablist.classList.add('!flex');
-    for (const button of Array.from(this.tabs.tablist.querySelectorAll('button'))) button.classList.add('whitespace-nowrap', 'h-auto', 'min-h-8', 'py-2');
     this.listHost = this.el('div', { className: 'min-w-0' });
     this.tabs.panels.quarantined.appendChild(this.listHost);
     this.notCheckedAlertHost = this.el('div', { className: 'flex flex-col gap-2 empty:hidden mb-4' });
@@ -802,7 +799,7 @@ class QuarantinePanel {
     } finally {
       if (restore) restore();
     }
-    return { result, mapped: result && result.ok && result.body && typeof result.body === 'object' ? null : ui.ragUiMapError(result, this.locale, { unavailable }) };
+    return { result, mapped: result && result.ok && result.body && typeof result.body === 'object' ? null : ui.ragUiMapError(result, this.locale, { unavailable, list: true }) };
   }
 
   /** A failed list load: sign-in replaces the view, other failures keep earlier content dimmed under an error alert. */
@@ -818,7 +815,7 @@ class QuarantinePanel {
       setAlert(null);
       return false;
     }
-    setAlert(ui.ragUiUnavailableAlert(this.doc, this.locale, mapped.message, reload));
+    setAlert(ui.ragUiLoadAlert(this.doc, this.locale, mapped, reload));
     if (hasContent) ui.ragUiListBusy(host, true, true);
     else host.replaceChildren();
     return true;
