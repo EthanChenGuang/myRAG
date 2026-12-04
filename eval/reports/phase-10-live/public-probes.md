@@ -39,3 +39,5 @@ cap public-dev: not approved (owner decision 25)
 public-dev probes: not run (cap not approved)
 
 Plan 10-11 closes with this reading and starts no step: no price file, no preflight, no paid call, no benchmark document fetched or embedded. Plans 10-15 and 10-18 write their public-dev lines as `not applicable (public-dev probes not run)`; plan 10-20 reads rule G15-10. If the owner later approves the `public-dev` cap (a separate request, as the README's final decision 25 line allows), a continuation run removes the two lines above and runs task 1 from its pilot step.
+
+public probes recorded
