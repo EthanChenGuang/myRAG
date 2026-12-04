@@ -17,8 +17,16 @@ status: waiting
 
 ## What the owner/reviewer needs to do
 
-1. Get the review pack to the reviewer. It is private (question, answer and corpus text) and exists only in the executor container: `eval/golden/private/legal/golden/review/review-pack.csv` (210 rows, sha256 `34b45a46…018e`). Delivery route is an owner decision; options: (a) the session uploads it to the private `eval-artifacts` bucket of the legal project (`legal-golden/review/review-pack.csv`; target check and one line in `operations-10-06.md`) and the owner downloads it from the Supabase dashboard; (b) another private channel the owner names. Nothing is sent until the owner says which.
-2. The reviewer (Italian-reading lawyer; recorded by role only) fills `mark` (`approve` or `reject`) and `note` for each row.
-3. Return the file unedited; the session saves it as `eval/golden/private/legal/golden/review/returned.csv` (columns `review_key`, `mark`, `note`; extra columns are ignored by the check) and applies the marks exactly. At least 150 marks; rejected items are fixed or dropped, a fixed item goes back in one follow-up round, and a type with more than 10% rejections gets its review extended to all its items.
+1. **Download the pack** (uploaded 2026-12-04T14:57Z, route (a), orchestrator decision under the owner's standing rule; the owner may overturn it): Supabase dashboard → project `myrag-legal` → Storage → bucket `eval-artifacts` (private) → folder `legal-golden/review/` → `review-pack.csv` (210 rows, UTF-8 with BOM, opens in Excel or Sheets) and `review-pack.csv.sha256` (`34b45a46a4616614365aa010317bd94556df6b3eeaaa65c8ed533f4a3f76018e`). Give it to the reviewer by a private channel.
+2. **Reviewer** (Italian-reading lawyer; recorded by role only): for each row fill `mark` with `approve` or `reject` and, for a reject, a short `note` (what is wrong). Do not edit the other columns; `review_key` identifies the item. At least 150 rows must be marked; marking all 210 is best (every point_in_time and every kind-2 and kind-3 refusal row is needed for the freeze: an unapproved one of these kinds is not frozen).
+3. **Return** the marked file unedited to the same bucket as `legal-golden/review/returned.csv` (Storage → Upload), then tell the orchestrator. The session downloads it, saves it as `eval/golden/private/legal/golden/review/returned.csv`, applies the marks exactly, and sends rejected-and-fixed items back in one follow-up round. A type with more than 10% rejections gets its review extended to all its items.
 
-Resume signal: the marked pack (at least 150 marked items).
+## Owner decision: point_in_time TEST shortfall
+
+`point_in_time` TEST holds 24 checked items for a floor of 30 (the TEST split has only three acts with past versions; the type's one redraft is used). Rule G3-3 forbids padding. Options:
+- **(a) accept** (recommended): freeze as it is; G3-3 reads `FAIL (point_in_time test: <n> of 30)` and the slice rules of G4 and G8 do not read that slice (a registered reading, not a stop).
+- **(b) other**: e.g. allow drafting more point_in_time TEST items from other article pairs of the same three acts (one more paid run, under /bin/bash.50, outside the one-redraft rule of G3-4, so it needs the owner's word).
+
+`norm_reference` TEST is exactly 30: any reject there makes that slice short too, under the same rule.
+
+Resume signal: the returned file in the bucket (at least 150 marked items) and the owner's answer on the shortfall.

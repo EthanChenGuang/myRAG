@@ -109,4 +109,9 @@ Review pack prepared from `draft-checked.jsonl` (sha256 `295bf2ab…82c0`, the r
 
 G3-4 is shown to the owner with the pack: `G3-4: PASS` (every type at or below 10% after its one redraft). Shortfall shown with it: `point_in_time` TEST holds 24 checked items for a floor of 30; every one of them is in the pack, and only those the reviewer approves can be frozen (G3-5 at the freeze), so G3-3 will read FAIL for that slice unless the owner decides otherwise.
 
+Delivery (route (a), orchestrator decision under the owner's standing rule, 2026-12-04T14:57Z; the owner may overturn it): the pack and `review-pack.csv.sha256` were uploaded to the private `eval-artifacts` bucket of the legal project at `legal-golden/review/` after the target check (`operations-10-06.md`); the downloads' SHA-256 equal the local files.
+
+Return path: the marked file goes back unedited to `eval-artifacts/legal-golden/review/returned.csv`; the session saves it as `eval/golden/private/legal/golden/review/returned.csv`.
+
 waiting for the reviewer's marks: `eval/golden/private/legal/golden/review/returned.csv` (columns `review_key`, `mark` = `approve` or `reject`, `note`), at least 150 marked items
+waiting for the owner: point_in_time TEST shortfall (24 of 30): accept the G3-3 slice FAIL at the freeze, or another route
