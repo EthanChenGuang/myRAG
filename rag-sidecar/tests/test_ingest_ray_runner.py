@@ -670,9 +670,12 @@ def _ray_worker_pids() -> set[int]:
         if not entry.isdigit():
             continue
         try:
+            with open(f"/proc/{entry}/stat", "rb") as handle:
+                if handle.read().rsplit(b")", 1)[-1].split()[0] == b"Z":
+                    continue  # an exited worker its parent has not reaped yet holds no memory
             with open(f"/proc/{entry}/cmdline", "rb") as handle:
                 cmdline = handle.read().replace(b"\0", b" ")
-        except OSError:
+        except (OSError, IndexError):
             continue
         if b"ray::" in cmdline or b"default_worker.py" in cmdline:
             pids.add(int(entry))
@@ -728,3 +731,21 @@ def test_no_ray_worker_process_outlives_a_runner_started_with_uv_run(tmp_path):
         with contextlib.suppress(OSError):
             os.kill(pid, 9)
     assert not left, f"{len(left)} Ray worker processes outlived the runner"
+
+
+def test_closing_an_actor_whose_loop_thread_has_stopped_returns_at_once():
+    """A Ray worker exits through interpreter shutdown, where the actor's loop thread no longer runs; close (also called from
+    __del__) waited on that loop forever, so the MapWorker process never exited."""
+    ledger = FakeLedger()
+    actor = ray_runner.ProcessJobActor(clients=lambda: (ledger, _fixed_app(), None))
+    loop = actor._loop._loop
+    loop.call_soon_threadsafe(loop.stop)
+    actor._loop._thread.join(timeout=5)
+    assert not actor._loop._thread.is_alive()
+
+    closer = threading.Thread(target=actor.close, daemon=True)
+    started = time.monotonic()
+    closer.start()
+    closer.join(timeout=3)
+    assert not closer.is_alive(), "close() hangs when the actor's loop thread has stopped"
+    assert time.monotonic() - started < 3
