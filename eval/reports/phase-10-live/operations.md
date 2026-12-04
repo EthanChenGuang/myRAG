@@ -378,3 +378,6 @@ prompt and eval variables: not set
 | 2026-12-04T12:23Z | GET | Vercel `rag-leg` project domain `rag-leg.laoxiang.app` | step D: verified | 200, verified true |
 | 2026-12-04T12:23:41Z | POST (read-only query) | Supabase Management API: /database/query (legal reference, target check passed) | step D: auth user counts only | 201 |
 | 2026-12-04T12:24Z | GET | Supabase Management API: config/auth (legal reference) | step D: Site URL and Redirect URLs only (other fields discarded unprinted) | 200 |
+| 2026-12-04T12:25Z | POST (read-only query) | Supabase Management API: /database/query (legal reference) | task 4: org/member/admin counts (0/0/0), membership triggers, table constraints, owner id | 201 |
+| 2026-12-04T12:25:29Z | POST (write) | Supabase Management API: /database/query (legal reference, target check passed) | task 4: `create_organization_safe` x3 as service role (R, L, E; owner member rows by the function) | 201 |
+2026-12-04T12:25Z report W-04-1 planned: 1 auth user, 1 admin row, 3 memberships

@@ -235,3 +235,19 @@ prompt and eval variables: not set
 public address verified: rag-leg.laoxiang.app
 re-point at go-live: Phase 8 checklist
 owner signed up
+
+## Task 4: organisations, operator account, smoke (OS-04-2)
+
+Owner's standing authorization, typed in this session at 2026-12-04T12:24Z: "这几个事情你帮我做，我给你权限。记住，以后这种你能做的事情，就由你自己做，不要再问我。" ("Do these things for me, I give you permission. From now on, do what you can do yourself and stop asking me.") The session treats it as the owner's go for the steps below that it can carry out. Each use is marked "by standing authorization".
+
+Preflight OS-04-2 run at head `a38b3eb3`, output saved to `eval/golden/private/legal/preflight/preflight-OS-04-2.txt`; last line `ok preflight`.
+
+Organisations, created 2026-12-04T12:25:29Z with the application's own write `create_organization_safe(name, slug, owner, false)` as service role (it also inserts the owner's `organization_members` row, role `owner`). They are collaborative (`is_personal = false`, member limit 5), because the operator account joins each one. Tenant keys are shown only as sha256 of `o:<org id>`:
+
+| Org | Role | Tenant key sha256 |
+|---|---|---|
+| R | R reference index | `7ff7555a9792594c866f341388be476da193d0d8b42168bd211d3146933c6228` |
+| L | L legal index (empty) | `c64e3ce02288c9fffd4d37abe303cd4fd00228997933e032a3126cee7f7ff36f` |
+| E | E isolation (empty) | `532a63a2fd39a9a7e385f818132d1e7c3aea5ba284e0dfc02552b389a448dad3` |
+
+organisations: 3
