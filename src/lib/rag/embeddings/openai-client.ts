@@ -31,7 +31,10 @@ export function openAiEmbeddingsVia(source: OpenAiEmbeddingsEnv = env): OpenAiEm
 
 /** Options for an OpenAI SDK client that only calls the embeddings endpoint. Never use it for images, audio or vision. */
 export function openAiEmbeddingsClientOptions(source: OpenAiEmbeddingsEnv = env): OpenAiEmbeddingsClientOptions {
-  if (openAiEmbeddingsVia(source) === 'openai') return { apiKey: source.OPENAI_API_KEY };
+  if (openAiEmbeddingsVia(source) === 'openai') {
+    if (!source.OPENAI_API_KEY?.trim()) throw new Error('[RAG Config] OpenAI embeddings need OPENAI_API_KEY');
+    return { apiKey: source.OPENAI_API_KEY };
+  }
   const key = source.OPENROUTER_API_KEY?.trim();
   if (!key) throw new Error('[RAG Config] RAG_OPENAI_EMBEDDINGS_VIA=openrouter needs OPENROUTER_API_KEY');
   return { apiKey: key, baseURL: OPENROUTER_EMBEDDINGS_BASE_URL };

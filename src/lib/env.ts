@@ -517,8 +517,12 @@ class EnvironmentConfig {
 
     // Validate required environment variables on the server side only (skip during build)
     if (typeof window === 'undefined' && !isBuildPhase) {
+      // OPENAI_API_KEY is checked where an OpenAI client is built, so tools that call no model start without it.
+      if (!this.envVars.OPENAI_API_KEY) {
+        logger.warn('ENV', 'OPENAI_API_KEY is not set: OpenAI model and embedding calls will fail');
+      }
+
       const requiredServerVars = [
-        'OPENAI_API_KEY',
         'SUPABASE_SERVICE_ROLE_KEY',
       ] as const;
 

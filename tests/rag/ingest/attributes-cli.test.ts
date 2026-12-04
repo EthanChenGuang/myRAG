@@ -284,6 +284,19 @@ describe('dry-run report', () => {
     }
   });
 
+  it('the dry-run report runs without OPENAI_API_KEY: no model is called, so the key is not required', async () => {
+    const target = await file('ok.jsonl', [row(1, { attributes: { alpha_code: 'A-1' } })]);
+    const saved = process.env.OPENAI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
+    try {
+      const result = await run(['--tenant', TENANT, '--import', target, '--dry-run']);
+      expect(result.code).toBe(2);
+      expect(imports(result.calls).every((call) => call.args.p_dry_run === true)).toBe(true);
+    } finally {
+      process.env.OPENAI_API_KEY = saved;
+    }
+  });
+
   it('an interrupt exits 1', async () => {
     const target = await file('ok.jsonl', Array.from({ length: 450 }, (_, index) => row(index + 1)));
     const result = await run(['--tenant', TENANT, '--import', target, '--apply'], { abortAfterImportCalls: 1 });

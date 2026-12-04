@@ -196,6 +196,7 @@ export class EmbedBatchError extends Error {
 
 export function createBatchApiClient(): BatchApiClient {
   if (!batchApiAllowed()) throw new EmbedBatchError('client', 'batch_api_unavailable_via_openrouter');
+  if (!env.OPENAI_API_KEY?.trim()) throw new EmbedBatchError('client', 'openai_api_key_missing');
   return new OpenAI({ apiKey: env.OPENAI_API_KEY }) as unknown as BatchApiClient;
 }
 

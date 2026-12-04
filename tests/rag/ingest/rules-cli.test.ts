@@ -304,6 +304,21 @@ describe('rag:rules import', () => {
     }
   });
 
+  it('runs the dry-run report without OPENAI_API_KEY: no model is called, so the key is not required', async () => {
+    const saved = process.env.OPENAI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
+    try {
+      const store = fakeStore();
+      const file = await rulesFile('rules.json', { section_rule_sets: [ruleSet('set-a')], boilerplate_rules: [lineRule('rule-a')] });
+      const result = await run(store, importArgs(file, '--dry-run'));
+      expect(result.code).toBe(2);
+      expect(result.out.join('\n')).toContain('section rule sets: create 1, replace 0, unchanged 0, kept 0');
+      expect(writes(store)).toEqual([]);
+    } finally {
+      process.env.OPENAI_API_KEY = saved;
+    }
+  });
+
   it('applies with --apply through the service, then a second identical run is all unchanged with zero writes', async () => {
     const store = fakeStore();
     const file = await rulesFile('rules.json', { section_rule_sets: [ruleSet('set-a')], boilerplate_rules: [lineRule('rule-a')] });

@@ -77,6 +77,12 @@ describe('openAiEmbeddingsClientOptions', () => {
     ).toEqual({ apiKey: OPENROUTER_KEY, baseURL: OPENROUTER_BASE });
   });
 
+  it('openai without OPENAI_API_KEY fails clearly before any client is built', async () => {
+    const { openAiEmbeddingsClientOptions } = await import('@/lib/rag/embeddings/openai-client');
+    expect(() => openAiEmbeddingsClientOptions({ OPENAI_API_KEY: '' })).toThrow(/OPENAI_API_KEY/);
+    expect(() => openAiEmbeddingsClientOptions({})).toThrow(/OPENAI_API_KEY/);
+  });
+
   it('openrouter without OPENROUTER_API_KEY fails clearly', async () => {
     const { openAiEmbeddingsClientOptions } = await import('@/lib/rag/embeddings/openai-client');
     expect(() => openAiEmbeddingsClientOptions({ OPENAI_API_KEY: OPENAI_KEY, RAG_OPENAI_EMBEDDINGS_VIA: 'openrouter' })).toThrow(
