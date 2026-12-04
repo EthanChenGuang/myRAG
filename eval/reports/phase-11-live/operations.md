@@ -399,9 +399,22 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T18:41 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 4 step 3: sign-up check (counts only) | 201 |
 | 2026-12-04T18:42 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 4 step 3: owner account by prefix (saved) | 201 |
 | 2026-12-04T18:42 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 4 step 4: present counts for W-04-2 (saved) | 201 |
+| 2026-12-04T18:45 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 task 4 step 4: service role key into the W-04-2 process (answer not saved) | 200 |
+| 2026-12-04T18:45 | POST (write) | finance project Auth admin: admin/users | W-04-2: operator account | 200 |
+| 2026-12-04T18:45 | POST (write) | finance project REST: admin_users | W-04-2: 2 admin rows | 201 |
+| 2026-12-04T18:45 | POST (write) | finance project REST: rpc/create_organization_safe x3 | W-04-2: organisations R, L, E | 200 |
+| 2026-12-04T18:45 | POST (write) | finance project REST: organization_members | W-04-2: 3 operator admin rows | 201 |
+| 2026-12-04T18:45 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 4: registered query `operator-account` | 201 |
+| 2026-12-04T18:45 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 4: registered query `site-tenants` | 201 |
 
 ## Write runs
 
 2026-12-04T18:37 report W-04-1 auth URL configuration: 2 values read, 2 values to set
 2026-12-04T18:37 write W-04-1 PATCH auth configuration, 200
 2026-12-04T18:43 report W-04-2 planned: 1 auth user, 2 admin rows, 3 organisations, 6 membership rows
+2026-12-04T18:45 write W-04-2 POST auth/v1/admin/users (operator account, confirmed, reserved domain), 200
+2026-12-04T18:45 write W-04-2 POST rest/v1/admin_users (2 rows: operator, owner), 201
+2026-12-04T18:45 write W-04-2 POST rest/v1/rpc/create_organization_safe (organisation R, owner member row), 200
+2026-12-04T18:45 write W-04-2 POST rest/v1/rpc/create_organization_safe (organisation L, owner member row), 200
+2026-12-04T18:45 write W-04-2 POST rest/v1/rpc/create_organization_safe (organisation E, owner member row), 200
+2026-12-04T18:45 write W-04-2 POST rest/v1/organization_members (3 rows: operator admin of R, L, E), 201

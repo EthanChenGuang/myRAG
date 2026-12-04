@@ -293,4 +293,16 @@ owner signed up
 
 Write run W-04-2: code read at the schema commit: `create_organization_safe(name, slug, owner, is_personal)` inserts the organisation and its creator as `owner` member (service role may name the owner); `admin_users(id, created_by)`; `organization_members(organization_id, user_id, role)`. Present counts (18:42Z, saved `w042-counts.*`): 0 organisations, 0 membership rows, 0 admin rows; no trigger on `auth.users`. Planned: 1 auth user (operator, reserved non-delivering domain, confirmed, password generated in process and kept nowhere), 2 admin rows (operator, owner), 3 organisations R (reference index), L (finance index, takes rebuilds and tenant data), E (isolation, empty for good), collaborative, created with the owner's account as creator, 6 membership rows (owner as `owner` of each, operator as `admin` of each).
 
-waiting for the owner: go W-04-2
+owner go W-04-2: 2026-12-04T18:45
+
+Writes of W-04-2 (18:45Z, after the go): the operator account through the Auth admin interface (an address on the reserved domain `example.com`, never the owner's, marked confirmed so no mail was sent, password generated in the process and kept nowhere; a later session sets a new one through the same interface); admin rows of the operator and of the owner; organisations R, L and E through the application's own `create_organization_safe(name, slug, owner, false)` called as service role (each also inserts the owner's `owner` membership row); the operator as `admin` member of each. Every write answered 2xx; plain ids are in `PRIV/site/organisations.json` and go to the orchestrator for the ledger.
+
+Registered query `operator-account` (18:45Z, saved): operator_rows 1, owner_rows 1, same_mailbox 0.
+Registered query `site-tenants` (18:45Z, saved): organisations 3, operator_memberships 3, operator_admin_rows 1.
+
+organisations: 3
+- organisation R: reference index, collaborative, id sha256 prefix `4e351b369801`, tenant key sha256 of `o:<id>` `a8d5726d4d78`
+- organisation L: finance index (takes every rebuild and all tenant data in later waves), collaborative, id sha256 prefix `f07bf56cb8b5`, tenant key sha256 of `o:<id>` `fcdaffe5f742`
+- organisation E: isolation check (empty for good), collaborative, id sha256 prefix `3b074f47272b`, tenant key sha256 of `o:<id>` `00753ea20ac3`
+
+operator account: created (role only)
