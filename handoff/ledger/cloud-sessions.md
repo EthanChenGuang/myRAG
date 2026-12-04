@@ -1509,3 +1509,7 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-04 04:24Z: PR #179 (iOS send button) MERGED by the old-account orchestrator, CI 32/32 on 8244aff8 (picked up #187, the ts-tsx timeout fix). main = 194f4679. Also on main since handover: #181 (review-export test), #184 (default team workspace), #187. Next: the glue-delta PR once the owner OKs the preview; redeploy rag-med production from main.
 - 04:25Z MERGED #179 (iOS send button) -> 194f4679, then #186 (medical re-import leftovers; owner DB actions still pending: close batch 73c513af and re-run two files) -> main 15176c40. #188 train 59 30/31 green; #185 running.
 - 04:27Z MERGED #188 train 59 (32/32 green; no migrations, no live SQL) -> main 0a6a3b87. Builder 3ABCv archived. Told train 60 builder (priority now) to merge main and open its PR.
+- 04:31Z Train 60 PR #189 opened (37c9f3a5, main 0a6a3b87 merged clean, fast gates pass). Builder 1Jk5r subscribed.
+- 04:31Z SPAWN quick-batch low gaps session_01Jf64a4v4Sf4XeZ7AufsoAc (exec/quick-batch-low-gaps; may take a migration number above 1023).
+- 04:31Z SPAWN quick-batch test/CI gaps session_01Jf64a5vwZ3ZHcQ2kAAZYzw (exec/quick-batch-test-gaps).
+- MIGRATION MAP: 0993 and 1023 are in train 60. The next numbers above 1023 are open; the low-gaps batch may claim one.
