@@ -343,12 +343,12 @@ Preflight OS-04-2 (continuation) at head ed1cf994, 2026-12-04T20:57Z, saved to `
 Smoke again (20:57Z), by the session as the operator account at the owner's request (V-13 deviation by owner choice, as above), same route (`POST /api/chat`, organisation L, web search off, ghost chat ids), log `smoke.jsonl` (earlier logs kept as `smoke.earlier.jsonl`, `smoke.earlier2.jsonl`):
 - Admin: `POST /api/admin/login` 200; `GET /api/admin/check` 200 `isAdmin: true`; `GET /api/admin/status` 200 `isAdmin: true`; `GET /api/organizations` 200: Eval reference, Finance index, Isolation check.
 
-owner confirmed admin pages [owner 2026-12-04T20:39Z and 20:5xZ, words "你来帮我做冒烟测试" / "你来帮我做这件事儿": delegated to the session; confirmed by the session with the operator account through the routes the admin tab and the workspace switcher call]
+earlier attempt (2026-12-04T20:57): owner confirmed admin pages [owner 2026-12-04T20:39Z and 20:5xZ, words "你来帮我做冒烟测试" / "你来帮我做这件事儿": delegated to the session; confirmed by the session with the operator account through the routes the admin tab and the workspace switcher call]
 
-smoke answer (zh): information not available (strict refusal in the question language) ["暂无相关信息 … 我在知识库中没有找到这项信息。网络搜索已关闭 …"; session at the owner's request, 20:57Z]
-smoke answer (en): information not available (shipped English text) ["Information Not Available … I couldn't find this information in your knowledge base …"; session at the owner's request, 20:57Z]
-smoke answer (it): information not available (strict refusal in the question language) ["Informazione non disponibile … Non ho trovato questa informazione nella base di conoscenza …"; session at the owner's request, 20:57Z]
-smoke answer (out of domain): information not available (shipped English text) [session at the owner's request, 20:57Z]
+earlier attempt (2026-12-04T20:57): smoke answer (zh): information not available (strict refusal in the question language) ["暂无相关信息 … 我在知识库中没有找到这项信息。网络搜索已关闭 …"; session at the owner's request, 20:57Z]
+earlier attempt (2026-12-04T20:57): smoke answer (en): information not available (shipped English text) ["Information Not Available … I couldn't find this information in your knowledge base …"; session at the owner's request, 20:57Z]
+earlier attempt (2026-12-04T20:57): smoke answer (it): information not available (strict refusal in the question language) ["Informazione non disponibile … Non ho trovato questa informazione nella base di conoscenza …"; session at the owner's request, 20:57Z]
+earlier attempt (2026-12-04T20:57): smoke answer (out of domain): information not available (shipped English text) [session at the owner's request, 20:57Z]
 
-waiting for the owner: OS-04-2 (the smoke)
+The orchestrator then committed the registered form of the revision as Amendment 1 of `11-GATES.md` on `plan/phase-11-finance` (1425ba3b: gate amendment, check helper, plan verify), and named it as the one allowed merge; merged into this branch (2774488d), the three conflicting files taken from the plan branch, so this session's interim revision a9a2f13f is superseded. The 20:57 lines above stand as an earlier attempt; preflight and smoke are run again under the merged helper.
 
