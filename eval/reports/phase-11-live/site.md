@@ -338,3 +338,17 @@ The repair is a revision of rule GS-10 and of the registered smoke value and che
 
 GS-10 revised in commit a9a2f13fc7ba98be1c4b50b4d59d90b97db7b1cf (11-GATES.md GS-10, 11-CONTEXT A-08, 11-04-PLAN final verify: zh and it accept the strict refusal localized to the question language), made by this session at the owner's request ("你来帮我做这件事儿", typed in this session).
 
+Preflight OS-04-2 (continuation) at head ed1cf994, 2026-12-04T20:57Z, saved to `preflight/preflight-OS-04-2.txt` (the earlier one kept as `preflight-OS-04-2.earlier.txt`); last line `ok preflight`.
+
+Smoke again (20:57Z), by the session as the operator account at the owner's request (V-13 deviation by owner choice, as above), same route (`POST /api/chat`, organisation L, web search off, ghost chat ids), log `smoke.jsonl` (earlier logs kept as `smoke.earlier.jsonl`, `smoke.earlier2.jsonl`):
+- Admin: `POST /api/admin/login` 200; `GET /api/admin/check` 200 `isAdmin: true`; `GET /api/admin/status` 200 `isAdmin: true`; `GET /api/organizations` 200: Eval reference, Finance index, Isolation check.
+
+owner confirmed admin pages [owner 2026-12-04T20:39Z and 20:5xZ, words "你来帮我做冒烟测试" / "你来帮我做这件事儿": delegated to the session; confirmed by the session with the operator account through the routes the admin tab and the workspace switcher call]
+
+smoke answer (zh): information not available (strict refusal in the question language) ["暂无相关信息 … 我在知识库中没有找到这项信息。网络搜索已关闭 …"; session at the owner's request, 20:57Z]
+smoke answer (en): information not available (shipped English text) ["Information Not Available … I couldn't find this information in your knowledge base …"; session at the owner's request, 20:57Z]
+smoke answer (it): information not available (strict refusal in the question language) ["Informazione non disponibile … Non ho trovato questa informazione nella base di conoscenza …"; session at the owner's request, 20:57Z]
+smoke answer (out of domain): information not available (shipped English text) [session at the owner's request, 20:57Z]
+
+waiting for the owner: OS-04-2 (the smoke)
+
