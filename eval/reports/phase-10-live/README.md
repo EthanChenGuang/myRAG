@@ -1,8 +1,8 @@
 # Phase 10 (Legal domain site): live record
 
-Plan 10-01 status: checkpoint (tasks 1 and 2 done; task 3: the three Supabase variables and the git link are verified on 2026-12-04; the production branch is not `legal-site-release`, so task 3 waits for the owner).
+Plan 10-01 status: done 2026-12-04 (tasks 1, 2 and 3; summary in `10-01-SUMMARY.md`).
 
-Session status 2026-12-04T00:25Z: `rag-leg` re-read after "rag-leg 好了": variables and git link present; production branch waits for the owner (see task 3). the Vercel verification line of task 3 is written only once the production branch is `legal-site-release`.
+Session status 2026-12-04T00:35Z: `rag-leg` verified (variables, git link, production branch `legal-site-release` by the owner's relayed confirmation plus the deployment evidence below). All git builds are skipped by the build rule `exit 0` until plan 10-04 restores a rule that builds only `legal-site-release`.
 
 ## Projects
 
@@ -29,8 +29,9 @@ Re-read 2026-12-04T00:19Z (read-only, Vercel connector; env names only, no decry
 - framework: nextjs
 - node version: 22.x
 - linked repository: github `EthanChenGuang/myRAG` (from the team's linked-project list; `get_project` returns no git fields)
-- production branch: not readable through the connector. Evidence: deployment `dpl_J5cnFo4vE5byqm5TU9QgsNXZukp7` (created 2026-12-04T00:18:50Z, source git) has target `production` and was built from branch `ops/orchestrator-briefs` (commit 69cc94aa); Vercel builds for the production target only from the production branch, so at 00:18:50Z the production branch was not `legal-site-release`. Not `main` either (step 3.6 does not apply).
-- deployments: two git-triggered builds that no session started: production from `ops/orchestrator-briefs` (BUILDING at 00:19Z) and preview from `exec/08-python-retrieval` (QUEUED). Not cancelled, not touched (this plan makes no deployment call).
+- production branch: `legal-site-release` [owner 2026-12-04 about 00:30Z in the orchestrator session, words "保存好了" (Settings → Environments → Production → Branch Tracking = `legal-site-release`, saved), relayed by the orchestrator]. The connector does not return the field; the session's evidence: before the change, build `dpl_J5cnFo4vE5byqm5TU9QgsNXZukp7` (00:18:50Z) from `ops/orchestrator-briefs` had target production; every later build from `ops/orchestrator-briefs` (00:22:51Z to 00:28:48Z) has target preview, so that branch is no longer the production branch. Branch `legal-site-release` exists on GitHub at `20c6b1f8` (= `main`). Not `main` (step 3.6 does not apply).
+- build rule: `commandForIgnoringBuildStep = "exit 0"` (every git build is skipped), set by the orchestrator at about 00:28Z (operations.md); plan 10-04 restores a rule that builds only `legal-site-release` before its first deploy.
+- deployments: only git-triggered builds that no session started (production `dpl_J5cnFo4vE5byqm5TU9QgsNXZukp7` from `ops/orchestrator-briefs` at 00:18:50Z; previews from `ops/orchestrator-briefs`, `exec/08-python-retrieval`, `exec/10-08`, `exec/05.3-53-56` between 00:19Z and 00:28:48Z, several ERROR or QUEUED). None from `legal-site-release`. Not cancelled or changed by this session; no deployment call was made.
 - domains: the default `rag-leg-*.vercel.app` aliases only; no custom domain
 - Vercel Authentication (SSO protection): on, all deployments except custom domains
 - environment variable names: NEXT_PUBLIC_SUPABASE_URL (plain; production, preview, development), NEXT_PUBLIC_SUPABASE_ANON_KEY (plain; production, preview, development), SUPABASE_SERVICE_ROLE_KEY (sensitive; production, preview)
@@ -40,7 +41,9 @@ supabase variables present: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_
 
 Deviation D-02: SUPABASE_SERVICE_ROLE_KEY has no Development target. Vercel does not allow a sensitive variable on Development. Task 3 asks for the three names on the project, and they are there, so the check is met; the owner checklist line "Production, Preview and Development" is not met for this one name. Recommendation: keep it so. A local run reads the key from its own `.env.local` (`vercel env pull` will not bring it); do not store the service role key as a non-sensitive variable to reach Development.
 
-waiting for the owner: production branch legal-site-release (Settings → Git → Production Branch; the 00:18:50Z production build came from `ops/orchestrator-briefs`)
+Deviation D-03: the owner checklist said branch `legal-site-release` must not exist and must not be created. Vercel refused that name as production branch until it existed, so the orchestrator, under the owner's grant for the `rag-leg` setup, first set the skip-all build rule (about 00:28Z) and then pushed `legal-site-release` = `main` `20c6b1f8` (no build ran). Handoff to plan 10-04: replace `exit 0` with a rule that builds only `legal-site-release` before its first deploy, and treat the branch's current content (`main` at `20c6b1f8`) as a placeholder, not a release.
+
+vercel verified
 
 ## Decisions
 

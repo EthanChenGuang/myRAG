@@ -3,8 +3,8 @@ phase: 10-legal-domain-site
 plan: 01
 checkpoint: human-action
 task: 3
-blocker: vercel_production_branch_not_legal_site_release
-status: waiting
+blocker: none
+status: resolved
 ---
 
 # CHECKPOINT: human-action (10-01, Task 3 of 3)
@@ -71,6 +71,10 @@ Owner in person in the orchestrator chat, 2026-11-30 12:24 Europe/Berlin (11:24Z
 - 10-01-SUMMARY.md: not written (rule V-14; one owner item open).
 
 Owner checklist now: only item 3 (Production Branch = `legal-site-release`), plus the optional Ignored Build Step recommendation.
+
+## Update 2026-12-04T00:35Z: resolved
+
+- Owner set Production Branch Tracking = `legal-site-release` (about 00:30Z, "保存好了", relayed). The orchestrator first set the build rule `exit 0` and pushed `legal-site-release` = `main` `20c6b1f8` because Vercel refused a branch that did not exist (deviation D-03). Re-read 00:29:37Z: builds from `ops/orchestrator-briefs` after 00:18:50Z all have target preview; branch exists. `vercel verified` written; all three task verifies pass; 10-01-SUMMARY.md written.
 
 ## Resume
 

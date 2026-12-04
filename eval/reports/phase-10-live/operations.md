@@ -25,5 +25,11 @@ Append-only. One line per Management API or Vercel call made by a session for Ph
 | 2026-12-04T00:19Z | GET | Vercel connector: list_deployments `rag-leg` | which builds exist (two git-triggered, none started by a session) | 200 |
 | 2026-12-04T00:19Z | GET | Vercel connector: get_git_deployment_context (team) | git link of `rag-leg` | 200 |
 | 2026-12-04T00:19Z | GET | Vercel connector: get_deployment `dpl_J5cnFo4vE5byqm5TU9QgsNXZukp7` (git info) | target and branch of the production build | 200 |
+| 2026-12-04T00:28Z | PATCH (write) | Vercel: project setting `commandForIgnoringBuildStep = "exit 0"` on `rag-leg` (skip every git build) | made by the orchestrator under the owner's grant for the `rag-leg` setup, so that creating the branch builds nothing; source: orchestrator ledger | not recorded |
+| 2026-12-04T00:28Z | git push | GitHub: branch `legal-site-release` = `main` `20c6b1f8` | made by the orchestrator, because Vercel refused the branch name before it existed (deviation D-03); no build ran; source: orchestrator ledger | n/a |
+| about 2026-12-04T00:30Z | owner action | Vercel dashboard: Environments → Production → Branch Tracking = `legal-site-release` | set by the owner in person ("保存好了"); source: orchestrator ledger | n/a |
+| 2026-12-04T00:29:37Z | GET | Vercel connector: get_project `rag-leg` | re-read after the branch change: protection, latest deployment | 200 |
+| 2026-12-04T00:29:37Z | GET | Vercel connector: list_deployments `rag-leg` (10) | targets of builds after 00:18:50Z (all preview) | 200 |
+| 2026-12-04T00:29:37Z | git ls-remote | GitHub: refs `legal-site-release`, `main` | branch exists at `20c6b1f8` | ok |
 
-No write call was made by an executor session. The two write rows above are the orchestrator's (env variables) and the owner's, copied from the orchestrator ledger. The two git-triggered builds of 2026-12-04 00:18Z to 00:19Z were started by Vercel on push, not by a session; none was cancelled.
+No write call was made by an executor session. The write rows above are the orchestrator's (env variables, build rule, branch push) and the owner's, copied from the orchestrator ledger. The git-triggered builds of 2026-12-04 00:18Z to 00:29Z were started by Vercel on push, not by a session; none was cancelled.
