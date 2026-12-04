@@ -9,9 +9,9 @@ Read on 2026-12-04, after the owner's go-ahead (「approved: tools」, 2026-12-0
 | PROD (`myrag`) | Vercel functions | dub1 (Dublin, Ireland; AWS eu-west-1) | Vercel tool, latest production deployment `regions` |
 | PROD | Supabase | eu-west-1 (Ireland) | Supabase tool, project list |
 | medical (`rag-med`) | Vercel functions | dub1 | Vercel tool, latest deployment `regions` |
-| medical | Supabase | **not read (pending)** | The Supabase tool answered "You do not have permission to perform this action". The project is not in the account the session's tool can see. Nothing was tried after that refusal; the owner reads Project Settings → General and types the region. |
+| medical | Supabase | eu-west-1 (Ireland) | The session's Supabase tool refused the read (permission denied; the project is not in the account the tool can see). The orchestrator relayed eu-west-1 from the Management API. The owner confirmed it in the executor session on 2026-12-04: 「确认：eu-west-1」 |
 
-What it means if the medical project is not in eu-west-1: one sidecar in Ireland would be close to both Vercel deployments, but the medical deployment would pay a cross-region round trip to its Supabase on every retrieval RPC. The options would be a second sidecar in the medical project's region, or accepting that hop (the 08-18 probe measures it). Nothing is decided until the region is known.
+Both deployments are in eu-west-1 / dub1, so one sidecar in Ireland is next to both Vercel deployments and both Supabase projects. No cross-region hop is needed.
 
 ## Candidates
 

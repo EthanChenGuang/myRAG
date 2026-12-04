@@ -3,7 +3,7 @@ phase: 08-python-retrieval-service
 plan: 17
 subsystem: hosting-preparation
 tags: [owner-checkpoint, host-candidates, latency-probe, d-22, d-30, d-37]
-status: partial
+status: complete
 
 requires:
   - phase: 08-python-retrieval-service
@@ -34,10 +34,10 @@ completed: 2026-12-04
 ## Task 1: owner checkpoint (done)
 The stage-3 gate result and `08-STAGE-3-REPORT.md` were shown to the owner in the executor session before anything else, together with the 08-19 decisions. The orchestrator's relay was not taken as the go-ahead. The owner typed on 2026-12-04: 「验收；approved: tools；context-in-ts、stage-record-only、retrieve-only」. Stage 3 is accepted, and the read is done through the session's Supabase and Vercel tools. No live read happened before this answer.
 
-## Task 2: regions and candidates (partial)
+## Task 2: regions and candidates (done)
 - Vercel `myrag` and `rag-med`: the latest deployments' `regions` are both dub1.
 - PROD Supabase: eu-west-1.
-- **Medical Supabase: not read.** The session's Supabase tool refused (`You do not have permission to perform this action`); the project is not in the account the tool can see. Following the boundary rule, nothing else was tried. The owner is asked to read Project Settings → General and type the region string. The candidate check does not depend on it, but the note on a single shared sidecar does.
+- Medical Supabase: eu-west-1. The session's Supabase tool refused the read (permission denied; the project is not in the account the tool can see), and nothing was tried after that refusal. The orchestrator relayed the value from the Management API. The owner confirmed it in the executor session on 2026-12-04: 「确认：eu-west-1」. One Irish sidecar is next to both deployments.
 - Vendor facts were read on the vendors' own pages on 2026-12-04, with a link per fact. Two candidates were dropped: App Runner is closed to new customers, and Heroku's Common Runtime `eu` is not confirmed as Ireland. Fly.io, Koyeb and Railway appear only in the rejected table.
 
 ## Task 3: latency probe (done, TDD)
@@ -52,8 +52,5 @@ The stage-3 gate result and `08-STAGE-3-REPORT.md` were shown to the owner in th
 - `grep -c "eu-west-1\|Ireland\|Dublin" 08-HOST-CANDIDATES.md`: 11
 - tsc/vitest not run: no TypeScript under `src/` changed.
 
-## Open
-- The medical Supabase region string, from the owner.
-
 ## Deviations
-- The medical region could not be read with the session tools (permission refused). It is recorded as pending, not inferred by another route.
+- The medical region could not be read with the session tools (permission refused). The owner confirmed the value relayed by the orchestrator; no second credential was used from this session.
