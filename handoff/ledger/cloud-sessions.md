@@ -1655,3 +1655,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 14:59Z 10-06 review pack uploaded (legal eval-artifacts legal-golden/review/review-pack.csv + .sha256, round-trip ok) exec/10-06 a27e35f2. Waiting: returned.csv + owner answer on pt TEST 24/30 (a accept FAIL / b extra draft <$0.50).
 - 15:01Z OWNER Phase 11 decisions (this session): 1 approve; 2 a; 3 en; 4 all five ($46); 5 a (contact given, kept out of git); 6 a reviewer unknown (open); 7 b; 8 300; 9 c; 10 a; 11 yes E-01..E-06; 12 a; 13 a; 14 a; 15 a. Relayed to planner 519nZ.
 - 15:01Z OWNER RULE: any LLM step that can run on Anthropic must use direct Anthropic key MYRAG_EVAL_ANTHROPIC_KEY (owner $200 credit), not OpenRouter. Relayed to 519nZ, 58Rah; include in all new briefs.
+- 15:04Z OWNER PRIORITY RULE recorded at top of handoff/standing-rules.md: Anthropic API key = env MYRAG_EVAL_ANTHROPIC_KEY (network environment), always.
