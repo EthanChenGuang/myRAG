@@ -312,6 +312,33 @@ describe('verify-route bge-m3', () => {
     expect(report.sides.map((side) => side.route)).toEqual(['openrouter']);
   });
 
+  it('an unusable reference file is reported by kind, never with text from the file (03.2.1 OR-3)', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-route-ref-'));
+    try {
+      const file = path.join(dir, 'reference.json');
+      fs.writeFileSync(file, '{"model": "PROBE_MARKER_TEXT_7f3a", oops');
+      const lines: string[] = [];
+      const io = { out: (line: string) => lines.push(line), err: (line: string) => lines.push(line) };
+      const providers = { openrouter: fixedProvider(rawVector, 'openrouter'), deepinfra: failingProvider(402) };
+      expect(await main(['verify-route', 'bge-m3', '--reference', file], io, signal, { routeProviders: providers })).toBe(2);
+      expect(lines.join('\n')).toContain('cannot use the reference file: not_json');
+      expect(lines.join('\n')).not.toContain('PROBE_MARKER_TEXT_7f3a');
+      lines.length = 0;
+      fs.writeFileSync(file, JSON.stringify({ model: 'PROBE_MARKER_TEXT_7f3a', entries: [] }));
+      expect(await main(['verify-route', 'bge-m3', '--reference', file], io, signal, { routeProviders: providers })).toBe(2);
+      expect(lines.join('\n')).toContain('cannot use the reference file: invalid');
+      expect(lines.join('\n')).not.toContain('PROBE_MARKER_TEXT_7f3a');
+      lines.length = 0;
+      expect(await main(['verify-route', 'bge-m3', '--reference', path.join(dir, 'missing.json')], io, signal, { routeProviders: providers })).toBe(2);
+      expect(lines.join('\n')).toContain('cannot use the reference file: unreadable');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('parses the command and prints routes, cosines and the verdict, never a vector', async () => {
     expect(parseEmbeddingArgs(['verify-route', 'bge-m3'])).toEqual({ ok: true, command: 'verify-route', reference: null, writeReference: null, out: null });
     expect(parseEmbeddingArgs(['verify-route', 'qwen3']).ok).toBe(false);
