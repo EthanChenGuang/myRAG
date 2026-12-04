@@ -1650,3 +1650,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 14:49Z 10-05 rank-1 backfill alive 147/677, ~3 h left.
 - 14:50Z dsp-02 (261tQ) BLOCKED at Railway projectCreate (session guard: paid action needs owner words in that session). Checkpoint exec/quick-dsp-02 6b803280. Asked owner: A say go in 261tQ (recommended) or B dashboard steps. Est 27-31 USD/mo.
 - 14:53Z OWNER approved Railway writes in 261tQ; budget <=20 USD/mo, sleeping on (alert 15 / hard 19). Project rag-sidecar, service docling-sidecar, domain docling-sidecar-production.up.railway.app. Blocked: Railway GitHub app needs repo access; owner adds sealed RAG_SIDECAR_SECRET_MED. Checkpoint exec/quick-dsp-02 0cd1e0f2.
+- 14:54Z Phase 11 Finance PLANNED: 8 plans / 4 waves, plan check PASS iter 2; plan/phase-11-finance a6d14ef1. 15 owner decisions relayed (rec form). 11-08 startable after owner approves.
