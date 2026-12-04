@@ -1,0 +1,8406 @@
+{
+ "entries": [
+  {
+   "fetched_part": "dev",
+   "key": "AAL/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAP/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAP/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ABMD/2004",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ABMD/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ABMD/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ADBE/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ADI/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2003",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ALXN/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMAT/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMAT/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2004",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AOS/2004",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2019",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APTV/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BDX/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLL/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLL/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "C/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "C/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "C/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CAT/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CB/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CDNS/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CDNS/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CDNS/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CME/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CME/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CME/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DISCA/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DISH/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DRE/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DRE/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DRE/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DRE/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DVN/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DVN/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETFC/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETFC/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETFC/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2002",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "EW/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "FBHS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "FIS/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "FRT/2005",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GIS/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GIS/2019",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GPN/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GPN/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HIG/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HII/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HUM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HWM/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HWM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ILMN/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "INTC/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2005",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IPG/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IPG/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IPG/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JKHY/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "K/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "KHC/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "L/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LKQ/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LKQ/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LLY/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2005",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MA/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MAS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MAS/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MO/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MSI/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MSI/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "NWS/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "OKE/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PKG/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PPG/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PPG/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RE/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RE/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SLB/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SNA/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SNPS/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STT/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STT/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STT/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STZ/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SYY/2019",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TFX/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TROW/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TSCO/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TSCO/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UA/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UA/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UAA/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UPS/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "V/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "VLO/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "VRTX/2003",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ZBH/2003",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "convfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAL/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAL/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAP/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAP/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAPL/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAPL/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAPL/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAPL/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAPL/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ADBE/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ADI/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2001",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2003",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ALLE/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMAT/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMAT/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2004",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ANSS/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AOS/2004",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2019",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APTV/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AWK/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BDX/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BDX/2019",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BKR/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "C/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "C/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "C/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CAG/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CAT/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CB/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CDNS/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CDNS/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CDNS/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CMCSA/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CME/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CME/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CNP/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DISH/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DVN/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DVN/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2002",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "EW/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "EW/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "FIS/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "FRT/2005",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GIS/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GIS/2019",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GPN/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GPN/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GS/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GS/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HIG/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HIG/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HII/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HII/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HUM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HWM/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HWM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ILMN/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "INTC/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2005",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IPG/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IPG/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IPG/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JKHY/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "K/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "KHC/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "L/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LKQ/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LKQ/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LKQ/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LLY/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2005",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MA/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MAS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MAS/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MMM/2005",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MO/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MS/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MSI/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MSI/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "NKE/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "NWS/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "OKE/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "OKE/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PKG/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PPG/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PPG/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RCL/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RE/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RE/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SLB/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SNA/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SNPS/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SPGI/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SPGI/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STT/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STT/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STT/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STZ/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SWKS/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SYY/2019",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TFX/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TROW/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TSCO/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TSCO/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UPS/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "V/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "V/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "VLO/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "VRTX/2003",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "VTR/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ZBH/2003",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ZBH/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAL/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAL/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAL/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAL/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAL/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAPL/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAPL/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAPL/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAPL/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ABC/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ADBE/1999",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ADBE/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ADI/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ADI/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ADI/2019",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AES/2001",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AES/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AES/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ALLE/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMAT/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMAT/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ANET/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ANSS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ANSS/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AON/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AON/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AON/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AON/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AOS/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "APD/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "APD/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AWK/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AWK/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AWK/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AWK/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AWK/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BDX/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BKNG/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BKR/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BLK/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BLK/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "C/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "C/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "C/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "C/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CB/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CB/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CDNS/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CDW/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CDW/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CE/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CE/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CE/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CMCSA/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CMCSA/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CME/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CME/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "D/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DG/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DG/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DG/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DG/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DISH/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DISH/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DVN/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DVN/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DVN/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DVN/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DXC/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ECL/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ECL/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "EL/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "EMR/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "EOG/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "FIS/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "FIS/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "FIS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "FIS/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "FIS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GIS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GIS/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GIS/2019",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GPN/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GPN/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GPN/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GPN/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GPN/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GRMN/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GRMN/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HIG/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HIG/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HII/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HOLX/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HOLX/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HOLX/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HOLX/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HOLX/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HUM/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HUM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HWM/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HWM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HWM/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ILMN/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ILMN/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "INTC/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "INTC/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "IP/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "IP/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "IPG/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "IPG/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "IPG/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JKHY/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JKHY/2019",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "K/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "K/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "KHC/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "L/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "LKQ/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "LMT/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "LMT/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "LMT/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "LMT/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MAR/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MAR/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MAS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MAS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MKTX/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MKTX/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MMM/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MMM/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MMM/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MO/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MO/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRK/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MS/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MS/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MSI/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MSI/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MSI/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MSI/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "NCLH/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "NKE/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "NWS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "NWS/2019",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PKG/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PKG/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PKG/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PNC/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PNC/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PNC/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PNC/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PPG/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PPG/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PPG/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PPG/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RCL/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RCL/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RL/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SLB/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SLB/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SNA/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SNA/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SNA/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SNA/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "STT/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "STT/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "STT/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "STT/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "STT/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SYY/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SYY/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "TFX/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "TFX/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "TMUS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UPS/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UPS/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UPS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UPS/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "V/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "V/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "V/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "VRTX/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "WRK/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ZBH/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ZBH/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ZBH/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ZBH/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "docfinqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAL/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAL/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAP/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAP/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAPL/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAPL/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAPL/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAPL/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AAPL/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ABMD/2004",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ABMD/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ABMD/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ABMD/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ADBE/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ADI/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2001",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2003",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AES/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ALLE/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ALXN/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMAT/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMAT/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2004",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AMT/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ANSS/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AON/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AOS/2004",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APD/2019",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "APTV/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "AWK/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BDX/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BDX/2019",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BKR/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLK/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLL/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "BLL/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "C/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "C/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "C/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CAG/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CAT/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CB/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CDNS/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CDNS/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CDNS/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CMCSA/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CME/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CME/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CME/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "CNP/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DISCA/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DISH/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DRE/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DRE/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DRE/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DRE/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DVN/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "DVN/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETFC/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETFC/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETFC/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETFC/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2002",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ETR/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "EW/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "EW/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "FBHS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "FIS/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "FRT/2005",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GIS/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GIS/2019",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GPN/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GPN/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GS/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GS/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GS/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "GS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HIG/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HIG/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HII/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HII/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HOLX/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HUM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HWM/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "HWM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ILMN/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "INTC/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2005",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IP/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IPG/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IPG/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "IPG/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JKHY/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "JPM/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "K/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "KHC/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "L/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LKQ/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LKQ/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LKQ/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LLY/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2005",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "LMT/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MA/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MAS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MAS/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MMM/2005",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MO/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MRO/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MS/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MS/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MSI/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "MSI/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "NKE/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "NWS/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "OKE/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "OKE/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PKG/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PM/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2016",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PNC/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PPG/2011",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "PPG/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RCL/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RE/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RE/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "RSG/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SLB/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SNA/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SNPS/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SPGI/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SPGI/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STT/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STT/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STT/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "STZ/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SWKS/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "SYY/2019",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TFX/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TROW/2010",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TSCO/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "TSCO/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UA/2009",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UA/2015",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UAA/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2008",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2014",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UNP/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "UPS/2006",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "V/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "V/2013",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "VLO/2018",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "VNO/2012",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "VRTX/2003",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "VTR/2007",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ZBH/2003",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "dev",
+   "key": "ZBH/2017",
+   "kind": "ticker",
+   "part": "dev",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAL/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAL/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAL/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAL/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAL/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAPL/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAPL/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAPL/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AAPL/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ABC/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ABMD/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ABMD/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ABMD/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ABMD/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ABMD/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ADBE/1999",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ADBE/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ADI/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ADI/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ADI/2019",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AES/2001",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AES/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AES/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ALLE/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ALXN/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMAT/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMAT/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AMT/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ANET/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ANSS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ANSS/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AON/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AON/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AON/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AON/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AOS/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "APD/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "APD/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AWK/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AWK/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AWK/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AWK/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "AWK/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BDX/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BKNG/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BKR/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BLK/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BLK/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BLK/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BLK/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BLL/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BLL/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BLL/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BLL/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "C/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "C/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "C/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "C/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CB/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CB/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CDNS/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CDNS/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CDW/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CDW/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CE/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CE/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CE/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CMCSA/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CMCSA/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CME/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CME/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "D/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DG/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DG/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DG/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DG/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DISCA/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DISCA/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DISH/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DISH/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DRE/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DRE/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DRE/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DRE/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DRE/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DVN/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DVN/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DVN/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DVN/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "DXC/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ECL/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ECL/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "EL/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "EMR/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "EOG/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETFC/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETFC/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETFC/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETFC/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ETR/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "FBHS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "FIS/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "FIS/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "FIS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "FIS/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "FIS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GIS/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GIS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GIS/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GIS/2019",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GPN/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GPN/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GPN/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GPN/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GPN/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GRMN/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GRMN/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GS/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HIG/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HIG/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HII/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HOLX/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HOLX/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HOLX/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HOLX/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HOLX/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HST/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HUM/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HUM/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HUM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HWM/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HWM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "HWM/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ILMN/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ILMN/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "INTC/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "INTC/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "IP/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "IP/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "IPG/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "IPG/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "IPG/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JKHY/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JKHY/2019",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPM/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "K/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "K/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "KHC/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "L/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "LKQ/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "LMT/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "LMT/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "LMT/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "LMT/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MAR/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MAR/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MAS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MAS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MKTX/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MKTX/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MMM/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MMM/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MMM/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MO/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MO/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRK/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2003",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2004",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MRO/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MS/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MS/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MSI/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MSI/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MSI/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MSI/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "NCLH/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "NKE/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "NWS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "NWS/2019",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PKG/2002",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PKG/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PKG/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PM/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PNC/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PNC/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PNC/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PNC/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PNC/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PPG/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PPG/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PPG/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "PPG/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RCL/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RCL/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RL/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "RSG/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SLB/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SLB/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SLG/2001",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SLG/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SNA/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SNA/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SNA/2013",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SNA/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "STT/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "STT/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "STT/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "STT/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "STT/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SYY/2005",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "SYY/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "TFX/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "TFX/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "TMUS/2017",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UA/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UA/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UAA/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2011",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UNP/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UPS/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UPS/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UPS/2012",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "UPS/2016",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "V/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "V/2010",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "V/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "VNO/2014",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "VRTX/2006",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "WRK/2018",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ZBH/2007",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ZBH/2008",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ZBH/2009",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "test",
+   "key": "ZBH/2015",
+   "kind": "ticker",
+   "part": "test",
+   "set": "finqa"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "3M/2018",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "3M/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "3M/2023",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "ACTIVISIONBLIZZARD/2019",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "ADOBE/2015",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "ADOBE/2016",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "ADOBE/2017",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "ADOBE/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AESCORPORATION/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AMAZON/2017",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AMAZON/2019",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AMCOR/2020",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AMCOR/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AMCOR/2023",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AMD/2015",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AMD/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AMERICANEXPRESS/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AMERICANWATERWORKS/2020",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AMERICANWATERWORKS/2021",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "AMERICANWATERWORKS/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "BESTBUY/2017",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "BESTBUY/2019",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "BESTBUY/2023",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "BESTBUY/2024",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "BLOCK/2016",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "BLOCK/2020",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "BOEING/2018",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "BOEING/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "COCACOLA/2017",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "COCACOLA/2021",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "COCACOLA/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "CORNING/2020",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "CORNING/2021",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "CORNING/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "COSTCO/2021",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "CVSHEALTH/2018",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "CVSHEALTH/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "FOOTLOCKER/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "GENERALMILLS/2019",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "GENERALMILLS/2020",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "GENERALMILLS/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "JOHNSONJOHNSON/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "JOHNSONJOHNSON/2023",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "JPMORGAN/2021",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "JPMORGAN/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "JPMORGAN/2023",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "KRAFTHEINZ/2019",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "LOCKHEEDMARTIN/2020",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "LOCKHEEDMARTIN/2021",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "LOCKHEEDMARTIN/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "MGMRESORTS/2018",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "MGMRESORTS/2020",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "MGMRESORTS/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "MGMRESORTS/2023",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "MICROSOFT/2016",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "MICROSOFT/2023",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "NETFLIX/2015",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "NETFLIX/2017",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "NIKE/2018",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "NIKE/2019",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "NIKE/2021",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "NIKE/2023",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "PAYPAL/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "PEPSICO/2021",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "PEPSICO/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "PEPSICO/2023",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "PFIZER/2021",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "PFIZER/2023",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "ULTABEAUTY/2023",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "VERIZON/2021",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "VERIZON/2022",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "WALMART/2018",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "WALMART/2019",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "reserve",
+   "key": "WALMART/2020",
+   "kind": "name",
+   "part": "reserve",
+   "set": "reserve"
+  },
+  {
+   "fetched_part": "test",
+   "key": "BANKOFAMERICA/2024",
+   "kind": "name",
+   "part": "test",
+   "set": "vidore-fin"
+  },
+  {
+   "fetched_part": "test",
+   "key": "CITIGROUP/2024",
+   "kind": "name",
+   "part": "test",
+   "set": "vidore-fin"
+  },
+  {
+   "fetched_part": "test",
+   "key": "GOLDMANSACHS/2024",
+   "kind": "name",
+   "part": "test",
+   "set": "vidore-fin"
+  },
+  {
+   "fetched_part": "test",
+   "key": "JPMORGANCHASE/2024",
+   "kind": "name",
+   "part": "test",
+   "set": "vidore-fin"
+  },
+  {
+   "fetched_part": "test",
+   "key": "MORGANSTANLEY/2024",
+   "kind": "name",
+   "part": "test",
+   "set": "vidore-fin"
+  },
+  {
+   "fetched_part": "test",
+   "key": "WELLSFARGO/2024",
+   "kind": "name",
+   "part": "test",
+   "set": "vidore-fin"
+  }
+ ],
+ "sets": [
+  {
+   "examples": 883,
+   "fetched_part": "dev",
+   "set": "finqa",
+   "sha256": "a847fb7e0d61a3125a1e2909852df6b89f1ee64d2c5ff1bf689e332214deee51",
+   "source": "https://raw.githubusercontent.com/czyssrs/FinQA/main/dataset/dev.json"
+  },
+  {
+   "examples": 1147,
+   "fetched_part": "test",
+   "set": "finqa",
+   "sha256": "831dbfb2e785dbc227f895ce3f24046433467aec67b09db2bd6ac7692a8a30dc",
+   "source": "https://raw.githubusercontent.com/czyssrs/FinQA/main/dataset/test.json"
+  },
+  {
+   "examples": 421,
+   "fetched_part": "dev",
+   "set": "convfinqa",
+   "sha256": "d764271fae60d81b62e6d58dfc481807ebc8cfbcd633811241723c4a2101072a",
+   "source": "https://raw.githubusercontent.com/czyssrs/ConvFinQA/main/data.zip"
+  },
+  {
+   "examples": 780,
+   "fetched_part": "dev",
+   "set": "docfinqa",
+   "sha256": "f8b69c455c6772320caf42544eaf802fbabdc716fecd12c938356fbe0635deb9",
+   "source": "https://huggingface.co/datasets/kensho/DocFinQA/resolve/64ebaff62f692495bcc182f45cf9a9606251b19b/dev.json"
+  },
+  {
+   "examples": 922,
+   "fetched_part": "test",
+   "set": "docfinqa",
+   "sha256": "0ebf95ccc719e72f45333e256928c90e8fa7a9a81f226dcb38ad7b3a48a3ff42",
+   "source": "https://huggingface.co/datasets/kensho/DocFinQA/resolve/64ebaff62f692495bcc182f45cf9a9606251b19b/test.json"
+  },
+  {
+   "examples": 150,
+   "fetched_part": "reserve",
+   "set": "reserve",
+   "sha256": "7a1c81789e0fd2f1c37057a7ec0097756d726b05e7228e68e57db8e18c54fd0b",
+   "source": "https://huggingface.co/datasets/PatronusAI/financebench/resolve/e04404e3a97f69f79c14d42f24981a1c9c3bcd18/financebench_merged.jsonl"
+  },
+  {
+   "examples": 6,
+   "fetched_part": "test",
+   "set": "vidore-fin",
+   "sha256": "f13ab2023daaf82375dcf1ec06ff58b8248f56d60c02f8cf41a4c0f8be5cc5ee",
+   "source": "https://huggingface.co/datasets/vidore/vidore_v3_finance_en/resolve/7f432c176d82e27546501ad8064a713ac3071809/pdfs/metadata.csv"
+  }
+ ]
+}
