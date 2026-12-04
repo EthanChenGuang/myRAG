@@ -1739,3 +1739,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 21:39Z DECISION on owner's behalf: key-step phrase 「新的 Anthropic key 已经填进环境变量 MYRAG_EVAL_ANTHROPIC_KEY，可以检查」; removal step asks whether to remove the variable (expected "kept"). Owner may overturn.
 - 21:42Z 1D5XJ follow-up: plan/08.1-27-credential-text cb5a4a91. Gates ¶50 (75d81af6, G28-2 route follows ¶37; 44-49 held by plan/medical-chunking). OWNER-POINTS key/removal rows fixed. Checker round 2 PASS. GUARD-SELFTEST still running; do not archive until its exit. NOTE: after ¶50 lands, the 08.1-27 record needs new `gates commit:`/`gates file sha256:` lines before its next step (R0-3); tell the 08.1-27 resume session.
 - GATES PARAGRAPH MAP 08.1: 44-49 plan/medical-chunking; 50 plan/08.1-27-credential-text.
+- 21:43Z plan/08.1-27-credential-text DONE cb5a4a91 -> train 73. GUARD-SELFTEST exit 0 (2966 scenarios, 0 unexpected). 1D5XJ archived.
