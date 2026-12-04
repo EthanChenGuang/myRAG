@@ -24,3 +24,18 @@ export function getComposerState(input: ComposerStateInput): ComposerState {
     input.isRecording;
   return inUse ? 'expanded' : 'collapsed';
 }
+
+export interface ComposerTextareaLockInput {
+  isResponding: boolean;
+  isProcessingDoc: boolean;
+  isRecording: boolean;
+  isTranscribing: boolean;
+  isMediaLoading: boolean;
+}
+
+/**
+ * Whether the composer textarea is disabled. Placeholder until the paste fix lands.
+ */
+export function isComposerTextareaDisabled(input: ComposerTextareaLockInput): boolean {
+  return input.isResponding || input.isProcessingDoc || input.isRecording || input.isTranscribing || input.isMediaLoading;
+}
