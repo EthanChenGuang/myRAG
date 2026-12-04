@@ -115,3 +115,7 @@ Owner asleep; orchestrator acts autonomously on everything else.
 - Train 60 live SQL on prod (owner desk, needs consent): handoff/train60-1204-live.sql. Then deploy, if the owner agrees.
 - Train 61 live SQL on prod (owner desk): handoff/train61-live.sql (1024 + 0410, grants only), after train60-1204-live.sql.
 - .env.local cleanup (local and wherever the Config UI was used): the old server check ignored letter case, so page field ids may have been written as env lines. Check for welcomeTextModeSelect, newWelcomeMessageInput, customAiLogoUrl, chatInputPreview, chatInput, promptTranslationLanguage, promptTranslationProvider, translateTargetLanguage and translateProvider. Delete any line that is not an upper-case env name.
+- Section outlines (on main after train 63), owner decisions:
+  - Turn on RAG_SECTION_PATH_FIT? It fixes the oversized-write failure on long heading paths. Stored documents change only after rag:rechunk, or rag:rebuild --mechanism reparse for legacy chunks.
+  - Write an outline file before setting RAG_SECTION_OUTLINES.
+  - Doc lines in AGENTS.md need the owner's go.
