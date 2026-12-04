@@ -165,6 +165,8 @@ import { Language } from '@/translations';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { writeCustomChunk, buildDocumentSources } from '@/lib/ui-stream-chunks';
 import { usedDocumentIdsMetadata } from '@/lib/chat-share-access';
+import { chatTextDebugEnabled } from '@/lib/chat/debug-log';
+import { withFirstTokenTiming } from '@/lib/chat/first-token-timer';
 
 // Use Node.js runtime instead of Edge
 export const runtime = 'nodejs';
@@ -654,19 +656,18 @@ async function testOpenRouterConnection(): Promise<{ valid: boolean; reason: str
         };
       }
 
-      console.log(`API ROUTE: API key found, length: ${env.OPENROUTER_API_KEY.length}, starts with: ${env.OPENROUTER_API_KEY.substring(0, 7)}`);
+      console.log(`API ROUTE: API key found, length: ${env.OPENROUTER_API_KEY.length}`);
 
       // First, check the API key format
       const apiKeyPattern = /^sk-or-[a-zA-Z0-9-]{24,}$/;
       const isValidFormat = apiKeyPattern.test(env.OPENROUTER_API_KEY);
 
       if (!isValidFormat) {
-        console.error('API ROUTE: OpenRouter API key has invalid format:',
-          env.OPENROUTER_API_KEY.substring(0, 7) + '...');
+        console.error('API ROUTE: OpenRouter API key has invalid format:', { length: env.OPENROUTER_API_KEY.length });
         return {
           valid: false,
           reason: 'INVALID_FORMAT',
-          message: `OpenRouter API key has invalid format (should start with sk-or-). Key starts with: ${env.OPENROUTER_API_KEY.substring(0, 7)}`
+          message: 'OpenRouter API key has invalid format (should start with sk-or-).'
         };
       }
 
@@ -3140,9 +3141,11 @@ Context:
     let budgetBuiltRules = '';
 
     // Use optimized system prompt with RAG context
-    console.log('[RAG SYSTEM DEBUG] ========== System Prompt Selection ==========');
-    console.log('[RAG SYSTEM DEBUG] context.length:', context.length);
-    console.log('[RAG SYSTEM DEBUG] Context preview (first 200 chars):', context.substring(0, 200));
+    if (chatTextDebugEnabled()) {
+      console.log('[RAG SYSTEM DEBUG] ========== System Prompt Selection ==========');
+      console.log('[RAG SYSTEM DEBUG] context.length:', context.length);
+      console.log('[RAG SYSTEM DEBUG] Context preview (first 200 chars):', context.substring(0, 200));
+    }
 
     // Phase 5.2 D-30: decided once, before the composer, so the concise part and the model limit follow the same rule
     if (answerTurn.config.maxOutputTokens.kind !== 'off') {
@@ -3215,39 +3218,43 @@ Context:
 
     if (scopeNotice) systemPrompt = `${systemPrompt}\n\n${scopeNotice.rule}`;
 
-    console.log('[RAG SYSTEM DEBUG] Final system prompt preview (first 300 chars):');
-    console.log('[RAG SYSTEM DEBUG]', systemPrompt.substring(0, 300));
-    console.log('[RAG SYSTEM DEBUG] ================================================');
+    // Prompt and context text only in development; production keeps the counts below
+    if (chatTextDebugEnabled()) {
+      console.log('[RAG SYSTEM DEBUG] Final system prompt preview (first 300 chars):');
+      console.log('[RAG SYSTEM DEBUG]', systemPrompt.substring(0, 300));
+      console.log('[RAG SYSTEM DEBUG] ================================================');
 
-    // Enhanced debug logging for context injection
-    console.log('=== RAG CONTEXT INJECTION DEBUG ===');
-    console.log('API ROUTE: Using system prompt from environment variables');
-    console.log('[DEBUG] RAG_SYSTEM_PROMPT raw:', process.env.RAG_SYSTEM_PROMPT?.substring(0, 100));
-    console.log('[DEBUG] Decoded prompt preview:', ragSystemPrompt.substring(0, 150));
-    console.log('[DEBUG] RAG prompt contains {{context}}:', ragSystemPrompt.includes('{{context}}'));
-    console.log('[DEBUG] Context length:', context.length, 'characters');
-    console.log('[DEBUG] Number of document chunks in context:', context.split('\n\n').length - 1);
-    console.log('[DEBUG] Context preview (first 500 chars):', context.substring(0, 500));
-    console.log('[DEBUG] System prompt after injection (first 500 chars):', systemPrompt.substring(0, 500));
-    console.log('[DEBUG] System prompt properly contains document content:', systemPrompt.includes(context.substring(0, Math.min(100, context.length))));
+      // Enhanced debug logging for context injection
+      console.log('=== RAG CONTEXT INJECTION DEBUG ===');
+      console.log('API ROUTE: Using system prompt from environment variables');
+      console.log('[DEBUG] RAG_SYSTEM_PROMPT raw:', process.env.RAG_SYSTEM_PROMPT?.substring(0, 100));
+      console.log('[DEBUG] Decoded prompt preview:', ragSystemPrompt.substring(0, 150));
+      console.log('[DEBUG] RAG prompt contains {{context}}:', ragSystemPrompt.includes('{{context}}'));
+      console.log('[DEBUG] Context length:', context.length, 'characters');
+      console.log('[DEBUG] Number of document chunks in context:', context.split('\n\n').length - 1);
+      console.log('[DEBUG] Context preview (first 500 chars):', context.substring(0, 500));
+      console.log('[DEBUG] System prompt after injection (first 500 chars):', systemPrompt.substring(0, 500));
+      console.log('[DEBUG] System prompt properly contains document content:', systemPrompt.includes(context.substring(0, Math.min(100, context.length))));
 
-    // Additional validation checks
-    if (context === 'No relevant context found.') {
-      console.log('[DEBUG] ⚠️ WARNING: No context found - AI may hallucinate!');
-    } else if (context.length < 100) {
-      console.log('[DEBUG] ⚠️ WARNING: Very short context - may not have enough information!');
-    } else {
-      console.log('[DEBUG] ✅ Context successfully injected with', context.length, 'characters');
+      // Additional validation checks
+      if (context === 'No relevant context found.') {
+        console.log('[DEBUG] ⚠️ WARNING: No context found - AI may hallucinate!');
+      } else if (context.length < 100) {
+        console.log('[DEBUG] ⚠️ WARNING: Very short context - may not have enough information!');
+      } else {
+        console.log('[DEBUG] ✅ Context successfully injected with', context.length, 'characters');
 
-      // Check for specific content types in context
-      if (context.toLowerCase().includes('stripe') || context.toLowerCase().includes('polar')) {
-        console.log('[DEBUG] ✅ Context contains payment integration information');
+        // Check for specific content types in context
+        if (context.toLowerCase().includes('stripe') || context.toLowerCase().includes('polar')) {
+          console.log('[DEBUG] ✅ Context contains payment integration information');
+        }
+        if (context.toLowerCase().includes('myrag')) {
+          console.log('[DEBUG] ✅ Context contains myRAG product information');
+        }
       }
-      if (context.toLowerCase().includes('myrag')) {
-        console.log('[DEBUG] ✅ Context contains myRAG product information');
-      }
+      console.log('=== END RAG CONTEXT DEBUG ===');
     }
-    console.log('=== END RAG CONTEXT DEBUG ===');
+    console.log('[RAG SYSTEM] Context:', { chars: context.length, systemPromptChars: systemPrompt.length });
 
     // Check if this is a WhatsApp request
     const isWhatsApp = originalMessages.some(msg =>
@@ -4017,10 +4024,12 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       }
 
       // 🔍 CRITICAL DEBUG: Log what messages are being sent to the AI
-      console.log(`[PARAM DEBUG] Messages being sent to AI model:`, messagesForModelExtended.map(m => ({
-        role: m.role,
-        content: typeof m.content === 'string' ? m.content.substring(0, 200) + '...' : '[non-string content]'
-      })));
+      if (chatTextDebugEnabled()) {
+        console.log(`[PARAM DEBUG] Messages being sent to AI model:`, messagesForModelExtended.map(m => ({
+          role: m.role,
+          content: typeof m.content === 'string' ? m.content.substring(0, 200) + '...' : '[non-string content]'
+        })));
+      }
       // (Tool logging moved to after web search addition)
 
       // Add web search tool if web search is enabled (works with any provider)
@@ -4116,29 +4125,31 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       console.log('API ROUTE: Messages being sent to AI model:');
       console.log('API ROUTE: Total messages:', messagesForModelExtended.length);
       console.log('API ROUTE: ✅ Identity prompt is now FIRST to establish AI persona');
-      messagesForModelExtended.forEach((msg, index) => {
-        const messageType = index === 0 ? ' (IDENTITY - AI PERSONA)' :
-          msg.id === 'system-format-instruction' ? ' (formatting)' :
-            msg.id === 'system-tool-priority-instruction' ? ' (tools)' :
-              msg.id === 'system-cta-instruction' ? ' (call-to-action)' :
-                msg.id === 'system-docref-instruction' ? ' (doc references)' : '';
-        console.log(`API ROUTE: Message ${index + 1}${messageType}:`, {
-          role: msg.role,
-          id: msg.id || 'no-id',
-          contentPreview: typeof msg.content === 'string' ? msg.content.substring(0, 200) + '...' : 'non-string content'
-        });
-      });
-
       // Log specifically the system prompts
       const systemMessagesForLogging = messagesForModelExtended.filter(msg => msg.role === 'system');
       console.log('API ROUTE: System messages count:', systemMessagesForLogging.length);
-      systemMessagesForLogging.forEach((msg, index) => {
-        console.log(`API ROUTE: System message ${index + 1}:`, {
-          id: msg.id || 'no-id',
-          contentLength: typeof msg.content === 'string' ? msg.content.length : 0,
-          contentPreview: typeof msg.content === 'string' ? msg.content.substring(0, 300) + '...' : 'non-string content'
+      if (chatTextDebugEnabled()) {
+        messagesForModelExtended.forEach((msg, index) => {
+          const messageType = index === 0 ? ' (IDENTITY - AI PERSONA)' :
+            msg.id === 'system-format-instruction' ? ' (formatting)' :
+              msg.id === 'system-tool-priority-instruction' ? ' (tools)' :
+                msg.id === 'system-cta-instruction' ? ' (call-to-action)' :
+                  msg.id === 'system-docref-instruction' ? ' (doc references)' : '';
+          console.log(`API ROUTE: Message ${index + 1}${messageType}:`, {
+            role: msg.role,
+            id: msg.id || 'no-id',
+            contentPreview: typeof msg.content === 'string' ? msg.content.substring(0, 200) + '...' : 'non-string content'
+          });
         });
-      });
+
+        systemMessagesForLogging.forEach((msg, index) => {
+          console.log(`API ROUTE: System message ${index + 1}:`, {
+            id: msg.id || 'no-id',
+            contentLength: typeof msg.content === 'string' ? msg.content.length : 0,
+            contentPreview: typeof msg.content === 'string' ? msg.content.substring(0, 300) + '...' : 'non-string content'
+          });
+        });
+      }
 
 
       // Debug logging for WhatsApp issue
@@ -4490,7 +4501,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           }
 
           console.log('🔍 [AI STEP DEBUG] ===== AI STEP ANALYSIS =====');
-          console.log('🔍 [AI STEP DEBUG] Text response:', text);
+          console.log('🔍 [AI STEP DEBUG] Answer chars:', text?.length ?? 0);
+          if (chatTextDebugEnabled()) console.log('🔍 [AI STEP DEBUG] Text response:', text);
           console.log('🔍 [AI STEP DEBUG] Tool calls count:', toolCalls.length);
           console.log('🔍 [AI STEP DEBUG] Tool results count:', toolResults.length);
 
@@ -5048,8 +5060,23 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
               }))
             });
           }
+          // Numbers only: request start, retrieval and model start to the first answer delta (TTFT)
+          const timeFirstToken = <T extends { type: string }>(stream: globalThis.ReadableStream<T>): globalThis.ReadableStream<T> =>
+            withFirstTokenTiming(stream, {
+              requestStartedAt: requestReceivedAt,
+              modelStartedAt: aiStartTime,
+              retrievalMs: ragDuration || 0,
+              onFirstToken: (timing) => {
+                console.log('[Chat Timing] first_token', JSON.stringify({
+                  ...(ragTraceId ? { traceId: ragTraceId } : {}),
+                  model: safeModelId,
+                  path: claudeStream ? 'claude' : 'openrouter',
+                  ...timing,
+                }));
+              },
+            });
           const guardAnswerStream = <T extends { type: string }>(stream: globalThis.ReadableStream<T>): globalThis.ReadableStream<T> =>
-            guardEmptyReply(stream, {
+            guardEmptyReply(timeFirstToken(stream), {
               route: 'chat',
               model: safeModelId,
               message: () => emptyReplyText(answerTurn, fallbackLanguage),
