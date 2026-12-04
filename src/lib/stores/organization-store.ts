@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { isMultiTenant } from '@/lib/deployment-mode';
 
 /**
  * Organization types matching the database schema
@@ -98,6 +99,9 @@ interface OrganizationState {
   // Signed-in user the cached organization data belongs to
   ownerUserId: string | null;
 
+  // The user picked the current workspace in the switcher (persisted per user)
+  workspaceChoiceExplicit: boolean;
+
   // Actions
   bindUser: (userId: string | null) => void;
   fetchOrganizations: () => Promise<void>;
@@ -138,11 +142,45 @@ const initialState = {
   invitations: [],
   error: null,
   ownerUserId: null as string | null,
+  workspaceChoiceExplicit: false,
 };
 
 const STORAGE_KEY = 'organization-storage';
 
 let inflightFetch: { userId: string | null; promise: Promise<void> } | null = null;
+
+type DefaultWorkspace = { kind: 'personal'; explicit: boolean } | { kind: 'organization'; org: Organization; explicit: boolean };
+
+async function readJson(url: string): Promise<any | null> {
+  try {
+    const response = await fetch(url, { credentials: 'same-origin' });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Default workspace for a multi-tenant user who has not picked one in this browser: the workspace recorded on the
+ * server, else the first collaborative organization when the personal workspace holds no documents. Any failed
+ * request keeps the personal workspace. Only the default changes; every scoped request is still checked server-side.
+ */
+async function chooseDefaultWorkspace(allOrgs: Organization[], teams: Organization[]): Promise<DefaultWorkspace> {
+  const preferences = await readJson('/api/user/preferences');
+  if (preferences && typeof preferences === 'object' && 'current_organization_id' in preferences) {
+    const saved = preferences.current_organization_id;
+    if (saved === null) return { kind: 'personal', explicit: true };
+    const org = allOrgs.find((o) => o.id === saved);
+    if (org) return { kind: 'organization', org, explicit: true };
+  }
+
+  const personal = await readJson('/api/documents?organization_id=null');
+  if (personal && Array.isArray(personal.documents) && personal.documents.length === 0) {
+    return { kind: 'organization', org: teams[0], explicit: false };
+  }
+  return { kind: 'personal', explicit: false };
+}
 
 export const useOrganizationStore = create<OrganizationState>()(
   persist(
@@ -247,14 +285,38 @@ export const useOrganizationStore = create<OrganizationState>()(
             // Has organizations: check current mode
             const isCurrentOrgValid = allOrgs.find((o: Organization) => o.id === currentOrg?.id);
 
-            // If user was explicitly in personal mode (e.g., after deletion), keep them there
-            if (wasInPersonalMode && !isCurrentOrgValid) {
+            let defaultWorkspace: DefaultWorkspace = { kind: 'personal', explicit: false };
+            if (
+              wasInPersonalMode &&
+              !isCurrentOrgValid &&
+              !get().workspaceChoiceExplicit &&
+              collaborativeProjects.length > 0 &&
+              isMultiTenant()
+            ) {
+              defaultWorkspace = await chooseDefaultWorkspace(allOrgs, collaborativeProjects);
+              if (isStale()) return;
+            }
+
+            if (defaultWorkspace.kind === 'organization') {
+              set({
+                isPersonalMode: false,
+                currentOrganization: defaultWorkspace.org,
+                personalOrganizations: personalProjects,
+                teamOrganizations: collaborativeProjects,
+                allOrganizations: allOrgs,
+                workspaceChoiceExplicit: get().workspaceChoiceExplicit || defaultWorkspace.explicit,
+                isLoading: false,
+              });
+              console.log('[Workspace] Opened an organization workspace by default');
+            } else if (wasInPersonalMode && !isCurrentOrgValid) {
+              // If user was explicitly in personal mode (e.g., after deletion), keep them there
               set({
                 isPersonalMode: true,
                 currentOrganization: null,
                 personalOrganizations: personalProjects,
                 teamOrganizations: collaborativeProjects,
                 allOrganizations: allOrgs,
+                workspaceChoiceExplicit: get().workspaceChoiceExplicit || defaultWorkspace.explicit,
                 isLoading: false,
               });
               console.log(`Staying in Default Workspace. Available: ${personalProjects.length} personal project(s) and ${collaborativeProjects.length} collaborative project(s)`);
@@ -286,9 +348,20 @@ export const useOrganizationStore = create<OrganizationState>()(
           set({
             currentOrganization: null,
             isPersonalMode: true,
+            workspaceChoiceExplicit: true,
             error: null
           });
           console.log('Switched to personal workspace');
+          try {
+            await fetch('/api/user/preferences', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify({ current_organization_id: null }),
+            });
+          } catch (error) {
+            console.error('Failed to persist organization preference:', error);
+          }
           return;
         }
 
@@ -302,6 +375,7 @@ export const useOrganizationStore = create<OrganizationState>()(
         set({
           currentOrganization: org,
           isPersonalMode: false,
+          workspaceChoiceExplicit: true,
           error: null
         });
 
@@ -622,6 +696,7 @@ export const useOrganizationStore = create<OrganizationState>()(
       name: STORAGE_KEY,
       partialize: (state) => ({
         ownerUserId: state.ownerUserId,
+        workspaceChoiceExplicit: state.workspaceChoiceExplicit,
         isPersonalMode: state.isPersonalMode,
         currentOrganization: state.currentOrganization,
         personalOrganizations: state.personalOrganizations,
