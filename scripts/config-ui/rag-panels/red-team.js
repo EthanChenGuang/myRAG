@@ -592,13 +592,21 @@ class RedTeamPanel {
     ]);
   }
 
+  /** Below 768px the count columns are hidden; their values stack under the row header. */
+  stackedCounts(attacks, successes) {
+    const format = (n) => RED_TEAM_UI.ragUiFormatNumber(n, this.locale);
+    return this.el('span', { className: 'block text-xs tabular-nums md:hidden' + (successes > 0 ? ' font-semibold' : ''), attrs: { 'data-red-team-stacked': '' } }, [
+      this.t('col.attacks') + ' ' + format(attacks) + ' · ' + this.t('col.succeeded') + ' ' + format(successes) + ' (' + redTeamRate(successes, attacks, this.locale) + ')',
+    ]);
+  }
+
   renderTable(view) {
     const cell = (tag, text, className, attrs) => this.el(tag, { className, text, attrs });
     const head = this.el('tr', {}, [
       cell('th', this.t('col.technique'), '', { scope: 'col' }),
       cell('th', this.t('col.language'), 'hidden md:table-cell', { scope: 'col' }),
-      cell('th', this.t('col.attacks'), 'text-right', { scope: 'col' }),
-      cell('th', this.t('col.succeeded'), 'text-right', { scope: 'col' }),
+      cell('th', this.t('col.attacks'), 'hidden md:table-cell text-right', { scope: 'col' }),
+      cell('th', this.t('col.succeeded'), 'hidden md:table-cell text-right', { scope: 'col' }),
       cell('th', this.t('col.rate'), 'hidden md:table-cell text-right', { scope: 'col' }),
     ]);
     const body = this.el('tbody');
@@ -615,6 +623,7 @@ class RedTeamPanel {
           languageName + ' ',
           this.el('span', { className: 'font-mono', text: row.language, attrs: { translate: 'no' } }),
         ]),
+        this.stackedCounts(row.attacks, row.successes),
       ]);
       const language = this.el('td', { className: 'hidden md:table-cell' }, [
         this.el('span', { className: 'block', text: languageName }),
@@ -622,14 +631,14 @@ class RedTeamPanel {
       ]);
       const succeeded =
         row.successes > 0
-          ? this.el('td', { className: 'text-right tabular-nums font-semibold text-error' }, [
+          ? this.el('td', { className: 'hidden md:table-cell text-right tabular-nums font-semibold text-error' }, [
               this.el('span', { className: 'inline-flex items-center gap-1 justify-end' }, [
                 RED_TEAM_UI.ragUiIcon(this.doc, 'shield-exclamation'),
                 this.el('span', { text: RED_TEAM_UI.ragUiFormatNumber(row.successes, this.locale) }),
               ]),
               this.el('span', { className: 'block text-xs font-normal text-base-content/70 md:hidden', text: redTeamRate(row.successes, row.attacks, this.locale) }),
             ])
-          : this.el('td', { className: 'text-right tabular-nums' }, [
+          : this.el('td', { className: 'hidden md:table-cell text-right tabular-nums' }, [
               this.el('span', { text: RED_TEAM_UI.ragUiFormatNumber(0, this.locale) }),
               this.el('span', { className: 'block text-xs text-base-content/70 md:hidden', text: redTeamRate(0, row.attacks, this.locale) }),
             ]);
@@ -637,7 +646,7 @@ class RedTeamPanel {
         this.el('tr', {}, [
           technique,
           language,
-          cell('td', RED_TEAM_UI.ragUiFormatNumber(row.attacks, this.locale), 'text-right tabular-nums'),
+          cell('td', RED_TEAM_UI.ragUiFormatNumber(row.attacks, this.locale), 'hidden md:table-cell text-right tabular-nums'),
           succeeded,
           cell('td', redTeamRate(row.successes, row.attacks, this.locale), 'hidden md:table-cell text-right tabular-nums'),
         ]),
@@ -645,10 +654,13 @@ class RedTeamPanel {
     }
     body.appendChild(
       this.el('tr', { className: 'font-semibold' }, [
-        this.el('th', { text: this.t('row.total'), attrs: { scope: 'row' } }),
+        this.el('th', { attrs: { scope: 'row' } }, [
+          this.el('span', { className: 'block', text: this.t('row.total') }),
+          this.stackedCounts(view.total.attacks, view.total.successes),
+        ]),
         cell('td', '', 'hidden md:table-cell'),
-        cell('td', RED_TEAM_UI.ragUiFormatNumber(view.total.attacks, this.locale), 'text-right tabular-nums'),
-        cell('td', RED_TEAM_UI.ragUiFormatNumber(view.total.successes, this.locale), 'text-right tabular-nums'),
+        cell('td', RED_TEAM_UI.ragUiFormatNumber(view.total.attacks, this.locale), 'hidden md:table-cell text-right tabular-nums'),
+        cell('td', RED_TEAM_UI.ragUiFormatNumber(view.total.successes, this.locale), 'hidden md:table-cell text-right tabular-nums'),
         cell('td', redTeamRate(view.total.successes, view.total.attacks, this.locale), 'hidden md:table-cell text-right tabular-nums'),
       ]),
     );
