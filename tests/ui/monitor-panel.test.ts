@@ -418,6 +418,20 @@ describe('MonitorPanel: Settings', () => {
     });
   });
 
+  it('a failed first list load keeps "All workspaces" in the workspace select (multi-tenant)', async () => {
+    await withDoc(async (doc) => {
+      const { MonitorPanel } = load();
+      const { fetcher } = fakeFetcher(() => ({ ok: false, status: 500, body: {} }));
+      const root = monitorRoot(doc);
+      const config = () => ({ ...ON(), NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE: 'multi-tenant' });
+      await new MonitorPanel(root, { fetcher, locale: 'en', config }).mount();
+      await flush();
+      const select = root.querySelector('[data-monitor-workspace]') as FakeElement;
+      expect(select).toBeTruthy();
+      expect(select.querySelectorAll('option').map((o) => text(o))).toContain('All workspaces');
+    });
+  });
+
   it('a failed removal says webhook.removeFailed and keeps the set state', async () => {
     await withDoc(async (doc) => {
       const { MonitorPanel } = load();
