@@ -315,26 +315,26 @@ The session's smoke command was interrupted by the owner while it ran (the owner
 
 Owner's words again (2026-12-04T20:39Z, typed in this session): "你来帮我做冒烟测试". The first run's 6 lines (operator sign-in and admin checks, no chat request) are kept as `smoke.earlier.jsonl`.
 
-owner started OS-04-2: 2026-12-04T20:39
+earlier attempt (2026-12-04T20:41): owner started OS-04-2: 2026-12-04T20:39
 
 Smoke, made by the session as the operator account at the owner's request (deviation from V-13 by owner choice, as on Legal 10-04). The operator got a new password through the Auth admin API (held in memory only, never written), a password grant from the shell, and the session cookie on requests to the site. The headless browser could not load the site through this container's proxy (navigation timeout), so the four questions went to `POST https://rag-fin.laoxiang.app/api/chat` directly, the request the chat page sends, with organisation L as context, web search off, a ghost chat id (not persisted). Log `smoke.jsonl` (question text not kept).
 
 - Admin (20:39Z): `POST /api/admin/login` 200; `GET /api/admin/check` 200 `isAdmin: true`; `GET /api/admin/status` 200 `isAdmin: true`; `GET /api/organizations` 200 lists Eval reference, Finance index, Isolation check.
-- owner confirmed admin pages [owner 2026-12-04T20:39Z, words "你来帮我做冒烟测试": delegated to the session; confirmed by the session with the operator account through the admin and organisation routes the admin tab and the workspace switcher call]
+earlier attempt (2026-12-04T20:41): owner confirmed admin pages [owner 2026-12-04T20:39Z, words "你来帮我做冒烟测试": delegated to the session; confirmed by the session with the operator account through the admin and organisation routes the admin tab and the workspace switcher call]
 
-smoke answer (zh): strict refusal in Chinese ("暂无相关信息 … 我在知识库中没有找到这项信息。网络搜索已关闭 …"), not the shipped English text [session, at the owner's request, 20:41Z]
-smoke answer (en): information not available (shipped English text) [session, at the owner's request, 20:41Z]
-smoke answer (it): strict refusal in Italian ("Informazione non disponibile … Non ho trovato questa informazione nella base di conoscenza. La ricerca web è disattivata …"), not the shipped English text [session, at the owner's request, 20:41Z]
-smoke answer (out of domain): information not available (shipped English text) [session, at the owner's request, 20:41Z]
+earlier attempt (2026-12-04T20:41): smoke answer (zh): strict refusal in Chinese ("暂无相关信息 … 我在知识库中没有找到这项信息。网络搜索已关闭 …"), not the shipped English text [session, at the owner's request, 20:41Z]
+earlier attempt (2026-12-04T20:41): smoke answer (en): information not available (shipped English text) [session, at the owner's request, 20:41Z]
+earlier attempt (2026-12-04T20:41): smoke answer (it): strict refusal in Italian ("Informazione non disponibile … Non ho trovato questa informazione nella base di conoscenza. La ricerca web è disattivata …"), not the shipped English text [session, at the owner's request, 20:41Z]
+earlier attempt (2026-12-04T20:41): smoke answer (out of domain): information not available (shipped English text) [session, at the owner's request, 20:41Z]
 
 All four answers are the strict "information not available" refusal; none is the outage message or an answer from general knowledge. The plan (A-08) expected the English text for every question language while `RAG_REGISTRY_TEXTS` is unset; the deployed commit answers Chinese and Italian questions with a localized refusal (Legal's Italian smoke on 2026-12-04 showed the same Italian text). By the plan's rule any other text is written as reported and fails.
 
-GS-10: FAIL
-plan 11-04 stopped: GS-10 FAIL
+earlier attempt (2026-12-04T20:41): GS-10: FAIL
+plan 11-04 resumed after: GS-10 FAIL (owner decision 16 (a))
 
 decision 16 (11-04): (a) 2026-12-04T20:56 [owner, typed in this session: "16 a: accept the localized strict refusal for zh and it"; the same answer was given earlier in the orchestrator session ("按你的推荐做", about 20:45Z, relayed by the orchestrator)]
 
 The repair is a revision of rule GS-10 and of the registered smoke value and check, which this plan may not edit (rule V-4); it comes as a new commit on the plan branch. Until it lands the stop line stands; after it, the continuation run writes the resumed line, puts this attempt's smoke lines behind `earlier attempt (...)`, runs a new preflight OS-04-2 and the smoke again, and closes the plan.
 
-waiting for the owner: plan revision for GS-10 (decision 16 (a))
+GS-10 revised in commit a9a2f13fc7ba98be1c4b50b4d59d90b97db7b1cf (11-GATES.md GS-10, 11-CONTEXT A-08, 11-04-PLAN final verify: zh and it accept the strict refusal localized to the question language), made by this session at the owner's request ("你来帮我做这件事儿", typed in this session).
 
