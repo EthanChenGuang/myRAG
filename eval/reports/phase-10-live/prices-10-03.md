@@ -1,0 +1,15 @@
+# Plan 10-03 price file (rules V-11, V-12, V-13)
+
+Prices read on the vendors' own price pages on 2026-12-04, in USD per unit. Price lines are not edited afterwards; estimate lines are appended before each step.
+
+- `price E-01 OpenRouter openai/gpt-4.1-mini input_tokens: 0.0000004` (https://openrouter.ai/api/v1/models, model `openai/gpt-4.1-mini`, field `pricing.prompt`, read 2026-12-04)
+- `price E-01 OpenRouter openai/gpt-4.1-mini output_tokens: 0.0000016` (https://openrouter.ai/api/v1/models, field `pricing.completion`, read 2026-12-04)
+- `price E-02 OpenAI openai/text-embedding-3-small tokens: 0.00000002` (https://openrouter.ai/api/v1/embeddings/models, model `openai/text-embedding-3-small`, field `pricing.prompt`, read 2026-12-04)
+- `price E-03 DeepInfra BAAI/bge-m3 tokens: 0.00000001` (https://deepinfra.com/BAAI/bge-m3 "$0.010 / 1M tokens"; https://api.deepinfra.com/models/list `cents_per_input_token` 1e-06; read 2026-12-04)
+- `price E-03 DeepInfra Qwen/Qwen3-Embedding-8B tokens: 0.00000001` (https://api.deepinfra.com/models/list `cents_per_input_token` 1e-06; read 2026-12-04)
+- `price E-04 Voyage voyage-law-2 tokens: 0.00000012` (https://docs.voyageai.com/docs/pricing "$0.12" per million tokens, read 2026-12-04; the page lists a free allowance, which is not counted here)
+- `price E-04 Voyage voyage-4-large tokens: 0.00000012` (https://docs.voyageai.com/docs/pricing "$0.12" per million tokens, read 2026-12-04; free allowance not counted)
+
+Local arms (BM25 with Italian stemming, `dlicari/distil-ita-legal-bert` on CPU) call no provider and have no price line.
+
+## Estimates
