@@ -1706,3 +1706,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:31Z TRAIN 70 builder session_01Jf64a4aUxy7zDfpk6um8YE: fix/medical-lexical-latency, exec/11-08, exec/10-10, exec/quick-med-feature-compare, exec/11-01 after redaction sha.
 - 19:31Z legal debug session_01Jf64a4RXTjmWs4uL4RHm55 blocked on owner permission prompt (read-only SQL).
 - 19:36Z TRAIN 70 PR #199 open (head 78a87094, base 036062be): fix/medical-lexical-latency 98c6400db, exec/11-08 c24517df, exec/10-10 25e02588 (+10-04), exec/quick-med-feature-compare 4d5f7707. Fast gates green; CI pending. exec/11-01 waits for redaction sha. Live SQL handoff/train70-live.sql (8878cfef).
+- 19:44Z fast DONE exec/11-01 4a3dd17b5 (email redacted, verified clean, descends from 655370af) -> train 70 (sent to aUxy7). Scan: only exec/11-02 and exec/11-04 still hold the address (same 2 files); 4s7qp and 5kmd7 told to apply the same plain-commit replacement. main clean. History purge = owner decision.
