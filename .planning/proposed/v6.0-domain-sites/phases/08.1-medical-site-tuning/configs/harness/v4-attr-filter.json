@@ -1,0 +1,9 @@
+{
+  "name": "v4-attr-filter",
+  "overrides": {
+    "chunking_profile_by_doc_type": {
+      "general": "site-rules-header-a"
+    },
+    "rerank_model": "rerank-3"
+  }
+}

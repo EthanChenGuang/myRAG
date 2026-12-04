@@ -1,6 +1,6 @@
 # PROPOSED requirements: milestone v6.0 Domain sites
 
-**Status:** PROPOSED (branch `plan/legal-domain`, 2026-11-28). Every entry below is a proposal awaiting owner approval; none is in `.planning/REQUIREMENTS.md`. Ids continue the existing scheme with three new prefixes, ENV, CAP and SITE, which are unused today.
+**Status:** PROPOSED (branch `plan/legal-domain`, 2026-11-28). Every entry below is a proposal awaiting owner approval; none is in `.planning/REQUIREMENTS.md`. Ids continue the existing scheme with four new prefixes, ENV, CAP, SITE and DOM, which are unused today. The DOM block was added on branch `plan/v6-domain-tuning` (owner intent of 2026-11-28, about 21:30Z).
 
 The domain-neutrality rule at the top of `.planning/REQUIREMENTS.md` applies in full. CAP requirements describe generic capabilities; every pattern, name, template and reference style is tenant data stored per tenant, and tests use neutral synthetic text. SITE requirements describe a domain site; they are written once and instantiated per domain phase (Legal is the first instance; where an entry names legal sources it says so).
 
@@ -14,6 +14,7 @@ Source: `ENVIRONMENT-TOPOLOGY.md` in this directory (owner decisions of 2026-11-
 - [ ] **ENV-04** (PROPOSED): Every operation on any non-production project asserts the target reference against the recorded reference of that environment and refuses the production reference; every operation is logged.
 - [ ] **ENV-05** (PROPOSED): A release reaches production only after its migrations, deployment smoke and applicable live checks have run on `myrag-staging`, with a record.
 - [ ] **ENV-06** (PROPOSED): A domain goes live by the checklist: clean project from the setup file and ordered migrations of one trunk commit; applied migration list equal to trunk; no row copied from pre-launch; fresh corpus ingest after a cost projection and an approved cap; environment values from the decision record; smoke; backups decided; rollback path stated; go-live record.
+- [ ] **ENV-08** (PROPOSED): Domain map. Each domain site has one public subdomain: `rag-med.laoxiang.app` (medical), `rag-leg.laoxiang.app` (legal), `rag-fin.laoxiang.app` (finance). It points to the domain's pre-launch deployment now and is re-pointed to the clean production deployment as a step of the go-live checklist; the site URL and the Supabase Auth Site URL and Redirect URLs of the deployment that holds the subdomain follow it.
 - [ ] **ENV-07** (PROPOSED): The documents say what is true: the runbook and standing rules name the medical project as medical's pre-launch environment, carry the transition note for the v5.0 live checks, and hold the cost model with cited prices.
 
 ## Generic structure, time and reference capabilities (CAP) — PROPOSED, Phase 9
@@ -45,17 +46,102 @@ Source: `.planning/research/legal/GAP-ANALYSIS.md`, section 4.
 - [ ] **SITE-08** (PROPOSED): A golden set in the existing item contract is drafted from DEV and TEST groups only, machine-checked, reviewed by a human with domain training on a stratified sample, and frozen with a hash; it has the question types and the refusal kinds of the design, with at least 30 items per answerable type and 15 per refusal kind in each half and a no-answer share inside the composition gate.
 - [ ] **SITE-09** (PROPOSED): Each arm (lexical, dense candidates, fusion, rerank, structure configuration, domain binding, capability arms) is run against pre-registered gates on DEV items; the TEST half is read once per registered regression and logged in the test-split ledger; an embedding profile or binding is activated only through the existing gates.
 - [ ] **SITE-10** (PROPOSED): The baseline failure report maps failed items to causes (retrieval miss, wrong version, reference not resolved, split unit, refusal error) with counts, and confirms or reorders the CAP priorities before Phase 9 is planned in detail.
-- [ ] **SITE-11** (PROPOSED): The site's settings are decided by the owner from the recorded evidence and written as that deployment's environment values with a decision record; no default in the repository changes because of a domain site.
-- [ ] **SITE-12** (PROPOSED): The domain goes live by the ENV-06 checklist on a clean production project, and these checks pass on it: strict refusal and "knowledge base temporarily unavailable" in the site language, citations that name the unit, the personal-data and licence notes, a notice text where the owner requires one, latency against the budgets, and a red-team run.
+- [ ] **SITE-11** (PROPOSED): The site's settings are decided by the owner from the recorded evidence, which includes the domain scorecard (DOM-01 to DOM-14), and written as that deployment's environment values with a decision record; no default in the repository changes because of a domain site.
+- [ ] **SITE-12** (PROPOSED): The domain goes live by the ENV-06 checklist on a clean production project, only with a scorecard verdict on record (`better`, or `no_gain` with the default configuration), and these checks pass on it: strict refusal and "knowledge base temporarily unavailable" in the site language, citations that name the unit, the personal-data and licence notes, a notice text where the owner requires one, latency against the budgets, and a red-team run.
+
+## Domain scorecard (DOM) — PROPOSED, every domain phase (8.1 Medical, 10 Legal, 11 Finance)
+
+Source: owner intent relayed 2026-11-28 about 21:30Z and its correction of about 21:40Z (`briefs/DOMAIN-BRIEFS.md`, shared principles); rules in `DOMAIN-SCORECARD.md` in this directory. A domain site exists so that customers of that field get measurably better answers than the general system gives on that field's questions, and it is optimised with that field's authoritative resources: its dictionaries and terminologies, its standard documents, its public benchmark test sets and its domain models, used to build, train, score and select.
+
+**Reading note, added after the Phase 8.1 research (2026-11-28).** Where an entry below says "TEST half", read "the verdict population": the real items the eval tools gate, which carry the tool label `dev`; the real items labelled `test` are a reserve no arm reads. The tools gate that one label only. Items for selection are the machine-drafted set and the selection documents. "Judge correctness" means the judge's faithfulness and answer relevance, which are the metrics that exist; nDCG@10 is reported as a mean, without a paired interval. General production's configuration is recorded from the owner desk's reading and replayed on the domain's own index; the domain sessions never read general production.
+
+- [ ] **DOM-01** (PROPOSED): A domain site goes live only with a domain scorecard: the tuned domain configuration against the general default configuration, both scored on that domain's golden set, on the same frozen manifest (same golden hash and filter), with the corpus of each arm built from the same file manifest.
+- [ ] **DOM-02** (PROPOSED): The general default configuration is defined once and recorded with its hash before any run: the repository's shipped defaults (the incumbent that `rag_eval.regression` loads) plus only what the site needs to run at all (language settings, deployment mode, keys). General production's live configuration is the second reference: its values are recorded from the owner desk's reading, written to a registered file and hashed at registration. Both are scored in every scorecard, and the go-live verdict is against general production's configuration, because that is what a customer of the field would otherwise get (owner, 2026-11-28 about 22:10Z).
+- [ ] **DOM-03** (PROPOSED): The scorecard covers retrieval (Recall@10, MRR, nDCG@10), answer quality and citations (judge correctness and faithfulness, invalid-citation rate), refusal (false-refusal rate, false-answer rate) and latency against `eval/config/latency-budgets.json`, overall and per gated slice, with paired differences and 95% intervals.
+- [ ] **DOM-04** (PROPOSED): "Better" is decided by rules registered and pushed before the run (the D-37 pattern): one target metric named in advance whose paired 95% interval lies above zero, no gated slice beyond the noise band, read by `rag_eval.ship_check` on gate population `real`; the TEST half is read once per registered arm and every read is logged in the test-split ledger.
+- [ ] **DOM-05** (PROPOSED): No gain means the default ships: a domain where no tuned arm passes DOM-04 goes live with the general default configuration and a recorded `no_gain` verdict. Settings are never adjusted by hand after a result was seen; a new attempt is a new registration on real items no arm has read.
+- [ ] **DOM-06** (PROPOSED): Each domain has a human reviewer with training in that field, named by the owner. The scorecard population is real: items written or labelled by a reader with training in the domain, through the existing review path, frozen with a hash before any arm reads them, at least the `min_items` of the gate-population contract in the gated split. Machine-drafted items serve for selection on DEV only.
+- [ ] **DOM-07** (PROPOSED): Specialisation lives in per-site configuration, tenant data and evaluation. No domain string enters product code, no repository default changes because of a domain, and a need that configuration cannot express becomes a domain-neutral capability with a switch (Phase 9), never a site-specific code path. One shared code base serves general production, Medical, Legal and Finance; sites differ only by configuration, data (corpus, plus terminology and rules as tenant data), models, prompts, evaluation and scorecard, and their own database and subdomain. A domain-specific screen or workflow is built as a generic capability behind a switch enabled per site, or at most as a per-domain plugin package. The code is never forked (owner, 2026-11-28 about 22:25Z).
+- [ ] **DOM-08** (PROPOSED): Data-egress register. Every arm that sends question or document text to a third party (hosted embedding, hosted reranking, an LLM used to draft, judge or answer) has one row: the party, what is sent, the retention terms read on the party's own page with the date, and the alternative without that party. The owner decides per site, before the arm can become the candidate, whether it may serve customer data.
+- [ ] **DOM-10** (PROPOSED): Licence register. Every authoritative resource a domain uses (terminology, classification, corpus source, public benchmark, model weights) has one row before it is downloaded or used: the authority and its official page, the licence wording read on that primary page and saved with the date, language coverage, size, how it is obtained and its cost, and what the licence allows (retrieval corpus, query expansion, evaluation, training, redistribution). A secondary source does not count; a resource whose licence is unclear, or does not allow the intended use, is not used.
+- [ ] **DOM-11** (PROPOSED): Authoritative resources as evaluated arms. Each of the four classes (terminologies and classifications; standard documents as corpus; public benchmarks; domain models: embedders, encoders, rerankers, fine-tuned models) is researched per domain, and each candidate enters as an arm with gates registered first, against the general default on the same frozen manifest. A resource is adopted because its arm passed, never on reputation.
+- [ ] **DOM-12** (PROPOSED): The scorecard reads three kinds of items and reports each: the part of authoritative public benchmarks that fits retrieval question answering in the site's languages (or the recorded reason none fits), the domain's own golden set split by document group into train, dev and test and reviewed by a person, and questions the site must refuse. No kind may fall beyond the noise band for the verdict `better`.
+- [ ] **DOM-13** (PROPOSED): Training uses the train split only. Fine-tuning, dictionary mining and any fitted parameter read train-split documents and items only; dev and test are frozen and every test read is in the ledger; the test part of a public benchmark is never trained on, and a benchmark whose items may already be in a model's training data is marked as such in the scorecard.
+- [ ] **DOM-14** (PROPOSED): Every experiment has a spend cap approved by the owner before it runs, and a small in-memory experiment comes before a full run.
+- [ ] **DOM-09** (PROPOSED): After go-live the scorecard is re-read on the domain's staging before a change of the site's retrieval settings, embedding profile, rule set or prompt reaches production; the record names the scorecard version in force.
 
 ## Traceability (PROPOSED)
 
+Revised by `/gsd-new-milestone` in proposed mode on 2026-11-28 (branch `plan/v6-domain-tuning`). Every status is Proposed; nothing here is in `.planning/REQUIREMENTS.md`.
+
+How the ids map:
+- ENV and CAP ids map to one phase each.
+- SITE and DOM ids are written once and instantiated once per domain phase: Phase 8.1 (Medical), Phase 10 (Legal), Phase 11 (Finance). Each instance maps to exactly one phase, and a domain's instance is met only by that domain's own records.
+- The plan-level mapping of a phase is written in its plan index by its `/gsd-plan-phase` run.
+
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ENV-01..ENV-07 | Phase 8 | Proposed |
-| CAP-01..CAP-10 | Phase 9 | Proposed |
-| CAP-11, CAP-12 | Phase 9 (optional, deferred) | Proposed |
-| SITE-01..SITE-08, SITE-10 | Phase 10, waves 1 to 4 (plans written) | Proposed |
-| SITE-09 | Phase 10: partial in wave 4 (arms 0 to 2 and 4, plan 10-07); the rest in later waves | Proposed |
-| SITE-11, SITE-12 | Phase 10, later waves (planned after the baseline) | Proposed |
-| SITE-01..SITE-12 for Finance | Phase 11 | Slot |
+| ENV-01 | Phase 8 | Proposed |
+| ENV-02 | Phase 8 | Proposed |
+| ENV-03 | Phase 8 | Proposed |
+| ENV-04 | Phase 8 | Proposed |
+| ENV-05 | Phase 8 | Proposed |
+| ENV-06 | Phase 8 (the checklist; each domain phase executes it at its go-live) | Proposed |
+| ENV-07 | Phase 8 | Proposed |
+| ENV-08 | Phase 8 (the domain map; each domain phase executes the re-point at its go-live) | Proposed |
+| CAP-01 | Phase 9 | Proposed |
+| CAP-02 | Phase 9 | Proposed |
+| CAP-03 | Phase 9 | Proposed |
+| CAP-04 | Phase 9 | Proposed |
+| CAP-05 | Phase 9 | Proposed |
+| CAP-06 | Phase 9 | Proposed |
+| CAP-07 | Phase 9 | Proposed |
+| CAP-08 | Phase 9 | Proposed |
+| CAP-09 | Phase 9 | Proposed |
+| CAP-10 | Phase 9 | Proposed |
+| CAP-11 | Phase 9 (optional, deferred by default) | Proposed |
+| CAP-12 | Phase 9 (optional, owner decision) | Proposed |
+| SITE-01 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-02 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-03 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-04 | Medical: Phase 8.1 (carried and recorded by the inventory, and again for each corpus addition; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-05 | Medical: Phase 8.1 (carried and recorded by the inventory, and again for each corpus addition; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-06 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-07 | Medical: Phase 8.1 (carried and recorded by the inventory, and again for each corpus addition; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-08 | Medical: Phase 8.1 (review and the real set). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-09 | Medical: Phase 8.1. Legal: Phase 10, partial in wave 4 (arms 0 to 2 and 4, plan 10-07), the rest in later waves. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-10 | Medical: no instance (note 2). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-11 | Medical: Phase 8.1. Legal: Phase 10, later waves. Finance: Phase 11 | Proposed (Finance: slot) |
+| SITE-12 | Medical: Phase 8.1. Legal: Phase 10, later waves. Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-01 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-02 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-03 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-04 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-05 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-06 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-07 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-08 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-09 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-10 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-11 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-12 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-13 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+| DOM-14 | Medical: Phase 8.1. Legal: Phase 10 (note 3). Finance: Phase 11 | Proposed (Finance: slot) |
+
+Notes:
+1. Medical, SITE-01 to SITE-07. The medical site was set up on 2026-11-26, before this milestone. Phase 8.1 does not redo that work, and no plan of it is written to close a gap of that set-up. Plan 08.1-02 records each of the seven as `in place` or as `gap: <kind>` and names every gap in its summary to the orchestrator (rule G02-2 of the phase's gates). A gap is not left open silently: plan 08.1-20 copies the seven lines, and each gap needs one recorded disposition before go-live precondition P6 can read `met` (rule G20-1): closed by a rule of the phase that already covers it and passed (for example the migration and grants rules of plan 08.1-04, or the rules of a corpus addition in plan 08.1-06), or sent by the owner to the Phase 8 go-live checklist, where it is an input, or to Phase 9. SITE-04, SITE-05 and SITE-07 apply again in Phase 8.1 to every corpus addition: a source with its licence row, document groups split before any question is written, and an ingest inside its cap.
+2. SITE-10 has no Medical instance. The baseline failure report that sets the Phase 9 priorities is Legal's. A capability need found in Phase 8.1 goes to Phase 9 by DOM-07.
+3. Legal, DOM-01 to DOM-14. The scorecard, the decision and the go-live are later waves of Phase 10. Plan 10-02 writes the licence record of the corpus sources. The other resources of Brief 2 (`briefs/DOMAIN-BRIEFS.md`) are planned by the `/gsd-plan-phase 10` run after the owner approves the briefs.
+4. Medical, DOM-01 to DOM-14. The plan mapping is the table "Requirement coverage" of `phases/08.1-medical-site-tuning/08.1-PLAN-INDEX.md`, written by `/gsd-plan-phase 8.1` for the twenty plans 08.1-01 to 08.1-20.
+5. Finance. Every SITE and DOM instance is in Phase 11, which is a slot: nothing is planned.
+
+Coverage (PROPOSED), checked against the ids defined above:
+
+| Block | Ids | Mapped |
+|-------|-----|--------|
+| ENV | 8 (ENV-01 to ENV-08) | 8 to Phase 8 |
+| CAP | 12 (CAP-01 to CAP-12) | 12 to Phase 9, CAP-11 and CAP-12 optional |
+| SITE | 12 (SITE-01 to SITE-12) | Legal 12 to Phase 10; Finance 12 to Phase 11; Medical 11 to Phase 8.1, SITE-10 not instantiated |
+| DOM | 14 (DOM-01 to DOM-14) | Medical 14 to Phase 8.1; Legal 14 to Phase 10; Finance 14 to Phase 11 |
+
+46 ids, each with a phase. No instance is in two phases.

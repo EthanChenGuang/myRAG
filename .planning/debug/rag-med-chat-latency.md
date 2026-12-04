@@ -30,3 +30,16 @@ Live probe (direct OpenRouter, prompt of production size ≈ 12k tokens, Italian
 2. Model: Sonnet/Haiku first token ≈ 1.4 s vs Opus 5.5 ≈ 4 s. Owner choice of default model for the medical workspace. Expected −2.5 s.
 3. Stream a status part ("searching documents…", "writing…") before retrieval: open the UI stream first, run retrieval inside `execute`. Perceived wait → 0, risk medium (route is 5 000 lines; strict refusal path must stay identical). UI pipeline needed.
 4. Drop MCP/Gmail/Drive/media/CTA system messages when no MCP tool is offered: ≈ 2.5k fewer prompt tokens, −0.3–0.6 s first token, shorter answers. Risk low–medium (prompt change, needs eval).
+
+## Deployed (owner approved 2026-12-03 「马上部署」)
+
+Production rag-med `dpl_DAdXmej3Bq93j7TW5iKf6JSGLP7g` ← branch `deploy/rag-med-stream-fix` (d0ae5430) = live ed1a6d7d + this fix only (cherry-pick; tests/chat + tests/rag/citations 283 pass, tsc clean on that base). No env change. Rollback: promote `dpl_kXLuZhK8BVyDX3EraEuweyt3GGcP`. Main still lacks the fix: land `fix/rag-med-chat-latency` through a PR, or the next main deploy of rag-med drops it.
+
+## Database findings (owner approved 「马上排查」; read-only via Management API, project myrag-medical fsgaeysipkukqoocgzbx)
+
+- Compute **Micro** (1 GB RAM, shared_buffers 256 MB, effective_cache_size 768 MB).
+- `document_chunks` 461 245 rows (Medical Team 1: 321 231, 254 315 current), 9.8 GB total; one HNSW index `idx_document_chunks_embedding` vector(1536), m=64 = **2.2 GB**, i.e. twice the machine's RAM. 101 006 non-current chunks still carry embeddings (22 % of the index).
+- So a search touches index pages that are not in memory and waits on disk: warm 0.7–1 s, cold 14.7 s.
+- Caution: two ad-hoc EXPLAIN ANALYZE probes (subquery vector → seq scan, 35–40 s each, ~3.5 GB read) loaded the DB; not representative of hybrid_search_chunks and not repeated.
+
+Options: compute Medium (4 GB, ≈ $60/month) or Large (8 GB, ≈ $110/month) so the index stays cached (owner action, ~2 min restart); halfvec index (≈ 1.1 GB, needs migration + eval); drop embeddings of non-current chunks (-22 %, check D-58 first).
