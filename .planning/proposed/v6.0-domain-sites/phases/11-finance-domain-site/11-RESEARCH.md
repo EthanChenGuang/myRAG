@@ -246,7 +246,7 @@ Not set by plan 11-04, with the reason:
 | `RAG_SIDECAR_URL`, `RAG_SIDECAR_SECRET` | No sidecar host. The worker of plan 11-05 runs in the session's local stack and calls back into the local application; its secret is generated there |
 | `RAG_EVAL_ENDPOINT_ENABLED`, `RAG_EVAL_SECRET`, `RAG_EVAL_ALLOWED_SCOPES` | Must be absent; plans 11-03 and 11-07 run in memory |
 | `RAG_PRE_CONTEXT`, `RAG_POST_CONTEXT`, `RAG_SYSTEM_PROMPT` | Must be absent (Legal rule V-7) |
-| `RAG_REGISTRY_TEXTS` | A Phase 5.2 switch. Without it the strict refusal is the English text for every question language (Open Question 4) |
+| `RAG_REGISTRY_TEXTS` | A Phase 5.2 switch. Without it the strict refusal is the English text for every question language (Open Question 4). Corrected 2026-12-04 (gate amendment 1): that holds only while the language variables are unset; on this site the strict refusal follows the question's language without the switch (Pitfall 9) |
 
 Plans 11-05, 11-06 and 11-07 add no variable to `rag-fin`. Plan 11-05 writes the same switch values into a local `env.sh` (commands only, never a key value), plus `RAG_APP_INTERNAL_URL`, a generated `RAG_SIDECAR_SECRET` and `RAG_INGEST_WORKER=on` for the local sidecar, as Legal's plan 10-05 does.
 
@@ -916,6 +916,7 @@ Legal needed eleven check iterations. Iteration 2 found 10 blockers and iteratio
 ### Pitfall 9: a smoke rule the deployment cannot meet
 **What goes wrong:** the smoke expects the refusal in the question's language; without `RAG_REGISTRY_TEXTS` the product answers with its English text [VERIFIED: src/lib/rag/generation/messages.ts:28, 45-47].
 **Avoid:** register the expected text for the deployed switches before the smoke (Open Question 4).
+**Correction (2026-12-04, after the smoke of plan 11-04; gate amendment 1, 11-CONTEXT A-19):** the reading above is wrong for a site whose supported languages are set. Lines 28 and 45-47 are the legacy text source; `refusalTextTurn` in the same file (lines 67-85) moves the strict refusal to the registry text in the question's language whenever the languages are configured, with `RAG_REGISTRY_TEXTS` unset. The deployed Finance site refused the Chinese question in Chinese and the Italian one in Italian, and Legal showed the same Italian text.
 
 ### Pitfall 10: Traditional Chinese
 **What goes wrong:** Hong Kong filings in Traditional characters never match Simplified questions on the lexical leg.
@@ -1014,6 +1015,7 @@ Fields and rules: rag-sidecar/src/rag_sidecar/contracts/golden.py:254-321, 375-3
    - Known: without the switch the strict refusal is English for every question language. SITE-03 says "in the site language".
    - Options: accept the English text in the baseline smoke; or count `RAG_REGISTRY_TEXTS=true` among "what the site needs to run at all". It is query-side and does not change retrieval.
    - Recommendation: owner decision in 11-01. Legal's smoke rule asks for Italian text while its variable list does not set the switch; check how Legal's smoke ends before copying its rule.
+   - Correction (2026-12-04, gate amendment 1, 11-CONTEXT A-19): the "Known" line is wrong for a site whose supported languages are set. Legal's smoke ended with the Italian text and Finance's with the Chinese, Italian and English texts, each in the question's language, without the switch (Pitfall 9).
 5. **`RAG_EMBEDDING_PROFILES` in the baseline.**
    - Known: off and on write the same vectors for the active default profile; Legal set a value that is not in the committed record.
    - Recommendation: leave it unset for the baseline; turn it on in the arm that needs the registry.
