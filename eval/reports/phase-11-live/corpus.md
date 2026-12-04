@@ -59,3 +59,62 @@ Wording read again today on each source's own page and saved privately with addr
 One request per source and five more at its spacing (1.0 s; 5.0 s for `filings.xbrl.org`); `sec.gov` hosts with the declared contact as User-Agent, every other host with a generic one. No key, token, login or registration applies to any used source. No HTTP 429 and no firewall refusal. Logged in `work/requests.jsonl` (no User-Agent in any line): 56 requests, 54 HTTP 200, one connection error on `filings.xbrl.org` (retried, then 200), one HTTP 202 with an empty body on `eur-lex.europa.eu` (route dropped for Cellar).
 
 licences confirmed
+
+## Task 2: selection and download (2026-12-04)
+
+`eval-finance/sources.json` (sha256 711013117dacf7c011721596fd7d6c7f02b2f36a8eaf3e00e77ee16f2878b0dc) pushed to `ops/orchestrator-briefs` (commit f6d4abbd) before the first request of kind `list` or `fetch`; not edited afterwards. Selection seed 20261204 (no seeded choice was needed: every list is ordered by the source).
+
+### Selection rule per source
+
+- C-01: 3 public-list issuers with the listed year and the year after (AAL 2015-2016, public-test; AAP 2011-2012 and AAPL 2014-2015, public-dev), 17 issuers at most two per sector with their two most recent 10-K filings; main 10-K document only.
+- C-12: the four most recent HTML issues of the Monetary Policy Report, the Financial Stability Report and the Supervision and Regulation Report; each issue is its landing page with the section pages it links, in link order.
+- C-09: ECB Annual Report and ECB Annual Report on supervisory activities, 2022 to 2025, English and Italian HTML editions.
+- C-22: 20 acts by CELEX, the latest consolidated version through Cellar (SPARQL on the consolidations of each act), Italian and English.
+- C-02: 15 Italian issuers from the ESEF repository (country IT), those with an English filing first; the first ten with two fiscal years, the next five with one (25 Italian reports), the English filing of the same year as the pair.
+- C-18: the 80 most recent items of the accounting department's 政策发布 and 政策解读 listings whose title names a standard, an interpretation, an application guide, implementation questions and answers or a policy explanation.
+- C-17: the eight most recent departmental rules (规章) on the CSRC's own listing.
+- C-14, C-15: guidelines with an English and an Italian version, most recent first (EBA listing of document type Guidelines, then each guideline page; ESMA Library filtered to Guidelines and Recommendations); PDF only, listed and not fetched in this task (rule G5-13).
+
+### Replaced or missing list entries
+
+- C-01 XOM: the ticker now names a new holding company (CIK 2115436) with no 10-K; no reserve entry (UNH, WMT, ORCL, UPS, SO) fits the two-per-sector cap, so XOM is not replaced: 19 issuers, 38 filings.
+- C-02 A2A: the repository holds no filing under A2A S.p.A. (only a subsidiary, not taken); the 15th issuer is the first reserve entry, Telecom Italia. One issuer's two reports (Italian and English, fiscal 2024) exceed the 200 MB per-file cap: not fetched (too-large).
+- C-22 32014L0057 and 32019L2034 have no consolidated version in Cellar: the base act is fetched.
+- C-17: the CSRC annual reports and question-and-answer documents of `sources.json` were not resolved by `select.py` (no listing of them found on the rules route); the corpus holds the eight rules only.
+- C-14: 7 of the 15 EBA guidelines were found with an Italian version on the first 40 guideline pages.
+
+### Documents per source
+
+| source | fetched | skipped, by reason |
+|---|---|---|
+| C-01 | 38 | none |
+| C-02 | 39 | not fetched (too-large): 2 |
+| C-09 | 16 | reserve not needed: 4 |
+| C-12 | 12 | reserve not needed: 3 |
+| C-14 | 0 | pdf-only (rule G5-13): 14 |
+| C-15 | 0 | pdf-only (rule G5-13): 30; reserve not needed: 10 |
+| C-17 | 8 | reserve not needed: 5 |
+| C-18 | 80 | reserve not needed: 10 |
+| C-22 | 40 | reserve not needed: 10 |
+
+### Requests by host and status
+
+| host | 200 | other |
+|---|---|---|
+| www.sec.gov | 44 | |
+| data.sec.gov | 155 | |
+| filings.xbrl.org | 53 | 31 connection errors (retried) |
+| www.federalreserve.gov | 87 | |
+| www.ecb.europa.eu | 16 | |
+| www.bankingsupervision.europa.eu | 11 | 3 HTTP 404 (listing addresses tried) |
+| publications.europa.eu | 72 | 2 HTTP 404 (consolidated versions, base act used) |
+| eur-lex.europa.eu | | 1 HTTP 202 (probe, route not used) |
+| www.eba.europa.eu | 52 | 5 HTTP 400 (filter address tried) |
+| www.esma.europa.eu | 10 | |
+| kjs.mof.gov.cn | 137 | 3 HTTP 502 (retried) |
+| www.csrc.gov.cn | 16 | 4 connection errors (retried) |
+
+No HTTP 429, no firewall refusal. The four Financial Stability Report issues were fetched a second time after a fix of the section-page prefix (the first fetch had stored the landing page only); both fetches are in the log.
+
+requests logged: 702
+download complete
