@@ -1,13 +1,17 @@
 # Phase 11 (Finance domain site): live record
 
-Plan 11-01 status: task 1 waiting (projects not created). Executed from plan head 2fcbc29e on branch exec/11-01.
+Plan 11-01 status: task 1 done (both projects created 2026-12-04T17:27); tasks 2 and 3 next. Executed from plan head 2fcbc29e on branch exec/11-01.
 
 ## Projects
 
 owner word received: create finance projects [owner 2026-12-04T15:48, typed in session session_01Jf64a2yQnx6WCL8GTHNn61]
-waiting for the owner: projects (organisation mismatch: the Supabase connector of this session reaches only the organisation "chen.guang.regis@gmail.com's Org" on plan free; ChenGuang's Org on plan Pro is not listed, so myrag-finance was not created; rag-fin was not created either, so that the two are created together)
+supabase project created by: session at the owner's word [2026-12-04T17:27, word "create finance projects" typed in session session_01Jf64a2yQnx6WCL8GTHNn61 at 2026-12-04T15:48, decision 2 (a); created through the Supabase Management API with the proxy-injected token at the owner's words "以前都是用 token 来连接另外的 Supabase，你试一下。我给你授权。" (2026-12-04, same session), because the session's Supabase connector reaches only a Free organisation]
+vercel project created by: session at the owner's word [2026-12-04T17:27, word "create finance projects" typed in session session_01Jf64a2yQnx6WCL8GTHNn61, Vercel connector create_project]
+finance reference sha256 prefix: aac7c337
 
-Vercel team found by its project list alone (names rag-med and rag-leg, neither read nor written): chenguangregis-gmailcoms-projects. No project named rag-fin exists.
+- Supabase project: `myrag-finance`, organisation ChenGuang's Org (plan pro), region eu-west-1, compute micro requested; status ACTIVE_HEALTHY in the creation answer
+- Vercel project: `rag-fin` (team chenguangregis-gmailcoms-projects), framework nextjs, created with no git repository, previewDeploymentsDisabled true and commandForIgnoringBuildStep `exit 0` in the creation request; the creation answer shows nodeVersion 26.x (task 3 sets 22.x as on rag-leg) and no deployment
+- earlier attempt (2026-12-04T17:07): waiting for the owner: projects (the Supabase connector reached only "chen.guang.regis@gmail.com's Org", plan free)
 
 ## Access check
 
