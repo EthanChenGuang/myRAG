@@ -396,8 +396,12 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T18:36 | GET | Supabase Management API: config/auth (finance reference) | plan 11-04 task 4 step 2: W-04-1 read (saved) | 200 |
 | 2026-12-04T18:37 | PATCH (write) | Supabase Management API: config/auth (finance reference) | plan 11-04 task 4 step 2: write W-04-1 after the owner's go | 200 |
 | 2026-12-04T18:37 | GET | Supabase Management API: config/auth (finance reference) | plan 11-04 task 4 step 2: read after W-04-1 (saved) | 200 |
+| 2026-12-04T18:41 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 4 step 3: sign-up check (counts only) | 201 |
+| 2026-12-04T18:42 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 4 step 3: owner account by prefix (saved) | 201 |
+| 2026-12-04T18:42 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 4 step 4: present counts for W-04-2 (saved) | 201 |
 
 ## Write runs
 
 2026-12-04T18:37 report W-04-1 auth URL configuration: 2 values read, 2 values to set
 2026-12-04T18:37 write W-04-1 PATCH auth configuration, 200
+2026-12-04T18:43 report W-04-2 planned: 1 auth user, 2 admin rows, 3 organisations, 6 membership rows

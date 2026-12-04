@@ -287,4 +287,10 @@ Write W-04-1: one `PATCH /v1/projects/<ref>/config/auth` with `site_url` and `ur
 
 auth URLs verified
 
-waiting for the owner: sign-up
+Sign-up (step O-10): the owner replied "signed up" and then "signed up luc" (2026-12-04T18:42Z). Read at 18:41Z: one account in `auth.users`, created after the release, email confirmed; read at 2026-12-04T18:42Z (saved `owner-user.*`): exactly one account whose address starts with the three characters and was created after the release.
+
+owner signed up
+
+Write run W-04-2: code read at the schema commit: `create_organization_safe(name, slug, owner, is_personal)` inserts the organisation and its creator as `owner` member (service role may name the owner); `admin_users(id, created_by)`; `organization_members(organization_id, user_id, role)`. Present counts (18:42Z, saved `w042-counts.*`): 0 organisations, 0 membership rows, 0 admin rows; no trigger on `auth.users`. Planned: 1 auth user (operator, reserved non-delivering domain, confirmed, password generated in process and kept nowhere), 2 admin rows (operator, owner), 3 organisations R (reference index), L (finance index, takes rebuilds and tenant data), E (isolation, empty for good), collaborative, created with the owner's account as creator, 6 membership rows (owner as `owner` of each, operator as `admin` of each).
+
+waiting for the owner: go W-04-2
